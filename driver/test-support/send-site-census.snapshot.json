@@ -5753,9 +5753,9 @@
   },
   "driver/src/agent-session.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "5d7ee4176496582ed7e73ae06b7bbdc861fab52b60a17ce0f93eb7280a22c350",
-    "callsSignature": "102f7b243778deadb32e1b7f45bb902f0b918587a1882d96278d4ba6dc680c57",
-    "callCount": 217,
+    "executableSignature": "69d3ede575229c65a48b27bf008461bc7737d7d34b0bf8d231cb5f3cf615e73e",
+    "callsSignature": "36f7b014c35a34f865d16d7b060461e28dbb0ecc62d2191ed78baf19cffb12c2",
+    "callCount": 218,
     "sendSites": [
       {
         "context": "<module>/AgentSession/request/response",
@@ -6200,9 +6200,9 @@
   },
   "driver/src/mind-hosts.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ededf059e631336619ae0ba678a12d38bfe772acc5d5877afa8f682ed396056c",
-    "callsSignature": "470b84eb359c051a631f5156c749c2da3695564713fcbee85aed129fd9bd3bb6",
-    "callCount": 161,
+    "executableSignature": "e86da67ab7ee3b328e7b77430fb2319a48d9a99d4fa7f28c5f724ad0e0b4ce13",
+    "callsSignature": "21118d10c00e5fe905a54f7c4c6e67fe56887ebc0a7d21d70b6b1fe1e8be320f",
+    "callCount": 167,
     "sendSites": [
       {
         "context": "<module>/DirectMindHost/#effects/event",
@@ -9733,9 +9733,9 @@
   },
   "evals/replay/story-census.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f79050f130fe155cb9bc901264f8c6a330aa74f3dbad85c3c9885208f30896f7",
-    "callsSignature": "e2546ab566c9ba5ef670879c941a7fc56ddf816b70faaca40a9e03154c795600",
-    "callCount": 9,
+    "executableSignature": "a7fcf602d68781719d2eb2de8adad1c5008e6ac439a5bab5807195d1f3c3b55b",
+    "callsSignature": "4c07695ef3f6ccd8e95fd33e1a27a32a16aa773a383973bd7bc3e027ee08b4a8",
+    "callCount": 10,
     "sendSites": [],
     "imports": []
   },
@@ -10847,9 +10847,9 @@
   },
   "evals/stories/product-job.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "941b5446b8401c5e6a180c4433d56ce3795512dffe22b068d08a8cc620b98d9d",
-    "callsSignature": "c4c584bbf1f64a0380fc62190a29347f518fdfa72a49ad22b98c0e5ac0da575a",
-    "callCount": 105,
+    "executableSignature": "251cb96b10a33d37d42553b119239fca873c7328784082cccfbb20332c4b0ebb",
+    "callsSignature": "15369ab3cebe06d67ebe5a94fe27486f74bfc0320d7f8a72f1040bd100761677",
+    "callCount": 116,
     "sendSites": [],
     "imports": [
       {
@@ -10911,6 +10911,18 @@
         "specifier": "./product-job-contract.mjs",
         "target": "evals/stories/product-job-contract.mjs",
         "signature": "51114c3351b18caadcd12275feede78502ffdc4c59349a668008b9545f08eca2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../replay/story-capture.mjs",
+        "target": "evals/replay/story-capture.mjs",
+        "signature": "e3f997e4a38040748c1ffbac439b7f452b02eeec5fdbe47edf62905cd843dfd7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "618967bd51776941557f799363d84149b9a45ba29872e3608473c19243092333"
       }
     ]
   },

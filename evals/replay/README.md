@@ -97,7 +97,7 @@ The menu host replaces its actual `menuStep` call with `MindTape.advance` before
 queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
-build/core state), not the bare core. The flag is explicit and accepts any one of the seven supported executable stories (the two
+build/core state), not the bare core. The flag is explicit and accepts any one of the twelve supported executable stories (the two
 no-mind probes use the separate script format below). Manual stories, batch and
 coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
@@ -162,14 +162,16 @@ and memory divergence, nested foreign bodies and fixed-binding mismatch.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 21 executable (eight supported and thirteen explicitly unsupported) and
-54 `mode: manual` deferrals. The supported set has six `mode: mind` hosts and
+entries: 21 executable (twelve supported bindings and nine explicitly unsupported) and
+54 `mode: manual` deferrals. The supported set has ten `mode: mind` hosts and
 two `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
 before connecting, naming the ID and missing binding. A new executable ID or
 changed fixture without an explicit census entry fails closed in census/capture;
-membership is not execution. Remaining capture support is a separate follow-up.
+membership is not execution. Remaining capture support is a separate follow-up;
+every-story offline acceptance stays open. Counts reflect the current catalog,
+including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
 | Unsupported ID | Executable fixture (no capture binding yet) |
 | --- | --- |
@@ -177,12 +179,8 @@ membership is not execution. Remaining capture support is a separate follow-up.
 | US-NBR-02 | paper-product-observations |
 | US-NBR-03 | paper-product-observations |
 | US-OWN-02 | paper-product-instruction |
-| US-OWN-03 | paper-product-job |
-| US-OWN-04 | paper-product-job |
-| US-OWN-06 | paper-product-job |
 | US-OWN-09 | paper-product-progress |
 | US-OWN-12 | paper-product-instruction |
-| US-OWN-13 | paper-product-job |
 | US-OWN-14 | paper-product-follow |
 | US-OWN-17 | paper-away |
 | US-OWN-23 | paper-product-instruction |
@@ -239,7 +237,7 @@ from `/` with `NODE_OPTIONS=--require=ABSOLUTE_CHECKOUT/minds/test-support/no-ne
 All eight villager tapes include their actual recorded-port reply; both slow
 captures retain clock-before-late-reply ordering. Menu input count can vary with
 actual continuation receipts; no events were dropped to reproduce an older count.
-This is 11 real successful captures covering the seven supported executable IDs, not all 17 or 75
+This is 11 real successful captures covering the seven supported executable IDs, not all current 21 executable IDs or all 75 catalog entries
 executable passes. Two additional real scripted runs injected a transport error
 after the first collected observation: both stories failed, both quoted commands
 replayed their one-observation prefixes after server stop with `complete: false`.
@@ -247,6 +245,53 @@ No private tape/observation values are published. Unit negatives additionally
 cover failed assertions, timeouts, poisoning, readback substitution and late close.
 
 Manual/deferred stories remain explicit non-execution, never replay passes.
+
+## Recorded product-job story capture (bounded follow-up)
+
+US-OWN-03 (haul), US-OWN-04 (wall build), US-OWN-06 (mine) and US-OWN-13
+(material shortage/restock) now accept `--replay-tape NEW_PRIVATE_PATH`. These
+run the shipped AgentSession/DirectMindHost and mandatory product text gate;
+there is no fixture send callback or new text authority. The fixed `helper-core`
+binding observes every actual normalized reducer transition BEFORE memory commit
+or effects, compares complete action/memory parity and fsyncs the input. This
+includes trusted mining context, host-owned job IDs, state notifications, actual
+private dispatch receipts and restock ticks. Detached observer values cannot
+replace actions or memory. Write/parity errors close the host before subsequent
+effects; post-close state and pending receipts cannot touch the sealed tape.
+Durable/recovery-host capture is explicitly unsupported, not silently omitted.
+
+```sh
+# Use a separately owned disposable Paper fixture and its server.sh env exports.
+node evals/stories/run.mjs --id US-OWN-03 --replay-tape NEW_PRIVATE_PATH
+# Likewise US-OWN-04, US-OWN-06 and US-OWN-13, each with a distinct private path.
+# Stop the owned fixture, then run each result's exact saved command offline:
+demo/server.sh down
+NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node evals/replay/run.mjs mind TAPE --body BODY
+```
+
+Owned Paper qualification on this code passed all three independent views for
+all four stories (minor). After stopping Paper and verifying MC/RCON/adapter
+ports closed, all four exact individually quoted saved commands ran from `/`
+with the absolute no-network guard and returned exit 0, zero divergence:
+
+| Story | Actual normalized inputs | Reducer actions | Offline result |
+| --- | --- | --- | --- |
+| US-OWN-03 | 37 (1 start, 15 receipts, 21 state) | 15 | passed, 37 steps |
+| US-OWN-04 | 136 (1 start, 70 receipts, 65 state) | 70 | passed, 136 steps |
+| US-OWN-06 | 204 (1 mining context, 1 start, 105 receipts, 97 state) | 105 | passed, 204 steps |
+| US-OWN-13 | 144 (1 start, 1 restock tick, 74 receipts, 68 state) | 74 | passed, 144 steps |
+
+Counts vary with actual state/tick timing; no inputs are dropped or synthesized
+to reproduce older counts. These typed jobs made zero model calls. Other host
+bindings retain their recorded-reply behavior; replay never dispatches a model.
+Private 0600 tapes in a 0700 local directory remain outside Git and artifacts.
+`NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test evals/test/replay*.test.mjs`
+passed 80/80 tests, including twelve new product-job binding, full-output parity,
+first-action/memory divergence, observer mutation/write-failure and late receipt
+success/rejection tests. Unit transports are synthetic negatives, not Paper proof.
+Four more real story tapes are not a 21/21 story proof; the nine unsupported IDs
+above and the every-story acceptance box remain open. No world or production
+custody replay is added by this slice.
 
 ## Owned reference-world replay (T-REPLAY-adapter)
 

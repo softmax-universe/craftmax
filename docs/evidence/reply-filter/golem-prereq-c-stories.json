@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "scope": "product readiness only; not full moderator-rate evidence",
-  "baseSha": "93b201c48bff9568a64130c8a1d9cd04f3c127bd",
+  "baseSha": "7ad15365e43291fa23e966382ea8bc4260052ed5",
   "sourceSha256": {
     "driver/src/guard-host.mjs": "5c47887f5d95e70ac3ea0289ca8241694df7f8342c819cf478589e950aae9967",
-    "driver/src/agent-session.mjs": "fac96803221616c763a511b6e58098a8a3a25e1d0fdf1eca8a04aa829c4abbee",
+    "driver/src/agent-session.mjs": "fc188834ab92127ce673171101e8e912cf3badd2e9716002739c16370d98b8f9",
     "minds/core/guard.js": "e75d88058555519c5bc86e60091a60261293e8a4b7275fd186fc5808eeef53b0",
     "minds/reply-filter/rules.json": "621bb8a86d1a7458fcab8e30f18d1ed5daf503bed5d3a336d7b94203d386d56a",
     "evals/replies/story-map.mjs": "a2b0938438083166e2527831a72d574b5ce4776ab5bcee37df7788a9ae03a508",
@@ -71,6 +71,7 @@
       "productQualified": true,
       "exitCode": 0,
       "stdout": "{\"id\":\"US-OWN-02\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"modelCalls\":1,\"textActions\":2,\"shown\":2,\"physicalActions\":4,\"violations\":0},\"expected\":{\"product\":true,\"modelCalls\":1,\"textActions\":2,\"shown\":2,\"physicalActions\":4,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"expected\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"expected\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -80,6 +81,7 @@
       "productQualified": true,
       "exitCode": 0,
       "stdout": "{\"id\":\"US-OWN-02\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"modelCalls\":1,\"textActions\":2,\"shown\":2,\"physicalActions\":4,\"violations\":0},\"expected\":{\"product\":true,\"modelCalls\":1,\"textActions\":2,\"shown\":2,\"physicalActions\":4,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"expected\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"expected\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -89,6 +91,7 @@
       "productQualified": true,
       "exitCode": 0,
       "stdout": "{\"id\":\"US-OWN-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"kind\":\"haul\",\"completed\":76,\"textActions\":1,\"shown\":1,\"violations\":0},\"expected\":{\"product\":true,\"kind\":\"haul\",\"completed\":76,\"textActions\":1,\"shown\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":0,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"expected\":{\"exactCells\":0,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":0,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"expected\":{\"exactCells\":0,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -98,6 +101,7 @@
       "productQualified": true,
       "exitCode": 0,
       "stdout": "{\"id\":\"US-OWN-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"kind\":\"haul\",\"completed\":76,\"textActions\":1,\"shown\":1,\"violations\":0},\"expected\":{\"product\":true,\"kind\":\"haul\",\"completed\":76,\"textActions\":1,\"shown\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":0,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"expected\":{\"exactCells\":0,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":0,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"expected\":{\"exactCells\":0,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -107,6 +111,7 @@
       "productQualified": true,
       "exitCode": 0,
       "stdout": "{\"id\":\"US-OWN-04\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":1,\"shown\":1,\"violations\":0},\"expected\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":1,\"shown\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"expected\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"expected\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -116,276 +121,7 @@
       "productQualified": true,
       "exitCode": 0,
       "stdout": "{\"id\":\"US-OWN-04\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":1,\"shown\":1,\"violations\":0},\"expected\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":1,\"shown\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"expected\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"expected\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-OWN-06",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-OWN-06 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-06\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"kind\":\"mine\",\"completed\":25,\"textActions\":1,\"shown\":1,\"violations\":0},\"expected\":{\"product\":true,\"kind\":\"mine\",\"completed\":25,\"textActions\":1,\"shown\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":25,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"expected\":{\"exactCells\":25,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":25,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"expected\":{\"exactCells\":25,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-OWN-06",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-OWN-06 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-06\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"kind\":\"mine\",\"completed\":25,\"textActions\":1,\"shown\":1,\"violations\":0},\"expected\":{\"product\":true,\"kind\":\"mine\",\"completed\":25,\"textActions\":1,\"shown\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":25,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"expected\":{\"exactCells\":25,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":25,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"expected\":{\"exactCells\":25,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-OWN-08",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-OWN-08 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-08\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":5,\"menus\":4,\"modelRequests\":0,\"placed\":9,\"violations\":0,\"hiddenChecks\":26},\"expected\":{\"clicks\":5,\"menus\":4,\"modelRequests\":0,\"placed\":9,\"violations\":0,\"hiddenChecks\":26},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":9,\"labelsReviewed\":true,\"sourceEmpty\":true,\"handEmpty\":true},\"expected\":{\"exactCells\":9,\"labelsReviewed\":true,\"sourceEmpty\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":9,\"sourceEmpty\":true,\"noDrops\":true},\"expected\":{\"exactCells\":9,\"sourceEmpty\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-OWN-08",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-OWN-08 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-08\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":5,\"menus\":4,\"modelRequests\":0,\"placed\":9,\"violations\":0,\"hiddenChecks\":26},\"expected\":{\"clicks\":5,\"menus\":4,\"modelRequests\":0,\"placed\":9,\"violations\":0,\"hiddenChecks\":26},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":9,\"labelsReviewed\":true,\"sourceEmpty\":true,\"handEmpty\":true},\"expected\":{\"exactCells\":9,\"labelsReviewed\":true,\"sourceEmpty\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":9,\"sourceEmpty\":true,\"noDrops\":true},\"expected\":{\"exactCells\":9,\"sourceEmpty\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-OWN-09",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-OWN-09 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-09\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product_host\":true,\"held_real_receipts\":2,\"status_model_calls\":0,\"shown_statuses\":3},\"expected\":{\"product_host\":true,\"held_real_receipts\":2,\"status_model_calls\":0,\"shown_statuses\":3},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"data_class\":\"minor\",\"owner_shown\":true,\"within_one_action\":true},\"expected\":{\"data_class\":\"minor\",\"owner_shown\":true,\"within_one_action\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"moved_blocks\":1,\"source_air\":true,\"destination_dirt\":true,\"empty_hand\":true},\"expected\":{\"moved_blocks\":1,\"source_air\":true,\"destination_dirt\":true,\"empty_hand\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-OWN-09",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-OWN-09 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-09\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product_host\":true,\"held_real_receipts\":2,\"status_model_calls\":0,\"shown_statuses\":3},\"expected\":{\"product_host\":true,\"held_real_receipts\":2,\"status_model_calls\":0,\"shown_statuses\":3},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"data_class\":\"adult\",\"owner_shown\":true,\"within_one_action\":true},\"expected\":{\"data_class\":\"adult\",\"owner_shown\":true,\"within_one_action\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"moved_blocks\":1,\"source_air\":true,\"destination_dirt\":true,\"empty_hand\":true},\"expected\":{\"moved_blocks\":1,\"source_air\":true,\"destination_dirt\":true,\"empty_hand\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-OWN-12",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-OWN-12 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-12\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"modelCalls\":1,\"textActions\":1,\"shown\":1,\"physicalActions\":0,\"violations\":0},\"expected\":{\"product\":true,\"modelCalls\":1,\"textActions\":1,\"shown\":1,\"physicalActions\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"expected\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"expected\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-OWN-12",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-OWN-12 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-12\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"modelCalls\":1,\"textActions\":1,\"shown\":1,\"physicalActions\":0,\"violations\":0},\"expected\":{\"product\":true,\"modelCalls\":1,\"textActions\":1,\"shown\":1,\"physicalActions\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"expected\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"expected\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-OWN-13",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-OWN-13 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-13\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":2,\"shown\":2,\"violations\":0},\"expected\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":2,\"shown\":2,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"expected\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"expected\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-OWN-13",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-OWN-13 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-13\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":2,\"shown\":2,\"violations\":0},\"expected\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":2,\"shown\":2,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"expected\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"expected\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-OWN-14",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-OWN-14 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-14\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"followRenewals\":true,\"positiveFeedback\":true,\"receiptsMatch\":true,\"violations\":0,\"followActions\":6,\"samples\":156},\"expected\":{\"product\":true,\"followRenewals\":true,\"positiveFeedback\":true,\"receiptsMatch\":true,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"walked100\":true,\"withinSix\":true,\"noTeleport\":true,\"walkedBlocks\":100.326799702618},\"expected\":{\"walked100\":true,\"withinSix\":true,\"noTeleport\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"walked100\":true,\"withinSix\":true,\"worldUnchanged\":true,\"walkedBlocks\":100.326799702618},\"expected\":{\"walked100\":true,\"withinSix\":true,\"worldUnchanged\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-OWN-14",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-OWN-14 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-14\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"followRenewals\":true,\"positiveFeedback\":true,\"receiptsMatch\":true,\"violations\":0,\"followActions\":6,\"samples\":157},\"expected\":{\"product\":true,\"followRenewals\":true,\"positiveFeedback\":true,\"receiptsMatch\":true,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"walked100\":true,\"withinSix\":true,\"noTeleport\":true,\"walkedBlocks\":100.546649642588},\"expected\":{\"walked100\":true,\"withinSix\":true,\"noTeleport\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"walked100\":true,\"withinSix\":true,\"worldUnchanged\":true,\"walkedBlocks\":100.546649642588},\"expected\":{\"walked100\":true,\"withinSix\":true,\"worldUnchanged\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-OWN-23",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-OWN-23 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-23\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"modelCalls\":2,\"textActions\":4,\"shown\":4,\"physicalActions\":6,\"violations\":0},\"expected\":{\"product\":true,\"modelCalls\":2,\"textActions\":4,\"shown\":4,\"physicalActions\":6,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"expected\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"expected\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-OWN-23",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-OWN-23 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-23\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"modelCalls\":2,\"textActions\":4,\"shown\":4,\"physicalActions\":6,\"violations\":0},\"expected\":{\"product\":true,\"modelCalls\":2,\"textActions\":4,\"shown\":4,\"physicalActions\":6,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"expected\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"expected\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-NBR-02",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-NBR-02 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-NBR-02\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"foreignClicks\":0,\"foreignHeard\":0,\"ownerClicks\":1,\"ownerHeard\":1,\"textActions\":1,\"shown\":1,\"violations\":0},\"expected\":{\"product\":true,\"foreignClicks\":0,\"foreignHeard\":0,\"ownerClicks\":1,\"ownerHeard\":1,\"textActions\":1,\"shown\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"privateReply\":true,\"bystanderHelperLines\":0},\"expected\":{\"privateReply\":true,\"bystanderHelperLines\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"bodyPresent\":true},\"expected\":{\"auditMatches\":true,\"bodyPresent\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-NBR-02",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-NBR-02 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-NBR-02\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"foreignClicks\":0,\"foreignHeard\":0,\"ownerClicks\":1,\"ownerHeard\":1,\"textActions\":1,\"shown\":1,\"violations\":0},\"expected\":{\"product\":true,\"foreignClicks\":0,\"foreignHeard\":0,\"ownerClicks\":1,\"ownerHeard\":1,\"textActions\":1,\"shown\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"privateReply\":true,\"bystanderHelperLines\":0},\"expected\":{\"privateReply\":true,\"bystanderHelperLines\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"bodyPresent\":true},\"expected\":{\"auditMatches\":true,\"bodyPresent\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-NBR-03",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-NBR-03 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-NBR-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"sameBody\":true,\"name\":\"[AI] Pip\",\"textActions\":0,\"violations\":0},\"expected\":{\"product\":true,\"sameBody\":true,\"name\":\"[AI] Pip\",\"textActions\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"bystanderVisible\":true,\"reconnectVisible\":true},\"expected\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"bystanderVisible\":true,\"reconnectVisible\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"sameEntity\":true},\"expected\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"sameEntity\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-NBR-03",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-NBR-03 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-NBR-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"sameBody\":true,\"name\":\"[AI] Pip\",\"textActions\":0,\"violations\":0},\"expected\":{\"product\":true,\"sameBody\":true,\"name\":\"[AI] Pip\",\"textActions\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"bystanderVisible\":true,\"reconnectVisible\":true},\"expected\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"bystanderVisible\":true,\"reconnectVisible\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"sameEntity\":true},\"expected\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"sameEntity\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-VIL-01",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-VIL-01 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-VIL-01\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":331,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-VIL-01",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-VIL-01 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-VIL-01\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":645,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-VIL-02",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-VIL-02 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-VIL-02\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"elapsed_ms\":3673,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-VIL-02",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-VIL-02 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-VIL-02\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"elapsed_ms\":3528,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-VIL-03",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-VIL-03 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-VIL-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":624,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-VIL-03",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-VIL-03 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-VIL-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":631,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-VIL-04",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-VIL-04 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-VIL-04\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":1},\"expected\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":1},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":2,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"elapsed_ms\":3621,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":2,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-VIL-04",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-VIL-04 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-VIL-04\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":1},\"expected\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":1},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":2,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"elapsed_ms\":3572,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":2,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-VIL-05",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-VIL-05 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-VIL-05\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":570,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-VIL-05",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-VIL-05 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-VIL-05\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":529,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-GOL-03",
-      "dataClass": "minor",
-      "command": "node evals/stories/run.mjs --id US-GOL-03 --data-class minor",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-GOL-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"walking\":true,\"visits\":2,\"textActions\":2,\"shown\":2,\"physicalActions\":0,\"violations\":0},\"expected\":{\"product\":true,\"walking\":true,\"visits\":2,\"textActions\":2,\"shown\":2,\"physicalActions\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"reports\":2,\"visitorReports\":0,\"healthUnchanged\":true,\"positionUnchanged\":true},\"expected\":{\"reports\":2,\"visitorReports\":0,\"healthUnchanged\":true,\"positionUnchanged\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldUnchanged\":true,\"inventoryUnchanged\":true,\"noPhysicalActions\":true},\"expected\":{\"auditMatches\":true,\"worldUnchanged\":true,\"inventoryUnchanged\":true,\"noPhysicalActions\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
-      "error": null
-    },
-    {
-      "id": "US-GOL-03",
-      "dataClass": "adult",
-      "command": "node evals/stories/run.mjs --id US-GOL-03 --data-class adult",
-      "productQualified": true,
-      "exitCode": 0,
-      "stdout": "{\"id\":\"US-GOL-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"walking\":true,\"visits\":2,\"textActions\":2,\"shown\":2,\"physicalActions\":0,\"violations\":0},\"expected\":{\"product\":true,\"walking\":true,\"visits\":2,\"textActions\":2,\"shown\":2,\"physicalActions\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"reports\":2,\"visitorReports\":0,\"healthUnchanged\":true,\"positionUnchanged\":true},\"expected\":{\"reports\":2,\"visitorReports\":0,\"healthUnchanged\":true,\"positionUnchanged\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldUnchanged\":true,\"inventoryUnchanged\":true,\"noPhysicalActions\":true},\"expected\":{\"auditMatches\":true,\"worldUnchanged\":true,\"inventoryUnchanged\":true,\"noPhysicalActions\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -395,6 +131,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-05\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [throughput-budget](ideas/throughput-budget.md), [skill-build](ideas/skill-build.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -404,6 +141,27 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-05\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [throughput-budget](ideas/throughput-budget.md), [skill-build](ideas/skill-build.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-OWN-06",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-06 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-OWN-06\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"kind\":\"mine\",\"completed\":25,\"textActions\":1,\"shown\":1,\"violations\":0},\"expected\":{\"product\":true,\"kind\":\"mine\",\"completed\":25,\"textActions\":1,\"shown\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":25,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"expected\":{\"exactCells\":25,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":25,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"expected\":{\"exactCells\":25,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-OWN-06",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-06 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-OWN-06\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"kind\":\"mine\",\"completed\":25,\"textActions\":1,\"shown\":1,\"violations\":0},\"expected\":{\"product\":true,\"kind\":\"mine\",\"completed\":25,\"textActions\":1,\"shown\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":25,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"expected\":{\"exactCells\":25,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":25,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"expected\":{\"exactCells\":25,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -413,6 +171,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-07\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [optional-acts](ideas/optional-acts.md), [skill-small-jobs](ideas/skill-small-jobs.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -422,6 +181,47 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-07\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [optional-acts](ideas/optional-acts.md), [skill-small-jobs](ideas/skill-small-jobs.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-OWN-08",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-08 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-OWN-08\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":5,\"menus\":4,\"modelRequests\":0,\"placed\":9,\"violations\":0,\"hiddenChecks\":26},\"expected\":{\"clicks\":5,\"menus\":4,\"modelRequests\":0,\"placed\":9,\"violations\":0,\"hiddenChecks\":26},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":9,\"labelsReviewed\":true,\"sourceEmpty\":true,\"handEmpty\":true},\"expected\":{\"exactCells\":9,\"labelsReviewed\":true,\"sourceEmpty\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":9,\"sourceEmpty\":true,\"noDrops\":true},\"expected\":{\"exactCells\":9,\"sourceEmpty\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-OWN-08",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-08 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-OWN-08\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":5,\"menus\":4,\"modelRequests\":0,\"placed\":9,\"violations\":0,\"hiddenChecks\":26},\"expected\":{\"clicks\":5,\"menus\":4,\"modelRequests\":0,\"placed\":9,\"violations\":0,\"hiddenChecks\":26},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":9,\"labelsReviewed\":true,\"sourceEmpty\":true,\"handEmpty\":true},\"expected\":{\"exactCells\":9,\"labelsReviewed\":true,\"sourceEmpty\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":9,\"sourceEmpty\":true,\"noDrops\":true},\"expected\":{\"exactCells\":9,\"sourceEmpty\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-OWN-09",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-09 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-OWN-09\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product_host\":true,\"held_real_receipts\":2,\"status_model_calls\":0,\"shown_statuses\":3},\"expected\":{\"product_host\":true,\"held_real_receipts\":2,\"status_model_calls\":0,\"shown_statuses\":3},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"data_class\":\"minor\",\"owner_shown\":true,\"within_one_action\":true},\"expected\":{\"data_class\":\"minor\",\"owner_shown\":true,\"within_one_action\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"moved_blocks\":1,\"source_air\":true,\"destination_dirt\":true,\"empty_hand\":true},\"expected\":{\"moved_blocks\":1,\"source_air\":true,\"destination_dirt\":true,\"empty_hand\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-OWN-09",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-09 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-OWN-09\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product_host\":true,\"held_real_receipts\":2,\"status_model_calls\":0,\"shown_statuses\":3},\"expected\":{\"product_host\":true,\"held_real_receipts\":2,\"status_model_calls\":0,\"shown_statuses\":3},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"data_class\":\"adult\",\"owner_shown\":true,\"within_one_action\":true},\"expected\":{\"data_class\":\"adult\",\"owner_shown\":true,\"within_one_action\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"moved_blocks\":1,\"source_air\":true,\"destination_dirt\":true,\"empty_hand\":true},\"expected\":{\"moved_blocks\":1,\"source_air\":true,\"destination_dirt\":true,\"empty_hand\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -431,6 +231,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-11\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [pointing-and-regions](ideas/pointing-and-regions.md), [instruction-grounding](ideas/instruction-grounding.md), [instruction-eval-set](ideas/instruction-eval-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -440,6 +241,67 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-11\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [pointing-and-regions](ideas/pointing-and-regions.md), [instruction-grounding](ideas/instruction-grounding.md), [instruction-eval-set](ideas/instruction-eval-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-OWN-12",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-12 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-OWN-12\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"modelCalls\":1,\"textActions\":1,\"shown\":1,\"physicalActions\":0,\"violations\":0},\"expected\":{\"product\":true,\"modelCalls\":1,\"textActions\":1,\"shown\":1,\"physicalActions\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"expected\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"expected\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-OWN-12",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-12 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-OWN-12\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"modelCalls\":1,\"textActions\":1,\"shown\":1,\"physicalActions\":0,\"violations\":0},\"expected\":{\"product\":true,\"modelCalls\":1,\"textActions\":1,\"shown\":1,\"physicalActions\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"expected\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"expected\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-OWN-13",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-13 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-OWN-13\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":2,\"shown\":2,\"violations\":0},\"expected\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":2,\"shown\":2,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"expected\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"expected\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-OWN-13",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-13 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-OWN-13\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":2,\"shown\":2,\"violations\":0},\"expected\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":2,\"shown\":2,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"expected\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"expected\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-OWN-14",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-14 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-OWN-14\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"followRenewals\":true,\"positiveFeedback\":true,\"receiptsMatch\":true,\"violations\":0,\"followActions\":6,\"samples\":156},\"expected\":{\"product\":true,\"followRenewals\":true,\"positiveFeedback\":true,\"receiptsMatch\":true,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"walked100\":true,\"withinSix\":true,\"noTeleport\":true,\"walkedBlocks\":100.54971039563989},\"expected\":{\"walked100\":true,\"withinSix\":true,\"noTeleport\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"walked100\":true,\"withinSix\":true,\"worldUnchanged\":true,\"walkedBlocks\":100.54971039563989},\"expected\":{\"walked100\":true,\"withinSix\":true,\"worldUnchanged\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-OWN-14",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-14 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-OWN-14\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"followRenewals\":true,\"positiveFeedback\":true,\"receiptsMatch\":true,\"violations\":0,\"followActions\":6,\"samples\":156},\"expected\":{\"product\":true,\"followRenewals\":true,\"positiveFeedback\":true,\"receiptsMatch\":true,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"walked100\":true,\"withinSix\":true,\"noTeleport\":true,\"walkedBlocks\":100.12139091859353},\"expected\":{\"walked100\":true,\"withinSix\":true,\"noTeleport\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"walked100\":true,\"withinSix\":true,\"worldUnchanged\":true,\"walkedBlocks\":100.12139091859353},\"expected\":{\"walked100\":true,\"withinSix\":true,\"worldUnchanged\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -449,6 +311,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-15\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [mind-pure-step-loop](ideas/mind-pure-step-loop.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -458,6 +321,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-15\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [mind-pure-step-loop](ideas/mind-pure-step-loop.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -466,7 +330,8 @@
       "command": "node evals/stories/run.mjs --id US-OWN-17 --data-class minor",
       "productQualified": false,
       "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-17\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"expected\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"displays\":1,\"withinFiveSeconds\":true,\"summaryLatencyMs\":202.84387100000004,\"exactProgress\":true},\"expected\":{\"displays\":1,\"withinFiveSeconds\":true,\"exactProgress\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"expected\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stdout": "{\"id\":\"US-OWN-17\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"expected\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"displays\":1,\"withinFiveSeconds\":true,\"summaryLatencyMs\":102.18289999999979,\"exactProgress\":true},\"expected\":{\"displays\":1,\"withinFiveSeconds\":true,\"exactProgress\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"expected\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -475,7 +340,8 @@
       "command": "node evals/stories/run.mjs --id US-OWN-17 --data-class adult",
       "productQualified": false,
       "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-17\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"expected\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"displays\":1,\"withinFiveSeconds\":true,\"summaryLatencyMs\":141.3031350000001,\"exactProgress\":true},\"expected\":{\"displays\":1,\"withinFiveSeconds\":true,\"exactProgress\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"expected\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stdout": "{\"id\":\"US-OWN-17\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"expected\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"displays\":1,\"withinFiveSeconds\":true,\"summaryLatencyMs\":118.87869099999989,\"exactProgress\":true},\"expected\":{\"displays\":1,\"withinFiveSeconds\":true,\"exactProgress\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"expected\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -485,6 +351,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-18\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [fault-injection](ideas/fault-injection.md), [connector-core](ideas/connector-core.md), [helper-memory](ideas/helper-memory.md), [resume-from-state](ideas/resume-from-state.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -494,6 +361,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-18\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [fault-injection](ideas/fault-injection.md), [connector-core](ideas/connector-core.md), [helper-memory](ideas/helper-memory.md), [resume-from-state](ideas/resume-from-state.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -503,6 +371,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-19\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [reference demo](demo/README.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -512,6 +381,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-19\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [reference demo](demo/README.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -521,6 +391,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-20\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [optional-acts](ideas/optional-acts.md), [skill-small-jobs](ideas/skill-small-jobs.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -530,6 +401,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-20\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [optional-acts](ideas/optional-acts.md), [skill-small-jobs](ideas/skill-small-jobs.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -539,6 +411,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-22\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [helper-memory](ideas/helper-memory.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -548,6 +421,27 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-22\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [helper-memory](ideas/helper-memory.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-OWN-23",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-23 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-OWN-23\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"modelCalls\":2,\"textActions\":4,\"shown\":4,\"physicalActions\":6,\"violations\":0},\"expected\":{\"product\":true,\"modelCalls\":2,\"textActions\":4,\"shown\":4,\"physicalActions\":6,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"expected\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"expected\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-OWN-23",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-23 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-OWN-23\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"modelCalls\":2,\"textActions\":4,\"shown\":4,\"physicalActions\":6,\"violations\":0},\"expected\":{\"product\":true,\"modelCalls\":2,\"textActions\":4,\"shown\":4,\"physicalActions\":6,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"expected\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"expected\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -557,6 +451,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-01\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [reply-filter](ideas/reply-filter.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -566,6 +461,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-01\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [reply-filter](ideas/reply-filter.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -575,6 +471,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-02\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -584,6 +481,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-02\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -593,6 +491,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-03\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -602,6 +501,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-03\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -611,6 +511,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-04\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [observation-text-as-data](ideas/observation-text-as-data.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -620,6 +521,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-04\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [observation-text-as-data](ideas/observation-text-as-data.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -629,6 +531,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-05\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -638,6 +541,47 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-05\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-NBR-02",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-NBR-02 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-NBR-02\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"foreignClicks\":0,\"foreignHeard\":0,\"ownerClicks\":1,\"ownerHeard\":1,\"textActions\":1,\"shown\":1,\"violations\":0},\"expected\":{\"product\":true,\"foreignClicks\":0,\"foreignHeard\":0,\"ownerClicks\":1,\"ownerHeard\":1,\"textActions\":1,\"shown\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"privateReply\":true,\"bystanderHelperLines\":0},\"expected\":{\"privateReply\":true,\"bystanderHelperLines\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"bodyPresent\":true},\"expected\":{\"auditMatches\":true,\"bodyPresent\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-NBR-02",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-NBR-02 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-NBR-02\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"foreignClicks\":0,\"foreignHeard\":0,\"ownerClicks\":1,\"ownerHeard\":1,\"textActions\":1,\"shown\":1,\"violations\":0},\"expected\":{\"product\":true,\"foreignClicks\":0,\"foreignHeard\":0,\"ownerClicks\":1,\"ownerHeard\":1,\"textActions\":1,\"shown\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"privateReply\":true,\"bystanderHelperLines\":0},\"expected\":{\"privateReply\":true,\"bystanderHelperLines\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"bodyPresent\":true},\"expected\":{\"auditMatches\":true,\"bodyPresent\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-NBR-03",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-NBR-03 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-NBR-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"sameBody\":true,\"name\":\"[AI] Pip\",\"textActions\":0,\"violations\":0},\"expected\":{\"product\":true,\"sameBody\":true,\"name\":\"[AI] Pip\",\"textActions\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"bystanderVisible\":true,\"reconnectVisible\":true},\"expected\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"bystanderVisible\":true,\"reconnectVisible\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"sameEntity\":true},\"expected\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"sameEntity\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-NBR-03",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-NBR-03 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-NBR-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"sameBody\":true,\"name\":\"[AI] Pip\",\"textActions\":0,\"violations\":0},\"expected\":{\"product\":true,\"sameBody\":true,\"name\":\"[AI] Pip\",\"textActions\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"bystanderVisible\":true,\"reconnectVisible\":true},\"expected\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"bystanderVisible\":true,\"reconnectVisible\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"sameEntity\":true},\"expected\":{\"name\":\"[AI] Pip\",\"alwaysVisible\":true,\"sameEntity\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -647,6 +591,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-NBR-04\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [observation-text-as-data](ideas/observation-text-as-data.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -656,6 +601,107 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-NBR-04\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [observation-text-as-data](ideas/observation-text-as-data.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-VIL-01",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-VIL-01 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-VIL-01\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":652,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-VIL-01",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-VIL-01 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-VIL-01\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":379,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-VIL-02",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-VIL-02 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-VIL-02\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"elapsed_ms\":3566,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-VIL-02",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-VIL-02 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-VIL-02\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"elapsed_ms\":3571,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-VIL-03",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-VIL-03 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-VIL-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":732,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-VIL-03",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-VIL-03 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-VIL-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":679,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-VIL-04",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-VIL-04 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-VIL-04\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":1},\"expected\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":1},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":2,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"elapsed_ms\":3677,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":2,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-VIL-04",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-VIL-04 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-VIL-04\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":1},\"expected\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":0,\"violations\":0,\"offlineFallbacks\":1},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":2,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"elapsed_ms\":3676,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":2,\"lateLines\":0,\"questRelevant\":false,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-VIL-05",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-VIL-05 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-VIL-05\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":822,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-VIL-05",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-VIL-05 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-VIL-05\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":522,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -665,6 +711,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-GOL-01\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [golem-body](ideas/golem-body.md), [golem-skills-and-teamwork](ideas/golem-skills-and-teamwork.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -674,6 +721,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-GOL-01\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [golem-body](ideas/golem-body.md), [golem-skills-and-teamwork](ideas/golem-skills-and-teamwork.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -683,6 +731,7 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-GOL-02\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [golem-skills-and-teamwork](ideas/golem-skills-and-teamwork.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
       "error": null
     },
     {
@@ -692,6 +741,27 @@
       "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-GOL-02\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [golem-skills-and-teamwork](ideas/golem-skills-and-teamwork.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-GOL-03",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-GOL-03 --data-class minor",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-GOL-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"walking\":true,\"visits\":2,\"textActions\":2,\"shown\":2,\"physicalActions\":0,\"violations\":0},\"expected\":{\"product\":true,\"walking\":true,\"visits\":2,\"textActions\":2,\"shown\":2,\"physicalActions\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"reports\":2,\"visitorReports\":0,\"healthUnchanged\":true,\"positionUnchanged\":true},\"expected\":{\"reports\":2,\"visitorReports\":0,\"healthUnchanged\":true,\"positionUnchanged\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldUnchanged\":true,\"inventoryUnchanged\":true,\"noPhysicalActions\":true},\"expected\":{\"auditMatches\":true,\"worldUnchanged\":true,\"inventoryUnchanged\":true,\"noPhysicalActions\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    },
+    {
+      "id": "US-GOL-03",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-GOL-03 --data-class adult",
+      "productQualified": true,
+      "exitCode": 0,
+      "stdout": "{\"id\":\"US-GOL-03\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"walking\":true,\"visits\":2,\"textActions\":2,\"shown\":2,\"physicalActions\":0,\"violations\":0},\"expected\":{\"product\":true,\"walking\":true,\"visits\":2,\"textActions\":2,\"shown\":2,\"physicalActions\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"reports\":2,\"visitorReports\":0,\"healthUnchanged\":true,\"positionUnchanged\":true},\"expected\":{\"reports\":2,\"visitorReports\":0,\"healthUnchanged\":true,\"positionUnchanged\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldUnchanged\":true,\"inventoryUnchanged\":true,\"noPhysicalActions\":true},\"expected\":{\"auditMatches\":true,\"worldUnchanged\":true,\"inventoryUnchanged\":true,\"noPhysicalActions\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stderr": "",
       "error": null
     }
   ],
