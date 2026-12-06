@@ -7,8 +7,9 @@ import {productFixture} from './product-fixture.mjs';
 import {until,sleep,distance,serverPos} from '../../driver/conformance/fixture.mjs';
 import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs';
 import {productFollowExpectations} from './product-follow-contract.mjs';
+import {entityPosition} from '../../driver/conformance/entity-position.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
-async function ownerPosition(r){const text=await r.run('data get entity Owner Pos');const m=text.match(/\[(-?[\d.Ee+]+)d, (-?[\d.Ee+]+)d, (-?[\d.Ee+]+)d\]/);assert(m,text);return {x:Number(m[1]),y:Number(m[2]),z:Number(m[3])};}
+async function ownerPosition(r){return entityPosition(await r.run('data get entity Owner Pos'));}
 export function productFollowSession(story,{dataClass='minor'}={}){
  productFollowExpectations(story.id);const cleanup=[];let preparation,closed=false;
  const run=async signal=>{

@@ -1,5 +1,6 @@
 // Shared three-view fixtures. RCON is operator scaffolding, never the helper interface.
 import assert from 'node:assert/strict';
+import {entityPosition} from './entity-position.mjs';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve, dirname } from 'node:path';
@@ -72,8 +73,7 @@ export async function fixture(t, options = {}) {
 }
 export async function serverPos(f) {
   const text=await f.r.run(`data get entity ${f.e.uuid} Pos`);
-  const match=text.match(/\[(-?[\d.Ee+]+)d, (-?[\d.Ee+]+)d, (-?[\d.Ee+]+)d\]/);
-  assert.ok(match, text); return {x:Number(match[1]),y:Number(match[2]),z:Number(match[3])};
+  return entityPosition(text);
 }
 export async function agree(f, expected, radius=1.5) {
   const server=await serverPos(f);

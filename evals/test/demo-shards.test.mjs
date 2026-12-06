@@ -47,3 +47,22 @@ test('every heavy story/proxy/program/soak command has a live matrix owner',()=>
   assert.equal(job.strategy['fail-fast'],false);
   assert.equal(job.steps.find(s=>s.with?.name==='regression-scorecard-stories').if,"always() && matrix.group == 'stories'");
 });
+test('only multi-helper offline launchers raise capacity, with third team spawn still refused',()=>{
+  const cap='CRAFTMAX_MAX_HELPERS_PER_OWNER';
+  assert.equal(jobs['paper-team'].env[cap],2);
+  assert.equal(jobs['paper-conformance-shard'].env[cap],"${{ matrix.shard == 'owner-team' && 2 || 1 }}");
+  assert.equal(jobs['paper-stories-and-soak'].env[cap],"${{ matrix.group == 'connector' && 2 || 1 }}");
+  const owners=Object.entries(jobs).filter(([,job])=>job.env?.[cap]!==undefined).map(([name])=>name).sort();
+  assert.deepEqual(owners,['paper-conformance-shard','paper-stories-and-soak','paper-team']);
+  for(const name of owners){
+    const launches=jobs[name].steps.filter(s=>s.run==='demo/server.sh up');
+    assert.equal(launches.length,1,name);
+    assert.equal(launches[0].env?.[cap],undefined,'do not shadow job capacity at launch');
+  }
+  const source=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+  assert.match(source('../../demo/server.sh'),/max-helpers-per-owner: \$\{CRAFTMAX_MAX_HELPERS_PER_OWNER:-1\}/);
+  assert.match(source('../../demo/village.sh'),/CRAFTMAX_MAX_HELPERS_PER_OWNER:-3/);
+  const team=source('../jobs/team-paper.test.mjs');
+  assert.match(team,/spawn-team Dot golem','already has'/);
+  assert.ok(team.indexOf("spawn-team Dot golem','spawned'")<team.indexOf("spawn Dot','already has'"),'ordinary spawn refusal must run only after both slots are occupied');
+});
