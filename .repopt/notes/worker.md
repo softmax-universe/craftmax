@@ -1,13 +1,8 @@
 # Worker notes
 
-- Compose: getting-started.md.
-
-- Duplex: `connector/runtime/minecraft-surface.md` (native custody/tests, shared endpoint, cap configuration).
-
-- Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper tests: `driver/test/village-paper.test.mjs` (`CRAFTMAX_VILLAGE_PAPER=1`).
-- Survival/kit: `docs/survival-body-ops.md`; real disposable physical runs, story status imports main only.
-- Compose: getting-started.md; duplex: `connector/runtime/minecraft-surface.md`; village: `minds/village-director/README.md`.
-- Survival: `docs/survival-body-ops.md`. Kit: `demo/kit-selftest.md`; fresh output. Story status accepts only `(stories)` owner.
+- Compose: `docs/getting-started.md`; duplex: `connector/runtime/minecraft-surface.md`.
+- Village: `minds/village-director/README.md`, `demo/village.sh up`; tests `driver/test/village-paper.test.mjs` (`CRAFTMAX_VILLAGE_PAPER=1`).
+- Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Story status imports latest completed main only.
 - Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
 
 
@@ -80,7 +75,7 @@
 - Guard/team/mine/recovery: `minds/core/{guard,team,mine,build-resume}.README.md`; walking reconnect needs fresh confirmation. `--only walk-mine` is quarry-only, not basement/mesh; retain whole-cell reach after radius-one arrival.
 
 
-- **Invariant:** Real player/window/item effects/attribution; no upstream patch, synthetic success or six-suite waiver. **Mechanism:** `client-conformance.sh` owns serialized bounded Paper; native callbacks retain ClientProof, authorize both double halves; GoalFollow tracks authenticated live entity. Upstream Mineflayer factory/postinstall, not observer deps; `native-owner.mjs` pins observer hash. Withdrawal: real clicks; authoritative slot/cursor reconciliation gates continuation, uncertainty fences reuse. Evidence: `docs/evidence/client-adapter/`. Replacement snapshots require menu release/fixture-proven committed swap. Partial pickup: raw metadata, real observer re-tracking/count-free tracker refresh; assert unchanged server Item before/after. Never replace caches/synthesize collect.
+- Native effects: `docs/evidence/client-adapter/`, serialized `client-conformance.sh` Paper. No upstream patch/synthetic success/waiver. Retain ClientProof, authorize both double halves; GoalFollow binds live authenticated entity. Patch Mineflayer factory/postinstall, not observers; `native-owner.mjs` pins observer hash. Real clicks plus authoritative slot/cursor reconciliation; uncertainty fences reuse. Replacement requires menu release/proven swap. Partial pickup: raw metadata, real re-tracking/count-free refresh; server Item unchanged before/after. Never replace caches/synthesize collect.
 - Roof200 units: `node --test driver/test/roof-host.test.mjs evals/stories/product-roof.test.mjs`. CLI `--id US-OWN-05 --data-class minor|adult`: owned Paper/CRAFTMAX_FILL_AREA=true; rate includes shown receipt, not grading.
 - Product stories: `evals/stories/product-*.mjs`; private hosts, real receipt/audit/client/world checks. Follow: vanilla walking, client/server travel, multiple deadlines. Reviewed ask/decline prose; other shapes redirect before normalization. Preserve legacy corpus. `until(fn,timeout)` numeric; request→envelope, act→result.
 - Follow: `small-jobs-product` records checkpoint/event/ack ID; sync/non-reentrant observers; sealed tapes fence late receipts.
