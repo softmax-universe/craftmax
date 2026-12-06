@@ -93,12 +93,12 @@ test('T-JOB-team: same-owner walking golem + allay build exact hut, zero mutual 
  let f;t.after(async()=>{if(f?.o&&!f.o.bot._client.ended)await command(f.o,'/helper dismiss','dismissed');});
  f=await fixture(t);await f.r.run('gamerule doMobSpawning false');
  await f.r.run('kill @e[type=item,x=-24,y=77,z=-24,dx=48,dy=16,dz=48]');
- // Explicit two-body provisioning, without weakening ordinary spawn's one-body gate.
- await command(f.o,'/helper spawn Dot','already has');
+ // The owned fixture host explicitly permits two bodies; both aliases share that cap.
  await command(f.o,'/helper spawn-team Dot golem','spawned');
  const appeared=(await f.c.next(m=>m.method==='body.appeared'&&m.params.body!==f.body)).params;
  assert.equal(appeared.data.owner.player,f.data.owner.player);assert.equal(appeared.data.capabilities.moves,'walk');
  await command(f.o,'/helper spawn-team Dot golem','already has');
+ await command(f.o,'/helper spawn Dot','already has');
  const context=data=>({moves:data.capabilities.moves,inventory_stacks:data.capabilities.inventory_stacks,reach:4,claim,pos:data.pos,reserved});
  const helpers=[{body:appeared.body,context:context(appeared.data)},{body:f.body,context:context(f.data)}];
  const golem=await until(()=>f.o.entities('iron_golem').find(e=>f.o.customName(e)===appeared.data.name));

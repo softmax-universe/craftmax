@@ -62,5 +62,7 @@ test('only multi-helper offline launchers raise capacity, with third team spawn 
   const source=p=>readFileSync(new URL(p,import.meta.url),'utf8');
   assert.match(source('../../demo/server.sh'),/max-helpers-per-owner: \$\{CRAFTMAX_MAX_HELPERS_PER_OWNER:-1\}/);
   assert.match(source('../../demo/village.sh'),/CRAFTMAX_MAX_HELPERS_PER_OWNER:-3/);
-  assert.match(source('../jobs/team-paper.test.mjs'),/spawn-team Dot golem','already has'/);
+  const team=source('../jobs/team-paper.test.mjs');
+  assert.match(team,/spawn-team Dot golem','already has'/);
+  assert.ok(team.indexOf("spawn-team Dot golem','spawned'")<team.indexOf("spawn Dot','already has'"),'ordinary spawn refusal must run only after both slots are occupied');
 });
