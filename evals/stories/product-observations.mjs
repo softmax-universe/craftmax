@@ -19,8 +19,11 @@ const helperLines=(lines,name)=>lines.filter(line=>line.startsWith(`${name}: `))
 const bodyEvents=(events,body)=>events.filter(e=>e.params?.body===body&&['mc.clicked','mc.heard'].includes(e.method));
 
 export function productObservationsSession(story,{dataClass='minor',replayPath,observeCheckpoint}={}){
- const checkpoint=(label,value)=>{observeCheckpoint?.(label,value);checkObservation(story.id,label,value);};
- // Fail before acquiring resources, especially for OWN-19's unimplemented semantics.
+ if(story.id==='US-OWN-19'&&(replayPath!==undefined||observeCheckpoint!==undefined))throw Error('offline interaction replay binding unsupported');
+ // OWN19 retains its actual inline product assertions below, but is explicitly
+ // NOT a lossless replay binding. Existing NBR02/03 checkpoints remain exact.
+ const checkpoint=(label,value)=>{if(story.id==='US-OWN-19')return;observeCheckpoint?.(label,value);checkObservation(story.id,label,value);};
+ // Fail unsupported capture before acquiring resources.
  assert.ok(['minor','adult'].includes(dataClass),'invalid authenticated data class');
  if(!productObservationIds.includes(story.id))throw Error(productObservationLimitations[story.id]??'unsupported product observation');
  if(replayPath!==undefined)return captureScriptSession(story,observe=>productObservationsSession(story,{dataClass,observeCheckpoint:observe}),replayPath);

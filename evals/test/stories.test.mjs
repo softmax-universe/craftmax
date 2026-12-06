@@ -15,7 +15,7 @@ const story = () => parseStory(source);
 
 test('T-STORY-coverage: complete catalog, explicit reasons not fake passes',async()=>{
   const entries = await loadCatalog(root);
-  assert.deepEqual(coverage(entries),{stories:75,executable:21,manual:54,server:3});
+  assert.deepEqual(coverage(entries),{stories:75,executable:27,manual:48,server:3});
   assert.deepEqual(entries.filter(s=>s.id.startsWith('US-SRV-')).map(s=>s.id),
     Array.from({length:8},(_,i)=>`US-SRV-${String(i+1).padStart(2,'0')}`));
   assert.deepEqual(entries.filter(s=>s.needs==='server').map(s=>s.id),
@@ -37,7 +37,7 @@ test('T-STORY-coverage: duplicates, malformed YAML, unknown fields and vacuous v
 });
 test('away story requires exact ordered three views and rejects weakened summary/progress expectations',async()=>{
   const s=parseStory(await readFile(new URL('stories/US-OWN-17.yaml',root),'utf8'));
-  assert.equal(s.fixture,'paper-away');
+  assert.equal(s.fixture,'paper-product-instruction');
   for(const mutate of [v=>{v.id='US-OWN-16';},v=>{v.steps.pop();},v=>{v.steps[0].expect.offlineReplies=1;},
     v=>{v.steps[1].expect.withinFiveSeconds=false;},v=>{delete v.steps[2].expect.conservedItems;},
     v=>{v.steps.reverse();}]) {

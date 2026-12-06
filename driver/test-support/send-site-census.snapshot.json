@@ -11471,9 +11471,9 @@
   },
   "evals/stories/product-observations.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "9eb917c3d3657a29954e8a5848ef9f36b6e1afd1bdfdad0efac1ccd8841eac06",
-    "callsSignature": "f360ad06548ec502008eb1148590ae62f62836226c3a85e3922265859036f210",
-    "callCount": 277,
+    "executableSignature": "d6fc475b08ee91a4f56a83b7e49fd556e55aedf7e7e514769b76db1ab35351e6",
+    "callsSignature": "017c3836cb4d805ed98a932ddd54b4bbbe25e2b8d2ff0606d91e27272f25299e",
+    "callCount": 278,
     "sendSites": [
       {
         "context": "<module>/productObservationsSession/run",

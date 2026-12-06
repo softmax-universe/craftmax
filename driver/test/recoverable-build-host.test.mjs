@@ -54,9 +54,16 @@ test('an unconfirmed failure stop cannot be bypassed by a new job',async t=>{
  }});t.after(()=>h.close());await assert.rejects(h.start(job),/lost stop/);
  assert.deepEqual(sent,['mc.query','mc.stop']);await assert.rejects(h.start({...job,id:'new'}),/occupied/);
 });
-test('loss of the actual lock holder revokes dispatch before a new writer can work',async t=>{
+test('loss of the lock supervisor revokes dispatch and releases the inherited lock',async t=>{
  const o=await setup(t),sent=[],h=await RecoverableBuildHost.open({...o,deliver:async a=>sent.push(a)});t.after(()=>h.close());
  const lease=process._getActiveHandles().find(p=>p.spawnargs?.[0]==='flock'&&p.spawnargs.includes(path.join(`${o.root}-builds`,fs.readdirSync(`${o.root}-builds`)[0],'writer.lock')));
  assert.ok(lease);lease.kill('SIGKILL');await wait();
  await assert.rejects(h.start(job),/occupied|custody/);assert.deepEqual(sent,[]);
+ const replacement=await RecoverableBuildHost.open({...o,deliver:async()=>{throw Error('drop');}});await replacement.close();
+});
+test('admission cannot create an intent larger than the recovery reader limit',async t=>{
+ const o=await setup(t),claim={min:{x:-10,y:70,z:-10},max:{x:40,y:90,z:40}},sent=[];
+ const h=await RecoverableBuildHost.open({...o,claim,deliver:async a=>sent.push(a)});t.after(()=>h.close());
+ const placements=Array.from({length:2048},(_,i)=>({x:i%32,y:78+Math.floor(i/1024),z:Math.floor(i/32)%32,block:'minecraft:oak_planks'}));
+ await assert.rejects(h.start({id:'large',kind:'build',params:{source:job.params.source,placements}}),/capacity/);assert.deepEqual(sent,[]);
 });
