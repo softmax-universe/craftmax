@@ -127,6 +127,11 @@
         },
         "mob": {
           "$ref": "defs.json#/$defs/resource_id"
+        },
+        "given": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
         }
       }
     }
@@ -165,7 +170,8 @@
             "explored",
             "attacked",
             "eaten",
-            "slept"
+            "slept",
+            "given"
           ]
         }
       }

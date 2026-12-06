@@ -28,7 +28,8 @@
       "explored",
       "attacked",
       "eaten",
-      "slept"
+      "slept",
+      "given"
     ],
     "rejected": [
       "unknown_body",
@@ -111,7 +112,8 @@
     "mc.explore": "explored",
     "mc.attack": "attacked",
     "mc.eat": "eaten",
-    "mc.sleep": "slept"
+    "mc.sleep": "slept",
+    "mc.give": "given"
   },
   "jsonrpc_errors": [
     {

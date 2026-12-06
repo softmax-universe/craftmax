@@ -96,7 +96,7 @@ do not mix raw action sends with paced sends on a connection expecting a guarant
 
 ## One task at a time
 
-`mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.clear_area`, `mc.fill_area` and `mc.blueprint` and all nine optional survival/farming operations are **tasks**: a helper runs one at a time. A task sent while another runs is `rejected` / `busy`. `mc.stop`, `mc.query`, `mc.reply`, `menu.open` and `villager.say` are **instant**: they are accepted at any time and don't interrupt a task (except that `mc.stop` cancels it).
+`mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.give`, `mc.view_container`, `mc.pickup`, `mc.clear_area`, `mc.fill_area` and `mc.blueprint` and all nine optional survival/farming operations are **tasks**: a helper runs one at a time. A task sent while another runs is `rejected` / `busy`. `mc.stop`, `mc.query`, `mc.reply`, `menu.open` and `villager.say` are **instant**: they are accepted at any time and don't interrupt a task (except that `mc.stop` cancels it).
 
 ## Events
 
@@ -135,6 +135,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.place` | `x`, `y`, `z`, `block`, optional `face` | The block is there (`placed`) | `changed`, inventory evidence |
 | `mc.take` | `x`, `y`, `z`, `item`, `count` | At least one item moved from an authorized container (`taken`) | `item`, positive actual `count`, `held` (stack or null) |
 | `mc.store` | `x`, `y`, `z`, `item`, `count` | At least one held item moved into the container (`stored`) | `item`, positive actual `count`, `held` |
+| `mc.give` | `item`, `count` (integer 1–64) | Items transferred only to the authenticated helper owner (`given`) | `item`, positive actual `given` (1–64) |
 | `mc.view_container` | `x`, `y`, `z` | Authorized container inspected (`container_viewed`) | `items`: occupied `{slot,item,count}` entries, at most 54; slots 0–53 |
 | `mc.pickup` | none | Fitting dropped items within 8 blocks gathered (`picked_up`) | `item`, positive actual `count`, `held` |
 | `mc.collect` | `block`, `count` (1–64 blocks) | Visible snapshot exhausted or count blocks broken (`collected`); shortfall in note | `changed`, `skipped`, `completed`, optional `held` |
@@ -223,8 +224,7 @@ operator sets `optional-acts.clear_area`, `.fill_area`, `.blueprint`, `.collect`
 restarts (`CRAFTMAX_CLEAR_AREA`, `CRAFTMAX_FILL_AREA`, `CRAFTMAX_BLUEPRINT`,
 `CRAFTMAX_COLLECT` in the disposable launcher). `body.appeared` lists only enabled
 operations. A disabled operation returns `unsupported`; it never silently starts
-another task. Give is not executable: without a required owner-transfer primitive,
-the driver gives `unsupported` with no mutation, not chest delivery.
+another task. Owner delivery uses the required `mc.give` primitive, not chest delivery.
 
 Collect uses one ordinary visibility-bounded `nearest_blocks` query snapshot,
 filters the requested block, deduplicates positions, sorts descending y then x,z,
@@ -338,13 +338,28 @@ Only the clicker sees the moderated runtime or scripted line, never nearby playe
 {"jsonrpc":"2.0","id":"v-8","result":{"status":"done","code":"shown","note":"","evidence":{"shown":"Welcome to town.","moderation":"passed"}}}
 ```
 
+### Required owner delivery
+
+`mc.give` has no recipient argument: only the authenticated helper owner can receive.
+The owner must be online in the same world and within four blocks; both helper and
+recipient must be in the owner's claim. Wrong item is `no_item`; no owner storage
+space is `inventory_full` with no transfer. Partial positive progress is `done` /
+`given`, with `evidence.item` and the actual `evidence.given`. Components and total
+counts are preserved; nothing is dropped. Armor/offhand/cursor are not storage.
+
+The reference adapter offers helper-interaction and recipient inventory open/click
+protection callbacks before transfer, then rechecks live owner/body identity,
+claims, reach, both inventory snapshots, cancellation and deadline before one
+main-thread commit. A veto or changed snapshot is `failed` / `interrupted`.
+Standard task-slot, Stop/disconnect and connection-local idempotent receipts apply.
+
 ## Status and reason codes
 
 `status` is one of `done`, `failed`, `rejected`, `cancelled`, `timed_out`. `rejected` means the action never started. `code` is stable; `note` is for people and may change.
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `eaten`, `slept`, `looked` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `eaten`, `slept`, `looked` | See the table above |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
 | `rejected` | `owner_away` | Owner offline with away work off |

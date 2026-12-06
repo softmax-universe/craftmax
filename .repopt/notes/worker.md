@@ -25,7 +25,7 @@
   - `menu`: NBT names may be `{type:"string",value:...}`; nullable HashedSlot `window_click.cursorItem`. Fence window identity/choices; cancel bottom/shift/number/drop/drag; keep local Stop working online & offline. Driver `ws` 1s handshake bound destroys TCP and wakes requests without retry.
   - `--suite opening` restarts Paper (restore `open all` before cleanup; cohort hashes use canonical UUIDs). Kill/release tests clean both latch layers; read terminal audit rows from pre-action baseline.
   - `villager`: echo click tokens (`node evals/stories/run.mjs --id US-VIL-01`..`04`); close runtime on transport/kill/policy replacement; never regenerate recordings.
-  - Optional composites (`docs/demo/wire.md`): disabled by default; claim/visibility-gate reads, check deadlines after receipts, finish native commits/skips same tick, collect <=96 candidates / <=64 breaks. Give remains unsupported pending #180.
+  - Optional composites (`docs/demo/wire.md`): disabled by default; claim/visibility-gate reads, check deadlines after receipts, finish native commits/skips same tick, collect <=96 candidates / <=64 breaks. Required give is separate from optional composites; see #180 contract note.
   - Limits (`--suite limits`): idempotency before admission, audit refusals, full UTF-8 byte caps.
 - **Connector, mesh & faults (`connector/README.md`, `connector/runtime/README.md`):**
   - Invariant: SIGUSR1 stops/reaps; runtime and durable kill/cancellation survive. Mechanism: `poll_child` masks polls only, restores mask in `finally`, checks detachment. Never mask DB/fsync/queues/waits or swallow `TimeoutExpired`. Tests: locked `_poll`/`send`; EOF stderr.
@@ -85,3 +85,5 @@
 - Connector hour: `connector/README.md`, `paper:hour`3600s vs smoke≠hour. Shared production text gate/approved corpus, private world-wide ledger; no bypass/retry. `verify-hour.mjs`: wire/audit/owner. Detached durable host, every-exit raw evidence commit/push; not worker lease.
 - Guard: mc.state is change-driven. Move the real visitor for dedupe controls; require observed exit before re-entry. `story-map.mjs --run-ready` diagnoses a subset, never waives full-scope deferrals.
 - NBR02/03: no reducer. Private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
+
+- Give uses pure StackSlots.transfer and ContainerWorld protected commit. TransferInteraction skips only our vanilla helper-click UI handler; generic protection listeners still veto. Recheck both live inventories after every callback; full owner storage never writes/drops.
