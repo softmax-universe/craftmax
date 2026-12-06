@@ -1,2 +1,11 @@
 id: US-OWN-18
-manual: "Not implemented end-to-end; tracked by [fault-injection](ideas/fault-injection.md), [connector-core](ideas/connector-core.md), [helper-memory](ideas/helper-memory.md), [resume-from-state](ideas/resume-from-state.md). Existing unit/fake tests are not three-view story evidence."
+fixture: paper-product-instruction
+needs: paper
+timeoutMs: 180000
+steps:
+  - view: wire
+    expect: {product: true, cases: 4, runtimeKills: 1, connectionDrops: 1, serverRestarts: 1, freshSummaries: 4, violations: 0}
+  - view: owner
+    expect: {exactFeedback: true, worldMatchesUninterrupted: true, handEmpty: true}
+  - view: server
+    expect: {auditMatches: true, conservedItems: 12, uniquePlacements: 4, noDrops: true}

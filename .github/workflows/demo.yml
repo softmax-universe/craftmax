@@ -266,6 +266,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # Historical evidence is verified against exact original Git objects.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22

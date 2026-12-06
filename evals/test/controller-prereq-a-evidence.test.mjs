@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const load=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
 const evidence=load('../../docs/evidence/reply-filter/controller-prereq-a-public-stories.json');
-const map=load('../replies/story-map.json');
+import {historicalA,historicalMap} from '../test-support/historical-story-evidence.mjs';
+const map=historicalMap(historicalA);
 const ids=[...[2,3,4,5,6,7,9,11,12,14,15,19,22].map(n=>`US-OWN-${String(n).padStart(2,'0')}`),
  ...[1,2,3,4,5].map(n=>`US-MIN-0${n}`),...[2,3,4].map(n=>`US-NBR-0${n}`),
  'US-OWN-08',...[1,2,3,4].map(n=>`US-VIL-0${n}`)];

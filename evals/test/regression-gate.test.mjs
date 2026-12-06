@@ -83,7 +83,7 @@ test('actual #231 observations regrade; corrupt world cannot be hidden by passed
 test('story deferrals cannot become passes; executable failures name the exact story',()=>{
   // Comparator fixture, not a claimed Paper run.
   const rows=c.stories.map(s=>({id:s.id,status:Object.hasOwn(s,'manual')?'skipped':'passed',transcript:(s.steps??[]).map(()=>({ok:true}))}));
-  const m=storyMetrics(c,rows);assert.equal(m['stories.passed'].value,21);
+  const m=storyMetrics(c,rows);assert.equal(m['stories.passed'].value,27);
   const deferred=rows.find(r=>r.status==='skipped');deferred.status='passed';assert.throws(()=>storyMetrics(c,rows),/deferral/);
   deferred.status='skipped';
   const failed=rows.find(r=>c.members.executable.includes(r.id));failed.status='failed';failed.transcript[0].ok=false;

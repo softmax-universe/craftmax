@@ -24,6 +24,9 @@ export function createChat(env=process.env) {
   if(!key)return async()=>FALLBACK;
   const url=new URL(`${(env.OPENAI_BASE_URL||'https://api.openai.com/v1').replace(/\/$/,'')}/chat/completions`);
   if(!['https:','http:'].includes(url.protocol) || url.username || url.password)throw Error('invalid model endpoint');
+  const loopback=['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+  if(url.protocol==='http:' && !loopback && !(url.hostname==='host.docker.internal' && key==='ollama'))
+    throw Error('remote model endpoints require HTTPS; local Docker Ollama requires placeholder key ollama');
   const model=env.LLM_MODEL||'gpt-4o-mini';
   return async (text,{signal,timeoutMs=5000}={}) => {
     const controller=new AbortController();
@@ -96,19 +99,21 @@ export class QuickstartSession extends AgentSession {
       b.owner.data_class=p.data.data_class;
       const c=command(p.data.text,b.name);
       // Revoke synchronously before resolving next(), including inbox read-ahead.
-      if(['stop','follow','build','menu'].includes(c))this.revoke(b);
+      if(['stop','follow','build','build drops','menu'].includes(c))this.revoke(b);
     } else if(method==='mc.clicked' && b && p.data.player===b.owner.player) {
       this.revoke(b);
     }
     this.records.set(m,{b,epoch:b?.epoch});
   }
-  current(body,record) {
+  current(body,record,safetyStop=false) {
     // Catch queued Stop/departure/replacement observations at the final send.
     for(const m of this.connector.inbox)if(m.method)this.ingest(m);
-    return !this.closed && this.bodies.get(body)===record.b && record.b?.epoch===record.epoch && record.b.owner.online;
+    return !this.closed && this.bodies.get(body)===record.b &&
+      (safetyStop || (record.b?.epoch===record.epoch && record.b.owner.online));
   }
-  async send(op,body,args,record,{signal,deadline_s=10,until=Infinity}={}) {
-    const admit=()=>!signal?.aborted && performance.now()<until && this.current(body,record);
+  async send(op,body,args,record,{signal,deadline_s=10,until=Infinity,safetyStop=false}={}) {
+    safetyStop=safetyStop && op==='mc.stop';
+    const admit=()=> (safetyStop || !signal?.aborted) && performance.now()<until && this.current(body,record,safetyStop);
     if(!admit())throw Error('quickstart superseded');
     if(!record.b.capabilities.ops.includes(op))throw Error(`unsupported ${op}`);
     const r=await this.connector.act(op,body,args,{id:`quickstart-${randomUUID()}`,deadline_s,admit});
@@ -124,7 +129,8 @@ export class QuickstartSession extends AgentSession {
   }
   async handle(m,record) {
     const {method,params:{body,data,at}}=m,b=record?.b;
-    if(!b || !this.current(body,record))return;
+    const explicitStop=method==='mc.heard' && b && data.player===b.owner.player && command(data.text,b.name)==='stop';
+    if(!b || !this.current(body,record,explicitStop))return;
     const send=(op,args,opts)=>this.send(op,body,args,record,opts);
     if(method==='body.appeared') {
       if(b.kind!=='villager')await send('mc.reply',{text:FALLBACK});
@@ -159,7 +165,7 @@ export class QuickstartSession extends AgentSession {
       }
       finally {b.statusPending=false;}return;
     }
-    if(['stop','follow','build','menu'].includes(c))return this.runCommand(c,body,data,record);
+    if(['stop','follow','build','build drops','menu'].includes(c))return this.runCommand(c,body,data,record);
     if(b.talk)return; // One bounded model request per helper, independent of physical work.
     const talk=b.talk=new AbortController();
     try {
@@ -179,7 +185,9 @@ export class QuickstartSession extends AgentSession {
     try {
       // Every job replacement/menu is a confirmed stop barrier. Menus never
       // coexist with physical continuations: baseline Paper emits no Stop event.
-      await send('mc.stop',{});
+      // Explicit Stop survives class/presence epochs, but never body replacement
+      // or session close. Ordinary job barriers remain revocable.
+      await send('mc.stop',{}, {safetyStop:c==='stop'});
       if(c==='stop')return;
       if(c==='menu') {
         const menu=b.menu={ready:false,choice:null};
@@ -193,10 +201,10 @@ export class QuickstartSession extends AgentSession {
           if(menu.choice)await this.chooseMenu(body,menu.choice.data,menu.choice.record,menu);
         } catch(error) {if(b.menu===menu)b.menu=null;throw error;}
       } else if(c==='follow')await send('mc.follow',{player:b.owner.player,dist:2,seconds:30},{deadline_s:30});
-      else if(c==='build')await this.build(body,data,record,send);
+      else if(c==='build' || c==='build drops')await this.build(body,data,record,send,c==='build drops');
     } finally {if(b.job===job)b.job=null;}
   }
-  async build(body,data,record,send) {
+  async build(body,data,record,send,allowPickup=false) {
     if(record.b.kind!=='allay')throw Error('demo house requires a flying Allay');
     const origin={x:data.owner_pos.x+3,y:data.owner_pos.y,z:data.owner_pos.z};
     const cells=cozyHouse(origin);
@@ -215,7 +223,8 @@ export class QuickstartSession extends AgentSession {
       if(source) {
         await send('mc.goto',{...source.pos,y:source.pos.y+1,r:1});
         await send('mc.take',{...source.pos,item:block,count:cells.length-count()});
-      } else await send('mc.pickup',{}); // Unfiltered: use only with intentional nearby drops.
+      } else if(allowPickup)await send('mc.pickup',{}); // Explicit opt-in: unfiltered intentional drops only.
+      else throw Error('no source chest; use build drops only for intentional nearby drops');
       held=await inventory();
     }
     if(held.some(s=>s.item!==block) || count()<cells.length)throw Error('need 54 oak planks; carried items preserved');

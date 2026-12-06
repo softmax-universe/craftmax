@@ -64,8 +64,9 @@ four blocks in +X/+Z. Stand at ground level and leave that entire volume clear.
 Place a stocked chest/barrel nearby, look at it, then say `Pip, build` (or select
 Build while looking at the chest). If only one chest is visible it can be chosen
 automatically; with multiple chests you must point at the intended one. No other
-chest is tried if withdrawal fails. If no source container is visible, deliberately
-drop 54 oak planks nearby; `mc.pickup` is unfiltered and may pick up unrelated
+chest is tried if withdrawal fails. If no source container is visible, plain
+`build` refuses without pickup. Deliberately drop 54 oak planks nearby and say
+`Pip, build drops` to opt in: `mc.pickup` is unfiltered and may pick up unrelated
 drops, so remove them first. No pickup occurs during a chest-backed build.
 Wrong/insufficient carried materials halt the job without discarding items.
 Every move/place is awaited and the server enforces claim, support and reach.
@@ -94,6 +95,8 @@ container environment variables. Provider examples:
 
 For Ollama set a nonempty placeholder `OPENAI_API_KEY=ollama`; its listener must
 be reachable from the Docker bridge (firewall it; do not publish it publicly).
+Remote model endpoints require HTTPS. HTTP is accepted only on loopback, or on
+`host.docker.internal` with the literal placeholder key `ollama`.
 The provider receives up to 512 characters of the addressed chat, not world
 history, owner IDs or credentials. Do not send personal information. Requests
 time out after five seconds, reject redirects, and fall back offline on failure.

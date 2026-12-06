@@ -12,6 +12,11 @@ test('reviewed rules preserve frozen host/menu baseline plus exact basement/away
   const rules=JSON.parse(readFileSync(new URL('../reply-filter/rules.json',import.meta.url),'utf8'));
   // New product templates are separately frozen; the pre-existing strict policy
   // and its provenance hash below must remain byte-for-byte JSON equivalent.
+  const additions=['Where is the source chest and wall origin, and what width, height and material should I use?',
+    'I saved that chest name for your next session.'];
+  assert.deepEqual(rules.productApproved.slice(0,2),additions);
+  for(const text of additions){assert.equal(rules.productApproved.filter(s=>s===text).length,1);assert.ok(!rules.answerApproved.includes(text));}
+  rules.productApproved=rules.productApproved.slice(2);
   assert.equal(createHash('sha256').update(JSON.stringify({approved:rules.productApproved,patterns:rules.productPatterns})).digest('hex'),
     'fa6d4ea8f567b76d2330c50482b49f51e19406f29724853f4cd93fdc08ed9074');
   delete rules.productApproved;delete rules.productPatterns;

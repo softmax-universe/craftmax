@@ -1,7 +1,7 @@
 # Private mind replay — partial #74
 
 `node evals/replay/run.mjs mind TAPE --body ID` re-executes the current allowlisted helper
-reducer (core, click-menu host, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
+reducer (core, click-menu, owner-replies, small-job product, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
 emitted action and the canonical hash of full returned memory. The first
 mismatch is reported as a one-based `step` and `field` (`actions` or `memory`).
 Exit codes: 0 = complete match, 1 = divergence, 2 = invalid/unsupported input.
@@ -44,7 +44,7 @@ never continue claiming complete capture.
 
 The NDJSON format is separate from `spec/v0.1/log/` and Connector `WireLog`:
 
-- Header: `format: craftmax-mind-tape`, `version: 1`, `mind: helper-core`, `helper-menu`, `demo-villager`, `demo-villager-product` or `reference-away`, exact
+- Header: `format: craftmax-mind-tape`, `version: 1`, `mind: helper-core`, `helper-menu`, `demo-villager`, `demo-villager-product`, `product-owner-replies`, `small-jobs-product` or `reference-away`, exact
   `body` and `initial_memory` (fresh or explicit checkpoint).
 - Step: `type: step`, contiguous one-based `seq`, exact `event` and `actions`,
   canonical `memory_sha256`. Object key order is insignificant, array order is not.
@@ -97,7 +97,7 @@ The menu host replaces its actual `menuStep` call with `MindTape.advance` before
 queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
-build/core state), not the bare core. The flag is explicit and accepts any one of the eighteen supported executable stories (the four
+build/core state), not the bare core. The flag is explicit and accepts any one of the twenty supported executable stories (the four
 no-mind probes use the separate script format below). Manual stories, batch and
 coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
@@ -184,8 +184,8 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 21 executable (nineteen supported bindings and two explicitly unsupported) and
-54 `mode: manual` deferrals. The supported set has fifteen `mode: mind` hosts and
+entries: 21 executable (twenty supported bindings and one explicitly unsupported) and
+54 `mode: manual` deferrals. The supported set has sixteen `mode: mind` hosts and
 four `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -198,8 +198,6 @@ including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original
 | Unsupported ID | Executable fixture (no capture binding yet) |
 | --- | --- |
 | US-GOL-03 | paper-product-guard |
-
-| US-OWN-14 | paper-product-follow |
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
 model inputs. Do not fabricate empty reducer steps for them. The same opt-in flag
@@ -375,6 +373,46 @@ cover full-shard restoration (including live cross-helper replacement/Stop), tim
 reservations/receipt sets, full action/memory divergence, observer faults/mutation
 and late model success/rejection; synthetic transports are not Paper proof.
 Every-story T-REPLAY-offline/US-OPS-04 remains open; no world replay is claimed.
+
+## Recorded product follow capture (US-OWN-14)
+
+`node evals/stories/run.mjs --id US-OWN-14 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(and `--data-class adult`) uses the actual AgentSession/SmallJobsHost. The
+`small-jobs-product` binding executes the same pure product transition: its
+`small-jobs.input` envelope contains the exact normalized event and the actual
+host-generated follow acknowledgement correlation ID (or null). Replay never
+regenerates random IDs. The initial memory is the exact post-setup checkpoint,
+not a reconstructed projection of the walking fixture. All subsequent states,
+shown replies and follow deadline receipts reaching the reducer retain their
+actual order. This deterministic host makes no model calls.
+
+Capture observes detached complete inputs/outputs before memory commit or any
+effect, checks full action/memory parity, and fsyncs each transition. Observer
+failure, reentrancy or a returned Promise closes/faults the controller before
+dispatch; late receipts after close cannot change a sealed tape. Other small-job
+admissions with this observer are explicitly refused, not advertised as captured.
+The existing follow story still requires 100 actual vanilla-client/server walking
+blocks without teleport or discontinuity, a six-block gap, several real follow
+deadlines, shown/audit receipt equality and independent unchanged-world checks.
+The tape proves the observed host-input prefix, not replay of external walking,
+teardown Stop, action delivery or world identity. Private files/commands retain
+the same outside-checkout 0600/0700 and no-network requirements above.
+
+Owned disposable Paper qualification passed all three views for minor and adult:
+each successful capture contains 37 actual normalized inputs (one start, six
+receipts, 30 state notifications) and seven actions (one reply, six follows).
+Minor walked 100.230 client / 100.221 server blocks; adult walked 100.251 / 100.251.
+After stopping Paper and verifying all three owned ports closed, both exact saved
+commands ran from `/` with the absolute no-network preload and returned
+`{"status":"passed","steps":37}`, exit 0, zero divergence. These are actual
+counts, not timing targets. An earlier adult run failed the unchanged walking
+continuity assertion during concurrent tests: its 18-input/six-action diagnostic
+prefix also replayed exactly offline, but remains a FAILED story, not acceptance.
+No tapes or private values are published. Nineteen synthetic unit negatives
+separately cover full-output divergence, observer mutation/failure/reentrancy,
+async callbacks, late receipts, timeout renewal and stop barriers; these are not
+Paper proof. Every-story acceptance remains open for the aggregate leaf; this
+slice makes no new world-replay acceptance claim.
 
 ## Owned reference-world replay (T-REPLAY-adapter)
 

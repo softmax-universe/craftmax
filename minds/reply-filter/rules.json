@@ -130,6 +130,8 @@
     }
   ],
   "productApproved": [
+    "Where is the source chest and wall origin, and what width, height and material should I use?",
+    "I saved that chest name for your next session.",
     "Mining reached its safe action limit. Can you check the remaining box?",
     "A previous action failed. Can you help me check the area?",
     "Mining stopped with unconfirmed progress. Can you check the area and held items?",

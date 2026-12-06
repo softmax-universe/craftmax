@@ -662,8 +662,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     @EventHandler(ignoreCancelled = true) public void clicked(PlayerInteractEntityEvent event) {
         for (Body b : bodies.values()) if (b.entity.equals(event.getRightClicked())) {
             event.setCancelled(true); // Both hands: never give/take an item through vanilla interaction.
-            if (event.getHand() == EquipmentSlot.HAND && b.owner.equals(event.getPlayer().getUniqueId()) && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy())
-                emit("mc.clicked", b, grounding(b));
+            if (event.getHand() == EquipmentSlot.HAND && b.owner.equals(event.getPlayer().getUniqueId()) && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy()) {
+                if (connection == null) resting(b);
+                else emit("mc.clicked", b, grounding(b));
+            }
             return;
         }
     }
@@ -684,13 +686,22 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         for (Body b : bodies.values()) {
             if (!b.owner.equals(owner) || kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy() || b.player() == null) continue;
             if (whisper == null && !text.matches("(?is)^" + java.util.regex.Pattern.quote(b.name) + "(?:[,:]\\s*|\\s+).+")) continue;
+            if (whisper != null && !b.name.equalsIgnoreCase(whisper)) continue;
             if (text.isBlank()) continue;
             String bounded = text.substring(0, Math.min(text.length(), 256));
-            if (connection == null || !b.player().getWorld().equals(b.entity.getWorld())) continue;
+            if (!b.player().getWorld().equals(b.entity.getWorld())) continue;
+            // Fixed adapter-owned text only. Do not retain the utterance or an
+            // interaction for a future connection, even when this is a whisper.
+            if (connection == null) { resting(b); continue; }
             Map<String, Object> data = grounding(b); data.put("text", bounded);
             if (b.region != null) { data.put("region", b.region.wire()); b.region = null; }
             emit("mc.heard", b, data);
         }
+    }
+    private void resting(Body b) {
+        Player player = b.player();
+        if (player != null && player.getWorld().equals(b.entity.getWorld()))
+            player.sendMessage(Component.text("[AI] " + b.name + ": resting while disconnected."));
     }
     private final class Body implements BodyPort {
         final String id, name;

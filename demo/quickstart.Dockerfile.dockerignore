@@ -257,6 +257,11 @@ spec/v0.1/transport/*
 !driver/package.json
 !driver/src/adapter-limits.mjs
 !driver/src/agent-session.mjs
+!driver/src/alias-store.mjs
+!driver/src/away-build-host.mjs
+!driver/src/owner-jobs-host.mjs
+!driver/src/recoverable-build-host.mjs
+!driver/src/small-jobs-transition.mjs
 !driver/src/client.mjs
 !driver/src/close-diagnostic.mjs
 !driver/src/collect.mjs

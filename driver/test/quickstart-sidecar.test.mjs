@@ -22,7 +22,7 @@ async function setup(t,{holdPlace=false,holdMenu=false,blocks=[{pos:{x:-2,y:78,z
   appeared.params.data.capabilities.ops.push('mc.take','mc.pickup','menu.open','villager.say');
   f.appeared=appeared.params.data;
   f.event=(method,data,body=f.body)=>f.ws.send(JSON.stringify({jsonrpc:'2.0',method,params:{seq:++f.seq,at:Date.now(),body,data}}));
-  f.heard=text=>f.event('mc.heard',{player:f.player,data_class:'adult',text,owner_pos:{x:0,y:78,z:0},looking_at:{x:-2,y:78,z:0,block:'minecraft:chest'}});
+  f.heard=(text,{data_class='adult',looking_at={x:-2,y:78,z:0,block:'minecraft:chest'}}={})=>f.event('mc.heard',{player:f.player,data_class,text,owner_pos:{x:0,y:78,z:0},looking_at});
   f.respond=(m)=>{
     const args=m.params.args;let code,evidence;
     if(m.method==='mc.stop'){code='stopped';evidence={cancelled:null};}
@@ -34,6 +34,9 @@ async function setup(t,{holdPlace=false,holdMenu=false,blocks=[{pos:{x:-2,y:78,z
     else if(m.method==='mc.query'){code='queried';evidence=args.what==='inventory'?{what:args.what,inventory:f.held}:
       {what:args.what,blocks};}
     else if(m.method==='mc.take'){code='taken';f.held=[{item:'minecraft:oak_planks',count:54}];evidence={item:'minecraft:oak_planks',count:54,held:f.held[0]};}
+    else if(m.method==='mc.pickup') {
+      f.ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'no_item',note:'',evidence:{}}}));return;
+    }
     else if(m.method==='mc.goto'){code='arrived';evidence={pos:{x:args.x,y:args.y,z:args.z}};}
     else if(m.method==='mc.place') {
       if(f.holdPlace){f.place=m;return;}
@@ -96,6 +99,30 @@ test('Stop revokes continuation while an already-submitted place receipt is dela
   f.heard('stop');await until(()=>f.frames.filter(m=>m.method==='mc.stop').length===2);
   f.holdPlace=false;f.respond(f.place);await sleep(200);
   assert.equal(f.frames.filter(m=>m.method==='mc.place').length,1);
+});
+
+test('explicit Stop survives a queued data-class change, never a body replacement',async t=>{
+  const f=await setup(t);f.heard('follow');await until(()=>f.frames.some(m=>m.method==='mc.follow'));
+  const before=f.frames.filter(m=>m.method==='mc.stop').length;
+  f.ws._socket.cork();f.heard('stop');f.heard('hello',{data_class:'minor'});f.ws._socket.uncork();
+  await until(()=>f.frames.filter(m=>m.method==='mc.stop').length===before+1);
+  f.ws._socket.cork();f.heard('stop',{data_class:'minor'});f.event('body.gone',{reason:'removed'});
+  f.event('body.appeared',f.appeared);f.ws._socket.uncork();await sleep(200);
+  assert.equal(f.frames.filter(m=>m.method==='mc.stop').length,before+1);
+});
+
+for(const optIn of [false,true])test(`empty source scan requires explicit dropped-material pickup opt-in=${optIn}`,async t=>{
+  const f=await setup(t,{blocks:[]});f.heard(optIn?'build drops':'build',{looking_at:null});
+  await until(()=>f.output.includes('request ended'));
+  assert.equal(f.frames.filter(m=>m.method==='mc.pickup').length,optIn?1:0);
+  assert.equal(f.frames.filter(m=>m.method==='mc.place').length,0);
+});
+
+test('remote plaintext endpoints are rejected before request; local Docker Ollama requires placeholder key',()=>{
+  for(const OPENAI_BASE_URL of ['http://example.com/v1','http://192.168.1.5/v1'])
+    assert.throws(()=>createChat({OPENAI_BASE_URL,OPENAI_API_KEY:'test-only'}),/require HTTPS/);
+  assert.throws(()=>createChat({OPENAI_BASE_URL:'http://host.docker.internal:11434/v1',OPENAI_API_KEY:'real-key'}),/require HTTPS/);
+  assert.equal(typeof createChat({OPENAI_BASE_URL:'http://host.docker.internal:11434/v1',OPENAI_API_KEY:'ollama'}),'function');
 });
 
 for(const blocks of [[],[{pos:{x:-3,y:78,z:0},block:'minecraft:chest'}]])

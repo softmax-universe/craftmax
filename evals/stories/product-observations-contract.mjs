@@ -1,7 +1,7 @@
 // Contracts describe checks, never substitute for measured execution results.
-export const productObservationIds=Object.freeze(['US-NBR-02','US-NBR-03']);
+export const productObservationIds=Object.freeze(['US-NBR-02','US-NBR-03','US-OWN-19']);
 export const productObservationLimitations=Object.freeze({
- 'US-OWN-19':'Not executable: the reference adapter emits its resting line on disconnect only; offline click/address handlers do not display a resting line in response. A disconnect broadcast cannot prove the story acceptance. Both data classes remain deferred.',
+ 'US-OWN-19':'Reference-adapter fixed offline text, not model speech or CK acceptance. No offline input is retained; reconnect is observed for a bounded 1500ms with a fresh positive control.',
  'US-NBR-02':'Negative observations cover a bounded 1000ms window plus authenticated positive controls, not an unbounded future.',
  'US-NBR-03':'Checks vanilla protocol metadata throughout a bounded tracked lifecycle including reconnect; does not prove graphical rendering, every helper kind, or an unbounded lifetime.'
 });
@@ -17,6 +17,11 @@ export function validateProductObservationStory(story){
  return story;
 }
 export function productObservationExpectations(id){
+ if(id==='US-OWN-19')return {
+  wire:{product:true,offlineInputsReplayed:0,freshHeard:1,textActions:1,shown:1,violations:0},
+  owner:{clickResting:1,addressResting:1,whisperResting:1,privateReply:true,bystanderHelperLines:0},
+  server:{bodyPresent:true,unchangedWorld:true,auditMatches:true}
+ };
  if(id==='US-NBR-02')return {
   wire:{product:true,foreignClicks:0,foreignHeard:0,ownerClicks:1,ownerHeard:1,textActions:1,shown:1,violations:0},
   owner:{privateReply:true,bystanderHelperLines:0},

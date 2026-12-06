@@ -1,2 +1,11 @@
 id: US-OWN-15
-manual: "Not implemented end-to-end; tracked by [mind-pure-step-loop](ideas/mind-pure-step-loop.md). Existing unit/fake tests are not three-view story evidence."
+needs: paper
+fixture: paper-product-instruction
+timeoutMs: 150000
+steps:
+  - view: wire
+    expect: {product: true, failedPredictions: 2, replans: 1, stops: 2, shown: 1, triage: 1, violations: 0}
+  - view: owner
+    expect: {namedHelp: true, private: true, worldExact: true, handEmpty: true}
+  - view: server
+    expect: {auditMatches: true, worldUnchanged: true, noDrops: true}
