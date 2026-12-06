@@ -68,8 +68,8 @@ flowchart LR
 
 ### Two-minute setup — Docker Compose + optional LLM
 
-With Docker Engine 28+ (or current Docker Desktop), Compose v2, and vanilla Java
-Minecraft 1.21.8:
+With Docker Engine 28+ (or current Docker Desktop), Compose v2+, Buildx/BuildKit,
+and vanilla Java Minecraft 1.21.8:
 
 ```sh
 EULA=TRUE docker compose up --build
