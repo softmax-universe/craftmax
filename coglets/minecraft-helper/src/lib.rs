@@ -247,7 +247,8 @@ fn plan(payload: &Value, c: &Config) -> Option<Vec<Value>> {
         "gather-wood" => {
             out.push(act(
                 "mc.goto",
-                json!({"x":at["x"].as_i64()?+1,"y":at["y"],"z":at["z"]}),
+                // Two blocks clear the 1.4-wide Golem's trunk collision.
+                json!({"x":at["x"].as_i64()?+2,"y":at["y"],"z":at["z"]}),
             ));
             for dy in 0..3 {
                 out.push(act(
@@ -315,6 +316,20 @@ fn plan(payload: &Value, c: &Config) -> Option<Vec<Value>> {
             ));
         }
         _ => return None,
+    }
+    // Allays fly at the work's upper level: their low eye would otherwise
+    // raycast through the already-built lower wall/log instead of the target.
+    if ["build-shelter", "gather-wood"].contains(&cmd)
+        && c.bodies
+            .iter()
+            .any(|b| payload["body"] == b.body && b.class == "allay")
+    {
+        for step in &mut out {
+            if step["payload"]["op"] == "mc.goto" {
+                let y = step["payload"]["args"]["y"].as_i64()?;
+                step["payload"]["args"]["y"] = json!(y + 2);
+            }
+        }
     }
     Some(out)
 }

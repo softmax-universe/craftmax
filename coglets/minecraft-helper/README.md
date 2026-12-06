@@ -81,11 +81,13 @@ Commands and exact finite scope:
   `"minecraft:cobblestone"`. At is the lower corner of a pre-inspected, supported
   empty 3x3 site with a clear supported exterior work apron (two blocks on each
   side). Bring 23 blocks. Build from external stances compatible with the Golem's
-  width, place two perimeter layers
+  width; Allays fly two blocks above the apron to avoid lower-wall occlusion.
+  Place two perimeter layers
   with a two-block doorway, then a 3x3 roof. It does not terraform a floor, obtain
   materials or promise protection from mobs. Every placement must confirm.
-- `gather-wood`: `at:{x,y,z}` is a pre-inspected three-log tree base. Walk beside it,
-  dig its three vertical logs, query inventory. No autonomous tree discovery,
+- `gather-wood`: `at:{x,y,z}` is a pre-inspected three-log tree base. Approach two
+  blocks beside it (Allays fly at base y+2), dig its three vertical logs, query
+  inventory. No autonomous tree discovery,
   arbitrary forest clearing, container transfer or retry of uncertain digging.
 - `scout-stash`: `at:{x,y,z}` is a selected stash scouting waypoint. Walk there,
   query nearest blocks then inventory. This is reconnaissance, not a claim that a

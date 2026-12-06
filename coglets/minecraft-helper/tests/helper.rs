@@ -261,6 +261,126 @@ fn owner_memory_volume_and_config_cannot_be_rebound() {
     a.files.insert(CONFIG.into(), cfg);
     assert_eq!(run(&mut a, 3, &[]), Err(HostError::PermissionDenied));
 }
+// Full-cube offline geometry oracle for BlockWorld.java:50-72,89-108.
+// It models a supported flat site, solid stock, online owner and allowed claim;
+// it is NOT a Paper/pathfinding/protection proof. Every committed voxel is kept.
+type Voxel = (i64, i64, i64);
+fn overlaps(stance: [f64; 3], half: f64, height: f64, b: Voxel) -> bool {
+    stance[0] - half < b.0 as f64 + 1.0
+        && stance[0] + half > b.0 as f64
+        && stance[2] - half < b.2 as f64 + 1.0
+        && stance[2] + half > b.2 as f64
+        && stance[1] < b.1 as f64 + 1.0
+        && stance[1] + height > b.1 as f64
+}
+fn ray_hits(eye: [f64; 3], center: [f64; 3], b: Voxel) -> bool {
+    // Segment/slab intersection, including boundary contact as Paper rays do.
+    let mut lo = 0.0_f64;
+    let mut hi = 1.0_f64;
+    for (axis, base) in [b.0, b.1, b.2].into_iter().enumerate() {
+        let delta = center[axis] - eye[axis];
+        if delta.abs() < 1e-12 {
+            if eye[axis] < base as f64 || eye[axis] > base as f64 + 1.0 {
+                return false;
+            }
+        } else {
+            let a = (base as f64 - eye[axis]) / delta;
+            let z = (base as f64 + 1.0 - eye[axis]) / delta;
+            lo = lo.max(a.min(z));
+            hi = hi.min(a.max(z));
+            if lo > hi {
+                return false;
+            }
+        }
+    }
+    hi >= 0.0 && lo <= 1.0
+}
+fn exercise_geometry(command: &str, body: &str, half: f64, height: f64, eye_height: f64) {
+    use std::collections::BTreeSet;
+    let mut s = sim();
+    run(&mut s, 1, &[assign(1, command, body)]).unwrap();
+    let mut solid: BTreeSet<Voxel> = (-8..9)
+        .flat_map(|x| (-8..9).map(move |z| (x, 63, z)))
+        .collect();
+    if command == "gather-wood" {
+        solid.extend((64..67).map(|y| (0, y, 0)));
+    }
+    let mut stance = [0.5, 64.0, -3.5];
+    let mut changed = 0;
+    for step in 2..50 {
+        let child = last_child(&s);
+        let op = child["payload"]["op"].as_str().unwrap_or("query");
+        let a = &child["payload"]["args"];
+        if op != "query" {
+            let b = (
+                a["x"].as_i64().unwrap(),
+                a["y"].as_i64().unwrap(),
+                a["z"].as_i64().unwrap(),
+            );
+            let center = [b.0 as f64 + 0.5, b.1 as f64 + 0.5, b.2 as f64 + 0.5];
+            if op == "mc.goto" {
+                stance = [center[0], b.1 as f64, center[2]];
+                assert!(
+                    !solid.iter().any(|&v| overlaps(stance, half, height, v)),
+                    "occupied stance {stance:?}"
+                );
+                if body == "h_golem" {
+                    assert!(solid.contains(&(b.0, b.1 - 1, b.2)), "unsupported stance");
+                }
+            } else {
+                let eye = [stance[0], stance[1] + eye_height, stance[2]];
+                for from in [stance, eye] {
+                    let d2: f64 = (0..3).map(|i| (from[i] - center[i]).powi(2)).sum();
+                    assert!(d2 <= 16.0, "{body} {op} {b:?}: reach {d2}");
+                }
+                assert!(
+                    !solid.iter().any(|&v| v != b && ray_hits(eye, center, v)),
+                    "{body} {op} {b:?} occluded from {eye:?}"
+                );
+                if op == "mc.place" {
+                    assert!(!solid.contains(&b));
+                    assert!(!overlaps(stance, half, height, b), "body collision");
+                    assert!(
+                        [
+                            (1, 0, 0),
+                            (-1, 0, 0),
+                            (0, 1, 0),
+                            (0, -1, 0),
+                            (0, 0, 1),
+                            (0, 0, -1)
+                        ]
+                        .iter()
+                        .any(|d| solid.contains(&(
+                            b.0 + d.0,
+                            b.1 + d.1,
+                            b.2 + d.2
+                        ))),
+                        "no support {b:?}"
+                    );
+                    solid.insert(b);
+                } else {
+                    assert_eq!(op, "mc.dig");
+                    assert!(solid.remove(&b));
+                }
+                changed += 1;
+            }
+        }
+        run(&mut s, step, &[report(&child, true)]).unwrap();
+        if s.actions.last().unwrap()["capability"] == "intent.complete" {
+            assert_eq!(s.actions.last().unwrap()["args"]["status"], "succeeded");
+            assert_eq!(changed, if command == "build-shelter" { 23 } else { 3 });
+            return;
+        }
+    }
+    panic!("skill did not finish");
+}
+#[test]
+fn shelter_and_wood_respect_accumulated_support_visibility_and_body_geometry() {
+    for command in ["build-shelter", "gather-wood"] {
+        exercise_geometry(command, "h_golem", 0.7, 2.7, 2.3);
+        exercise_geometry(command, "h_allay", 0.175, 0.6, 0.36);
+    }
+}
 #[test]
 fn golem_shelter_uses_collision_free_external_stances_in_reach() {
     let mut s = sim();
