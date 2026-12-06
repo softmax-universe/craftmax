@@ -250,7 +250,7 @@ fn plan(payload: &Value, c: &Config) -> Option<Vec<Value>> {
                 // Two blocks clear the 1.4-wide Golem's trunk collision.
                 json!({"x":at["x"].as_i64()?+2,"y":at["y"],"z":at["z"]}),
             ));
-            for dy in 0..3 {
+            for dy in (0..3).rev() {
                 out.push(act(
                     "mc.dig",
                     json!({"x":at["x"],"y":at["y"].as_i64()?+dy,"z":at["z"]}),
@@ -269,9 +269,9 @@ fn plan(payload: &Value, c: &Config) -> Option<Vec<Value>> {
             let (x, y, z) = (at["x"].as_i64()?, at["y"].as_i64()?, at["z"].as_i64()?);
             // Build from external stances: the 1.4-wide Golem must never
             // occupy the one-block interior while its walls are being closed.
-            out.push(act("mc.goto", json!({"x":x-2,"y":y,"z":z+1})));
-            for dy in 0..3 {
-                for dz in 0..3 {
+            for dz in 0..3 {
+                out.push(act("mc.goto", json!({"x":x-2,"y":y,"z":z+dz+1})));
+                for dy in 0..3 {
                     out.push(act(
                         "mc.place",
                         json!({"block":payload["block"],"x":x,"y":y+dy,"z":z+dz}),
@@ -299,8 +299,9 @@ fn plan(payload: &Value, c: &Config) -> Option<Vec<Value>> {
                     json!({"block":payload["block"],"x":x+1,"y":y+dy,"z":z+2}),
                 ));
             }
-            for dy in 0..3 {
-                for dz in 0..3 {
+            for dz in 0..3 {
+                out.push(act("mc.goto", json!({"x":x+4,"y":y,"z":z+dz+1})));
+                for dy in 0..3 {
                     out.push(act(
                         "mc.place",
                         json!({"block":payload["block"],"x":x+2,"y":y+dy,"z":z+dz}),
@@ -374,8 +375,13 @@ fn finish<H: Host>(
 ) -> Result<(), HostError> {
     let mut r = tuple(&j.parent);
     r["status"] = json!(if success { "succeeded" } else { "failed" });
-    r["summary"]=json!(json!({"command":j.parent["payload"]["command"],"body":j.parent["payload"]["body"],"confirmed_steps":j.cursor,"last_receipt":j.last_receipt,
-        "menu":if j.parent["payload"]["command"]=="menu" {json!(["follow","stop","come here","status","build-shelter","gather-wood","scout-stash"])} else {Value::Null}}).to_string());
+    let mut summary = json!({"command":j.parent["payload"]["command"],"body":j.parent["payload"]["body"],"confirmed_steps":j.cursor,"last_receipt":j.last_receipt,
+        "menu":if j.parent["payload"]["command"]=="menu" {json!(["follow","stop","come here","status","build-shelter","gather-wood","scout-stash"])} else {Value::Null}});
+    if summary.to_string().len() > 4096 {
+        summary["last_receipt"] = Value::Null;
+        summary["receipt_truncated"] = json!(true);
+    }
+    r["summary"] = json!(summary.to_string());
     if !success {
         r["error"] = json!({"code":"unavailable","message":"Child failed, cancelled, or effect unknown","retryable":false});
     }
@@ -504,7 +510,7 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
     }
     s.config = Some(c.clone());
     load_memory(ctx, &c)?;
-    if s.seen.len() > 128 || s.jobs.len() > 16 {
+    if s.seen.len() > 128 || s.jobs.len() > 19 {
         return Err(HostError::ResourceExhausted);
     }
     s.jobs
@@ -559,7 +565,9 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
             j.cursor += 1;
             j.child = None;
             if j.cursor == j.steps.len() {
-                remember(ctx, &c, &j)?;
+                if j.parent["payload"]["command"] != "stop" {
+                    remember(ctx, &c, &j)?;
+                }
                 finish(ctx, &c, &j, true)?;
             } else {
                 dispatch(ctx, &c, &mut j)?;
@@ -574,10 +582,24 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
         if s.seen.contains(&id) {
             continue;
         }
-        if s.seen.len() == 128 {
-            return Err(HostError::ResourceExhausted);
+        if s.seen.len() < 128 {
+            s.seen.push(id);
+        } else if p["payload"]["command"] != "stop" {
+            // Saturation is fail-closed for new motion, but cannot swallow a
+            // later Stop in the same wake. No ID eviction/re-admission.
+            let rejected = Job {
+                parent: p,
+                correlation: e.correlation_id.clone(),
+                steps: vec![],
+                cursor: 0,
+                child: None,
+                last_receipt: None,
+            };
+            finish(ctx, &c, &rejected, false)?;
+            continue;
         }
-        s.seen.push(id);
+        // At saturation only idempotent physical Stop can bypass the replay
+        // table: no new motion can ever be admitted in this data generation.
         let steps = plan(&p["payload"], &c).ok_or(HostError::InvalidArgument)?;
         let mut j = Job {
             parent: p,
@@ -629,7 +651,7 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
             s.jobs = keep;
         }
         let work = ["build-shelter", "gather-wood", "scout-stash"].contains(&cmd);
-        if s.jobs.len() >= 16
+        if (cmd != "stop" && s.jobs.len() >= 16)
             || (work
                 && s.jobs
                     .iter()

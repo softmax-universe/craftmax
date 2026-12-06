@@ -162,7 +162,7 @@ fn every_skill_completes_only_after_each_exact_child_report() {
             assert_eq!(child["executor"], ACT2);
             assert_eq!(child["owner"], EXEC);
             count += 1;
-            assert!(count <= 32);
+            assert!(count <= 40);
             run(&mut s, count + 1, &[report(&child, true)]).unwrap();
         }
         let r = s.actions.last().unwrap().clone();
@@ -319,7 +319,7 @@ fn exercise_geometry(command: &str, body: &str, half: f64, height: f64, eye_heig
             );
             let center = [b.0 as f64 + 0.5, b.1 as f64 + 0.5, b.2 as f64 + 0.5];
             if op == "mc.goto" {
-                stance = [center[0], b.1 as f64, center[2]];
+                stance = [b.0 as f64, b.1 as f64, b.2 as f64];
                 assert!(
                     !solid.iter().any(|&v| overlaps(stance, half, height, v)),
                     "occupied stance {stance:?}"
@@ -552,6 +552,88 @@ fn wasm_abi_replay_matches_native_effects_and_memory() {
     );
 }
 
+#[test]
+fn radius_one_arrival_is_not_a_guarantee_of_next_block_reach() {
+    let mut s = sim();
+    run(&mut s, 1, &[assign(1, "build-shelter", "h_golem")]).unwrap();
+    let goto = last_child(&s);
+    assert_eq!(goto["payload"]["args"], json!({"x":-2,"y":64,"z":1}));
+    // TaskRunner.java:149 accepts actual (-3,64,1), exactly radius 1
+    // from the unchanged integer target. The upper block is then out of
+    // feet reach; report the normal actuator refusal, not a forged success.
+    run(&mut s, 2, &[report(&goto, true)]).unwrap();
+    for step in 3..5 {
+        let child = last_child(&s);
+        run(&mut s, step, &[report(&child, true)]).unwrap();
+    }
+    let top = last_child(&s);
+    assert_eq!(top["payload"]["args"]["y"], 66);
+    let d2 = (-3.0_f64 - 0.5).powi(2) + (64.0_f64 - 66.5).powi(2) + (1.0_f64 - 0.5).powi(2);
+    assert!(d2 > 16.0);
+    run(&mut s, 5, &[report(&top, false)]).unwrap();
+    assert_eq!(s.actions.last().unwrap()["capability"], "intent.complete");
+    assert_eq!(s.actions.last().unwrap()["args"]["status"], "failed");
+    assert!(!s.files.contains_key(MEMORY));
+    let count = s.actions.len();
+    run(&mut s, 6, &[report(&top, true)]).unwrap();
+    assert_eq!(s.actions.len(), count);
+}
+#[test]
+fn saturated_replay_admission_never_blocks_stop_or_rolls_back_its_wake() {
+    let mut s = sim();
+    for n in 1..128 {
+        run(&mut s, n, &[assign(n, "menu", "h_golem")]).unwrap();
+    }
+    run(&mut s, 128, &[assign(128, "build-shelter", "h_golem")]).unwrap();
+    let count = s.actions.len();
+    run(
+        &mut s,
+        129,
+        &[
+            assign(129, "follow", "h_allay"),
+            assign(130, "stop", "h_golem"),
+        ],
+    )
+    .unwrap();
+    assert!(
+        s.actions[count..]
+            .iter()
+            .any(|a| a["capability"] == "intent.cancel")
+    );
+    assert_eq!(last_child(&s)["payload"]["op"], "mc.stop");
+    let stop = last_child(&s);
+    run(&mut s, 130, &[report(&stop, true)]).unwrap();
+    assert_eq!(s.actions.last().unwrap()["args"]["status"], "succeeded");
+    run(&mut s, 131, &[assign(131, "build-shelter", "h_golem")]).unwrap();
+    assert_eq!(s.actions.last().unwrap()["args"]["status"], "failed");
+    // A fresh/replayed emergency Stop remains safe because saturation admits
+    // no new motion; never evict ordinary IDs or grow owner memory for it.
+    run(&mut s, 132, &[assign(132, "stop", "h_allay")]).unwrap();
+    assert_eq!(last_child(&s)["payload"]["op"], "mc.stop");
+}
+#[test]
+fn escaped_child_summary_cannot_overflow_parent_report_schema() {
+    let mut s = sim();
+    run(&mut s, 1, &[assign(1, "status", "h_golem")]).unwrap();
+    let child = last_child(&s);
+    let mut r = report(&child, true);
+    let mut p = serde_json::to_value(&r).unwrap();
+    p["payload"]["summary"] = json!("\\".repeat(2040));
+    r = serde_json::from_value(p).unwrap();
+    run(&mut s, 2, &[r]).unwrap();
+    let result = &s.actions.last().unwrap()["args"];
+    assert!(result["summary"].as_str().unwrap().len() <= 4096);
+    assert!(
+        result["summary"]
+            .as_str()
+            .unwrap()
+            .contains("receipt_truncated")
+    );
+    let catalog: Value = serde_json::from_slice(minecraft_helper::CATALOG).unwrap();
+    let value = coglet_types::Value::serialized(result).unwrap();
+    coglet_types::validate_with_schema(&catalog["rules"].to_string(), "intent-report", &value)
+        .unwrap();
+}
 #[test]
 fn deterministic_replay_and_expiry_without_inference() {
     let events = [

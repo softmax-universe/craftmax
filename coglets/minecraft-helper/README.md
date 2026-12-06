@@ -93,12 +93,24 @@ Commands and exact finite scope:
   query nearest blocks then inventory. This is reconnaissance, not a claim that a
   chest exists or permission to open/take from a container.
 
-Bounds: three body routes, 16 concurrent parent requests, one work skill per body,
-128 lifetime parent IDs (no eviction), 300-second maximum parent lifetime, at
+Bounds: three body routes, 16 normal concurrent parent requests plus one reserved
+Stop slot per body, one work skill per body, 128 lifetime normal parent IDs (no
+eviction). Once full, new normal commands fail without motion; authenticated
+Stop remains available without growing replay storage or memory. Repeated
+emergency Stops are safe in this latched generation because new motion is never
+admitted again. Reprovision a fresh generation to restore normal admission.
+300-second maximum parent lifetime, at
 most one outstanding child per parent. Fast operations on another body keep
 running during a work loop. A completion summary is JSON text containing command,
 body, confirmed step count, last bounded actuator/query receipt and menu if asked.
 Success means the listed finite operation receipts confirmed; it does not claim
+precise positioning: `mc.goto` preserves integer coordinates and may finish
+anywhere within radius one. A subsequent reach/visibility refusal fails the
+parent without retry, even on a supported site. Offline geometry demonstrates
+completion at exact requested stances, not success for every arrival pose.
+The final serialized parent summary is bounded to 4096 bytes; oversized escaped
+receipts are omitted with `receipt_truncated:true` rather than breaking schema.
+It does not claim
 a live Paper environment or an unobserved higher-level world result.
 
 ## Offline verification
