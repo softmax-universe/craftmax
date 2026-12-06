@@ -6,7 +6,7 @@ Four current product hosts remain unsupported; every-story acceptance is OPEN.
 US-OWN-19 is separately qualified below; the linked aggregate is historical.
 
 `node evals/replay/run.mjs mind TAPE --body ID` re-executes the current allowlisted helper
-reducer (core, click-menu, owner-replies, small-job product, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
+reducer (core, click-menu, owner-replies, owner-wall, small-job product, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
 emitted action and the canonical hash of full returned memory. The first
 mismatch is reported as a one-based `step` and `field` (`actions` or `memory`).
 Exit codes: 0 = complete match, 1 = divergence, 2 = invalid/unsupported input.
@@ -49,7 +49,7 @@ never continue claiming complete capture.
 
 The NDJSON format is separate from `spec/v0.1/log/` and Connector `WireLog`:
 
-- Header: `format: craftmax-mind-tape`, `version: 1`, `mind: helper-core`, `helper-menu`, `demo-villager`, `demo-villager-product`, `product-owner-replies`, `small-jobs-product` or `reference-away`, exact
+- Header: `format: craftmax-mind-tape`, `version: 1`, `mind: helper-core`, `helper-menu`, `demo-villager`, `demo-villager-product`, `product-owner-replies`, `product-limits`, `product-owner-wall`, `helper-guard`, `small-jobs-product` or `reference-away`, exact
   `body` and `initial_memory` (fresh or explicit checkpoint).
 - Step: `type: step`, contiguous one-based `seq`, exact `event` and `actions`,
   canonical `memory_sha256`. Object key order is insignificant, array order is not.
@@ -491,15 +491,20 @@ No assertions, deadlines, model recordings or world expectations are changed.
 Owned disposable Paper qualification passed all three unchanged story views under
 both classes: exactly one clarification before any physical work, four placed wall
 cells, two private shown replies, and independent inventory/world/audit equality.
-Minor captured 57 inputs and adult 63; each emitted 28 controller/reducer actions
+Minor captured 55 inputs and adult 56; each emitted 28 controller/reducer actions
 (including one internal build admission). Counts reflect actual state timing.
 After stopping the owned Paper and independently verifying MC/RCON/adapter ports
 closed, both exact saved commands ran from `/` under the absolute
 `minds/test-support/no-network.cjs` guard: exit 0, zero divergence, respectively
-`{"status":"passed","steps":57}` and `{"status":"passed","steps":63}`.
+`{"status":"passed","steps":55}` and `{"status":"passed","steps":56}`.
 Tapes stayed 0600 under a 0700 directory outside Git and artifacts. This proves
 this host's captured inputs, not world replay or every-story acceptance. The
 historical aggregate report remains unchanged; successor aggregate QA owns closure.
+The full current-source D1 evidence CLI was also rerun: fourteen real successful
+commands across its seven IDs/both classes, retaining fresh outputs and source
+hashes. That source-custody check is not the separate aggregate replay campaign.
+Earlier successful captures (57/63 inputs) and an interrupted requalification
+remain private diagnostics; they were not relabeled as final-source proof.
 
 ## Owned reference-world replay (T-REPLAY-adapter)
 
