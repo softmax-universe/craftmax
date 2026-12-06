@@ -6908,9 +6908,9 @@
   },
   "evals/gate/measure.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "51eb358f8bf05ec5b0d7427dd2c41983beface411a9849cc119e5a582569624f",
-    "callsSignature": "8d1e4b8930a4695e225bc067c3536c9d209819b8f9c80182095f42b0a737d67c",
-    "callCount": 105,
+    "executableSignature": "cb75cf91ab568efbb010d67268a6c7e7f3b6e3773102b8d0c94e4346ca77b302",
+    "callsSignature": "577fe91fa02c2479d4608f90af54a87b763ec31e7bcd15c8baee67f8d100812a",
+    "callCount": 106,
     "sendSites": [],
     "imports": [
       {

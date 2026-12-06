@@ -98,7 +98,7 @@ export async function runStories(c) {
     await rename(new URL('stories.json.tmp',dir),new URL('stories.json',dir));
   }
   console.log(JSON.stringify({summary:{stories:rows.length,passed:rows.filter(r=>r.status==='passed').length,failed:rows.filter(r=>r.status==='failed').length,skipped:rows.filter(r=>r.status==='skipped').length}}));
-  await mkdir(new URL('../out/',import.meta.url),{recursive:true});
-  await writeFile(new URL('../out/stories.json',import.meta.url),JSON.stringify(rows)+'\n');
+  await writeFile(new URL('stories.json.tmp',dir),JSON.stringify(rows)+'\n');
+  await rename(new URL('stories.json.tmp',dir),new URL('stories.json',dir));
   return storyMetrics(c,rows);
 }
