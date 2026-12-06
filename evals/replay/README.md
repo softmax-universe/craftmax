@@ -1,5 +1,9 @@
 # Private mind replay — partial #74
 
+Current aggregate qualification: [20 supported IDs / both classes, 40 real
+successful captures and guarded replays](../../docs/evidence/replay-aggregate-b6.md).
+Seven current product hosts remain unsupported; every-story acceptance is OPEN.
+
 `node evals/replay/run.mjs mind TAPE --body ID` re-executes the current allowlisted helper
 reducer (core, click-menu, owner-replies, small-job product, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
 emitted action and the canonical hash of full returned memory. The first
