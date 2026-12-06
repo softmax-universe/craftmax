@@ -1,5 +1,7 @@
 # Worker notes
 
+- Runtime socket close may race queued health and report EPIPE rather than EOF/ECONNRESET. Catch it only at the runtime write; disconnect/revoke in finally, leaving endpoint child pipe faults visible. Keep a deterministic closed-peer regression beside exact-retry tests.
+
 - Duplex: `connector/runtime/minecraft-surface.md` (native custody/tests, shared endpoint, cap configuration).
 
 - Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper tests: `driver/test/village-paper.test.mjs` (`CRAFTMAX_VILLAGE_PAPER=1`).
