@@ -1,11 +1,39 @@
 # Independent Minecraft villager guest (ABI 1.0)
 
-Implementation checkpoint for Duplex Village Slice 3. The reusable guest,
-native offline qualification and [current-provenance local runtime component](local-runtime/README.md)
-are here. The live Paper + six-Coglet launcher and its trusted runtime/Surface
-supervisor are not implemented yet. The `host/`
-crate is a TEST harness, not an enrollment service or a live village launcher.
-Do not use its fixture build provenance or test grants for deployment.
+Implementation checkpoint for Duplex Village Slice 3. Five independent villagers,
+[current-provenance native runtime](local-runtime/README.md), shared Surface and
+session-bound Paper observations are implemented. `demo/coglet-village.sh` now
+starts six real WASM guests in a fresh owned Paper world. The owner helper is
+explicitly MENU ONLY: physical helper links/command routing remain unfinished,
+so this is not whole-slice acceptance. `host/` is TEST ONLY, not enrollment.
+Never deploy its fixture provenance or test grants.
+
+## Owned six-guest demonstration (partial)
+
+    demo/coglet-village.sh --recorded --smoke
+
+Omit `--smoke` to keep the local demonstration running; Ctrl-C shuts it down.
+`--recorded` explicitly selects a deterministic movement-only model fixture, not
+live inference or emergent conversation. Alternatively set `CRAFTMAX_MODEL_MODULE`
+to an absolute trusted local module exporting `default async ({route,alias,body,
+request,signal}) => ({landmark,line})`. The model receives the guest's bounded
+request, never an actuator. No provider/key is chosen or silently substituted.
+
+The launcher installs locked dependencies, builds both real WASM artifacts and
+CraftMax-owned native RuntimeService/WorkRouter executables (not stock cogletd),
+boots Paper 1.21.8 with Demo Village and cap 3, joins a fixture Owner, and creates
+five independent villager processes plus a real owner-helper process. It uses
+one shared action connection after provisioning. Run state is a new private
+subdirectory under `CRAFTMAX_VILLAGE_ROOT`; occupied ports fail. Logs/state can
+contain private world data and local credentials: do not commit them.
+
+The helper performs an actual native command-seat `menu` assignment/completion
+and bounded idle heartbeats. Its roster does NOT grant physical actuator links;
+physical commands are refused before admission. No voice/Face command route is
+claimed. The shared physical connection is fenced before child cleanup; an
+in-flight body is aborted rather than inventing an unobserved stop receipt.
+Physical movement, dialogue, six-guest startup and graceful-idle shutdown are
+separate evidence claims; the startup smoke does not prove all of them.
 
 ## Guest
 

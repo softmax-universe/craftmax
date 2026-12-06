@@ -30,10 +30,14 @@ def main():
     wasm = out / "minecraft-villager.wasm"
     shutil.copyfile(ROOT / "target/wasm32-wasip1/release/craftmax_minecraft_villager.wasm", wasm)
     env = dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "host/target"))
-    run(["cargo", "test", "--offline", "--locked", "--manifest-path", "local-runtime/Cargo.toml", "--", "--nocapture"], env=env)
-    run(["cargo", "build", "--offline", "--locked", "--manifest-path", "local-runtime/Cargo.toml", "--bin", "serve-body"], env=env)
+    helper = ROOT.parent / "minecraft-helper"
+    helper_env = dict(os.environ, CARGO_TARGET_DIR=str(helper / "target"), RUSTFLAGS="-C link-arg=--max-memory=16777216")
+    run(["cargo", "build", "--offline", "--locked", "--release", "--target", "wasm32-wasip1"], cwd=helper, env=helper_env)
+    env["HELPER_WASM"] = str(helper / "target/wasm32-wasip1/release/minecraft_helper.wasm")
+    run(["cargo", "test", "--offline", "--locked", "--manifest-path", "local-runtime/Cargo.toml", "--", "--nocapture", "--include-ignored"], env=env)
+    run(["cargo", "build", "--offline", "--locked", "--manifest-path", "local-runtime/Cargo.toml", "--bins"], env=env)
     ipc_env = dict(env, CRAFTMAX_NATIVE_BODY=str(ROOT / "host/target/debug/serve-body"))
-    run(["node", "--test", "runtime/body.test.mjs", "runtime/paper-observations.test.mjs"], env=ipc_env)
+    run(["node", "--test", "runtime/body.test.mjs", "runtime/helper.test.mjs", "runtime/paper-observations.test.mjs"], env=ipc_env)
     run(["cargo", "run", "--offline", "--locked", "-p", "coglet-runtime", "--no-default-features", "--features", "native-engine", "--example", "qualify_apple_guest", "--", str(wasm)], cwd=coglet, env=env)
     # Public canonical test fixture, deliberately NOT production build provenance.
     cases = json.loads((coglet / "conformance/abi/cases.json").read_text())
