@@ -136,3 +136,39 @@ test('duplicate/foreign owner speech cannot admit another controller transition'
  f.host.receive(msg,f.c.custody);await f.host.flush();assert.equal(f.events.length,n);assert.equal(f.host.snapshot().questions,1);
  assert.equal(replayMind(f.finish(),{body}).status,'passed');
 });
+
+test('unaddressed owner speech retains only its deduplication sequence',async t=>{
+ const f=fixture(t);f.heard('private unrelated owner speech');await f.host.flush();
+ assert.equal(f.events.length,1);assert.deepEqual(f.events[0].payload,{seq:1});
+ assert.ok(!JSON.stringify(f.events).includes('private unrelated'));
+ assert.equal(f.sent.length,0);assert.equal(replayMind(f.finish(),{body}).status,'passed');
+});
+test('late build settlement cannot undo Stop while its actual receipt is pending',async t=>{
+ const f=fixture(t);f.host.close();let physical,stop,physicalAction,stopAction;
+ const h=new OwnerJobsHost({...f.options,deliver(a){
+  if(a.kind==='mc.query'){physicalAction=a;return new Promise(r=>{physical=r;});}
+  if(a.kind==='mc.stop'){stopAction=a;return new Promise(r=>{stop=r;});}
+  return f.deliver(a);
+ }});t.after(()=>h.close());
+ h.receive(f.message('Pip, build a wall'),f.c.custody);await h.flush();
+ h.receive(f.message(answer),f.c.custody);await until(()=>physical);
+ h.receive(f.message('Pip, stop'),f.c.custody);await until(()=>stop);
+ physical(f.result(physicalAction,'queried',{what:'inventory',inventory:[]}));
+ await until(()=>f.events.some(e=>e.kind==='owner-wall.settled'));
+ assert.equal(h.snapshot().status,'stopping');
+ stop(f.result(stopAction,'stopped'));await h.flush();h.close();f.capture.finish();
+ assert.equal(replayMind(readTape(f.file),{body}).status,'passed');
+});
+test('closing a material-waiting wall wakes its owner and fences restock effects',async t=>{
+ const f=fixture(t);f.host.close();
+ const h=new OwnerJobsHost({...f.options,deliver(a){
+  if(a.kind==='mc.view_container')return Promise.resolve(f.result(a,'container_viewed',{items:[]}));
+  return f.deliver(a);
+ }});t.after(()=>h.close());
+ h.receive(f.message('Pip, build a wall'),f.c.custody);await h.flush();
+ h.receive(f.message(answer),f.c.custody);
+ await until(()=>f.outputs.some(o=>o.memory.core.job?.status==='waiting-material'));
+ h.close();const n=f.events.length,sends=f.sent.length;await h.flush();
+ assert.equal(f.events.length,n);assert.equal(f.sent.length,sends);
+ f.capture.finish();assert.equal(replayMind(readTape(f.file),{body}).status,'passed');
+});

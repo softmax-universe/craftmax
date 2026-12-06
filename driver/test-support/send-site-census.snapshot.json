@@ -6670,8 +6670,8 @@
   },
   "driver/src/owner-jobs-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ee9e8a854095b1a5f47cee03976800633ef05afa27dbc1f94bfe6daeb13ad6fb",
-    "callsSignature": "b324ab1efaa237e827f0715264da201d30788a9d5d794af3eac5b2bc02b636dc",
+    "executableSignature": "aa48dd96752c3c31c35809332576cbf65d233b5ad6da8ebc93cb123c8d73f17b",
+    "callsSignature": "a021f04e3e3a4b171e31059156f77197e0c4b420a5b45654adad26e0e2c764c7",
     "callCount": 140,
     "sendSites": [
       {
@@ -12039,9 +12039,9 @@
   },
   "evals/stories/product-owner-jobs.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c93903c2e66286112a44d8ef0f6df02709fcaa23661087a07ede7ebfb4bb2451",
-    "callsSignature": "6674cd18a9e34eb72b33ee1f0dc62345866a293e38f1bf36cbe01f0a4ec18c60",
-    "callCount": 152,
+    "executableSignature": "a15fcd446c09bd48e753b52d141620a0ec94ea4ab625f83f6e3f1f6e965e53a9",
+    "callsSignature": "638508b338fdcd72b8cfcaa61469c147900a4826ff1375037c6a8d86fd05b043",
+    "callCount": 158,
     "sendSites": [
       {
         "context": "<module>/productOwnerJobsSession/run",
@@ -16841,7 +16841,7 @@
   },
   "driver/src/owner-wall-transition.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "42b0b0cb43f85292c648a8f297d1157816862cbfc88bd670e2b60afc6c6079f1",
+    "executableSignature": "f0c1951355ce0b4ad5cca9140acc4d0905017df042f0c81e84d415784dec07bd",
     "callsSignature": "7592774674c0a0b8703f4e4b82c0cff3145dee12999738ca732cde8e476ae666",
     "callCount": 33,
     "sendSites": [],

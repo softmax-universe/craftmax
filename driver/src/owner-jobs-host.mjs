@@ -69,7 +69,7 @@ export class OwnerJobsHost {
   const seen=this.#mode==='wall'?this.#wall.seen:[...this.#seen];
   if(seen.includes(p.seq))return;
   if(seen.length>=128){this.close();return;}
-  if(this.#mode==='wall')this.#advance('owner-wall.admit',p);else this.#seen.add(p.seq);
+  if(this.#mode==='wall')this.#advance('owner-wall.admit',{seq:p.seq});else this.#seen.add(p.seq);
   const name=c.name?.replace(/^\[AI\] /,'');
   if(!name||p.data.text.slice(0,name.length).toLowerCase()!==name.toLowerCase()||!/^[:,]\s*/.test(p.data.text.slice(name.length)))return;
   const line=p.data.text.slice(name.length).replace(/^[:,]\s*/,'').trim();

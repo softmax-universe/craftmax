@@ -45,7 +45,7 @@ export function ownerWallTransition(event,before){
   case 'owner-wall.stop':
    s.status='stopping';actions.push({kind:'mc.stop',body:memory.body,correlation_id:event.payload.id,payload:{}});break;
   case 'owner-wall.receipt':memory.lastReceipt=clone(event.payload);break;
-  case 'owner-wall.settled':s.status=event.payload.status??event.payload.disposition;break;
+  case 'owner-wall.settled':if(s.status!=='stopping')s.status=event.payload.status??event.payload.disposition;break;
   case 'owner-wall.core': {
    const out=step(event.payload,memory.core);memory.core=out.memory;actions.push(...out.actions);break;
   }
