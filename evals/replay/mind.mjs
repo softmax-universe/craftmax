@@ -6,9 +6,13 @@ import { isDeepStrictEqual } from 'node:util';
 import { step as coreStep } from '../../minds/core/index.js';
 import { menuStep } from '../../minds/menu/index.js';
 import { villagerStep, productVillagerStep } from './villager.mjs';
+import { referenceAwayStep } from './away.mjs';
+import {ownerRepliesStep} from './owner-replies.mjs';
+import {limitsStep} from './limits.mjs';
+import {smallJobsTransition} from '../../driver/src/small-jobs-transition.mjs';
 
 // Fixed code bindings only. A tape never supplies a module path or executable code.
-const reducers = new Map([['helper-core', coreStep], ['helper-menu', menuStep], ['demo-villager', villagerStep], ['demo-villager-product', productVillagerStep]]);
+const reducers = new Map([['product-limits',limitsStep], ['product-owner-replies',ownerRepliesStep], ['small-jobs-product', smallJobsTransition], ['helper-core', coreStep], ['helper-menu', menuStep], ['demo-villager', villagerStep], ['demo-villager-product', productVillagerStep], ['reference-away', referenceAwayStep]]);
 
 const MAX_BYTES = 64 * 1024 * 1024, MAX_LINE = 1024 * 1024, MAX_STEPS = 100000;
 const loadedTapes = new WeakSet();

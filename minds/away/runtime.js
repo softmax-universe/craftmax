@@ -7,8 +7,11 @@ const queuePolicy = Symbol('away queue policy');
 const presence = p => typeof p?.online === 'boolean' && ['on','off'].includes(p.away_work);
 const text = a => a.kind === 'mc.reply' || !a.kind.startsWith('mc.');
 export class AwayBuildRuntime extends ObservedJobRuntime {
-  constructor(root,body,{authorize}={}) {
+  #observeStep;
+  constructor(root,body,{authorize,observeStep}={}) {
     super(root,body,{authorize});
+    if(observeStep!==undefined && typeof observeStep!=='function')throw new TypeError('invalid away observer');
+    this.#observeStep=observeStep;
     const s=this.snapshot();
     if(!s.awayPolicy && (s.core.job || s.core.seenJobs.length || s.outbox.length))
       throw new Error('existing checkpoint requires explicit away migration');
@@ -21,7 +24,15 @@ export class AwayBuildRuntime extends ObservedJobRuntime {
     };
   }
   reduce(s,event) {
-    const out=awayStep(event,{core:s.core,policy:s.awayPolicy ?? initialAwayMemory(s.helperId).policy});
+    const before={core:s.core,policy:s.awayPolicy ?? initialAwayMemory(s.helperId).policy};
+    const out=awayStep(event,before);
+    // Detached normalized reducer boundary, before memory/outbox commits or effects.
+    // A failed recorder fences this runtime; drain must not interrupt/reduce again.
+    try {this.#observeStep?.(structuredClone(event),structuredClone(before),structuredClone(out));}
+    catch(error) {
+      this.poisoned=true;this.connected=false;this.epoch++;
+      this.rejectFailure?.(error);throw error;
+    }
     const next={...s,core:out.memory.core,awayPolicy:out.memory.policy,outbox:out.actions};
     next[queuePolicy]={discard:out.discard,dropText:out.dropText};
     if(next.outcome?.jobId!==next.core.job?.id)delete next.outcome;

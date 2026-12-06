@@ -1,6 +1,7 @@
 // Actual owner chat -> checked scripted grounding -> product controller -> wire.
 // This is a deterministic scenario, never live inference or recording regeneration.
 import assert from 'node:assert/strict';
+import {ownerRepliesCapture} from '../replay/owner-replies-capture.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {tmpdir,homedir} from 'node:os';
@@ -12,8 +13,9 @@ import {instructionStories,productInstructionExpectations} from './product-instr
 import {productSwitchSession} from './product-switch.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 const same=(a,b)=>['x','y','z'].every(k=>a?.[k]===b[k]);
-export function productInstructionSession(story,{dataClass='minor'}={}){
- if(story.id==='US-OWN-23')return productSwitchSession(story,{dataClass});
+export function productInstructionSession(story,{dataClass='minor',replayPath}={}){
+ const capture=ownerRepliesCapture(replayPath,story.id==='US-OWN-12'?'product-limits':'product-owner-replies');
+ if(story.id==='US-OWN-23')return productSwitchSession(story,{dataClass,replayPath});
  const p=instructionStories[story.id];if(!p)throw Error('unsupported product instruction');
  const cleanup=[];let preparation,closed=false;
  const run=async signal=>{
@@ -38,8 +40,8 @@ export function productInstructionSession(story,{dataClass='minor'}={}){
    return {kind:'llm.reply',correlation_id:a.correlation_id,payload:{reply:{type:'job',kind:'move-block',params:{from:{source:'looking_at'},to:story.id==='US-OWN-02'?{name:'pillar'}:{position:{x:20,y:79,z:0}},block:'minecraft:dirt',count:1}}}};
   }};
   const binding={body:f.body,claim:{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}},named_places:{pillar:to},allowed_blocks:['minecraft:dirt'],capabilities:['move-block']};
-  const host=story.id==='US-OWN-02'?await f.session.createOwnerRepliesHost(f.body,{...binding,port})
-   :await f.session.createLimitsHost({bindings:[binding],port,config:{instructionsPerMinute:10,modelCallsPerHour:10,modelCallsPerDay:10},metricsKey:'disposable-story-key-00000000'});
+  const host=story.id==='US-OWN-02'?await f.session.createOwnerRepliesHost(f.body,{...binding,port,observeTransition:capture.observeTransition})
+   :await f.session.createLimitsHost({bindings:[binding],port,observeTransition:capture.observeTransition,config:{instructionsPerMinute:10,modelCallsPerHour:10,modelCallsPerDay:10},metricsKey:'disposable-story-key-00000000'});
   f.o.bot.chat(line);
   await until(()=>{host.snapshot(f.body);return p.lines.every(text=>messages.includes(`${f.data.name}: ${text}`));},30000);
   await host.flush();await sleep(1000);signal.throwIfAborted();
@@ -64,5 +66,9 @@ export function productInstructionSession(story,{dataClass='minor'}={}){
   assert.deepEqual(f.c.violations,[]);assert.equal(f.o.lastError,null);assert.equal(witness.lastError,null);
   return productInstructionExpectations(story.id);
  };
- return {async collect(step,{signal}){if(closed)throw Error('instruction story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}for(const fn of cleanup.reverse())await fn();}};
+ return {async collect(step,{signal}){if(closed)throw Error('instruction story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}
+   const errors=[];for(const fn of cleanup.reverse()){try{await fn();}catch(error){errors.push(error);}}
+   try{capture.finish();}catch(error){errors.push(error);}
+   if(errors.length)throw new AggregateError(errors,'instruction story cleanup/capture failed');
+  },replay:()=>capture.info()};
 }

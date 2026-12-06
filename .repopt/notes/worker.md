@@ -4,7 +4,7 @@
 
 - Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper tests: `driver/test/village-paper.test.mjs` (`CRAFTMAX_VILLAGE_PAPER=1`).
 - Survival: `docs/survival-body-ops.md`. Kit shards: `CRAFTMAX_KIT_GROUP=core CRAFTMAX_KIT_VARIANT=reference bash demo/kit-selftest.sh`; fresh output. Story status accepts only `(stories)` owner.
-- Away: `minds/away/README.md`, `node --test minds/test/away.test.js`; discard stale work/drop queued text. Fresh return admission≠route appearance. Offline intent≠delivery/latency proof.
+- Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
 
 
 - TLS: `OutboxTest` ordered drain <2s; `SecureEndpointTest` blocked encrypted replacement despite pongs. Drain250ms, independent close, force-close250ms; one pending ping. Separate WSS audit: `demo/close-diagnostic.md`.
@@ -54,7 +54,8 @@
   - Scale (`ops/aide-scale/README.md`, `node --test ops/aide-scale/*.test.mjs`): `surface.event` acks start≠completion; dedicated-cgroup CPU includes bwrap descendants; retain failures/stops. Historical pre-pointing audit uses wire rev `a9a1f31bda61bcf9602aeae132365c38727b76b2`.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
-- Replay (#74): `evals/replay/README.md` commands/bindings; private tapes outside checkout/artifacts. Run `evals/test/replay*.test.mjs` with the no-network guard. Census names hosts/deferrals; US-SRV-07/US-NBR-01 use `script`, never fake reducers; prefix match≠story/world pass. Pre-effect observers latch faults/fence late replies. World exam `evals/replay/world-paper.test.mjs`: Linux ownership/shared lease, pinned scenes, exact results/full plot/pose/health, TRUE final NBT clone (false/false≠equal).
+- Replies replay: strict reference policy, pre-effect ack order, unsent-text retirement. Limits: full shard checkpoint/recorded time, no metrics key.
+- Replay: `evals/replay/README.md`; private tapes outside Git/artifacts; replay tests under no-network. Census≠execution, script≠reducer, prefix≠story/world pass. Pre-effect observers latch faults/fence late replies. `evals/replay/world-paper.test.mjs`: Linux ownership/shared lease, pinned scenes, exact results/plot/pose/health, TRUE final NBT clone (false/false≠equal).
 
 - Timeline: `ops/timeline/README.md`; queue needs trusted journal, refusals≠job failures. Inspector: `ops/inspector/README.md`; plans must match decision digests. Prose withheld; roof capture≠operator provenance/world replay.
 - Remaining recovery: `minds/core/remaining-resume.README.md` owns fresh-session stop/hazard/invalidation and source-vantage query fences. Fixed baselines; offline JSON restoration≠SIGKILL.
@@ -64,8 +65,7 @@
 - Reports: `ops/report/README.md`; `node --test ops/report/report.test.mjs`; Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs`. Private credentials/audit; full-scope/digest joins, never unhash. In-window dispatch/receipt/owner confirmation + valid projected results required. Bulk HTML escaping; full36k-action latency gate.
 - Haul recovery: `minds/core/haul-resume.README.md`; fixed goals before take, exclusive custody across disconnect. JSON rollback≠SIGKILL.
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
-- Wire logs: `connector/README.md`; Paper `--suite wire-log`: audit equality, final attempts only, uncertainty≠receipt; separate log/endpoint examples.
-- Wire logs: `connector/README.md`; Paper `--suite wire-log` checks audit equality. Final attempts only; uncertainty≠receipt. Log/endpoint examples stay separate.
+- Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
 - Fleet: `ops/fleet/README.md`; bounded last-known roster, exact route/generation fencing and watchdog<=10s/1s; `node --test ops/fleet/*.test.mjs` (1,000 simulated helpers, no Paper/model).
 - Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.
 - Metrics: `ops/metrics/README.md`; `ops/load/run.sh --scenario alerts` (synthetic/virtual, no live model).
@@ -78,8 +78,10 @@
 
 - **Invariant:** Real player/window/item effects/attribution; no upstream patch, synthetic success or six-suite waiver. **Mechanism:** `client-conformance.sh` owns serialized bounded Paper; native callbacks retain ClientProof, authorize both double halves; GoalFollow tracks authenticated live entity. Upstream Mineflayer factory/postinstall, not observer deps; `native-owner.mjs` pins observer hash. Withdrawal: real clicks; authoritative slot/cursor reconciliation gates continuation, uncertainty fences reuse. Evidence: `docs/evidence/client-adapter/`. Replacement snapshots require menu release/fixture-proven committed swap. Partial pickup: raw metadata, real observer re-tracking/count-free tracker refresh; assert unchanged server Item before/after. Never replace caches/synthesize collect.
 - Product stories: `evals/stories/product-*.mjs`; private hosts, real receipt/audit/client/world checks. Follow: vanilla walking, client/server travel, multiple deadlines. Reviewed ask/decline prose; other shapes redirect before normalization. Preserve legacy corpus. `until(fn,timeout)` numeric; request→envelope, act→result.
-- Product text/replay (#71/#74): `evals/replies/story-map.json`; private AgentSession, both classes/pacing. Name-bound Stop precedes inference/quotas. Direct builds own restock polling/shortage facts and close/custody fences. Legacy away≠product. Retire unsent intentions, never forge receipts/delete custody. Pre-effect capture errors fence dispatch. Full evals pins host hashes: requalify selected CLIs before refreshing readiness evidence, never hashes alone.
+- Follow: `small-jobs-product` records checkpoint/event/ack ID; sync/non-reentrant observers; sealed tapes fence late receipts.
+- Product replay: `evals/replies/story-map.json`; private AgentSession/both classes. Stop precedes inference/quotas; restock owns shortage facts/custody fences. Away≠product. Never forge receipts/delete custody. Capture failure fences dispatch. Full evals pins host hashes: requalify real CLIs, never hashes alone.
 - Basement/collective: `minds/core/{basement,owner-team}.README.md`, `minds/basement-{owner,mesh}/README.md`; `--only basement|owner-team|basement-owner|golem` are distinct exams. Basement: dirt5x5x3/access/escape/surface haul, FULL inventory, three-cell headroom. Collective: empty audit=0 rows, dismiss extra body before close. Mesh: `adapter/fixture-terrain.md`; shadows≠digs/items, no runtime RCON excavation/crash recovery.
 - Walking haul: `minds/core/walk-haul.README.md`; reconcile every transfer with FULL inventory, not selected hand. `--only walk-haul` proves nine-slot level-ground cargo, not basement/mesh.
 - Connector hour: `connector/README.md`, `paper:hour`3600s vs smoke≠hour. Shared production text gate/approved corpus, private world-wide ledger; no bypass/retry. `verify-hour.mjs`: wire/audit/owner. Detached durable host, every-exit raw evidence commit/push; not worker lease.
 - Guard: mc.state is change-driven. Move the real visitor for dedupe controls; require observed exit before re-entry. `story-map.mjs --run-ready` diagnoses a subset, never waives full-scope deferrals.
+- NBR02/03: no reducer. Private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.

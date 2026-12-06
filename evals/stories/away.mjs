@@ -10,8 +10,11 @@ import {joinOwner} from '../../driver/src/owner.mjs';
 import {blockViews,handViews,xyz} from '../../driver/conformance/blocks-fixture.mjs';
 import {AwayBuildRuntime} from '../../minds/away/runtime.js';
 import {OwnerTextGate} from '../../minds/reply-filter/owner.js';
+import {StoryCapture,capturePath} from '../replay/story-capture.mjs';
+import {awayOutput} from '../replay/away.mjs';
+import {isDeepStrictEqual} from 'node:util';
 const source={x:-6,y:78,z:7},block='minecraft:oak_planks';
-export async function runAwayScenario(t,scenario,{dataClass='minor',signal}={}) {
+export async function runAwayScenario(t,scenario,{dataClass='minor',signal,observeStep}={}) {
   signal?.throwIfAborted();
   assert.equal(process.env.MC_HOST,'127.0.0.1','explicit disposable loopback only');
   assert.ok(process.env.CRAFTMAX_STATE,'owned state required');
@@ -35,7 +38,7 @@ export async function runAwayScenario(t,scenario,{dataClass='minor',signal}={}) 
   let actualOwner={online:true,away_work:scenario==='off'?'off':'on'},returning=false,ready=false;
   let returnAt=null,shownAt=null,fault=null;
   const sent=[],observed=[];
-  const rt=new AwayBuildRuntime(path.join(root,'memory'),f.body,{authorize:a=>
+  const rt=new AwayBuildRuntime(path.join(root,'memory'),f.body,{observeStep,authorize:a=>
     !fault && !f.c.closed && a.body===f.body && f.data.capabilities.ops.includes(a.kind)
       && (actualOwner.online || actualOwner.away_work==='on'&&a.kind!=='mc.reply')});
   rt.connect(admission,actualOwner);
@@ -127,8 +130,18 @@ export async function runAwayScenario(t,scenario,{dataClass='minor',signal}={}) 
     server:{exactCells:verified,conservedItems:12,noDrops:true},diagnostics};
 }
 
-export function awaySession(story,{dataClass='minor'}={}) {
-  const cleanup=[];let preparation,closed=false;
+export function awaySession(story,{dataClass='minor',replayPath}={}) {
+  if(replayPath)replayPath=capturePath(replayPath);
+  const cleanup=[];let preparation,closed=false,capture;
+  const observeStep=replayPath?(event,before,actual)=>{
+    if(closed)throw Error('away fixture closed');
+    capture??=new StoryCapture(replayPath,{body:event.body,mind:'reference-away',
+      initialMemory:{body:event.body,state:before,control:null}});
+    const recorded=capture.advance({kind:'away.input',body:event.body,payload:{input:event,checkpoint:before}});
+    if(!isDeepStrictEqual(recorded,awayOutput(event.body,actual))){
+      capture.invalidate();throw Error('away capture binding mismatch');
+    }
+  }:undefined;
   const register=fn=>{
     let ran=false;
     const close=async()=>{if(ran)return;ran=true;await fn();};
@@ -136,11 +149,14 @@ export function awaySession(story,{dataClass='minor'}={}) {
   };
   return {async collect(step,{signal}) {
     signal.throwIfAborted();if(closed)throw new Error('away fixture closed');
-    preparation??=runAwayScenario({after:register},'on',{dataClass,signal});
+    preparation??=runAwayScenario({after:register},'on',{dataClass,signal,observeStep});
     const result=await preparation;signal.throwIfAborted();return result[step.view];
   },async close() {closed=true;
-    for(const fn of [...cleanup].reverse())await fn();
+    const errors=[];
+    for(const fn of [...cleanup].reverse())try{await fn();}catch(error){errors.push(error);}
     try{await preparation;}catch{}
-    for(const fn of [...cleanup].reverse())await fn();
-  }};
+    for(const fn of [...cleanup].reverse())try{await fn();}catch(error){errors.push(error);}
+    try{capture?.finish();}catch(error){errors.push(error);}
+    if(errors.length)throw new AggregateError(errors,'away cleanup/capture failed');
+  },replay:()=>capture?.info()??(replayPath?{status:'incomplete'}:undefined)};
 }

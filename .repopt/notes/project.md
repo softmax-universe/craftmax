@@ -5,7 +5,7 @@
 - Survival: `docs/survival-body-ops.md`. Demo CI partitions kit variants/suites, story workloads and per-transport saved jobs behind unchanged required gates; see `demo/kit-selftest.md`.
 
 - Living Village: `minds/village-director/README.md`; five-persona disposable `demo/village.sh up`, external model selects finite reviewed lines through one-use village provenance + ordinary text ledger/minor moderation. Raw player data never enters model memory; no production host.
-- Away builds (#57): `minds/away/README.md`; atomic reference host, independent stuck Stop/return summary, no old-outbox replay. Paper off/on/cap and both-class US-OWN-17; explicit return admission/stop/reinspection. Product custody/routing remain #296/#71.
+- Away (#57): `minds/away/README.md`; stuck Stop/return summary, no stale outbox. Both-class US-OWN-17 uses reference-away replay with durable-checkpoint continuity. Production custody/routing remain #296/#71.
 
 - Helper UX: `/helper` and `/helper help` show permission-aware help; Tab suggests approved names/options. Spawn canonicalizes names to configured spelling (empty allowlist rejects); `HelperBodies` retains authorization, including staff-only status. Bukkit wrapper tests: adapter `./gradlew test --tests '*HelperCommandTest'`.
 
@@ -21,7 +21,7 @@
 
 - **Replies/filter (#71):** `minds/replies/`, `minds/reply-filter/README.md`. Strict default/minors; adult heuristic opt-in; adapter moderation mandatory. Mandatory Connector/driver/raw `OwnerTextGate`: atomic menus/current-click villagers, shared fsynced owner drop/uncertainty hashes. AgentSession binds authenticated context; private job hosts retain semantic provenance, claims/reach and recorded/scripted ports. Direct builds own serialized restock polling/exact shortage feedback; close/custody loss fences polls. Physical cancellation binds session/body generation separately from speech; SDK final admission only restricts. AST/import census fences effects and legacy reachability. Wire:237 cases per recorded/obedient,219 lines/0unsafe. Away/recovery/give product lifecycles, remaining IDs and full rates stay open (`evals/replies/STORY-MAP.md`).
 
-- **Client acceptance (#35):** `client-adapter/README.md`, `docs/evidence/client-adapter/acceptance-run9.md`; native protection/container callbacks, unchanged six suites and portable dual-adapter fetch passed. Retain target-update, real-window/cursor/item and no-upstream-patch boundaries; historical airborne move-block remains distinct. Disposable reference proof, not production host acceptance.
+- Client (#35): `client-adapter/README.md`, `docs/evidence/client-adapter/acceptance-run9.md`; native callbacks/six suites/dual-adapter fetch. Preserve target/window/cursor/item custody and unmodified upstream. Reference proof≠production acceptance.
 - **Wasm:** offline packaging only; see `minds/wasm/README.md` and `docs/evidence/wasm-spike/`.
 - **Path references (#40):** `driver/bench/README.md`: ten saved voxel worlds, pinned Mineflayer costs; eight actual golem arrivals, ladder/wall misses. Separate player graph from wide-body execution.
 - **Basement executor/owner (Part of #63):** `minds/core/basement.README.md` + `minds/basement-owner/README.md`; bounded underground dirt chamber/access, full-inventory mine/haul reconciliation, actual addressed owner chat with one recorded grounding request, private confirmed progress and bounded completion return-follow. Integrated mesh proof is the separate `--only golem` exam.
@@ -32,6 +32,7 @@
 
 - Image foundation (partial #46): `ops/image/README.md`; stage new inputs, then `bash ops/image/check.sh`. Tracked-source tar context supports classic/BuildKit without widening qualification ignore rules. Non-root/read-only/tmpfs service preserves UID/PID, ledger and kill fences; container fake-endpoint checks are NOT Paper stories or job-resume acceptance. `manifest.py create/verify` pins a real docker-save archive before load (not publisher signing or a registry digest); `IMAGE_EVIDENCE_DIR` retains a new private artifact directory. Install boundary is independently qualified; registry/hosted cutover is separate release work.
 - Report snapshots: `ops/report/README.md`; `node --test ops/report/report.test.mjs`, owned Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs` (driver/Connector/minds deps). Private report credential/audit; join existing owner lines by full scope and received shown digest, never unhash text. Select in-window dispatch/receipt/owner confirmation; validate observable projected result schemas before completeness. HTML escapes text-node metacharacters in bulk; retain the full 36k-action rendering latency gate.
+- Limits replay: full shard checkpoint before effects; recorded time/replies, no metrics key.
 - Mission: Paper helpers (allays, villagers, golems, 18+ zone). Design: `docs/design.md`; partner: `docs/{integration,interface}.md`.
 - **Partner & repository boundary invariants:**
   - **Publication custody:** `softmax-universe/craftmax` is public; verify repo identity/PR target before landing. Never copy private predecessor material, change visibility, or bypass existing human holds.

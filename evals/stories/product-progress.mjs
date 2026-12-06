@@ -1,5 +1,6 @@
 // One-action progress lag proved against real world mutations with held receipts.
 import assert from 'node:assert/strict';
+import {ownerRepliesCapture} from '../replay/owner-replies-capture.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {tmpdir,homedir} from 'node:os';
@@ -9,7 +10,8 @@ import {until,sleep} from '../../driver/conformance/fixture.mjs';
 import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs';
 const rows=p=>{try{return fs.readFileSync(p,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 import {progressExpectations} from './product-progress-contract.mjs';
-export function productProgressSession(story,{dataClass='minor'}={}){
+export function productProgressSession(story,{dataClass='minor',replayPath}={}){
+ const capture=ownerRepliesCapture(replayPath);
  assert.equal(story.id,'US-OWN-09');const cleanup=[];let preparation,closed=false;
  const run=async signal=>{
   const previousPort=process.env.ADAPTER_PORT,previousTrace=process.env.CRAFTMAX_KIT_TRACE;
@@ -27,7 +29,7 @@ export function productProgressSession(story,{dataClass='minor'}={}){
   const from={x:4,y:78,z:0},to={x:4,y:79,z:2};
   await f.r.run('setblock 4 78 0 dirt');await f.r.run('setblock 4 78 2 stone');
   let calls=0;
-  const host=await f.session.createOwnerRepliesHost(f.body,{claim:{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}},allowed_blocks:['minecraft:dirt'],capabilities:['move-block'],port:{async dispatch(a){calls++;return {kind:'llm.reply',correlation_id:a.correlation_id,payload:{reply:{type:'job',kind:'move-block',params:{from:{position:from},to:{position:to},block:'minecraft:dirt',count:1}}}};}}});
+  const host=await f.session.createOwnerRepliesHost(f.body,{observeTransition:capture.observeTransition,claim:{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}},allowed_blocks:['minecraft:dirt'],capabilities:['move-block'],port:{async dispatch(a){calls++;return {kind:'llm.reply',correlation_id:a.correlation_id,payload:{reply:{type:'job',kind:'move-block',params:{from:{position:from},to:{position:to},block:'minecraft:dirt',count:1}}}};}}});
   const status=async text=>{
    const before=messages.length;f.o.bot.chat('Pip, how\'s it going?');
    await until(()=>messages.slice(before).includes(`${f.data.name}: ${text}`),10000);
@@ -56,5 +58,9 @@ export function productProgressSession(story,{dataClass='minor'}={}){
   assert.deepEqual(f.c.violations,[]);assert.equal(f.o.lastError,null);
   return {...structuredClone(progressExpectations),owner:{...progressExpectations.owner,data_class:dataClass}};
  };
- return {async collect(step,{signal}){if(closed)throw Error('progress story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}for(const fn of cleanup.reverse())await fn();}};
+ return {async collect(step,{signal}){if(closed)throw Error('progress story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}
+   const errors=[];for(const fn of cleanup.reverse()){try{await fn();}catch(error){errors.push(error);}}
+   try{capture.finish();}catch(error){errors.push(error);}
+   if(errors.length)throw new AggregateError(errors,'instruction story cleanup/capture failed');
+  },replay:()=>capture.info()};
 }

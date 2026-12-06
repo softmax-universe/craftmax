@@ -180,6 +180,24 @@ export class OwnerLimitedRuntime {
     actions.push({kind:'mc.reply',body,correlation_id:`${body}:owner-stop:${++a.sequence}`,payload:{text:'I am stopping the job.'}});
     return {actions};
   }
+  // Lossless private checkpoint. The metrics HMAC key is deliberately excluded:
+  // it changes only metrics identity, never admission or reducer decisions.
+  checkpoint() {
+    return copy({version: 1, config: {...this.#config}, owners: [...this.#owners],
+      helpers: [...this.#helpers], ownerBodies: [...this.#ownerBodies].map(([k,v])=>[k,[...v]]),
+      receipts: [...this.#receipts].map(([k,v])=>[k,[...v]])});
+  }
+  static fromCheckpoint(checkpoint, metricsKey = 'offline-replay-no-metrics') {
+    const c = copy(checkpoint);
+    if(c?.version !== 1) throw new TypeError('Unsupported limits checkpoint');
+    const runtime = new OwnerLimitedRuntime({config:c.config,metricsKey});
+    runtime.#owners = new Map(c.owners);
+    runtime.#helpers = new Map(c.helpers);
+    runtime.#ownerBodies = new Map(c.ownerBodies.map(([k,v])=>[k,new Set(v)]));
+    runtime.#receipts = new Map(c.receipts.map(([k,v])=>[k,new Set(v)]));
+    return runtime;
+  }
+  fork() { return OwnerLimitedRuntime.fromCheckpoint(this.checkpoint(), this.#key); }
   memory(body) { return copy(this.#helpers.get(body)); }
 
   metrics() {

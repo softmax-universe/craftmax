@@ -1,7 +1,7 @@
 # Private mind replay — partial #74
 
 `node evals/replay/run.mjs mind TAPE --body ID` re-executes the current allowlisted helper
-reducer (core, click-menu host, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
+reducer (core, click-menu, owner-replies, small-job product, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
 emitted action and the canonical hash of full returned memory. The first
 mismatch is reported as a one-based `step` and `field` (`actions` or `memory`).
 Exit codes: 0 = complete match, 1 = divergence, 2 = invalid/unsupported input.
@@ -44,7 +44,7 @@ never continue claiming complete capture.
 
 The NDJSON format is separate from `spec/v0.1/log/` and Connector `WireLog`:
 
-- Header: `format: craftmax-mind-tape`, `version: 1`, `mind: helper-core`, `helper-menu`, `demo-villager` or `demo-villager-product`, exact
+- Header: `format: craftmax-mind-tape`, `version: 1`, `mind: helper-core`, `helper-menu`, `demo-villager`, `demo-villager-product`, `product-owner-replies`, `small-jobs-product` or `reference-away`, exact
   `body` and `initial_memory` (fresh or explicit checkpoint).
 - Step: `type: step`, contiguous one-based `seq`, exact `event` and `actions`,
   canonical `memory_sha256`. Object key order is insignificant, array order is not.
@@ -97,7 +97,7 @@ The menu host replaces its actual `menuStep` call with `MindTape.advance` before
 queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
-build/core state), not the bare core. The flag is explicit and accepts any one of the twelve supported executable stories (the two
+build/core state), not the bare core. The flag is explicit and accepts any one of the twenty supported executable stories (the four
 no-mind probes use the separate script format below). Manual stories, batch and
 coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
@@ -159,12 +159,34 @@ replay proves the sealed host-input prefix, not external delivery or final-world
 identity. Unit negatives cover observer mutation/failure, late replies, decision
 and memory divergence, nested foreign bodies and fixed-binding mismatch.
 
+## Reference away runtime capture
+
+`node evals/stories/run.mjs --id US-OWN-17 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(and `adult`) binds `reference-away` to the actual persistent `AwayBuildRuntime`
+`awayStep`, not helper-core, a product host or a script-only observation probe.
+The isolated observer runs on every normalized reducer input before persistence
+or effect dispatch, including real owner departures/returns, typed build inputs,
+normalized action receipts and the shown summary receipt. There is no model port.
+The tape carries the exact reducer checkpoint on each input. Replay requires
+continuity with the preceding output, allowing only the runtime's actual durable
+privacy projection (history cleared, transient observation removed) between calls;
+connect's unsaved intermediate reductions retain their full state. Output parity
+covers all actions, full returned core/policy memory and discard/dropText controls.
+Observer failure poisons the runtime before commit and fences further effects.
+
+This remains a reference-only fixture, not production custody/authority or world
+restoration proof. A sealed diagnostic prefix is not a successful story execution.
+Private tapes stay outside Git/artifacts, exclusive 0600 under a private 0700
+parent; execute the exact saved command after stopping owned Paper, with an
+absolute `minds/test-support/no-network.cjs` guard. Every-story acceptance remains
+owned by the separate aggregate qualification.
+
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 21 executable (twelve supported bindings and nine explicitly unsupported) and
-54 `mode: manual` deferrals. The supported set has ten `mode: mind` hosts and
-two `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
+entries: 21 executable (twenty supported bindings and one explicitly unsupported) and
+54 `mode: manual` deferrals. The supported set has sixteen `mode: mind` hosts and
+four `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
 before connecting, naming the ID and missing binding. A new executable ID or
@@ -176,14 +198,6 @@ including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original
 | Unsupported ID | Executable fixture (no capture binding yet) |
 | --- | --- |
 | US-GOL-03 | paper-product-guard |
-| US-NBR-02 | paper-product-observations |
-| US-NBR-03 | paper-product-observations |
-| US-OWN-02 | paper-product-instruction |
-| US-OWN-09 | paper-product-progress |
-| US-OWN-12 | paper-product-instruction |
-| US-OWN-14 | paper-product-follow |
-| US-OWN-17 | paper-away |
-| US-OWN-23 | paper-product-instruction |
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
 model inputs. Do not fabricate empty reducer steps for them. The same opt-in flag
@@ -289,9 +303,116 @@ Private 0600 tapes in a 0700 local directory remain outside Git and artifacts.
 passed 80/80 tests, including twelve new product-job binding, full-output parity,
 first-action/memory divergence, observer mutation/write-failure and late receipt
 success/rejection tests. Unit transports are synthetic negatives, not Paper proof.
-Four more real story tapes are not a 21/21 story proof; the nine unsupported IDs
+Four more real story tapes are not a 21/21 story proof; the remaining unsupported IDs
 above and the every-story acceptance box remain open. No world or production
 custody replay is added by this slice.
+
+## Product instruction/progress/replacement capture (bounded follow-up)
+
+US-OWN-02, US-OWN-09 and US-OWN-23 accept `--replay-tape NEW_PRIVATE_PATH`
+through the actual AgentSession/OwnerRepliesMindHost, not a script surrogate.
+`product-owner-replies` is a fixed strict-allowlist, reviewed-product binding with
+reference limits (minor 120/adult 300) and the authenticated class/name/checkpoint.
+It captures every normalized owner instruction, state and recorded model/adapter
+reply before memory commit/effects, including product acknowledgement ordering.
+Unsent text retirement is an explicit host transition, not an invisible mutation
+or a forged shown receipt. Full action/memory parity is required; detached observer
+values cannot change dispatch. Capture errors close the host; late completions
+cannot touch a sealed tape. No live model/provider is selected.
+
+```sh
+node evals/stories/run.mjs --id US-OWN-09 --data-class minor --replay-tape NEW_PRIVATE_PATH
+# Likewise US-OWN-02 / US-OWN-23 and --data-class adult, unique private paths.
+# Stop the owned Paper fixture and run each result's exact quoted command under
+# the absolute minds/test-support/no-network.cjs guard, even outside checkout.
+```
+
+Owned isolated Paper qualification passed all three views for all three IDs under
+both classes. Six actual captures (not synthetic tapes) retain these counts:
+
+| Story | Minor inputs/actions | Adult inputs/actions | Recorded model replies |
+| --- | --- | --- | --- |
+| US-OWN-02 | 15 / 7 | 15 / 7 | 1 per class |
+| US-OWN-09 | 24 / 10 | 23 / 10 | 1 per class |
+| US-OWN-23 | 23 / 12 | 23 / 12 | 2 per class |
+
+US-OWN-09's real proxy held dig/place receipts while independent world views
+confirmed the mutations. Both tapes retain each corresponding status answer
+BEFORE the delayed receipt; status makes no new model call. Counts vary with real
+state timing. Private tapes are 0600 under a 0700 directory outside Git/artifacts. After stopping
+Paper and verifying all three ports closed, all six exact saved commands ran
+from `/` under the absolute no-network guard: exit 0, zero action/memory divergence.
+US-OWN-12 uses the separate `product-limits` binding described below. Every-story
+acceptance remains open; this slice adds no world replay proof.
+
+## Product limits-runtime capture (US-OWN-12)
+
+`node evals/stories/run.mjs --id US-OWN-12 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(and `--data-class adult`) captures the actual AgentSession/LimitsMindHost, not an
+instruction reducer surrogate. Each normalized `limits.input` retains the exact
+host epoch time and actual owner/state/recorded model/adapter reply. The initial
+full shard checkpoint includes all helper memories, owner token buckets, daily
+reservations, metrics counters, active-body/replacement/Stop barriers, owner-body
+routing and consumed-receipt sets. The metrics HMAC key is excluded: it affects
+only metrics identity, never decisions. Candidate runtime state and deterministic
+product acknowledgements are compared in full and fsynced BEFORE runtime commit
+or dispatch; detached observer mutation cannot change effects and observer faults
+close the host. Offline replay restores the full checkpoint, uses recorded time
+and replies, and never calls a port/model or adapter. Tapes remain private 0600
+files in 0700 directories outside Git/artifacts. Run each saved quoted command
+after stopping the owned fixture under the absolute no-network guard.
+
+Owned isolated Paper qualification passed US-OWN-12's wire/owner/server views
+under minor and adult: respectively 4 and 5 real normalized inputs, 2 emitted
+actions and 1 actual scripted-model reply each. After stopping that Paper and
+checking MC/RCON/adapter ports closed, both exact saved quoted commands executed
+from `/` with the absolute no-network guard: exit 0, zero action/memory divergence.
+The 0600 tapes stayed in a 0700 directory outside Git/artifacts. Counts vary with
+actual state timing; no inputs were dropped to equalize counts. Nine unit controls
+cover full-shard restoration (including live cross-helper replacement/Stop), time,
+reservations/receipt sets, full action/memory divergence, observer faults/mutation
+and late model success/rejection; synthetic transports are not Paper proof.
+Every-story T-REPLAY-offline/US-OPS-04 remains open; no world replay is claimed.
+
+## Recorded product follow capture (US-OWN-14)
+
+`node evals/stories/run.mjs --id US-OWN-14 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(and `--data-class adult`) uses the actual AgentSession/SmallJobsHost. The
+`small-jobs-product` binding executes the same pure product transition: its
+`small-jobs.input` envelope contains the exact normalized event and the actual
+host-generated follow acknowledgement correlation ID (or null). Replay never
+regenerates random IDs. The initial memory is the exact post-setup checkpoint,
+not a reconstructed projection of the walking fixture. All subsequent states,
+shown replies and follow deadline receipts reaching the reducer retain their
+actual order. This deterministic host makes no model calls.
+
+Capture observes detached complete inputs/outputs before memory commit or any
+effect, checks full action/memory parity, and fsyncs each transition. Observer
+failure, reentrancy or a returned Promise closes/faults the controller before
+dispatch; late receipts after close cannot change a sealed tape. Other small-job
+admissions with this observer are explicitly refused, not advertised as captured.
+The existing follow story still requires 100 actual vanilla-client/server walking
+blocks without teleport or discontinuity, a six-block gap, several real follow
+deadlines, shown/audit receipt equality and independent unchanged-world checks.
+The tape proves the observed host-input prefix, not replay of external walking,
+teardown Stop, action delivery or world identity. Private files/commands retain
+the same outside-checkout 0600/0700 and no-network requirements above.
+
+Owned disposable Paper qualification passed all three views for minor and adult:
+each successful capture contains 37 actual normalized inputs (one start, six
+receipts, 30 state notifications) and seven actions (one reply, six follows).
+Minor walked 100.230 client / 100.221 server blocks; adult walked 100.251 / 100.251.
+After stopping Paper and verifying all three owned ports closed, both exact saved
+commands ran from `/` with the absolute no-network preload and returned
+`{"status":"passed","steps":37}`, exit 0, zero divergence. These are actual
+counts, not timing targets. An earlier adult run failed the unchanged walking
+continuity assertion during concurrent tests: its 18-input/six-action diagnostic
+prefix also replayed exactly offline, but remains a FAILED story, not acceptance.
+No tapes or private values are published. Nineteen synthetic unit negatives
+separately cover full-output divergence, observer mutation/failure/reentrancy,
+async callbacks, late receipts, timeout renewal and stop barriers; these are not
+Paper proof. Every-story acceptance remains open for the aggregate leaf; this
+slice makes no new world-replay acceptance claim.
 
 ## Owned reference-world replay (T-REPLAY-adapter)
 
@@ -369,3 +490,37 @@ invalid/unsupported tape or unavailable/unauthorized fixture. CI runs this exam 
 its own full `paper-conformance-shard` entry, not the fast PR smoke lane; private tapes
 are deleted by the exam and excluded from artifacts. Offline format/lifecycle
 regressions are `node --test evals/test/replay-world.test.mjs` under the no-network guard.
+## Product observation probes (US-NBR-02/03)
+
+These two fixtures create no reducer host. US-NBR-02 uses the shipped
+`AgentSession.acknowledgeOwner`: current authenticated heard/custody validation,
+then a fixed-text provenance grant and ordinary mandatory product text dispatch.
+US-NBR-03 only reconnects and observes body announcements and vanilla name
+metadata. Neither invokes a mind or model; neither is disguised as helper-core.
+
+Both accept `--replay-tape NEW_PRIVATE_PATH`. Their version-2 script tape records
+ordered, detached, fsynced checkpoints before assertions/next probes, followed
+by the three actual collector views. Checkpoints preserve initial body/owner/state,
+foreign-input observations, actual owner click/heard inputs, semantic request,
+full acknowledgement receipt, private dispatch/received frames and audit result;
+reconnect checkpoints preserve actual body announcements and name/visibility
+observations. No authenticated hello or RCON request is retained. The bound
+current assertion code is re-evaluated offline. Version 1 remains unchanged for
+the two older probes; version 2 additionally binds current fixture/checker/script,
+contract and AgentSession source hashes, so source changes require fresh capture.
+
+Replay remains explicitly `scope: script-observations`, `mind: null` with
+`complete` and `assertions` fields. A matching failed assertion or interrupted
+prefix is diagnostic only, never a successful story. No reducer checkpoint,
+action or model reply is fabricated. Private tapes stay 0600 under an owned
+0700 directory outside Git/artifacts. These two IDs do not close every-story
+or world acceptance; the four remaining unsupported IDs above remain open.
+
+Owned Paper qualification passed all three views for both IDs under minor and
+adult. After stopping the owned server and verifying all three ports closed,
+each exact saved command ran from `/` with the absolute no-network guard:
+US-NBR-02 recorded/replayed 14 observations per class (11 checkpoints + 3 views),
+US-NBR-03 recorded/replayed 9 per class (6 checkpoints + 3 views). All four
+returned exit 0, zero divergence, `complete: true`, `assertions: passed`,
+`mind: null`. These are real captures, not unit-authored tapes. No private
+observation values or tapes are published.
