@@ -1,6 +1,6 @@
 # Worker notes
 
-- Duplex: `coglets/minecraft-villager/README.md`; shared helper Surface, authenticated owner chat, exact Stop cancellation and retired-child tombstones. Recorded launcher is movement-only.
+- Duplex: `coglets/minecraft-villager/README.md`.
 - Compose: getting-started.md.
 
 - Duplex: `connector/runtime/minecraft-surface.md` (native custody/tests, shared endpoint, cap configuration).
