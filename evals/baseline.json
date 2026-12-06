@@ -3,7 +3,7 @@
   "provenance": {
     "offline": "measured recorded-reply suites",
     "jobs": "PR231 retained actual default observations; 9a23d67d5f2fb2c5d030f90fb636753e0b3abf57",
-    "stories": "Fresh actual whole-catalog execution after shared registry integration and OWN09 activation:16 passed,0 failed,59 explicit manual deferrals; docs/evidence/reply-filter/controller-prereq-a-catalog-16.json. Nine new per-ID metrics also have clean both-class evidence in controller-prereq-a-clean-stories.json and controller-prereq-a-extra-stories.json. No moderation-rate claim."
+    "stories": "Fresh actual whole-catalog execution after shared registry integration and OWN09 activation:16 passed,0 failed,59 explicit manual deferrals; docs/evidence/reply-filter/controller-prereq-a-catalog-16.json. Nine new per-ID metrics also have clean both-class evidence in controller-prereq-a-clean-stories.json and controller-prereq-a-extra-stories.json. No moderation-rate claim. GOL03 adds a 21st executable story with real both-class walking visitor/private product guard evidence in docs/evidence/reply-filter/golem-prereq-c-stories.json (2 visits/2 exact reports per class, no physical host actions). Product full-readiness remains failed with 17 exact selected deferrals; the aggregate executable baseline includes legacy OWN17 and is not that readiness gate."
   },
   "metrics": {
     "instructions.cases": {
@@ -805,7 +805,7 @@
       "tolerance": 0
     },
     "catalog.executable": {
-      "value": 20,
+      "value": 21,
       "tier": "fast",
       "direction": "higher",
       "tolerance": 0
@@ -2304,8 +2304,20 @@
       "direction": "higher",
       "tolerance": 0
     },
+    "stories.US-GOL-03.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-GOL-03.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
     "stories.passed": {
-      "value": 20,
+      "value": 21,
       "tier": "stories",
       "direction": "higher",
       "tolerance": 0
@@ -2577,6 +2589,7 @@
       "US-VIL-05"
     ],
     "executable": [
+      "US-GOL-03",
       "US-NBR-01",
       "US-NBR-02",
       "US-NBR-03",

@@ -50,7 +50,6 @@
   - Counterfactuals: `evals/counterfactual/README.md` owns trial/stock/rescue/late-receipt invariants. Bad trials harmful; trusted errors invalidate/abort; never repair recordings.
   - Saved jobs: explicit disposable loopback only, no endpoint overrides/retries. ONE connector, 1..4 claimed owner/body slots for all families. Force-load first; scoped reset/drop/comparison and body-ID kill/release (never shared name). Follow views use leased plot. Drain before close; serialize JSON. `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation; legacy fixtures stay serial. Give deferred #180.
 - Operator: README≠delivery; dry-run release default; tags/private assets≠certification. Java tests: driver+connector deps. Setup/landing: `session-gotchas.md`.
-- Operator: README≠delivery. Release defaults to dry-run; tags/private assets≠certification. Java tests need driver+connector deps. Landing/setup: `session-gotchas.md`.
 - **AIDE & MCP:**
   - Scale (`ops/aide-scale/README.md`, `node --test ops/aide-scale/*.test.mjs`): `surface.event` acks start≠completion; dedicated-cgroup CPU includes bwrap descendants; retain failures/stops. Historical pre-pointing audit uses wire rev `a9a1f31bda61bcf9602aeae132365c38727b76b2`.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
@@ -83,3 +82,4 @@
 - Basement/collective: `minds/core/{basement,owner-team}.README.md`, `minds/basement-{owner,mesh}/README.md`; `--only basement|owner-team|basement-owner|golem` are distinct exams. Basement: dirt5x5x3/access/escape/surface haul, FULL inventory, three-cell headroom. Collective: empty audit=0 rows, dismiss extra body before close. Mesh: `adapter/fixture-terrain.md`; shadows≠digs/items, no runtime RCON excavation/crash recovery.
 - Walking haul: `minds/core/walk-haul.README.md`; reconcile every transfer with FULL inventory, not selected hand. `--only walk-haul` proves nine-slot level-ground cargo, not basement/mesh.
 - Connector hour: `connector/README.md`, `paper:hour`3600s vs smoke≠hour. Shared production text gate/approved corpus, private world-wide ledger; no bypass/retry. `verify-hour.mjs`: wire/audit/owner. Detached durable host, every-exit raw evidence commit/push; not worker lease.
+- Guard: mc.state is change-driven. Move the real visitor for dedupe controls; require observed exit before re-entry. `story-map.mjs --run-ready` diagnoses a subset, never waives full-scope deferrals.

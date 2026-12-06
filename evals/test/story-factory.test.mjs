@@ -12,6 +12,7 @@ test('exhaustive shared registry resolves every executable catalog fixture',asyn
   'paper-claims':['../stories/paper.mjs','paperSession'],
   'paper-menu':['../stories/menu.mjs','menuSession'],
   'paper-villager':['../stories/villager.mjs','villagerSession'],
+  'paper-product-guard':['../stories/product-guard.mjs','productGuardSession'],
   'paper-product-progress':['../stories/product-progress.mjs','productProgressSession'],
   'paper-product-job':['../stories/product-job.mjs','productJobSession'],
   'paper-product-instruction':['../stories/product-instruction.mjs','productInstructionSession'],

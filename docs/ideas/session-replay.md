@@ -31,7 +31,7 @@ AIDE gives no deterministic replay. Because the mind is a pure step and the wire
 
 ## Acceptance Criteria
 
-- [ ] `T-REPLAY-offline`: every story's log replays with zero divergence. Current census: 20 executable IDs, twelve supported bindings and eight named unsupported product/away hosts (see census). Four product-job hosts now have real three-view capture and zero-divergence offline replay; the two no-mind probes recheck observations, not fabricated reducer steps. 55 manual deferrals remain non-execution; membership is not execution.
+- [ ] `T-REPLAY-offline`: every story's log replays with zero divergence. Current census: 21 executable IDs, twelve supported bindings and nine named unsupported product/away hosts (see census). Four product-job hosts now have real three-view capture and zero-divergence offline replay; the two no-mind probes recheck observations, not fabricated reducer steps. 54 manual deferrals remain non-execution; membership is not execution.
 - [x] `T-REPLAY-adapter`: replayed actions give the same results and the same final world.
 - [x] A mind change that alters a decision shows up as a divergence at the right step.
 
@@ -84,7 +84,7 @@ failure fencing, late success/rejection after close, and deadline/timer failures
 
 Fourth slice (leaf A) originally inventoried all 75 entries: 17 executable
 (seven supported, ten explicitly unsupported) and 58 manual deferrals. The
-current catalog has 20 executable IDs and 55 manual deferrals. The current
+current catalog has 21 executable IDs and 54 manual deferrals. The current
 README names each remaining missing binding; unsupported capture
 fails with its ID before connection, without breaking ordinary execution. Unknown
 executable hosts fail closed in census/capture. The two
@@ -113,7 +113,7 @@ and all three ports closed, every saved command executed from `/` under the
 absolute no-network guard with zero divergence: 37/136/204/144 inputs and
 15/70/105/74 actions respectively. Mining context and the real restock tick are
 retained; no live model or synthetic tape. The current census has twelve supported
-bindings (ten reducer, two script) and eight named unsupported IDs. New unit
+bindings (ten reducer, two script) and nine named unsupported IDs. New unit
 negatives cover observer isolation/failure, first divergence and post-close late
 success/rejection; the offline replay suite passes 80/80. See the README for
 [commands and count breakdown](../../evals/replay/README.md#recorded-product-job-story-capture-bounded-follow-up).
@@ -138,5 +138,5 @@ runtime deployment is required; reference adapter remains a fixture.
 
 
 Bounded reference-world acceptance is retained. Every-story offline acceptance
-remains open for the eight named unsupported executable product/away hosts.
+remains open for the nine named unsupported executable product/away hosts.
 Manual/deferred stories remain non-execution; no production replay is claimed.

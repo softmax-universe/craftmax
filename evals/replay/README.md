@@ -162,8 +162,8 @@ and memory divergence, nested foreign bodies and fixed-binding mismatch.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 20 executable (twelve supported bindings and eight explicitly unsupported) and
-55 `mode: manual` deferrals. The supported set has ten `mode: mind` hosts and
+entries: 21 executable (twelve supported bindings and nine explicitly unsupported) and
+54 `mode: manual` deferrals. The supported set has ten `mode: mind` hosts and
 two `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -171,10 +171,12 @@ before connecting, naming the ID and missing binding. A new executable ID or
 changed fixture without an explicit census entry fails closed in census/capture;
 membership is not execution. Remaining capture support is a separate follow-up;
 every-story offline acceptance stays open. Counts reflect the current catalog,
-including US-VIL-05, US-OWN-13 and US-OWN-23 added after the original 17-host census.
+including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
 | Unsupported ID | Executable fixture (no capture binding yet) |
 | --- | --- |
+| US-GOL-03 | paper-product-guard |
+| US-GOL-03 | paper-product-guard |
 | US-NBR-02 | paper-product-observations |
 | US-NBR-03 | paper-product-observations |
 | US-OWN-02 | paper-product-instruction |
@@ -236,7 +238,7 @@ from `/` with `NODE_OPTIONS=--require=ABSOLUTE_CHECKOUT/minds/test-support/no-ne
 All eight villager tapes include their actual recorded-port reply; both slow
 captures retain clock-before-late-reply ordering. Menu input count can vary with
 actual continuation receipts; no events were dropped to reproduce an older count.
-This is 11 real successful captures covering the seven supported executable IDs, not all current 20 executable IDs or all 75 catalog entries
+This is 11 real successful captures covering the seven supported executable IDs, not all current 21 executable IDs or all 75 catalog entries
 executable passes. Two additional real scripted runs injected a transport error
 after the first collected observation: both stories failed, both quoted commands
 replayed their one-observation prefixes after server stop with `complete: false`.
@@ -288,7 +290,7 @@ Private 0600 tapes in a 0700 local directory remain outside Git and artifacts.
 passed 80/80 tests, including twelve new product-job binding, full-output parity,
 first-action/memory divergence, observer mutation/write-failure and late receipt
 success/rejection tests. Unit transports are synthetic negatives, not Paper proof.
-Four more real story tapes are not a 20/20 story proof; the eight unsupported IDs
+Four more real story tapes are not a 21/21 story proof; the nine unsupported IDs
 above and the every-story acceptance box remain open. No world or production
 custody replay is added by this slice.
 

@@ -9,6 +9,7 @@ const bindings = new Map([
     [id,{fixture:'paper-villager',mode:'mind',mind:'demo-villager-product'}])
 ]);
 const unsupported = new Map([
+  ['US-GOL-03','paper-product-guard'],
   ['US-NBR-02','paper-product-observations'],
   ['US-NBR-03','paper-product-observations'],
   ['US-OWN-02','paper-product-instruction'],
