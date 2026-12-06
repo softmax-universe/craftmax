@@ -1,6 +1,6 @@
 # Worker notes
 
-- Duplex: `coglets/minecraft-villager/README.md`; six real WASM launcher, helper MENU ONLY; physical links pending.
+- Duplex: `coglets/minecraft-villager/README.md`; launcher MENU ONLY. Native physical links work; parent Surface/current-authority wiring pending.
 
 - Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper tests: `driver/test/village-paper.test.mjs` (`CRAFTMAX_VILLAGE_PAPER=1`).
 - Survival: `docs/survival-body-ops.md`. Kit shards: `CRAFTMAX_KIT_GROUP=core CRAFTMAX_KIT_VARIANT=reference bash demo/kit-selftest.sh`; fresh output. Story status accepts only `(stories)` owner.

@@ -124,11 +124,12 @@ impl Seat {
     }
 }
 
-/// Keys exist only during provisioning; callers obtain public principal IDs,
-/// never a private key. A bridge cannot reopen an old namespace or resume work.
+/// Signing keys stay private to trusted provisioning; callers obtain only
+/// public principal IDs. A bridge cannot reopen a namespace or resume old work.
 pub struct LocalRouter {
     origin: Seat,
     executor: Seat,
+    executor_key: SecretKey,
     origin_link: WorkLink,
     executor_link: WorkLink,
     origin_endpoint: Endpoint,
@@ -148,6 +149,43 @@ impl LocalRouter {
     /// databases and exact body/catalog/target links. The containing parent path
     /// must be private; `directory` itself MUST NOT already exist.
     pub async fn provision(directory: &Path, body: &str, target: &str) -> Result<Self> {
+        Self::provision_link(
+            directory,
+            body,
+            target,
+            &SecretKey::generate(),
+            Instant::now(),
+            true,
+        )
+        .await
+    }
+    /// Same native helper principal, independently signed physical executor and
+    /// stores. Sharing the monotonic origin avoids widening deadline tolerance.
+    pub async fn provision_child(
+        &self,
+        directory: &Path,
+        body: &str,
+        target: &str,
+    ) -> Result<Self> {
+        ensure!(self.current(), "helper authority expired");
+        Self::provision_link(
+            directory,
+            body,
+            target,
+            &self.executor_key,
+            self.start,
+            false,
+        )
+        .await
+    }
+    async fn provision_link(
+        directory: &Path,
+        body: &str,
+        target: &str,
+        origin_key: &SecretKey,
+        start: Instant,
+        commands: bool,
+    ) -> Result<Self> {
         ensure!(
             body.starts_with("h_") && !target.is_empty(),
             "invalid body binding"
@@ -160,16 +198,9 @@ impl LocalRouter {
         }
         dir.create(directory)?;
         let expires = unix().context("wall clock unavailable")? + LIFETIME.as_secs();
-        let a = Seat::new(
-            &directory.join("origin.db"),
-            &SecretKey::generate(),
-            expires,
-        )?;
-        let b = Seat::new(
-            &directory.join("executor.db"),
-            &SecretKey::generate(),
-            expires,
-        )?;
+        let a = Seat::new(&directory.join("origin.db"), origin_key, expires)?;
+        let executor_key = SecretKey::generate();
+        let b = Seat::new(&directory.join("executor.db"), &executor_key, expires)?;
         let bind = || async {
             Ok::<_, anyhow::Error>(
                 Endpoint::builder(presets::Minimal)
@@ -201,7 +232,6 @@ impl LocalRouter {
         let actor_a = random_id();
         let actor_b = random_id();
         let live = Arc::new(AtomicBool::new(true));
-        let start = Instant::now();
         let make_link =
             |role, local: &str, remote: &str, send: &str, recv: &str, w: &Witness| WorkLink {
                 role,
@@ -280,7 +310,7 @@ impl LocalRouter {
                 &seat.consumer,
                 body,
                 target,
-                true,
+                commands,
                 &now,
             ))?;
         }
@@ -340,6 +370,7 @@ impl LocalRouter {
         let this = Self {
             origin: a,
             executor: b,
+            executor_key,
             origin_link: la,
             executor_link: lb,
             origin_endpoint: ea,
@@ -379,6 +410,12 @@ impl LocalRouter {
             .as_micros()
             .min((1u64 << 53) as u128 - 2) as u64
             + 1
+    }
+    pub fn pending_expired(&self) -> bool {
+        let now = self.logical_time();
+        self.pending
+            .values()
+            .any(|r| r["deadline"].as_u64().is_none_or(|d| now >= d))
     }
     pub fn current(&self) -> bool {
         self.live.load(Ordering::SeqCst)
@@ -479,7 +516,7 @@ impl LocalRouter {
     }
     /// Accept only a matching terminal result from the private owned actuator.
     /// Success is never synthesized here; the Surface must have a Paper receipt.
-    pub async fn complete(&mut self, report: &Value) -> Result<()> {
+    pub async fn complete(&mut self, report: &Value) -> Result<Value> {
         ensure!(self.current(), "router closed/expired");
         let id = report["request"]
             .as_str()
@@ -493,9 +530,44 @@ impl LocalRouter {
         }
         let guard = DeliveryGuard(self.live.clone(), true);
         self.complete_inner(&id, report).await?;
+        let released = native(self.origin.store.lock().unwrap().work_router_take_report(
+            &self.origin.consumer,
+            &id,
+            self.current(),
+            &self.clock(),
+        ))?;
         self.pending.remove(&id);
         guard.commit();
-        Ok(())
+        Ok(released)
+    }
+    pub async fn cancel(&mut self, cancel: &Value) -> Result<Value> {
+        ensure!(self.current(), "router closed/expired");
+        let id = cancel["request"].as_str().context("cancel request")?;
+        let original = self.pending.get(id).context("no pending child")?;
+        for field in [
+            "request", "owner", "executor", "turn", "call", "epoch", "deadline",
+        ] {
+            ensure!(cancel[field] == original[field], "cancel tuple mismatch");
+        }
+        let guard = DeliveryGuard(self.live.clone(), true);
+        native(self.origin.store.lock().unwrap().work_router_cancel(
+            &self.origin.consumer,
+            cancel,
+            &self.clock(),
+        ))?;
+        self.dispatch(true, id, MsgKind::Cancel).await?;
+        ensure!(
+            native(
+                self.executor
+                    .store
+                    .lock()
+                    .unwrap()
+                    .work_router_ingest_inbox(self.current())
+            )? == Ingested::Cancel(id.into()),
+            "wrong cancel inbox"
+        );
+        guard.commit();
+        Ok(cancel.clone())
     }
     async fn complete_inner(&self, id: &str, report: &Value) -> Result<()> {
         native(craftmax_minecraft_surface::complete(
@@ -514,7 +586,7 @@ impl LocalRouter {
                         .unwrap()
                         .work_router_ingest_inbox(self.current())
                 )?,
-                Ingested::Report { terminal: true, .. }
+                Ingested::Report { terminal: true, request } if request == id
             ),
             "nonterminal report"
         );

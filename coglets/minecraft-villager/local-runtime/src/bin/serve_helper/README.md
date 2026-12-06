@@ -1,0 +1,87 @@
+# Private native owner-helper IPC
+
+`serve-helper WASM ROSTER SOURCE_ARCHIVE RECIPE POLICY NEW_PRIVATE_DIR`
+uses inherited private pipes and `CRAFTMAX_HELPER_PARENT_TOKEN` (64 lowercase hex).
+Every input is one bounded JSON line `{auth,request}`. No remote JSON service.
+The parent is the trusted sole MinecraftSurface/Connector/Paper owner.
+
+Roster input is `{player,bodies:[{body,target,class,actuator?}]}`. `class` is allay
+or golem; one to three unique physical bodies, none `h_helper`. An input actuator
+label is NOT authority and is replaced. Read the readiness `config`: each body
+contains its freshly signed native actuator principal. Each physical route has
+independent origin/executor Stores, exact helper catalog/body/target pins and
+loopback authenticated peering. Its origin principal is the command-seat native
+executor, not the outer Face principal. All routes share one monotonic clock;
+no clock tolerance or Surface liveness widening.
+
+Ready: `{ready:true, config, supported_commands:["menu","follow","stop","status",
+"come here"], physical_actuation:true, record_hash}`. This advertises routing
+capability, NOT proof that a physical effect already happened.
+
+Operations:
+
+- `{op:"clock"}` -> `{logical_time_us}`. Use this clock for parent deadlines.
+- `{op:"tick"}` -> `{idle:true,physical_actuation:false,record_hash}`. Call every
+  second, including while physical work is outstanding. OwnerHelper.run() uses
+  500ms. The original three-second authenticated Surface liveness and 3600-wake
+  bound remain unchanged. The host sends authenticated health between native
+  effects from the same wake (not extra guest wakes); a dead session is never
+  revived. Pending work whose deadline elapsed fences the whole
+  installation on the next operation; it is never retried or resumed.
+- `{op:"command",intent:<native command-seat request>,correlation_id:<32 hex>}`.
+  Request owner/executor must match ready config, body/target h_helper/owner-seat,
+  catalog HELPER_PIN. Payload `{command,body}`; come here additionally requires
+  `at:{x,y,z}`. Exact payload/native schemas remain authoritative. Only menu,
+  follow, stop, status and come here are enabled. Work skills fail closed.
+- `{op:"complete",report:<actual terminal MinecraftSurface report>}`. No caller
+  supplied event/source/correlation is accepted. The bridge finds the pending
+  native child, validates tuple/authority/custody, completes and peers its native
+  report, uses native take_report, then delivers that released intent.report to
+  the actual WASM guest with the retained original correlation.
+- `{op:"shutdown"}` -> actual guest `{stopped:true,...}`.
+
+Command/complete response:
+
+```
+{
+  assigned: [<ONLY native-released executable child envelopes>],
+  cancelled: [<ONLY native-delivered exact cancellation tuples>],
+  completions: [{report:<native-released parent report>,correlation_id}],
+  record_hash,
+  physical_actuation: <assigned is nonempty>
+}
+```
+
+For one completion, legacy top-level `report`/`correlation_id` are also present.
+No raw guest action/proposal is returned. No parent success is returned before
+an actual child receipt advances the guest (menu is local and has zero steps).
+
+Parent orchestration:
+
+1. Construct immutable `MinecraftSurface({binding:{type:"helper",owner:
+   config.executor,executor:body.actuator,body:body.body,target:body.target},
+   helperCommands:true,client:<shared connector>,now:<same clock>,current:
+   <native helper custody + parent's actuator fence>,locate:...})` per body.
+2. For every response, process `cancelled` by immediately invalidating/cancelling
+   the exact in-flight parent-owned actuator work **before** starting newly
+   assigned work. Cancellation is not a physical-stop success assertion.
+3. Execute each `assigned` exactly once through the appropriate Surface. Keep
+   physical waits OUTSIDE the serialized IPC lane, so heartbeat, Stop and other
+   bodies remain available. Send actual returned `report` using complete.
+4. Forward every `completions` entry to the Face using its correlation. Stop may
+   complete an older same-body parent as failed while staging its own mc.stop;
+   the Stop parent completes only after its own physical receipt. Sibling work
+   is unchanged. Late cancelled-child success cannot bypass native report fences.
+5. On EOF, timeout, process death, expired parent, authentication failure or
+   onLoss, synchronously invalidate ALL parent actuator sessions before reaping
+   the helper. Never reuse an old config/data generation or replay assignments.
+   Parent must fence/reap physical work before graceful close too.
+
+OwnerHelper.exchange serializes up to 32 bounded native exchanges, including
+heartbeats, with one stdout consumer. It does not automatically execute Surface
+work and cannot invent receipts. Do not hold this lane waiting on Paper.
+
+Verification: Rust tests exercise actual signed native Stores/peering and WASM.
+`runtime/helper.test.mjs` exercises the real process and MinecraftSurface with an
+explicit synthetic test adapter, including Stop cancellation and foreign receipt
+refusal. It is not a live Paper proof; physical acceptance belongs to the parent.

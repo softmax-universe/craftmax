@@ -1,4 +1,79 @@
 use super::*;
+#[tokio::test]
+async fn physical_links_are_independent_native_principals_and_exact_scopes() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut seat = LocalRouter::provision(&temp.path().join("seat"), "h_helper", "owner-seat")
+        .await
+        .unwrap();
+    let mut allay = seat
+        .provision_child(&temp.path().join("allay"), "h_allay", "paper")
+        .await
+        .unwrap();
+    let golem = seat
+        .provision_child(&temp.path().join("golem"), "h_golem", "paper")
+        .await
+        .unwrap();
+    assert_eq!(allay.owner(), seat.executor());
+    assert_eq!(golem.owner(), seat.executor());
+    assert_ne!(allay.executor(), golem.executor());
+    assert_ne!(allay.executor(), seat.executor());
+    let intent = json!({"request":"51".repeat(16),"owner":allay.owner(),"executor":allay.executor(),"turn":"52".repeat(16),"call":"53".repeat(16),"epoch":1,"deadline":seat.logical_time()+30_000_000,"catalog":craftmax_minecraft_surface::HELPER_PIN.trim(),"kind":"minecraft.helper.query","body":"h_allay","target":"paper","payload":{"what":"inventory"}});
+    assert!(
+        seat.assign(&intent).await.is_err(),
+        "physical work cannot cross command seat"
+    );
+    let mut foreign = intent.clone();
+    foreign["body"] = json!("h_golem");
+    assert!(
+        allay.assign(&foreign).await.is_err(),
+        "body pin is authoritative"
+    );
+    let assigned = allay.assign(&intent).await.unwrap();
+    assert_eq!(assigned, intent);
+    let mut report: Value = [
+        "request", "owner", "executor", "turn", "call", "epoch", "deadline",
+    ]
+    .iter()
+    .map(|k| ((*k).to_string(), assigned[*k].clone()))
+    .collect::<serde_json::Map<_, _>>()
+    .into();
+    report["status"] = json!("failed");
+    report["summary"] = json!("Explicit test refusal; no Paper actuator exercised");
+    report["error"] = json!({"code":"unavailable","message":"test refusal","retryable":false});
+    let mut forged = report.clone();
+    forged["executor"] = json!(golem.executor());
+    assert!(allay.complete(&forged).await.is_err());
+    assert_eq!(allay.complete(&report).await.unwrap(), report);
+    assert!(
+        allay.complete(&report).await.is_err(),
+        "terminal receipt replay refused"
+    );
+    let mut cancelled = intent.clone();
+    cancelled["request"] = json!("61".repeat(16));
+    cancelled["call"] = json!("62".repeat(16));
+    let assigned = allay.assign(&cancelled).await.unwrap();
+    let cancel: Value = [
+        "request", "owner", "executor", "turn", "call", "epoch", "deadline",
+    ]
+    .iter()
+    .map(|k| ((*k).to_string(), assigned[*k].clone()))
+    .collect::<serde_json::Map<_, _>>()
+    .into();
+    assert_eq!(allay.cancel(&cancel).await.unwrap(), cancel);
+    let mut forbidden = cancel;
+    forbidden["status"] = json!("succeeded");
+    forbidden["summary"] = json!("Deliberate hostile late-success test, not an actuator receipt");
+    assert!(
+        allay.complete(&forbidden).await.is_err(),
+        "cancelled child cannot publish success"
+    );
+    assert!(
+        !allay.current(),
+        "uncertain native completion permanently fences route"
+    );
+    allay.close().await.unwrap();
+    seat.close().await.unwrap();
+}
 #[test]
 fn private_protocol_rejects_foreign_tokens_and_unknown_fields() {
     let token = "aa".repeat(32);
@@ -35,11 +110,11 @@ fn private_protocol_rejects_foreign_tokens_and_unknown_fields() {
 fn child_motion_never_crosses_command_seat() {
     let config = json!({"owner":"owner","executor":"helper","bodies":[{"body":"h_allay"}]});
     let mut intent = json!({"kind":"minecraft.helper.command","body":"h_helper","target":"owner-seat","owner":"owner","executor":"helper","payload":{"command":"follow","body":"h_allay"}});
-    assert!(menu_only(&intent, &config).is_err());
+    assert!(validate_command(&intent, &config).is_ok());
     intent["payload"]["command"] = json!("menu");
-    assert!(menu_only(&intent, &config).is_ok());
+    assert!(validate_command(&intent, &config).is_ok());
     intent["body"] = json!("h_allay");
-    assert!(menu_only(&intent, &config).is_err());
+    assert!(validate_command(&intent, &config).is_err());
 }
 /// Build guest first from its own cwd. No network or model; genuine production
 /// packaging + native signed Stores + WAMR, not a fixture setup/interpreter.
@@ -72,7 +147,10 @@ async fn real_owner_helper_idle_menu_shutdown() {
     let mut router = LocalRouter::provision(&temp.path().join("work"), "h_helper", "owner-seat")
         .await
         .unwrap();
-    let config = json!({"owner":router.owner(),"executor":router.executor(),"router":format!("surface:{}",iroh::SecretKey::generate().public()),"player":"p_owner","command_body":"h_helper","command_target":"owner-seat","bodies":[{"body":"h_allay","target":"paper","class":"allay","actuator":format!("coglet:{}",iroh::SecretKey::generate().public())}]});
+    let mut config = json!({"owner":router.owner(),"executor":router.executor(),"router":format!("surface:{}",iroh::SecretKey::generate().public()),"player":"p_owner","command_body":"h_helper","command_target":"owner-seat","bodies":[{"body":"h_allay","target":"paper","class":"allay","actuator":format!("coglet:{}",iroh::SecretKey::generate().public())}]});
+    let mut links = PhysicalLinks::provision(temp.path(), &router, &mut config)
+        .await
+        .unwrap();
     let mut guest = HelperGuest::open(
         Path::new(&wasm),
         config.clone(),
@@ -96,6 +174,7 @@ async fn real_owner_helper_idle_menu_shutdown() {
     let result = command(
         &mut guest,
         &mut router,
+        &mut links,
         &config,
         intent.clone(),
         &"44".repeat(16),
@@ -114,9 +193,16 @@ async fn real_owner_helper_idle_menu_shutdown() {
     assert_eq!(summary["confirmed_steps"], 0);
     assert!(summary["menu"].as_array().unwrap().contains(&json!("stop")));
     assert!(
-        command(&mut guest, &mut router, &config, intent, &"44".repeat(16))
-            .await
-            .is_err(),
+        command(
+            &mut guest,
+            &mut router,
+            &mut links,
+            &config,
+            intent,
+            &"44".repeat(16)
+        )
+        .await
+        .is_err(),
         "native replay must refuse"
     );
     router.fence();

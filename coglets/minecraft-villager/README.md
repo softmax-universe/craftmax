@@ -4,7 +4,8 @@ Implementation checkpoint for Duplex Village Slice 3. Five independent villagers
 [current-provenance native runtime](local-runtime/README.md), shared Surface and
 session-bound Paper observations are implemented. `demo/coglet-village.sh` now
 starts six real WASM guests in a fresh owned Paper world. The owner helper is
-explicitly MENU ONLY: physical helper links/command routing remain unfinished,
+explicitly MENU ONLY at the launcher boundary: physical helper Surface/current-
+authority observation wiring remains unfinished (native links are implemented),
 so this is not whole-slice acceptance. `host/` is TEST ONLY, not enrollment.
 Never deploy its fixture provenance or test grants.
 
@@ -28,9 +29,12 @@ subdirectory under `CRAFTMAX_VILLAGE_ROOT`; occupied ports fail. Logs/state can
 contain private world data and local credentials: do not commit them.
 
 The helper performs an actual native command-seat `menu` assignment/completion
-and bounded idle heartbeats. Its roster does NOT grant physical actuator links;
-physical commands are refused before admission. No voice/Face command route is
-claimed. The shared physical connection is fenced before child cleanup; an
+and bounded idle heartbeats. The native host now enrolls independent physical
+body links and supports `follow`, `stop`, `status` and `come here`; see its
+[private protocol](local-runtime/src/bin/serve_helper/README.md). The launcher
+still exercises MENU ONLY: it does not attach helper Surfaces/current-authority
+observations or expose a voice/Face command route. Unsupported work skills fail
+closed. The shared physical connection is fenced before child cleanup; an
 in-flight body is aborted rather than inventing an unobserved stop receipt.
 Physical movement, dialogue, six-guest startup and graceful-idle shutdown are
 separate evidence claims; the startup smoke does not prove all of them.

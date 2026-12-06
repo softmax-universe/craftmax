@@ -130,6 +130,21 @@ impl HelperGuest {
             stopped: false,
         })
     }
+    /// Authenticated liveness while one wake's bounded native effects are
+    /// drained. This does not extend a dead session, alter its three-second
+    /// timeout, execute another wake, or admit additional guest capabilities.
+    pub fn health(&mut self, time: u64) -> Result<()> {
+        let health = json!({"type":"health","body":{"state":"ready","pending":0,"clock":time,"correlation_id":format!("{:032x}",self.sequence)}});
+        ensure!(
+            self.session.send(
+                &coglet_runtime::cbor(&health).map_err(anyhow::Error::msg)?,
+                time
+            ) == 0,
+            "helper surface liveness lost"
+        );
+        while self.session.pop().is_some() {}
+        Ok(())
+    }
     pub fn tick(
         &mut self,
         time: u64,
@@ -145,15 +160,7 @@ impl HelperGuest {
         self.stopped = true; // all failures after this point are terminal
         // Parent must tick at least once per second. The real Surface session
         // expires after three seconds without authenticated liveness.
-        let health = json!({"type":"health","body":{"state":"ready","pending":0,"clock":time,"correlation_id":format!("{:032x}",self.sequence)}});
-        ensure!(
-            self.session.send(
-                &coglet_runtime::cbor(&health).map_err(anyhow::Error::msg)?,
-                time
-            ) == 0,
-            "helper surface liveness lost"
-        );
-        while self.session.pop().is_some() {}
+        self.health(time)?;
         let event = json!({"source":self.config["router"],"seq":self.sequence,"logical_time":time,
             "kind":kind,"correlation_id":correlation,"payload":payload});
         if kind == "helper.tick" {
@@ -210,8 +217,8 @@ impl HelperGuest {
         self.stopped = false;
         Ok(json!({"actions":actions,"record_hash":record["record_hash"]}))
     }
-    /// Terminal idle barrier after native link revocation. This menu-only host
-    /// admits no child jobs; retained data cannot be reopened by this executable.
+    /// Terminal idle barrier after native link revocation. The parent must
+    /// already have fenced/reaped its actuators; retained jobs never resume.
     pub fn shutdown(&mut self, time: u64) -> Result<Value> {
         let result = self.tick(time, "helper.tick", &"fe".repeat(16), json!({}))?;
         self.stopped = true;

@@ -28,6 +28,7 @@ jobs:
         run: |
           npm --prefix driver ci --no-audit --no-fund
           npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
           cargo fetch --locked --manifest-path coglets/minecraft-helper/Cargo.toml
           cargo fetch --locked --manifest-path coglets/minecraft-villager/Cargo.toml
           cargo fetch --locked --manifest-path coglets/minecraft-villager/host/Cargo.toml

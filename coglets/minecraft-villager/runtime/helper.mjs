@@ -1,16 +1,17 @@
-// Private LOCAL menu-only owner-helper coordinator. No physical actuator.
+// Private LOCAL owner-helper coordinator. Parent owns physical Surface custody.
 import {spawn} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 
 export class OwnerHelper {
   #child; #auth=randomBytes(32).toString('hex'); #pending; #buffer=''; #onLoss;
   #expected=false; #exit; #ready; #timer; #closed=false; #closing=false;
+  #queue=Promise.resolve(); #queued=0;
   config;
   static async start(options) {
     const h=new OwnerHelper(options);
     try {
       const ready=await h.#ready;
-      if(ready.ready!==true||ready.physical_actuation!==false||JSON.stringify(ready.supported_commands)!=='["menu"]')
+      if(ready.ready!==true||ready.physical_actuation!==true||JSON.stringify(ready.supported_commands)!=='["menu","follow","stop","status","come here"]')
         throw Error('invalid owner helper admission');
       h.config=ready.config;
       return h;
@@ -44,10 +45,19 @@ export class OwnerHelper {
     this.#child.kill('SIGKILL');
   }
   exchange(request){
-    if(this.#closed||this.#pending)return Promise.reject(Error('owner helper unavailable'));
+    if(this.#closed||(this.#closing&&request.op!=='shutdown')||this.#queued>=32)
+      return Promise.reject(Error('owner helper unavailable'));
     const bytes=JSON.stringify({auth:this.#auth,request})+'\n';
     if(Buffer.byteLength(bytes)>32768)return Promise.reject(Error('oversized helper request'));
-    const result=this.#wait();this.#child.stdin.write(bytes);return result;
+    this.#queued++;
+    // Heartbeats, commands and actual receipts use the same bounded private
+    // request/reply lane. Never race stdout consumers or delay on physical work.
+    const result=this.#queue.then(()=>{
+      if(this.#closed||this.#pending)throw Error('owner helper unavailable');
+      const pending=this.#wait();this.#child.stdin.write(bytes);return pending;
+    }).finally(()=>{this.#queued--;});
+    this.#queue=result.catch(()=>{});
+    return result;
   }
   run(){
     const tick=async()=>{
@@ -61,10 +71,8 @@ export class OwnerHelper {
   async close(){
     if(this.#closing)return this.#exit;
     this.#closing=true;clearTimeout(this.#timer);
-    // Wait for the bounded current heartbeat before sending shutdown.
-    if(this.#pending)try{await new Promise((resolve,reject)=>{
-      const p=this.#pending,yes=p.resolve,no=p.reject;p.resolve=v=>{yes(v);resolve(v);};p.reject=e=>{no(e);reject(e);};
-    });}catch{this.abort();return this.#exit;}
+    // Drain only already-enqueued native IPC; physical work never owns this lane.
+    await this.#queue;
     if(this.#closed)return this.#exit;
     try{
       this.#expected=true;

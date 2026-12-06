@@ -1,6 +1,6 @@
-//! Private authenticated owner-helper process, no Paper connection or actuator.
-//! This first native host admits ONLY `menu` commands. Physical commands fail
-//! before native admission; child proposals are never released on stdout.
+//! Private authenticated owner-helper process; parent owns the Paper Surface.
+//! Each physical body has an independent native helper -> actuator link.
+//! Only native-released assignments/cancels/reports cross private bounded IPC.
 //! Usage: serve-helper WASM ROSTER SOURCE_ARCHIVE RECIPE POLICY NEW_PRIVATE_DIR
 //! ROSTER: {"player":"p_owner","bodies":[{"body":"h_allay","target":"paper",
 //! "class":"allay","actuator":"coglet:<64 lowercase hex>"}]}.
@@ -34,6 +34,9 @@ struct Input {
 enum Operation {
     Clock,
     Tick,
+    Complete {
+        report: Value,
+    },
     Command {
         intent: Value,
         correlation_id: String,
@@ -46,6 +49,7 @@ fn authenticated(input: &[u8], token: &str) -> Result<Operation> {
         .as_object()
         .context("private request object")?;
     let expected: &[&str] = match request.get("op").and_then(Value::as_str) {
+        Some("complete") => &["op", "report"],
         Some("command") => &["op", "intent", "correlation_id"],
         Some("clock" | "tick" | "shutdown") => &["op"],
         _ => bail!("unknown private operation"),
@@ -75,7 +79,7 @@ fn send(v: &Value) -> Result<()> {
     stdout.flush()?;
     Ok(())
 }
-fn menu_only(intent: &Value, config: &Value) -> Result<()> {
+fn validate_command(intent: &Value, config: &Value) -> Result<()> {
     ensure!(
         intent["kind"] == "minecraft.helper.command"
             && intent["body"] == "h_helper"
@@ -87,8 +91,15 @@ fn menu_only(intent: &Value, config: &Value) -> Result<()> {
         "foreign command principals"
     );
     ensure!(
-        intent["payload"]["command"] == "menu",
-        "physical helper commands unavailable: no enrolled child actuator links"
+        intent["payload"]["command"].as_str().is_some_and(|s| [
+            "menu",
+            "follow",
+            "stop",
+            "status",
+            "come here"
+        ]
+        .contains(&s)),
+        "unsupported helper command"
     );
     ensure!(
         config["bodies"]
@@ -100,14 +111,18 @@ fn menu_only(intent: &Value, config: &Value) -> Result<()> {
     );
     Ok(())
 }
+#[path = "serve_helper/bridge.rs"]
+mod bridge;
+use bridge::PhysicalLinks;
 async fn command(
     guest: &mut HelperGuest,
     router: &mut LocalRouter,
+    links: &mut PhysicalLinks,
     config: &Value,
     intent: Value,
     correlation: &str,
 ) -> Result<Value> {
-    menu_only(&intent, config)?;
+    validate_command(&intent, config)?;
     coglet_cli::checked("correlation-id", &json!(correlation))?;
     let assigned = router.assign(&intent).await?;
     let result = guest.tick(
@@ -116,23 +131,7 @@ async fn command(
         correlation,
         assigned,
     )?;
-    let actions = result["actions"].as_array().context("guest actions")?;
-    ensure!(
-        actions.len() == 1,
-        "menu must produce one completion: {result}; intent={intent}"
-    );
-    let action = &actions[0];
-    ensure!(
-        action["capability"] == "intent.complete"
-            && action["coglet"] == config["executor"]
-            && action["correlation_id"] == correlation,
-        "untrusted helper effect"
-    );
-    let report = action["args"].clone();
-    router.complete(&report).await?;
-    Ok(
-        json!({"report":report,"correlation_id":correlation,"record_hash":result["record_hash"],"physical_actuation":false}),
-    )
+    links.release(guest, router, config, result).await
 }
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -179,6 +178,22 @@ async fn run(a: &[String], directory: &Path, router: &mut LocalRouter, token: &s
     config["router"] = json!(format!("surface:{}", iroh::SecretKey::generate().public()));
     config["command_body"] = json!("h_helper");
     config["command_target"] = json!("owner-seat");
+    let mut links = PhysicalLinks::provision(directory, router, &mut config).await?;
+    let result = run_guest(a, directory, router, &mut links, config, token).await;
+    router.fence();
+    links.fence();
+    let closed = links.close().await;
+    result?;
+    closed
+}
+async fn run_guest(
+    a: &[String],
+    directory: &Path,
+    router: &mut LocalRouter,
+    links: &mut PhysicalLinks,
+    config: Value,
+    token: &str,
+) -> Result<()> {
     let mut guest = HelperGuest::open(
         Path::new(&a[0]),
         config.clone(),
@@ -197,7 +212,7 @@ async fn run(a: &[String], directory: &Path, router: &mut LocalRouter, token: &s
     )?;
     ensure!(idle["actions"] == json!([]), "idle guest emitted work");
     send(
-        &json!({"ready":true,"config":config,"supported_commands":["menu"],"physical_actuation":false,"record_hash":idle["record_hash"]}),
+        &json!({"ready":true,"config":config,"supported_commands":["menu","follow","stop","status","come here"],"physical_actuation":true,"record_hash":idle["record_hash"]}),
     )?;
     let mut input = io::stdin().lock();
     loop {
@@ -205,6 +220,7 @@ async fn run(a: &[String], directory: &Path, router: &mut LocalRouter, token: &s
         let size = input.by_ref().take(32769).read_until(b'\n', &mut line)?;
         if size == 0 {
             router.fence();
+            links.close().await?;
             guest.shutdown(router.logical_time() + 1)?;
             return Ok(());
         }
@@ -213,8 +229,14 @@ async fn run(a: &[String], directory: &Path, router: &mut LocalRouter, token: &s
             "oversized/truncated private IPC"
         );
         let operation = authenticated(&line, token)?;
-        ensure!(router.current(), "owner-helper authority expired");
+        ensure!(
+            router.current() && links.current(),
+            "owner-helper authority expired"
+        );
         match operation {
+            Operation::Complete { report } => {
+                send(&links.complete(&mut guest, router, &config, report).await?)?
+            }
             Operation::Clock => send(&json!({"logical_time_us":router.logical_time()}))?,
             Operation::Tick => {
                 let output = guest.tick(
@@ -231,9 +253,12 @@ async fn run(a: &[String], directory: &Path, router: &mut LocalRouter, token: &s
             Operation::Command {
                 intent,
                 correlation_id,
-            } => send(&command(&mut guest, router, &config, intent, &correlation_id).await?)?,
+            } => {
+                send(&command(&mut guest, router, links, &config, intent, &correlation_id).await?)?
+            }
             Operation::Shutdown => {
                 router.fence();
+                links.close().await?;
                 router.close().await?;
                 send(&guest.shutdown(router.logical_time() + 1)?)?;
                 return Ok(());
