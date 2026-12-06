@@ -3389,9 +3389,9 @@
   },
   "driver/kit/build.mjs": {
     "classification": "reviewed-tooling",
-    "executableSignature": "c90933b4279b25c9054753b9e9011f784060f217f2014ea0915a15ee6511136f",
-    "callsSignature": "00c71d3849c0862d69358e37e846bbe39b34e28e349005b3a665287a40063db2",
-    "callCount": 128,
+    "executableSignature": "ed0ddd61dd58e8bc96434d74c4b6f39c8c71f5faaddcbfd8451c3f3e39c29ce5",
+    "callsSignature": "04115eed77d5ef5941e8214e7b027942d2f7eed2a288671ece2778a32e14b540",
+    "callCount": 134,
     "sendSites": [],
     "imports": [
       {
@@ -8062,9 +8062,9 @@
   },
   "evals/jobs/isolated-paper.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "18f7124c05e6739c89eb66b3e5b8715d8273a616a30534f48cacd3914c14880b",
-    "callsSignature": "b4ce3c2c788cbba371ab662a86217d6095f733e266fc7cfcf39c9a67ad39ea45",
-    "callCount": 241,
+    "executableSignature": "267e6e29df7b2d903eedc99768511535de59bad1cd6b3f362d5424b42335ef68",
+    "callsSignature": "5f9b85edf2b8fc36a6a38f525d885f9913de3cd430dd0cd5265cc054b525fdce",
+    "callCount": 239,
     "sendSites": [
       {
         "context": "<module>/runScene/reply",
@@ -8181,6 +8181,12 @@
         "specifier": "./isolated-families.mjs",
         "target": "evals/jobs/isolated-families.mjs",
         "signature": "5ac7fa1da2b196b3262d9bd1cfda4d846cbfa1390847418587f63a165c69c3f1"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./spawn-position.mjs",
+        "target": "evals/jobs/spawn-position.mjs",
+        "signature": "f81bbc1bbc24d9af38d5470a504ff0fdf1013f1b0238e343177d9f11cf55a88a"
       },
       {
         "kind": "ImportDeclaration",
@@ -8845,6 +8851,21 @@
         "specifier": "node:assert/strict",
         "target": null,
         "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      }
+    ]
+  },
+  "evals/jobs/spawn-position.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "bf8c712b654d1534fbebdfb1b200949fbf2c78822d546420ac69b48cf27f4d6a",
+    "callsSignature": "3e4e813860891e1a49ca13e6d356d3fc95a1bf4250ed886ff657477f5fe6e3a4",
+    "callCount": 5,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/conformance/fixture.mjs",
+        "target": "driver/conformance/fixture.mjs",
+        "signature": "c6f9b1a1f5a81313802c786d4909357bb9bac9ceffb2eaa2f1d46076579bd8d8"
       }
     ]
   },

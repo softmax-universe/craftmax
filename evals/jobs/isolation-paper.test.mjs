@@ -7,6 +7,30 @@ import { runSuite } from './suite.mjs';
 import { scoreTask } from './score.mjs';
 import { xyz } from '../../driver/conformance/blocks-fixture.mjs';
 const load=async file=>JSON.parse(await readFile(new URL(file,import.meta.url))).tasks;
+test('elevated mine spawn survives delayed teleport setup and restores owner physics',{
+  skip:process.env.CRAFTMAX_ISOLATION_PAPER!=='1',timeout:60000,
+},async t=>{
+  const host=await openIsolatedPaper({capacity:1});t.after(()=>host.close());
+  const f=host.slots[0],run=f.r.run.bind(f.r);let delayed=0;
+  const act=host.connector.act.bind(host.connector);
+  host.connector.act=(...args)=>{
+    assert.equal(f.o.bot.physicsEnabled,true,'physics must be restored before every job effect');
+    return act(...args);
+  };
+  f.r.run=async line=>{
+    const result=await run(line);
+    if(delayed===0&&line.startsWith(`tp ${f.p.ownerName} `)){
+      delayed++;await new Promise(resolve=>setTimeout(resolve,600));
+      assert.equal(f.o.bot.physicsEnabled,false,'arrangement must pin the unsupported owner');
+    }
+    return result;
+  };
+  const task=(await load('mine-tasks.json')).find(t=>t.id==='mine-column');
+  const observation=await host.run(task,{slot:0});
+  assert.equal(delayed,1);assert.equal(f.o.bot.physicsEnabled,true);
+  assert.equal(f.initialState.pos.y,81,'the actual helper must spawn at the authored height');
+  assert.ok(scoreTask(task,observation).passed);
+});
 test('ONE connector: concurrent bodies, foreign-claim refusal, reset/cleanup isolation',{
   skip:process.env.CRAFTMAX_ISOLATION_PAPER!=='1',timeout:180000,
 },async t=>{
