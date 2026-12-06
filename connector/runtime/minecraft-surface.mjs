@@ -5,6 +5,13 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { validateParams } from '../../driver/src/schema.mjs';
 
+const helperCatalogURL = new URL('../../coglets/minecraft-helper/helper.catalog.v1.json', import.meta.url);
+export const HELPER_PIN = readFileSync(new URL('../../coglets/minecraft-helper/helper.catalog.v1.sha256', import.meta.url), 'utf8').trim();
+function helperCatalogBytes() {
+  const bytes = readFileSync(helperCatalogURL);
+  if (createHash('sha256').update(bytes).digest('hex') !== HELPER_PIN) throw Error('Helper catalog digest mismatch');
+  return bytes;
+}
 const catalogURL = new URL('./minecraft.catalog.v1.json', import.meta.url);
 export const MINECRAFT_PIN = readFileSync(new URL('./minecraft.catalog.v1.sha256', import.meta.url), 'utf8').trim();
 export function catalogBytes() {
@@ -19,9 +26,12 @@ const clone = value => structuredClone(value);
 const position = p => p && ['x', 'y', 'z'].every(k => Number.isFinite(p[k]));
 
 export class MinecraftSurface {
-  #binding; #seen = new Set(); #subscribers = new Map(); #client; #now; #current; #locate; #speak;
-  constructor({ binding, client, now, current, locate, speak }) {
+  #binding; #seen = new Set(); #subscribers = new Map(); #client; #now; #current; #locate; #speak; #helperCommands;
+  constructor({ binding, client, now, current, locate, speak, helperCommands = false }) {
     catalogBytes();
+    if (helperCommands) helperCatalogBytes();
+    if (typeof helperCommands !== 'boolean' || (helperCommands && binding?.type !== 'helper')) throw Error('invalid helper profile');
+    this.#helperCommands = helperCommands;
     if (!binding || !['helper', 'villager'].includes(binding.type) || !binding.body?.startsWith('h_') ||
         !binding.owner || !binding.executor || !binding.target || typeof client?.act !== 'function' ||
         typeof now !== 'function' || typeof current !== 'function' || typeof locate !== 'function') throw Error('trusted body binding required');
@@ -58,7 +68,7 @@ export class MinecraftSurface {
   }
   async executeAssigned(assigned) {
     const r = clone(assigned), b = this.#binding;
-    if (!this.#current() || r.catalog !== MINECRAFT_PIN || !kinds.has(r.kind) ||
+    if (!this.#current() || r.catalog !== (this.#helperCommands ? HELPER_PIN : MINECRAFT_PIN) || !kinds.has(r.kind) ||
         r.owner !== b.owner || r.executor !== b.executor || r.body !== b.body || r.target !== b.target ||
         (r.kind.startsWith('minecraft.villager.') ? b.type !== 'villager' : b.type !== 'helper') ||
         !Number.isSafeInteger(r.deadline) || this.#now() >= r.deadline) throw Error('assignment authority mismatch');
@@ -66,7 +76,8 @@ export class MinecraftSurface {
     let op, args;
     if (r.kind === 'minecraft.helper.act') {
       ({ op, args } = r.payload ?? {});
-      if (!['mc.goto', 'mc.stop', 'mc.dig'].includes(op)) throw Error('unsupported helper intent');
+      const allowed = this.#helperCommands ? ['mc.goto', 'mc.stop', 'mc.dig', 'mc.follow', 'mc.place'] : ['mc.goto', 'mc.stop', 'mc.dig'];
+      if (!allowed.includes(op)) throw Error('unsupported helper intent');
     } else {
       op = r.kind === 'minecraft.helper.query' ? 'mc.query' : r.kind.slice('minecraft.'.length);
       args = r.payload;
@@ -89,6 +100,12 @@ export class MinecraftSurface {
     const result = outcome?.source === 'adapter' ? outcome.result : null;
     report.status = result?.status === 'done' ? 'succeeded' : 'failed';
     report.summary = result?.status === 'done' ? `Minecraft ${result.code}` : 'Minecraft work did not confirm success';
+    if (this.#helperCommands && result?.status === 'done') {
+      // A bounded confirmed query result reaches the helper/Face, not just an
+      // optimistic label. Never reflect local transport failures as evidence.
+      const summary = JSON.stringify({ op, code: result.code, evidence: result.evidence ?? null });
+      report.summary = Buffer.byteLength(summary) <= 2048 ? summary : JSON.stringify({ op, code: result.code, evidence_truncated: true });
+    }
     if (report.status === 'failed') report.error = { code: 'unavailable', message: 'Actuator refused or effect unknown', retryable: false };
     if (this.#current()) this.#fanout(r, result, this.#locate(b.body));
     return { report, outcome };

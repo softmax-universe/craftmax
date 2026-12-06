@@ -1900,9 +1900,9 @@
   },
   "connector/runtime/minecraft-surface.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7760a244bb00aaf76dd8f89f27ebbb4b9c28eef774943169deff9d5014f0f32f",
-    "callsSignature": "6afc22f4788ddf9e0e1bf2c44cdc01882415dde692af3c026770718f7db41b29",
-    "callCount": 71,
+    "executableSignature": "d06052c3049fc32ab77b8b82de8df62d2faeb87ebd8f58325859031537dc0c15",
+    "callsSignature": "dd3d37e65ad5ae116af48038231bfb1707e2901beb9516c563ac2e10ea88aad1",
+    "callCount": 85,
     "sendSites": [
       {
         "context": "<module>/MinecraftSurface/executeAssigned",
