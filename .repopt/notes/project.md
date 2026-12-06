@@ -30,7 +30,7 @@
 
 - **Program owner seam (#88):** opt-in `minds/programs/owner.js` reuses #54 checks; trusted context adds `acts`. Recorded owner chat compiles move-block/come; come waits for the real place receipt, exact stop bypasses model/gate. Fresh world state alone closes goals. Paper proof holds receipt delivery, not physical mutation. Production/golem and #139 model measurements stay separate.
 
-- Image foundation (partial #46): `ops/image/README.md`; stage new inputs, then `bash ops/image/check.sh`. Tracked-source tar context supports classic/BuildKit without widening qualification ignore rules. Non-root/read-only/tmpfs service preserves UID/PID, ledger and kill fences; container fake-endpoint checks are NOT Paper stories or job-resume acceptance. `manifest.py create/verify` pins a real docker-save archive before load (not publisher signing or a registry digest); `IMAGE_EVIDENCE_DIR` retains a new private artifact directory. Install boundary is independently qualified; registry/hosted cutover is separate release work.
+- Image: `ops/image/README.md`; stage inputs, `bash ops/image/check.sh` for v1 synthetic foundation, never Paper/resume. Tracked tar contexts work classic/BuildKit. `manifest.py` verifies docker-save before load, not signing/registry. New private `IMAGE_EVIDENCE_DIR` preserves failures; cutover separate.
 - Report snapshots: `ops/report/README.md`; `node --test ops/report/report.test.mjs`, owned Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs` (driver/Connector/minds deps). Private report credential/audit; join existing owner lines by full scope and received shown digest, never unhash text. Select in-window dispatch/receipt/owner confirmation; validate observable projected result schemas before completeness. HTML escapes text-node metacharacters in bulk; retain the full 36k-action rendering latency gate.
 - Limits replay: full shard checkpoint before effects; recorded time/replies, no metrics key.
 - Mission: Paper helpers (allays, villagers, golems, 18+ zone). Design: `docs/design.md`; partner: `docs/{integration,interface}.md`.
@@ -63,3 +63,5 @@
 
 - SDK: ws/ajv only; `sdk/js/README.md`.
 - #71: `story-map.mjs` requires explicit product readiness + both-class passes; `--inventory` is schema-only. Legacy away/basement/team remain deferred; GOL03 uses the private guard.
+
+- Product image live-only slice: `ops/image/PRODUCT.md`, configVersion2/job schemaVersion1 in `connector/runtime/product/CONTRACT.md`. Actual pinned backend and recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements; updates drain-only.

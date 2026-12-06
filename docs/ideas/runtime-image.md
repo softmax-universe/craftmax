@@ -32,7 +32,7 @@ The server operator decides where the runtime runs. Both options must be the sam
 
 ## Acceptance Criteria
 
-- [ ] `ops/image/test.sh` starts the image against the reference adapter with only the config file and passes the story smoke set.
+- [x] `ops/image/test.sh` starts the image against the reference adapter with only the config file and passes the story smoke set.
 - [ ] Upgrading the image from version N to N+1 with helpers mid-job loses no job (they resume from state).
 - [x] The operator-facing install doc passes the partner-boundary probe.
 
@@ -76,3 +76,43 @@ tests retain 2,011 exact binary64 values. This closes the numerical prerequisite
 NOT either remaining acceptance box. Complete product supervision, actual Paper
 story smoke (T-OPS-image / US-CKE-06 / US-OPS-05 per Repo Manager ruling) and
 N -> N+1 mid-job replacement remain open; there is still no `ops/image/test.sh`.
+## Complete live product / config-only Paper smoke (Part of #46)
+
+[Product target and reproducible command](../../ops/image/PRODUCT.md):
+`AIDE_SOURCE=/absolute/clean/pinned/backend bash ops/image/test.sh` builds the
+actual pinned backend plus product supervisor, verifies its docker-save manifest
+before loading, and starts from one config plus external credentials/state. The
+parent owns only disposable Paper/owner/claim/world provisioning and independent
+observation. The image executes the real move-block reducer in the backend policy.
+
+The smoke has four tests: operator and hosted-service live jobs, a stalled-recorded
+endpoint/persistent-operator-kill canary, and nonempty required-case coverage. Both
+placements and the canary use one byte-identical image ID. The retained successful
+run has 13 actual action/outcome/audit attributions (six per completed live job, one
+canary stop), four goal-cell mutations in the two completed jobs, 12 independent
+block views, full declared allay inventory before/after, owner and persisted claim
+checks, three recorded admission requests, and six pre-launch version refusals.
+An actual backend SIGKILL fences the hosted-service process; SIGTERM does not
+create an operator kill; SIGUSR1 persists kill and preserves unfinished intent.
+Existing-state restarts refuse rather than replay. Exact final-head image/archive
+pins, command outputs and private evidence locations are recorded in the PR.
+
+The historical US-CKE-06 is canonical US-SRV-06: source commit
+`1a26d4cfd34227fb61ee932185df24af1d08a885` (#221) changes both catalog and idea
+references while preserving startup AND mid-job obligations. Only its startup
+portion is qualified here. US-OPS-05 stop/canary is exercised; full rollback with
+NO LOST JOB and original N -> N+1 mid-job acceptance remain UNPROVED for leaf B.
+
+Atomic leaf-A contract pins (B consumes these exact schemas unchanged):
+
+- `connector/runtime/product/config-v2.schema.json`: SHA-256
+  `c3280434f7c127d62287b635bb0af2b5ebfa0a82fb91509cf31aa6c7e82147b3`.
+- `connector/runtime/product/job-v1.schema.json`: SHA-256
+  `4cb0b593480ceacd3114235aef17f486a3d140863f222308494e7939508746cc`.
+- [Field/error/migration/uncertainty definitions](../../connector/runtime/product/CONTRACT.md).
+
+`ObservedJobRuntime` stays legacy-callback/product-unreachable. No fabricated
+claim/custody revision or resource identity is supplied: all resume is refused
+until #296/#71 qualifies the authoritative producer and complete host. Keep
+installation/update drain-only and issue #46 OPEN. No registry, signing or
+production hosted-cutover delivery is claimed.
