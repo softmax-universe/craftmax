@@ -41,4 +41,4 @@ jobs:
       - name: Five native processes through one loopback Surface (no model network)
         run: |
           CRAFTMAX_NATIVE_BODY="$PWD/coglets/minecraft-villager/host/target/debug/serve-body" \
-            node --test coglets/minecraft-villager/runtime/supervisor.test.mjs
+            node --test --test-concurrency=1 coglets/minecraft-villager/runtime/shutdown.test.mjs coglets/minecraft-villager/runtime/supervisor.test.mjs

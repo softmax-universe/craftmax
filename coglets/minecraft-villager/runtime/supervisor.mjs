@@ -139,7 +139,7 @@ export class VillageSupervisor {
       if(!this.#live)throw Error('authority lost during startup');
       e.native=await NativeBody.start({binary:o.binary,timeoutMs:o.timeoutMs??30_000,
         args:[o.wasm,e.persona,e.body,e.target,o.sourceArchive,o.recipe,o.policy,join(o.stateDirectory,e.alias),o.route],
-        onLoss:error=>this.#fence(error)});
+        onLoss:error=>{this.#fault??=error;this.#fence(error);}});
       if(!this.#live)throw Error('native authority lost during startup');
       const c=e.native.config;
       if(c.alias!==`coglet:${e.alias}`||c.body!==e.body||c.target!==e.target||c.route!==o.route||

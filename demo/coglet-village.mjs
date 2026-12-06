@@ -118,6 +118,7 @@ try {
 } finally {
   stopping=true;helperSurface?.fence();
   await supervisor?.close(); // Shared physical connection fences before native shutdown.
+  if(supervisor?.fault)failure??=supervisor.fault;
   source?.close();
   const helperExit=await helper?.close();
   if(helperExit&&(helperExit.code!==0||helperExit.signal))failure??=Error('owner helper did not shut down cleanly');

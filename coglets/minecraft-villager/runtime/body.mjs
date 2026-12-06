@@ -22,7 +22,7 @@ export class NativeClock {
 
 export class NativeBody {
   #child; #pending; #buffer=Buffer.alloc(0); #failed=false; #expectedExit=false; #onLoss;
-  #exit; #ready; #closed=false;
+  #exit; #ready; #closed=false; #closing;
   clock=new NativeClock();
   config;
   static async start({binary,args,onLoss,timeoutMs=30_000}) {
@@ -106,14 +106,21 @@ export class NativeBody {
     const sample=await this.exchange({op:'clock'});
     this.clock.observe(sample.logical_time_us,sent);
   }
-  async close() {
-    if(this.#closed)return this.#exit;
+  close() {
+    if(!this.#closing)this.#closing=this.#close();
+    return this.#closing;
+  }
+  async #close() {
     try {
       const response=await this.exchange({op:'shutdown'});
       if(response?.stopped!==true)throw Error('native body refused shutdown');
       this.#closed=true;this.#child.stdin.end();
       const timer=setTimeout(()=>this.#fail(Error('native body did not exit')),1000);
-      try {return await this.#exit;} finally {clearTimeout(timer);}
+      try {
+        const exit=await this.#exit;
+        if(exit.code!==0||exit.signal)throw Error('native body exited without a clean shutdown');
+        return exit;
+      } finally {clearTimeout(timer);}
     } catch(error) {this.#fail(error);await this.#exit;throw error;}
   }
   // Caller fences its actuator first. Abort never claims graceful guest stop.
