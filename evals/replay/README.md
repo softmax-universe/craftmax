@@ -176,7 +176,6 @@ including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original
 | Unsupported ID | Executable fixture (no capture binding yet) |
 | --- | --- |
 | US-GOL-03 | paper-product-guard |
-| US-GOL-03 | paper-product-guard |
 | US-NBR-02 | paper-product-observations |
 | US-NBR-03 | paper-product-observations |
 | US-OWN-02 | paper-product-instruction |

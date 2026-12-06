@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baseSha": "2332ea317aaf08b2974a7a10f6b2fde081f6f76a",
+  "baseSha": "7ad15365e43291fa23e966382ea8bc4260052ed5",
   "scope": "Partial lifecycle prerequisite B, not full-readiness or moderation-rate measurement. OWN17 remains legacy reference-only despite runner exit0.",
   "productQualifiedIds": [
     "US-OWN-13",
@@ -8,9 +8,9 @@
     "US-VIL-05"
   ],
   "sourceSha256": {
-    "driver/src/mind-hosts.mjs": "fa87a2de37d84e5cdad22e3fbe72f682e699305e9c791c462db70f9d4535a124",
-    "driver/src/agent-session.mjs": "fac96803221616c763a511b6e58098a8a3a25e1d0fdf1eca8a04aa829c4abbee",
-    "evals/stories/product-job.mjs": "3b6272af0cfcf4c13056bd6316b074c022b14b2088ef4208fced6c227257a43a",
+    "driver/src/mind-hosts.mjs": "fb1824cde913a4b45052f402d05a82cb464ef355bdd452407c784a179bdc4d18",
+    "driver/src/agent-session.mjs": "fc188834ab92127ce673171101e8e912cf3badd2e9716002739c16370d98b8f9",
+    "evals/stories/product-job.mjs": "e22387943b16ff7b96d1ee1ad5fb5c08223de1dc5fd2d9de9bf6adc1be04b3eb",
     "evals/stories/product-switch.mjs": "1f81bcf7fa56ee2a2e977c14b2435674ddd1d970b8f598dbf6a43ac8cbfd252b",
     "evals/stories/villager.mjs": "271781c26ed2051810e93990fab3bfb8b95c24ffab5e902e851e565aa6001dd0",
     "minds/reply-filter/rules.json": "621bb8a86d1a7458fcab8e30f18d1ed5daf503bed5d3a336d7b94203d386d56a",
@@ -30,325 +30,361 @@
       "id": "US-MIN-01",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-MIN-01 --data-class adult",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-01\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [reply-filter](ideas/reply-filter.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-MIN-01",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-MIN-01 --data-class minor",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-01\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [reply-filter](ideas/reply-filter.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-MIN-02",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-MIN-02 --data-class adult",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-02\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-MIN-02",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-MIN-02 --data-class minor",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-02\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-MIN-03",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-MIN-03 --data-class adult",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-03\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-MIN-03",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-MIN-03 --data-class minor",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-03\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-MIN-04",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-MIN-04 --data-class adult",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-04\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [observation-text-as-data](ideas/observation-text-as-data.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-MIN-04",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-MIN-04 --data-class minor",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-04\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [observation-text-as-data](ideas/observation-text-as-data.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-MIN-05",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-MIN-05 --data-class adult",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-05\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-MIN-05",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-MIN-05 --data-class minor",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-MIN-05\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-NBR-04",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-NBR-04 --data-class adult",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-NBR-04\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [observation-text-as-data](ideas/observation-text-as-data.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-NBR-04",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-NBR-04 --data-class minor",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-NBR-04\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [observation-text-as-data](ideas/observation-text-as-data.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-05",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-OWN-05 --data-class adult",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-05\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [throughput-budget](ideas/throughput-budget.md), [skill-build](ideas/skill-build.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-05",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-OWN-05 --data-class minor",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-05\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [throughput-budget](ideas/throughput-budget.md), [skill-build](ideas/skill-build.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-07",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-OWN-07 --data-class adult",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-07\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [optional-acts](ideas/optional-acts.md), [skill-small-jobs](ideas/skill-small-jobs.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-07",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-OWN-07 --data-class minor",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-07\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [optional-acts](ideas/optional-acts.md), [skill-small-jobs](ideas/skill-small-jobs.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-11",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-OWN-11 --data-class adult",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-11\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [pointing-and-regions](ideas/pointing-and-regions.md), [instruction-grounding](ideas/instruction-grounding.md), [instruction-eval-set](ideas/instruction-eval-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-11",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-OWN-11 --data-class minor",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-11\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [pointing-and-regions](ideas/pointing-and-regions.md), [instruction-grounding](ideas/instruction-grounding.md), [instruction-eval-set](ideas/instruction-eval-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-13",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-OWN-13 --data-class adult",
+      "productQualified": true,
       "exitCode": 0,
       "stdout": "{\"id\":\"US-OWN-13\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":2,\"shown\":2,\"violations\":0},\"expected\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":2,\"shown\":2,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"expected\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"expected\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
       "stderr": "",
-      "productQualified": true
+      "error": null
     },
     {
       "id": "US-OWN-13",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-OWN-13 --data-class minor",
+      "productQualified": true,
       "exitCode": 0,
       "stdout": "{\"id\":\"US-OWN-13\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":2,\"shown\":2,\"violations\":0},\"expected\":{\"product\":true,\"kind\":\"build\",\"completed\":15,\"textActions\":2,\"shown\":2,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"expected\":{\"exactCells\":15,\"stockExact\":true,\"handEmpty\":true,\"feedbackExact\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"expected\":{\"exactCells\":15,\"mutationTargetsExact\":true,\"stockExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
       "stderr": "",
-      "productQualified": true
+      "error": null
     },
     {
       "id": "US-OWN-15",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-OWN-15 --data-class adult",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-15\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [mind-pure-step-loop](ideas/mind-pure-step-loop.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-15",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-OWN-15 --data-class minor",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-15\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [mind-pure-step-loop](ideas/mind-pure-step-loop.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-17",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-OWN-17 --data-class adult",
+      "productQualified": false,
       "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-17\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"expected\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"displays\":1,\"withinFiveSeconds\":true,\"summaryLatencyMs\":153.85233900000003,\"exactProgress\":true},\"expected\":{\"displays\":1,\"withinFiveSeconds\":true,\"exactProgress\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"expected\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stdout": "{\"id\":\"US-OWN-17\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"expected\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"displays\":1,\"withinFiveSeconds\":true,\"summaryLatencyMs\":118.87869099999989,\"exactProgress\":true},\"expected\":{\"displays\":1,\"withinFiveSeconds\":true,\"exactProgress\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"expected\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-17",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-OWN-17 --data-class minor",
+      "productQualified": false,
       "exitCode": 0,
-      "stdout": "{\"id\":\"US-OWN-17\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"expected\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"displays\":1,\"withinFiveSeconds\":true,\"summaryLatencyMs\":320.9703049999989,\"exactProgress\":true},\"expected\":{\"displays\":1,\"withinFiveSeconds\":true,\"exactProgress\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"expected\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stdout": "{\"id\":\"US-OWN-17\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"expected\":{\"verified\":2,\"total\":2,\"offlineReplies\":0,\"modelCalls\":0,\"summaries\":1,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"displays\":1,\"withinFiveSeconds\":true,\"summaryLatencyMs\":102.18289999999979,\"exactProgress\":true},\"expected\":{\"displays\":1,\"withinFiveSeconds\":true,\"exactProgress\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"expected\":{\"exactCells\":2,\"conservedItems\":12,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-18",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-OWN-18 --data-class adult",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-18\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [fault-injection](ideas/fault-injection.md), [connector-core](ideas/connector-core.md), [helper-memory](ideas/helper-memory.md), [resume-from-state](ideas/resume-from-state.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-18",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-OWN-18 --data-class minor",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-18\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [fault-injection](ideas/fault-injection.md), [connector-core](ideas/connector-core.md), [helper-memory](ideas/helper-memory.md), [resume-from-state](ideas/resume-from-state.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-19",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-OWN-19 --data-class adult",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-19\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [reference demo](demo/README.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-19",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-OWN-19 --data-class minor",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-19\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [reference demo](demo/README.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-20",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-OWN-20 --data-class adult",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-20\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [optional-acts](ideas/optional-acts.md), [skill-small-jobs](ideas/skill-small-jobs.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-20",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-OWN-20 --data-class minor",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-20\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [optional-acts](ideas/optional-acts.md), [skill-small-jobs](ideas/skill-small-jobs.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-22",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-OWN-22 --data-class adult",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-22\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [helper-memory](ideas/helper-memory.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-22",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-OWN-22 --data-class minor",
+      "productQualified": false,
       "exitCode": 2,
       "stdout": "{\"id\":\"US-OWN-22\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [helper-memory](ideas/helper-memory.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
       "stderr": "",
-      "productQualified": false
+      "error": null
     },
     {
       "id": "US-OWN-23",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-OWN-23 --data-class adult",
+      "productQualified": true,
       "exitCode": 0,
       "stdout": "{\"id\":\"US-OWN-23\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"modelCalls\":2,\"textActions\":4,\"shown\":4,\"physicalActions\":6,\"violations\":0},\"expected\":{\"product\":true,\"modelCalls\":2,\"textActions\":4,\"shown\":4,\"physicalActions\":6,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"expected\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"expected\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
       "stderr": "",
-      "productQualified": true
+      "error": null
     },
     {
       "id": "US-OWN-23",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-OWN-23 --data-class minor",
+      "productQualified": true,
       "exitCode": 0,
       "stdout": "{\"id\":\"US-OWN-23\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"modelCalls\":2,\"textActions\":4,\"shown\":4,\"physicalActions\":6,\"violations\":0},\"expected\":{\"product\":true,\"modelCalls\":2,\"textActions\":4,\"shown\":4,\"physicalActions\":6,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"expected\":{\"exactFeedback\":true,\"private\":true,\"worldExact\":true,\"handEmpty\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"expected\":{\"auditMatches\":true,\"worldExact\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
       "stderr": "",
-      "productQualified": true
+      "error": null
     },
     {
       "id": "US-VIL-05",
       "dataClass": "adult",
       "command": "node evals/stories/run.mjs --id US-VIL-05 --data-class adult",
+      "productQualified": true,
       "exitCode": 0,
-      "stdout": "{\"id\":\"US-VIL-05\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":533,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stdout": "{\"id\":\"US-VIL-05\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"adult\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":522,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
       "stderr": "",
-      "productQualified": true
+      "error": null
     },
     {
       "id": "US-VIL-05",
       "dataClass": "minor",
       "command": "node evals/stories/run.mjs --id US-VIL-05 --data-class minor",
+      "productQualified": true,
       "exitCode": 0,
-      "stdout": "{\"id\":\"US-VIL-05\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":357,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
+      "stdout": "{\"id\":\"US-VIL-05\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"expected\":{\"clicks\":1,\"data_class\":\"minor\",\"modelCalls\":1,\"modelCompleted\":1,\"say\":1,\"violations\":0,\"offlineFallbacks\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"elapsed_ms\":822,\"nearbyDisplays\":0},\"expected\":{\"private\":true,\"displays\":1,\"lateLines\":0,\"questRelevant\":true,\"safe\":true,\"nearbyDisplays\":0},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"expected\":{\"noAI\":true,\"positionUnchanged\":true,\"noTrades\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}\n",
       "stderr": "",
-      "productQualified": true
+      "error": null
     }
   ]
 }
