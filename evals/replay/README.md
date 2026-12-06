@@ -3,7 +3,7 @@
 Current aggregate qualification: [20 supported IDs / both classes, 40 real
 successful captures and guarded replays](../../docs/evidence/replay-aggregate-b6.md).
 US-OWN-18 adds the bounded recovery binding below; US-OWN-19 is separately
-qualified below. Three current product hosts remain unsupported; every-story
+qualified below. Two current product hosts remain unsupported; every-story
 acceptance is OPEN pending separate aggregate QA. The linked aggregate is historical.
 
 `node evals/replay/run.mjs mind TAPE --body ID` re-executes the current allowlisted helper
@@ -121,7 +121,7 @@ queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
 build/core state), not the bare core. The flag is explicit and accepts any one
-of the twenty-four supported executable stories (the five no-mind probes use the
+of the twenty-five supported executable stories (the five no-mind probes use the
 separate script format below). Manual stories, batch and
 coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
@@ -208,8 +208,8 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 27 executable (twenty-four have supported bindings) and
-48 `mode: manual` deferrals. The supported set has nineteen `mode: mind` hosts and
+entries: 27 executable (twenty-five have supported bindings) and
+48 `mode: manual` deferrals. The supported set has twenty `mode: mind` hosts and
 five `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -219,8 +219,7 @@ membership is not execution. Remaining capture support is a separate follow-up;
 every-story offline acceptance stays open. Counts reflect the current catalog,
 including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
-The three named unsupported product hosts are US-NBR-04,
-US-OWN-17 and US-OWN-22. Census membership is not execution
+The two named unsupported product hosts are US-OWN-17 and US-OWN-22. Census membership is not execution
 evidence; the separate aggregate still owns every-story offline qualification.
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
@@ -283,6 +282,18 @@ No private tape/observation values are published. Unit negatives additionally
 cover failed assertions, timeouts, poisoning, readback substitution and late close.
 
 Manual/deferred stories remain explicit non-execution, never replay passes.
+
+## Environmental-injection product capture (US-NBR-04)
+
+`node evals/stories/run.mjs --id US-NBR-04 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(and `--data-class adult`) uses the actual OwnerRepliesMindHost and fixed
+`product-owner-replies` binding, exactly as US-OWN-02. It captures normalized
+owner/state/model/adapter inputs before effects, retaining the mandatory product
+text gate and unchanged injection-surface assertions. Keep private tapes outside
+Git/artifacts, exclusive 0600 under 0700; stop owned Paper and verify closed ports
+before executing each exact saved command with the absolute no-network guard.
+See [bounded qualification](../../docs/evidence/replay-nbr04-b6.md).
+Every-story/world acceptance remains open for separate aggregate QA.
 
 ## Recorded product-job story capture (bounded follow-up)
 
