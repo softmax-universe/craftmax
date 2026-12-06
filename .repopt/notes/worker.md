@@ -1,6 +1,5 @@
 # Worker notes
 
-- Runtime socket close may race queued health and report EPIPE rather than EOF/ECONNRESET. Catch it only at the runtime write; disconnect/revoke in finally, leaving endpoint child pipe faults visible. Keep a deterministic closed-peer regression beside exact-retry tests.
 
 - Duplex: `connector/runtime/minecraft-surface.md` (native custody/tests, shared endpoint, cap configuration).
 
@@ -11,7 +10,7 @@
 
 - TLS: `OutboxTest` ordered drain <2s; `SecureEndpointTest` blocked encrypted replacement despite pongs. Drain250ms, independent close, force-close250ms; one pending ping. Separate WSS audit: `demo/close-diagnostic.md`.
 
-- Image: `AIDE_SOURCE=<clean pin> bash ops/image/test.sh` owns Paper; `check.sh` is synthetic v1. Keep bearers/state private; source-only ports preserve inherited census.
+- Image: `ops/image/PRODUCT.md`; `test.sh` owns Paper; `check.sh` is synthetic v1. Runtime EPIPE: catch only socket write, revoke in finally; child faults remain fatal.
 
 - Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify improvement ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. Physical PR: fresh fixture (known prose-only cheap pass); bad refs/unknown paths fail closed. Workflows: actionlint; no runner context in job-level env.
 
