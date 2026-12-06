@@ -12699,8 +12699,8 @@
   },
   "examples/quickstart-sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "630c46a4f8a5190ffc4c1c1c96a73a5f8488af4b8cbb99531bb563f4b344b014",
-    "callsSignature": "c98c3b2c33e383d1d06ccbb6131406530554d4edf8e7a872067697dce89e2be2",
+    "executableSignature": "154ddde4f887c9205f7aec74b28b07a1b532afd486caa5905c3a27685e0b8ca2",
+    "callsSignature": "e90507d3a54bae53e9ec08947dbd5eaf73ec0c44b24b09922c0e3d556e6a1545",
     "callCount": 186,
     "sendSites": [
       {
@@ -12794,6 +12794,12 @@
         "signature": "2c04def6e4f08cdc466b14ee0b25b92d6adb1460e88e8a84ddbc74853adb3ec7"
       },
       {
+        "context": "<module>/QuickstartSession/build",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "67ec5778e39060df7e612f6ace9981d7d8db0f5b840bfec5652dc19da775b126"
+      },
+      {
         "context": "<module>/QuickstartSession/build/blocks",
         "callee": "send",
         "type": "CallExpression",
@@ -12816,12 +12822,6 @@
         "callee": "send",
         "type": "CallExpression",
         "signature": "0008cd4d57399bfd2bb63c236858240fa2fe40508e7d42a0f7e12866cd1fd56a"
-      },
-      {
-        "context": "<module>/QuickstartSession/build",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "67ec5778e39060df7e612f6ace9981d7d8db0f5b840bfec5652dc19da775b126"
       },
       {
         "context": "<module>/QuickstartSession/build",

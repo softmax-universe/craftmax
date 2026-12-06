@@ -248,21 +248,23 @@ export class QuickstartSession extends AgentSession {
     if(held.some(s=>s.item!==block))throw Error('empty unrelated carried items first');
     const count=()=>held.reduce((n,s)=>n+s.count,0);
     if(count()<cells.length) {
-      const blocks=(await send('mc.query',{what:'nearest_blocks'})).evidence.blocks;
-      const chests=blocks.filter(v=>['minecraft:chest','minecraft:barrel'].includes(v.block));
-      const selected=chests.find(v=>data.looking_at && same(v.pos,data.looking_at) && v.block===data.looking_at.block);
-      if(['minecraft:chest','minecraft:barrel'].includes(data.looking_at?.block) && !selected)
-        throw Error('selected container is not currently visible; no fallback transfer');
-      const source=selected??(chests.length===1?chests[0]:null);
-      if(chests.length && !source)throw Error('look at the intended source chest');
-      if(source) {
-        await send('mc.goto',{...source.pos,y:source.pos.y+1,r:1});
-        const fresh=(await send('mc.query',{what:'nearest_blocks'})).evidence.blocks;
-        if(!fresh.some(v=>same(v.pos,source.pos) && v.block===source.block))
-          throw Error('source changed during navigation; select the source again');
-        await send('mc.take',{...source.pos,item:block,count:cells.length-count()});
-      } else if(allowPickup)await send('mc.pickup',{}); // Explicit opt-in: unfiltered intentional drops only.
-      else throw Error('no source chest; use build drops only for intentional nearby drops');
+      if(allowPickup)await send('mc.pickup',{}); // Explicit dropped-material path never withdraws from containers.
+      else {
+        const blocks=(await send('mc.query',{what:'nearest_blocks'})).evidence.blocks;
+        const chests=blocks.filter(v=>['minecraft:chest','minecraft:barrel'].includes(v.block));
+        const selected=chests.find(v=>data.looking_at && same(v.pos,data.looking_at) && v.block===data.looking_at.block);
+        if(['minecraft:chest','minecraft:barrel'].includes(data.looking_at?.block) && !selected)
+          throw Error('selected container is not currently visible; no fallback transfer');
+        const source=selected??(chests.length===1?chests[0]:null);
+        if(chests.length && !source)throw Error('look at the intended source chest');
+        if(source) {
+          await send('mc.goto',{...source.pos,y:source.pos.y+1,r:1});
+          const fresh=(await send('mc.query',{what:'nearest_blocks'})).evidence.blocks;
+          if(!fresh.some(v=>same(v.pos,source.pos) && v.block===source.block))
+            throw Error('source changed during navigation; select the source again');
+          await send('mc.take',{...source.pos,item:block,count:cells.length-count()});
+        } else throw Error('no source chest; use build drops only for intentional nearby drops');
+      }
       held=await inventory();
     }
     if(held.some(s=>s.item!==block) || count()<cells.length)throw Error('need 54 oak planks; carried items preserved');

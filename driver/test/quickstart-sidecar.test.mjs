@@ -162,6 +162,12 @@ for(const optIn of [false,true])test(`empty source scan requires explicit droppe
   assert.equal(f.frames.filter(m=>m.method==='mc.place').length,0);
 });
 
+test('build drops never withdraws from a visible chest',async t=>{
+  const f=await setup(t);f.heard('build drops');await until(()=>f.output.includes('request ended'));
+  assert.equal(f.frames.filter(m=>m.method==='mc.pickup').length,1);
+  assert.equal(f.frames.filter(m=>m.method==='mc.take').length,0);
+});
+
 test('remote plaintext endpoints are rejected before request; local Docker Ollama requires placeholder key',()=>{
   for(const OPENAI_BASE_URL of ['http://example.com/v1','http://192.168.1.5/v1'])
     assert.throws(()=>createChat({OPENAI_BASE_URL,OPENAI_API_KEY:'test-only'}),/require HTTPS/);
