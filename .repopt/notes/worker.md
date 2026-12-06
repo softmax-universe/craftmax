@@ -5,12 +5,14 @@
 
 - Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper tests: `driver/test/village-paper.test.mjs` (`CRAFTMAX_VILLAGE_PAPER=1`).
 - Survival: `docs/survival-body-ops.md`. Kit shards: `CRAFTMAX_KIT_GROUP=core CRAFTMAX_KIT_VARIANT=reference bash demo/kit-selftest.sh`; fresh output. Story status accepts only `(stories)` owner.
+- Compose: getting-started.md; duplex: `connector/runtime/minecraft-surface.md`; village: `minds/village-director/README.md`.
+- Survival: `docs/survival-body-ops.md`. Kit: `demo/kit-selftest.md`; fresh output. Story status accepts only `(stories)` owner.
 - Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
 
 
 - TLS: `OutboxTest` ordered drain <2s; `SecureEndpointTest` blocked encrypted replacement despite pongs. Drain250ms, independent close, force-close250ms; one pending ping. Separate WSS audit: `demo/close-diagnostic.md`.
 
-- Image: `ops/image/README.md`, `bash ops/image/check.sh`; fresh `IMAGE_EVIDENCE_DIR`. Fake endpoints≠Paper/resume; hosted cutover separate.
+- Image: `ops/image/PRODUCT.md`: Paper vs synthetic checks, socket-only EPIPE fencing.
 
 - Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify improvement ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. Physical PR: fresh fixture (known prose-only cheap pass); bad refs/unknown paths fail closed. Workflows: actionlint; no runner context in job-level env.
 
@@ -86,3 +88,4 @@
 - Connector hour: `connector/README.md`, `paper:hour`3600s vs smoke≠hour. Shared production text gate/approved corpus, private world-wide ledger; no bypass/retry. `verify-hour.mjs`: wire/audit/owner. Detached durable host, every-exit raw evidence commit/push; not worker lease.
 - Guard: move real visitor; observe exit before re-entry. `helper-guard` captures pre-effect state/receipts; close fences late replies. `--run-ready`≠full readiness.
 - NBR02/03: no reducer. Private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
+- OWN15: DirectMindHost/core captures both failed routes, Stops and actual replan reply before effects; product text rendering remains mandatory. No fixture assertion changes.

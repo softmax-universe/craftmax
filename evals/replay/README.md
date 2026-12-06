@@ -2,7 +2,7 @@
 
 Current aggregate qualification: [20 supported IDs / both classes, 40 real
 successful captures and guarded replays](../../docs/evidence/replay-aggregate-b6.md).
-Seven current product hosts remain unsupported; every-story acceptance is OPEN.
+Six current product hosts remain unsupported; every-story acceptance is OPEN.
 
 `node evals/replay/run.mjs mind TAPE --body ID` re-executes the current allowlisted helper
 reducer (core, click-menu, owner-replies, small-job product, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
@@ -117,8 +117,9 @@ The menu host replaces its actual `menuStep` call with `MindTape.advance` before
 queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
-build/core state), not the bare core. The flag is explicit and accepts any one of the twenty supported executable stories (the four
-no-mind probes use the separate script format below). Manual stories, batch and
+build/core state), not the bare core. The flag is explicit and accepts any one
+of the twenty-one supported executable stories (the four no-mind probes use the
+separate script format below). Manual stories, batch and
 coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
 `evals/out/menu-wire.jsonl` are NOT mind tapes.
@@ -204,8 +205,8 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 27 executable (twenty have supported bindings) and
-48 `mode: manual` deferrals. The supported set has sixteen `mode: mind` hosts and
+entries: 27 executable (twenty-one have supported bindings) and
+48 `mode: manual` deferrals. The supported set has seventeen `mode: mind` hosts and
 four `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -215,7 +216,7 @@ membership is not execution. Remaining capture support is a separate follow-up;
 every-story offline acceptance stays open. Counts reflect the current catalog,
 including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
-The seven named unsupported product hosts are US-NBR-04, US-OWN-11, US-OWN-15,
+The six named unsupported product hosts are US-NBR-04, US-OWN-11,
 US-OWN-17, US-OWN-18, US-OWN-19 and US-OWN-22. Census membership is not execution
 evidence; the separate aggregate still owns every-story offline qualification.
 
@@ -393,6 +394,41 @@ cover full-shard restoration (including live cross-helper replacement/Stop), tim
 reservations/receipt sets, full action/memory divergence, observer faults/mutation
 and late model success/rejection; synthetic transports are not Paper proof.
 Every-story T-REPLAY-offline/US-OPS-04 remains open; no world replay is claimed.
+
+## Recorded product stuck capture (US-OWN-15)
+
+`node evals/stories/run.mjs --id US-OWN-15 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(likewise `--data-class adult`) records the actual AgentSession/DirectMindHost
+through its normalized pre-effect observer and the fixed `helper-core` binding.
+Both actual failed-route receipts, both Stop barriers, the emitted replan request,
+its actual scripted-port reply, subsequent state notifications and the shown
+help receipt retain their original order. Full reducer actions and memory are
+compared before each fsynced write and before host memory/effects commit.
+Capture mismatch/write failure poisons the tape and closes the host. Late model
+success/rejection after close cannot enter a sealed prefix. Replay consumes the
+recorded reply; it never invokes the replan port or chooses a provider/model.
+
+The existing product text gate still renders/delivers the reviewed named-help
+line; a reducer tape does not replace the real wire/owner/server assertions or
+claim world replay. Failed/timeout captures are diagnostic prefixes only.
+Keep tapes exclusive 0600 under a private 0700 directory outside Git/artifacts;
+stop the owned disposable Paper, verify its ports closed, then run the exact
+saved shell-quoted command with the absolute no-network preload, even from `/`.
+Every-story acceptance remains open for the separate aggregate qualification.
+
+Owned disposable Paper qualification passed all unchanged wire/owner/server
+assertions under minor and adult. Each actual tape contained 12 normalized
+inputs: one job start, five actual receipts, five state notifications and one
+recorded replan reply; each emitted six reducer actions (two gotos, two Stops,
+one model request and one help reply). Counts reflect real timing, not targets.
+After stopping the owned PID, server status and independent socket checks proved
+MC/RCON/adapter ports closed. Both exact saved commands ran from `/` under the
+absolute no-network guard and returned `{"status":"passed","steps":12}`,
+exit 0, zero divergence. Tape/parent permissions were independently checked
+0600/0700 outside Git; no private values or tapes were published. Seven synthetic
+unit controls separately cover binding/path validation, ordered replay and first
+action/memory divergence, capture poisoning, late model success/rejection and
+opt-in/empty/lossy capture. These controls are not physical story proof.
 
 ## Recorded product follow capture (US-OWN-14)
 

@@ -1,4 +1,13 @@
-# Runtime-image foundation (Part of #46)
+# Runtime-image targets (Part of #46)
+
+The v1 foundation documentation below applies to `runtime` and `verification`.
+The separate complete live-job `product` target is documented in
+[PRODUCT.md](PRODUCT.md), with its atomic [v2 config/v1 journal contract](../../connector/runtime/product/CONTRACT.md).
+`ops/image/test.sh` is the actual config-only Paper smoke, not a check.sh alias.
+It qualifies live recorded move-block startup in both placements and stop/canary
+behavior, NOT mid-job replacement or full rollback/no-lost-job acceptance.
+
+## Foundation
 
 Hard part: preserve authenticated enrollment, immutable grant/custody identity and
 uncertain-world-effect fences across packaging and eventually mid-job upgrades.
@@ -104,23 +113,22 @@ See [operator-facing installation](INSTALL.md), which deliberately names no
 internal component. That document describes the safe drain-only foundation;
 it does not claim active-job deployment is ready.
 
-## Remaining completion contract
+## Product and remaining completion contract
 
-- `ops/image/test.sh` must launch the complete service with only operator config
-  and mounted credentials, against actual reference Paper, and pass the agreed
-  story smoke set. Do not alias it to `check.sh` or count fixture tests as stories.
-- Build a real durable job owner above the existing session seam, then prove
-  N -> N+1 replacement DURING a job, with current authoritative state recovery,
-  no lost goal, no duplicate mutation and owner/world/audit/receipt agreement.
-  Reuse landed resume-from-state functions; do not loosen pending-action custody.
-- Package the actual pinned AIDE backend/supervisor (no test-only echo). Both
-  placements use the same locally verified image. The future `test.sh` must call
-  `manifest.py verify` with the approved pin before loading/starting its image;
-  never alias foundation checks to Paper story acceptance. Registry publication,
-  publisher signing and hosted cutover are separate release work, not #46 gates.
-- The #45 closeout card separately owns final image/log canary scanning; give it
-  an actual `docker save` archive and logs, not a source tar or flattened export.
+The complete pinned-backend live product and real `test.sh` are described in
+[PRODUCT.md](PRODUCT.md). That target owns configVersion2/job schemaVersion1;
+foundation v1 enrollment, validation, receipts and explicit provisioning remain
+unchanged. The runtime target contains no Paper, reference adapter, echo policy
+or fake endpoint; the additional backend is only in the `product` target.
 
-The operator document boundary box is qualified separately by `boundary.py` and
-its regression tests. The story and mid-job upgrade boxes remain open; the safe
-drain-only installation restriction stays until their own proof exists.
+Actual N -> N+1 replacement DURING a job remains unqualified. A replacement must
+preserve immutable goal/memory, acquire qualified authoritative custody and fresh
+state/stop barriers without replaying an old SDK envelope. Today all product
+resume is refused under #296/#71, including supplied self-authenticated claims.
+Keep the install/update restriction drain-only. Leaf B consumes the exact landed
+schemas unchanged and owns mid-job/rollback proof, not fixture promotion.
+
+The separate #45 closeout owner can scan the private actual docker-save archive
+and retained logs emitted by test.sh. Registry publication, publisher signing and
+hosted cutover remain separate release work. The install vocabulary box remains
+independently qualified by boundary.py and its regressions.
