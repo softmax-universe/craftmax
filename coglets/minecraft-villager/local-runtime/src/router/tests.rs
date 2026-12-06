@@ -10,6 +10,23 @@ fn request(r: &LocalRouter, n: u64) -> Value {
         "body":"h_test","target":"demo-paper","payload":{"x":0,"y":78,"z":1}})
 }
 #[tokio::test]
+async fn both_owned_endpoint_socket_sets_are_strictly_loopback() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut r = LocalRouter::provision(&temp.path().join("router"), "h_test", "demo-paper")
+        .await
+        .unwrap();
+    for endpoint in [&r.origin_endpoint, &r.executor_endpoint] {
+        let sockets = endpoint.bound_sockets();
+        assert!(!sockets.is_empty());
+        assert!(
+            sockets.iter().all(|s| s.ip().is_loopback()),
+            "non-loopback socket: {sockets:?}"
+        );
+    }
+    r.close().await.unwrap();
+}
+
+#[tokio::test]
 async fn cancelled_assign_future_fences_uncertain_delivery_and_revokes_native_links() {
     let temp = tempfile::tempdir().unwrap();
     let mut r = LocalRouter::provision(&temp.path().join("router"), "h_test", "demo-paper")

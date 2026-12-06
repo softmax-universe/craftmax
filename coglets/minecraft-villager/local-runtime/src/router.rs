@@ -174,6 +174,7 @@ impl LocalRouter {
         let bind = || async {
             Ok::<_, anyhow::Error>(
                 Endpoint::builder(presets::Minimal)
+                    .clear_ip_transports()
                     .alpns(vec![PEERING_ALPN.to_vec()])
                     .bind_addr(SocketAddr::from(([127, 0, 0, 1], 0)))?
                     .bind()
@@ -182,6 +183,16 @@ impl LocalRouter {
         };
         let ea = bind().await?;
         let eb = bind().await?;
+        for endpoint in [&ea, &eb] {
+            ensure!(
+                !endpoint.bound_sockets().is_empty()
+                    && endpoint
+                        .bound_sockets()
+                        .iter()
+                        .all(|s| s.ip().is_loopback()),
+                "local router attempted a non-loopback binding"
+            );
+        }
         // Endpoints have no discovery/relay configuration, and only loopback
         // addresses are advertised. Pins authorize only these generated peers.
         let ha = format!("hub:{}", ea.id());
@@ -288,8 +299,8 @@ impl LocalRouter {
         let address = EndpointAddr::new(eb.id()).with_ip_addr(
             eb.bound_sockets()
                 .into_iter()
-                .next()
-                .context("no bound socket")?,
+                .find(|socket| socket.ip().is_loopback() && socket.is_ipv4())
+                .context("no IPv4 loopback socket")?,
         );
         // Drive both handshakes in one bounded future. No detached accept task
         // can retain an endpoint if connect/accept times out or errors.
