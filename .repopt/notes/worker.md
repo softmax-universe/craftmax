@@ -67,7 +67,7 @@
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
 - Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
 - Fleet: `ops/fleet/README.md`; bounded last-known roster, exact route/generation fencing and watchdog<=10s/1s; `node --test ops/fleet/*.test.mjs` (1,000 simulated helpers, no Paper/model).
-- Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.
+- Load: `ops/load/README.md`; `node ops/load/capture.mjs <fresh-repo-directory>` retains source/JSON hashes. Stop probes≠jobs/halt proof; short samples≠24h stability.
 - Metrics: `ops/metrics/README.md`; `ops/load/run.sh --scenario alerts` (synthetic/virtual, no live model).
 - On-call reference fixture: `ops/oncall/README.md`; recorded tests do not prove operator staging/agreement. Never auto-release incidents.
 
@@ -77,10 +77,10 @@
 
 
 - **Invariant:** Real player/window/item effects/attribution; no upstream patch, synthetic success or six-suite waiver. **Mechanism:** `client-conformance.sh` owns serialized bounded Paper; native callbacks retain ClientProof, authorize both double halves; GoalFollow tracks authenticated live entity. Upstream Mineflayer factory/postinstall, not observer deps; `native-owner.mjs` pins observer hash. Withdrawal: real clicks; authoritative slot/cursor reconciliation gates continuation, uncertainty fences reuse. Evidence: `docs/evidence/client-adapter/`. Replacement snapshots require menu release/fixture-proven committed swap. Partial pickup: raw metadata, real observer re-tracking/count-free tracker refresh; assert unchanged server Item before/after. Never replace caches/synthesize collect.
-- Roof200: units `node --test driver/test/roof-host.test.mjs evals/stories/product-roof.test.mjs`; physical `--id US-OWN-05 --data-class minor|adult` requires owned Paper/CRAFTMAX_FILL_AREA=true. Rate includes shown receipt, not grading.
+- Roof200 units: `node --test driver/test/roof-host.test.mjs evals/stories/product-roof.test.mjs`. CLI `--id US-OWN-05 --data-class minor|adult`: owned Paper/CRAFTMAX_FILL_AREA=true; rate includes shown receipt, not grading.
 - Product stories: `evals/stories/product-*.mjs`; private hosts, real receipt/audit/client/world checks. Follow: vanilla walking, client/server travel, multiple deadlines. Reviewed ask/decline prose; other shapes redirect before normalization. Preserve legacy corpus. `until(fn,timeout)` numeric; request→envelope, act→result.
 - Follow: `small-jobs-product` records checkpoint/event/ack ID; sync/non-reentrant observers; sealed tapes fence late receipts.
-- Product replay: `evals/replies/story-map.json`; private AgentSession/both classes. Stop precedes inference/quotas; restock owns shortage facts/custody fences. Away≠product. Never forge receipts/delete custody. Capture failure fences dispatch. Full evals pins host hashes: requalify real CLIs, never hashes alone.
+- Product replay: `evals/replies/story-map.json`; private AgentSession/both classes. Stop before inference; restock shortage facts/custody fences. Away≠product. Never forge receipts/delete custody. Capture failure fences dispatch. Source changes require real CLI requalification, not hash refresh.
 - Basement/collective: `minds/core/{basement,owner-team}.README.md`, `minds/basement-{owner,mesh}/README.md`; `--only basement|owner-team|basement-owner|golem` are distinct exams. Basement: dirt5x5x3/access/escape/surface haul, FULL inventory, three-cell headroom. Collective: empty audit=0 rows, dismiss extra body before close. Mesh: `adapter/fixture-terrain.md`; shadows≠digs/items, no runtime RCON excavation/crash recovery.
 - Walking haul: `minds/core/walk-haul.README.md`; reconcile every transfer with FULL inventory, not selected hand. `--only walk-haul` proves nine-slot level-ground cargo, not basement/mesh.
 - Connector hour: `connector/README.md`, `paper:hour`3600s vs smoke≠hour. Shared production text gate/approved corpus, private world-wide ledger; no bypass/retry. `verify-hour.mjs`: wire/audit/owner. Detached durable host, every-exit raw evidence commit/push; not worker lease.
