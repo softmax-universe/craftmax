@@ -56,7 +56,14 @@ def serve_binding(binding, fd):
                 blocked_since = None
             readable, writable, _ = select.select([fd], [fd] if pending else [], [], .01)
             if writable:
-                sent = write_runtime(binding, pending, fd, killed)
+                try:
+                    sent = write_runtime(binding, pending, fd, killed)
+                except BrokenPipeError:
+                    # Only the authenticated runtime socket write is covered.
+                    # Peer close may race queued health/output; the finally
+                    # below still revokes authority and stops effects. Child
+                    # pipe errors from binding.poll() remain visible.
+                    return
                 if sent:
                     pending.consume(sent)
                     blocked_since = None

@@ -479,6 +479,21 @@ runpy.run_path(sys.argv[0], run_name='__main__')
             self.assertLess(time.monotonic(), end)
             time.sleep(.01)
 
+    def test_runtime_closed_before_queued_write_disconnects_cleanly(self):
+        from runtime_transport import serve_binding
+        self.binding = RuntimeBinding(self.path, self.state)
+        # Explicitly close the peer to deterministically exercise EPIPE on
+        # the initial queued hello, rather than relying on a timing loop.
+        local, peer = socket.socketpair()
+        peer.close()
+        try:
+            serve_binding(self.binding, local.fileno())
+            self.assertTrue(os.get_blocking(local.fileno()))
+            self.assertFalse(self.binding.surface.grants)
+            self.assertIsNone(self.binding.endpoint.process)
+        finally:
+            local.close()
+
     def test_ledger_restart_preserves_terminal_without_resend(self):
         self.connect()
         body = self.action()

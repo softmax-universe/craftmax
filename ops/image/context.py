@@ -6,6 +6,10 @@ from pathlib import Path
 import subprocess
 import sys
 import tarfile
+import os
+import io
+import json
+import hashlib
 
 ROOT = Path(__file__).resolve().parents[2]
 EXACT = {
@@ -25,8 +29,10 @@ MIND_DIRS = {'core', 'instructions', 'limits', 'memory', 'menu', 'model-port',
 
 def allowed(name):
     parts = Path(name).parts
-    if name in EXACT:
+    if name in EXACT or name in {'ops/image/launch.py', 'ops/image/product-version.json'}:
         return True
+    if parts[:3] == ('connector', 'runtime', 'product'):
+        return len(parts) == 4 and name.endswith(('.py', '.mjs', '.json')) and not parts[-1].startswith('test_')
     if len(parts) == 2 and parts[0] == 'connector' and name.endswith('.mjs'):
         return True
     if len(parts) == 3 and parts[:2] == ('connector', 'runtime'):
@@ -51,6 +57,25 @@ def main():
             if not path.is_file() or path.is_symlink() or path.resolve() != path:
                 raise RuntimeError('only regular non-symlink build inputs allowed')
             archive.add(path, arcname=name, recursive=False)
+        if os.environ.get('AIDE_SOURCE'):
+            source = Path(os.environ['AIDE_SOURCE']).resolve()
+            pin = 'c0e0b2830e883209122df6639c81f1424459fea2'
+            head = subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD']).decode().strip()
+            dirty = subprocess.check_output(['git', '-C', str(source), 'status', '--porcelain', '--untracked-files=no'])
+            if head != pin or dirty:
+                raise RuntimeError('clean pinned backend source required')
+            files = subprocess.check_output(['git', '-C', str(source), 'ls-files', '-z']).decode().split('\0')
+            hashes = {}
+            for name in sorted(n for n in files if n and not n.startswith(('.', 'tests/', 'image/'))):
+                path = source / name
+                if path.is_symlink() or not path.is_file():
+                    raise RuntimeError('regular backend source required')
+                hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+                archive.add(path, arcname='product-backend/'+name, recursive=False)
+            raw = json.dumps(dict(revision=pin, files=hashes), sort_keys=True).encode()
+            info = tarfile.TarInfo('product-backend/product-source.json')
+            info.size = len(raw)
+            archive.addfile(info, io.BytesIO(raw))
 
 
 if __name__ == '__main__':
