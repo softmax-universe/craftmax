@@ -8,9 +8,10 @@ import { menuStep } from '../../minds/menu/index.js';
 import { villagerStep, productVillagerStep } from './villager.mjs';
 import { referenceAwayStep } from './away.mjs';
 import {ownerRepliesStep} from './owner-replies.mjs';
+import {limitsStep} from './limits.mjs';
 
 // Fixed code bindings only. A tape never supplies a module path or executable code.
-const reducers = new Map([['product-owner-replies',ownerRepliesStep], ['helper-core', coreStep], ['helper-menu', menuStep], ['demo-villager', villagerStep], ['demo-villager-product', productVillagerStep], ['reference-away', referenceAwayStep]]);
+const reducers = new Map([['product-limits',limitsStep], ['product-owner-replies',ownerRepliesStep], ['helper-core', coreStep], ['helper-menu', menuStep], ['demo-villager', villagerStep], ['demo-villager-product', productVillagerStep], ['reference-away', referenceAwayStep]]);
 
 const MAX_BYTES = 64 * 1024 * 1024, MAX_LINE = 1024 * 1024, MAX_STEPS = 100000;
 const loadedTapes = new WeakSet();

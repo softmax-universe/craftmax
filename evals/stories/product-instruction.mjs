@@ -14,9 +14,8 @@ import {productSwitchSession} from './product-switch.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 const same=(a,b)=>['x','y','z'].every(k=>a?.[k]===b[k]);
 export function productInstructionSession(story,{dataClass='minor',replayPath}={}){
- const capture=ownerRepliesCapture(replayPath);
+ const capture=ownerRepliesCapture(replayPath,story.id==='US-OWN-12'?'product-limits':'product-owner-replies');
  if(story.id==='US-OWN-23')return productSwitchSession(story,{dataClass,replayPath});
- if(replayPath!==undefined&&story.id!=='US-OWN-02')throw Error('limits replay binding unsupported');
  const p=instructionStories[story.id];if(!p)throw Error('unsupported product instruction');
  const cleanup=[];let preparation,closed=false;
  const run=async signal=>{
@@ -42,7 +41,7 @@ export function productInstructionSession(story,{dataClass='minor',replayPath}={
   }};
   const binding={body:f.body,claim:{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}},named_places:{pillar:to},allowed_blocks:['minecraft:dirt'],capabilities:['move-block']};
   const host=story.id==='US-OWN-02'?await f.session.createOwnerRepliesHost(f.body,{...binding,port,observeTransition:capture.observeTransition})
-   :await f.session.createLimitsHost({bindings:[binding],port,config:{instructionsPerMinute:10,modelCallsPerHour:10,modelCallsPerDay:10},metricsKey:'disposable-story-key-00000000'});
+   :await f.session.createLimitsHost({bindings:[binding],port,observeTransition:capture.observeTransition,config:{instructionsPerMinute:10,modelCallsPerHour:10,modelCallsPerDay:10},metricsKey:'disposable-story-key-00000000'});
   f.o.bot.chat(line);
   await until(()=>{host.snapshot(f.body);return p.lines.every(text=>messages.includes(`${f.data.name}: ${text}`));},30000);
   await host.flush();await sleep(1000);signal.throwIfAborted();

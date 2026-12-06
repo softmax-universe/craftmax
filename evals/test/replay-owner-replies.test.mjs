@@ -37,9 +37,8 @@ for(const id of ['US-OWN-02','US-OWN-09','US-OWN-23'])test(`${id} explicit produ
  assert.equal(storyBinding({id,fixture}).mind,'product-owner-replies');
  assert.throws(()=>storyBinding({id,fixture:'paper-away'}),/not inventoried/);
 });
-test('limits remain unsupported, not plain grounding replay',()=>{
- assert.equal(storyBinding({id:'US-OWN-12',fixture:'paper-product-instruction'}).mode,'unsupported');
- assert.throws(()=>new LimitsMindHost({observeTransition(){}}),/owner-replies only/);
+test('limits have their own full runtime binding, not plain grounding replay',()=>{
+ assert.equal(storyBinding({id:'US-OWN-12',fixture:'paper-product-instruction'}).mind,'product-limits');
 });
 for(const dataClass of ['minor','adult'])test(`actual replies transitions/checkpoint/action parity ${dataClass}`,async t=>{
  const f=fixture(t,dataClass);f.heard();await until(()=>{f.host.snapshot(body);return f.events.some(e=>e.kind==='mc.result'&&e.payload.code==='shown'&&e.payload.evidence.shown==='I moved the block.');});
