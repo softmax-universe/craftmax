@@ -73,7 +73,7 @@ No carryover is silently promoted. C also owns US-GOL-01/02/03. The map now has
 20 executable/55 manual entries, 35 selected text stories with 18 executable/17
 manual, all 75 measurementStatus values still not-run. OWN17 is an additional
 product-host gap despite executable membership. US-MOD-04, US-MOD-05, US-SRV-01
-remain needs-host-server (needs-CK). C's full-readiness gate must reject all
+remain needs-host-server. C's full-readiness gate must reject all
 remaining product gaps, not merely count zero-skipped legacy fixture results.
 
 ## Reproduction and controls
