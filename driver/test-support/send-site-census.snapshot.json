@@ -1797,6 +1797,74 @@
       }
     ]
   },
+  "connector/runtime/minecraft-surface.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "7760a244bb00aaf76dd8f89f27ebbb4b9c28eef774943169deff9d5014f0f32f",
+    "callsSignature": "6afc22f4788ddf9e0e1bf2c44cdc01882415dde692af3c026770718f7db41b29",
+    "callCount": 71,
+    "sendSites": [
+      {
+        "context": "<module>/MinecraftSurface/executeAssigned",
+        "callee": "this.#client.act",
+        "type": "CallExpression",
+        "signature": "f4f1790886df9229dccbec22a8436d787b76d2810026c773b47129a9e4f0de3f"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "3ac65ef99313c067c142634bcb489e1b6f743072f6f9704903243e1a65a7b185"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/schema.mjs",
+        "target": "driver/src/schema.mjs",
+        "signature": "628f7f3851b8f04f8a9d767b7e2bbad0d239cd9bbdc2018a8845eddbdb88c19e"
+      }
+    ]
+  },
+  "connector/runtime/minecraft-village-client.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "6e7498c817d8b96e8ed09e51adcb2b9e699467f6099ccec957c5911885b0b854",
+    "callsSignature": "516fa82510bdadc07af8fc0fd88e87387a5cf2f10fe760268eaca4ddab1974e5",
+    "callCount": 32,
+    "sendSites": [
+      {
+        "context": "<module>/MinecraftVillageClient/act/response",
+        "callee": "this.client.act",
+        "type": "CallExpression",
+        "signature": "dadd6b017582adab99dcae63f0f64ba1b3cfa26af0ce1911e5cd17b29c38cbd0"
+      },
+      {
+        "context": "<module>/MinecraftVillageClient/speak/response",
+        "callee": "this.client.act",
+        "type": "CallExpression",
+        "signature": "bf9b6d9312a3b851c8b64cf8c219bc8648496986a12a863e706b98febb0d0c78"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/client.mjs",
+        "target": "driver/src/client.mjs",
+        "signature": "e8cfc34c99cefe9521e7310018c143c918b093d41fcc468898381e9fe9af6959"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/reply-filter/provenance.js",
+        "target": "minds/reply-filter/provenance.js",
+        "signature": "983a9f2482b57a61ed6535aeaefd74e40ce8e64176af5eeda6b3a0f7a3e87520"
+      }
+    ]
+  },
   "connector/runtime/numbers_ws_fixture.mjs": {
     "classification": "fixture-only",
     "executableSignature": "7ecbfa8e538b248bef2ce2e9cd6bacafc674ef8be4529313732d1a4b5fd32b2e",

@@ -29,6 +29,7 @@ import org.bukkit.util.Vector;
 final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private static final List<String> OPS = List.of("mc.goto", "mc.follow", "mc.stop", "mc.dig", "mc.place", "mc.query", "mc.reply", "mc.take", "mc.store", "mc.view_container", "mc.pickup", "menu.open");
     private final AdapterPlugin plugin;
+    private final int maxHelpersPerOwner;
     private final NamespacedKey idKey, ownerKey, nameKey;
     private final Map<String, Body> bodies = new LinkedHashMap<>();
     private final YamlConfiguration index;
@@ -55,6 +56,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
 
     HelperBodies(AdapterPlugin plugin) throws IOException {
         this.plugin = plugin;
+        maxHelpersPerOwner = plugin.getConfig().getInt("max-helpers-per-owner", 1);
+        if (maxHelpersPerOwner < 1) throw new IllegalArgumentException("max-helpers-per-owner must be positive");
         idKey = new NamespacedKey(plugin, "helper_id");
         ownerKey = new NamespacedKey(plugin, "owner");
         nameKey = new NamespacedKey(plugin, "helper_name");
@@ -469,12 +472,13 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             case "spawn", "spawn-team" -> {
                 if (!opening.allows(player.getUniqueId())) { player.sendMessage("helper: switched_off"); break; }
                 var known = index.getConfigurationSection("helpers");
-                // Explicit reference-team provisioning; ordinary spawn remains one-helper.
+                // Count persistent unloaded bodies too, deduplicating their live IDs.
+                // The legacy team alias must not bypass the host's configured cap.
                 Set<String> owned = new HashSet<>();
                 if (known != null) for (String id : known.getKeys(false))
                     if (player.getUniqueId().toString().equals(index.getString("helpers." + id + ".owner"))) owned.add(id);
                 bodies.values().stream().filter(b -> b.owner.equals(player.getUniqueId())).forEach(b -> owned.add(b.id));
-                int limit = args[0].equals("spawn-team") ? 2 : 1;
+                int limit = maxHelpersPerOwner;
                 if (owned.size() >= limit) { player.sendMessage("helper: already has a helper (limit " + limit + ")"); break; }
                 List<String> names = plugin.getConfig().getStringList("names");
                 String name = HelperCommand.approvedName(names, args.length > 1 ? args[1] : null);

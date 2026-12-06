@@ -1,0 +1,28 @@
+name: minecraft-surface
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  minecraft-surface-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned dependencies (no inference credentials)
+        run: |
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          cargo fetch --locked --manifest-path connector/runtime/minecraft-native/Cargo.toml
+      - name: Offline product catalog, native custody and loopback effects
+        run: |
+          node --test connector/test/minecraft-surface.test.mjs
+          cargo test --offline --locked --manifest-path connector/runtime/minecraft-native/Cargo.toml

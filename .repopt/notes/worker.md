@@ -1,5 +1,7 @@
 # Worker notes
 
+- Duplex: `connector/runtime/minecraft-surface.md` (native custody/tests, shared endpoint, cap configuration).
+
 - Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper: `CRAFTMAX_VILLAGE_PAPER=1 node --test driver/test/village-paper.test.mjs`.
 - Survival: `docs/survival-body-ops.md`. Kit shards: `CRAFTMAX_KIT_GROUP=core CRAFTMAX_KIT_VARIANT=reference bash demo/kit-selftest.sh`; fresh output. Story status accepts only the `(stories)` owner.
 - Away: `minds/away/README.md`, `node --test minds/test/away.test.js`; discard stale work/drop queued text. Fresh return admission≠route appearance. Offline intent≠delivery/latency proof.

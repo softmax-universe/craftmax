@@ -12,6 +12,7 @@
 #      ADAPTER_PORT (25680), JAVA (default: demo/jdk.sh), ADAPTER_JAR (default: adapter/build/libs/craftmax-adapter.jar),
 #      CRAFTMAX_STATE (default ~/.cache/craftmax/server), PAPER_XMX (2G), WHITELIST (space-separated names for BIND mode).
 #      SERVER_NAME (demo-a), CRAFTMAX_MESH_REGISTRY/SIDE/PEER and CRAFTMAX_PLAYER_KEY (disabled when registry empty).
+#      CRAFTMAX_MAX_HELPERS_PER_OWNER (1; shared Allay/Golem cap, including unloaded helpers).
 # Add --mesh to up|down|env|status for the isolated two-Paper + Velocity fixture (see mesh.sh).
 # The world is flat: bedrock at y=-64, stone up to y=76, so the ground surface is y=77.
 set -euo pipefail
@@ -51,6 +52,7 @@ secret() {  # $1 = file; created once, owner-readable only
 
 case "$CMD" in
 up)
+  [[ "${CRAFTMAX_MAX_HELPERS_PER_OWNER:-1}" =~ ^[1-9][0-9]*$ ]] || die "CRAFTMAX_MAX_HELPERS_PER_OWNER must be a positive integer"
   # Offline-mode players can impersonate names: permit loopback or an explicit
   # tailnet address only. A whitelist is an extra fence, not authentication.
   python3 "$HERE/validate-bind.py" "$BIND" "${WHITELIST:-}" || exit 1
@@ -129,6 +131,7 @@ bind: $BIND
 port: $ADAPTER_PORT
 token-file: $DIR/adapter.token
 server-name: ${SERVER_NAME:-demo-a}
+max-helpers-per-owner: ${CRAFTMAX_MAX_HELPERS_PER_OWNER:-1}
 mesh:
   registry: '${CRAFTMAX_MESH_REGISTRY:-}'
   fixture-terrain: '${CRAFTMAX_FIXTURE_TERRAIN:-}'
