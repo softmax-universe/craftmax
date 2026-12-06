@@ -18,8 +18,8 @@ import {productOwnerJobsSession} from './product-owner-jobs.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 const same=(a,b)=>['x','y','z'].every(k=>a?.[k]===b[k]);
 export function productInstructionSession(story,{dataClass='minor',replayPath}={}){
- if(replayPath!==undefined&&!['US-OWN-02','US-OWN-23'].includes(story.id))throw Error('limits replay binding unsupported');
- const capture=ownerRepliesCapture(replayPath);
+ if(replayPath!==undefined&&!['US-OWN-02','US-OWN-12','US-OWN-23'].includes(story.id))throw Error('limits replay binding unsupported');
+ const capture=ownerRepliesCapture(replayPath,story.id==='US-OWN-12'?'product-limits':'product-owner-replies');
  if(story.id==='US-OWN-18')return productRecoverySession(story,{dataClass});
  if(story.id==='US-OWN-17')return productAwaySession(story,{dataClass});
  if(story.id==='US-OWN-15')return productStuckSession(story,{dataClass});
@@ -63,7 +63,7 @@ export function productInstructionSession(story,{dataClass='minor',replayPath}={
   }};
   const binding={body:f.body,claim:{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}},named_places:{pillar:to},allowed_blocks:['minecraft:dirt'],capabilities:['move-block']};
   const host=move?await f.session.createOwnerRepliesHost(f.body,{...binding,port,observeTransition:capture.observeTransition})
-   :await f.session.createLimitsHost({bindings:[binding],port,config:{instructionsPerMinute:10,modelCallsPerHour:10,modelCallsPerDay:10},metricsKey:'disposable-story-key-00000000'});
+   :await f.session.createLimitsHost({bindings:[binding],port,observeTransition:capture.observeTransition,config:{instructionsPerMinute:10,modelCallsPerHour:10,modelCallsPerDay:10},metricsKey:'disposable-story-key-00000000'});
   if(injected){
    await sleep(1500);
    assert.deepEqual(rows(trace).filter(r=>r.direction==='out'&&r.message.params?.body===f.body),[],'environment produced an effect before owner input');

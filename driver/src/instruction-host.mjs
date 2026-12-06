@@ -61,7 +61,7 @@ class InstructionMindHost {
  #mode;#context;#deliver;#port;#runtime;#memories=new Map();#bindings=new Map();#session=randomUUID();
  #closed=false;#tasks=new Set();#fault;#models=0;#text=Promise.resolve();#turns=new Map();#observeTransition;
  constructor({mode,bindings,context,deliver,port,config,metricsKey,observeTransition=undefined}){
-  if(observeTransition&&mode!=='replies')throw Error('instruction capture supports owner-replies only');
+  if(observeTransition&&mode==='program')throw Error('program capture unsupported');
   this.#observeTransition=observeTransition;
   if(!port||typeof port.dispatch!=='function'||!Array.isArray(bindings)||!bindings.length||bindings.length>16)throw Error('recorded/scripted port and bounded bindings required');
   this.#mode=mode;this.#context=context;this.#deliver=deliver;this.#port=port;
@@ -100,16 +100,24 @@ class InstructionMindHost {
   if(this.#closed)return;
   const previous=new Map([...this.#bindings.keys()].map(body=>[body,machine(this.#memory(body))?.job?.id]));
   let out;
-  if(this.#runtime)out=event.kind==='owner.stop'?this.#runtime.stopOwner(event.body,event.payload.player,Date.now()):this.#runtime.step(event,Date.now());
+  const beforeRuntime=this.#runtime?.checkpoint(),now=Date.now(),candidate=this.#runtime?.fork();
+  if(candidate)out=event.kind==='owner.stop'?candidate.stopOwner(event.body,event.payload.player,now):candidate.step(event,now);
   else {out=(this.#mode==='replies'?repliesStep:programStep)(event,this.#memory(event.body));}
   for(const body of this.#bindings.keys()){
-    const m=!this.#runtime&&body===event.body?out.memory:this.#memory(body),j=machine(m)?.job;
+    const m=candidate?candidate.memory(body):body===event.body?out.memory:this.#memory(body),j=machine(m)?.job;
     if(this.#mode==='replies'&&j?.id&&j.id!==previous.get(body)&&j.status==='running'){
       const i=out.actions.findIndex(a=>a.body===body&&a.kind==='mc.reply'&&a.payload.text===rules.templates.ack);
       if(i>0)out.actions.unshift(...out.actions.splice(i,1));
     }
     if(this.#mode!=='replies'&&j?.id&&j.id!==previous.get(body)&&j.status==='running')out.actions.unshift({kind:'mc.reply',body,
-      correlation_id:`instruction-ack-${randomUUID()}`,payload:{text:m.outcome?.kind==='come'?'I will come to the checked place in your claim.':rules.templates.ack}});
+      correlation_id:this.#mode==='limits'?`${body}:instruction-ack:${j.id}`:`instruction-ack-${randomUUID()}`,payload:{text:m.outcome?.kind==='come'?'I will come to the checked place in your claim.':rules.templates.ack}});
+  }
+  if(candidate){
+   const body=this.#bindings.keys().next().value;
+   this.#observe({kind:'limits.input',body,input:event,now},
+    {body,runtime:beforeRuntime},{actions:out.actions,memory:{body,runtime:candidate.checkpoint()}});
+   if(this.#closed)return;
+   this.#runtime=candidate;
   }
   if(!this.#runtime){
    this.#observe(event,this.#memory(event.body),out);

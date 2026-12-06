@@ -1,5 +1,6 @@
 // Explicit executable-host inventory: a new story cannot silently inherit proof.
 const bindings = new Map([
+  ['US-OWN-12',{fixture:'paper-product-instruction',mode:'mind',mind:'product-limits'}],
   ...['US-OWN-02','US-OWN-23'].map(id=>[id,{fixture:'paper-product-instruction',mode:'mind',mind:'product-owner-replies'}]),
   ['US-OWN-09',{fixture:'paper-product-progress',mode:'mind',mind:'product-owner-replies'}],
   ['US-SRV-07',{fixture:'paper-connection',mode:'script',mind:null}],
@@ -14,7 +15,7 @@ const bindings = new Map([
 ]);
 const unsupported = new Map([
   ['US-GOL-03','paper-product-guard'],
-  ['US-OWN-12','paper-product-instruction'],
+
   ['US-OWN-14','paper-product-follow'],
   ...['US-OWN-11','US-OWN-15','US-OWN-17','US-OWN-18','US-OWN-22','US-NBR-04'].map(id=>[id,'paper-product-instruction']),
   ['US-OWN-19','paper-product-observations']
