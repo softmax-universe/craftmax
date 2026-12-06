@@ -209,6 +209,15 @@ export class AgentSession extends WireSession {
     for(const b of options.helpers)this.#bindHost(b.body,host);
     return Object.freeze({start:()=>host.start(),snapshot:()=>host.snapshot(),close:()=>host.close()});
   }
+  async createRecoverableBuildHost(body,options) {
+    if(!this.#authority)throw Error('real product session required');
+    const {RecoverableBuildHost}=await import('./recoverable-build-host.mjs');this.check();body=this.body(body);
+    if(this.#bodyHosts.has(body))throw Error('body already has a product controller');
+    const host=await RecoverableBuildHost.open({...options,body,root:this.#root,context:b=>this.#authority.context(b),
+      deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)});
+    try{this.#bindHost(body,host);}catch(e){host.close();throw e;}
+    return Object.freeze({start:job=>host.start(job),resume:()=>host.resume(),snapshot:()=>host.snapshot(),close:()=>host.cancel()});
+  }
   async createAwayBuildHost(body) {
     if(!this.#authority)throw Error('real product session required');
     const {AwayBuildHost}=await import('./away-build-host.mjs');this.check();body=this.body(body);
@@ -253,7 +262,7 @@ export class AgentSession extends WireSession {
   }
   #cancelGroup(host) {
     if(this.#cancellations.has(host))return this.#cancellations.get(host);
-    host.close();
+    if(host.cancel)host.cancel();else host.close();
     const bindings=[...this.#bodyHosts].filter(([,b])=>b.host===host);
     for(const [,b] of bindings)b.cancelled=true;
     const pending=Promise.all(bindings.map(([body,b])=>this.#stopBody(body,b.generation)));

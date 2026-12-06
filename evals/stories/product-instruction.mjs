@@ -12,10 +12,12 @@ import {instructionStories,productInstructionExpectations} from './product-instr
 import {productSwitchSession} from './product-switch.mjs';
 import {productStuckSession} from './product-stuck.mjs';
 import {productAwaySession} from './product-away.mjs';
+import {productRecoverySession} from './product-recovery.mjs';
 import {productOwnerJobsSession} from './product-owner-jobs.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 const same=(a,b)=>['x','y','z'].every(k=>a?.[k]===b[k]);
 export function productInstructionSession(story,{dataClass='minor'}={}){
+ if(story.id==='US-OWN-18')return productRecoverySession(story,{dataClass});
  if(story.id==='US-OWN-17')return productAwaySession(story,{dataClass});
  if(story.id==='US-OWN-15')return productStuckSession(story,{dataClass});
  if(['US-OWN-11','US-OWN-22'].includes(story.id))return productOwnerJobsSession(story,{dataClass});

@@ -5,7 +5,8 @@ import path from 'node:path';
 import {tmpdir,homedir} from 'node:os';
 import {once} from 'node:events';
 import {productFixture} from './product-fixture.mjs';
-import {joinOwner} from '../../driver/src/owner.mjs';
+import mineflayer from 'mineflayer';
+import {joinOwner,Owner,MC_VERSION} from '../../driver/src/owner.mjs';
 import {owner,command,until,sleep} from '../../driver/conformance/fixture.mjs';
 import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs';
 import {ownerChest} from '../../driver/conformance/haul-owner-fixture.mjs';
@@ -45,8 +46,13 @@ export function productAwaySession(story,{dataClass='minor'}={}){
    if(m.method==='mc.state'&&m.params.body===f.body&&m.params.data.owner.online)returnedAt??=performance.now();};
   f.session.connector.ws.addEventListener('message',observe);cleanup.push(()=>f.session.connector.ws.removeEventListener('message',observe));
   // Register the client before login's first live owner-state notification.
-  stage='return';const returning=await owner();cleanup.push(()=>returning.quit());f.o=returning;
-  returning.bot.on('messagestr',l=>{if(l.startsWith(`${f.data.name}: `)){lines.push(l);shownAt??=performance.now();}});
+  stage='return';
+  const returningBot=mineflayer.createBot({host:process.env.MC_HOST??'127.0.0.1',port:Number(process.env.MC_PORT??25665),username:'Owner',version:MC_VERSION,auth:'offline',hideErrors:false});
+  const returning=new Owner(returningBot);cleanup.push(()=>returning.quit());f.o=returning;
+  returningBot.on('messagestr',l=>{if(l.startsWith(`${f.data.name}: `)){lines.push(l);shownAt??=performance.now();}});
+  // Capture from socket creation, not after spawn: login can authorize the
+  // summary before joinOwner()/owner() resolves. Never lose that real display.
+  await once(returningBot,'spawn',{signal:AbortSignal.timeout(10000)});
   await until(()=>returnedAt!==undefined);
   await until(()=>lines.includes(`${f.data.name}: ${summary}`),5000);await host.flush();await sleep(1200);
   assert.equal(lines.length,1);assert.equal(host.snapshot().policy.summary.status,'shown');

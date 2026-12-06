@@ -18,7 +18,8 @@ const unsupported = new Map([
   ['US-OWN-12','paper-product-instruction'],
   ['US-OWN-13','paper-product-job'],
   ['US-OWN-14','paper-product-follow'],
-  ['US-OWN-17','paper-away'],
+  ...['US-OWN-11','US-OWN-15','US-OWN-17','US-OWN-18','US-OWN-22','US-NBR-04'].map(id=>[id,'paper-product-instruction']),
+  ['US-OWN-19','paper-product-observations'],
   ['US-OWN-23','paper-product-instruction']
 ]);
 const reason='no lossless normalized pre-effect capture binding yet';

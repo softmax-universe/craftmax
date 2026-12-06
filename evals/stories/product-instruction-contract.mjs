@@ -7,6 +7,7 @@ export const instructionStories=Object.freeze({
  'US-OWN-23':{lines:['I will move one block inside your claim.','I am replacing the previous job with this instruction.','I will move one block inside your claim.','I moved the block.'],physical:6,modelCalls:2}
 });
 export function productInstructionExpectations(id){
+ if(id==='US-OWN-18')return {wire:{product:true,cases:4,runtimeKills:1,connectionDrops:1,serverRestarts:1,freshSummaries:4,violations:0},owner:{exactFeedback:true,worldMatchesUninterrupted:true,handEmpty:true},server:{auditMatches:true,conservedItems:12,uniquePlacements:4,noDrops:true}};
  if(id==='US-OWN-17')return {wire:{product:true,verified:2,total:2,offlineReplies:0,modelCalls:0,summaries:1,violations:0},owner:{displays:1,withinFiveSeconds:true,exactProgress:true,private:true},server:{exactCells:2,conservedItems:12,noDrops:true,auditMatches:true}};
  if(id==='US-OWN-15')return {wire:{product:true,failedPredictions:2,replans:1,stops:2,shown:1,triage:1,violations:0},owner:{namedHelp:true,private:true,worldExact:true,handEmpty:true},server:{auditMatches:true,worldUnchanged:true,noDrops:true}};
  if(Object.hasOwn(ownerJobStories,id))return ownerJobExpectations(id);

@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
-import {loadStoryMap,validateStoryMap,checkStoryExecution} from '../replies/story-map.mjs';
+import {validateStoryMap,checkStoryExecution} from '../replies/story-map.mjs';
+import {historicalC,historicalMap,historicalCatalog,historicalSource} from '../test-support/historical-story-evidence.mjs';
 const root=new URL('../../',import.meta.url);
 test('C readiness evidence covers every selected ID/class without promoting legacy/manual stories',()=>{
- const map=loadStoryMap(),selected=map.stories.filter(s=>s.classification==='measured-player-visible-text');
+ const map=historicalMap(historicalC),selected=map.stories.filter(s=>s.classification==='measured-player-visible-text');
  const e=JSON.parse(fs.readFileSync(new URL('docs/evidence/reply-filter/golem-prereq-c-stories.json',root),'utf8'));
- assert.equal(e.schemaVersion,1);assert.deepEqual(e.inventory,validateStoryMap(map));
+ assert.equal(e.schemaVersion,1);assert.deepEqual(e.inventory,validateStoryMap(map,historicalCatalog(historicalC)));
  assert.deepEqual(e.selectedIds,selected.map(s=>s.id));
  assert.equal(e.results.length,70);assert.equal(new Set(e.results.map(r=>r.id+'/'+r.dataClass)).size,70);
  assert.deepEqual(e.summary,{invocations:70,productPasses:36,manualSkipped:32,legacyReferencePasses:2,failed:0});
@@ -29,5 +30,5 @@ test('C readiness evidence covers every selected ID/class without promoting lega
  assert.equal(e.gate.executions.length,36);assert.ok(e.gate.executions.every(r=>r.status==='passed'));
  assert.deepEqual(e.gate.remaining.map(s=>s.id),selected.filter(s=>s.productReadiness.status==='deferred').map(s=>s.id));
  assert.equal(e.gate.remaining.length,17);
- for(const [path,hash] of Object.entries(e.sourceSha256))assert.equal(createHash('sha256').update(fs.readFileSync(new URL(path,root))).digest('hex'),hash,path);
+ for(const [path,hash] of Object.entries(e.sourceSha256))assert.equal(createHash('sha256').update(historicalSource(historicalC,path)).digest('hex'),hash,path);
 });
