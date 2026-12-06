@@ -26,7 +26,7 @@ cleanup() {
   /fixture/demo/server.sh down --mesh
   /fixture/demo/server.sh down
   # The mounted sanitized reports must be readable by the host artifact uploader.
-  chmod -R a+rX /reports
+  find /reports -mindepth 1 -exec chmod a+rX '{}' +
 }
 trap cleanup EXIT
 group="${CRAFTMAX_KIT_GROUP:-all}"

@@ -5,13 +5,16 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$ROOT/dist/kit-qualification}"
 [ ! -e "$OUT" ] || { echo 'selftest: output already exists' >&2; exit 2; }
 mkdir -p "$OUT"
+# Capability-dropped container root cannot bypass the host directory's owner.
+# This is a fresh, dedicated sanitized-report directory, never server state.
+chmod 1777 "$OUT"
 OUT="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
 STAGE="$(mktemp -d)"
 IMAGE="craftmax-kit-selftest:$(date +%s)-$$"
 CONTAINER=''
 cleanup() {
   if [ -n "$CONTAINER" ]; then
-    docker exec "$CONTAINER" chmod -R a+rX /reports >/dev/null 2>&1 || true
+    docker exec "$CONTAINER" find /reports -mindepth 1 -exec chmod a+rX '{}' + >/dev/null 2>&1 || true
     docker rm -f "$CONTAINER" >/dev/null
   fi
   docker image rm --no-prune "$IMAGE" >/dev/null 2>&1 || true
