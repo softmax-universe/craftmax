@@ -385,7 +385,7 @@ fn remember<H: Host>(
     index
         .write_local(
             IndexedRecord {
-                id: format!("heard:{slot}"),
+                id: format!("heard:{slot:02}"),
                 text: format!("{} {}", said.speaker, said.line),
                 revision: 1,
                 provenance: Provenance {
@@ -567,6 +567,71 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
     }
     write_json(ctx, STATE, &s)
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[derive(Default)]
+    struct Files(BTreeMap<String, Vec<u8>>);
+    impl Host for Files {
+        fn call(&mut self, _: coglet_guest_rust::Operation, _: &[u8]) -> i32 {
+            panic!("memory test stages no effects")
+        }
+        fn read_file(&mut self, p: &str) -> Result<Option<Vec<u8>>, HostError> {
+            Ok(self.0.get(p).cloned())
+        }
+        fn write_file(&mut self, p: &str, bytes: &[u8]) -> Result<(), HostError> {
+            self.0.insert(p.into(), bytes.to_vec());
+            Ok(())
+        }
+    }
+    #[test]
+    fn model_context_contains_newest_eight_facts_after_tenth_slot() {
+        let c: Config = serde_json::from_value(json!({
+            "alias":"coglet:tavi","persona":"Warm weaponsmith","coglet":format!("coglet:{}", "1".repeat(64)),
+            "executor":format!("coglet:{}","2".repeat(64)),"body":"h_tavi","target":"village",
+            "surface":format!("surface:{}","3".repeat(64)),"llm_sender":format!("hub:{}","4".repeat(64)),
+            "route":"recorded","landmarks":[{"x":0,"y":78,"z":6},{"x":10,"y":78,"z":0}]
+        })).unwrap();
+        let mut files = Files::default();
+        let mut ctx = Context::new(&mut files, 0, 1, 17);
+        for slot in 0..30 {
+            remember(
+                &mut ctx,
+                &c,
+                &Said {
+                    request: format!("{slot:032x}"),
+                    speaker: format!("h_neighbor_{slot}"),
+                    line: "agree".into(),
+                },
+                slot,
+            )
+            .unwrap();
+        }
+        let (_, recent) = memory(&mut ctx, &c).unwrap();
+        let expected = (22..30)
+            .rev()
+            .map(|n| format!("h_neighbor_{n} agree"))
+            .collect::<Vec<_>>();
+        let t = Tick {
+            observation: Observation {
+                sequence: 1,
+                active: true,
+                nearby: None,
+                said: None,
+                click: None,
+            },
+            request: "a".repeat(32),
+            deadline: 10_000_000,
+            can_speak: false,
+            memory: recent,
+        };
+        assert_eq!(
+            engine(&c).controller.plan_request(&t)["heard"],
+            json!(expected)
+        );
+    }
+}
+
 #[coglet]
 fn guest<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), HostError> {
     wake(ctx, events)

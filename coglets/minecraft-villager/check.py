@@ -25,6 +25,7 @@ def main():
     out = args.out.resolve()
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
     guest_env = dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target"))
+    run(["cargo", "test", "--offline", "--locked", "--lib"], env=guest_env)
     run(["cargo", "build", "--offline", "--locked", "--release", "--target", "wasm32-wasip1"], env=guest_env)
     wasm = out / "minecraft-villager.wasm"
     shutil.copyfile(ROOT / "target/wasm32-wasip1/release/craftmax_minecraft_villager.wasm", wasm)
