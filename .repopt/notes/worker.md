@@ -54,7 +54,7 @@
   - Scale (`ops/aide-scale/README.md`, `node --test ops/aide-scale/*.test.mjs`): `surface.event` acks start≠completion; dedicated-cgroup CPU includes bwrap descendants; retain failures/stops. Historical pre-pointing audit uses wire rev `a9a1f31bda61bcf9602aeae132365c38727b76b2`.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
-- Replies replay: strict reference policy, pre-effect ack ordering and explicit unsent-text retirement. Limits-runtime accounts need a separate checkpoint.
+- Replies replay: strict reference policy, pre-effect ack order, unsent-text retirement. Limits: full shard checkpoint/recorded time, no metrics key.
 - Replay (#74): `evals/replay/README.md` commands/bindings; private tapes outside checkout/artifacts. Run `evals/test/replay*.test.mjs` with the no-network guard. Census names hosts/deferrals; US-SRV-07/US-NBR-01 use `script`, never fake reducers; prefix match≠story/world pass. Pre-effect observers latch faults/fence late replies. World exam `evals/replay/world-paper.test.mjs`: Linux ownership/shared lease, pinned scenes, exact results/full plot/pose/health, TRUE final NBT clone (false/false≠equal).
 
 - Timeline: `ops/timeline/README.md`; queue needs trusted journal, refusals≠job failures. Inspector: `ops/inspector/README.md`; plans must match decision digests. Prose withheld; roof capture≠operator provenance/world replay.

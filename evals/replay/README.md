@@ -184,8 +184,8 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 21 executable (eighteen supported bindings and three explicitly unsupported) and
-54 `mode: manual` deferrals. The supported set has fourteen `mode: mind` hosts and
+entries: 21 executable (nineteen supported bindings and two explicitly unsupported) and
+54 `mode: manual` deferrals. The supported set has fifteen `mode: mind` hosts and
 four `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -198,7 +198,7 @@ including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original
 | Unsupported ID | Executable fixture (no capture binding yet) |
 | --- | --- |
 | US-GOL-03 | paper-product-guard |
-| US-OWN-12 | paper-product-instruction |
+
 | US-OWN-14 | paper-product-follow |
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
@@ -344,9 +344,37 @@ BEFORE the delayed receipt; status makes no new model call. Counts vary with rea
 state timing. Private tapes are 0600 under a 0700 directory outside Git/artifacts. After stopping
 Paper and verifying all three ports closed, all six exact saved commands ran
 from `/` under the absolute no-network guard: exit 0, zero action/memory divergence.
-US-OWN-12 remains unsupported: its limits runtime has owner accounts, reservations
-and receipt sets, not just a grounding reducer. Every-story acceptance remains
-open; this slice adds neither limits-runtime nor world replay proof.
+US-OWN-12 uses the separate `product-limits` binding described below. Every-story
+acceptance remains open; this slice adds no world replay proof.
+
+## Product limits-runtime capture (US-OWN-12)
+
+`node evals/stories/run.mjs --id US-OWN-12 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(and `--data-class adult`) captures the actual AgentSession/LimitsMindHost, not an
+instruction reducer surrogate. Each normalized `limits.input` retains the exact
+host epoch time and actual owner/state/recorded model/adapter reply. The initial
+full shard checkpoint includes all helper memories, owner token buckets, daily
+reservations, metrics counters, active-body/replacement/Stop barriers, owner-body
+routing and consumed-receipt sets. The metrics HMAC key is excluded: it affects
+only metrics identity, never decisions. Candidate runtime state and deterministic
+product acknowledgements are compared in full and fsynced BEFORE runtime commit
+or dispatch; detached observer mutation cannot change effects and observer faults
+close the host. Offline replay restores the full checkpoint, uses recorded time
+and replies, and never calls a port/model or adapter. Tapes remain private 0600
+files in 0700 directories outside Git/artifacts. Run each saved quoted command
+after stopping the owned fixture under the absolute no-network guard.
+
+Owned isolated Paper qualification passed US-OWN-12's wire/owner/server views
+under minor and adult: respectively 4 and 5 real normalized inputs, 2 emitted
+actions and 1 actual scripted-model reply each. After stopping that Paper and
+checking MC/RCON/adapter ports closed, both exact saved quoted commands executed
+from `/` with the absolute no-network guard: exit 0, zero action/memory divergence.
+The 0600 tapes stayed in a 0700 directory outside Git/artifacts. Counts vary with
+actual state timing; no inputs were dropped to equalize counts. Nine unit controls
+cover full-shard restoration (including live cross-helper replacement/Stop), time,
+reservations/receipt sets, full action/memory divergence, observer faults/mutation
+and late model success/rejection; synthetic transports are not Paper proof.
+Every-story T-REPLAY-offline/US-OPS-04 remains open; no world replay is claimed.
 
 ## Owned reference-world replay (T-REPLAY-adapter)
 

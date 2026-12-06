@@ -1,13 +1,14 @@
 import {isDeepStrictEqual} from 'node:util';
 import {StoryCapture,capturePath} from './story-capture.mjs';
-// Shared only by the actual OwnerRepliesMindHost story fixtures.
-export function ownerRepliesCapture(path){
+// Fixed bindings for actual OwnerRepliesMindHost / LimitsMindHost story fixtures.
+export function ownerRepliesCapture(path,mind='product-owner-replies'){
+ if(!['product-owner-replies','product-limits'].includes(mind))throw Error('unsupported instruction capture');
  if(path!==undefined)path=capturePath(path);
  let capture;
  return {
   observeTransition:path===undefined?undefined:(event,before,actual)=>{
    try{
-    capture??=new StoryCapture(path,{body:event.body,initialMemory:before,mind:'product-owner-replies'});
+    capture??=new StoryCapture(path,{body:event.body,initialMemory:before,mind});
     const recorded=capture.advance(event);
     if(!isDeepStrictEqual(recorded,actual))throw Error('owner-replies binding mismatch');
    }catch{
