@@ -138,6 +138,15 @@ export class AgentSession extends WireSession {
     this.#bindHost(body,host);return Object.freeze({start:job=>host.start(job),close:()=>host.close(),
       recovery:()=>durable?/** @type {InstanceType<typeof MemoryHost>} */ (host).recovery():[]});
   }
+  async createOwnerJobsHost(body,options) {
+    if(!this.#authority)throw Error('real product session required');
+    const {OwnerJobsHost}=await import('./owner-jobs-host.mjs');
+    this.check();body=this.body(body);
+    const host=new OwnerJobsHost({...options,root:this.#root,body,context:b=>this.#authority.context(b),
+      deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)});
+    this.#bindHost(body,host);
+    return Object.freeze({snapshot:()=>host.snapshot(),flush:()=>host.flush(),close:()=>host.close()});
+  }
   async createSmallJobsHost(body,{claim=[]}={}) {
     if(!this.#authority)throw Error('real product session required');
     const {SmallJobsHost}=await import('./mind-hosts.mjs');

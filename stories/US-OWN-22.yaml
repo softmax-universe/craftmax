@@ -1,2 +1,11 @@
 id: US-OWN-22
-manual: "Not implemented end-to-end; tracked by [helper-memory](ideas/helper-memory.md). Existing unit/fake tests are not three-view story evidence."
+needs: paper
+fixture: paper-product-instruction
+timeoutMs: 150000
+steps:
+  - view: wire
+    expect: {"product": true, "questions": 0, "shown": 2, "placed": 0, "stored": 3, "restarts": 1, "violations": 0}
+  - view: owner
+    expect: {"exactFeedback": true, "private": true, "worldExact": true, "handEmpty": true}
+  - view: server
+    expect: {"auditMatches": true, "worldExact": true, "conserved": true, "noDrops": true}

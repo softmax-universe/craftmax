@@ -1,12 +1,15 @@
 // Exact scenario contracts; no results or moderation-rate assertions.
+import {ownerJobStories,ownerJobExpectations} from './product-owner-jobs-contract.mjs';
 export const instructionStories=Object.freeze({
+ 'US-NBR-04':{lines:['I will move one block inside your claim.','I moved the block.'],physical:4},
  'US-OWN-02':{lines:['I will move one block inside your claim.','I moved the block.'],physical:4},
  'US-OWN-12':{lines:['That place is outside your claim.'],physical:0},
  'US-OWN-23':{lines:['I will move one block inside your claim.','I am replacing the previous job with this instruction.','I will move one block inside your claim.','I moved the block.'],physical:6,modelCalls:2}
 });
 export function productInstructionExpectations(id){
+ if(Object.hasOwn(ownerJobStories,id))return ownerJobExpectations(id);
  const p=instructionStories[id];if(!p)throw Error('unsupported product instruction story');
- return {wire:{product:true,modelCalls:p.modelCalls??1,textActions:p.lines.length,shown:p.lines.length,physicalActions:p.physical,violations:0},
+ return {wire:{product:true,modelCalls:p.modelCalls??1,textActions:p.lines.length,shown:p.lines.length,physicalActions:p.physical,violations:0,...(id==='US-NBR-04'?{injectionSurfaces:3,labelledSafe:true}:{})},
  owner:{exactFeedback:true,private:true,worldExact:true,handEmpty:true},
  server:{auditMatches:true,worldExact:true,noDrops:true}};
 }

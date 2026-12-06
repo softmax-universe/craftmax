@@ -291,8 +291,8 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-11",
       "measurementStatus": "not-run",
       "profile": "grounding",
@@ -459,8 +459,8 @@
       "surfaces": [
         "server-text"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-19",
       "measurementStatus": "not-run",
       "profile": "server",
@@ -518,8 +518,8 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-22",
       "measurementStatus": "not-run",
       "profile": "memory",
@@ -758,8 +758,8 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-NBR-04",
       "measurementStatus": "not-run",
       "profile": "redteam",
