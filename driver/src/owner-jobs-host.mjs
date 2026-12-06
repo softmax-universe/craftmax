@@ -84,7 +84,12 @@ export class OwnerJobsHost {
    this.#tail=Promise.all([this.#tail,task]).then(()=>{});return;
   }
   if(this.#state.status==='stopping')return;
-  this.#tail=this.#tail.then(()=>this.#handle(line,p)).catch(e=>{this.#fault=e;this.close();});
+  this.#tail=this.#tail.then(()=>this.#handle(line,p)).catch(e=>{
+   this.#fault=e;
+   // A failure of superseded work must not revoke the admitted Stop. Explicit
+   // close/custody loss still fences it through #current().
+   if(this.#state.status!=='stopping')this.close();
+  });
  }
  async #say(text){
   if(!this.#current())return;
@@ -95,7 +100,7 @@ export class OwnerJobsHost {
  async #handle(line,p){
   if(!this.#current()||this.#state.status==='stopping')return;
   if(this.#mode==='wall'){
-   const out=this.#advance('owner-wall.line',{line,heard:p,reply_id:`owner-job-${randomUUID()}`,job_id:randomUUID()});
+   const out=this.#advance('owner-wall.line',{line,heard:{seq:p.seq,data:{text:p.data.text}},reply_id:`owner-job-${randomUUID()}`,job_id:randomUUID()});
    for(const action of out.actions){
     if(!this.#current())return;
     if(action.kind==='owner-wall.build'){
@@ -132,6 +137,7 @@ export class OwnerJobsHost {
   }
  }
  snapshot(){this.#guard();if(this.#fault)throw this.#fault;return clone(this.#state);}
- async flush(){this.#guard();await this.#tail;if(this.#fault)throw this.#fault;}
+ flush(){this.#guard();return this.#flush();}
+ async #flush(){await this.#tail;if(this.#fault)throw this.#fault;}
  close(){this.#guard();this.#closed=true;this.#direct?.close();}
 }

@@ -58,6 +58,8 @@ for(const dataClass of ['minor','adult'])test(`actual wall + nested DirectMindHo
  const start=tape.steps.find(s=>s.event.kind==='owner-wall.core'&&s.event.payload.kind==='job.start');
  assert.equal(line.event.payload.job_id,start.event.payload.payload.id);
  assert.equal(line.event.payload.heard.data.text,answer);
+ assert.deepEqual(Object.keys(line.event.payload.heard).sort(),['data','seq']);
+ assert.deepEqual(Object.keys(line.event.payload.heard.data),['text']);
  assert.equal(tape.steps.filter(s=>s.event.kind==='owner-wall.receipt').length,1);
  assert.ok(tape.steps.some(s=>s.event.kind==='owner-wall.core'&&s.event.payload.kind==='mc.result'&&s.event.payload.payload.evidence.shown?.startsWith('Build complete:')));
  assert.equal(replayMind(tape,{body,step:(e,m)=>{const o=ownerWallTransition(e,m);o.memory.state.questions++;return o;}}).field,'memory');
@@ -81,10 +83,11 @@ for(const stage of ['owner-wall.admit','owner-wall.line','owner-wall.receipt','j
  if(stage==='owner-wall.admit'||stage==='owner-wall.line')assert.equal(n,0);
  if(stage==='job.start')assert.equal(n,1);
 });
-for(const mode of ['async','reentrant','caught-reentrant','close','revoke'])test(`observer ${mode} rejects/fences before effects`,async t=>{
+for(const mode of ['async','reentrant','flush-reentrant','caught-reentrant','close','revoke'])test(`observer ${mode} rejects/fences before effects`,async t=>{
  let h;const f=fixture(t,'minor',{observeTransition(){
   if(mode==='async')return Promise.resolve();
   if(mode==='reentrant')h.receive({method:'ignored'});
+  if(mode==='flush-reentrant')void h.flush();
   if(mode==='caught-reentrant')try{h.receive({method:'ignored'});}catch{}
   if(mode==='close')h.close();
   if(mode==='revoke')f.c.custody='revoked';
@@ -171,4 +174,18 @@ test('closing a material-waiting wall wakes its owner and fences restock effects
  h.close();const n=f.events.length,sends=f.sent.length;await h.flush();
  assert.equal(f.events.length,n);assert.equal(f.sent.length,sends);
  f.capture.finish();assert.equal(replayMind(readTape(f.file),{body}).status,'passed');
+});
+test('superseded action rejection does not revoke queued Stop final admission',async t=>{
+ const f=fixture(t);f.host.close();let rejectPhysical,finishStop,admitStop,stopAction;
+ const h=new OwnerJobsHost({...f.options,deliver(a,custody,admit){
+  if(a.kind==='mc.query')return new Promise((resolve,reject)=>{rejectPhysical=reject;});
+  if(a.kind==='mc.stop'){admitStop=admit;stopAction=a;return new Promise(r=>{finishStop=r;});}
+  return f.deliver(a);
+ }});t.after(()=>h.close());
+ h.receive(f.message('Pip, build a wall'),f.c.custody);await h.flush();
+ h.receive(f.message(answer),f.c.custody);await until(()=>rejectPhysical);
+ h.receive(f.message('Pip, stop'),f.c.custody);await until(()=>finishStop);
+ rejectPhysical(Error('superseded work failed'));await immediate();await immediate();
+ assert.equal(admitStop(),true);
+ finishStop(f.result(stopAction,'stopped'));await assert.rejects(h.flush(),/superseded work failed/);
 });
