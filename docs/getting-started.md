@@ -49,9 +49,9 @@ Right-clicking Pip also opens the jobs menu. `menu` first confirms Stop and
 cancels any ongoing job; choosing a job closes the menu before starting it.
 Runtime `mc.stop` closes any old helper menu so a stale Stop button cannot cancel
 only one step of a new multi-step build. The adapter-owned slot-26 Stop works
-without the sidecar. `follow` lasts at most 30 seconds. `status` checks inventory,
+without the sidecar. `follow` lasts at most 30 seconds. `Pip, status` checks inventory,
 acknowledges in game, and prints the detailed inventory/working state in
-`docker compose logs quickstart-sidecar`; `/helper status` gives server status.
+`docker compose logs quickstart-sidecar`; staff can use `/helper status` for server status.
 Owner departure, body replacement or disconnect revokes local continuations.
 Nothing is automatically resumed or retried after a refusal or restart.
 
