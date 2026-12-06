@@ -87,13 +87,15 @@ test('wake adapts legacy bed command from the actual protocol mapper, not stale 
   bot._client.write('entity_action',{entityId:9,actionId:2,jumpBoost:0});assert.equal(sent.actionId,'stop_sleeping');
   bot._client.write('entity_action',{entityId:10,actionId:2,jumpBoost:0});assert.equal(sent.actionId,2);
 });
-test('sleep rechecks both-half custody after awaited look despite identical bed states',async()=>{
-  for(const half of ['foot','head']) {
-    let owned=true;
-    const f=fixture({mayBreak:(_bot,b)=>owned||b.getProperties().part!==half,afterLook:async()=>{await Promise.resolve();owned=false;}});
-    await assert.rejects(f.run(),code('target_changed'));
-    assert.equal(f.sends,0);assert.equal(f.runs,1);clean(f);
-  }
+test('sleep rechecks selected-bed custody after awaited look despite identical states',async()=>{
+  let owned=true;
+  const f=fixture({mayBreak:(_bot,b)=>owned && b.getProperties().part==='foot',afterLook:async()=>{await Promise.resolve();owned=false;}});
+  await assert.rejects(f.run(),code('target_changed'));
+  assert.equal(f.sends,0);assert.equal(f.runs,1);clean(f);
+});
+test('sleep accepts native single-half placement custody without inventing partner ownership',async()=>{
+  const f=fixture({mayBreak:(_bot,b)=>b.getProperties().part==='foot'});
+  assert.equal((await f.run()).evidence.slept,true);assert.equal(f.sends,1);clean(f);
 });
 test('sleep requires a native custody rail before acquiring execution',async()=>{
   const f=fixture();await assert.rejects(f.run(f.target,{mayBreak:undefined}),code('unsupported'));assert.equal(f.runs,0);assert.equal(f.sends,0);

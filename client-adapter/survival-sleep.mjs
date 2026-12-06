@@ -119,9 +119,10 @@ export async function runNativeSleep({ bot, kernel, port, id, args, options, ins
     allowed(target); allowed(partner);
     const a = read(target), b = read(partner);
     if (a.b.stateId !== states[0] || b.b.stateId !== states[1] || a.b.name !== b.b.name || a.prop.facing !== b.prop.facing || a.prop.part === b.prop.part) fail('target_changed', 'bed pair changed');
-    // Identical block states do not preserve placement custody. This uses the
-    // pinned no-grief rail after every caller callback, including final send.
-    if (mayBreak(bot, a.b) !== true || mayBreak(bot, b.b) !== true) fail('target_changed', 'bed no-grief custody changed');
+    // The pinned placement ledger records the explicitly placed half, not the
+    // vanilla-created partner. Recheck the same selected-bed custody rail as the
+    // pinned bed act after all callbacks; both halves still need policy/integrity.
+    if (mayBreak(bot, a.b) !== true) fail('target_changed', 'bed no-grief custody changed');
     live();
     } finally { checking = false; }
   };
