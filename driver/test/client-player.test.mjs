@@ -101,7 +101,7 @@ test('joins once, snapshots private UUID identities, uses guard and fresh bridge
     assert.equal(context.isOwnerUuid(ownerUuid.toUpperCase()), true);
     assert.equal(context.isOwnerUuid(actorUuid), false);
     assert.equal(context.isOwnerUuid(null), false);
-    assert.deepEqual(h.calls.find(c => c[0] === 'bridge')[4], { protection: 'cogent-guard', survivalOps: [] });
+    assert.deepEqual(h.calls.find(c => c[0] === 'bridge')[4], { protection: 'cogent-guard', survivalOps: [], survivalProfiles: [] });
     await first.close();
     const second = await player.createSession();
     assert.notEqual(first, second);
@@ -268,6 +268,15 @@ test('failed disposable reset does not permit any new session', async () => {
   assert.equal(h.bridges.length, 1);
   await assert.rejects(p.close(), /reset incomplete/);
   assert.equal(h.quits, 1);
+});
+
+test('profile configuration is validated before joining and snapshotted across bridge replacements',async()=>{
+ for(const [survivalOps,survivalProfiles] of [[[],['craft-table-v2']],[['mc.smelt'],['craft-table-v2']],[['mc.smelt'],['unknown']]]){
+  const h=harness();Object.assign(h.options,{survivalOps,survivalProfiles});await assert.rejects(createPlayerLifecycle(h.options,h.dependencies),/survival profile/);assert.equal(h.calls.length,0);
+ }
+ const h=harness(),profiles=['craft-table-v2','smelt-inputs-v2'];Object.assign(h.options,{survivalOps:['mc.craft','mc.smelt'],survivalProfiles:profiles});
+ const p=await createPlayerLifecycle(h.options,h.dependencies);profiles.length=0;
+ try{await p.createSession();await p.createSession();for(const call of h.calls.filter(c=>c[0]==='bridge')){assert.deepEqual(call[4].survivalProfiles,['craft-table-v2','smelt-inputs-v2']);assert(Object.isFrozen(call[4].survivalProfiles));}}finally{await p.close();}
 });
 
 test('real endpoint accepts reconnect with stable private identity and fresh per-session bridge', async () => {

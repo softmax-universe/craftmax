@@ -1,9 +1,9 @@
-// Narrow carried-ore/coal smelting. The pinned smeltItem and native furnace
+// Carried-input/coal smelting. The pinned smeltItem and native furnace
 // plugin own mechanics; this module grants no gathering, placement or travel.
 import { performance } from 'node:perf_hooks';
 import { isDeepStrictEqual } from 'node:util';
 import { PortError } from './task-port.mjs';
-const outputs={raw_iron:'iron_ingot',raw_gold:'gold_ingot',raw_copper:'copper_ingot'};
+import { smeltOutput } from './survival-profiles.mjs';
 const movement=new Set(['position','position_look','look','flying']);
 const forbidden=new Set(['block_dig','use_item','use_entity','held_item_slot','set_creative_slot','craft_recipe_request']);
 const same=(a,b)=>a&&b&&['x','y','z'].every(k=>a[k]===b[k]);
@@ -51,12 +51,12 @@ export function installSmeltFence(bot,kernel) {
 // (a protected furnace passes it only when placed by this body).
 // Bridge MUST reserve/await kernel.smeltPromise around this entire function,
 // include it in close(), call cancel(reason), and check() in validateAct.
-export async function runNativeSmelt({bot,kernel,port,id,args,options,inspect,mayBreak,now=()=>performance.now()}) {
+export async function runNativeSmelt({bot,kernel,port,id,args,options,survivalProfiles=[],inspect,mayBreak,now=()=>performance.now()}) {
   if(!kernel.smeltFence||typeof inspect!=='function'||typeof mayBreak!=='function'||typeof options?.validateEffect!=='function'||!Number.isFinite(options.expiresAt))fail('unsupported','smelt fence and finite native policy required');
   if(kernel.fenced||kernel.smeltExecution)fail('busy','smelt actor owned or fenced');
   if(!args||Object.keys(args).some(k=>!['item','count'].includes(k))||typeof args.item!=='string'||!Number.isInteger(args.count)||args.count<1||args.count>64)fail('invalid_request','strict smelt item/count required');
   const reject=code=>({receipt:{status:'rejected',code,cleanup:'released'}});
-  const inputName=args.item.startsWith('minecraft:')?args.item.slice(10):'',outputName=outputs[inputName];
+  const inputName=args.item.startsWith('minecraft:')?args.item.slice(10):'',outputName=smeltOutput(args.item,survivalProfiles)?.slice(10);
   const input=bot.registry.itemsByName[inputName],output=bot.registry.itemsByName[outputName],fuel=bot.registry.itemsByName.coal;
   if(!input||!output||!fuel)return reject('unsupported');
   // Only coal can be selected by the pinned fuel chooser in this inventory.

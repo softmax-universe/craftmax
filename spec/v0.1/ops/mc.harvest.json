@@ -33,6 +33,10 @@
             "beetroots"
           ]
         },
+        "replant": {
+          "type": "boolean",
+          "description": "Request replanting when supported by the selected body profile. Player profiles require explicit trusted replant opt-in; this argument grants no capability."
+        },
         "count": {
           "type": "integer",
           "minimum": 1,

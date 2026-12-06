@@ -42,7 +42,7 @@ export interface OpArgsMap {
   "mc.fill_area": { "block": string; "hollow"?: boolean; "x": number; "x2": number; "y": number; "y2": number; "z": number; "z2": number; };
   "mc.follow": { "dist": number; "player": string; "seconds": number; };
   "mc.goto": ({ "player"?: never; "r"?: number; "x": number; "y": number; "z": number; } | { "player": string; "r"?: number; "x"?: never; "y"?: never; "z"?: never; });
-  "mc.harvest": { "count": number; "crop": "wheat" | "carrots" | "potatoes" | "beetroots"; };
+  "mc.harvest": { "count": number; "crop": "wheat" | "carrots" | "potatoes" | "beetroots"; "replant"?: boolean; };
   "mc.pickup": Record<string, never>;
   "mc.place": { "block": string; "face"?: "top" | "bottom" | "north" | "south" | "east" | "west" | "side"; "x": number; "y": number; "z": number; };
   "mc.query": { "what": "nearest_blocks" | "inventory" | "entities" | "clear_path"; };

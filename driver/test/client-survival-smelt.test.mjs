@@ -6,8 +6,9 @@ import {createRequire} from 'node:module';
 import {createWireSession} from '../../client-adapter/session.mjs';
 const require=createRequire(import.meta.url);
 import {installSmeltFence,runNativeSmelt,canReturnSmeltCursor} from '../../client-adapter/survival-smelt.mjs';
+import {checkedSurvivalProfiles,smeltOutput} from '../../client-adapter/survival-profiles.mjs';
 const stack=(id,n)=>n?{itemId:id,itemCount:n}:null;
-function fixture({leg=()=>{},policy=()=>true,effect=true,occupied=false,shift=false}={}){
+function fixture({leg=()=>{},policy=()=>true,effect=true,occupied=false,shift=false,input='raw_iron',output='iron_ingot',survivalProfiles=[]}={}){
  const bot=new EventEmitter(),client=new EventEmitter(),kernel={},writes=[];
  let player=Array(46).fill(null),menu=Array(39).fill(null),cursor=null,w,calls=0;
  player[9]=stack(1,3);player[10]=stack(3,2);
@@ -17,19 +18,19 @@ function fixture({leg=()=>{},policy=()=>true,effect=true,occupied=false,shift=fa
  const emit=()=>client.emit('window_items',{windowId:w?.id??0,items:structuredClone(w?menu:player),carriedItem:structuredClone(cursor)});
  Object.assign(bot,{_client:client,entity:{position:new Vec3(.5,64,.5),onGround:true,velocity:{set(){}}},health:20,
   inventory:{id:0,slots:Array(46).fill(null),selectedItem:null},heldItem:null,
-  registry:{itemsByName:{raw_iron:{id:1,name:'raw_iron'},iron_ingot:{id:2,name:'iron_ingot'},coal:{id:3,name:'coal'}},items:{1:{stackSize:64},2:{stackSize:64},3:{stackSize:64}}},
+  registry:{itemsByName:{[input]:{id:1,name:input},[output]:{id:2,name:output},coal:{id:3,name:'coal'}},items:{1:{stackSize:64},2:{stackSize:64},3:{stackSize:64}}},
   supportFeature:()=>true,physics:{simulatePlayer(){return {pos:bot.entity.position.clone(),apply(t){t.entity.position=this.pos;}};}},
   pathfinder:{goto(){},setGoal(){}},setControlState(){},clearControlStates(){},equip(){},craft(){},dig(){},placeBlock(){},attack(){},consume(){},
   blockAt:()=>target,world:{raycast:()=>target},transfer(){},
   async openFurnace(b){client.write('block_place',{location:b.position,hand:0,direction:1});w={id:4,type:'minecraft:furnace',inventoryStart:3,inventoryEnd:39};bot.currentWindow=w;refresh();if(occupied)menu[1]=stack(3,1);emit();return w;},
   closeWindow(win){client.write('close_window',{windowId:win.id});if(w){exportPlayer();if(cursor){let i=player.findIndex((s,i)=>i>=9&&i<45&&!s);if(i<0)throw new Error('full');player[i]=cursor;cursor=null;}w=null;bot.currentWindow=null;}},
   async _syncWindow(win){client.write('window_click',{windowId:win.id,stateId:-1,slot:-999,mode:5,mouseButton:2,changedSlots:[]});emit();}});
- bot.inventory.slots[9]={type:1,name:'raw_iron',count:3};bot.inventory.slots[10]={type:3,name:'coal',count:2};
+ bot.inventory.slots[9]={type:1,name:input,count:3};bot.inventory.slots[10]={type:3,name:'coal',count:2};
  client.write=(name,p)=>{writes.push({name,...structuredClone(p)});if(name==='window_click'&&p.slot>=0){const s=menu[p.slot];if(p.mode===1){menu[5]=s;menu[p.slot]=null;}else if(!cursor){cursor=s;menu[p.slot]=null;}else if(!s||s.itemId===cursor.itemId){const n=p.mouseButton===1?1:cursor.itemCount;menu[p.slot]=stack(cursor.itemId,(s?.itemCount??0)+n);cursor=stack(cursor.itemId,cursor.itemCount-n);}else throw new Error('unexpected swap');emit();}};
  installSmeltFence(bot,kernel);
  const click=(slot,button=0)=>client.write('window_click',{windowId:w.id,slot,mode:0,mouseButton:button});
  const options={expiresAt:performance.now()+10000,deadline_s:10,validateEffect:policy};
- const port={quarantined:false,async run(id,op,args){calls++;assert.equal(op,'mc.smelt');assert.deepEqual(args,{item:'raw_iron',count:1});
+ const port={quarantined:false,async run(id,op,args){calls++;assert.equal(op,'mc.smelt');assert.deepEqual(args,{item:input,count:1});
   await leg({bot,kernel,client,menu,player,target,click,emit,setCursor:s=>cursor=s});
   const furnace=await bot.openFurnace(target);
   await bot.transfer({window:furnace,itemType:3,count:1,metadata:null,sourceStart:3,sourceEnd:39,destStart:1,destEnd:2});
@@ -41,7 +42,7 @@ function fixture({leg=()=>{},policy=()=>true,effect=true,occupied=false,shift=fa
   else {menu[2]=null;emit();}
   bot.closeWindow(furnace);return {status:'done',cleanup:'released'};
  }};
- const ctx={bot,kernel,port,id:'smelt',args:{item:'minecraft:raw_iron',count:1},options,inspect:()=>({visible:true,block:'furnace',distance:2,eyeDistance:2}),mayBreak:()=>true};
+ const ctx={bot,kernel,port,id:'smelt',args:{item:`minecraft:${input}`,count:1},options,survivalProfiles,inspect:()=>({visible:true,block:'furnace',distance:2,eyeDistance:2}),mayBreak:()=>true};
  return {ctx,bot,kernel,client,menu,player,target,writes,click,emit,options,run:()=>runNativeSmelt(ctx),get calls(){return calls;}};
 }
 test('smelt uses pinned task seam and proves actual output plus exact carried ore/coal delta',async()=>{
@@ -155,4 +156,25 @@ test('smelt absent/missing profiles reject before observation; enabled profile r
 
 test('missing authoritative synchronization is bounded and fences the actor',async()=>{
  const f=fixture();f.bot._syncWindow=async()=>new Promise(()=>{});f.options.expiresAt=performance.now()+10;const start=performance.now();await assert.rejects(f.run(),e=>e.code==='cleanup_failed');assert(performance.now()-start<2000);assert.equal(f.kernel.fenced,true);assert.equal(f.calls,0);
+});
+
+const extraInputs={sand:'glass',cobblestone:'stone',stone:'smooth_stone',clay_ball:'brick',clay:'terracotta',beef:'cooked_beef',porkchop:'cooked_porkchop',chicken:'cooked_chicken',mutton:'cooked_mutton',rabbit:'cooked_rabbit',cod:'cooked_cod',salmon:'cooked_salmon',potato:'baked_potato'};
+for(const [input,output] of Object.entries(extraInputs))test(`smelt-inputs-v2 ${input}: independent opt-in, native effects and exact output evidence`,async()=>{
+ const narrow=fixture({input,output});assert.equal((await narrow.run()).receipt.code,'unsupported');assert.equal(narrow.calls,0);assert.equal(narrow.writes.length,0);
+ const broad=fixture({input,output,survivalProfiles:['smelt-inputs-v2']});assert.deepEqual((await broad.run()).evidence,{item:`minecraft:${output}`,count:1});assert.equal(broad.calls,1);assert.equal(broad.kernel.fenced,undefined);
+ const falseReceipt=fixture({input,output,survivalProfiles:['smelt-inputs-v2'],effect:false});await assert.rejects(falseReceipt.run(),e=>e.code==='cleanup_failed');assert.equal(falseReceipt.kernel.fenced,true);
+});
+test('profile validation is fail-closed, snapshots caller config and grants no operation by itself',()=>{
+ for(const profiles of [null,{},'smelt-inputs-v2',['unknown'],['toString'],['__proto__']])assert.throws(()=>checkedSurvivalProfiles(profiles,['mc.smelt']));
+ assert.throws(()=>checkedSurvivalProfiles(['smelt-inputs-v2'],[]));
+ const config=['smelt-inputs-v2'],frozen=checkedSurvivalProfiles(config,['mc.smelt']);config.length=0;assert.deepEqual(frozen,['smelt-inputs-v2']);assert(Object.isFrozen(frozen));
+ for(const item of ['sand','mod:sand','minecraft:__proto__','minecraft:toString','minecraft:diamond','minecraft:oak_log'])assert.equal(smeltOutput(item,frozen),undefined,item);
+});
+test('expanded smelt session rejects wrong output identity/count and unselected extra recipes',async()=>{
+ for(const mode of ['selected','default','wrong-item','wrong-count']){
+  const bridge={survivalOps:['mc.smelt'],survivalProfiles:mode==='default'?[]:['smelt-inputs-v2'],port:{quarantined:false},close:async()=>{},observe:()=>({connected:true,sessionId:'s',own:{pos:{x:0,y:64,z:0},hp:20},inventory:[],near:[],view:[],entities:[]}),runSmelt:async()=>({receipt:{status:'done',cleanup:'released'},evidence:{item:mode==='wrong-item'?'minecraft:brick':'minecraft:glass',count:mode==='wrong-count'?2:1}})};
+  const session=createWireSession({bridge,bodyId:'h_smelt',name:'[AI] Smelter',owner:{player:'p_owner',data_class:'adult'},authorize:()=>true});
+  const r=await session.act({jsonrpc:'2.0',id:'extra',method:'mc.smelt',params:{body:'h_smelt',deadline_s:10,args:{item:'minecraft:sand',count:1}}});
+  assert.equal(r.code,mode==='selected'?'smelted':'interrupted',mode);await session.close();
+ }
 });

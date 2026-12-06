@@ -10,7 +10,7 @@ function fixture({leg=()=>{},policy=()=>true,effect=true}={}) {
  const recipe={requiresTable:false,result:{id:2,count:4},delta:[{id:1,count:-1},{id:2,count:4}]};
  let raw=Array(46).fill(null);raw[9]={itemId:1,itemCount:3};let cursor=null,calls=0;
  Object.assign(bot,{_client:client,entity:{position:new Vec3(.5,64,.5),onGround:true,velocity:{set(){}}},health:20,
-  inventory:{slots:Array(46).fill(null),selectedItem:null},registry:{itemsByName:{oak_planks:{id:2,name:'oak_planks'}},items:{1:{stackSize:64},2:{stackSize:64}}},
+  inventory:{id:0,slots:Array(46).fill(null),selectedItem:null},registry:{itemsByName:{oak_planks:{id:2,name:'oak_planks'}},items:{1:{stackSize:64},2:{stackSize:64}}},
   supportFeature:()=>true,physics:{simulatePlayer(){return {pos:bot.entity.position.clone(),apply(target){target.entity.position=this.pos;}};}},
   pathfinder:{goto(){},setGoal(){}},setControlState(){},clearControlStates(){},recipesFor:()=>[recipe],
   craft(){},closeWindow(){client.write('close_window',{windowId:0});for(const s of raw.slice(1,5))if(s){raw[9]??={itemId:s.itemId,itemCount:0};raw[9].itemCount+=s.itemCount;}raw.fill(null,0,5);if(cursor){raw[9]??={itemId:cursor.itemId,itemCount:0};raw[9].itemCount+=cursor.itemCount;}cursor=null;},

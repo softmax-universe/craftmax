@@ -3,7 +3,7 @@ import { performance } from 'node:perf_hooks';
 import { randomUUID } from 'node:crypto';
 import { PortError } from './task-port.mjs';
 const movement = new Set(['position', 'position_look', 'look', 'flying']);
-const effects = new Set(['block_place', 'use_item', 'use_entity', 'window_click', 'craft_recipe_request', 'held_item_slot']);
+const effects = new Set(['block_place', 'use_item', 'use_entity', 'window_click', 'craft_recipe_request', 'held_item_slot', 'set_creative_slot']);
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const pause = () => new Promise(r=>setTimeout(r,20));
 
@@ -44,7 +44,7 @@ export function installExploreFence(bot,kernel) {
 }
 
 export async function runNativeExplore({bot,kernel,port,id,args,options,observe,
-  now=()=>performance.now(),poll=pause}) {
+  now=()=>performance.now(),poll=pause,reach}) {
   if (!Number.isFinite(options.expiresAt) || typeof options.validateEffect!=='function') throw new PortError('unsupported','finite native policy required');
   if (kernel.exploreExecution) throw new PortError('busy','explore owns actor');
   const origin = bot.entity.position.clone(), radius = args.distance ?? 32;
@@ -84,6 +84,7 @@ export async function runNativeExplore({bot,kernel,port,id,args,options,observe,
       } else if(distance(bot.entity.position,lastSent)>.001) unreconciled=true;
     },
     check(p=bot.entity.position) {
+      const requested={x:p.x,y:p.y,z:p.z};
       try {
       live();
       if(!['x','y','z'].every(k=>Number.isFinite(p[k])) || distance(origin,p)>radius || distance(bot.entity.position,p)>1.5) throw new PortError('out_of_reach','explore movement exceeds bounded outing');
@@ -99,6 +100,9 @@ export async function runNativeExplore({bot,kernel,port,id,args,options,observe,
           for(let z=Math.floor(Math.min(p.z,q.z)-.3);z<=Math.floor(Math.max(p.z,q.z)+.3);z++) cells.push({x,y,z});
       const permitted=options.validateEffect(cells);
       policyResult(permitted,'explore policy revoked');
+      reach?.check();
+      live();
+      if(!['x','y','z'].every(k=>p[k]===requested[k])) throw new PortError('target_changed','movement changed during policy');
       } catch(e) {error??=e;throw e;}
     },
   };
@@ -127,6 +131,25 @@ export async function runNativeExplore({bot,kernel,port,id,args,options,observe,
   const progressed=()=>sent && distance(origin,lastSent)>=.1 && distance(bot.entity.position,lastSent)<=.05;
   kernel.exploreExecution=gate;
   try {
+    if(reach) {
+      gate.check();
+      if(!reach.arrived()) {
+        released=false;
+        const r=await port.run(randomUUID(),'mc.goto',{...reach.target,r:2},options);
+        released=r.cleanup==='released';
+        if(!released || port.quarantined) throw new PortError('cleanup_failed','reach leg not released');
+        if(now()>=options.expiresAt) throw new PortError('deadline','reach deadline expired');
+        if(r.status!=='done' && ['protection_refused','not_in_claim','stopped','disconnected','body_gone','killed'].includes(r.code)) return {receipt:r};
+        if(error) throw error; // Preserve the gate's cause behind port target_gone.
+        if(r.status!=='done') return {receipt:r};
+        live();
+        const settle=Math.min(options.expiresAt,now()+750);
+        while(!reach.arrived() && now()<settle) {gate.check();await poll();}
+      }
+      gate.check();
+      if(!reach.arrived()) throw new PortError('out_of_reach','native goto did not reach grounded target');
+      return {receipt:receipt('done')};
+    }
     if(witness()) return {receipt:receipt('done'),evidence:{pos:bot.entity.position.clone(),found:true}};
     const [dx,dz] = {north:[0,-1],south:[0,1],east:[1,0],west:[-1,0]}[args.dir??'north'];
     for(let n=4;n<=radius;n=Math.min(radius,n+4)) {

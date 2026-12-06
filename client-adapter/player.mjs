@@ -1,6 +1,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { createBodyBridge } from './body-bridge.mjs';
 import { createWireSession } from './session.mjs';
+import { checkedSurvivalProfiles } from './survival-profiles.mjs';
 
 // Process-local unlinkability, with stable identities across adapter sessions.
 const salt = randomBytes(32);
@@ -24,11 +25,12 @@ export async function createPlayerLifecycle(options, dependencies = {}) {
   return makePlayer(options, dependencies);
 }
 
-async function makePlayer({ connection, ownerUuid, upstream, events, authorize, reply, dataClass = 'minor', survivalOps = [] },
+async function makePlayer({ connection, ownerUuid, upstream, events, authorize, reply, dataClass = 'minor', survivalOps = [], survivalProfiles = [] },
   { joinOwner = joinPlayer, createBridge = createBodyBridge, createSession = createWireSession } = {}, reset) {
   const linkedUuid = checkedUuid(ownerUuid);
   if (!Array.isArray(survivalOps) || survivalOps.some(op => !['mc.eat', 'mc.torch', 'mc.sleep', 'mc.explore', 'mc.attack', 'mc.harvest', 'mc.till_sow', 'mc.craft', 'mc.smelt'].includes(op))) throw new Error('unknown survival operation');
   survivalOps = [...new Set(survivalOps)];
+  survivalProfiles = checkedSurvivalProfiles(survivalProfiles, survivalOps);
   if (!['minor', 'adult'].includes(dataClass)) throw new Error('invalid owner data class');
   if (!events || typeof authorize !== 'function') throw new Error('events and authorize required');
   const owner = Object.freeze({ player: identity('p', linkedUuid), data_class: dataClass });
@@ -65,7 +67,7 @@ async function makePlayer({ connection, ownerUuid, upstream, events, authorize, 
         const bridge = await createBridge(bot, upstream, {
           events, controls: { guiOpen: true },
           isOwnerUuid: uuid => typeof uuid === 'string' && uuid.toLowerCase() === linkedUuid,
-        }, { protection: 'cogent-guard', survivalOps });
+        }, { protection: 'cogent-guard', survivalOps, survivalProfiles });
         try {
           available();
           const session = createSession({ bridge, bodyId: lifecycle.bodyId, name: '[AI] Player', owner, authorize, reply });
