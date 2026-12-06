@@ -6690,9 +6690,9 @@
   },
   "driver/src/small-jobs-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "2e1d766446c41c231ec9b763ca8e1b76c679b9331e952b9d57ef3e0bbd76e721",
-    "callsSignature": "36c95b446b5fdb2ac7842d18c447d2bc75754e066d2604c847dcd85a3ee424f6",
-    "callCount": 74,
+    "executableSignature": "59c210ba035d39a62576c4f499c55087aa0e18a3df337065e65610ff2d603432",
+    "callsSignature": "24063c9fbff02292ac152cc5d0e546937ad83eb7db26d9bd96ceee73cf616f1c",
+    "callCount": 78,
     "sendSites": [
       {
         "context": "<module>/SmallJobsHost/start/task",
@@ -16398,9 +16398,9 @@
   },
   "evals/stories/product-transfer.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "30c4e1c6bc611945301c196904881e71b5312405a51e4feaa7531de1d4c76e53",
-    "callsSignature": "80af14ace631c827981c37d6723f851eb8261236c2721306381cb2350afb6276",
-    "callCount": 106,
+    "executableSignature": "3618cd811287d1fd6a78288f553ac34c077b25db292aaf4c992637f2088829b3",
+    "callsSignature": "37e049085e8ef7f0ba1d906035d2357ca51388f472037bafe780b657fb27dbd4",
+    "callCount": 108,
     "sendSites": [
       {
         "context": "<module>/productTransferSession/run",

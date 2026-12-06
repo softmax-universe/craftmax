@@ -61,6 +61,11 @@ export class SmallJobsHost {
     if(!['follow','collect','give','come','wait'].includes(job?.kind))throw Error('unsupported small job');
     if(job.kind==='collect'&&job.params?.block!=='minecraft:oak_log')throw Error('no reviewed collection material');
     if(job.kind==='give'&&!['minecraft:cobblestone','minecraft:oak_log'].includes(job.params?.item))throw Error('no reviewed transfer material');
+    // Delivery is part of product collection, not an optional post-mutation step.
+    const required=job.kind==='collect'?['mc.query','mc.goto','mc.dig','mc.give','mc.reply','mc.stop']
+      :job.kind==='give'?['mc.goto','mc.give','mc.stop']:[];
+    const ops=this.#context(this.#body)?.ops??[];
+    if(required.some(op=>!ops.includes(op)))throw Error('missing required small-job capability');
     const input=clone(job);input.id??=randomUUID();
     if(this.#initialStop)throw Error('initial wait stop is unresolved');
     if(input.kind==='wait'&&!this.#memory.pending&&!this.#memory.stop){

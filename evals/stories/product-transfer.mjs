@@ -20,10 +20,10 @@ async function ownerInventory(r) {
   return out;
 }
 export function productTransferSession(story,{dataClass='minor'}={}) {
-  productTransferExpectations(story.id);const cleanup=[];let preparation,closed=false;
+  productTransferExpectations(story.id);const cleanup=[];let preparation,closed=false,passed=false;
   const run=async signal=>{
     const dir=fs.mkdtempSync(path.join(tmpdir(),'product-transfer-')),trace=path.join(dir,'wire.jsonl'),previous=process.env.CRAFTMAX_KIT_TRACE;
-    cleanup.push(()=>{if(previous===undefined)delete process.env.CRAFTMAX_KIT_TRACE;else process.env.CRAFTMAX_KIT_TRACE=previous;fs.rmSync(dir,{recursive:true,force:true});});process.env.CRAFTMAX_KIT_TRACE=trace;
+    cleanup.push(()=>{if(previous===undefined)delete process.env.CRAFTMAX_KIT_TRACE;else process.env.CRAFTMAX_KIT_TRACE=previous;if(passed&&process.env.CRAFTMAX_KEEP_TRANSFER_TRACE!=='1')fs.rmSync(dir,{recursive:true,force:true});else console.error(`transfer trace retained: ${trace}`);});process.env.CRAFTMAX_KIT_TRACE=trace;
     const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass});
     const auditFile=process.env.CRAFTMAX_ACTION_LOG??path.join(process.env.CRAFTMAX_STATE??path.join(homedir(),'.cache/craftmax/server'),'paper/plugins/CraftmaxAdapter/actions.jsonl'),baseline=rows(auditFile).length;
     assert(f.data.capabilities.ops.includes('mc.give'),'required owner-transfer capability missing');
@@ -49,6 +49,9 @@ export function productTransferSession(story,{dataClass='minor'}={}) {
       await until(()=>messages.includes(`${f.data.name}: ${text}`));
       for(const p of cells)await blockViews(f,p,'minecraft:air');await blockViews(f,outside,item);
     }
+    // Completion enables idle follow. Revoke the controller before the physical
+    // stop so its cancelled/deadline follow receipt cannot renew during grading.
+    host.close();
     await f.session.act('mc.stop',f.body,{},10);
     await until(()=>{
       const log=rows(trace),audit=rows(auditFile).slice(baseline);
@@ -64,7 +67,7 @@ export function productTransferSession(story,{dataClass='minor'}={}) {
     assert(sent.every(r=>['mc.query','mc.goto','mc.dig','mc.give','mc.reply','mc.follow','mc.stop'].includes(r.message.method)));
     assert.match(await f.r.run('execute if entity @e[type=minecraft:item,x=-24,y=60,z=-24,dx=48,dy=40,dz=48]'),/Test failed/);await until(()=>f.o.entities('item').length===0);
     assert.deepEqual(f.c.violations,[]);assert.equal(f.o.lastError,null);
-    const views=productTransferExpectations(story.id);views.wire.giveActions=gives.length;views.owner.observedInventory=after;return views;
+    const views=productTransferExpectations(story.id);views.wire.giveActions=gives.length;views.owner.observedInventory=after;passed=true;return views;
   };
   return {async collect(step,{signal}){if(closed)throw Error('transfer story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}const errors=[];for(const fn of cleanup.reverse())try{await fn();}catch(e){errors.push(e);}if(errors.length)throw new AggregateError(errors,'transfer cleanup failed');}};
 }

@@ -96,6 +96,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      CRAFTMAX_FILL_AREA: 'true'
       CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
 
     steps:

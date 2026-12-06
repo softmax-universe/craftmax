@@ -68,6 +68,22 @@ for(const dataClass of ['minor','adult'])test(`follow renewal and wait preemptio
  assert.deepEqual(f.lines,['I will follow you at a distance of 3 blocks.','I will wait here.']);
  assert.equal(h.snapshot().pending,null);h.close();
 });
+test('closing completed collection fences a late follow receipt before grading stop',async t=>{
+ const f=fixture(t,'minor');f.c.ops.push('mc.follow');let release;
+ const h=new SmallJobsHost({...f.options,deliver:async(a,c,admit)=>{
+   if(a.kind==='mc.follow') { assert.equal(admit(),true);f.sent.push(a);return new Promise(r=>{release=()=>r(f.receipt(a,'deadline_reached',{pos:{x:0,y:80,z:0}}));}); }
+   return f.deliver(a,c,admit);
+ }});
+ h.start({kind:'collect',params:{block:'minecraft:oak_log',count:2}});
+ await until(()=>!!release);assert.equal(h.snapshot().job.status,'done');h.close();release();await sleep();await sleep();
+ assert.equal(f.sent.filter(a=>a.kind==='mc.follow').length,1);
+});
+for(const dataClass of ['minor','adult'])for(const op of ['mc.query','mc.goto','mc.dig','mc.give','mc.reply','mc.stop'])test(`collection rejects missing ${op} before mutation ${dataClass}`,async t=>{
+ const f=fixture(t,dataClass);f.c.ops=f.c.ops.filter(x=>x!==op);
+ const h=new SmallJobsHost(f.options);
+ assert.throws(()=>h.start({kind:'collect',params:{block:'minecraft:oak_log',count:2}}),/missing required small-job capability/);
+ await sleep();assert.deepEqual(f.sent,[]);assert.equal(h.snapshot().job,null);h.close();
+});
 test('collection will not approach above the trusted claim, even when the target itself is inside',async t=>{
  const f=fixture(t,'minor');f.claim[0].max.y=78;
  const h=new SmallJobsHost(f.options);h.start({kind:'collect',params:{block:'minecraft:oak_log',count:2}});
