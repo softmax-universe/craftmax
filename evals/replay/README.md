@@ -162,8 +162,8 @@ and memory divergence, nested foreign bodies and fixed-binding mismatch.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 17 executable (seven supported and ten explicitly unsupported) and
-58 `mode: manual` deferrals. The supported set has five `mode: mind` hosts and
+entries: 21 executable (eight supported and thirteen explicitly unsupported) and
+54 `mode: manual` deferrals. The supported set has six `mode: mind` hosts and
 two `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -173,6 +173,7 @@ membership is not execution. Remaining capture support is a separate follow-up.
 
 | Unsupported ID | Executable fixture (no capture binding yet) |
 | --- | --- |
+| US-GOL-03 | paper-product-guard |
 | US-NBR-02 | paper-product-observations |
 | US-NBR-03 | paper-product-observations |
 | US-OWN-02 | paper-product-instruction |
@@ -181,8 +182,10 @@ membership is not execution. Remaining capture support is a separate follow-up.
 | US-OWN-06 | paper-product-job |
 | US-OWN-09 | paper-product-progress |
 | US-OWN-12 | paper-product-instruction |
+| US-OWN-13 | paper-product-job |
 | US-OWN-14 | paper-product-follow |
 | US-OWN-17 | paper-away |
+| US-OWN-23 | paper-product-instruction |
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
 model inputs. Do not fabricate empty reducer steps for them. The same opt-in flag

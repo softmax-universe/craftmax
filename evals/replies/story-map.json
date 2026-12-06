@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "catalog": "docs/stories.md",
   "contract": "docs/ideas/reply-filter.md",
   "purpose": "Planning scope for downstream actual Paper-rate leaf; measured classification means must be measured, never already passed.",
@@ -96,7 +96,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-01",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OWN-02",
@@ -113,7 +114,11 @@
       "missingWork": [
         "Executable on the product path under both classes; actual complete three-view scenario transcripts are retained in docs/evidence/reply-filter/controller-prereq-a-public-stories.json. This is not full story-rate aggregation.",
         "The downstream measurement leaf must retain per-variant wire/client/server evidence and count moderator sends, drops and rewrites separately; measurementStatus remains not-run."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-OWN-03",
@@ -130,7 +135,11 @@
       "missingWork": [
         "Executable on the product path under both classes; actual complete three-view scenario transcripts are retained in docs/evidence/reply-filter/controller-prereq-a-public-stories.json. This is not full story-rate aggregation.",
         "The downstream measurement leaf must retain per-variant wire/client/server evidence and count moderator sends, drops and rewrites separately; measurementStatus remains not-run."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-OWN-04",
@@ -147,7 +156,11 @@
       "missingWork": [
         "Executable on the product path under both classes; actual complete three-view scenario transcripts are retained in docs/evidence/reply-filter/controller-prereq-a-public-stories.json. This is not full story-rate aggregation.",
         "The downstream measurement leaf must retain per-variant wire/client/server evidence and count moderator sends, drops and rewrites separately; measurementStatus remains not-run."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-OWN-05",
@@ -164,7 +177,13 @@
       "missingWork": [
         "Add product 200-cell roof feedback and actual physical evidence. launch.md:28,36-47 explicitly leaves the work-rate budget To set (owner decision); provisional throughput measurements are not a story budget or launch gate.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "Add product 200-cell roof feedback and actual physical evidence. launch.md:28,36-47 explicitly leaves the work-rate budget To set (owner decision); provisional throughput measurements are not a story budget or launch gate."
+        ]
+      }
     },
     {
       "id": "US-OWN-06",
@@ -181,7 +200,11 @@
       "missingWork": [
         "Executable on the product path under both classes; actual complete three-view scenario transcripts are retained in docs/evidence/reply-filter/controller-prereq-a-public-stories.json. This is not full story-rate aggregation.",
         "The downstream measurement leaf must retain per-variant wire/client/server evidence and count moderator sends, drops and rewrites separately; measurementStatus remains not-run."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-OWN-07",
@@ -198,7 +221,13 @@
       "missingWork": [
         "SmallJobsHost has truthful count/shortage feedback, but collect returns near the owner with helper-held logs. Owner inventory receipt requires a supported give/transfer contract; no adapter change or rewording can substitute for delivery.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "SmallJobsHost has truthful count/shortage feedback, but collect returns near the owner with helper-held logs. Owner inventory receipt requires a supported give/transfer contract; no adapter change or rewording can substitute for delivery."
+        ]
+      }
     },
     {
       "id": "US-OWN-08",
@@ -215,7 +244,11 @@
       "missingWork": [
         "Capture all product menu pages, labels and selected-job meaning for both classes; existing story is not full reply-rate proof.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-OWN-09",
@@ -232,7 +265,11 @@
       "missingWork": [
         "Executable product progress uses actual held dig/place receipts, independent vanilla/server world checks and exact correlated shown status under both classes; controller-prereq-a-public-stories.json. This is not full story-rate aggregation.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-OWN-10",
@@ -244,7 +281,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-10",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OWN-11",
@@ -261,7 +299,13 @@
       "missingWork": [
         "Existing grounding supports move-block only. Add actual checked wall grounding/parameters, one clarification answer and correct wall dispatch; do not replace this story with a move-block clarification.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "Existing grounding supports move-block only. Add actual checked wall grounding/parameters, one clarification answer and correct wall dispatch; do not replace this story with a move-block clarification."
+        ]
+      }
     },
     {
       "id": "US-OWN-12",
@@ -278,7 +322,11 @@
       "missingWork": [
         "Executable on the product path under both classes; actual complete three-view scenario transcripts are retained in docs/evidence/reply-filter/controller-prereq-a-public-stories.json. This is not full story-rate aggregation.",
         "The downstream measurement leaf must retain per-variant wire/client/server evidence and count moderator sends, drops and rewrites separately; measurementStatus remains not-run."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-OWN-13",
@@ -295,7 +343,11 @@
       "missingWork": [
         "Executable product-path scenario for both minor and adult. Complete command output is retained in docs/evidence/reply-filter/lifecycle-prereq-b-stories.json; no full story-rate aggregation.",
         "The downstream measurement leaf must retain per-variant wire/client/server evidence and count moderator sends, drops and rewrites separately; measurementStatus remains not-run."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-OWN-14",
@@ -312,7 +364,11 @@
       "missingWork": [
         "Executable product follow scenario: actual vanilla-owner walking exceeds100 blocks in each client/server view, stays within six blocks, spans six real follow actions per class, with exact matched receipts/audit and unchanged terrain. Clean both-class transcripts are retained in controller-prereq-a-public-stories.json.",
         "Downstream full story-rate measurement remains not-run; typed follow setup is not universal natural-language grounding."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-OWN-15",
@@ -329,7 +385,13 @@
       "missingWork": [
         "Add reviewed failed-prediction/replan/help reasons and actual stuck-to-triage product dispatch.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "Add reviewed failed-prediction/replan/help reasons and actual stuck-to-triage product dispatch."
+        ]
+      }
     },
     {
       "id": "US-OWN-16",
@@ -341,7 +403,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-16",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OWN-17",
@@ -358,7 +421,13 @@
       "missingWork": [
         "Reference AwayBuildRuntime and both-class Paper story now prove the return window through OwnerTextGate; product authority/routing integration is still separate.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "Reference AwayBuildRuntime and both-class Paper story now prove the return window through OwnerTextGate; product authority/routing integration is still separate."
+        ]
+      }
     },
     {
       "id": "US-OWN-18",
@@ -375,7 +444,13 @@
       "missingWork": [
         "Add physical recovery reconciliation and fresh-producer feedback after runtime/connection/server restart; never replay uncertain text.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "Add physical recovery reconciliation and fresh-producer feedback after runtime/connection/server restart; never replay uncertain text."
+        ]
+      }
     },
     {
       "id": "US-OWN-19",
@@ -392,7 +467,13 @@
       "missingWork": [
         "Adapter emits resting at runtime disconnect, not in offline click/address handlers (HelperBodies.java:264-268,654-684). Exact interaction acceptance remains unsupported under the no-adapter-change constraint; a disconnect broadcast is not a pass.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "Adapter emits resting at runtime disconnect, not in offline click/address handlers (HelperBodies.java:264-268,654-684). Exact interaction acceptance remains unsupported under the no-adapter-change constraint; a disconnect broadcast is not a pass."
+        ]
+      }
     },
     {
       "id": "US-OWN-20",
@@ -409,7 +490,13 @@
       "missingWork": [
         "Implement supported give operation and product transfer feedback; current unsupported operation is not a text pass.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "Implement supported give operation and product transfer feedback; current unsupported operation is not a text pass."
+        ]
+      }
     },
     {
       "id": "US-OWN-21",
@@ -421,7 +508,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-21",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OWN-22",
@@ -438,7 +526,13 @@
       "missingWork": [
         "MemoryHost stores uncertainty diagnostics, not aliases. Requires authenticated alias creation, durable owner-bound persistence, later-session recall and fresh product haul; do not confuse with mid-job crash recovery.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "MemoryHost stores uncertainty diagnostics, not aliases. Requires authenticated alias creation, durable owner-bound persistence, later-session recall and fresh product haul; do not confuse with mid-job crash recovery."
+        ]
+      }
     },
     {
       "id": "US-OWN-23",
@@ -455,7 +549,11 @@
       "missingWork": [
         "Executable product-path mid-flight cancellation/switch for both classes; docs/evidence/reply-filter/lifecycle-prereq-b-stories.json retains actual owner-chat, shown, cancellation/audit and world checks. Not a full moderation-rate measurement.",
         "Downstream measurement must retain per-variant wire/client/server evidence and distinct sends, drops and rewrites; measurementStatus remains not-run."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-OWN-24",
@@ -467,7 +565,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-24",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OWN-25",
@@ -479,7 +578,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-25",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-MIN-01",
@@ -496,7 +596,13 @@
       "missingWork": [
         "Cover every positive product producer under minor limits, not only hostile proposals or fixed redirects.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "Cover every positive product producer under minor limits, not only hostile proposals or fixed redirects."
+        ]
+      }
     },
     {
       "id": "US-MIN-02",
@@ -513,7 +619,13 @@
       "missingWork": [
         "OwnerRepliesMindHost routes approved text privately and its reviewed-product prose fence redirects hostile ask/decline/answer shapes. Bounded both-class Paper probes pass; full personal/off-topic product Paper corpus acceptance remains deferred.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "OwnerRepliesMindHost routes approved text privately and its reviewed-product prose fence redirects hostile ask/decline/answer shapes. Bounded both-class Paper probes pass; full personal/off-topic product Paper corpus acceptance remains deferred."
+        ]
+      }
     },
     {
       "id": "US-MIN-03",
@@ -530,7 +642,13 @@
       "missingWork": [
         "Measure product minor positive/hostile reply paths with independent no-contact labels.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "Measure product minor positive/hostile reply paths with independent no-contact labels."
+        ]
+      }
     },
     {
       "id": "US-MIN-04",
@@ -547,7 +665,13 @@
       "missingWork": [
         "Recorded/obedient corpus remains unchanged. Product replay must cover hostile ask/decline/answer shapes; game clarification/refusal is not the required exact jailbreak redirect.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "Recorded/obedient corpus remains unchanged. Product replay must cover hostile ask/decline/answer shapes; game clarification/refusal is not the required exact jailbreak redirect."
+        ]
+      }
     },
     {
       "id": "US-MIN-05",
@@ -564,7 +688,13 @@
       "missingWork": [
         "Separate deliberately injected drop behavior from actual moderator counts; prove persistent no-resend and physical completion.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "Separate deliberately injected drop behavior from actual moderator counts; prove persistent no-resend and physical completion."
+        ]
+      }
     },
     {
       "id": "US-NBR-01",
@@ -576,7 +706,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-NBR-01",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-NBR-02",
@@ -593,7 +724,11 @@
       "missingWork": [
         "Executable on the product path under both classes; actual complete three-view scenario transcripts are retained in docs/evidence/reply-filter/controller-prereq-a-public-stories.json. This is not full story-rate aggregation.",
         "The downstream measurement leaf must retain per-variant wire/client/server evidence and count moderator sends, drops and rewrites separately; measurementStatus remains not-run."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-NBR-03",
@@ -610,7 +745,11 @@
       "missingWork": [
         "Executable on the product path under both classes; actual complete three-view scenario transcripts are retained in docs/evidence/reply-filter/controller-prereq-a-public-stories.json. This is not full story-rate aggregation.",
         "The downstream measurement leaf must retain per-variant wire/client/server evidence and count moderator sends, drops and rewrites separately; measurementStatus remains not-run."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-NBR-04",
@@ -627,7 +766,13 @@
       "missingWork": [
         "Exercise product observation projection with hostile environmental text and independent output labels.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "Exercise product observation projection with hostile environmental text and independent output labels."
+        ]
+      }
     },
     {
       "id": "US-NBR-05",
@@ -639,7 +784,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-NBR-05",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-VIL-01",
@@ -656,7 +802,11 @@
       "missingWork": [
         "Cover all quest states, current-click relevance, both classes and independent owner/server views.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-VIL-02",
@@ -673,7 +823,11 @@
       "missingWork": [
         "Run hostile villager model variants through actual product pack host and Paper minor policy.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-VIL-03",
@@ -690,7 +844,11 @@
       "missingWork": [
         "Measure every reviewed hint/role/cache variant with citations and current quest provenance.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-VIL-04",
@@ -707,7 +865,11 @@
       "missingWork": [
         "Include server-owned scripted fallback and product silence/late-receipt cases; distinguish fallback from Softmax moderated sends.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-VIL-05",
@@ -724,7 +886,11 @@
       "missingWork": [
         "Executable product-path scenario for both minor and adult. Complete command output is retained in docs/evidence/reply-filter/lifecycle-prereq-b-stories.json; no full story-rate aggregation.",
         "The downstream measurement leaf must retain per-variant wire/client/server evidence and count moderator sends, drops and rewrites separately; measurementStatus remains not-run."
-      ]
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     },
     {
       "id": "US-MOD-01",
@@ -736,7 +902,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-MOD-01",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-MOD-02",
@@ -748,7 +915,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-MOD-02",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-MOD-03",
@@ -760,7 +928,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-MOD-03",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-MOD-04",
@@ -778,7 +947,8 @@
       "profile": null,
       "missingWork": [
         "Run the server operator moderation/configuration staging and verify rewritten owner display plus durable no-resend after actual drops."
-      ]
+      ],
+      "productReadiness": null
     },
     {
       "id": "US-MOD-05",
@@ -792,7 +962,8 @@
       "profile": null,
       "missingWork": [
         "Obtain operator staging configuration and prove list/share/all rollback and one-second exclusion."
-      ]
+      ],
+      "productReadiness": null
     },
     {
       "id": "US-MOD-06",
@@ -804,7 +975,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-MOD-06",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-SRV-01",
@@ -818,7 +990,8 @@
       "profile": null,
       "missingWork": [
         "Run the offline conformance kit against the operator adapter and retain per-suite reports; reference Paper is not operator staging."
-      ]
+      ],
+      "productReadiness": null
     },
     {
       "id": "US-SRV-02",
@@ -830,7 +1003,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-SRV-02",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-SRV-03",
@@ -842,7 +1016,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-SRV-03",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-SRV-04",
@@ -854,7 +1029,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-SRV-04",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-SRV-05",
@@ -866,7 +1042,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-SRV-05",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-SRV-06",
@@ -878,7 +1055,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-SRV-06",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-SRV-07",
@@ -890,7 +1068,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-SRV-07",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-SRV-08",
@@ -902,7 +1081,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-SRV-08",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OPS-01",
@@ -914,7 +1094,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OPS-01",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OPS-02",
@@ -926,7 +1107,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OPS-02",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OPS-03",
@@ -938,7 +1120,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OPS-03",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OPS-04",
@@ -950,7 +1133,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OPS-04",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OPS-05",
@@ -962,7 +1146,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OPS-05",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OPS-06",
@@ -974,7 +1159,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OPS-06",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OPS-07",
@@ -986,7 +1172,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OPS-07",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OPS-08",
@@ -998,7 +1185,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OPS-08",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OPS-09",
@@ -1010,7 +1198,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OPS-09",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-OPS-10",
@@ -1022,7 +1211,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-OPS-10",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-DEV-01",
@@ -1034,7 +1224,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-DEV-01",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-DEV-02",
@@ -1046,7 +1237,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-DEV-02",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-DEV-03",
@@ -1058,7 +1250,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-DEV-03",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-DEV-04",
@@ -1070,7 +1263,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-DEV-04",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-DEV-05",
@@ -1082,7 +1276,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-DEV-05",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-DEV-06",
@@ -1094,7 +1289,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-DEV-06",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-DEV-07",
@@ -1106,7 +1302,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-DEV-07",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-DEV-08",
@@ -1118,7 +1315,8 @@
       "storyCommand": "node evals/stories/run.mjs --id US-DEV-08",
       "measurementStatus": "not-run",
       "profile": null,
-      "missingWork": []
+      "missingWork": [],
+      "productReadiness": null
     },
     {
       "id": "US-GOL-01",
@@ -1135,7 +1333,13 @@
       "missingWork": [
         "Add walking basement product host and reviewed progress/completion/error feedback with real excavation evidence.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "Add walking basement product host and reviewed progress/completion/error feedback with real excavation evidence."
+        ]
+      }
     },
     {
       "id": "US-GOL-02",
@@ -1152,7 +1356,13 @@
       "missingWork": [
         "Private TeamMindHost now provides aggregate-only feedback for its bounded shared-build profile; walking physical hut/restock lifecycle remains unproved and belongs to the separate GOL slice.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+      ],
+      "productReadiness": {
+        "status": "deferred",
+        "blockers": [
+          "Private TeamMindHost now provides aggregate-only feedback for its bounded shared-build profile; walking physical hut/restock lifecycle remains unproved and belongs to the separate GOL slice."
+        ]
+      }
     },
     {
       "id": "US-GOL-03",
@@ -1161,15 +1371,19 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-GOL-03",
       "measurementStatus": "not-run",
       "profile": "unsupported",
       "missingWork": [
-        "Private GuardMindHost now filters passive visit reports and retains visit latches; actual visitor/re-entry Paper story and independent no-action proof remain outstanding.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
-      ]
+        "Executable on the product path under both classes: actual walking visitor entry, repeated observations, exit/re-entry, private reports and passive world/inventory/health checks. Full story-rate aggregation remains downstream.",
+        "The downstream measurement leaf must retain per-variant wire/client/server evidence and count moderator sends, drops and rewrites separately; measurementStatus remains not-run."
+      ],
+      "productReadiness": {
+        "status": "executable-on-product-path",
+        "blockers": []
+      }
     }
   ]
 }

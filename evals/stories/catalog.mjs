@@ -1,6 +1,7 @@
 import {readFile, readdir} from 'node:fs/promises';
 import {parseDocument} from 'yaml';
 import {validateScript} from '../runner.mjs';
+import {validateGuardStory} from './product-guard-contract.mjs';
 import {validateProgressStory} from './product-progress-contract.mjs';
 import {productJobExpectations} from './product-job-contract.mjs';
 import {validateProductObservationStory} from './product-observations-contract.mjs';
@@ -26,6 +27,7 @@ export function validateStory(s) {
     if (!text(s.manual) || ['fixture','steps','timeoutMs'].some(k => Object.hasOwn(s,k))) throw new Error('manual needs a reason and no executable fields');
     return s;
   }
+  if(s.fixture==='paper-product-guard')return validateGuardStory(s);
   if(s.fixture==='paper-product-progress')return validateProgressStory(s);
   if(s.fixture==='paper-product-follow')return validateProductFollowStory(s);
   if(s.fixture==='paper-product-instruction')return validateProductInstructionStory(s);

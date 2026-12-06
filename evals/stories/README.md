@@ -15,8 +15,8 @@ node evals/stories/claims-mutation.mjs
 ```
 
 Coverage is membership, not a product score: all 75 table IDs have one YAML
-file; 20 are executable: US-SRV-07, US-NBR-01–03,
-US-OWN-02/03/04/06/08/09/12/13/14/17/23 and US-VIL-01–05. The other 55 contain explicit
+file; 21 are executable: US-SRV-07, US-NBR-01–03,
+US-OWN-02/03/04/06/08/09/12/13/14/17/23, US-VIL-01–05 and US-GOL-03. The other 54 contain explicit
 `manual:` deferrals pointing to their owning work items. Three also say
 `needs: server`; output includes that reason. Never count skips as passes.
 A selected manual story exits 2; a failed story or invalid input exits 1.
@@ -66,7 +66,7 @@ write failure stops dispatch and invalid/empty capture cannot pass. The four
 villager stories also capture normalized inputs. US-SRV-07/US-NBR-01 have no mind:
 their same flag records actual collector observations for separate offline
 `script` assertion diagnostics, never fabricated reducer steps. `--replay-census`
-names 20 executable hosts (eight supported, twelve named unsupported) and 55 manual
+names 21 executable hosts (eight supported, thirteen named unsupported) and 54 manual
 deferrals without network access. Unsupported capture fails with the selected ID
 and missing-binding reason before connection; ordinary execution is unchanged.
 Manual, batch and coverage capture remain refused. See the

@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import {rcon,owner,command,until,sleep} from '../../driver/conformance/fixture.mjs';
 import {AgentSession} from '../../driver/src/agent-session.mjs';
 
-export async function productFixture(t,{dataClass='minor'}={}) {
+export async function productFixture(t,{dataClass='minor',kind='allay'}={}) {
   assert.ok(['minor','adult'].includes(dataClass));
+  assert.ok(['allay','golem'].includes(kind));
   const f={};let session,cursor=0;
   t.after(async()=>{
     try {
@@ -34,10 +35,10 @@ export async function productFixture(t,{dataClass='minor'}={}) {
       throw Error('product observation did not arrive');
     }
   };
-  await command(f.o,'/helper spawn Pip','spawned');
+  await command(f.o,`/helper spawn Pip${kind==='golem'?' golem':''}`,'spawned');
   const appeared=await f.c.next(m=>m.method==='body.appeared');f.body=appeared.params.body;f.data=appeared.params.data;
   assert.equal(f.data.owner.data_class,dataClass);
   f.initialState=(await f.c.next(m=>m.method==='mc.state'&&m.params.body===f.body)).params.data;
-  f.e=await until(()=>f.o.entities('allay').find(e=>f.o.customName(e)===f.data.name));
+  f.e=await until(()=>f.o.entities(kind==='golem'?'iron_golem':'allay').find(e=>f.o.customName(e)===f.data.name));
   return f;
 }
