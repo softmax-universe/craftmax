@@ -14,6 +14,11 @@ pub const LOOP: &str = "/data/villager-loop.json";
 pub const PIN: &str = include_str!("../../../connector/runtime/minecraft.catalog.v1.sha256");
 pub const MAX_TURNS: u64 = 3;
 pub const WINDOW_US: u64 = 60_000_000;
+// Bounded local work budget: up to 5s native execution plus separate 5s
+// router deliveries for look/work and their terminal reports. This is not a
+// speech/model deadline extension: current click and observation fences still
+// apply independently, and no host may rewrite an issued work deadline.
+pub const ACTION_DEADLINE_US: u64 = 30_000_000;
 
 // Kept byte-equal to the existing product dialogue. Tests check the JS source.
 pub const LINES: [(&str, &str); 11] = [
@@ -296,7 +301,7 @@ fn engine(c: &Config) -> FastLoop<Villager> {
             plan_ttl_ticks: 2,
             plan_timeout_ticks: 3,
             backoff_ticks: 2,
-            action_deadline_us: 10_000_000,
+            action_deadline_us: ACTION_DEADLINE_US,
             state_path: LOOP.into(),
         },
     )
@@ -515,7 +520,7 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
             let tick = Tick {
                 observation: obs.clone(),
                 request: id,
-                deadline: ctx.logical_time.saturating_add(10_000_000),
+                deadline: ctx.logical_time.saturating_add(ACTION_DEADLINE_US),
                 can_speak: false,
                 memory: vec![],
             };
@@ -547,7 +552,7 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
         let tick = Tick {
             observation: obs,
             request,
-            deadline: ctx.logical_time.saturating_add(10_000_000),
+            deadline: ctx.logical_time.saturating_add(ACTION_DEADLINE_US),
             can_speak,
             memory: memory(ctx, &c)?.1,
         };

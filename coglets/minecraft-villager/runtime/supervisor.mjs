@@ -31,11 +31,12 @@ const clone = value => structuredClone(value);
  * It must not refresh an old snapshot's expiry without new evidence. No model,
  * guest, browser or command payload may implement this capability.
  *
- * Paper currently does NOT publish a villager roster/world/position/presence
- * stream (AiVillagers emits only villager.clicked). Therefore there is no
- * permissive default source here. A launcher needs that upstream integration;
- * spawn coordinates, model claims and movement intentions are NOT observations.
- * Even a confirmed move receipt alone does not authenticate player presence.
+ * Paper's ordinary wire emits clicks, not a position/presence stream. The
+ * owned-demo PaperObservations capability polls the staff-only authenticated
+ * snapshot command and binds its nonce to this exact action connection. It is
+ * never a permissive default: production hosts must provide their own trusted
+ * source. Spawn coordinates, model claims and move intentions are NOT evidence.
+ * A confirmed move receipt alone does not authenticate player presence.
  *
  * model({route,alias,body,request,signal}) -> model output, not an action. Only
  * the independent WASM guest chooses and constructs work. Source/model hooks
@@ -44,7 +45,25 @@ const clone = value => structuredClone(value);
 export class VillageSupervisor {
   #entries=new Map(); #client; #source; #model; #route; #live=true; #started=false;
   #detach; #shutdown; #inflight; #abort=new AbortController(); #fault=null;
-  #session; #timer;
+  #session; #timer; #expiryTimer;
+  // Independent of the scheduler and pending IPC/actuator futures. Each body's
+  // last accepted observation owns its deadline; another body cannot renew it.
+  #watchExpiry() {
+    clearTimeout(this.#expiryTimer);
+    if(!this.#live)return;
+    const deadlines=[...this.#entries.values()].map(e=>e.validUntil).filter(Number.isFinite);
+    if(!deadlines.length)return;
+    const remaining=Math.min(...deadlines)-performance.now();
+    if(remaining<=0){this.#fence(Error('body observation expired'));return;}
+    this.#expiryTimer=setTimeout(()=>{
+      // Sample independently before expiry, so genuinely NEW source evidence
+      // can renew its own body while native/physical work is pending. Reading
+      // the same stale sample never invents time, and #snapshot rejects any
+      // renewal after that body's previously accepted deadline was missed.
+      for(const e of this.#entries.values())if(Number.isFinite(e.validUntil))this.#snapshot(e.body);
+      this.#watchExpiry();
+    },Math.min(100,Math.ceil(remaining)));
+  }
   static async start(options) {
     const supervisor=new VillageSupervisor(options);
     try {await supervisor.#start(options);return supervisor;}
@@ -82,6 +101,7 @@ export class VillageSupervisor {
     if(!this.#live)return;
     this.#live=false;this.#fault=error??null;
     clearTimeout(this.#timer);
+    clearTimeout(this.#expiryTimer);
     // Must be synchronous and BEFORE abort callbacks, native termination or any
     // await. Connector.close fences queued and last-hop writes immediately;
     // socket teardown also causes Paper to cancel its walkers. Not a stop receipt.
@@ -145,6 +165,9 @@ export class VillageSupervisor {
       return null;
     }
     const now=performance.now();
+    if(Number.isFinite(e.validUntil)&&e.validUntil<=now) {
+      this.#fence(Error('body observation expired'));return null;
+    }
     if(typeof s.generation!=='string'||!s.generation.length||s.generation.length>256||
         !Number.isFinite(s.validUntil)||s.validUntil<=now||s.validUntil>now+5000||!location(s.location)||
         !Array.isArray(s.players)||s.players.length>256||s.players.some(p=>!player(p.id)||
@@ -158,6 +181,8 @@ export class VillageSupervisor {
       this.#fence(Error('invalid authenticated click'));return null;
     }
     e.generation=s.generation;
+    e.validUntil=s.validUntil;
+    this.#watchExpiry();
     return s;
   }
   #current(body) {return this.#started && !!this.#snapshot(body) && !this.#client.client.closed && !this.#client.client.closing;}

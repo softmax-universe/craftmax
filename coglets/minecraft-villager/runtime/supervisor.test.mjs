@@ -6,7 +6,7 @@ import {mkdtemp,writeFile,readFile,rm,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {setImmediate as turn} from 'node:timers/promises';
+import {setImmediate as turn,setTimeout as sleep} from 'node:timers/promises';
 import {performance} from 'node:perf_hooks';
 import {VillageSupervisor,VILLAGERS} from './supervisor.mjs';
 import {NativeBody} from './body.mjs';
@@ -17,7 +17,12 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 async function setup(t,model,change={}) {
   const temp=await mkdtemp(join(tmpdir(),'craftmax-supervisor-'));
   const cleanup={supervisor:null};
-  t.after(async()=>{await cleanup.supervisor?.close();await rm(temp,{recursive:true,force:true});});
+  let publication;const paused=new Set();
+  t.after(async()=>{
+    clearInterval(publication);
+    if(cleanup.supervisor?.fault)console.error('supervisor fault:',cleanup.supervisor.fault);
+    await cleanup.supervisor?.close();await rm(temp,{recursive:true,force:true});
+  });
   const e=await endpoint(t,{bodies:[],limits:{actions_per_s_connection:10000,actions_per_s_body:10000}});
   e.respond=(ws,m)=>{
     const result=m.method==='villager.move'?{status:'done',code:'arrived',note:'',evidence:{pos:m.params.args}}:
@@ -52,13 +57,19 @@ async function setup(t,model,change={}) {
     textRoot:join(temp,'text'),endpoint:{url:e.config.url,token:e.config.token},route:'recorded-offline',
     villagers:VILLAGERS.map(alias=>({alias,body:`h_${alias}`,target:'offline-village',persona:join(root,`personas/${alias}.json`)})),
     observations,model,timeoutMs:90_000,...change};
-  return {e,temp,options,snapshots,events,cleanup,lose:(error=Error('fixture authority lost'))=>lose(error),wire:()=>wire};
+  return {e,temp,options,snapshots,events,cleanup,lose:(error=Error('fixture authority lost'))=>lose(error),wire:()=>wire,
+    // Synthetic adapter sampling, explicitly NOT a production freshness source.
+    // Publishing is independent of native ticks, like a real authenticated feed.
+    publish(){publication=setInterval(()=>{
+      for(const [body,snap] of snapshots)if(!paused.has(body))snap.validUntil=performance.now()+4900;
+    },50);},pauseEvidence(...bodies){for(const body of bodies)paused.add(body);}};
 }
 async function launch(t,h) {
   const s=await VillageSupervisor.start(h.options);h.cleanup.supervisor=s;
   // Native provisioning takes real time; this is an explicit new authenticated
   // fixture snapshot, not a production source refreshing stale observations.
   for(const snap of h.snapshots.values())snap.validUntil=performance.now()+4900;
+  h.publish();
   return s;
 }
 async function round(s,h) {
@@ -201,6 +212,56 @@ test('reply segments keep lifetime effect IDs unique across recurring nearby loo
   }
   assert.equal(new Set(h.e.applications.map(m=>m.id)).size,h.e.applications.length);
   await s.close();assert.equal(s.active,false);assert.equal(s.fault,null);
+});
+
+test('observation watchdog fences a held native tick before release and cannot be renewed by another body',async t=>{
+  const h=await setup(t,()=>new Promise(()=>{}));const s=await launch(t,h);
+  const original=NativeBody.prototype.exchange;
+  let release,entered=false;
+  const held=new Promise(resolve=>{release=resolve;});
+  NativeBody.prototype.exchange=async function(value){
+    if(value.op==='tick'&&this.config.body==='h_tavi') {
+      entered=true;await held;
+    }
+    return original.call(this,value);
+  };
+  t.after(()=>{NativeBody.prototype.exchange=original;release();});
+  // New evidence may renew the SAME body even while the Tavi future is held.
+  h.snapshots.get('h_mira').validUntil=performance.now()+400;
+  const tick=s.tick();const settled=tick.catch(()=>{});
+  await until(()=>entered);
+  await sleep(700);assert.equal(s.active,true);
+  // Now only Mira stops publishing. Continued evidence for every other body
+  // must not postpone Mira's independent authority fence.
+  h.pauseEvidence('h_mira');
+  h.snapshots.get('h_mira').validUntil=performance.now()+300;
+  await until(()=>!s.active);
+  assert.equal(h.wire().closing,true);
+  assert.match(s.fault.message,/observation expired/);
+  assert.equal(h.events[0],'connection-fence');
+  assert.equal(h.e.applications.some(m=>m.method==='villager.move'),false);
+  h.snapshots.get('h_mira').validUntil=performance.now()+4900;
+  await assert.rejects(s.tick(),/observation expired/); // late evidence cannot revive
+  release();await settled;await s.close();
+});
+
+test('observation watchdog fences while a physical move receipt is held',async t=>{
+  const h=await setup(t,()=>({landmark:1,line:null}));const s=await launch(t,h);separate(h);
+  await round(s,h);
+  const respond=h.e.respond;let held=false;
+  h.e.respond=(ws,m)=>{
+    if(m.method==='villager.move'){held=true;return;}
+    respond(ws,m);
+  };
+  // Admit the work first, then stop fresh evidence while its physical receipt
+  // is pending; do not race the native packaging/assignment CPU time.
+  const tick=s.tick().catch(()=>{});
+  await until(()=>held,10000);
+  h.pauseEvidence(...[...h.snapshots.keys()]);
+  for(const snap of h.snapshots.values())snap.validUntil=performance.now()+400;
+  await until(()=>!s.active);
+  assert.equal(h.wire().closing,true);assert.match(s.fault.message,/observation expired/);
+  await tick;await s.close();
 });
 
 test('actual SIGKILL of one owned native body fences the connection and reaps all other owned children',async t=>{

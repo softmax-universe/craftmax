@@ -36,6 +36,7 @@ final class AiVillagers implements Listener, CommandExecutor {
     private final ObjectMapper json = new ObjectMapper();
     private Endpoint endpoint;
     private Object session;
+    private String observationSession;
 
     AiVillagers(AdapterPlugin plugin, DemoModerator moderator, Function<UUID,String> playerId,
                 Function<UUID,String> dataClass, Predicate<String> allowed) {
@@ -58,8 +59,11 @@ final class AiVillagers implements Listener, CommandExecutor {
         windows=new VillagerWindows(System::nanoTime,()->UUID.randomUUID().toString(),millis*1_000_000L);
     }
     void start(Endpoint endpoint) { this.endpoint=endpoint; plugin.getServer().getPluginManager().registerEvents(this,plugin); }
-    void opened(Object session) { closed(); this.session=session; }
-    void closed() { session=null; cancelWalks("disconnected"); }
+    void opened(Object session) {
+        closed(); this.session=session;
+        observationSession=((Session)session).nonce();
+    }
+    void closed() { session=null; observationSession=null; cancelWalks("disconnected"); }
     void shutdown() { closed(); windows.clear(); quests.clear(); walkers.clear(); chatTimes.clear(); addressedChat=false; }
     void killed() { windows.clear(); cancelWalks("killed"); }
     private void cancelWalks(String code) { for(Walker w:List.copyOf(walkers.values())) w.runner.cancel(code); }
@@ -216,6 +220,25 @@ final class AiVillagers implements Listener, CommandExecutor {
         if (!sender.hasPermission("craftmax.staff")) { sender.sendMessage("villager: operator only"); return true; }
         try {
             switch (args.length==0?"":args[0]) {
+                // Trusted staff read for the owned local demo, NOT a new action
+                // or public player API. Request-start time bounds freshness in
+                // the host; no guessed spawn/intent position is returned here.
+                case "observe" -> {
+                    if(args.length!=2 || !args[1].matches("h_[A-Za-z0-9_-]{1,126}")) return false;
+                    Villager v=find(args[1]);
+                    if(session==null || v==null || !v.isValid() || !allowed.test(args[1])) {
+                        sender.sendMessage("villager-observation: unavailable"); return true;
+                    }
+                    var players=v.getWorld().getPlayers().stream()
+                        .filter(p->p.isOnline() && p.getLocation().distanceSquared(v.getLocation())<=144)
+                        .limit(257).toList();
+                    if(players.size()>256) { sender.sendMessage("villager-observation: unavailable"); return true; }
+                    var present=players.stream().map(p->Map.of("id",playerId.apply(p.getUniqueId()),
+                        "data_class",dataClass.apply(p.getUniqueId()),"online",true,"location",observedLocation(p))).toList();
+                    sender.sendMessage("villager-observation: "+json.writeValueAsString(Map.of(
+                        "session",observationSession,"body",args[1],"generation",v.getUniqueId().toString(),
+                        "location",observedLocation(v),"players",present)));
+                }
                 case "chat" -> {
                     if(args.length!=2 || !List.of("on","off").contains(args[1])) return false;
                     addressedChat=args[1].equals("on"); chatTimes.clear();
@@ -259,5 +282,9 @@ final class AiVillagers implements Listener, CommandExecutor {
             }
         } catch (Exception e) { sender.sendMessage("villager: invalid fixture arguments"); }
         return true;
+    }
+    private Map<String,Object> observedLocation(Entity entity) {
+        return Map.of("world",entity.getWorld().getUID().toString(),
+            "pos",Map.of("x",entity.getX(),"y",entity.getY(),"z",entity.getZ()));
     }
 }

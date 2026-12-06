@@ -15,6 +15,9 @@ import java.util.function.Consumer;
  * running, so the world never changes twice. Stored results last for the connection.
  */
 public final class Session {
+    private final String nonce = java.util.UUID.randomUUID().toString();
+    /** Public correlation nonce, not a credential; unique to this connection. */
+    public String nonce() { return nonce; }
 	private final ActionHandler handler;
 	private final Map<String, Result> results = new HashMap<>();
     private final Map<String, Action> originals = new HashMap<>();

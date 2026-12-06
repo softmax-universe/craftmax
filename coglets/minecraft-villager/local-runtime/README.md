@@ -128,9 +128,32 @@ client, routes model requests without making policy decisions, projects confirme
 finite ambient speech to sibling memory, and synchronously fences the connection
 on child/observation/session loss before teardown. It requires an explicit
 trusted local observation capability; no configured-coordinate or inferred
-player-presence fallback exists. The current Paper villager API emits clicks but
-not a complete fresh roster/world/position/presence stream. That source, live
-model routing, owner-helper integration and the six-Coglet launcher are still
+player-presence fallback exists. `../runtime/paper-observations.mjs` provides
+one for the owned disposable loopback Paper fixture: staff-only `cmvillager
+observe h_id` reads actual Bukkit entity UUID/world/position and nearby
+classified players. Its per-connection nonce MUST equal the authenticated
+`hello.result.session` nonce; a server name, cloned entity UUID or port guess
+is insufficient. Old adapters may omit that optional wire field, but this
+source then fails closed. Freshness is anchored to query SEND + 2.5 seconds,
+not reply receipt or snapshot access. It retains only latest samples and private
+current clicks, drains unrelated events, and synchronously fences on source
+loss, session replacement or body removal. This is not a production staff API.
+
+Required invariant: observation expiry fences the shared actuator even while a
+native or physical future is pending. The supervisor samples accepted bodies
+independently every <=100ms and preserves each body's previous hard deadline;
+new evidence for one body cannot renew another, and late evidence cannot revive
+a missed generation. Normal fixture tests publish explicitly synthetic samples
+independently of native tick speed. Held-native and held-move tests stop one or
+all streams and prove last-hop fencing before release/reap.
+
+Villager work has a finite 30-second budget (within the wire's 60-second maximum)
+to cover bounded native execution plus separate look/work assignment and report
+round trips. The former 10-second budget demonstrably left <1 second at the
+Surface during repeated real native segments. Neither the host nor model may
+rewrite issued deadlines; observation freshness, private-click eligibility,
+three-turn/60-second speech bounds and 5-second speech pacing are unchanged.
+Live model routing, owner-helper integration and the six-Coglet launcher remain
 unfinished. This is not a live demo.
 
 After building `serve-body` and the guest from the directories above, run:
