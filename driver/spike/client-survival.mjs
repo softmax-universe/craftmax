@@ -89,7 +89,8 @@ try {
   await rcon.run('fill -3 77 -3 3 79 3 air');
   await rcon.run('tp EatProof 0.5 77 0.5');
   await rcon.run('item replace entity EatProof hotbar.0 with minecraft:torch 3');
-  await until(() => nativeBot.inventory.slots[36]?.name === 'torch' && nativeBot.entity.onGround);
+  await nativeBot.waitForTicks(3);
+  await until(() => nativeBot.inventory.slots[36]?.name === 'torch' && nativeBot.entity.onGround && nativeBot.entity.position.distanceTo(new nativeBot.entity.position.constructor(.5,77,.5))<1e-6);
   assert(appeared.params.data.capabilities.ops.includes('mc.torch'));
   const lit = await client.act('mc.torch', body, { force: true }, { id: 'torch-native', deadline_s: 10 });
   assert.equal(lit.result.code, 'lit', JSON.stringify(lit));
@@ -113,6 +114,7 @@ try {
     assert.match(await rcon.run('execute if data entity EatProof Inventory[{id:"minecraft:torch",count:2}]'), /Test passed/);
     assert.match(await rcon.run(`execute if block ${p.x} ${p.y} ${p.z} air`), /Test passed/);
   } finally { nativeBot.lookAt = look; policy = true; }
+  await nativeBot.waitForTicks(3);await until(()=>nativeBot.entity.onGround);
   let stopPromise;
   try {
     nativeBot.lookAt = async function(...a) { const value = await look.apply(this,a); stopPromise ??= client.act('mc.stop', body, {}, {id:'torch-stop'}); await new Promise(r=>setTimeout(r,100)); return value; };
@@ -122,8 +124,9 @@ try {
     assert.match(await rcon.run('execute if data entity EatProof Inventory[{id:"minecraft:torch",count:2}]'), /Test passed/);
     assert.match(await rcon.run(`execute if block ${p.x} ${p.y} ${p.z} air`), /Test passed/);
   } finally { nativeBot.lookAt = look; }
+  await nativeBot.waitForTicks(3);await until(()=>nativeBot.entity.onGround);
   try {
-    nativeBot.lookAt = async function(...a) { const value = await look.apply(this,a); await rcon.run(`setblock ${p.x} ${p.y-1} ${p.z} chest`); return value; };
+    nativeBot.lookAt = async function(...a) { const value = await look.apply(this,a); await rcon.run(`setblock ${p.x} ${p.y-1} ${p.z} chest`); await until(()=>nativeBot.blockAt(new nativeBot.entity.position.constructor(p.x,p.y-1,p.z))?.name==='chest'); return value; };
     const changedSupport = await client.act('mc.torch', body, {force:true}, {id:'torch-support-swap',deadline_s:10});
     assert.notEqual(changedSupport.result.status,'done');
     assert.equal(nativeBot.currentWindow,null);

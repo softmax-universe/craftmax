@@ -55,6 +55,7 @@ test('T-CONF-survival: absent gates, real torch/farm/explore and no hostile capa
   result(await f.c.act('mc.torch',f.body,{force:true}),'failed','interrupted');
   assert.match(await f.r.run('cmprotect status'),/survival:place:occupy/);
   await inventory(f,[{item:'minecraft:torch',count:2}]);
+  assert.match(await f.r.run('execute at @e[tag=SurvivalCallbackProof,limit=1] if block ~ ~ ~ air'),/Test passed/);
   await f.r.run('kill @e[tag=SurvivalCallbackProof]');
   await f.r.run('cmprotect survival-place-deny');
   result(await f.c.act('mc.torch',f.body,{force:true}),'rejected','protected');

@@ -37,7 +37,8 @@ try {
   await until(()=>nativeBot.inventory.items().length===0 && !nativeBot.heldItem);
   await rcon.run('tp FightProof 0.5 77 0.5');
   await rcon.run(`summon zombie 2.5 77 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Tags:["combat-proof"],${nbt}}`);
-  await until(()=>Object.values(nativeBot.entities).some(e=>e.name==='zombie')&&nativeBot.entity.onGround);
+  await nativeBot.waitForTicks(3); // Observe fresh gravity/teleport settlement after native cleanup.
+  await until(()=>Object.values(nativeBot.entities).some(e=>e.name==='zombie')&&nativeBot.entity.onGround&&nativeBot.entity.position.distanceTo(new nativeBot.entity.position.constructor(.5,77,.5))<1e-6);
  };
  const health=()=>rcon.run('data get entity @e[type=zombie,tag=combat-proof,limit=1] Health');
  await reset();
@@ -80,19 +81,20 @@ try {
   const h=await health();const refused=await client.act('mc.attack',body,{mob:'minecraft:zombie',kill:false},{id:'final-gate-revoke'});
   assert.notEqual(refused.result.status,'done');assert.equal(await health(),h);
  } finally {nativeBot.attack=attack;nativeBot.equip=equip;policy=true;}
+ await nativeBot.waitForTicks(3);await until(()=>nativeBot.entity.onGround);
  try {
   nativeBot.attack=async function(...a){stopPromise??=client.act('mc.stop',body,{},{id:'stop-combat'});await new Promise(r=>setTimeout(r,100));return attack.apply(this,a);};
   const h=await health();const stopped=await client.act('mc.attack',body,{mob:'minecraft:zombie',kill:false},{id:'final-gate-stop'});
   assert.equal((await stopPromise).result.code,'stopped');assert.equal(stopped.result.code,'stopped');assert.equal(await health(),h);
  } finally {nativeBot.attack=attack;}
  console.log('PASS native attack: capability profile, equipment refusal, final-effect revocation and Stop no damage/unwind');
- await until(()=>nativeBot.entity.onGround);
+ await nativeBot.waitForTicks(3);await until(()=>nativeBot.entity.onGround);
  try {
   nativeBot.attack=async function(...a){await new Promise(r=>setTimeout(r,1200));return attack.apply(this,a);};
   const h=await health();const expired=await client.act('mc.attack',body,{mob:'minecraft:zombie',kill:false},{id:'final-gate-deadline',deadline_s:1});
   assert.equal(expired.result.code,'deadline');assert.equal(expired.result.status,'timed_out');assert.equal(await health(),h);
  } finally {nativeBot.attack=attack;}
- await until(()=>nativeBot.entity.onGround);
+ await nativeBot.waitForTicks(3);await until(()=>nativeBot.entity.onGround);
  const reuse=await client.act('mc.attack',body,{mob:'minecraft:zombie',kill:false},{id:'after-deadline',deadline_s:5});
  assert.equal(reuse.result.code,'attacked',JSON.stringify(reuse));assert.deepEqual(client.violations,[]);
  console.log('PASS native attack: outer deadline blocks delayed hit, full unwind permits new native hit');

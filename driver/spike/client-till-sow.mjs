@@ -33,11 +33,12 @@ try{
   await rcon.run('clear SowProof');await until(()=>!bot.heldItem&&bot.inventory.items().length===0);
   await rcon.run('setblock 2 77 0 air');await rcon.run(`setblock 2 76 0 ${soil}`);
   await rcon.run('item replace entity SowProof hotbar.0 with wooden_hoe');await rcon.run(`item replace entity SowProof hotbar.1 with ${seed} 3`);
-  await until(()=>bot.entity.onGround&&bot.inventory.slots[36]?.name==='wooden_hoe'&&bot.inventory.slots[37]?.name===seed&&bot.blockAt(at(2,77,0))?.name==='air'&&bot.blockAt(at(2,76,0))?.name===soil);
+  await bot.waitForTicks(3); // Observe fresh gravity/teleport settlement after native cleanup.
+  await until(()=>bot.entity.onGround&&bot.entity.position.distanceTo(at(.5,77,.5))<1e-6&&bot.inventory.slots[36]?.name==='wooden_hoe'&&bot.inventory.slots[37]?.name===seed&&bot.blockAt(at(2,77,0))?.name==='air'&&bot.blockAt(at(2,76,0))?.name===soil);
  };
  const args=seed=>({x:2,y:76,z:0,seed:`minecraft:${seed}`});
  const unchanged=async()=>{assert.match(await rcon.run('execute if block 2 76 0 dirt'),/Test passed/);assert.match(await rcon.run('execute if block 2 77 0 air'),/Test passed/);assert.match(await rcon.run('data get entity SowProof Inventory[{Slot:1b}].count'),/3/);};
- const origin=bot.entity.position.clone();
+ const origin=at(.5,77,.5);
  for(const [seed,crop]of Object.entries({wheat_seeds:'wheat',carrot:'carrots',potato:'potatoes',beetroot_seeds:'beetroots'})){
   await reset(seed);const request={id:`sow-${seed}`,deadline_s:5};
   const r=await client.act('mc.till_sow',body,args(seed),request);assert.equal(r.result.code,'sown',JSON.stringify(r));assert.deepEqual(r.result.evidence,{pos:{x:2,y:76,z:0},seed:`minecraft:${seed}`});
@@ -49,10 +50,10 @@ try{
  await reset('wheat_seeds','farmland');assert.equal((await client.act('mc.till_sow',body,args('wheat_seeds'),{id:'existing-farmland',deadline_s:5})).result.code,'sown');
  const look=bot.lookAt;await reset();
  try{bot.lookAt=async function(...a){policy='not_in_claim';return look.apply(this,a);};const r=await client.act('mc.till_sow',body,args('wheat_seeds'),{id:'revoked'});assert.notEqual(r.result.status,'done');await unchanged();}finally{bot.lookAt=look;policy=true;}
- await until(()=>bot.entity.onGround);let stop;
+ await bot.waitForTicks(3);await until(()=>bot.entity.onGround);let stop;
  try{bot.lookAt=async function(...a){stop??=client.act('mc.stop',body,{},{id:'stop-sow'});await new Promise(r=>setTimeout(r,100));return look.apply(this,a);};const r=await client.act('mc.till_sow',body,args('wheat_seeds'),{id:'stopped'});assert(stop,JSON.stringify(r));assert.equal((await stop).result.code,'stopped');assert.equal(r.result.code,'stopped');await unchanged();}finally{bot.lookAt=look;}
- await until(()=>bot.entity.onGround);
+ await bot.waitForTicks(3);await until(()=>bot.entity.onGround);
  try{bot.lookAt=async function(...a){await new Promise(r=>setTimeout(r,1200));return look.apply(this,a);};const r=await client.act('mc.till_sow',body,args('wheat_seeds'),{id:'expired',deadline_s:1});assert.equal(r.result.code,'deadline',JSON.stringify(r));await unchanged();}finally{bot.lookAt=look;}
- await until(()=>bot.entity.onGround);const reuse=await client.act('mc.till_sow',body,args('wheat_seeds'),{id:'reuse',deadline_s:5});assert.equal(reuse.result.code,'sown',JSON.stringify(reuse));assert.deepEqual(client.violations,[]);
+ await bot.waitForTicks(3);await until(()=>bot.entity.onGround);const reuse=await client.act('mc.till_sow',body,args('wheat_seeds'),{id:'reuse',deadline_s:5});assert.equal(reuse.result.code,'sown',JSON.stringify(reuse));assert.deepEqual(client.violations,[]);
  console.log('PASS native till_sow: existing farmland, final-look policy revocation/Stop/deadline, no unauthorized mutation, full unwind and subsequent real sow');
 }finally{client?.close();await endpoint?.close().catch(()=>{});await lifecycle?.close().catch(()=>{});observer?.quit();if(rcon){await rcon.run('gamerule randomTickSpeed 3').catch(()=>{});await rcon.close();}}

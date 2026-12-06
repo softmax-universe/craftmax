@@ -48,11 +48,12 @@ try {
   await until(()=>nativeBot.blockAt(at(3,77,0))?.name===crop);
   await rcon.run('clear FarmProof');await until(()=>!nativeBot.heldItem && nativeBot.inventory.items().length===0);
   await rcon.run(`setblock 3 77 0 ${crop}[age=${age}]`);
-  try {await until(()=>nativeBot.entity.onGround && nativeBot.blockAt(at(3,77,0))?.name===crop && Number(nativeBot.blockAt(at(3,77,0)).getProperties().age)===age);}
+  await nativeBot.waitForTicks(3); // Observe fresh gravity/teleport settlement after native cleanup.
+  try {await until(()=>nativeBot.entity.onGround && nativeBot.entity.position.distanceTo(at(.5,77,.5))<1e-6 && nativeBot.blockAt(at(3,77,0))?.name===crop && Number(nativeBot.blockAt(at(3,77,0)).getProperties().age)===age);}
   catch(e){console.error('reset projection',{pos:nativeBot.entity.position,onGround:nativeBot.entity.onGround,block:nativeBot.blockAt(at(3,77,0))?.name,properties:nativeBot.blockAt(at(3,77,0))?.getProperties()});throw e;}
  };
  const cropIs=async name=>assert.match(await rcon.run(`execute if block 3 77 0 ${name}`),/Test passed/);
- const origin=nativeBot.entity.position.clone();
+ const origin=at(.5,77,.5);
  for(const [crop,age] of [['wheat',7],['carrots',7],['potatoes',7],['beetroots',3]]) {
   await reset(crop,age);
   const request={id:`native-${crop}`,deadline_s:5},before=await rcon.run('data get entity FarmProof Inventory');
@@ -73,17 +74,18 @@ try {
   nativeBot.lookAt=async function(...a){policy='not_in_claim';return look.apply(this,a);};
   const r=await client.act('mc.harvest',body,{crop:'wheat',count:1},{id:'late-revoke'});assert.notEqual(r.result.status,'done');await cropIs('wheat[age=7]');
  } finally {nativeBot.lookAt=look;policy=true;}
+ await nativeBot.waitForTicks(3);await until(()=>nativeBot.entity.onGround);
  let stop;
  try {
   nativeBot.lookAt=async function(...a){stop??=client.act('mc.stop',body,{},{id:'stop-harvest'});await new Promise(r=>setTimeout(r,100));return look.apply(this,a);};
   const r=await client.act('mc.harvest',body,{crop:'wheat',count:1},{id:'late-stop'});assert(stop,JSON.stringify({r,interrupt:nativeBot.interrupt_code,inventory:nativeBot.inventory.items().map(s=>s.name),grounded:nativeBot.entity.onGround,pos:nativeBot.entity.position}));assert.equal((await stop).result.code,'stopped');assert.equal(r.result.code,'stopped');await cropIs('wheat[age=7]');
  } finally {nativeBot.lookAt=look;}
- await until(()=>nativeBot.entity.onGround);
+ await nativeBot.waitForTicks(3);await until(()=>nativeBot.entity.onGround);
  try {
   nativeBot.lookAt=async function(...a){await new Promise(r=>setTimeout(r,1200));return look.apply(this,a);};
   const r=await client.act('mc.harvest',body,{crop:'wheat',count:1},{id:'late-deadline',deadline_s:1});assert.equal(r.result.status,'timed_out',JSON.stringify(r));assert.equal(r.result.code,'deadline');await cropIs('wheat[age=7]');
  } finally {nativeBot.lookAt=look;}
- await until(()=>nativeBot.entity.onGround);
+ await nativeBot.waitForTicks(3);await until(()=>nativeBot.entity.onGround);
  const reuse=await client.act('mc.harvest',body,{crop:'wheat',count:1},{id:'reuse',deadline_s:5});assert.equal(reuse.result.code,'harvested',JSON.stringify(reuse));
  assert.deepEqual(client.violations,[]);
  await reset();

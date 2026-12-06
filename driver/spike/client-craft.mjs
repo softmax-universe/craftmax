@@ -31,7 +31,8 @@ try{
  const reset=async(name='oak_log',count=3)=>{
   await rcon.run('clear CraftProof');await until(()=>bot.inventory.items().length===0&&!bot.inventory.selectedItem);
   await rcon.run(`item replace entity CraftProof inventory.0 with ${name} ${count}`);
-  await until(()=>bot.entity.onGround&&bot.inventory.slots[9]?.name===name&&bot.inventory.slots[9]?.count===count);
+  await bot.waitForTicks(3); // Observe fresh gravity/teleport settlement after native cleanup.
+  await until(()=>bot.entity.onGround&&bot.entity.position.distanceTo(new bot.entity.position.constructor(.5,77,.5))<1e-6&&bot.inventory.slots[9]?.name===name&&bot.inventory.slots[9]?.count===count);
  };
  const args={item:'minecraft:oak_planks',count:5};
  await reset();const request={id:'native-craft',deadline_s:10};
@@ -49,7 +50,7 @@ try{
    if(mode==='stop'){assert(stop,JSON.stringify(result));assert.equal((await stop).result.code,'stopped');assert.equal(result.result.code,'stopped');}if(mode==='deadline')assert.equal(result.result.code,'deadline');
    assert.match(await rcon.run('clear CraftProof oak_log 0'),/3/);assert(!bot.inventory.selectedItem);assert(bot.inventory.slots.slice(0,5).every(s=>!s));
   }finally{bot.craft=craft;policy=true;}
-  await until(()=>bot.entity.onGround);
+  await bot.waitForTicks(3);await until(()=>bot.entity.onGround);
  }
  const write=bot._client.write;
  for(const slot of [9,4,0])for(const mode of ['policy','stop','deadline']){
@@ -64,7 +65,7 @@ try{
    assert(!bot.inventory.selectedItem);assert(bot.inventory.slots.slice(0,5).every(s=>!s));
    assert.match(await rcon.run('clear CraftProof oak_log 0'),new RegExp(slot===0?'2':'3'));
    if(slot===0)assert.match(await rcon.run('clear CraftProof oak_planks 0'),/4/);
-  }finally{bot._client.write=write;policy=true;}await until(()=>bot.entity.onGround);
+  }finally{bot._client.write=write;policy=true;}await bot.waitForTicks(3);await until(()=>bot.entity.onGround);
  }
  console.log('PASS native craft: policy/Stop/deadline after real cursor pickup, grid input and result pickup returns native unfinished materials without success');
  await reset();

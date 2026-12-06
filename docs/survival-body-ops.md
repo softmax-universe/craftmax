@@ -3,6 +3,13 @@
 This is an optional v0.1 profile, not a change to the minimum helper contract.
 Schemas and operation-specific terminal evidence live in `spec/v0.1/ops/`.
 
+These conservative profiles do not unlock every upstream gameplay skill. Stationary
+player operations require fresh grounded admission; after native cleanup or a
+teleport, observe subsequent physics ticks before starting another action. Clearing
+native velocity can briefly produce `onGround:false` without changing position.
+The physical fixtures wait for fresh ticks plus the actual expected grounded
+position; production motion/claim fences remain unchanged.
+
 Required invariants
 
 - An operation absent from `body.appeared.capabilities.ops` is `rejected / unsupported`, not `unknown_op`, and must not acquire an executor or read target state.
@@ -43,7 +50,7 @@ Player torch profile
 
 `survivalOps:['mc.torch']` composes one pinned place act on a visible, empty, supported adjacent cell. It requires a safe hotbar torch and an empty crafting grid; main-inventory transfers are unsupported. Authorize the original torch request and synthetic `mc.place` requests for the target and floor. A native packet fence revalidates policy, target and exact support state after equipment/look awaits, forbids clearing, and stays permanently closed if executor cleanup is uncertain. Completion requires an inbound target torch update and exactly one selected-slot decrement without unrelated inventory changes. A nearby visible torch can return `lit` with `placed:false`.
 
-`driver/spike/client-survival.mjs` also verifies server block/inventory, endpoint replay, no-op, mid-look policy loss and Stop, and support replacement without opening a container.
+`driver/spike/client-survival.mjs` also verifies server block/inventory, endpoint replay, no-op, mid-look policy loss and Stop, and an observed support replacement without opening a container. The fixture waits for the actual native replacement update before testing that fence. A server change not yet received can race a client interaction; an unexpected native menu never grants inventory-click authority and permanently fences the actor rather than claiming safe reuse.
 
 Player sleep profile
 

@@ -26,6 +26,10 @@ export function installTorchFence(bot, kernel) {
     // Mineflayer's place path awaits lookAt before writing. Guard the actual
     // send, not merely placeBlock entry, including re-entrant policy callbacks.
     if (name === 'block_place' && kernel.torchExecution) kernel.torchExecution.send(packet);
+    if (name === 'window_click' && kernel.torchExecution) {
+      kernel.torchExecution.check();
+      throw new PortError('unsupported', 'torch has no inventory-click authority');
+    }
     return write.call(this, name, packet);
   };
 }
@@ -128,7 +132,7 @@ export async function runNativeTorch({ bot, kernel, port, id, args, options, ins
       await poll();
     }
   } finally {
-    if (port.quarantined || !returned) {
+    if (port.quarantined || !returned || bot.currentWindow) {
       kernel.fenced = true;
       const deny = () => { throw new PortError('cleanup_failed', 'unreconciled torch executor'); };
       kernel.torchExecution = { check: deny, send: deny, stack: () => null };

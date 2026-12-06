@@ -87,6 +87,19 @@ test('torch preserves a permanent native deny fence after unconfirmed cleanup',a
   assert.throws(()=>f.client.write('block_place',{}),e=>e.code==='cleanup_failed');
   assert.equal(f.sends,0);
 });
+test('torch native executor never grants inventory-click authority',()=>{
+  const f=fixture();f.kernel.torchExecution={check:()=>{}};
+  assert.throws(()=>f.client.write('window_click',{windowId:0}),e=>e.code==='unsupported');
+  assert.equal(f.sends,0);
+});
+test('unexpected native menu after a raced support replacement permanently fences torch actor',async()=>{
+  const f=fixture({effect:false}),write=f.client.write;
+  f.client.write=function(name,p){const r=write.call(this,name,p);if(name==='block_place')f.bot.currentWindow={id:7,type:'minecraft:generic_9x3'};return r;};
+  await assert.rejects(f.run(),e=>e.code==='body_gone');
+  assert.equal(f.kernel.fenced,true);
+  assert.throws(()=>f.client.write('window_click',{}),e=>e.code==='cleanup_failed');
+  assert.equal(f.sends,1);
+});
 test('torch rechecks policy after final inspection callback reentrancy',async()=>{
   let inspections=0;
   const f=fixture({afterInspect:({revoke})=>{if(++inspections===3)revoke();}});

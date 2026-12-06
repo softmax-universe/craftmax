@@ -37,7 +37,11 @@ try {
   await until(()=>bot.blockAt(furnace)?.name==='furnace');notePlaced(bot,furnace);
   await rcon.run(`item replace entity SmeltProof inventory.0 with ${input} ${count}`);
   await rcon.run('item replace entity SmeltProof inventory.1 with coal 1');
-  await until(()=>bot.entity.onGround&&bot.inventory.slots[9]?.name===input&&bot.inventory.slots[9]?.count===count&&bot.inventory.slots[10]?.name==='coal');
+  // Previous native cleanup clears velocity. Mineflayer's next gravity tick
+  // can report onGround=false at unchanged coordinates; observe fresh physics
+  // before admitting another stationary act, not the previous tick's flag.
+  await bot.waitForTicks(3);
+  await until(()=>bot.entity.onGround&&bot.entity.position.distanceTo(new bot.entity.position.constructor(.5,77,.5))<1e-6&&bot.inventory.slots[9]?.name===input&&bot.inventory.slots[9]?.count===count&&bot.inventory.slots[10]?.name==='coal');
  };
  await reset();
  const request={id:'native-smelt',deadline_s:40},args={item:'minecraft:raw_iron',count:2};

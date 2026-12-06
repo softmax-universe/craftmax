@@ -545,9 +545,9 @@
   },
   "client-adapter/survival-sleep.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b66f777bda3f70f7db041ede7a4268c22ec8598a81c2ec807a7dc8ac08034285",
-    "callsSignature": "ffaa75bffe705a8636ced05c5f1def9739ac3dee169e2fcb0973e3e2a57a2468",
-    "callCount": 133,
+    "executableSignature": "67a2625592a48c253e7e74ee2af86109ae4444f752473f059f98c30a87a14fb8",
+    "callsSignature": "8f8040cd85fc7a448833eee2ea741b6481cd740f275e37722f91156372c00248",
+    "callCount": 146,
     "sendSites": [
       {
         "context": "<module>/installSleepFence",
@@ -640,9 +640,9 @@
   },
   "client-adapter/survival-torch.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "853ae14cbd672bbbef1a175acf7affc77cc01d17815ded028b0dbac37ba9e4bd",
-    "callsSignature": "e7018b4f32c1c5cc7549b7d87731da383eb8ce65d7e180252cfa9472af4b24d0",
-    "callCount": 107,
+    "executableSignature": "29a3ff969421d254e42653d1ca67c8daab228c0c2cf1bd617977560f3baa7f1a",
+    "callsSignature": "71c08f10d415c9589468c46179e31dea790c0040d899c55eac8e789ff928b51b",
+    "callCount": 109,
     "sendSites": [
       {
         "context": "<module>/installTorchFence",
@@ -3497,9 +3497,9 @@
   },
   "driver/spike/client-attack.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "52fa525f02fc8ebed61a79567ff75ac8bb4be68263670b08b6fb52e4d551e9cc",
-    "callsSignature": "de6f49e91e09fab8a2c9016fb4b5c5ebfc0af9cd79f9c5e1a7d7140609bcc562",
-    "callCount": 150,
+    "executableSignature": "54acbac8c9e04a72b2e569b30abaed9dddc23da95a342a83f5b493f2a758ab65",
+    "callsSignature": "bfeffa8589020443835e8868d2e094bc604152b1f98735b725c638ad7fd2e774",
+    "callCount": 157,
     "sendSites": [
       {
         "context": "<module>/hit",
@@ -3684,9 +3684,9 @@
   },
   "driver/spike/client-craft.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "9ff18be6337921dcfe81102f622caa33282b5fabb6d84d39390265e739667974",
-    "callsSignature": "2a4f48eea26943daeae3482491732992b412688133cc7f1d662a4e8b4c06dd90",
-    "callCount": 122,
+    "executableSignature": "a7700e3e73d2954a031d68c7ed8154f50634c6c1815daafd4de146f3a0107acd",
+    "callsSignature": "5672b23ddb6e2daf8a450eb814538529d2c32165005be1feeaf6887f39e9cb5a",
+    "callCount": 127,
     "sendSites": [
       {
         "context": "<module>/r",
@@ -4065,9 +4065,9 @@
   },
   "driver/spike/client-harvest.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "11fe9e9410a0e5e0ce4c5a5866588a34b81ab0e9e9176a82d8cf8733032d18b7",
-    "callsSignature": "b8450964b3fae587b46c207baf2d21a482ff2e6e0f9b52707b4ebc6607f769bb",
-    "callCount": 159,
+    "executableSignature": "229dcae3d58b3d24a22ba7e0a04daed27ccbb69d829c21aaae46405fe8a9957e",
+    "callsSignature": "11ff0ad64752a023352ce216dc97b72cfd200ec9b62285832b7f548eb5f2cc16",
+    "callCount": 166,
     "sendSites": [
       {
         "context": "<module>/r",
@@ -4516,9 +4516,9 @@
   },
   "driver/spike/client-smelt.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "3b71d486d2a8458e7b804cce371e68628d88152871c8427aa605c802dfd12ec3",
-    "callsSignature": "893ff5eccffa699b722308aab8cf42b6f32405e51265d7fbfa45c89f2289b35e",
-    "callCount": 109,
+    "executableSignature": "4b56fca1cede478d0d7db047cee72d41b20217f580771c13967c35531b3eaf61",
+    "callsSignature": "e25dee876913ef5f3d12a3879e2ce94e098e20a49dbeca2cb774d9f013f9de12",
+    "callCount": 112,
     "sendSites": [
       {
         "context": "<module>",
@@ -4634,9 +4634,9 @@
   },
   "driver/spike/client-survival.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "8ae36499f62c867030b437cc98d3e75b9d58538bf261442131be94e6413a0ddd",
-    "callsSignature": "9be47a583f8ca139905b3fd7cea56dee85deb85ef3cbd2cd7bb0c914adb09f0b",
-    "callCount": 157,
+    "executableSignature": "b56411c3ba8907e68fbe8dc597ecd7884a7d1cc283d90f96f18ccd0f32f13e65",
+    "callsSignature": "b9c297c05495443d8bac34ffd73c6b24fa619e5a5c609b1c20c3e31698a56833",
+    "callCount": 167,
     "sendSites": [
       {
         "context": "<module>/eaten",
@@ -4794,9 +4794,9 @@
   },
   "driver/spike/client-till-sow.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "b77e7a1dc6fe1271f0561e17f9ab34c5eb594abc749d5ed6102e9669c6e5fb33",
-    "callsSignature": "4b3b957a6df2467f6a8cd3fbf4df536f14341a2b9700221af91c05ed00772c23",
-    "callCount": 118,
+    "executableSignature": "079fbed8cdaa8f60a97daab58cafc99ca077c602ec71d210b7e9d8c03b4230bc",
+    "callsSignature": "086317c7713ba80e3f7641b084e9be8265e042a72635fc706820332e84ee6d6a",
+    "callCount": 124,
     "sendSites": [
       {
         "context": "<module>/r",
