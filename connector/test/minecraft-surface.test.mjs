@@ -105,7 +105,7 @@ test('shared village product client uses reviewed provenance and mandatory gate 
   const context = {owner:'village-ambient',custody:'native-session:1',available:true,villager:'h_tavi',
     ops:['villager.say_local'],policy:{data_class:'minor',owner_online:true,reply_allowed:true,reply_chars:{minor:120,adult:300}}};
   const client = new MinecraftVillageClient({endpoint:{url:e.config.url,token:e.config.token},root,
-    current:()=>true,now:()=>100,contextFor:()=>context});
+    current:()=>true,now:request=>{assert.equal(request.body,'h_tavi');return 100;},contextFor:()=>context});
   t.after(()=>client.close()); await client.connect();
   const {surface} = setup({client,speak:client.speak});
   const heard = [];

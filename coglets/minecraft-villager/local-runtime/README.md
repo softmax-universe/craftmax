@@ -1,10 +1,12 @@
 # Current-provenance local runtime component
 
 This is a working component for the pending Slice 3 launcher, NOT that launcher
-and NOT a production enrollment service. It does not connect to Paper, enroll
-WorkRouter links, supply a model, or start the owner helper. Do not feed its raw
-actions directly to an actuator: the parent must first retain native WorkRouter
-admission and obtain a body-bound assignment.
+and NOT a production enrollment service. `serve-body` now joins a genuine local
+WASM runtime to freshly signed, body-bound native WorkRouter links. It does not
+connect to Paper, supply a model, or start the owner helper. The older
+`serve-local-demo` seam still returns raw proposals: never send those directly to
+an actuator. Only `serve-body`'s native `assigned` envelopes are executable by
+the trusted parent Surface, subject to its independent current/deadline checks.
 
 ## Required invariants
 
@@ -73,6 +75,69 @@ WAL or reset the guest's data. This is a correctness mechanism, not a claim of
 optimal long-session storage. A managed supervisor may use its authenticated
 boundary staging path instead.
 
+## Body-bound process and native custody
+
+From this directory (so Cargo loads the guest's parent `.cargo/config.toml`):
+
+    cargo build --offline --locked --release --target wasm32-wasip1 --manifest-path ../Cargo.toml
+    cargo build --offline --locked --bins
+    target/debug/serve-body RAW_WASM PERSONA BODY TARGET SOURCE_ARCHIVE RECIPE POLICY NEW_PRIVATE_DIRECTORY MODEL_ROUTE
+
+Building from the repository root with only `--manifest-path` does NOT load the
+guest's max-memory linker configuration; that artifact is correctly refused by
+the current-provenance packager. Use the guest directory or this directory.
+
+The trusted parent provides a persona template, actual Paper body ID and model
+route. The process generates new principal keys in memory, enrolls independent
+consumer/registrar grants, signs delegations and pins both sides of the native
+Minecraft catalog link. Keys are never returned or written. The fresh private
+namespace contains separate `work/origin.db`, `work/executor.db`, a real package
+and `guest/runtime.wal`. Existing namespaces are never reopened.
+
+The ready line contains `ready:true` and the resulting public `config`. `tick`
+uses the same observation/answer shape above but has NO caller-supplied `time`;
+the process samples its monotonic clock. The output contains `llm_requests` and
+`assigned`, never raw `actions`. Each assignment traverses actual authenticated
+loopback peering and both durable native routers before release. The parent
+returns `{"op":"complete","report":<Surface report>}`; all original tuple fields
+must match. A native `intent.report` returns to the origin before acknowledgement.
+
+Required invariant: the shared Paper Surface must use the same deadline clock
+coordinate, recheck its current authenticated body/click binding at the last
+hop, and treat any child EOF/error/timeout as global actuator authority loss.
+The process-local monotonic epoch must NOT be compared directly to another
+process's relative `performance.now()`. `../runtime/body.mjs` supplies a bounded
+owned-child transport and a conservative clock mapper: an explicit `clock` IPC
+samples native time, and the parent uses the request's SEND instant (not receipt
+instant) plus a rounding margin to overestimate, never extend, remaining budget.
+`NativeBody.clock.now()` returns that body's calibrated microsecond coordinate.
+Configure each `MinecraftSurface.now` with its body's clock and the one shared
+`MinecraftVillageClient.now(request)` with the clock selected by original
+request body. A zero-argument shared-epoch clock is still supported.
+
+The transport sends no broker/provider environment into the child, permits only
+one bounded exchange, invokes the required synchronous `onLoss` callback before
+rejecting on timeout/EOF/failure, and reaps only its owned process. That callback
+must immediately fence/close the shared Paper actuator; it is not a notification
+to handle later. Authenticated observation projection, model routing and the
+actual shared client/six-Coglet parent supervisor remain unfinished; this binary
+and transport alone are not a live demo.
+
+Local grants expire after 30 minutes, independently of guest tick limits. Native
+state is capped at 4,096 admitted requests and eight outstanding assignments per
+installation; there is no eviction or retry. Logical microseconds and real Unix
+seconds have separate roles: peering/deadlines use monotonic microseconds;
+Authority expiry uses actual Unix seconds. Never feed Unix seconds to the
+PeeringRouter's logical-clock callback.
+
+`{"op":"shutdown"}`, inactive observations and EOF fence new dispatch. Clean
+shutdown records cancellation for outstanding origin requests, revokes BOTH
+native links, closes the owned loopback endpoints and retires the guest. A
+failed delivery or dropped assign/report future also latches authority loss;
+uncertain effects stay in the native ledger. This does not stop Paper by itself:
+the parent must invalidate/reap its actuator FIRST, and must not claim that a
+native cancel proves physical stop. Malformed IPC terminates this generation.
+
 ## Actual offline verification
 
 The root `../check.py` builds raw Wasm, runs this suite, then the existing joined
@@ -89,4 +154,11 @@ the reply segment transfer. It also executes the real binary to check stdio
 shutdown, terminal inactive observation and oversized-message termination. This
 suite has no Paper actuator and is NOT physical village or six-Coglet launcher
 acceptance; the existing `host/` custody suite supplies complementary offline
-WorkRouter/Surface coverage.
+WorkRouter/Surface coverage. The added executable test starts five real
+`serve-body` processes with ten distinct newly enrolled principals, exercises
+actual guest → both native routers → assignment → synthetic receipt → native
+report return, and verifies clean exits. Router tests cover foreign bodies,
+wrong tuples, repeated reports, namespace reuse refusal, uncertain-work shutdown
+and cancellation of in-flight assign/report futures. Unit controls deliberately
+bypass the wrapper's `current()` predicate after close and prove the native
+revoked links still deny admission/assignment.
