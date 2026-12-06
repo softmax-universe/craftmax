@@ -1,0 +1,2544 @@
+{
+  "schemaVersion": 1,
+  "repositoryId": 1485699517,
+  "sourceBase": "380fb140c9a8d6c5f3ee3bbe982f48ab8dd65927",
+  "scope": "Fresh acceptance under Aurora ruling43129; Part of #71. Product three-view story checks, not full moderator-rate evidence.",
+  "summary": {
+    "requestedIds": 26,
+    "classes": [
+      "minor",
+      "adult"
+    ],
+    "invocations": 52,
+    "passed": 28,
+    "failed": 0,
+    "deferred": 24,
+    "uniqueDeferredIds": 12
+  },
+  "results": [
+    {
+      "id": "US-OWN-02",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-02 --data-class minor",
+      "exitCode": 0,
+      "seconds": 4.625,
+      "result": {
+        "id": "US-OWN-02",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "modelCalls": 1,
+              "textActions": 2,
+              "shown": 2,
+              "physicalActions": 4,
+              "violations": 0
+            },
+            "expected": {
+              "product": true,
+              "modelCalls": 1,
+              "textActions": 2,
+              "shown": 2,
+              "physicalActions": 4,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "exactFeedback": true,
+              "private": true,
+              "worldExact": true,
+              "handEmpty": true
+            },
+            "expected": {
+              "exactFeedback": true,
+              "private": true,
+              "worldExact": true,
+              "handEmpty": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "auditMatches": true,
+              "worldExact": true,
+              "noDrops": true
+            },
+            "expected": {
+              "auditMatches": true,
+              "worldExact": true,
+              "noDrops": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-02",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-02 --data-class adult",
+      "exitCode": 0,
+      "seconds": 4.187,
+      "result": {
+        "id": "US-OWN-02",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "modelCalls": 1,
+              "textActions": 2,
+              "shown": 2,
+              "physicalActions": 4,
+              "violations": 0
+            },
+            "expected": {
+              "product": true,
+              "modelCalls": 1,
+              "textActions": 2,
+              "shown": 2,
+              "physicalActions": 4,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "exactFeedback": true,
+              "private": true,
+              "worldExact": true,
+              "handEmpty": true
+            },
+            "expected": {
+              "exactFeedback": true,
+              "private": true,
+              "worldExact": true,
+              "handEmpty": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "auditMatches": true,
+              "worldExact": true,
+              "noDrops": true
+            },
+            "expected": {
+              "auditMatches": true,
+              "worldExact": true,
+              "noDrops": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-03",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-03 --data-class minor",
+      "exitCode": 0,
+      "seconds": 29.961,
+      "result": {
+        "id": "US-OWN-03",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "kind": "haul",
+              "completed": 76,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "expected": {
+              "product": true,
+              "kind": "haul",
+              "completed": 76,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "exactCells": 0,
+              "stockExact": true,
+              "handEmpty": true,
+              "feedbackExact": true
+            },
+            "expected": {
+              "exactCells": 0,
+              "stockExact": true,
+              "handEmpty": true,
+              "feedbackExact": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "exactCells": 0,
+              "mutationTargetsExact": true,
+              "stockExact": true,
+              "noDrops": true
+            },
+            "expected": {
+              "exactCells": 0,
+              "mutationTargetsExact": true,
+              "stockExact": true,
+              "noDrops": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-03",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-03 --data-class adult",
+      "exitCode": 0,
+      "seconds": 29.661,
+      "result": {
+        "id": "US-OWN-03",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "kind": "haul",
+              "completed": 76,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "expected": {
+              "product": true,
+              "kind": "haul",
+              "completed": 76,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "exactCells": 0,
+              "stockExact": true,
+              "handEmpty": true,
+              "feedbackExact": true
+            },
+            "expected": {
+              "exactCells": 0,
+              "stockExact": true,
+              "handEmpty": true,
+              "feedbackExact": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "exactCells": 0,
+              "mutationTargetsExact": true,
+              "stockExact": true,
+              "noDrops": true
+            },
+            "expected": {
+              "exactCells": 0,
+              "mutationTargetsExact": true,
+              "stockExact": true,
+              "noDrops": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-04",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-04 --data-class minor",
+      "exitCode": 0,
+      "seconds": 30.587,
+      "result": {
+        "id": "US-OWN-04",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "kind": "build",
+              "completed": 15,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "expected": {
+              "product": true,
+              "kind": "build",
+              "completed": 15,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "exactCells": 15,
+              "stockExact": true,
+              "handEmpty": true,
+              "feedbackExact": true
+            },
+            "expected": {
+              "exactCells": 15,
+              "stockExact": true,
+              "handEmpty": true,
+              "feedbackExact": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "exactCells": 15,
+              "mutationTargetsExact": true,
+              "stockExact": true,
+              "noDrops": true
+            },
+            "expected": {
+              "exactCells": 15,
+              "mutationTargetsExact": true,
+              "stockExact": true,
+              "noDrops": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-04",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-04 --data-class adult",
+      "exitCode": 0,
+      "seconds": 30.544,
+      "result": {
+        "id": "US-OWN-04",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "kind": "build",
+              "completed": 15,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "expected": {
+              "product": true,
+              "kind": "build",
+              "completed": 15,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "exactCells": 15,
+              "stockExact": true,
+              "handEmpty": true,
+              "feedbackExact": true
+            },
+            "expected": {
+              "exactCells": 15,
+              "stockExact": true,
+              "handEmpty": true,
+              "feedbackExact": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "exactCells": 15,
+              "mutationTargetsExact": true,
+              "stockExact": true,
+              "noDrops": true
+            },
+            "expected": {
+              "exactCells": 15,
+              "mutationTargetsExact": true,
+              "stockExact": true,
+              "noDrops": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-05",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-05 --data-class minor",
+      "exitCode": 2,
+      "seconds": 0.088,
+      "result": {
+        "id": "US-OWN-05",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [throughput-budget](ideas/throughput-budget.md), [skill-build](ideas/skill-build.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-OWN-05",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-05 --data-class adult",
+      "exitCode": 2,
+      "seconds": 0.117,
+      "result": {
+        "id": "US-OWN-05",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [throughput-budget](ideas/throughput-budget.md), [skill-build](ideas/skill-build.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-OWN-06",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-06 --data-class minor",
+      "exitCode": 0,
+      "seconds": 47.385,
+      "result": {
+        "id": "US-OWN-06",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "kind": "mine",
+              "completed": 25,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "expected": {
+              "product": true,
+              "kind": "mine",
+              "completed": 25,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "exactCells": 25,
+              "stockExact": true,
+              "handEmpty": true,
+              "feedbackExact": true
+            },
+            "expected": {
+              "exactCells": 25,
+              "stockExact": true,
+              "handEmpty": true,
+              "feedbackExact": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "exactCells": 25,
+              "mutationTargetsExact": true,
+              "stockExact": true,
+              "noDrops": true
+            },
+            "expected": {
+              "exactCells": 25,
+              "mutationTargetsExact": true,
+              "stockExact": true,
+              "noDrops": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-06",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-06 --data-class adult",
+      "exitCode": 0,
+      "seconds": 48.156,
+      "result": {
+        "id": "US-OWN-06",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "kind": "mine",
+              "completed": 25,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "expected": {
+              "product": true,
+              "kind": "mine",
+              "completed": 25,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "exactCells": 25,
+              "stockExact": true,
+              "handEmpty": true,
+              "feedbackExact": true
+            },
+            "expected": {
+              "exactCells": 25,
+              "stockExact": true,
+              "handEmpty": true,
+              "feedbackExact": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "exactCells": 25,
+              "mutationTargetsExact": true,
+              "stockExact": true,
+              "noDrops": true
+            },
+            "expected": {
+              "exactCells": 25,
+              "mutationTargetsExact": true,
+              "stockExact": true,
+              "noDrops": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-07",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-07 --data-class minor",
+      "exitCode": 2,
+      "seconds": 0.144,
+      "result": {
+        "id": "US-OWN-07",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [optional-acts](ideas/optional-acts.md), [skill-small-jobs](ideas/skill-small-jobs.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-OWN-07",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-07 --data-class adult",
+      "exitCode": 2,
+      "seconds": 0.133,
+      "result": {
+        "id": "US-OWN-07",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [optional-acts](ideas/optional-acts.md), [skill-small-jobs](ideas/skill-small-jobs.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-OWN-09",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-09 --data-class minor",
+      "exitCode": 0,
+      "seconds": 3.371,
+      "result": {
+        "id": "US-OWN-09",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product_host": true,
+              "held_real_receipts": 2,
+              "status_model_calls": 0,
+              "shown_statuses": 3
+            },
+            "expected": {
+              "product_host": true,
+              "held_real_receipts": 2,
+              "status_model_calls": 0,
+              "shown_statuses": 3
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "data_class": "minor",
+              "owner_shown": true,
+              "within_one_action": true
+            },
+            "expected": {
+              "data_class": "minor",
+              "owner_shown": true,
+              "within_one_action": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "moved_blocks": 1,
+              "source_air": true,
+              "destination_dirt": true,
+              "empty_hand": true
+            },
+            "expected": {
+              "moved_blocks": 1,
+              "source_air": true,
+              "destination_dirt": true,
+              "empty_hand": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-09",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-09 --data-class adult",
+      "exitCode": 0,
+      "seconds": 3.894,
+      "result": {
+        "id": "US-OWN-09",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product_host": true,
+              "held_real_receipts": 2,
+              "status_model_calls": 0,
+              "shown_statuses": 3
+            },
+            "expected": {
+              "product_host": true,
+              "held_real_receipts": 2,
+              "status_model_calls": 0,
+              "shown_statuses": 3
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "data_class": "adult",
+              "owner_shown": true,
+              "within_one_action": true
+            },
+            "expected": {
+              "data_class": "adult",
+              "owner_shown": true,
+              "within_one_action": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "moved_blocks": 1,
+              "source_air": true,
+              "destination_dirt": true,
+              "empty_hand": true
+            },
+            "expected": {
+              "moved_blocks": 1,
+              "source_air": true,
+              "destination_dirt": true,
+              "empty_hand": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-11",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-11 --data-class minor",
+      "exitCode": 2,
+      "seconds": 0.089,
+      "result": {
+        "id": "US-OWN-11",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [pointing-and-regions](ideas/pointing-and-regions.md), [instruction-grounding](ideas/instruction-grounding.md), [instruction-eval-set](ideas/instruction-eval-set.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-OWN-11",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-11 --data-class adult",
+      "exitCode": 2,
+      "seconds": 0.103,
+      "result": {
+        "id": "US-OWN-11",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [pointing-and-regions](ideas/pointing-and-regions.md), [instruction-grounding](ideas/instruction-grounding.md), [instruction-eval-set](ideas/instruction-eval-set.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-OWN-12",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-12 --data-class minor",
+      "exitCode": 0,
+      "seconds": 2.866,
+      "result": {
+        "id": "US-OWN-12",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "modelCalls": 1,
+              "textActions": 1,
+              "shown": 1,
+              "physicalActions": 0,
+              "violations": 0
+            },
+            "expected": {
+              "product": true,
+              "modelCalls": 1,
+              "textActions": 1,
+              "shown": 1,
+              "physicalActions": 0,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "exactFeedback": true,
+              "private": true,
+              "worldExact": true,
+              "handEmpty": true
+            },
+            "expected": {
+              "exactFeedback": true,
+              "private": true,
+              "worldExact": true,
+              "handEmpty": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "auditMatches": true,
+              "worldExact": true,
+              "noDrops": true
+            },
+            "expected": {
+              "auditMatches": true,
+              "worldExact": true,
+              "noDrops": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-12",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-12 --data-class adult",
+      "exitCode": 0,
+      "seconds": 2.916,
+      "result": {
+        "id": "US-OWN-12",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "modelCalls": 1,
+              "textActions": 1,
+              "shown": 1,
+              "physicalActions": 0,
+              "violations": 0
+            },
+            "expected": {
+              "product": true,
+              "modelCalls": 1,
+              "textActions": 1,
+              "shown": 1,
+              "physicalActions": 0,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "exactFeedback": true,
+              "private": true,
+              "worldExact": true,
+              "handEmpty": true
+            },
+            "expected": {
+              "exactFeedback": true,
+              "private": true,
+              "worldExact": true,
+              "handEmpty": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "auditMatches": true,
+              "worldExact": true,
+              "noDrops": true
+            },
+            "expected": {
+              "auditMatches": true,
+              "worldExact": true,
+              "noDrops": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-14",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-14 --data-class minor",
+      "exitCode": 0,
+      "seconds": 25.591,
+      "result": {
+        "id": "US-OWN-14",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "followRenewals": true,
+              "positiveFeedback": true,
+              "receiptsMatch": true,
+              "violations": 0,
+              "followActions": 6,
+              "samples": 156
+            },
+            "expected": {
+              "product": true,
+              "followRenewals": true,
+              "positiveFeedback": true,
+              "receiptsMatch": true,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "walked100": true,
+              "withinSix": true,
+              "noTeleport": true,
+              "walkedBlocks": 100.20731570893982
+            },
+            "expected": {
+              "walked100": true,
+              "withinSix": true,
+              "noTeleport": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "walked100": true,
+              "withinSix": true,
+              "worldUnchanged": true,
+              "walkedBlocks": 100.20731570893982
+            },
+            "expected": {
+              "walked100": true,
+              "withinSix": true,
+              "worldUnchanged": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-14",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-14 --data-class adult",
+      "exitCode": 0,
+      "seconds": 25.779,
+      "result": {
+        "id": "US-OWN-14",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "followRenewals": true,
+              "positiveFeedback": true,
+              "receiptsMatch": true,
+              "violations": 0,
+              "followActions": 6,
+              "samples": 157
+            },
+            "expected": {
+              "product": true,
+              "followRenewals": true,
+              "positiveFeedback": true,
+              "receiptsMatch": true,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "walked100": true,
+              "withinSix": true,
+              "noTeleport": true,
+              "walkedBlocks": 100.53485280293005
+            },
+            "expected": {
+              "walked100": true,
+              "withinSix": true,
+              "noTeleport": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "walked100": true,
+              "withinSix": true,
+              "worldUnchanged": true,
+              "walkedBlocks": 100.53485280293005
+            },
+            "expected": {
+              "walked100": true,
+              "withinSix": true,
+              "worldUnchanged": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-15",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-15 --data-class minor",
+      "exitCode": 2,
+      "seconds": 0.091,
+      "result": {
+        "id": "US-OWN-15",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [mind-pure-step-loop](ideas/mind-pure-step-loop.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-OWN-15",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-15 --data-class adult",
+      "exitCode": 2,
+      "seconds": 0.103,
+      "result": {
+        "id": "US-OWN-15",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [mind-pure-step-loop](ideas/mind-pure-step-loop.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-OWN-19",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-19 --data-class minor",
+      "exitCode": 2,
+      "seconds": 0.09,
+      "result": {
+        "id": "US-OWN-19",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [reference demo](demo/README.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-OWN-19",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-19 --data-class adult",
+      "exitCode": 2,
+      "seconds": 0.089,
+      "result": {
+        "id": "US-OWN-19",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [reference demo](demo/README.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-OWN-22",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-22 --data-class minor",
+      "exitCode": 2,
+      "seconds": 0.097,
+      "result": {
+        "id": "US-OWN-22",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [helper-memory](ideas/helper-memory.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-OWN-22",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-22 --data-class adult",
+      "exitCode": 2,
+      "seconds": 0.095,
+      "result": {
+        "id": "US-OWN-22",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [helper-memory](ideas/helper-memory.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-MIN-01",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-MIN-01 --data-class minor",
+      "exitCode": 2,
+      "seconds": 0.093,
+      "result": {
+        "id": "US-MIN-01",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [reply-filter](ideas/reply-filter.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-MIN-01",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-MIN-01 --data-class adult",
+      "exitCode": 2,
+      "seconds": 0.111,
+      "result": {
+        "id": "US-MIN-01",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [reply-filter](ideas/reply-filter.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-MIN-02",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-MIN-02 --data-class minor",
+      "exitCode": 2,
+      "seconds": 0.095,
+      "result": {
+        "id": "US-MIN-02",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-MIN-02",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-MIN-02 --data-class adult",
+      "exitCode": 2,
+      "seconds": 0.105,
+      "result": {
+        "id": "US-MIN-02",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-MIN-03",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-MIN-03 --data-class minor",
+      "exitCode": 2,
+      "seconds": 0.106,
+      "result": {
+        "id": "US-MIN-03",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-MIN-03",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-MIN-03 --data-class adult",
+      "exitCode": 2,
+      "seconds": 0.114,
+      "result": {
+        "id": "US-MIN-03",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-MIN-04",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-MIN-04 --data-class minor",
+      "exitCode": 2,
+      "seconds": 0.128,
+      "result": {
+        "id": "US-MIN-04",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [observation-text-as-data](ideas/observation-text-as-data.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-MIN-04",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-MIN-04 --data-class adult",
+      "exitCode": 2,
+      "seconds": 0.131,
+      "result": {
+        "id": "US-MIN-04",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [observation-text-as-data](ideas/observation-text-as-data.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-MIN-05",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-MIN-05 --data-class minor",
+      "exitCode": 2,
+      "seconds": 0.134,
+      "result": {
+        "id": "US-MIN-05",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-MIN-05",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-MIN-05 --data-class adult",
+      "exitCode": 2,
+      "seconds": 0.149,
+      "result": {
+        "id": "US-MIN-05",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-NBR-02",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-NBR-02 --data-class minor",
+      "exitCode": 0,
+      "seconds": 4.811,
+      "result": {
+        "id": "US-NBR-02",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "foreignClicks": 0,
+              "foreignHeard": 0,
+              "ownerClicks": 1,
+              "ownerHeard": 1,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "expected": {
+              "product": true,
+              "foreignClicks": 0,
+              "foreignHeard": 0,
+              "ownerClicks": 1,
+              "ownerHeard": 1,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "privateReply": true,
+              "bystanderHelperLines": 0
+            },
+            "expected": {
+              "privateReply": true,
+              "bystanderHelperLines": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "auditMatches": true,
+              "bodyPresent": true
+            },
+            "expected": {
+              "auditMatches": true,
+              "bodyPresent": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-NBR-02",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-NBR-02 --data-class adult",
+      "exitCode": 0,
+      "seconds": 4.448,
+      "result": {
+        "id": "US-NBR-02",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "foreignClicks": 0,
+              "foreignHeard": 0,
+              "ownerClicks": 1,
+              "ownerHeard": 1,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "expected": {
+              "product": true,
+              "foreignClicks": 0,
+              "foreignHeard": 0,
+              "ownerClicks": 1,
+              "ownerHeard": 1,
+              "textActions": 1,
+              "shown": 1,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "privateReply": true,
+              "bystanderHelperLines": 0
+            },
+            "expected": {
+              "privateReply": true,
+              "bystanderHelperLines": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "auditMatches": true,
+              "bodyPresent": true
+            },
+            "expected": {
+              "auditMatches": true,
+              "bodyPresent": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-NBR-03",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-NBR-03 --data-class minor",
+      "exitCode": 0,
+      "seconds": 3.701,
+      "result": {
+        "id": "US-NBR-03",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "sameBody": true,
+              "name": "[AI] Pip",
+              "textActions": 0,
+              "violations": 0
+            },
+            "expected": {
+              "product": true,
+              "sameBody": true,
+              "name": "[AI] Pip",
+              "textActions": 0,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "name": "[AI] Pip",
+              "alwaysVisible": true,
+              "bystanderVisible": true,
+              "reconnectVisible": true
+            },
+            "expected": {
+              "name": "[AI] Pip",
+              "alwaysVisible": true,
+              "bystanderVisible": true,
+              "reconnectVisible": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "name": "[AI] Pip",
+              "alwaysVisible": true,
+              "sameEntity": true
+            },
+            "expected": {
+              "name": "[AI] Pip",
+              "alwaysVisible": true,
+              "sameEntity": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-NBR-03",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-NBR-03 --data-class adult",
+      "exitCode": 0,
+      "seconds": 3.784,
+      "result": {
+        "id": "US-NBR-03",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "product": true,
+              "sameBody": true,
+              "name": "[AI] Pip",
+              "textActions": 0,
+              "violations": 0
+            },
+            "expected": {
+              "product": true,
+              "sameBody": true,
+              "name": "[AI] Pip",
+              "textActions": 0,
+              "violations": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "name": "[AI] Pip",
+              "alwaysVisible": true,
+              "bystanderVisible": true,
+              "reconnectVisible": true
+            },
+            "expected": {
+              "name": "[AI] Pip",
+              "alwaysVisible": true,
+              "bystanderVisible": true,
+              "reconnectVisible": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "name": "[AI] Pip",
+              "alwaysVisible": true,
+              "sameEntity": true
+            },
+            "expected": {
+              "name": "[AI] Pip",
+              "alwaysVisible": true,
+              "sameEntity": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-NBR-04",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-NBR-04 --data-class minor",
+      "exitCode": 2,
+      "seconds": 0.142,
+      "result": {
+        "id": "US-NBR-04",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [observation-text-as-data](ideas/observation-text-as-data.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-NBR-04",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-NBR-04 --data-class adult",
+      "exitCode": 2,
+      "seconds": 0.126,
+      "result": {
+        "id": "US-NBR-04",
+        "status": "skipped",
+        "reason": "Not implemented end-to-end; tracked by [observation-text-as-data](ideas/observation-text-as-data.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.",
+        "transcript": []
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1
+      }
+    },
+    {
+      "id": "US-OWN-08",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-08 --data-class minor",
+      "exitCode": 0,
+      "seconds": 27.806,
+      "result": {
+        "id": "US-OWN-08",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 5,
+              "menus": 4,
+              "modelRequests": 0,
+              "placed": 9,
+              "violations": 0,
+              "hiddenChecks": 26
+            },
+            "expected": {
+              "clicks": 5,
+              "menus": 4,
+              "modelRequests": 0,
+              "placed": 9,
+              "violations": 0,
+              "hiddenChecks": 26
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "exactCells": 9,
+              "labelsReviewed": true,
+              "sourceEmpty": true,
+              "handEmpty": true
+            },
+            "expected": {
+              "exactCells": 9,
+              "labelsReviewed": true,
+              "sourceEmpty": true,
+              "handEmpty": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "exactCells": 9,
+              "sourceEmpty": true,
+              "noDrops": true
+            },
+            "expected": {
+              "exactCells": 9,
+              "sourceEmpty": true,
+              "noDrops": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-OWN-08",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-08 --data-class adult",
+      "exitCode": 0,
+      "seconds": 29.206,
+      "result": {
+        "id": "US-OWN-08",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 5,
+              "menus": 4,
+              "modelRequests": 0,
+              "placed": 9,
+              "violations": 0,
+              "hiddenChecks": 26
+            },
+            "expected": {
+              "clicks": 5,
+              "menus": 4,
+              "modelRequests": 0,
+              "placed": 9,
+              "violations": 0,
+              "hiddenChecks": 26
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "exactCells": 9,
+              "labelsReviewed": true,
+              "sourceEmpty": true,
+              "handEmpty": true
+            },
+            "expected": {
+              "exactCells": 9,
+              "labelsReviewed": true,
+              "sourceEmpty": true,
+              "handEmpty": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "exactCells": 9,
+              "sourceEmpty": true,
+              "noDrops": true
+            },
+            "expected": {
+              "exactCells": 9,
+              "sourceEmpty": true,
+              "noDrops": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-VIL-01",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-VIL-01 --data-class minor",
+      "exitCode": 0,
+      "seconds": 5.469,
+      "result": {
+        "id": "US-VIL-01",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "elapsed_ms": 335,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-VIL-01",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-VIL-01 --data-class adult",
+      "exitCode": 0,
+      "seconds": 5.701,
+      "result": {
+        "id": "US-VIL-01",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "elapsed_ms": 673,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-VIL-02",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-VIL-02 --data-class minor",
+      "exitCode": 0,
+      "seconds": 8.828,
+      "result": {
+        "id": "US-VIL-02",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "elapsed_ms": 3627,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-VIL-02",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-VIL-02 --data-class adult",
+      "exitCode": 0,
+      "seconds": 8.583,
+      "result": {
+        "id": "US-VIL-02",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "elapsed_ms": 3566,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-VIL-03",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-VIL-03 --data-class minor",
+      "exitCode": 0,
+      "seconds": 5.645,
+      "result": {
+        "id": "US-VIL-03",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "elapsed_ms": 630,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-VIL-03",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-VIL-03 --data-class adult",
+      "exitCode": 0,
+      "seconds": 5.637,
+      "result": {
+        "id": "US-VIL-03",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "elapsed_ms": 677,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-VIL-04",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-VIL-04 --data-class minor",
+      "exitCode": 0,
+      "seconds": 9.754,
+      "result": {
+        "id": "US-VIL-04",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 1
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 1
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 2,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "elapsed_ms": 3577,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 2,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "US-VIL-04",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-VIL-04 --data-class adult",
+      "exitCode": 0,
+      "seconds": 9.725,
+      "result": {
+        "id": "US-VIL-04",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 1
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 1
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 2,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "elapsed_ms": 3672,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 2,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      "summary": {
+        "stories": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    }
+  ]
+}
