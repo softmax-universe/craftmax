@@ -71,7 +71,7 @@ export async function runNativeTillSow({bot,kernel,port,id,args,options,inspect,
     if(!v?.visible||!a?.visible||v.distance>4||v.eyeDistance>4.5||a.overlaps)throw new PortError('out_of_reach','farming requires perceived reachable soil');
     allowed(soil);allowed(above);
     if(nearOthers(bot,vector(soil),4))throw new PortError('not_in_claim','farming near foreign build');
-    live();const b=bot.blockAt(vector(soil)),top=bot.blockAt(vector(above));
+    actorAllowed(bot.entity.position);live();const b=bot.blockAt(vector(soil)),top=bot.blockAt(vector(above));
     if(!b||(!tilled&&b.stateId!==soilState)||(tilled&&b.name!=='farmland'))throw new PortError('target_changed','farming soil changed');
     if(!top||(!sown&&top.name!=='air')||(sown&&top.name!==crops[seed]))throw new PortError('target_changed','planting cell changed');
     const eye=bot.entity.position.offset(0,1.62,0),delta=vector(soil).offset(.5,1,.5).minus(eye),d=delta.norm();
@@ -118,8 +118,9 @@ export async function runNativeTillSow({bot,kernel,port,id,args,options,inspect,
   } finally {unwatch();bot._client.off('set_slot',inventory);bot._client.off('window_items',inventory);bot._client.off('set_player_inventory',playerInventory);
     gate.rollback();
     bot.clearControlStates();bot.jumpQueued=false;bot.jumpTicks=0;bot.entity.velocity?.set(0,0,0);
-    if(!released||port.quarantined||unreconciled){kernel.fenced=true;const deny=()=>{throw new PortError('cleanup_failed','unreconciled farming executor');};kernel.tillSowExecution={check:deny,motion:deny,equip:deny,select:deny,input:deny,send:deny,project:()=>{},rollback:()=>{},sent:()=>{},fail:()=>{}};
-      if(unreconciled)throw new PortError('cleanup_failed','unreconciled farming prediction');}
+    const uncertainEffect=(tillSent&&!tilled)||(sowSent&&(!sown||nativeCount!==seedCount-1));
+    if(!released||port.quarantined||unreconciled||uncertainEffect){kernel.fenced=true;const deny=()=>{throw new PortError('cleanup_failed','unreconciled farming executor');};kernel.tillSowExecution={check:deny,motion:deny,equip:deny,select:deny,input:deny,send:deny,project:()=>{},rollback:()=>{},sent:()=>{},fail:()=>{}};
+      if(unreconciled||uncertainEffect)throw new PortError('cleanup_failed',uncertainEffect?'unconfirmed native farming outcome':'unreconciled farming prediction');}
     else kernel.tillSowExecution=null;
   }
 }

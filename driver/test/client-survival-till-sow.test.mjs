@@ -37,7 +37,18 @@ test('farming admits native vanilla hoe Damage NBT but not effect-bearing compon
 });
 test('till/sow composes pinned act and requires native crop plus selected seed loss',async()=>{
  for(const farmland of [false,true]){const f=fixture({farmland});assert.deepEqual((await f.run()).evidence,{pos:{x:2,y:63,z:0},seed:'minecraft:wheat_seeds'});assert.equal(f.sends,farmland?1:2);assert.equal(f.kernel.tillSowExecution,null);}
- const f=fixture({effect:false});await assert.rejects(f.run(),e=>e.code==='deadline');assert.equal(f.sends,1,'no sow before real farmland');
+ const f=fixture({effect:false});await assert.rejects(f.run(),e=>e.code==='cleanup_failed');assert.equal(f.kernel.fenced,true);assert.equal(f.sends,1,'no sow before real farmland');
+});
+test('till/sow retires after sent sow with neither, crop-only, seed-only or wrong seed count',async()=>{
+ for(const mode of ['neither','crop','seed','wrong']) {
+  const f=fixture({farmland:true,effect:false}),write=f.client.write;
+  // Keep the real final-send wrapper, suppress only selected inbound replies.
+  const emit=f.client.emit;
+  f.client.emit=function(name,p){if(name==='block_change'&&mode==='seed')return false;if(name==='set_slot'&&mode==='crop')return false;if(name==='set_slot'&&mode==='wrong')p={...p,item:{...p.item,itemCount:1}};return emit.call(this,name,p);};
+  if(mode!=='neither')f.port.run=async()=>{await f.bot.equip(f.bot.inventory.slots[37],'hand');await f.bot.placeBlock(f.soil,new Vec3(0,1,0));f.top.name='wheat';f.top.stateId=3;f.client.emit('block_change',{location:f.top.position,type:3});f.client.emit('set_slot',{windowId:0,slot:37,item:{itemId:1,itemCount:2}});return {status:'done',cleanup:'released'};};
+  await assert.rejects(f.run(),e=>e.code==='cleanup_failed',mode);assert.equal(f.kernel.fenced,true,mode);assert.throws(()=>f.client.write('block_place',{}),e=>e.code==='cleanup_failed');
+  emit.call(f.client,'block_change',{location:f.top.position,type:3});assert.equal(f.kernel.fenced,true,'late correction cannot release retired actor');
+ }
 });
 test('till/sow denies final-look policy revocation and occupied/replaced cells',async()=>{
  for(const reason of ['policy','soil','top','stop','deadline']){let permitted=true,f;

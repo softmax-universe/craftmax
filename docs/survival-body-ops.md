@@ -66,13 +66,21 @@ The native physics projection and final movement packet both authorize a conserv
 
 Owned proof: `CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=<clean-pinned-checkout> node driver/spike/client-explore.mjs` with the disposable server environment. It compares actual movement to RCON, max-ID replay, target/no-target, Stop, policy and deadline.
 
-Player attack profile
+Player attack profiles
 
 `survivalOps:['mc.attack']` composes pinned single-hit `attack` acts with `kill:false`; the bridge repeats them for the wire's default `kill:true`. It never invokes the pinned PVP chase/loot path. Only a grounded stationary bare-handed actor with empty offhand/grid, no sword/axe/pickaxe/shovel anywhere in inventory, and no active use, mount or glide is eligible. Equip, pursuit, movement input and block/inventory interactions are fenced. This is intentionally not a general armed-combat profile.
 
 Only unnamed, unattached hostile targets within2.75 blocks and ordinary perception are eligible. Reuse the pinned hostile classifier and exclude native `vehicle` attachments (the installed entities plugin's leash projection), players, passive animals, pets, villagers and golems. Native raycast LOS is mandatory even at close range: upstream marks entities within3 blocks visible without an occlusion test. Authorize target/actor occupied cells, then revalidate exact target identity, name, dimensions, position/reach and native LOS after the last policy callback, including at the actual `use_entity` write. Native speculative physics and outgoing movement are stationary-fenced; callbacks receive copied coordinates.
 
 A settled act or disappearance never proves success. Require native target damage with this actor as both cause/direct source; default kill additionally requires the target's native death after its own latest damage, not another attacker's final hit. Retain a permanent native deny gate on uncertain unwind and await the entire composite on bridge close. `driver/spike/client-attack.mjs` checks real damage/death against RCON, max-ID replay, named/player/passive/behind-wall refusal, equipment refusal, and final-effect policy loss/Stop.
+
+Opt-in mobile hostile-only combat
+
+Trusted `survivalProfiles:['attack-mobile-v2']` additionally requires `survivalOps:['mc.attack']`. It admits one ordinarily visible unnamed, unattached hostile within16 blocks of the initial actor, not an arbitrary entity search. Barehand/loadout rails remain unchanged. The exact native entity is retained throughout; native single-hit selection of another same-kind hostile is refused, not silently accepted.
+
+Compose at most eight fixed-waypoint pinned gentle goto legs under the Explore swept-AABB/support/final-packet claim fence, with no digging, door opening, scaffolding, inventory use or PVP pursuit. Recheck native target identity, metadata, occupied-cell authority, ordinary visibility and actual LOS throughout each leg. Both actor and target remain within16 blocks of the initial origin. At grounded arrival, attack remains stationary and within2.75 blocks, with final native send checks unchanged. For default kill, allow the native damage cooldown interval, then re-approach knockback only under the same rails; at most32 single-hit acts and the enclosing wire deadline bound the entire call. No weapon equip, loot pursuit, pets, players or passive targets are enabled.
+
+`driver/spike/client-mobile-attack.mjs` is the separate owned-Paper qualification, using all nine operation fences together: actual approach and RCON position/health, native damage/death, replay, exclusions/LOS, policy/Stop/deadline/name/replacement during sent movement, final-hit revocation and fresh reuse. This remains a conservative barehand surface profile, not general armed or obstacle-breaking combat.
 
 Player harvest profile
 
@@ -106,6 +114,16 @@ On interruption, await executor unwind, synchronize the real cursor/grid, check 
 
 Owned proof: `CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=<clean-pinned-checkout> node driver/spike/client-craft.mjs` (optionally `--all-supported`). It compares real log/plank and stick output/count rounding against RCON; checks immutable replay, table refusal, policy/Stop/deadline, and actual revocation after cursor pickup, grid insertion and result pickup with native material return and actor reuse. It is not added to PR paper-smoke.
 
+Opt-in table crafting widening
+
+Trusted lifecycle/bridge configuration may additionally select `survivalProfiles:['craft-table-v2']` together with `survivalOps:['mc.craft']`. Defaults remain the direct 2x2 profile. Profiles are validated and copied before connecting/reserving an actor; a profile alone cannot grant an operation, and wire arguments cannot select profiles.
+
+The table profile adds direct carried-material recipes for wooden, stone, iron, golden and diamond pickaxes, axes, shovels, hoes and swords, plus furnaces and chests. It requires an already reached, ordinarily visible table passing the pinned placement/no-grief custody rail, an empty selected hand, no sneak, empty armor/offhand/grid, plain stacks and spare inventory capacity. There is no dependency gathering, table placement, movement, armor crafting/equipping, repair, smithing or enchanting authority. Native activation rechecks the empty hand, actor/table claims, identity, custody and raycast after native look awaits. The actual pinned craft plugin owns table-window opening, ingredient/result clicks and closing; table and player slot layouts and fresh window IDs are validated separately. Native result pickups remain batch-capped before transmission, with exact final ingredient/output deltas after cleanup.
+
+An interrupted opened-table transaction returns native unfinished grid/cursor materials where safe, then permanently retires the actor and closes its wire session. The pinned crafting plugin can retain a private lexical window reference when its error-close is denied; closing the real menu does not prove that private continuation reusable. Its unawaited native activation promise is rejection-owned; a denied activation must not crash Node or fabricate `windowOpen`. A native solver still waiting for that menu is quarantined and permanently retired even if activation was denied before a menu opened. There is no upstream patch, fabricated menu reset or silent reuse. Successful table transactions remain reusable. The original inventory-only profile retains its existing interruption/reuse contract.
+
+Owned proof: `node driver/spike/client-table-craft.mjs` with the same explicit disposable environment proves all 25 tier/tool combinations plus furnace/chest, independent RCON inventory, replay and successful repeated reuse. Privileged fixture setup seeds the table and its placement ledger; it does not qualify production table placement. `--fault=policy|stop|deadline --at=10|1|0` injects after actual native source pickup, grid insertion or result pickup; it requires native material conservation and permanent retirement. Session retirement may preempt a Stop receipt with WebSocket close1011; that is not advertised as a successful Stop acknowledgement. `--fault=held|sneak` tests pre-open refusal. These heavy fixtures are not added to PR paper-smoke.
+
 Player smelting profile
 
 `survivalOps:['mc.smelt']` enables carried raw iron/gold/copper with carried coal, using an already reached, visible, owned, empty ordinary furnace. It grants no furnace placement, travel, digging, dependency gathering, alternate fuels or equipment authority. The actor must be grounded and stationary, empty-handed, with plain ore/coal/output inventory, empty grid/armor/offhand and three spare slots. Unsupported inputs/fuels are rejected, not silently substituted. Ownership uses the pinned body's placement rail, not proximity or an adapter-created ownership assertion.
@@ -116,6 +134,74 @@ On interruption, await the actual executor, synchronize the menu, check real cur
 
 Owned proof: `CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=<clean-pinned-checkout> node driver/spike/client-smelt.mjs [--all-supported]`; `--fault=policy|stop|deadline` injects after actual source pickup and checks native cursor return, independent RCON materials, no later clicks and permanent actor retirement. Privileged fixture preparation seeds a fresh furnace and its placement ledger; it is not evidence of a production placement workflow. No heavy PR paper-smoke addition.
 
+Opt-in smelt-input widening
+
+Trusted `survivalProfiles:['smelt-inputs-v2']` together with `survivalOps:['mc.smelt']` additionally admits sand→glass, cobblestone→stone, stone→smooth_stone, clay_ball→brick, clay→terracotta, beef/porkchop/chicken/mutton/rabbit/cod/salmon→their cooked variants, and potato→baked_potato. Only the selected input, its exact output and coal may be carried. The reached owned empty-furnace, stationary actor, exact deposit/result caps, native synchronization, final inventory evidence and interruption-retirement rails are unchanged. Logs, other ores, fuels, arbitrary recipes and furnace types are not implicitly enabled. Session result validation uses the same explicit profile recipe map; an upstream receipt or different output cannot establish success.
+
+Run the smelt fixture with `--expanded --all-supported` to qualify all additional inputs; `--expanded --input=sand --fault=policy|stop|deadline` exercises the wider profile's interrupted native transfers. No profile enables another operation.
+
+Opt-in farming reach widenings
+
+Trusted `survivalProfiles:['harvest-reach-v2']` with `survivalOps:['mc.harvest']`,
+or `['till-sow-reach-v2']` with `['mc.till_sow']`, independently permits one
+navigation-to-target leg before that operation. No wire argument selects a
+profile, no profile grants another operation, and `mc.explore` is not required or
+implicitly advertised. Defaults remain reached-only. Existing effect, inventory,
+hoe/seed, custody and native confirmation requirements remain in force.
+
+Select at most one visible ordinary `near`/`view` candidate within16 blocks of
+admission (bounded8192 observation entries, at most64 distance/coordinate-sorted
+candidates). Tilling must match its exact supplied soil coordinate; harvest
+selects a ripe matching crop on farmland. Harvest's stationary observer is
+restricted to that same selected crop, so `count` remains an upper bound and a
+reach operation never walks onward to another crop or substitutes a nearer crop
+after arrival. A crop absent from ordinary view cannot be found by scanning the
+native world. Initial admission and arrival must be grounded; arrival additionally
+requires actual current target distance<=4, eye distance<=4.5 and native LOS, not
+a settled goto receipt. A bounded750ms settle permits fresh grounded physics;
+failure never invokes the stationary operation.
+
+The real pinned `mc.goto` is gentle. The existing native physics/final-packet
+exploration gate constrains the whole movement to the original16-block radius
+and authorizes the conservative swept AABB, support and corner cells with
+synthetic `mc.goto` policy requests. Digging, scaffolding, equipment/inventory
+clicks and other world/entity effects remain denied during transit. A separate
+movement policy does not reuse dig/place authorization for traversed cells.
+Raw inbound target/soil updates (even identical replacement states) invalidate the
+frozen target during transit. Recheck target/soil state IDs, current visibility, crop placement/no-grief custody
+or pinned near-foreign-build protection before/during/after movement and after
+policy callbacks. Stop, deadline and explicit native protection failures precede
+arrival; uncertain movement cleanup retains the permanent deny fence. The
+existing harvest/till composite promise owns navigation and stationary execution
+across bridge close. Stationary final-send and native-effect evidence remain the
+final authority after the movement gate releases.
+
+Focused offline qualification:
+
+```sh
+node --test driver/test/client-survival-reach.test.mjs driver/test/client-survival-explore.test.mjs driver/test/client-survival-harvest.test.mjs driver/test/client-survival-till-sow.test.mjs
+```
+
+These unit and
+installed-native exploration tests are **not** physical reach qualification.
+Independent owned Paper arrival, farming effects, interruption, claim crossing
+and reuse checks are still required before claiming the widening physically
+qualified. Continuous target visibility is deliberately conservative: a detour
+that temporarily occludes the admitted crop/soil refuses rather than searching
+for a replacement target.
+
+Farming reach validates the stationary operation's loadout before observing or navigating, and again after movement policy callbacks. An unsupported held tool, missing safe carried hotbar seed/hoe, offhand or dirty grid cannot gain incidental travel from a reach profile.
+
+Opt-in player replant widening
+
+Trusted `survivalProfiles:['harvest-replant-v2']` together with `mc.harvest` permits explicit `args.replant:true`. A matching safe carried hotbar seed and an empty selected slot are required. Each replant call handles at most one crop even if `count` is larger. Digging remains barehanded: the profile suppresses the upstream tool selector's attempt to equip a seed as a nominal best tool only after checking an empty hand and a natively hand-harvestable admitted crop. Native digging and placement still own all world effects; there is no inventory transfer, hoe or gathering authority.
+
+Native seed selection and final placement revalidate soil/crop/claim/foreign-build rails. Ordinary center-of-air perception plus the actual native planting-face ray witnesses visibility: a neighboring full block may hide the recessed soil center without hiding its top face. Raw inbound air, age-zero crop and exact native selected-seed decrement establish distinct harvest/replant counts. Stop/deadline/policy loss during the awaited planting look retain confirmed harvest progress without claiming replanting. Duplicate native age-zero updates do not count twice. The existing upstream placement tracker owns crop custody; no ownership record is synthesized.
+
+Owned qualification: `CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=<clean-pin> node driver/spike/client-farm-v2.mjs` under the explicit disposable server environment. It exercises four crop approaches and four replant types, combined reach/replant, raised visible-soil till/sow, RCON crop/material/position checks and replay, replant final-look policy/Stop/deadline, and reach policy/Stop after real sent movement. Reach is not a search guarantee: upstream near/view snapshots can omit crops (passable crops are usually not view-ray hits, and near has a forty-entry cap). Missing ordinary candidates refuse rather than scanning hidden world cells. The physical approach fixture uses an exposed platform with an uncapped crop witness and proves a roughly four-block starting distance, not a sixteen-block crop discovery claim.
+
+A settled native place promise is not proof of a rejected placement. After a sent replant, require both native age-zero crop and exact seed decrement before actor reuse. Missing or partial witnesses, including the native five-second no-block-update timeout, retain a permanent native deny fence and report cleanup failure. Pre-send planting-look refusal still releases normally with confirmed harvested/replanted progress.
+
 Implementation scope
 
-The schemas define all nine operations. Paper implements four helper operations and rejects the other five. Player profiles independently opt in to all nine methods, with the conservative per-profile restrictions above. `mc.sleep` aliases the pinned upstream `bed` act. Broad table crafting and arbitrary smelt recipes/fuels are not advertised as supported recipe profiles.
+The schemas define all nine operations. Paper implements four helper operations and rejects the other five. Player profiles independently opt in to all nine methods, with the per-profile restrictions above. `mc.sleep` aliases the pinned upstream `bed` act. The explicit table/tool and smelt-input widenings do not imply arbitrary recipes/fuels or travel. Farming navigation requires the separate reach profiles above; player replant and mobile combat are not granted by reach profiles.
