@@ -388,7 +388,7 @@ jobs:
       fail-fast: false
       matrix:
         transport: [ws, wss, tls]
-        shard: [core, interaction, build, advanced]
+        shard: [core, interaction, build, advanced, tools, saved-jobs]
         include:
           - shard: core
             suites: "--suite connection --suite bodies --suite results --suite movement --suite blocks --suite sight"
@@ -400,8 +400,18 @@ jobs:
             suites: "--suite build --suite golem"
             extra: ""
           - shard: advanced
-            suites: "--suite optional --suite haul --suite mine --suite faults --suite mcp --suite examples"
+            suites: "--suite optional --suite haul --suite mine"
+            extra: ""
+          - shard: tools
+            suites: "--suite faults --suite mcp --suite examples"
             extra: "node driver/demo/allay-demo.mjs"
+          - shard: saved-jobs
+            suites: ""
+            extra: ""
+          - shard: border
+            transport: ws
+            suites: ""
+            extra: ""
           - shard: owner-team
             transport: ws
             suites: ""
@@ -488,7 +498,7 @@ jobs:
           path: ${{ runner.temp }}/path-worlds.json
           if-no-files-found: error
       - name: Two-server border and four-crossing haul (Velocity reference fixture)
-        if: matrix.shard == 'advanced' && matrix.transport == 'ws'
+        if: matrix.shard == 'border'
         env:
           JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
           PAPER_XMX: 1G
@@ -504,13 +514,13 @@ jobs:
           eval "$(demo/server.sh env)"
           ${{ matrix.extra }}
       - name: Saved haul, mine and build job scorecard (advanced shard)
-        if: matrix.shard == 'advanced'
+        if: matrix.shard == 'saved-jobs'
         run: |
           npm --prefix evals ci --no-audit --no-fund
           eval "$(demo/server.sh env)"
           CRAFTMAX_JOBS_DISPOSABLE=yes timeout 5m bash scripts/check.sh jobs
       - uses: actions/upload-artifact@v4
-        if: always() && matrix.shard == 'advanced'
+        if: always() && matrix.shard == 'saved-jobs'
         with:
           name: saved-haul-jobs-${{ matrix.transport }}
           path: |
@@ -654,6 +664,10 @@ jobs:
     if: needs.changes.outputs.full_suite == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [connector, programs, stories, mutation, soak]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@v4
@@ -687,54 +701,65 @@ jobs:
           eval "$(demo/server.sh env)"
           CRAFTMAX_REPLY_PAPER=1 node --test evals/replies/paper.test.mjs
       - name: Faults suite through transparent proxy
+        if: matrix.group == 'connector'
         run: |
           eval "$(demo/server.sh env)"
           npm --prefix driver run conformance -- --config conformance/config.demo.json --proxy --suite faults
       - name: Connector fault recovery against real Paper (seven three-view checks)
+        if: matrix.group == 'connector'
         run: |
           npm --prefix connector ci --no-audit --no-fund
           eval "$(demo/server.sh env)"
           npm --prefix connector run paper:faults
       - name: Connector wire log completeness and trace lookup (recorded model only)
+        if: matrix.group == 'connector'
         run: |
           eval "$(demo/server.sh env)"
           npm --prefix driver run conformance -- --suite wire-log
       - name: Report lookup against recorded Paper actions and owner line
+        if: matrix.group == 'connector'
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs
       - name: Reference on-call kill-all rehearsal (two moving helpers, no model)
+        if: matrix.group == 'connector'
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" CRAFTMAX_ONCALL_PAPER=1 node --test ops/oncall/kill-all.test.mjs
       - name: Simulated owner real Paper verbs
+        if: matrix.group == 'soak'
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_REAL_OWNER=1 node --test evals/test/player.test.mjs
       - name: Real Paper scale bridge smoke (no AIDE backend in this CI step)
+        if: matrix.group == 'soak'
         run: |
           eval "$(demo/server.sh env)"
           AIDE_SCALE_DISPOSABLE_WORLD=yes CRAFTMAX_REAL_REFERENCE_BRIDGE=1 node --test ops/aide-scale/reference.test.mjs
       - name: Twenty hand-written programs against Paper (no model)
+        if: matrix.group == 'programs'
         run: |
           npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           eval "$(demo/server.sh env)"
           CRAFTMAX_PROGRAM_PAPER=1 node --test evals/programs/paper.test.mjs
       - name: Grounded owner program preemption (recorded replies, held real place receipt)
+        if: matrix.group == 'programs'
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_PROGRAM_PAPER=1 node --test evals/programs/owner-paper.test.mjs
       - name: Small-job pure minds against real Paper (follow and collect; give pending)
+        if: matrix.group == 'programs'
         run: |
           npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           eval "$(demo/server.sh env)"
           node evals/jobs/run.mjs --only small-jobs
       - name: Three-view stories
+        if: matrix.group == 'stories'
         run: |
           eval "$(demo/server.sh env)"
           bash scripts/check.sh stories
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.group == 'stories'
         with:
           name: regression-scorecard-stories
           path: |
@@ -742,12 +767,15 @@ jobs:
             evals/out/stories.json
           if-no-files-found: error
       - name: Passive golem guard (Partial 63, not team construction)
+        if: matrix.group == 'soak'
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" node evals/jobs/run.mjs --only guard
       - name: Claims-off story mutation (disposable baseline, mutant, restored adapter)
+        if: matrix.group == 'mutation'
         run: node evals/stories/claims-mutation.mjs
       - name: Allay-control spike (method A, 60s soak)
+        if: matrix.group == 'soak'
         run: |
           eval "$(demo/server.sh env)"
           node driver/spike/allay-control.mjs --method A --hold-s 60 --out spike-A.json
@@ -757,27 +785,64 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: demo-evidence
+          name: demo-evidence-${{ matrix.group }}
           path: |
             spike-A.json
             ~/.cache/craftmax/server/paper.log
           if-no-files-found: ignore
 
   # Offline archive + reference and one-rule mutant; kept out of fast PR smoke.
-  kit-qualification:
+  kit-qualification-shard:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [core, interaction, policy, border, golem, tools]
+        variant: [reference, version-check-disabled]
+    env:
+      CRAFTMAX_KIT_GROUP: ${{ matrix.group }}
+      CRAFTMAX_KIT_VARIANT: ${{ matrix.variant }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Loopback-only extracted-kit reference and mutant qualification
+        # Reserve time for teardown and always-upload before the job deadline.
+        timeout-minutes: 18
         run: |
           export TRIVY="$(bash connector/security/install-trivy.sh)"
           CRAFTMAX_SCAN_IMAGE=1 bash demo/kit-selftest.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kit-${{ matrix.group }}-${{ matrix.variant }}
+          path: dist/kit-qualification/
+          if-no-files-found: error
+
+  kit-qualification:
+    needs: [changes, kit-qualification-shard]
+    if: always() && needs.changes.outputs.full_suite == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kit-*
+          path: dist/kit-qualification
+      - name: Require every shard and exact complete reference/mutant verdict
+        env:
+          SHARD_RESULT: ${{ needs.kit-qualification-shard.result }}
+        run: |
+          test "$SHARD_RESULT" = success
+          node demo/kit-selftest-verify.mjs dist/kit-qualification --aggregate
       - uses: actions/upload-artifact@v4
         if: always()
         with:

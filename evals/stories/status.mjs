@@ -16,7 +16,7 @@ export function mainEvidence(run, log) {
   const results = [];
   let summary;
   for (const line of log.split('\n')) {
-    const match = line.match(/^(?:paper-conformance|paper-stories-and-soak)\t(?:Three-view version-mismatch story|Three-view stories)\t\S+ (\{.*\})\r?$/);
+    const match = line.match(/^(?:paper-conformance|paper-stories-and-soak(?: \(stories\))?)\t(?:Three-view version-mismatch story|Three-view stories)\t\S+ (\{.*\})\r?$/);
     if (!match) continue;
     const value = JSON.parse(match[1]);
     if (value.summary) {

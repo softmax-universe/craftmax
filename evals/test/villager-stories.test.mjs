@@ -25,5 +25,7 @@ test('main evidence imports new full-story job/step but not unrelated unit logs'
   const results=['US-SRV-07','US-VIL-01','US-VIL-02','US-VIL-03','US-VIL-04'].map(id=>({id,status:'passed',transcript:['wire','owner','server'].map(view=>({view,ok:true}))}));
   const logs=[...results,{summary:{stories:5,passed:5,failed:0,skipped:0}}].map(x=>`paper-stories-and-soak\tThree-view stories\t2026-12-04T00:00:00Z ${JSON.stringify(x)}`).join('\n');
   assert.equal(mainEvidence(run,logs).results.length,5);
+  assert.equal(mainEvidence(run,logs.replaceAll('paper-stories-and-soak','paper-stories-and-soak (stories)')).results.length,5);
+  assert.throws(()=>mainEvidence(run,logs.replaceAll('paper-stories-and-soak','paper-stories-and-soak (mutation)')));
   assert.throws(()=>mainEvidence(run,logs.replaceAll('paper-stories-and-soak','minds-unit')));
 });

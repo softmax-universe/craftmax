@@ -10,9 +10,21 @@ The default output is `dist/kit-qualification`. Existing output directories are
 refused. The operator running this command accepts the disposable Paper EULA,
 as with `demo/server.sh up`. Allow about 20–30 minutes cold; dependencies, the
 pinned JDK and Paper assets download at image build time. Qualification execution
-has no non-loopback networking (`docker create --network none`), no host mount,
+has no non-loopback networking (`docker create --network none`), only a fresh output-directory mount,
 no Docker socket, no host services and no credentials from the host environment.
 The runtime checks its interfaces and a failed external connection before tests.
+
+CI partitions the complete catalog into six groups in `demo/kit-shards.mjs`,
+with independent reference and mutant jobs (20 minutes each, fail-fast disabled).
+Set `CRAFTMAX_KIT_GROUP=core CRAFTMAX_KIT_VARIANT=reference` to exercise one shard.
+Only the border group boots the additional mesh; every variant still runs every
+check. `kit-qualification` downloads all twelve shard artifacts and rechecks exact
+inventory, archive manifest, selected checks, exits and the sole permitted mutant
+failure before producing the full verdict. Missing or incomplete shards fail.
+The default local command still runs both complete variants sequentially.
+Reports checkpoint after every suite into the mounted output; failed/cancelled
+jobs upload completed progress, not a fabricated final verdict. Independent image
+builds retain their own jar hashes; archive payload/revision must match across shards.
 
 The image build context is explicit: tracked adapter/spec source, selected demo
 launchers, and the built archive. Adapter/spec source comes from HEAD: commit

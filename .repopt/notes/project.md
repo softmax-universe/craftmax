@@ -1,6 +1,7 @@
 # craftmax Project Notes (`.repopt/notes/project.md`)
 
 - Survival: `docs/survival-body-ops.md`; operation opt-in required. Retire interrupted tables/uncertain replants. Admit farm loadouts before travel; bounded mobile barehand legs never use PVP pursuit.
+- Survival: `docs/survival-body-ops.md`. Demo CI partitions kit variants/suites, story workloads and per-transport saved jobs behind unchanged required gates; see `demo/kit-selftest.md`.
 
 - Living Village: `minds/village-director/README.md`; five-persona disposable `demo/village.sh up`, external model selects finite reviewed lines through one-use village provenance + ordinary text ledger/minor moderation. Raw player data never enters model memory; no production host.
 - Away builds (#57): `minds/away/README.md`; atomic reference host, independent stuck Stop/return summary, no old-outbox replay. Paper off/on/cap and both-class US-OWN-17; explicit return admission/stop/reinspection. Product custody/routing remain #296/#71.

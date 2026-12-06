@@ -6,6 +6,7 @@ cd "$ROOT"
 export CRAFTMAX_STATE="${CRAFTMAX_STATE:-${XDG_CACHE_HOME:-$HOME/.cache}/craftmax/village}"
 export MC_PORT="${MC_PORT:-25765}" RCON_PORT="${RCON_PORT:-25775}" ADAPTER_PORT="${ADAPTER_PORT:-25780}"
 export BIND=127.0.0.1
+export CRAFTMAX_MAX_HELPERS_PER_OWNER="${CRAFTMAX_MAX_HELPERS_PER_OWNER:-3}"
 DIRECTOR=false
 case "${1:-}" in
   --down|down) exec demo/server.sh down ;;
