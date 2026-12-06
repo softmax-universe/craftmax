@@ -71,7 +71,7 @@ deferrals without network access. Unsupported capture fails with the selected ID
 and missing-binding reason before connection; ordinary execution is unchanged.
 Manual, batch and coverage capture remain refused. See the
 [full privacy, failure and replay contract](../replay/README.md). No world restore
-is added; ordinary three-view logs are not mind tapes. All executable IDs have
+is added; ordinary three-view logs are not mind tapes. All seven supported executable IDs have
 owned real capture/offline proof; manual deferrals remain non-execution.
 
 ## Script format and fixture boundary
