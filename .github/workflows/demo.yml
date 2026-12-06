@@ -380,6 +380,8 @@ jobs:
   paper-conformance-shard:
     env:
       CRAFTMAX_TRANSPORT: ${{ matrix.transport }}
+      # Only the owner-team shard needs two persistent helpers.
+      CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.shard == 'owner-team' && 2 || 1 }}
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
     runs-on: ubuntu-latest
@@ -600,6 +602,7 @@ jobs:
     env:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
       PAPER_XMX: 1G
+      CRAFTMAX_MAX_HELPERS_PER_OWNER: 2
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@v4
@@ -660,6 +663,9 @@ jobs:
         run: demo/server.sh down
 
   paper-stories-and-soak:
+    env:
+      # Only the connector kill-all rehearsal uses a second helper.
+      CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.group == 'connector' && 2 || 1 }}
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
     runs-on: ubuntu-latest
