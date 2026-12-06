@@ -124,7 +124,7 @@ async fn command(
 ) -> Result<Value> {
     validate_command(&intent, config)?;
     coglet_cli::checked("correlation-id", &json!(correlation))?;
-    let assigned = router.assign(&intent).await?;
+    let assigned = router.assign_live(guest, &intent).await?;
     let result = guest.tick(
         router.logical_time(),
         "intent.assign",

@@ -14,6 +14,12 @@ pub struct PhysicalLinks {
     retired: BTreeMap<String, Value>,
 }
 impl PhysicalLinks {
+    #[cfg(test)]
+    pub(super) fn hold_dispatch(&mut self, delay: std::time::Duration) {
+        for route in self.routes.values_mut() {
+            route.hold_dispatch(delay);
+        }
+    }
     pub async fn provision(
         directory: &Path,
         router: &LocalRouter,
@@ -103,7 +109,7 @@ impl PhysicalLinks {
                     );
                     // ONLY this native admission/delivery/assignment result is
                     // executable. Never return action.args to the parent.
-                    let native = route.assign(args).await?;
+                    let native = route.assign_live(guest, args).await?;
                     self.pending.insert(id, (body.into(), correlation.into()));
                     assigned.push(native);
                 }
@@ -112,13 +118,18 @@ impl PhysicalLinks {
                     let (body, corr) = self.pending.get(id).context("unknown cancelled child")?;
                     ensure!(corr == correlation, "cancel correlation mismatch");
                     ensure!(self.retired.len() < 4096, "cancel history capacity");
-                    let delivered = self.routes.get_mut(body).unwrap().cancel(args).await?;
+                    let delivered = self
+                        .routes
+                        .get_mut(body)
+                        .unwrap()
+                        .cancel_live(guest, args)
+                        .await?;
                     self.retired.insert(id.to_owned(), delivered.clone());
                     self.pending.remove(id);
                     cancelled.push(delivered);
                 }
                 Some("intent.complete") => {
-                    let report = router.complete(args).await?;
+                    let report = router.complete_live(guest, args).await?;
                     completions.push(json!({"report":report,"correlation_id":correlation}));
                 }
                 _ => bail!("unsupported guest effect"),
@@ -174,7 +185,7 @@ impl PhysicalLinks {
             .routes
             .get_mut(&body)
             .unwrap()
-            .complete(&report)
+            .complete_live(guest, &report)
             .await?;
         self.pending.remove(&id);
         let result = guest.tick(

@@ -143,6 +143,8 @@ pub struct LocalRouter {
     pending: BTreeMap<String, Value>,
     used: usize,
     closed: bool,
+    #[cfg(test)]
+    dispatch_delay: Duration,
 }
 impl LocalRouter {
     /// Every body gets independently signed principals, a separate pair of
@@ -384,6 +386,8 @@ impl LocalRouter {
             pending: BTreeMap::new(),
             used: 0,
             closed: false,
+            #[cfg(test)]
+            dispatch_delay: Duration::ZERO,
         };
         for (s, from, to, corr) in [
             (&this.origin_session, &ha, &hb, "81".repeat(16)),
@@ -397,6 +401,10 @@ impl LocalRouter {
             );
         }
         Ok(this)
+    }
+    #[cfg(test)]
+    pub(super) fn hold_dispatch(&mut self, delay: Duration) {
+        self.dispatch_delay = delay;
     }
     pub fn owner(&self) -> &str {
         &self.origin.consumer.target
@@ -455,10 +463,13 @@ impl LocalRouter {
                 WorkRole::Executor,
             )
         };
-        let result = tokio::time::timeout(
-            Duration::from_secs(5),
-            drive::dispatch(store, session, &self.context(), role, id, kind),
-        )
+        let result = tokio::time::timeout(Duration::from_secs(5), async {
+            // Hold a genuinely admitted native delivery, inside its existing
+            // five-second timeout. No mock assignment/report or guest engine.
+            #[cfg(test)]
+            tokio::time::sleep(self.dispatch_delay).await;
+            drive::dispatch(store, session, &self.context(), role, id, kind).await
+        })
         .await?;
         let disposition = native(result)?;
         ensure!(
@@ -466,6 +477,59 @@ impl LocalRouter {
             "native delivery not accepted: {disposition:?}"
         );
         Ok(())
+    }
+    // These wrappers are used only after private parent authentication or a
+    // committed guest effect. Keep admission, delivery guards, five-second
+    // dispatch bounds and original absolute request deadlines authoritative.
+    fn wait_deadline(&self, tuple: &Value) -> Result<u64> {
+        let deadline = tuple["deadline"].as_u64().context("native deadline")?;
+        Ok(self
+            .pending
+            .values()
+            .filter_map(|r| r["deadline"].as_u64())
+            .fold(deadline, u64::min))
+    }
+    pub async fn assign_live(
+        &mut self,
+        guest: &mut super::HelperGuest,
+        request: &Value,
+    ) -> Result<Value> {
+        let deadline = self.wait_deadline(request)?;
+        let context = self.context();
+        let guard = DeliveryGuard(self.live.clone(), true);
+        let result = guest
+            .native_wait(context, deadline, self.assign(request))
+            .await?;
+        guard.commit();
+        Ok(result)
+    }
+    pub async fn cancel_live(
+        &mut self,
+        guest: &mut super::HelperGuest,
+        cancel: &Value,
+    ) -> Result<Value> {
+        let deadline = self.wait_deadline(cancel)?;
+        let context = self.context();
+        let guard = DeliveryGuard(self.live.clone(), true);
+        let result = guest
+            .native_wait(context, deadline, self.cancel(cancel))
+            .await?;
+        guard.commit();
+        Ok(result)
+    }
+    pub async fn complete_live(
+        &mut self,
+        guest: &mut super::HelperGuest,
+        report: &Value,
+    ) -> Result<Value> {
+        let deadline = self.wait_deadline(report)?;
+        let context = self.context();
+        let guard = DeliveryGuard(self.live.clone(), true);
+        let result = guest
+            .native_wait(context, deadline, self.complete(report))
+            .await?;
+        guard.commit();
+        Ok(result)
     }
     /// Guest output is only a proposal. Return bytes only after both native
     /// durable routers admitted, delivered and released the exact assignment.

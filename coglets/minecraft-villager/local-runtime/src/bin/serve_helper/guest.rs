@@ -145,6 +145,44 @@ impl HelperGuest {
         while self.session.pop().is_some() {}
         Ok(())
     }
+    /// Cooperatively service this authenticated Surface only while polling one
+    /// native operation. Never spawn a heartbeat task: dropping/returning from
+    /// the operation must stop health immediately. Native admission executes on
+    /// the first poll, before the first timed heartbeat; idle IPC gets no lease.
+    pub(super) async fn native_wait<T>(
+        &mut self,
+        context: coglet_hub::work_router::drive::DriveContext,
+        deadline: u64,
+        operation: impl std::future::Future<Output = Result<T>>,
+    ) -> Result<T> {
+        let now = || -> Result<u64> {
+            ensure!((context.authority_current)(), "native authority lost");
+            let time = (context.clock)().logical_us.context("native clock lost")?;
+            ensure!(time < deadline, "native request deadline expired");
+            Ok(time)
+        };
+        // Check the pre-existing lease BEFORE polling any side-effecting work.
+        self.health(now()?)?;
+        tokio::pin!(operation);
+        let mut heartbeat = tokio::time::interval_at(
+            tokio::time::Instant::now() + std::time::Duration::from_secs(1),
+            std::time::Duration::from_secs(1),
+        );
+        heartbeat.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        let expires = tokio::time::sleep(std::time::Duration::from_micros(deadline - now()?));
+        tokio::pin!(expires);
+        loop {
+            tokio::select! {
+                biased;
+                _ = &mut expires => anyhow::bail!("native request deadline expired"),
+                result = &mut operation => {
+                    now()?;
+                    return result;
+                }
+                _ = heartbeat.tick() => self.health(now()?)?,
+            }
+        }
+    }
     pub fn tick(
         &mut self,
         time: u64,
@@ -216,6 +254,10 @@ impl HelperGuest {
         self.sequence += 1;
         self.stopped = false;
         Ok(json!({"actions":actions,"record_hash":record["record_hash"]}))
+    }
+    #[cfg(test)]
+    pub(super) fn wake_count(&self) -> u64 {
+        self.sequence
     }
     /// Terminal idle barrier after native link revocation. The parent must
     /// already have fenced/reaped its actuators; retained jobs never resume.

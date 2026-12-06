@@ -133,9 +133,13 @@ fn child_motion_never_crosses_command_seat() {
 }
 /// Build guest first from its own cwd. No network or model; genuine production
 /// packaging + native signed Stores + WAMR, not a fixture setup/interpreter.
-#[tokio::test]
-#[ignore = "requires built HELPER_WASM; run explicitly --ignored"]
-async fn real_owner_helper_idle_menu_shutdown() {
+async fn real_helper() -> (
+    tempfile::TempDir,
+    HelperGuest,
+    LocalRouter,
+    PhysicalLinks,
+    Value,
+) {
     let wasm = std::env::var("HELPER_WASM").expect("set HELPER_WASM to real guest artifact");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../minecraft-helper");
     let temp = tempfile::tempdir().unwrap();
@@ -159,14 +163,14 @@ async fn real_owner_helper_idle_menu_shutdown() {
             .unwrap()
             .success()
     );
-    let mut router = LocalRouter::provision(&temp.path().join("work"), "h_helper", "owner-seat")
+    let router = LocalRouter::provision(&temp.path().join("work"), "h_helper", "owner-seat")
         .await
         .unwrap();
     let mut config = json!({"owner":router.owner(),"executor":router.executor(),"router":format!("surface:{}",iroh::SecretKey::generate().public()),"player":"p_owner","command_body":"h_helper","command_target":"owner-seat","bodies":[{"body":"h_allay","target":"paper","class":"allay","actuator":format!("coglet:{}",iroh::SecretKey::generate().public())}]});
-    let mut links = PhysicalLinks::provision(temp.path(), &router, &mut config)
+    let links = PhysicalLinks::provision(temp.path(), &router, &mut config)
         .await
         .unwrap();
-    let mut guest = HelperGuest::open(
+    let guest = HelperGuest::open(
         Path::new(&wasm),
         config.clone(),
         &source,
@@ -176,6 +180,12 @@ async fn real_owner_helper_idle_menu_shutdown() {
         || router.logical_time(),
     )
     .unwrap();
+    (temp, guest, router, links, config)
+}
+#[tokio::test]
+#[ignore = "requires built HELPER_WASM; run explicitly --ignored"]
+async fn real_owner_helper_idle_menu_shutdown() {
+    let (_temp, mut guest, mut router, mut links, config) = real_helper().await;
     let idle = guest
         .tick(
             router.logical_time(),
@@ -227,5 +237,211 @@ async fn real_owner_helper_idle_menu_shutdown() {
     println!(
         "real helper evidence: {}",
         json!({"idle":idle["record_hash"],"menu":result,"shutdown":stopped})
+    );
+}
+
+#[tokio::test]
+#[ignore = "requires built HELPER_WASM; run explicitly --ignored"]
+async fn real_owner_helper_held_physical_bridge_assign_cancel_and_receipt() {
+    let (_temp, mut guest, mut router, mut links, config) = real_helper().await;
+    links.hold_dispatch(std::time::Duration::from_millis(3400));
+    let mut follow = menu_intent(&router, 110, 60_000_000);
+    follow["payload"]["command"] = json!("follow");
+    let start = std::time::Instant::now();
+    let first = command(
+        &mut guest,
+        &mut router,
+        &mut links,
+        &config,
+        follow,
+        &"45".repeat(16),
+    )
+    .await
+    .unwrap();
+    assert!(start.elapsed() >= std::time::Duration::from_millis(3400));
+    assert_eq!(first["assigned"].as_array().unwrap().len(), 1);
+    let mut stop = menu_intent(&router, 111, 60_000_000);
+    stop["payload"]["command"] = json!("stop");
+    let stopped = command(
+        &mut guest,
+        &mut router,
+        &mut links,
+        &config,
+        stop,
+        &"46".repeat(16),
+    )
+    .await
+    .unwrap();
+    assert_eq!(stopped["cancelled"].as_array().unwrap().len(), 1);
+    assert_eq!(stopped["assigned"].as_array().unwrap().len(), 1);
+    let assigned = &stopped["assigned"][0];
+    let mut receipt: Value = [
+        "request", "owner", "executor", "turn", "call", "epoch", "deadline",
+    ]
+    .iter()
+    .map(|k| ((*k).to_owned(), assigned[*k].clone()))
+    .collect::<serde_json::Map<_, _>>()
+    .into();
+    receipt["status"] = json!("failed");
+    receipt["summary"] = json!("Deliberate test refusal, not a physical stop receipt");
+    receipt["error"] = json!({"code":"unavailable","message":"test refusal","retryable":false});
+    let start = std::time::Instant::now();
+    let completed = links
+        .complete(&mut guest, &mut router, &config, receipt)
+        .await
+        .unwrap();
+    assert!(start.elapsed() >= std::time::Duration::from_millis(3400));
+    assert_eq!(completed["report"]["status"], "failed");
+    assert_eq!(
+        guest.wake_count(),
+        3,
+        "only follow, stop and receipt may wake WASM"
+    );
+    router.close().await.unwrap();
+    links.close().await.unwrap();
+}
+
+fn menu_intent(router: &LocalRouter, id: u64, budget: u64) -> Value {
+    json!({"request":format!("{id:032x}"),"owner":router.owner(),"executor":router.executor(),"turn":"22".repeat(16),"call":format!("{id:032x}"),"epoch":1,"deadline":router.logical_time()+budget,"catalog":craftmax_minecraft_surface::HELPER_PIN.trim(),"kind":"minecraft.helper.command","body":"h_helper","target":"owner-seat","payload":{"command":"menu","body":"h_allay"}})
+}
+
+#[tokio::test]
+#[ignore = "requires built HELPER_WASM; run explicitly --ignored"]
+async fn real_owner_helper_held_native_waits_preserve_surface_not_wakes() {
+    let (_temp, mut guest, mut router, mut links, config) = real_helper().await;
+    router.hold_dispatch(std::time::Duration::from_millis(3400));
+    let intent = menu_intent(&router, 100, 30_000_000);
+    let start = std::time::Instant::now();
+    // Both assignment and guest-emitted completion independently wait >3s.
+    let output = command(
+        &mut guest,
+        &mut router,
+        &mut links,
+        &config,
+        intent.clone(),
+        &"44".repeat(16),
+    )
+    .await
+    .unwrap();
+    assert!(start.elapsed() >= std::time::Duration::from_millis(6800));
+    assert_eq!(output["report"]["status"], "succeeded");
+    assert_eq!(output["report"]["deadline"], intent["deadline"]);
+    assert_eq!(guest.wake_count(), 1, "health must not execute guest wakes");
+
+    // The same bounded native wait mechanism covers exact cancellation custody.
+    let intent = menu_intent(&router, 101, 30_000_000);
+    let assigned = router.assign_live(&mut guest, &intent).await.unwrap();
+    let cancel: Value = [
+        "request", "owner", "executor", "turn", "call", "epoch", "deadline",
+    ]
+    .iter()
+    .map(|k| ((*k).to_owned(), assigned[*k].clone()))
+    .collect::<serde_json::Map<_, _>>()
+    .into();
+    let start = std::time::Instant::now();
+    assert_eq!(
+        router.cancel_live(&mut guest, &cancel).await.unwrap(),
+        cancel
+    );
+    assert!(start.elapsed() >= std::time::Duration::from_millis(3400));
+    assert_eq!(guest.wake_count(), 1);
+    guest
+        .tick(
+            router.logical_time(),
+            "helper.tick",
+            &"00".repeat(16),
+            json!({}),
+        )
+        .unwrap();
+    router.close().await.unwrap();
+}
+
+#[tokio::test]
+#[ignore = "requires built HELPER_WASM; run explicitly --ignored"]
+async fn real_owner_helper_idle_expiry_cannot_be_revived_by_native_wait() {
+    let (_temp, mut guest, mut router, mut links, config) = real_helper().await;
+    tokio::time::sleep(std::time::Duration::from_millis(3200)).await;
+    let intent = menu_intent(&router, 102, 30_000_000);
+    let error = command(
+        &mut guest,
+        &mut router,
+        &mut links,
+        &config,
+        intent,
+        &"44".repeat(16),
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        error.to_string().contains("surface liveness lost"),
+        "{error}"
+    );
+    assert_eq!(guest.wake_count(), 0);
+    assert!(!router.current(), "uncertain installation is terminal");
+    assert!(
+        guest
+            .tick(
+                router.logical_time(),
+                "helper.tick",
+                &"00".repeat(16),
+                json!({})
+            )
+            .is_err()
+    );
+}
+
+#[tokio::test]
+#[ignore = "requires built HELPER_WASM; run explicitly --ignored"]
+async fn real_owner_helper_native_dispatch_timeout_is_not_extended_by_health() {
+    let (_temp, mut guest, mut router, _links, _config) = real_helper().await;
+    router.hold_dispatch(std::time::Duration::from_secs(6));
+    let intent = menu_intent(&router, 105, 30_000_000);
+    let start = std::time::Instant::now();
+    assert!(router.assign_live(&mut guest, &intent).await.is_err());
+    assert!(start.elapsed() >= std::time::Duration::from_secs(5));
+    assert!(start.elapsed() < std::time::Duration::from_secs(6));
+    assert!(!router.current());
+    assert_eq!(guest.wake_count(), 0);
+}
+
+#[tokio::test]
+#[ignore = "requires built HELPER_WASM; run explicitly --ignored"]
+async fn real_owner_helper_native_wait_keeps_original_deadline_and_drop_fence() {
+    let (_temp, mut guest, mut router, _links, _config) = real_helper().await;
+    router.hold_dispatch(std::time::Duration::from_millis(3400));
+    let intent = menu_intent(&router, 103, 1_500_000);
+    let start = std::time::Instant::now();
+    let error = router.assign_live(&mut guest, &intent).await.unwrap_err();
+    assert!(error.to_string().contains("deadline expired"), "{error}");
+    assert!(start.elapsed() < std::time::Duration::from_secs(3));
+    assert!(!router.current());
+    assert_eq!(guest.wake_count(), 0);
+
+    let (_temp2, mut guest2, mut router2, _links2, _config2) = real_helper().await;
+    router2.hold_dispatch(std::time::Duration::from_millis(3400));
+    let intent2 = menu_intent(&router2, 104, 30_000_000);
+    assert!(
+        tokio::time::timeout(
+            std::time::Duration::from_millis(1200),
+            router2.assign_live(&mut guest2, &intent2)
+        )
+        .await
+        .is_err()
+    );
+    assert!(
+        !router2.current(),
+        "dropping a heartbeat wait must fence native delivery"
+    );
+    tokio::time::sleep(std::time::Duration::from_millis(3200)).await;
+    assert!(
+        guest2
+            .tick(
+                router2.logical_time(),
+                "helper.tick",
+                &"00".repeat(16),
+                json!({})
+            )
+            .is_err(),
+        "no detached heartbeat survives cancellation"
     );
 }
