@@ -53,7 +53,7 @@
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
 - Replies replay: strict reference policy, pre-effect ack order, unsent-text retirement. Limits: full shard checkpoint/recorded time, no metrics key.
-- Replay: `evals/replay/README.md`; aggregate `docs/evidence/replay-aggregate-b6.md`. Current census before totals; new product hosts invalidate old denominators. Private tapes outside Git/artifacts, tests under no-network. Census≠execution, script≠reducer, prefix≠story/world pass; preserve failed attempts. Observers fence late replies. World exam: Linux ownership/shared lease, pinned scenes, exact results/plot/pose/health, TRUE final NBT clone.
+- Replay: `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`. Census before totals. Private tapes outside Git/artifacts; no-network tests. Census≠execution, script≠reducer, prefix≠story/world pass. Preserve failures; fence late replies. World: Linux ownership/shared lease, pinned scenes, exact results/plot/pose/health, TRUE final NBT clone.
 
 - Timeline: `ops/timeline/README.md`; queue needs trusted journal, refusals≠job failures. Inspector: `ops/inspector/README.md`; plans must match decision digests. Prose withheld; roof capture≠operator provenance/world replay.
 - Remaining recovery: `minds/core/remaining-resume.README.md` owns fresh-session stop/hazard/invalidation and source-vantage query fences. Fixed baselines; offline JSON restoration≠SIGKILL.
@@ -84,3 +84,4 @@
 - Guard: move real visitor; observe exit before re-entry. `helper-guard` captures pre-effect state/receipts; close fences late replies. `--run-ready`≠full readiness.
 - NBR02/03: no reducer. Private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
 - OWN15: DirectMindHost/core captures both failed routes, Stops and actual replan reply before effects; product text rendering remains mandatory. No fixture assertion changes.
+- NBR02/03/OWN19: no reducer; source-pinned script checkpoints, mind:null. Failed/prefix≠story pass.

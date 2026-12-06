@@ -10100,9 +10100,9 @@
   },
   "evals/replay/observation-checks.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "35e55b17037314f509e9a319e8953cb2f367b173b0908352ffca5d481dda5de9",
-    "callsSignature": "65538cbe01f88bd6bf94d82c217f743312529b6a507b0673b4ce92e8ba594087",
-    "callCount": 59,
+    "executableSignature": "9f9d2a20ce7ce43b382c8d9e50e120013b8872472d684c87a801a57207f6c391",
+    "callsSignature": "572826a2c0fdc1632ee5c127f3711db41f933bac864bc44b17d2497da9e7d701",
+    "callCount": 91,
     "sendSites": [],
     "imports": [
       {
@@ -10319,8 +10319,8 @@
   },
   "evals/replay/story-census.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "6c3fcacd1e074641cfa0d80c1bd22f6196d37329060f6c91cdeeb0005fe99e52",
-    "callsSignature": "e2412af4ca9082c02225e871fb213087d7f09c760185fd41c72b7dc1b8a98bf1",
+    "executableSignature": "80b38be7d5d4c449aeeff7fc9246bca8d740cfe8cfd7c6232184528dc888ebb9",
+    "callsSignature": "7a05d97e2a26b7050a252ea16ea2502a0e609d57e1ff2960f5384534ffb6f88d",
     "callCount": 13,
     "sendSites": [],
     "imports": []
@@ -11820,9 +11820,9 @@
   },
   "evals/stories/product-observations.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "d6fc475b08ee91a4f56a83b7e49fd556e55aedf7e7e514769b76db1ab35351e6",
-    "callsSignature": "017c3836cb4d805ed98a932ddd54b4bbbe25e2b8d2ff0606d91e27272f25299e",
-    "callCount": 278,
+    "executableSignature": "6f362e04f9ae4a2183dcf1727939d29e4bbe45d3a7893d835675f4a28532f728",
+    "callsSignature": "e8ca1bc9d65aefe13f242fbb92c0729bf096d500b1af03a431e032721abfcab3",
+    "callCount": 297,
     "sendSites": [
       {
         "context": "<module>/productObservationsSession/run",
