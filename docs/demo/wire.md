@@ -61,7 +61,7 @@ Other rules:
 - **IDs.** A helper is `h_` plus its stable ID. A player is `p_` plus a keyed hash of the account ID, so the runtime never sees account IDs or names.
 - **Positions** are `{x, y, z}` integer block coordinates. A helper's own position is the block its body's centre is in.
 
-Every `mc.*` action name is `mc.` plus an upstream body act kind except **`mc.reply`**, the sole CraftMax-only non-act exception: moderated chat to the helper's owner only, never nearby or public chat. It must still be advertised as a capability and uses the same request, result and idempotency rules.
+Every `mc.*` action name is `mc.` plus an upstream body act kind with two explicit aliases: **`mc.sleep`** maps to upstream `bed`, and **`mc.reply`** is the CraftMax-only non-act exception: moderated chat to the helper's owner only, never nearby or public chat. It must still be advertised as a capability and uses the same request, result and idempotency rules.
 
 ## Negotiated limits
 
@@ -96,7 +96,7 @@ do not mix raw action sends with paced sends on a connection expecting a guarant
 
 ## One task at a time
 
-`mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.clear_area`, `mc.fill_area` and `mc.blueprint` are **tasks**: a helper runs one at a time. A task sent while another runs is `rejected` / `busy`. `mc.stop`, `mc.query`, `mc.reply`, `menu.open` and `villager.say` are **instant**: they are accepted at any time and don't interrupt a task (except that `mc.stop` cancels it).
+`mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.clear_area`, `mc.fill_area` and `mc.blueprint` and all nine optional survival/farming operations are **tasks**: a helper runs one at a time. A task sent while another runs is `rejected` / `busy`. `mc.stop`, `mc.query`, `mc.reply`, `menu.open` and `villager.say` are **instant**: they are accepted at any time and don't interrupt a task (except that `mc.stop` cancels it).
 
 ## Events
 
@@ -141,6 +141,15 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.clear_area` | inclusive box `x,y,z,x2,y2,z2` | Top-down bounded clear finishes (`area_cleared`) | `changed`, `skipped`, `completed`, optional `held` |
 | `mc.fill_area` | box, `block`, optional `hollow` | Empty selected cells filled (`area_filled`) | Same bounded progress |
 | `mc.blueprint` | `shape`, `x,y,z`, `size:{x,y,z}`, `block` | Named shape built (`blueprint_built`) | Same bounded progress |
+| `mc.craft` | `item`, `count` (1–64 recipe executions) | Confirmed output gained (`crafted`) | Actual output `item`, `count` (1–4096) |
+| `mc.smelt` | Input `item`, `count` (1–64) | Confirmed output collected (`smelted`) | Actual output `item`, `count` |
+| `mc.torch` | optional `force` | Torch confirmed or nearby visible torch made placement unnecessary (`lit`) | `placed`, `pos` when placed |
+| `mc.harvest` | `crop` (wheat/carrots/potatoes/beetroots), `count` (1–64) | Authorized ripe crops harvested (`harvested`) | Confirmed integer `changed`, `replanted` counts |
+| `mc.till_sow` | `x,y,z`, `seed` | Authorized soil tilled and seed planted (`sown`) | Soil `pos`, `seed` |
+| `mc.explore` | `seconds` (1–60), optional `dir` (north/south/east/west), `distance` (16–64), `block`, `entity` | Bounded surface outing completed or target perceived (`explored`) | Final `pos`, `found` |
+| `mc.attack` | Hostile `mob`, optional `kill` | Authorized hostile attacked, requested kill confirmed (`attacked`) | `mob`, `killed` |
+| `mc.eat` | optional food `item` | Confirmed safe food consumed (`eaten`) | Actual `item`, `count` |
+| `mc.sleep` | none or complete `x,y,z` | Slept in an owned perceived bed and woke (`slept`) | `slept: true` |
 | `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities` or `clear_path` | The read-only question is answered (`queried`) | The answer in the result, not a separate event |
 | `mc.stop` | none | Always (`stopped`). The cancelled task gets its own result: `cancelled` / `stopped` | `cancelled` (the task's `id` or `null`) |
 | `mc.reply` | `text` | The owner was shown a line (`shown`) | `shown` (the text after moderation), `moderation` (`passed` or `rewritten`) |
@@ -335,7 +344,7 @@ Only the clicker sees the moderated runtime or scripted line, never nearby playe
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `looked` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `eaten`, `slept`, `looked` | See the table above |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
 | `rejected` | `owner_away` | Owner offline with away work off |
@@ -351,11 +360,12 @@ Only the clicker sees the moderated runtime or scripted line, never nearby playe
 | `rejected` | `invalid_region` | Composite envelope exceeds 96 cells or named-shape dimensions are inconsistent |
 | `rejected` | `out_of_reach` | Too far, or no clear line to it |
 | `rejected` | `inventory_full`, `no_item`, `occupied`, `no_support`, `unbreakable`, `not_a_container`, `container_full` | The world doesn't allow it |
+| `rejected` | `missing_materials`, `none_found`, `protected`, `blocked`, `not_night`, `hostile_near`, `already_satisfied` | Optional survival/farming precondition refused; no safety bypass |
 | `rejected` | `target_changed` | The block isn't the `expectedBlock` block |
 | `rejected` | `moderation_dropped` | The line was refused; nothing was shown |
 | `rejected` | `too_late` | Villager click is unknown/missing from pending state, expired, consumed or invalid for this runtime session |
 | `rejected` | `no_owner_online` | Owner unavailable for follow, reply, containers or menu (menu also requires the same world) |
-| `failed` | `no_path`, `interrupted` | It started and couldn't finish; `evidence` says how far it got |
+| `failed` | `no_path`, `interrupted`, `stuck`, `none_found` | It started and couldn't finish; `evidence` says how far it got |
 | `cancelled` | `switched_off` | Owner removed from staged opening; task stopped in place |
 | `cancelled` | `stopped`, `killed`, `disconnected`, `crossing`, `body_gone` | Something ended the task early |
 | `timed_out` | `deadline` | The deadline passed first |

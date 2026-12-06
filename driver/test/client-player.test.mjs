@@ -101,7 +101,7 @@ test('joins once, snapshots private UUID identities, uses guard and fresh bridge
     assert.equal(context.isOwnerUuid(ownerUuid.toUpperCase()), true);
     assert.equal(context.isOwnerUuid(actorUuid), false);
     assert.equal(context.isOwnerUuid(null), false);
-    assert.deepEqual(h.calls.find(c => c[0] === 'bridge')[4], { protection: 'cogent-guard' });
+    assert.deepEqual(h.calls.find(c => c[0] === 'bridge')[4], { protection: 'cogent-guard', survivalOps: [] });
     await first.close();
     const second = await player.createSession();
     assert.notEqual(first, second);

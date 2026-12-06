@@ -489,3 +489,32 @@ the unsupported container/component/protection profiles described above.
 
 Current evidence and remaining acceptance: `docs/ideas/client-adapter.md` and
 `docs/evidence/client-adapter/`. A passing example is not six-suite acceptance.
+
+## Optional survival profile (partial)
+
+`createPlayerLifecycle({ ..., survivalOps: ['mc.eat'] })` opts in to safe hotbar
+food consumption through the pinned body. Defaults advertise no survival ops.
+`mc.torch` is independently opt-in and composes a native-fenced pinned placement
+with actual target/inventory evidence. `mc.sleep` is independently opt-in for
+already-reached owned overworld beds, with native sleep/wake evidence and full
+wake cleanup on Stop/deadline/revocation. `mc.explore` independently composes
+bounded gentle goto legs with swept native physics/packet claim fences and
+ordinary perception only. `mc.harvest` independently composes visible ripe-crop
+breaks with empty inventory/hand, stationary native fencing and upstream crop
+custody checks. It never grants hidden travel, transfer, pickup or replant authority;
+actual native counts are separate from replanting (`replanted:0`). See
+`docs/survival-body-ops.md` and `driver/spike/client-harvest.mjs`.
+`mc.till_sow` separately opts in to one stationary visible soil cell, hotbar
+hoe/seed only, native soil/crop plus seed-loss evidence and no hidden clearing,
+travel or inventory transfer. Physical proof: `driver/spike/client-till-sow.mjs`.
+`mc.attack` independently composes stationary bare-hand
+hostile-only hits, with final native LOS/identity/claim fences and actual own
+damage/death evidence, never PVP pursuit or implicit loot pickup. Armed combat,
+custom consumable components and smelting remain unsupported. `mc.craft` independently
+opts in to plain carried-material 2x2 inventory recipes, with native cursor/grid
+reconciliation and actual material/output custody; no table, solver, gathering
+or hidden equipment authority. Physical proof: `driver/spike/client-craft.mjs`. Evidence requires inbound native inventory
+consumption and physiology, not local prediction or a settled receipt. Policy is
+rechecked at native boundaries and throughout the bite; Stop releases use and
+waits for actual unwind. See `docs/survival-body-ops.md` for bounds and owned
+physical proof. This is not completion of the full survival profile.

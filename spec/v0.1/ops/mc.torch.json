@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.torch.json",
+  "title": "mc.torch params",
+  "description": "Optional capability: advertise in body.capabilities.ops only when implemented and enabled; otherwise reject unsupported. Place a carried torch on an authorized visible supported cell; absent force, an existing nearby visible torch may complete without mutation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "properties": {
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "args": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "force": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "done": {
+      "type": "object",
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "const": "done"
+        },
+        "code": {
+          "const": "lit"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "placed"
+          ],
+          "properties": {
+            "placed": {
+              "type": "boolean"
+            },
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
+            }
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "placed": {
+                  "const": true
+                },
+                "pos": {}
+              },
+              "required": [
+                "pos"
+              ]
+            },
+            {
+              "properties": {
+                "placed": {
+                  "const": false
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

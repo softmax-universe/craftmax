@@ -19,4 +19,5 @@ public interface BodyPort {
     default String workRefusal() { return null; }
     default BlockWork.Port blocks() { return null; }
     default ContainerWork.Port containers() { return null; }
+    default SurvivalWork.Port survival() { return null; }
 }

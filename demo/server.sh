@@ -149,6 +149,10 @@ optional-acts:
   fill_area: ${CRAFTMAX_FILL_AREA:-false}
   blueprint: ${CRAFTMAX_BLUEPRINT:-false}
   collect: ${CRAFTMAX_COLLECT:-false}
+  torch: ${CRAFTMAX_TORCH:-false}
+  harvest: ${CRAFTMAX_HARVEST:-false}
+  till_sow: ${CRAFTMAX_TILL_SOW:-false}
+  explore: ${CRAFTMAX_EXPLORE:-false}
 EOF
   printf '%s\n%s\n' "$TRANSPORT" "$AUTH" > "$DIR/transport"
   ( cd "$DIR/paper" && exec nice -n 10 "$JAVA" -Xms1G "-Xmx${PAPER_XMX:-2G}" -XX:+UseG1GC -jar "$PAPER_JAR" --nogui > "$DIR/paper.log" 2>&1 ) &

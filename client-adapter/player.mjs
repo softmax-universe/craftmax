@@ -24,9 +24,11 @@ export async function createPlayerLifecycle(options, dependencies = {}) {
   return makePlayer(options, dependencies);
 }
 
-async function makePlayer({ connection, ownerUuid, upstream, events, authorize, reply, dataClass = 'minor' },
+async function makePlayer({ connection, ownerUuid, upstream, events, authorize, reply, dataClass = 'minor', survivalOps = [] },
   { joinOwner = joinPlayer, createBridge = createBodyBridge, createSession = createWireSession } = {}, reset) {
   const linkedUuid = checkedUuid(ownerUuid);
+  if (!Array.isArray(survivalOps) || survivalOps.some(op => !['mc.eat', 'mc.torch', 'mc.sleep', 'mc.explore', 'mc.attack', 'mc.harvest', 'mc.till_sow', 'mc.craft', 'mc.smelt'].includes(op))) throw new Error('unknown survival operation');
+  survivalOps = [...new Set(survivalOps)];
   if (!['minor', 'adult'].includes(dataClass)) throw new Error('invalid owner data class');
   if (!events || typeof authorize !== 'function') throw new Error('events and authorize required');
   const owner = Object.freeze({ player: identity('p', linkedUuid), data_class: dataClass });
@@ -63,7 +65,7 @@ async function makePlayer({ connection, ownerUuid, upstream, events, authorize, 
         const bridge = await createBridge(bot, upstream, {
           events, controls: { guiOpen: true },
           isOwnerUuid: uuid => typeof uuid === 'string' && uuid.toLowerCase() === linkedUuid,
-        }, { protection: 'cogent-guard' });
+        }, { protection: 'cogent-guard', survivalOps });
         try {
           available();
           const session = createSession({ bridge, bodyId: lifecycle.bodyId, name: '[AI] Player', owner, authorize, reply });

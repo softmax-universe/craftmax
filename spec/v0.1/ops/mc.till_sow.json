@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.till_sow.json",
+  "title": "mc.till_sow params",
+  "description": "Optional capability: advertise in body.capabilities.ops only when implemented and enabled; otherwise reject unsupported. Till authorized soil with a carried hoe and plant carried seed. Both soil and planting cell require protection checks; report only confirmed planting.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "properties": {
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "args": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z",
+        "seed"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": -2048,
+          "maximum": 2047
+        },
+        "z": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "seed": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "done": {
+      "type": "object",
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "const": "done"
+        },
+        "code": {
+          "const": "sown"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pos",
+            "seed"
+          ],
+          "properties": {
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
+            },
+            "seed": {
+              "$ref": "../defs.json#/$defs/resource_id"
+            }
+          }
+        }
+      }
+    }
+  }
+}

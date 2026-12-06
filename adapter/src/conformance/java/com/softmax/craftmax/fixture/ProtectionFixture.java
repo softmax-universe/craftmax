@@ -129,10 +129,33 @@ public final class ProtectionFixture extends JavaPlugin implements Listener, Com
     @EventHandler public void move(org.bukkit.event.player.PlayerMoveEvent e) {
         if(nativeRevoked && e.getPlayer().getName().equals("ClientProof") && e.hasChangedPosition()) e.setCancelled(true);
     }
+    private boolean survivalCallback(String kind) {
+        if(!mode.startsWith("survival-"+kind+"-")) return false;
+        String action=mode.substring(("survival-"+kind+"-").length());mode="off";last="survival:"+kind+":"+action;
+        if(action.equals("kill")) Bukkit.dispatchCommand(Bukkit.getConsoleSender(),"helper kill Pip");
+        if(action.equals("slow")) { try { Thread.sleep(1200); } catch(InterruptedException e) { Thread.currentThread().interrupt(); } }
+        return action.equals("deny");
+    }
+    @EventHandler public void till(org.bukkit.event.player.PlayerInteractEvent e) {
+        if(survivalCallback("till")) e.setCancelled(true);
+    }
     @EventHandler public void breakBlock(org.bukkit.event.block.BlockBreakEvent e) {
+        if(survivalCallback("break")) e.setCancelled(true);
         if(nativeRevoked && e.getPlayer().getName().equals("ClientProof")) e.setCancelled(true);
     }
     @EventHandler public void placeBlock(org.bukkit.event.block.BlockPlaceEvent e) {
+        if(mode.equals("survival-place-plant-obstruct") && e.getBlockPlaced().getType()==Material.FARMLAND) {
+            mode="off";last="survival:place:plant-obstruct";
+            e.getBlockPlaced().getRelative(0,1,0).setType(Material.STONE,false);
+            return;
+        }
+        if(mode.equals("survival-place-occupy") && e.getBlockPlaced().getType()==Material.TORCH) {
+            mode="off";last="survival:place:occupy";
+            var stand=e.getBlockPlaced().getWorld().spawn(e.getBlockPlaced().getLocation().add(.5,0,.5),org.bukkit.entity.ArmorStand.class);
+            stand.setGravity(false);stand.addScoreboardTag("SurvivalCallbackProof");
+            return;
+        }
+        if(survivalCallback("place")) e.setCancelled(true);
         if(nativeRevoked && e.getPlayer().getName().equals("ClientProof")) e.setCancelled(true);
     }
 }

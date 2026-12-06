@@ -1,0 +1,121 @@
+# Optional survival/farming body operations
+
+This is an optional v0.1 profile, not a change to the minimum helper contract.
+Schemas and operation-specific terminal evidence live in `spec/v0.1/ops/`.
+
+These conservative profiles do not unlock every upstream gameplay skill. Stationary
+player operations require fresh grounded admission; after native cleanup or a
+teleport, observe subsequent physics ticks before starting another action. Clearing
+native velocity can briefly produce `onGround:false` without changing position.
+The physical fixtures wait for fresh ticks plus the actual expected grounded
+position; production motion/claim fences remain unchanged.
+
+Required invariants
+
+- An operation absent from `body.appeared.capabilities.ops` is `rejected / unsupported`, not `unknown_op`, and must not acquire an executor or read target state.
+- Inventory, claims, loaded chunks, line of sight and standard server protection apply to every affected cell. Recheck cancellation, deadline, snapshots and inventory after each synchronous protection callback.
+- Harvest only ripe wheat, carrots, potatoes or beetroots. Preserve actual vanilla drops and report harvest/replant counts separately, including partial failure or cancellation.
+- Tilling requires a carried hoe and seed. A one-slot allay cannot carry both and does not advertise `mc.till_sow`; the nine-slot golem can opt in.
+- Exploration never digs or places scaffolding. A missing requested target is `failed / none_found`, not success; ordinary perception is the only target source.
+- Player combat must never attack players, pets, named mobs, passive animals, villagers or golems. A disappearing entity is not death evidence. Player sleep must prove sleep and wake, not merely bed entry.
+- Never infer crafting/smelting/consumption counts from requested counts or an upstream settled receipt. Evidence names actual output or actual consumption.
+
+Reference Paper mechanism
+
+`optional-acts.torch`, `.harvest`, `.till_sow`, `.explore` are independent false-by-default configuration keys. The disposable launcher exposes `CRAFTMAX_TORCH`, `CRAFTMAX_HARVEST`, `CRAFTMAX_TILL_SOW`, `CRAFTMAX_EXPLORE`; restart applies them. Survival work shares TaskRunner's one slot, monotonic deadline, Stop, owner-away and kill fences. It does not add a strategy planner.
+
+The native port obtains crop drops from the server loot table. It emits ordinary owner-attributed break/place protection events, and a hoe interaction event before tilling. Placement listeners inspect a temporary proposed block, which is restored before snapshot revalidation. Only the final fenced commit updates world and inventory. These are reference-fixture mechanisms, not a required implementation for another adapter.
+
+Verification
+
+    npm --prefix driver ci
+    npm --prefix connector ci
+    npm --prefix minds ci
+    npm --prefix driver test
+    export JAVA_HOME="$(demo/jdk.sh home)"
+    (cd adapter && ./gradlew --no-daemon test jar)
+    node --test driver/conformance/survival.test.mjs
+
+The physical test needs explicit owned restart command arrays and normal fixture connection configuration (`CRAFTMAX_CONFIG`); it resets only its disposable plot. It checks absent capabilities for all nine methods, actual native torch/farm/explore effects, owner-client plus RCON observations, duplicate IDs, immature-crop refusal, foreign claim refusal, protection denial, callback deadline and kill. It is imported by the existing heavy `optional` conformance suite; it is not added to PR paper-smoke.
+
+Player eating profile
+
+`createPlayerLifecycle({ ..., survivalOps: ['mc.eat'] })` explicitly enables eating; the default is still no survival capabilities. Only safe food with supported vanilla/literal-name components in hotbar slots36..44 is eligible. Main-inventory-only food is `unsupported`: native equip otherwise performs delayed lexical inventory clicks not covered by the pinned body's cancellation wrapper. Eating never silently acquires transfer authority. A same-name main-inventory stack does not displace the selected safe hotbar stack.
+
+The existing pinned eat act owns the mechanics. The bridge revalidates policy before equipment/consume and every task-port observation, requires native inventory updates plus physiological improvement, and releases listeners on all exits. A bare receipt or local prediction cannot prove a bite. Stop/deadline/revocation releases use immediately and waits for the native consume promise; this opt-in profile uses a3s cleanup bound because pinned Mineflayer consume has a2.5s native timeout. Full hunger refuses `already_satisfied`.
+
+Owned physical qualification (not PR paper-smoke): with `demo/server.sh up` and its environment, run `CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=<clean-pinned-checkout> node driver/spike/client-survival.mjs`. It checks actual hunger/inventory, replay, unsafe food, mid-bite revocation/Stop, and main-inventory refusal.
+
+Player torch profile
+
+`survivalOps:['mc.torch']` composes one pinned place act on a visible, empty, supported adjacent cell. It requires a safe hotbar torch and an empty crafting grid; main-inventory transfers are unsupported. Authorize the original torch request and synthetic `mc.place` requests for the target and floor. A native packet fence revalidates policy, target and exact support state after equipment/look awaits, forbids clearing, and stays permanently closed if executor cleanup is uncertain. Completion requires an inbound target torch update and exactly one selected-slot decrement without unrelated inventory changes. A nearby visible torch can return `lit` with `placed:false`.
+
+`driver/spike/client-survival.mjs` also verifies server block/inventory, endpoint replay, no-op, mid-look policy loss and Stop, and an observed support replacement without opening a container. The fixture waits for the actual native replacement update before testing that fence. A server change not yet received can race a client interaction; an unexpected native menu never grants inventory-click authority and permanently fences the actor rather than claiming safe reuse.
+
+Player sleep profile
+
+`survivalOps:['mc.sleep']` maps to the pinned `bed` act. Only an already-reached, perceived, owned, unoccupied intact bed in the overworld is eligible. Empty hand, grounded stationary actor, exact bed-pair state, both-half authorization and selected-bed pinned placement custody revalidation at final send (the native ledger records only the explicitly placed half) are required; native navigation/movement is fenced rather than silently crossing claims. Success requires native own sleep and wake, not mere entry. Stop, policy loss and deadline wake through the native plugin and await an actual own wake animation or inbound standing-pose update before slot reuse. The bridge awaits the whole sleep promise as well as port cleanup. Uncertain unwind permanently fences the actor.
+
+Compatibility: the pinned Mineflayer bed plugin emits legacy numeric wake action2 even when its protocol mapper requires `stop_sleeping`; its feature flag is stale for1.21.8. The bridge derives that mapping from the installed protocol, without replacing native mechanics. Own standing metadata also reconciles the plugin's stale animation-only `isSleeping` projection. `driver/spike/client-sleep.mjs` places a real owned bed through the pinned body before testing sleep+wake, replay, daylight refusal and cancellation.
+
+Player explore profile
+
+`survivalOps:['mc.explore']` composes bounded four-block gentle goto legs, never the upstream outing's broader clamps. Distance defaults to32 and stays within16..64; the inner seconds budget remains independent of the wire deadline. Only ordinary perceived blocks/entities can satisfy a target; entity witnesses additionally require current native identity, loaded cells and raycast LOS even within three blocks. Absence at inner exhaustion is `none_found`. There is no digging, scaffolding, inventory or combat authority.
+
+The native physics projection and final movement packet both authorize a conservative swept player AABB (including support and diagonal corners). Discard only an unsent tracked local prediction on revocation; never rewrite an inbound server teleport or use prediction bookkeeping as completion evidence. Reconcile native deferred jump input as well as control states before reuse. Uncertain cleanup retains the permanent native deny fence. Internal leg IDs are fresh bounded IDs independent of wire IDs. Explicit server protection refusal wins over a newly perceived target.
+
+Owned proof: `CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=<clean-pinned-checkout> node driver/spike/client-explore.mjs` with the disposable server environment. It compares actual movement to RCON, max-ID replay, target/no-target, Stop, policy and deadline.
+
+Player attack profile
+
+`survivalOps:['mc.attack']` composes pinned single-hit `attack` acts with `kill:false`; the bridge repeats them for the wire's default `kill:true`. It never invokes the pinned PVP chase/loot path. Only a grounded stationary bare-handed actor with empty offhand/grid, no sword/axe/pickaxe/shovel anywhere in inventory, and no active use, mount or glide is eligible. Equip, pursuit, movement input and block/inventory interactions are fenced. This is intentionally not a general armed-combat profile.
+
+Only unnamed, unattached hostile targets within2.75 blocks and ordinary perception are eligible. Reuse the pinned hostile classifier and exclude native `vehicle` attachments (the installed entities plugin's leash projection), players, passive animals, pets, villagers and golems. Native raycast LOS is mandatory even at close range: upstream marks entities within3 blocks visible without an occlusion test. Authorize target/actor occupied cells, then revalidate exact target identity, name, dimensions, position/reach and native LOS after the last policy callback, including at the actual `use_entity` write. Native speculative physics and outgoing movement are stationary-fenced; callbacks receive copied coordinates.
+
+A settled act or disappearance never proves success. Require native target damage with this actor as both cause/direct source; default kill additionally requires the target's native death after its own latest damage, not another attacker's final hit. Retain a permanent native deny gate on uncertain unwind and await the entire composite on bridge close. `driver/spike/client-attack.mjs` checks real damage/death against RCON, max-ID replay, named/player/passive/behind-wall refusal, equipment refusal, and final-effect policy loss/Stop.
+
+Player harvest profile
+
+`survivalOps:['mc.harvest']` composes bounded pinned dig acts against ordinary perceived ripe wheat, carrots, potatoes and beetroots within four blocks. Admission requires a stationary grounded actor with empty hand, inventory, offhand and crafting grid. Crops must also pass the pinned no-grief custody check; a claimed field is not automatically this player's crop. The final native send revalidates both target/soil policy and upstream custody after every native await, including an identical ripe replacement during look.
+
+This narrow profile does not walk, transfer inventory, equip tools, explicitly pick up drops or replant. Vanilla passive pickups remain possible; it stops further breaks if they fill inventory. `count` is an upper bound, actual `changed` counts only raw inbound air transitions and `replanted` is always zero. Harvest and replant progress remain distinct on failure, Stop and deadline. Strategy may issue a separately authorized till/sow operation.
+
+The installed digging plugin finishes from a native timer and predicts air before server confirmation. Deny start packets by rejection before timer installation; deny finishing packets without throwing into the timer, cancel the native dig and suppress only its denied prediction. Never rewrite a native server update. An unconfirmed prediction permanently fences the actor rather than silently reusing stale world state. Raw single/section block updates feed both harvest evidence and the task-port guard. Close awaits the entire harvest composite.
+
+Owned proof: `CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=<clean-pinned-checkout> node driver/spike/client-harvest.mjs` (optionally `--all-supported`). The fixture establishes ownership through real pinned seed placement, then matures crops; it never forges the placement ledger. Checks compare all four actual crop breaks with RCON, replay, immature/inventory refusal, final-effect revocation/Stop/deadline and loss of custody after an awaited look.
+
+Player till/sow profile
+
+`survivalOps:['mc.till_sow']` invokes the real pinned till/sow act for one already-reached visible dirt, grass or farmland cell. Both soil and the empty planting cell require authorization and native LOS. A safe carried hoe and one of the four supported seeds must be in the hotbar. The native item's ordinary Damage metadata is permitted, but effect-bearing components, arbitrary NBT, dirty crafting grids, offhand tools and hidden main-inventory transfers are not. The pinned near-foreign-build rail is checked again at each effect boundary.
+
+Navigation, clearing, extra block interactions, inventory clicks and entity interactions are fenced. Seed selection waits for actual inbound farmland after tilling; success requires actual inbound crop plus exactly one selected native seed loss. Policy, Stop and deadline are checked after awaited look/equipment, and bridge close waits for the whole operation. Track unsent native predictions and retain a permanent deny gate if cleanup cannot reconcile them; never rewrite native teleports.
+
+Owned proof: `CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=<clean-pinned-checkout> node driver/spike/client-till-sow.mjs` (optionally `--all-supported`). It compares all four seeds/soil and inventory with RCON, immutable replay, existing farmland, final-look revocation/Stop/deadline and real reuse. This is not a PR paper-smoke addition.
+
+Policy boundary classification
+
+After any authorization callback, recheck outer deadline and cancellation before interpreting a false answer as claim loss. Normal inner explore duration exhaustion must not mask an explicit false policy result or Stop, and cannot convert that denial into successful prior progress. Retain the authenticated task-port cancellation cause before it interrupts the native inner leg: port-first expiry must not be misclassified as body loss merely because the pinned executor's cancellation flag is now set. Death, outer expiry and protection refusal remain distinct.
+
+Player crafting profile
+
+`survivalOps:['mc.craft']` enables direct carried-material 2x2 inventory recipes only. Empty crafting grid, armor and offhand, plain native item components, a grounded stationary actor and five spare inventory slots are required. Table recipes, dependency gathering, smelting, navigation, equipment changes and world effects are unsupported; the pinned solver cannot silently broaden this authority. Actual mechanics remain the pinned body and native crafting plugin, including its lexical inventory continuations.
+
+Authorize the current actor footprint at every final native click. Freeze the admitted recipe, restrict clicks to its own inventory/grid/result, require native full-frame reconciliation between clicks, native result-slot witnesses and exact ingredient/output deltas before success. Completion reports actual output (including recipe batch rounding), never requested executions or the upstream receipt. Reserve the entire promise across admission, task execution and cleanup; bridge close cannot release it early.
+
+On interruption, await executor unwind, synchronize the real cursor/grid, check capacity, close the native inventory menu to return unfinished materials and synchronize again. Never synthesize an inventory correction or drop a cursor to clear it. If authority/unwind/synchronization cannot be established, retain a permanent native deny fence. Pinned `_syncWindow` has an incompatible timeout argument to `once`; the wrapper bounds its single-write read and removes only that read's listener on timeout (no future input continuation).
+
+Owned proof: `CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=<clean-pinned-checkout> node driver/spike/client-craft.mjs` (optionally `--all-supported`). It compares real log/plank and stick output/count rounding against RCON; checks immutable replay, table refusal, policy/Stop/deadline, and actual revocation after cursor pickup, grid insertion and result pickup with native material return and actor reuse. It is not added to PR paper-smoke.
+
+Player smelting profile
+
+`survivalOps:['mc.smelt']` enables carried raw iron/gold/copper with carried coal, using an already reached, visible, owned, empty ordinary furnace. It grants no furnace placement, travel, digging, dependency gathering, alternate fuels or equipment authority. The actor must be grounded and stationary, empty-handed, with plain ore/coal/output inventory, empty grid/armor/offhand and three spare slots. Unsupported inputs/fuels are rejected, not silently substituted. Ownership uses the pinned body's placement rail, not proximity or an adapter-created ownership assertion.
+
+The pinned `smeltItem` and native furnace plugin own all execution. Final native packet gates recheck actor footprint, furnace identity/LOS/custody and policy. Input/fuel deposits are capped before transmission; output pickup witnesses plus exact final native ore/coal/output deltas determine completion. Evidence identifies the output, not the requested input. Native transfer uses lexical clicks without a furnace acknowledgement await: bounded admitted predictions fence each continuation, then a real bounded full-frame sync is required at each transfer/putAway boundary. Predictions never prove completion. Incremental cursor/player/slot corrections update the gate; release-use (`block_dig` status5) remains allowed, while dig/drop/swap/build authority does not.
+
+On interruption, await the actual executor, synchronize the menu, check real cursor-return capacity, and close/synchronize without fabricated corrections or drops. Furnace input/fuel may remain cooking; an interrupted opened-furnace transaction permanently fences this actor and ends its wire session instead of promising reusable cleanup. Fresh bridge admission on that actor is refused. Successful completion requires an empty furnace/cursor and exact final native inventory after cleanup. The whole promise remains owned across bridge close.
+
+Owned proof: `CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=<clean-pinned-checkout> node driver/spike/client-smelt.mjs [--all-supported]`; `--fault=policy|stop|deadline` injects after actual source pickup and checks native cursor return, independent RCON materials, no later clicks and permanent actor retirement. Privileged fixture preparation seeds a fresh furnace and its placement ledger; it is not evidence of a production placement workflow. No heavy PR paper-smoke addition.
+
+Implementation scope
+
+The schemas define all nine operations. Paper implements four helper operations and rejects the other five. Player profiles independently opt in to all nine methods, with the conservative per-profile restrictions above. `mc.sleep` aliases the pinned upstream `bed` act. Broad table crafting and arbitrary smelt recipes/fuels are not advertised as supported recipe profiles.

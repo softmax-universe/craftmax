@@ -1,0 +1,21 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.explore",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "search-none",
+    "result": {
+      "status": "failed",
+      "code": "none_found",
+      "note": "bounded outing exhausted",
+      "evidence": {
+        "pos": {
+          "x": 0,
+          "y": 78,
+          "z": 0
+        }
+      }
+    }
+  }
+}

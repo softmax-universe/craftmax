@@ -1,0 +1,22 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.torch",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "survival-torch",
+    "result": {
+      "status": "done",
+      "code": "lit",
+      "note": "",
+      "evidence": {
+        "placed": true,
+        "pos": {
+          "x": 1,
+          "y": 64,
+          "z": 2
+        }
+      }
+    }
+  }
+}

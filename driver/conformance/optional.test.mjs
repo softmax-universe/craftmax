@@ -1,4 +1,5 @@
 // Real Paper acceptance for the bounded-area slice of #26. RCON is fixture-only.
+import './survival.test.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';

@@ -1,0 +1,16 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "survival-attack",
+    "method": "mc.attack",
+    "params": {
+      "body": "h_pip",
+      "deadline_s": 20,
+      "args": {
+        "mob": "minecraft:zombie"
+      }
+    }
+  }
+}

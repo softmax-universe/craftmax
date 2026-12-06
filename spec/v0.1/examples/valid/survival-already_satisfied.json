@@ -1,0 +1,10 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.eat",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "refusal-already_satisfied",
+    "result": { "status": "rejected", "code": "already_satisfied", "note": "", "evidence": {} }
+  }
+}

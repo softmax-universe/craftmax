@@ -12,7 +12,9 @@ export class PortError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 
-export function createTaskPort({ body, frame, sessionId = randomUUID(), now = () => performance.now(), pollMs = 20, cleanupMs = 2000, validateAct = () => true, subscribeRefusal, cancelPending = () => {} }) {
+export function createTaskPort({ body, frame, sessionId = randomUUID(), now = () => performance.now(), pollMs = 20, cleanupMs = 2000, validateAct = () => true, subscribeRefusal, cancelPending = () => {}, optionalTasks = [] }) {
+  if (!Array.isArray(optionalTasks) || optionalTasks.some(k => !['eat', 'bed', 'attack', 'till_sow', 'craft', 'smelt'].includes(k))) throw new Error('unknown optional task');
+  const tasks = new Set([...TASKS, ...optionalTasks]);
   if (!(pollMs > 0 && cleanupMs > 0)) throw new Error('positive polling and cleanup budgets required');
   const receipts = new Map();
   const readReceipt = promise => promise.then(clone, error => { throw new PortError(error.code ?? 'execution_failed', error.message); });
@@ -114,7 +116,7 @@ export function createTaskPort({ body, frame, sessionId = randomUUID(), now = ()
       if (!Number.isFinite(deadline_s) || deadline_s < 1 || deadline_s > 60) throw new PortError('invalid_request', 'deadline_s must be 1–60');
       if (expiresAt !== Infinity && !Number.isFinite(expiresAt)) throw new PortError('invalid_request', 'expiresAt must be monotonic finite time');
       const kind = op?.startsWith('mc.') ? op.slice(3) : '';
-      if (!TASKS.has(kind)) throw new PortError('unsupported', 'not a task operation');
+      if (!tasks.has(kind)) throw new PortError('unsupported', 'not a task operation');
       const act = { ...clone(args), kind, ...(['goto', 'follow'].includes(kind) ? { gentle: true } : {}) };
       const record = { tag: `${sessionId}:${++serial}`, endAt: Math.min(now() + deadline_s * 1000, expiresAt), deadline_s };
       active = record;

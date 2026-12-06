@@ -1,0 +1,18 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.attack",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "survival-attack",
+    "result": {
+      "status": "done",
+      "code": "attacked",
+      "note": "",
+      "evidence": {
+        "mob": "minecraft:zombie",
+        "killed": true
+      }
+    }
+  }
+}

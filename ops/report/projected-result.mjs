@@ -15,7 +15,7 @@ function project(schema, base, key = 'result', path = '.result') {
   if (typeof schema === 'boolean') return schema;
   const supported = new Set(['$schema', '$id', '$ref', 'title', 'description', 'type', 'const', 'enum',
     'minimum', 'maximum', 'minItems', 'maxItems', 'minProperties', 'maxProperties',
-    'minLength', 'maxLength', 'pattern', 'additionalProperties', 'properties', 'required', 'items', 'oneOf', 'anyOf', 'allOf', 'not']);
+    'minLength', 'maxLength', 'pattern', 'additionalProperties', 'properties', 'required', 'items', 'oneOf', 'anyOf', 'allOf', 'not', 'if', 'then', 'else']);
   if (Object.keys(schema).some(k => !supported.has(k))) throw Error('unsupported result schema constraint');
   if (schema.$ref) {
     const url = new URL(schema.$ref, base), fragment = url.hash.slice(1); url.hash = '';
@@ -52,7 +52,7 @@ function project(schema, base, key = 'result', path = '.result') {
   if (schema.required) out.required = schema.required.map(k => projectedKey(k, path));
   if (schema.items) out.items = project(schema.items, base, key, path);
   for (const name of ['oneOf', 'anyOf', 'allOf']) if (schema[name]) out[name] = schema[name].map(s => project(s, base, key, path));
-  if (schema.not) out.not = project(schema.not, base, key, path);
+  for (const name of ['not', 'if', 'then', 'else']) if (Object.hasOwn(schema, name)) out[name] = project(schema[name], base, key, path);
   return out;
 }
 const resultSchema = schemas.get('result.schema.json');

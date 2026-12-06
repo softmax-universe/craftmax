@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.sleep",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "refusal-missing_materials",
+    "result": {
+      "status": "rejected",
+      "code": "missing_materials",
+      "note": "",
+      "evidence": {}
+    }
+  }
+}
