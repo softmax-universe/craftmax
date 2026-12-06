@@ -1,2 +1,11 @@
 id: US-OWN-11
-manual: "Not implemented end-to-end; tracked by [pointing-and-regions](ideas/pointing-and-regions.md), [instruction-grounding](ideas/instruction-grounding.md), [instruction-eval-set](ideas/instruction-eval-set.md). Existing unit/fake tests are not three-view story evidence."
+needs: paper
+fixture: paper-product-instruction
+timeoutMs: 150000
+steps:
+  - view: wire
+    expect: {"product": true, "questions": 1, "shown": 2, "placed": 4, "stored": 0, "restarts": 0, "violations": 0}
+  - view: owner
+    expect: {"exactFeedback": true, "private": true, "worldExact": true, "handEmpty": true}
+  - view: server
+    expect: {"auditMatches": true, "worldExact": true, "conserved": true, "noDrops": true}

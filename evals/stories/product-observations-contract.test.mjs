@@ -20,9 +20,10 @@ for(const id of productObservationIds){
   await assert.rejects(session.collect({view:'wire'},{signal:new AbortController().signal}),/closed/);
  });
 }
-test('OWN-19 is explicitly unsupported in both authenticated classes before any acquisition',()=>{
- for(const dataClass of ['minor','adult'])assert.throws(()=>productObservationsSession({id:'US-OWN-19'},{dataClass}),/offline click\/address handlers do not display/);
- assert.throws(()=>productObservationExpectations('US-OWN-19'),/Both data classes remain deferred/);
+test('offline resting contract is adapter-owned, bounded and class-independent',()=>{
+ for(const dataClass of ['minor','adult'])assert.doesNotThrow(()=>productObservationsSession({id:'US-OWN-19'},{dataClass}));
+ assert.equal(productObservationExpectations('US-OWN-19').owner.clickResting,1);
+ assert.match(productObservationLimitations['US-OWN-19'],/No offline input is retained/);
  assert.throws(()=>productObservationsSession({id:'US-NBR-02'},{dataClass:'unknown'}),/invalid authenticated/);
  assert.match(productObservationLimitations['US-NBR-03'],/bounded tracked lifecycle/);
 });

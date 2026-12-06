@@ -50,7 +50,7 @@ export class TextAuthority {
       this.#bodies.delete(p.body);this.#clicks.delete(p.body);this.#bump(p.body);
     } else if(method==='mc.state') {
       const b=this.#bodies.get(p.body);
-      if(b){b.pos=structuredClone(p.data.pos);this.#ownerObservation(b.owner.player,p.data.owner.online);}
+      if(b){b.pos=structuredClone(p.data.pos);b.away_work=p.data.owner.away_work==='on'?'on':'off';this.#ownerObservation(b.owner.player,p.data.owner.online);}
     } else if(method==='mc.heard') {
       const b=this.#bodies.get(p.body);
       if(b?.owner.player===p.data.player)this.#ownerObservation(p.data.player,undefined,p.data.data_class);
@@ -80,6 +80,7 @@ export class TextAuthority {
       this.#revokeClicks(player);break;
     }
     for(const [body,b] of this.#bodies)if(b.owner.player===player) {
+      if(dataClass!==undefined&&dataClass!==b.owner.data_class)b.away_epoch=(b.away_epoch??0)+1;
       if((online!==undefined && online!==b.owner.online) || (dataClass!==undefined && dataClass!==b.owner.data_class))this.#bump(body);
       if(online!==undefined)b.owner.online=online;
       if(dataClass!==undefined)b.owner.data_class=dataClass;
@@ -101,6 +102,18 @@ export class TextAuthority {
     const b=this.#bodies.get(body);
     return b?{generation:`${this.#session}:${this.#generations.get(body)}`,
       ops:[...b.capabilities.ops]}:null;
+  }
+  // Existing speech custody still revokes at logout. Separate route binding for
+  // an already-admitted away build; class ABA and replacement revoke it forever.
+  awayContext(body) {
+    const c=this.#connector;
+    for(const m of c.inbox)if(m.method)this.observe(m);
+    if(this.#invalid||!c.hello||c.closed||c.closing||c.violations.length)return null;
+    const b=this.#bodies.get(body);if(!b||b.kind==='villager')return null;
+    return {owner:b.owner.player,data_class:b.owner.data_class,online:b.owner.online,
+      away_work:b.away_work==='on'?'on':'off',
+      custody:`${this.#session}:away:${this.#generations.get(body)}:${b.away_epoch??0}`,
+      ops:[...b.capabilities.ops]};
   }
   context(body) {
     const c=this.#connector;

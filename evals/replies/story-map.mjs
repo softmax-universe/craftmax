@@ -29,6 +29,9 @@ export function sourceCatalog() {
     return {id,storyExecutable:!/^manual:/m.test(source),storyNeeds:source.match(/^needs: (\w+)$/m)?.[1]??null};
   });
 }
+export function assertProductFixtureSource(id,source) {
+  assert.match(source,/^fixture: paper-(?:product-[a-z-]+|menu|villager)$/m,`${id}: non-product fixture`);
+}
 export function validateStoryMap(map,catalog=sourceCatalog()) {
   fields(map,['schemaVersion','catalog','contract','purpose','profiles','stories'],'map');
   assert.equal(map.schemaVersion,2);
@@ -68,7 +71,7 @@ export function validateStoryMap(map,catalog=sourceCatalog()) {
         assert.deepEqual(readiness.blockers,[],`${s.id}: unresolved product work`);
         // Legacy callback success is not authenticated product dispatch.
         const source=read(`stories/${s.id}.yaml`);
-        assert.match(source,/^fixture: paper-(?:product-[a-z-]+|menu|villager)$/m,`${s.id}: non-product fixture`);
+        assertProductFixtureSource(s.id,source);
       } else assert.ok(readiness.blockers.length,`${s.id}: exact product blockers required`);
       assert.ok(s.surfaces.length,`${s.id}: text surface required`);
       assert.ok(Object.hasOwn(map.profiles,s.profile),`${s.id}: exact product/fixture readiness profile required`);used.add(s.profile);
