@@ -17,6 +17,7 @@ import { requireDisposable, acquireDisposableLease } from './safety.mjs';
 import { validateCorpus } from './score.mjs';
 import { plot, relocate, contains, MAX_SLOTS } from './plots.mjs';
 import { runIsolatedFamily } from './isolated-families.mjs';
+import { atSpawnPosition } from './spawn-position.mjs';
 import { observeSavedWorld, executeSavedActs } from './observed-world.mjs';
 import { prepareAudit, observeAudit } from './audited-world.mjs';
 const snbt=rows=>`{Items:[${rows.map(s=>`{Slot:${s.slot}b,id:"${s.item}",count:${s.count}}`).join(',')}]}`;
@@ -100,14 +101,14 @@ async function runScene(f,task,saved,{capture=false,acts,audit=false,beforeActs,
   }
   let anchor=at({x:0,y:79,z:0});
   if(task.category==='mine')anchor={x:Math.floor((world.box.min.x+world.box.max.x)/2),y:world.box.max.y+1,z:Math.floor((world.box.min.z+world.box.max.z)/2)};
-  await r.run(`tp ${p.ownerName} ${anchor.x-1.5} ${anchor.y-1+.1} ${anchor.z+.5}`);
-  await until(()=>Math.abs(o.bot.entity.position.x-(anchor.x-1.5))<.2);
-  await command(o,'/helper spawn Pip','spawned');
-  const bodyRow=await until(async()=>Object.entries((await saved()).helpers??{}).find(([,v])=>v.owner===o.bot.player.uuid));
-  assert.ok(bodyRow,'missing persisted owner/body binding');f.body=bodyRow[0];
-  f.data=(await c.next(m=>m.method==='body.appeared'&&m.params.body===f.body)).params.data;
-  f.e=await until(()=>o.entities('allay').find(e=>Math.abs(e.position.x-anchor.x)<4&&o.customName(e)===f.data.name));
-  const startState=(await c.next(m=>m.method==='mc.state'&&m.params.body===f.body&&m.params.data.pos.y===anchor.y)).params.data;
+  const startState=await atSpawnPosition(f,{x:anchor.x-1.5,y:anchor.y-1+.1,z:anchor.z+.5},async()=>{
+    await command(o,'/helper spawn Pip','spawned');
+    const bodyRow=await until(async()=>Object.entries((await saved()).helpers??{}).find(([,v])=>v.owner===o.bot.player.uuid));
+    assert.ok(bodyRow,'missing persisted owner/body binding');f.body=bodyRow[0];
+    f.data=(await c.next(m=>m.method==='body.appeared'&&m.params.body===f.body)).params.data;
+    f.e=await until(()=>o.entities('allay').find(e=>Math.abs(e.position.x-anchor.x)<4&&o.customName(e)===f.data.name));
+    return (await c.next(m=>m.method==='mc.state'&&m.params.body===f.body&&m.params.data.pos.y===anchor.y)).params.data;
+  });
   f.initialState=startState;f.claims=[p.claim];f.helperName=f.body;
   const held=world.hand?.[0];
   if(held)await r.run(`item replace entity ${f.e.uuid} weapon.mainhand with ${held.item} ${held.count}`);

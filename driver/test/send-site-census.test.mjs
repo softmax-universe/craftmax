@@ -41,7 +41,7 @@ test('hostile fixtures and legacy callback runtimes remain inventoried but produ
     'evals/counterfactual/author-trial-fixtures.mjs', 'evals/counterfactual/trial-paper.mjs',
     'evals/counterfactual/trial-requests.mjs', 'evals/counterfactual/trial-world.mjs',
     'evals/counterfactual/trials.mjs', 'evals/counterfactual/verify-evidence.mjs',
-    'evals/jobs/audited-world.mjs', 'evals/jobs/isolated-paper.mjs', 'evals/jobs/observed-world.mjs',
+    'evals/jobs/audited-world.mjs', 'evals/jobs/isolated-paper.mjs', 'evals/jobs/observed-world.mjs', 'evals/jobs/spawn-position.mjs',
     'evals/replay/world.mjs', 'evals/replay/record-world.mjs',
   ]) {
     assert.equal(census.modules.get(file)?.classification, 'fixture-only', file);

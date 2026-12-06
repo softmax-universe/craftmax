@@ -80,6 +80,24 @@ test('kit archive is reproducible, partner-clean and has no server, eval or priv
   assert.ok(manifest.files['driver/conformance/opening.test.mjs']);
 });
 
+test('builder works from tracked source without generated SDK assets',t=>{
+  const dir=temp(t),source=join(dir,'source');mkdirSync(source);
+  const archive=spawnSync('git',['archive','HEAD','spec','driver','sdk/js','minds','packs/demo-town','LICENSE','demo/kit.sh'],{cwd:root,maxBuffer:32*1024*1024});
+  assert.equal(archive.status,0,archive.stderr.toString());
+  assert.equal(spawnSync('tar',['-xf','-','-C',source],{input:archive.stdout}).status,0);
+  // Exercise the current builder, including uncommitted changes, on a clean tree.
+  cpSync(join(root,'driver/kit/build.mjs'),join(source,'driver/kit/build.mjs'));
+  assert.equal(spawnSync('git',['init','-q'],{cwd:source}).status,0);
+  assert.equal(spawnSync('git',['add','.'],{cwd:source}).status,0);
+  assert.equal(spawnSync('git',['-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','fixture'],{cwd:source}).status,0);
+  const built=spawnSync('bash',[join(source,'demo/kit.sh'),join(dir,'out')],{encoding:'utf8'});
+  assert.equal(built.status,0,built.stderr);
+  assert.equal(spawnSync('tar',['-xzf',join(dir,'out/craftmax-conformance-0.1.0.tar.gz'),'-C',dir]).status,0);
+  const client=join(dir,'craftmax-conformance-0.1.0/driver/vendor/client');
+  assert.deepEqual(readFileSync(join(client,'spec/v0.1/index.json')),readFileSync(join(root,'spec/v0.1/index.json')));
+  assert.deepEqual(readFileSync(join(client,'LICENSE')),readFileSync(join(root,'LICENSE')));
+});
+
 test('builder rejects boundary leaks and source symlinks before producing an archive',t=>{
   const dir=temp(t);mkdirSync(join(dir,'driver/kit'),{recursive:true});mkdirSync(join(dir,'spec'));
   cpSync(join(root,'driver/kit/build.mjs'),join(dir,'driver/kit/build.mjs'));
