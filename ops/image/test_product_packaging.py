@@ -10,6 +10,16 @@ import context
 
 
 class ProductPackagingTests(unittest.TestCase):
+    def test_published_schema_pins_match_exact_source(self):
+        import hashlib
+        root = HERE.parents[1]
+        published = (root/'docs/ideas/runtime-image.md').read_text()
+        for name in ['config-v2.schema.json', 'job-v1.schema.json']:
+            schema = root/'connector/runtime/product'/name
+            digest = hashlib.sha256(schema.read_bytes()).hexdigest()
+            self.assertRegex(published, r'`connector/runtime/product/' + re.escape(name)
+                             + r'`:\s*SHA-256\s*`' + digest + r'`')
+
     def test_product_context_excludes_tests_and_accepts_only_runtime_contract_code(self):
         for name in ['supervisor.py','surface.py','policy.mjs','authority.mjs','backend.mjs','config-v2.schema.json','job-v1.schema.json']:
             self.assertTrue(context.allowed('connector/runtime/product/'+name))

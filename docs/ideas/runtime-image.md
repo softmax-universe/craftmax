@@ -106,7 +106,7 @@ NO LOST JOB and original N -> N+1 mid-job acceptance remain UNPROVED for leaf B.
 Atomic leaf-A contract pins (B consumes these exact schemas unchanged):
 
 - `connector/runtime/product/config-v2.schema.json`: SHA-256
-  `c3280434f7c127d62287b635bb0af2b5ebfa0a82fb91509cf31aa6c7e82147b3`.
+  `2596ef349a71d2486707f05937d3d95a9fed4739b5c4994649215b17c0c4153b`.
 - `connector/runtime/product/job-v1.schema.json`: SHA-256
   `4cb0b593480ceacd3114235aef17f486a3d140863f222308494e7939508746cc`.
 - [Field/error/migration/uncertainty definitions](../../connector/runtime/product/CONTRACT.md).
