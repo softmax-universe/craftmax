@@ -113,9 +113,11 @@ For a non-Docker disposable fixture, install `npm --prefix driver ci`, configure
 `MC_HOST`, `ADAPTER_PORT`, `ADAPTER_TOKEN_FILE` as below, and run
 `node examples/quickstart-sidecar.mjs`.
 
-Verification (no live model):
+Verification needs host Node 22+ and driver dependencies (unlike Docker-only
+play). No live model is called:
 
 ```sh
+npm --prefix driver ci
 node --test driver/test/quickstart-sidecar.test.mjs
 # Docker access required. Builds, joins, verifies the house and cleans fresh volumes:
 CRAFTMAX_QUICKSTART_SMOKE=1 EULA=TRUE node driver/test/quickstart-compose-smoke.mjs

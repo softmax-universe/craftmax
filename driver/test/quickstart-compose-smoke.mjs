@@ -62,9 +62,11 @@ try {
   // Even a protocol client sending chat with a GUI open must retire the old menu.
   owner.bot.chat('Pip, follow');await until(()=>!owner.bot.currentWindow);
   owner.bot.chat('Pip, menu');await until(()=>owner.bot.currentWindow);
+  assert.ok(audit().some(r=>r.op==='mc.follow' && r.result?.status==='cancelled' && r.result.code==='stopped'),
+    'opening menu must actually cancel the active follow, not just close UI');
   await owner.bot.clickWindow(26,0,0);await until(()=>!owner.bot.currentWindow);
   await sleep(500);
-  console.log('PASS: real follow travel, menu cancels job, replacement Stop closes old menu, local slot-26 Stop closes menu');
+  console.log('PASS: real follow travel, menu cancels follow (audit), replacement Stop closes old menu, idle slot-26 Stop closes menu');
   const summary=audit().reduce((out,r)=>{const code=r.result?.code;if(code)out[code]=(out[code]??0)+1;return out;},{});
   console.log(JSON.stringify({project,physicalResults:summary}));
 } catch(error) {

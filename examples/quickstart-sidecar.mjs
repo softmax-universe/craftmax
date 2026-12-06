@@ -144,10 +144,10 @@ export class QuickstartSession extends AgentSession {
     if(!['mc.heard','menu.chosen'].includes(method) || data.player!==b.owner.player)return;
     const c=method==='menu.chosen'?data.job:command(data.text,b.name);
     if(method==='menu.chosen') {
-      if(!b.menu || !['follow','build','wait'].includes(c))return;
-      b.menu=null;this.revoke(b);record={b,epoch:b.epoch};
-      // The closure above captured the previous record; dispatch below uses the new one.
-      return this.runCommand(c==='wait'?'stop':c,body,data,record);
+      const menu=b.menu;
+      if(!menu || !['follow','build','wait'].includes(c))return;
+      if(!menu.ready){menu.choice??={data,record};return;}
+      return this.chooseMenu(body,data,record,menu);
     }
     if(c==='status') {
       if(b.statusPending)return;
@@ -167,6 +167,12 @@ export class QuickstartSession extends AgentSession {
       await send('mc.reply',{text},{signal:talk.signal});
     } finally {if(b.talk===talk)b.talk=null;}
   }
+  chooseMenu(body,data,record,menu) {
+    const b=record.b;
+    if(b.menu!==menu || !this.current(body,record))return;
+    this.revoke(b);
+    return this.runCommand(data.job==='wait'?'stop':data.job,body,data,{b,epoch:b.epoch});
+  }
   async runCommand(c,body,data,record) {
     const b=record.b,job=b.job=new AbortController();
     const send=(op,args,opts={})=>this.send(op,body,args,record,{signal:job.signal,...opts});
@@ -176,11 +182,16 @@ export class QuickstartSession extends AgentSession {
       await send('mc.stop',{});
       if(c==='stop')return;
       if(c==='menu') {
-        await send('menu.open',{title:'Helper jobs',items:[
-          {slot:0,icon:'minecraft:feather',label:'Choose follow',job:'follow',params:{}},
-          {slot:1,icon:block,label:'Choose build',job:'build',params:{}},
-          {slot:2,icon:'minecraft:barrier',label:'Choose wait',job:'wait',params:{}}]});
-        if(this.current(body,record))b.menu=true;
+        const menu=b.menu={ready:false,choice:null};
+        try {
+          await send('menu.open',{title:'Helper jobs',items:[
+            {slot:0,icon:'minecraft:feather',label:'Choose follow',job:'follow',params:{}},
+            {slot:1,icon:block,label:'Choose build',job:'build',params:{}},
+            {slot:2,icon:'minecraft:barrier',label:'Choose wait',job:'wait',params:{}}]});
+          if(!this.current(body,record) || b.menu!==menu)return;
+          menu.ready=true;
+          if(menu.choice)await this.chooseMenu(body,menu.choice.data,menu.choice.record,menu);
+        } catch(error) {if(b.menu===menu)b.menu=null;throw error;}
       } else if(c==='follow')await send('mc.follow',{player:b.owner.player,dist:2,seconds:30},{deadline_s:30});
       else if(c==='build')await this.build(body,data,record,send);
     } finally {if(b.job===job)b.job=null;}
@@ -197,6 +208,8 @@ export class QuickstartSession extends AgentSession {
       const blocks=(await send('mc.query',{what:'nearest_blocks'})).evidence.blocks;
       const chests=blocks.filter(v=>['minecraft:chest','minecraft:barrel'].includes(v.block));
       const selected=chests.find(v=>data.looking_at && same(v.pos,data.looking_at));
+      if(['minecraft:chest','minecraft:barrel'].includes(data.looking_at?.block) && !selected)
+        throw Error('selected container is not currently visible; no fallback transfer');
       const source=selected??(chests.length===1?chests[0]:null);
       if(chests.length && !source)throw Error('look at the intended source chest');
       if(source) {

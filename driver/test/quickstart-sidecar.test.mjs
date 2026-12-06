@@ -14,10 +14,10 @@ import {cozyHouse,command,createChat,FALLBACK} from '../../examples/quickstart-s
 const fixture=name=>JSON.parse(readFileSync(new URL(`../../spec/v0.1/examples/valid/${name}.json`,import.meta.url))).message;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,ms=5000){const end=performance.now()+ms;while(!fn()){if(performance.now()>end)throw Error('condition timed out');await sleep(10);}}
-async function setup(t,{holdPlace=false}={}) {
+async function setup(t,{holdPlace=false,holdMenu=false,blocks=[{pos:{x:-2,y:78,z:0},block:'minecraft:chest'}]}={}) {
   const home=mkdtempSync(join(tmpdir(),'craftmax-quickstart-'));
   const wss=new WebSocketServer({host:'127.0.0.1',port:0});await once(wss,'listening');
-  const f={frames:[],seq:0,held:[],remaining:54,holdPlace,output:''};
+  const f={frames:[],seq:0,held:[],remaining:54,holdPlace,holdMenu,output:''};
   const appeared=fixture('event.body.appeared');f.body=appeared.params.body;f.player=appeared.params.data.owner.player;
   appeared.params.data.capabilities.ops.push('mc.take','mc.pickup','menu.open','villager.say');
   f.appeared=appeared.params.data;
@@ -27,9 +27,12 @@ async function setup(t,{holdPlace=false}={}) {
     const args=m.params.args;let code,evidence;
     if(m.method==='mc.stop'){code='stopped';evidence={cancelled:null};}
     else if(m.method==='mc.follow'){code='deadline_reached';evidence={pos:{x:0,y:78,z:0}};}
-    else if(m.method==='menu.open'){code='menu_opened';evidence={slots:args.items.length};}
+    else if(m.method==='menu.open'){
+      if(f.holdMenu){f.menu=m;return;}
+      code='menu_opened';evidence={slots:args.items.length};
+    }
     else if(m.method==='mc.query'){code='queried';evidence=args.what==='inventory'?{what:args.what,inventory:f.held}:
-      {what:args.what,blocks:[{pos:{x:-2,y:78,z:0},block:'minecraft:chest'}]};}
+      {what:args.what,blocks};}
     else if(m.method==='mc.take'){code='taken';f.held=[{item:'minecraft:oak_planks',count:54}];evidence={item:'minecraft:oak_planks',count:54,held:f.held[0]};}
     else if(m.method==='mc.goto'){code='arrived';evidence={pos:{x:args.x,y:args.y,z:args.z}};}
     else if(m.method==='mc.place') {
@@ -93,6 +96,23 @@ test('Stop revokes continuation while an already-submitted place receipt is dela
   f.heard('stop');await until(()=>f.frames.filter(m=>m.method==='mc.stop').length===2);
   f.holdPlace=false;f.respond(f.place);await sleep(200);
   assert.equal(f.frames.filter(m=>m.method==='mc.place').length,1);
+});
+
+for(const blocks of [[],[{pos:{x:-3,y:78,z:0},block:'minecraft:chest'}]])
+test(`explicit source never falls back to another chest or pickup (scan length ${blocks.length})`,async t=>{
+  const f=await setup(t,{blocks});f.heard('build');
+  await until(()=>f.output.includes('request ended'));
+  assert.equal(f.frames.filter(m=>['mc.take','mc.pickup','mc.place'].includes(m.method)).length,0);
+});
+
+for(const refused of [false,true])test(`early menu choice waits for matching open receipt, refusal=${refused}`,async t=>{
+  const f=await setup(t,{holdMenu:true});f.heard('menu');await until(()=>f.menu);
+  f.event('menu.chosen',{player:f.player,data_class:'adult',job:'follow',params:{},owner_pos:{x:0,y:78,z:0},looking_at:null});
+  await sleep(50);assert.equal(f.frames.filter(m=>m.method==='mc.follow').length,0);
+  if(refused)f.ws.send(JSON.stringify({jsonrpc:'2.0',id:f.menu.id,result:{status:'rejected',code:'busy',note:'',evidence:{}}}));
+  else {f.holdMenu=false;f.respond(f.menu);}
+  if(refused){await until(()=>f.output.includes('request ended'));await sleep(50);assert.equal(f.frames.filter(m=>m.method==='mc.follow').length,0);}
+  else await until(()=>f.frames.some(m=>m.method==='mc.follow'));
 });
 
 test('cozy shell has supported floor/roof and open doorway; address forms normalize',()=>{
