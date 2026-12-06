@@ -2,14 +2,14 @@
 
 - Duplex: `connector/runtime/minecraft-surface.md` (native custody/tests, shared endpoint, cap configuration).
 
-- Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper: `CRAFTMAX_VILLAGE_PAPER=1 node --test driver/test/village-paper.test.mjs`.
+- Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper tests: `driver/test/village-paper.test.mjs` (`CRAFTMAX_VILLAGE_PAPER=1`).
 - Survival: `docs/survival-body-ops.md`. Kit shards: `CRAFTMAX_KIT_GROUP=core CRAFTMAX_KIT_VARIANT=reference bash demo/kit-selftest.sh`; fresh output. Story status accepts only `(stories)` owner.
 - Away: `minds/away/README.md`, `node --test minds/test/away.test.js`; discard stale work/drop queued text. Fresh return admission≠route appearance. Offline intent≠delivery/latency proof.
 
 
 - TLS: `OutboxTest` ordered drain <2s; `SecureEndpointTest` blocked encrypted replacement despite pongs. Drain250ms, independent close, force-close250ms; one pending ping. Separate WSS audit: `demo/close-diagnostic.md`.
 
-- Image: `ops/image/README.md`, `bash ops/image/check.sh` own packaging/security/manifest checks. Fake endpoints≠Paper/resume; fresh `IMAGE_EVIDENCE_DIR`; hosted cutover separate.
+- Image: `ops/image/README.md`, `bash ops/image/check.sh`; fresh `IMAGE_EVIDENCE_DIR`. Fake endpoints≠Paper/resume; hosted cutover separate.
 
 - Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify improvement ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. Physical PR: fresh fixture (known prose-only cheap pass); bad refs/unknown paths fail closed. Workflows: actionlint; no runner context in job-level env.
 
@@ -18,8 +18,8 @@
 - Wire: update `spec/v0.1/` schemas/examples/codes together (Node22+); `npm --prefix driver ci && npm --prefix driver test`. Follow README draft2020-12 Java/networknt subset. `act/request/sendRaw`: trusted `textSafety` (`docs/demo/driver.md`); raw probes: `driver/test-support/fixture-client.mjs`. Client/import edits require extracted-kit boundary + `driver/test/text-safety.test.mjs`.
 - **Trusted text hosts (#71):** `AgentSession` shares durable `~/.craftmax-text-safety`; tools cannot grant templates. Ingest validated events before `next()`/last-hop. Grants bind session/body epochs (ABA-safe); logical≠wire IDs. Click≠silent-revocation lease; `too_late` terminal/no retry. Persist facts, not text; recovery requires live producer. Non-demo packs/unreviewed vocabulary fail closed. Review AST census deltas before refresh; tests never refresh.
 - **Demo & Paper lifecycle:** `demo/run.sh [--hold]` owns isolated `CRAFTMAX_STATE`/ports and tears down on failure/signal. Nonloopback `BIND` must equal local tailnet IP with valid `WHITELIST`; offline whitelists are not auth. Register cleanup before RCON/owner join. Server state lives at `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter` (not state root; pool-worker `os.homedir()` can differ from `$HOME`). Never stage server state/credentials. `prismarine-viewer` 1.33.0 is incompatible with Paper 1.21.8 (`driver/spike/viewer-support.mjs`).
-- **Paper adapter & conformance traps:**
-  - Drain initial `mc.state` separately before post-result/replay assertions. RCON: await first command response before marker; read container/inventory slots individually (whole-inventory SNBT truncates); compare structurally, not by JSON key order.
+- **Paper conformance:**
+  - Drain initial `mc.state` before result/replay assertions. RCON: await first response before marker; read slots individually (whole-inventory SNBT truncates); compare structurally.
   - `--suite containers` requires the separate protection fixture jar from `./gradlew jar` (never bundled in `craftmax-adapter.jar`). Paper 1.21.8 uses lowercase `lock` predicates; integer summons center at `+0.5`. After final snapshot/access/deadline gating, resolve live inventory for no-callback transfers (tile-entity replacement trap).
   - `core/BlockWork` rechecks each tick and after protection callbacks with generation/cancel fences; count-only hand edits need `sendEquipmentChange` (63→64 regression). `stuck` uses TaskRunner's 3s monotonic gate, never tick budgets.
   - `menu`: NBT names may be `{type:"string",value:...}`; nullable HashedSlot `window_click.cursorItem`. Fence window identity/choices; cancel bottom/shift/number/drop/drag; keep local Stop working online & offline. Driver `ws` 1s handshake bound destroys TCP and wakes requests without retry.
