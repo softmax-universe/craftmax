@@ -1,5 +1,6 @@
 // Owned Paper: real chat/ray -> product host -> owner ledger -> actual receipts.
 import assert from 'node:assert/strict';
+import {ownerWallCapture} from '../replay/owner-wall-capture.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {tmpdir,homedir} from 'node:os';
@@ -11,7 +12,9 @@ import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs'
 import {ownerChest} from '../../driver/conformance/haul-owner-fixture.mjs';
 import {ownerJobStories} from './product-owner-jobs-contract.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
-export function productOwnerJobsSession(story,{dataClass='minor'}={}){
+export function productOwnerJobsSession(story,{dataClass='minor',replayPath}={}){
+ if(replayPath!==undefined&&story.id!=='US-OWN-11')throw Error('owner-wall replay supports US-OWN-11 only');
+ const capture=ownerWallCapture(replayPath);
  const cleanup=[];let preparation,closed=false;
  const run=async signal=>{
   const p=ownerJobStories[story.id];assert(p);signal.throwIfAborted();
@@ -27,7 +30,7 @@ export function productOwnerJobsSession(story,{dataClass='minor'}={}){
   await f.r.run('setblock -3 78 0 chest');await f.r.run('setblock 3 78 0 chest');
   const count=p.mode==='wall'?4:3;
   await f.r.run(`data merge block -3 78 0 {Items:[{Slot:0b,id:"minecraft:stone",count:${count}}]}`);
-  const options={mode:p.mode,claim:{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}},allowed_blocks:['minecraft:stone']};
+  const options={observeTransition:capture.observeTransition,mode:p.mode,claim:{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}},allowed_blocks:['minecraft:stone']};
   let host=await session.createOwnerJobsHost(f.body,options),restarts=0;
   if(p.mode==='wall'){
    f.o.bot.chat('Pip, build a wall');await until(()=>messages.includes(`${f.data.name}: ${p.lines[0]}`));
@@ -79,5 +82,7 @@ export function productOwnerJobsSession(story,{dataClass='minor'}={}){
    owner:{exactFeedback:helperLines.length===p.lines.length,private:foreign.filter(l=>l.startsWith(`${f.data.name}: `)).length===0,worldExact:true,handEmpty:true},
    server:{auditMatches:true,worldExact:true,conserved:true,noDrops:/Test failed/.test(noDrops)}};
  };
- return {async collect(step,{signal}){if(closed)throw Error('owner jobs story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}for(const fn of cleanup.reverse())await fn();}};
+ return {async collect(step,{signal}){if(closed)throw Error('owner jobs story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}const errors=[];for(const fn of cleanup.reverse()){try{await fn();}catch(error){errors.push(error);}}
+ try{capture.finish();}catch(error){errors.push(error);}
+ if(errors.length)throw new AggregateError(errors,'owner-wall cleanup/capture failed');},replay:()=>capture.info()};
 }
