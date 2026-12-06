@@ -2,14 +2,14 @@
 
 Required invariant: US-OWN-05, US-OWN-07 and US-OWN-20 execute through private AgentSession product hosts for authenticated minor and adult owners, with mandatory text gating, independent owner/server views and exact receipt/audit parity. No runtime RCON, chest-as-owner or drop fallback. This is reference-fixture qualification, not production staging or closure of #71.
 
-Final retained executions: [six source-pinned records](d1b-product-stories.jsonl), freshly executed after integrating main's Stop/menu replacement barrier at d811efb. Earlier successful records remain in Git at de1bfc0; their hashes were not refreshed to impersonate these new runs. See [integration custody](d1b-main-integration.md). `node --test evals/test/d1b-product-evidence.test.mjs` checks all six class/ID combinations, complete recorded source manifest, current source bytes, process results and rate gates.
+Final retained executions: [six source-pinned records](d1b-product-stories.jsonl), freshly executed again after integrating main d4975e9's OWN15 replay changes. Earlier successful records remain in Git at de1bfc0 and bd2a7d5; their hashes were not refreshed to impersonate these new runs. See [integration custody](d1b-main-integration.md). `node --test evals/test/d1b-product-evidence.test.mjs` checks all six class/ID combinations, complete recorded source manifest, current source bytes, process results and rate gates.
 
 Roof200, 150 ms added RTT (75 ms each direction), including final shown completion receipt:
 
 | Owner class | Required blocks/min (floor 120) | Optional blocks/min (floor 150) |
 | --- | --- | --- |
-| minor | 143.44 | 191.54 |
-| adult | 137.67 | 195.69 |
+| minor | 146.75 | 196.62 |
+| adult | 144.64 | 196.56 |
 
 OWN07 delivers three visible in-claim logs of sixteen requested, reports the exact shortage privately, leaves the outside log unchanged and leaves the helper empty. OWN20 transfers sixteen cobblestone exactly. Each class has all three independent story views; no model calls.
 
