@@ -17,8 +17,8 @@ node --test evals/replies/story-map.test.mjs
 ## Interpretation
 
 - `measured-player-visible-text` means **selected for required measurement**,
-  never “already measured.” There are 35 selected stories: 14 have executable
-  story scripts and 21 remain deferred. Deferred jobs, shortage/help/refusal
+  never “already measured.” There are 35 selected stories: 15 have executable
+  story scripts and 20 remain deferred. Deferred jobs, shortage/help/refusal
   lines, minor redirects, forbidden bystander delivery, menus, villager answers,
   and golem reports stay in scope. Selection is not limited to stories that name
   `T-EVAL-replies` in their Tests column.
@@ -36,7 +36,7 @@ node --test evals/replies/story-map.test.mjs
 `storyExecutable` and `storyNeeds` are checked against the actual
 `stories/<id>.yaml`, not stale generated pass/fail columns. `storyCommand` names
 that exact existing runner entry; **a manual entry remains a deferral when
-invoked**. The 16 executable story scripts do not imply universal product
+invoked**. The 17 executable story scripts do not imply universal product
 coverage or any completed measurements. No runner is invoked by this validator.
 
 For each selected story, `profile` resolves to exact existing code paths, a
@@ -51,6 +51,16 @@ OWN08/VIL01–04 retain their product paths. Typed setup is not universal natura
 language grounding. Build restock polling and exact shortage feedback remain missing. Pure reducers alone do not
 make complete stories ready. Server-owned resting/name-tag/fallback text is retained as
 `server-text`, without pretending Softmax can filter or moderate server output.
+
+## Fresh public-repository acceptance
+
+`../../docs/evidence/reply-filter/controller-prereq-a-public-stories.json` retains
+fresh command output for all 26 prerequisite-A IDs under both classes: 28 passing
+invocations (14 IDs, zero skipped in each) and 24 explicit manual deferrals
+(12 IDs, exit 2). The nine newly executable IDs and five existing product stories
+are unchanged from the imported map; no deferral was promoted by this refresh.
+See `../../docs/evidence/reply-filter/controller-prereq-a-remaining.md` for exact
+remaining semantics. This is readiness evidence, not moderator-rate measurement.
 
 ## Downstream evidence requirements
 
