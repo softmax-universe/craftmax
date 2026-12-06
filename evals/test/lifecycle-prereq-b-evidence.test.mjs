@@ -6,7 +6,7 @@ import {historicalB,historicalSource} from '../test-support/historical-story-evi
 const root=new URL('../../',import.meta.url);
 const file=new URL('docs/evidence/reply-filter/lifecycle-prereq-b-stories.json',root);
 test('lifecycle B evidence covers both classes and distinguishes legacy/manual from product passes',()=>{
- const e=JSON.parse(fs.readFileSync(file,'utf8'));
+ const e=JSON.parse(historicalSource(historicalB,'docs/evidence/reply-filter/lifecycle-prereq-b-stories.json'));
  assert.equal(e.schemaVersion,1);
  assert.deepEqual(e.productQualifiedIds,['US-OWN-13','US-OWN-23','US-VIL-05']);
  assert.deepEqual(e.summary,{invocations:36,productQualifiedInvocations:6,legacyReferencePassed:2,manualDeferred:28,failed:0});

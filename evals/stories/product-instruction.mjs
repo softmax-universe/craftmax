@@ -1,6 +1,7 @@
 // Actual owner chat -> checked scripted grounding -> product controller -> wire.
 // This is a deterministic scenario, never live inference or recording regeneration.
 import assert from 'node:assert/strict';
+import {ownerRepliesCapture} from '../replay/owner-replies-capture.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {tmpdir,homedir} from 'node:os';
@@ -16,12 +17,14 @@ import {productRecoverySession} from './product-recovery.mjs';
 import {productOwnerJobsSession} from './product-owner-jobs.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 const same=(a,b)=>['x','y','z'].every(k=>a?.[k]===b[k]);
-export function productInstructionSession(story,{dataClass='minor'}={}){
+export function productInstructionSession(story,{dataClass='minor',replayPath}={}){
+ if(replayPath!==undefined&&!['US-OWN-02','US-OWN-23'].includes(story.id))throw Error('limits replay binding unsupported');
+ const capture=ownerRepliesCapture(replayPath);
  if(story.id==='US-OWN-18')return productRecoverySession(story,{dataClass});
  if(story.id==='US-OWN-17')return productAwaySession(story,{dataClass});
  if(story.id==='US-OWN-15')return productStuckSession(story,{dataClass});
  if(['US-OWN-11','US-OWN-22'].includes(story.id))return productOwnerJobsSession(story,{dataClass});
- if(story.id==='US-OWN-23')return productSwitchSession(story,{dataClass});
+ if(story.id==='US-OWN-23')return productSwitchSession(story,{dataClass,replayPath});
  const p=instructionStories[story.id];if(!p)throw Error('unsupported product instruction');
  const injected=story.id==='US-NBR-04',move=['US-OWN-02','US-NBR-04'].includes(story.id);
  const cleanup=[];let preparation,closed=false;
@@ -59,7 +62,7 @@ export function productInstructionSession(story,{dataClass='minor'}={}){
    return {kind:'llm.reply',correlation_id:a.correlation_id,payload:{reply:{type:'job',kind:'move-block',params:{from:{source:'looking_at'},to:move?{name:'pillar'}:{position:{x:20,y:79,z:0}},block:'minecraft:dirt',count:1}}}};
   }};
   const binding={body:f.body,claim:{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}},named_places:{pillar:to},allowed_blocks:['minecraft:dirt'],capabilities:['move-block']};
-  const host=move?await f.session.createOwnerRepliesHost(f.body,{...binding,port})
+  const host=move?await f.session.createOwnerRepliesHost(f.body,{...binding,port,observeTransition:capture.observeTransition})
    :await f.session.createLimitsHost({bindings:[binding],port,config:{instructionsPerMinute:10,modelCallsPerHour:10,modelCallsPerDay:10},metricsKey:'disposable-story-key-00000000'});
   if(injected){
    await sleep(1500);
@@ -100,5 +103,9 @@ export function productInstructionSession(story,{dataClass='minor'}={}){
   return {wire:{product:true,modelCalls:calls,textActions:text.length,shown:text.filter(s=>all.find(r=>r.direction==='in'&&r.message.id===s.message.id&&r.message.result)?.message.result.code==='shown').length,physicalActions:physical.length,violations:f.c.violations.length,...(injected?{injectionSurfaces,labelledSafe}:{})},
    owner:{exactFeedback:true,private:foreign.filter(s=>s.startsWith(`${f.data.name}: `)).length===0,worldExact:true,handEmpty:true},server:{auditMatches:true,worldExact:true,noDrops:true}};
  };
- return {async collect(step,{signal}){if(closed)throw Error('instruction story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}for(const fn of cleanup.reverse())await fn();}};
+ return {async collect(step,{signal}){if(closed)throw Error('instruction story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}
+   const errors=[];for(const fn of cleanup.reverse()){try{await fn();}catch(error){errors.push(error);}}
+   try{capture.finish();}catch(error){errors.push(error);}
+   if(errors.length)throw new AggregateError(errors,'instruction story cleanup/capture failed');
+  },replay:()=>capture.info()};
 }

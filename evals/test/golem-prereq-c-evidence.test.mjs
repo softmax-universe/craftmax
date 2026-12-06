@@ -7,7 +7,7 @@ import {historicalC,historicalMap,historicalCatalog,historicalSource} from '../t
 const root=new URL('../../',import.meta.url);
 test('C readiness evidence covers every selected ID/class without promoting legacy/manual stories',()=>{
  const map=historicalMap(historicalC),selected=map.stories.filter(s=>s.classification==='measured-player-visible-text');
- const e=JSON.parse(fs.readFileSync(new URL('docs/evidence/reply-filter/golem-prereq-c-stories.json',root),'utf8'));
+ const e=JSON.parse(historicalSource(historicalC,'docs/evidence/reply-filter/golem-prereq-c-stories.json'));
  assert.equal(e.schemaVersion,1);assert.deepEqual(e.inventory,validateStoryMap(map,historicalCatalog(historicalC)));
  assert.deepEqual(e.selectedIds,selected.map(s=>s.id));
  assert.equal(e.results.length,70);assert.equal(new Set(e.results.map(r=>r.id+'/'+r.dataClass)).size,70);
