@@ -92,21 +92,30 @@ export const productJobDeferrals=Object.freeze({});
 export class DirectMindHost {
   #body; #context; #deliver; #memory; #busy=false; #closed=false;
   #custody; #save; #outcomes=[];
-  #claim; #reach; #background=new Set(); #fault; #wake;
-  /** @param {{body: string, context: (body: string) => any, deliver: (...args: any[]) => any, persist?: (entry: any, id?: string) => void, claim?: any, reach?: number}} options */
-  constructor({body,context,deliver,persist=()=>{},claim,reach}) {
+  #claim; #reach; #background=new Set(); #fault; #wake; #observeTransition;
+  /** @param {{body: string, context: (body: string) => any, deliver: (...args: any[]) => any, persist?: (entry: any, id?: string) => void, claim?: any, reach?: number, observeTransition?: (...args: any[]) => void}} options */
+  constructor({body,context,deliver,persist=()=>{},claim,reach,observeTransition}) {
     this.#body=body;this.#context=context;this.#deliver=deliver;this.#save=persist;
     this.#claim=claim?clone(claim):null;
     this.#reach=reach;
-    this.#memory=initialMemory(body);
+    this.#memory=initialMemory(body);this.#observeTransition=observeTransition;
+  }
+  #advance(event) {
+    const before=this.#memory,out=step(event,before);
+    try {
+      // Detached diagnostic values cannot select actions or mint text authority.
+      // A write/parity failure fences this controller before memory/effects commit.
+      this.#observeTransition?.(clone(event),clone(before),clone(out));
+    } catch(error) {this.#fault=error;this.close();throw error;}
+    return out;
   }
   receive(message) {
     // Receipts never enter through this notification path. Only the private
     // actual dispatch continuation below can advance a physical operation.
-    if(message.params?.body!==this.#body)return;
+    if(message.params?.body!==this.#body||this.#closed)return;
     if(message.method==='body.gone' || message.method==='body.appeared')this.close();
     if(message.method==='mc.state'){
-      const out=step({kind:'mc.state',body:this.#body,payload:clone(message.params.data)},this.#memory);
+      const out=this.#advance({kind:'mc.state',body:this.#body,payload:clone(message.params.data)});
       this.#memory=out.memory;
       // Hazard stops run while an ordinary receipt is still unresolved.
       if(out.actions.length){
@@ -125,13 +134,13 @@ export class DirectMindHost {
     if(!['move-block','haul','build','mine'].includes(job?.kind))return {disposition:'suppressed',reason:'no-reviewed-product-job',kind:job?.kind??null};
     if(job.kind==='mine'){
       if(!this.#claim || !c.pos || !c.capabilities)throw Error('mine requires trusted claim and current authenticated position/capabilities');
-      const out=step({kind:'mine.context',body:this.#body,payload:{claim:this.#claim,pos:c.pos,
-        capabilities:{moves:c.capabilities.moves,inventory_stacks:c.capabilities.inventory_stacks,reach:this.#reach}}},this.#memory);
+      const out=this.#advance({kind:'mine.context',body:this.#body,payload:{claim:this.#claim,pos:c.pos,
+        capabilities:{moves:c.capabilities.moves,inventory_stacks:c.capabilities.inventory_stacks,reach:this.#reach}}});
       this.#memory=out.memory;
       if(!this.#memory.mineContext)throw Error('invalid trusted mining context');
     }
     const input=clone(job);input.id??=randomUUID();
-    const r=step({kind:'job.start',body:this.#body,payload:input},this.#memory);
+    const r=this.#advance({kind:'job.start',body:this.#body,payload:input});
     if(!r.actions.length)return {disposition:'suppressed',reason:'invalid-or-occupied-job'};
     this.#memory=r.memory;this.#custody=c.custody;this.#busy=true;
     try {await this.#effects(r.actions);
@@ -145,7 +154,7 @@ export class DirectMindHost {
         });
         if(this.#closed)break;
         if(this.#context(this.#body)?.custody!==this.#custody){this.close();break;}
-        const tick=step({kind:'job.tick',body:this.#body},this.#memory);
+        const tick=this.#advance({kind:'job.tick',body:this.#body});
         this.#memory=tick.memory;await this.#effects(tick.actions);
       }
       while(this.#background.size)await Promise.all([...this.#background]);
@@ -163,8 +172,8 @@ export class DirectMindHost {
         if(action.payload?.purpose==='haul-needs-help') {
           // The haul contract permits only an empty plan here. This is local
           // authored policy, not an adapter receipt or a model response claim.
-          const r=step({kind:'llm.reply',body:this.#body,correlation_id:action.correlation_id,
-            payload:{reply:{plan:[]}}},this.#memory);
+          const r=this.#advance({kind:'llm.reply',body:this.#body,correlation_id:action.correlation_id,
+            payload:{reply:{plan:[]}}});
           this.#memory=r.memory;await this.#effects(r.actions);continue;
         }
         // No backend chosen. Preserve stop/needs-help; never fabricate a replan.
@@ -192,8 +201,8 @@ export class DirectMindHost {
       this.#save(null,a.correlation_id);
       this.#outcomes.push({logical_id:a.correlation_id,disposition:event.kind==='mc.result'?'receipt':'suppressed',
         ...(event.kind==='mc.result'?{status:event.payload.status,code:event.payload.code}:{reason:event.reason})});
-      if(event.kind==='mc.result') {
-        const r=step(event,this.#memory);this.#memory=r.memory;await this.#effects(r.actions);
+      if(event.kind==='mc.result'&&!this.#closed) {
+        const r=this.#advance(event);this.#memory=r.memory;await this.#effects(r.actions);
       }
     }
   }

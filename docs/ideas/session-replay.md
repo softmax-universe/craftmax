@@ -31,7 +31,7 @@ AIDE gives no deterministic replay. Because the mind is a pure step and the wire
 
 ## Acceptance Criteria
 
-- [ ] `T-REPLAY-offline`: every story's log replays with zero divergence. Seven supported executable IDs have capture/replay; ten named executable product/away hosts still lack lossless pre-effect bindings (see census). The two no-mind probes recheck observations, not fabricated reducer steps; 58 manual deferrals remain non-execution.
+- [ ] `T-REPLAY-offline`: every story's log replays with zero divergence. Current census: 20 executable IDs, twelve supported bindings and eight named unsupported product/away hosts (see census). Four product-job hosts now have real three-view capture and zero-divergence offline replay; the two no-mind probes recheck observations, not fabricated reducer steps. 55 manual deferrals remain non-execution; membership is not execution.
 - [x] `T-REPLAY-adapter`: replayed actions give the same results and the same final world.
 - [x] A mind change that alters a decision shows up as a divergence at the right step.
 
@@ -82,10 +82,10 @@ no-network guard: inputs3/3/3/4, actions2/1/2/1 per class. Six product-host
 regressions cover actual recorded replies, isolated observer values, pre-effect
 failure fencing, late success/rejection after close, and deadline/timer failures.
 
-Fourth slice (leaf A): `node evals/stories/run.mjs --replay-census` explicitly names
-all 75 entries: 17 executable (five supported reducer hosts, two supported
-no-mind script probes, ten explicitly unsupported product/away hosts) and 58
-manual deferrals. The README names all ten missing bindings; unsupported capture
+Fourth slice (leaf A) originally inventoried all 75 entries: 17 executable
+(seven supported, ten explicitly unsupported) and 58 manual deferrals. The
+current catalog has 20 executable IDs and 55 manual deferrals. The current
+README names each remaining missing binding; unsupported capture
 fails with its ID before connection, without breaking ordinary execution. Unknown
 executable hosts fail closed in census/capture. The two
 scripted probes now opt into private lossless observation tapes and a separate
@@ -106,7 +106,20 @@ evals/test/replay*.test.mjs`: 59 passed, zero failed/skipped. See the
 [census, commands, counts and scope](../../evals/replay/README.md#executable-story-census-and-script-only-diagnostics).
 Private tapes are not committed or uploaded; authored unit negatives do not replace them.
 
-Reference-world slice (leaf B): `node --test evals/replay/world-paper.test.mjs`
+Product-job follow-up (Part of #74): DirectMindHost captures normalized pre-effect
+inputs with complete output parity using the fixed helper-core binding. Actual
+owned Paper US-OWN-03/04/06/13 passed all three views (minor); after Paper stopped
+and all three ports closed, every saved command executed from `/` under the
+absolute no-network guard with zero divergence: 37/136/204/144 inputs and
+15/70/105/74 actions respectively. Mining context and the real restock tick are
+retained; no live model or synthetic tape. The current census has twelve supported
+bindings (ten reducer, two script) and eight named unsupported IDs. New unit
+negatives cover observer isolation/failure, first divergence and post-close late
+success/rejection; the offline replay suite passes 80/80. See the README for
+[commands and count breakdown](../../evals/replay/README.md#recorded-product-job-story-capture-bounded-follow-up).
+This bounded slice does not claim every-story acceptance.
+
+Reference-world slice: `node --test evals/replay/world-paper.test.mjs`
 passed 3/3 tests (two actual owned Paper scenes, no failures/skips). Content-pinned
 `build-floor` and `haul-single` starting scenes restore before dispatch; CLI replay
 matches all 12/6 complete results respectively. Independent equality covers all
@@ -125,5 +138,5 @@ runtime deployment is required; reference adapter remains a fixture.
 
 
 Bounded reference-world acceptance is retained. Every-story offline acceptance
-remains open for the ten named unsupported executable product/away hosts.
+remains open for the eight named unsupported executable product/away hosts.
 Manual/deferred stories remain non-execution; no production replay is claimed.
