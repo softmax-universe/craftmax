@@ -58,7 +58,7 @@
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
 - Replies replay: strict reference policy, pre-effect ack order, unsent-text retirement. Limits: full shard checkpoint/recorded time, no metrics key.
-- Replay: `evals/replay/README.md`; private tapes outside Git/artifacts; replay tests under no-network. Census≠execution, script≠reducer, prefix≠story/world pass. Pre-effect observers latch faults/fence late replies. `evals/replay/world-paper.test.mjs`: Linux ownership/shared lease, pinned scenes, exact results/plot/pose/health, TRUE final NBT clone (false/false≠equal).
+- Replay: `evals/replay/README.md`; aggregate `docs/evidence/replay-aggregate-b6.md`. Current census before totals; new product hosts invalidate old denominators. Private tapes outside Git/artifacts, tests under no-network. Census≠execution, script≠reducer, prefix≠story/world pass; preserve failed attempts. Observers fence late replies. World exam: Linux ownership/shared lease, pinned scenes, exact results/plot/pose/health, TRUE final NBT clone.
 
 - Timeline: `ops/timeline/README.md`; queue needs trusted journal, refusals≠job failures. Inspector: `ops/inspector/README.md`; plans must match decision digests. Prose withheld; roof capture≠operator provenance/world replay.
 - Remaining recovery: `minds/core/remaining-resume.README.md` owns fresh-session stop/hazard/invalidation and source-vantage query fences. Fixed baselines; offline JSON restoration≠SIGKILL.
