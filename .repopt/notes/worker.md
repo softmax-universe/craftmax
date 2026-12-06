@@ -3,6 +3,8 @@
 - `minds/model-port/`
 
 - Tickets: no POST retry; `connector/README.md`.
+- Tickets: no uncertain POST retry (`connector/README.md`).
+- Compose: getting-started.md. Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
 
 
 - Compose: getting-started.md; duplex: `connector/runtime/minecraft-surface.md`; village: `minds/village-director/README.md`.
@@ -16,11 +18,11 @@
 
 - Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify improvement ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. Physical PR: fresh fixture (known prose-only cheap pass); bad refs/unknown paths fail closed. Workflows: actionlint; no runner context in job-level env.
 
-- Connector security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; million-frame production-decoder fuzz `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact primitive/serialized credentials, including historical mesh tokens. CVEs: #212.
+- Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; decoder fuzz `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact credentials, including historical mesh tokens. CVEs: #212.
 
 - Wire: update `spec/v0.1/` schemas/examples/codes together (Node22+); `npm --prefix driver ci && npm --prefix driver test`. Follow README draft2020-12 Java/networknt subset. `act/request/sendRaw`: trusted `textSafety` (`docs/demo/driver.md`); raw probes: `driver/test-support/fixture-client.mjs`. Client/import edits require extracted-kit boundary + `driver/test/text-safety.test.mjs`.
-- **Trusted text hosts (#71):** `AgentSession` shares durable `~/.craftmax-text-safety`; tools cannot grant templates. Ingest validated events before `next()`/last-hop. Grants bind session/body epochs (ABA-safe); logical≠wire IDs. Click≠silent-revocation lease; `too_late` terminal/no retry. Persist facts, not text; recovery requires live producer. Non-demo packs/unreviewed vocabulary fail closed. Review AST census deltas before refresh; tests never refresh.
-- **Demo & Paper lifecycle:** `demo/run.sh [--hold]` owns isolated `CRAFTMAX_STATE`/ports and tears down on failure/signal. Nonloopback `BIND` must equal local tailnet IP with valid `WHITELIST`; offline whitelists are not auth. Register cleanup before RCON/owner join. Server state lives at `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter` (not state root; pool-worker `os.homedir()` can differ from `$HOME`). Never stage server state/credentials. `prismarine-viewer` 1.33.0 is incompatible with Paper 1.21.8 (`driver/spike/viewer-support.mjs`).
+- **Text hosts (#71):** `AgentSession` shares `~/.craftmax-text-safety`; tools cannot grant templates. Ingest before `next()`/last-hop. Grants bind session/body epochs; logical≠wire IDs. Click≠revocation lease; `too_late` terminal. Persist facts, not text; recovery needs live producer. Unreviewed packs/vocabulary fail closed. Review AST deltas before refresh; tests never refresh.
+- **Paper lifecycle:** `demo/run.sh [--hold]` owns isolated state/ports and tears down on failure/signal. Nonloopback `BIND` requires local tailnet IP/`WHITELIST`; offline whitelist≠auth. Register cleanup before RCON/join. Plugin state: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; `os.homedir()` may differ from `$HOME`. Never stage state/credentials. Viewer compatibility: `driver/spike/viewer-support.mjs`.
 - **Paper conformance:**
   - Drain initial `mc.state` before result/replay assertions. RCON: await first response before marker; read slots individually (whole-inventory SNBT truncates); compare structurally.
   - `--suite containers` requires the separate protection fixture jar from `./gradlew jar` (never bundled in `craftmax-adapter.jar`). Paper 1.21.8 uses lowercase `lock` predicates; integer summons center at `+0.5`. After final snapshot/access/deadline gating, resolve live inventory for no-callback transfers (tile-entity replacement trap).
