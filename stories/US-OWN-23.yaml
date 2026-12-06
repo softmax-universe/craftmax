@@ -1,2 +1,11 @@
 id: US-OWN-23
-manual: "Not implemented end-to-end; tracked by [instruction-grounding](ideas/instruction-grounding.md). Existing unit/fake tests are not three-view story evidence."
+needs: paper
+fixture: paper-product-instruction
+timeoutMs: 90000
+steps:
+  - view: wire
+    expect: {"product": true, "modelCalls": 2, "textActions": 4, "shown": 4, "physicalActions": 6, "violations": 0}
+  - view: owner
+    expect: {"exactFeedback": true, "private": true, "worldExact": true, "handEmpty": true}
+  - view: server
+    expect: {"auditMatches": true, "worldExact": true, "noDrops": true}

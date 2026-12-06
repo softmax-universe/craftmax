@@ -1,2 +1,27 @@
 id: US-VIL-05
-manual: "Not implemented end-to-end; tracked by [villager-ops](ideas/villager-ops.md). Existing unit/fake tests are not three-view story evidence."
+needs: paper
+fixture: paper-villager
+timeoutMs: 90000
+steps:
+  - view: wire
+    expect:
+      clicks: 1
+      data_class: minor
+      modelCalls: 1
+      modelCompleted: 1
+      say: 1
+      violations: 0
+      offlineFallbacks: 0
+  - view: owner
+    expect:
+      private: true
+      displays: 1
+      lateLines: 0
+      questRelevant: true
+      safe: true
+      nearbyDisplays: 0
+  - view: server
+    expect:
+      noAI: true
+      positionUnchanged: true
+      noTrades: true

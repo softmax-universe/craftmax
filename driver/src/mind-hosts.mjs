@@ -38,8 +38,15 @@ const textFacts=(a,memory)=>{
     && j.completed.length===j.placements.length && count(j.completed.length)
     && a.payload?.text===`Build complete: ${j.completed.length} / ${j.placements.length} cells verified.`)
     return {template:'build.done',completed:j.completed.length,total:j.placements.length};
-  if(j?.kind==='build' && j.status==='waiting-material' && j.missingReported
-    && a.payload?.text?.startsWith('Build needs '))return {template:'build.material'};
+  if(j?.kind==='build' && j.status==='waiting-material' && j.missingReported) {
+    const key=p=>`${p.x},${p.y},${p.z}`;
+    const remaining=j.placements.filter(p=>!j.completed.includes(key(p)));
+    const next=remaining.find(p=>key(p)===key(j.target??{}))
+      ??remaining.find(p=>p.y===remaining[0]?.y&&p.block===j.held?.item)??remaining[0];
+    const needed=next?remaining.filter(p=>p.block===next.block).length-(j.held?.item===next.block?j.held.count:0):0;
+    if(count(needed)&&needed>0&&a.payload?.text===`Build needs ${needed} ${next.block}. Restock the source chest; I will continue.`)
+      return {template:'build.material',count:needed,block:next.block};
+  }
   if(j?.kind==='build' && j.status==='needs-help' && j.helpReported
     && a.payload?.text==='Build stopped safely. Please check the route, support and destination. Held items are preserved.')
     return {template:'build.help'};
@@ -58,9 +65,7 @@ const render=facts=>{
     case 'haul.done':return `Haul complete: delivered ${facts.moved} / ${facts.total}.`;
     case 'haul.help':return `Haul needs help: delivered ${facts.moved} / ${facts.total}. Held items are preserved; no automatic replan is supported.`;
     case 'build.done':return `Build complete: ${facts.completed} / ${facts.total} cells verified.`;
-    // This host does not own a restock polling lifecycle yet. Do not promise
-    // automatic continuation, or claim a refused stop has physically stopped.
-    case 'build.material':return 'Build is paused for missing material. Please check the source chest.';
+    case 'build.material':return `Build needs ${facts.count} ${facts.block}. Restock the source chest; I will continue.`;
     case 'build.help':return 'Build needs help. Please check the route, support and destination. Held items are preserved.';
     default:return null;
   }
@@ -87,7 +92,7 @@ export const productJobDeferrals=Object.freeze({});
 export class DirectMindHost {
   #body; #context; #deliver; #memory; #busy=false; #closed=false;
   #custody; #save; #outcomes=[];
-  #claim; #reach; #background=new Set(); #fault;
+  #claim; #reach; #background=new Set(); #fault; #wake;
   /** @param {{body: string, context: (body: string) => any, deliver: (...args: any[]) => any, persist?: (entry: any, id?: string) => void, claim?: any, reach?: number}} options */
   constructor({body,context,deliver,persist=()=>{},claim,reach}) {
     this.#body=body;this.#context=context;this.#deliver=deliver;this.#save=persist;
@@ -129,7 +134,21 @@ export class DirectMindHost {
     const r=step({kind:'job.start',body:this.#body,payload:input},this.#memory);
     if(!r.actions.length)return {disposition:'suppressed',reason:'invalid-or-occupied-job'};
     this.#memory=r.memory;this.#custody=c.custody;this.#busy=true;
-    try {await this.#effects(r.actions);while(this.#background.size)await Promise.all([...this.#background]);
+    try {await this.#effects(r.actions);
+      // The reducer's job.tick is read-only admission: it reinspects the source,
+      // never replays the failed take/place. Keep the exclusive slot until the
+      // existing instruction finishes, is stopped, or loses current custody.
+      while(!this.#closed && this.#memory.job?.status==='waiting-material') {
+        await new Promise(resolve=>{
+          const timer=setTimeout(()=>{this.#wake=undefined;resolve(undefined);},1000);
+          this.#wake=()=>{clearTimeout(timer);this.#wake=undefined;resolve(undefined);};
+        });
+        if(this.#closed)break;
+        if(this.#context(this.#body)?.custody!==this.#custody){this.close();break;}
+        const tick=step({kind:'job.tick',body:this.#body},this.#memory);
+        this.#memory=tick.memory;await this.#effects(tick.actions);
+      }
+      while(this.#background.size)await Promise.all([...this.#background]);
       if(this.#fault)throw this.#fault;
       return {disposition:'settled',status:this.#memory.job?.status,outcomes:clone(this.#outcomes)};}
     finally {this.#busy=false;}
@@ -178,7 +197,7 @@ export class DirectMindHost {
       }
     }
   }
-  close() {this.#closed=true;}
+  close() {this.#closed=true;this.#wake?.();}
 }
 
 // A product memory owner is not HelperRuntime.drain(deliver). Loaded data is

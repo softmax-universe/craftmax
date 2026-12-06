@@ -1,7 +1,7 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
 
 - Smelt tests must exercise actual native transfer with deferred replies and actual release-use; synchronous fake frames hide native continuation failure. Physical proof includes output/material RCON and mid-source Stop/deadline/revocation actor retirement.
-- Village: require recorded alternation/memory and late-reply interruption, actual product gate/drop custody, plus graph rejection of disposable example-host imports even after snapshot refresh. Finite LLM selection is not unconstrained prose; synthetic WebSocket receipts are not Paper proof.
+- Village: require recorded alternation/memory, late-reply interruption, product gate/drop custody and graph rejection of disposable hosts. Privacy stories need a no-click socket window, clicker positive control, real shown/audit match and nearby silence. Finite selection is not unconstrained prose; synthetic receipts are not Paper proof.
 
 - **Blind-first & exact-head verification:** Read the acceptance criteria in `docs/ideas/<slug>.md` or `docs/specs/active/<slug>.md`, run affected subsystem `fast_check`s (`.repopt/repo-loop.yaml`) via `repopt review-bundle` **before** reading the author's PR summary, and score `AXIS_1_FAITHFUL`, `AXIS_2_IMPACT`, and `AXIS_3_REPO` on the exact final HEAD SHA (any post-review fix or base merge requires fresh exact-head approval).
 - Optional combat: require native LOS even when upstream close-entity `visible` skips occlusion, final post-policy target/packet validation, and installed native attachment semantics; mocks alone can miss leash projections. `docs/survival-body-ops.md` distinguishes the narrow profiles from full survival support.

@@ -69,7 +69,7 @@ export function validateStory(s) {
     return s;
   }
   if (s.fixture === 'paper-villager') {
-    if(s.needs!=='paper'||!/^US-VIL-0[1-4]$/.test(s.id)) throw new Error('unsupported villager story');
+    if(s.needs!=='paper'||!/^US-VIL-0[1-5]$/.test(s.id)) throw new Error('unsupported villager story');
     if(!Number.isInteger(s.timeoutMs)||s.timeoutMs<1||s.timeoutMs>180000) throw new Error('invalid story timeoutMs');
     if(!Array.isArray(s.steps)||s.steps.length!==3) throw new Error('villager needs exactly three views');
     const keys={wire:['clicks','data_class','modelCalls','modelCompleted','say','violations','offlineFallbacks'],

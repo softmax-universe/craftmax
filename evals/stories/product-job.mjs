@@ -29,7 +29,7 @@ export function productJobSession(story,{dataClass='minor'}={}){
   const stock=p.kind==='haul'?[{slot:0,item:'minecraft:stone',count:64},{slot:1,item:'minecraft:dirt',count:5},{slot:2,item:'minecraft:oak_planks',count:7}]
    :p.kind==='build'?[{slot:0,item:'minecraft:oak_planks',count:15}]:[];
   const nbt=stock.map(s=>`{Slot:${s.slot}b,id:"${s.item}",count:${s.count}}`).join(',');
-  await f.r.run(`data merge block -6 78 7 {Items:[${nbt}]}`);
+  await f.r.run(`data merge block -6 78 7 {Items:[${p.shortage?'':nbt}]}`);
   const targets=[];
   if(p.kind==='build')for(let x=0;x<5;x++)for(let y=78;y<81;y++)targets.push({x,y,z:0});
   if(p.kind==='mine'){
@@ -42,7 +42,16 @@ export function productJobSession(story,{dataClass='minor'}={}){
   const params=p.kind==='haul'?{from:source,to:destination}:p.kind==='build'
    ?{source,shape:'wall',origin:{x:0,y:78,z:0},size:{width:5,height:3},block:'minecraft:oak_planks'}
    :{box:{min:{x:0,y:78,z:0},max:{x:4,y:78,z:4}},drops_to:source};
-  const out=await host.start({kind:p.kind,params});signal.throwIfAborted();
+  const pending=host.start({kind:p.kind,params});
+  // Restock is an operator-world mutation, never a second instruction or tick
+  // injected by the fixture. The product host must own polling and resumption.
+  if(p.shortage){
+   await until(()=>messages.includes(`${f.data.name}: ${p.shortage}`));
+   await ownerChest(f,source,[]);await handViews(f,null);
+   for(const target of targets)await blockViews(f,target,'minecraft:air');
+   await f.r.run(`data merge block -6 78 7 {Items:[${nbt}]}`);
+  }
+  const out=await pending;signal.throwIfAborted();
   assert.equal(out.status,'done',JSON.stringify(out));
   await until(()=>messages.includes(`${f.data.name}: ${p.text}`));
   for(const target of targets)await blockViews(f,target,p.kind==='mine'?'minecraft:air':'minecraft:oak_planks');
@@ -71,9 +80,13 @@ export function productJobSession(story,{dataClass='minor'}={}){
    const record=audit.filter(r=>(r.id??r.action?.id)===frame.message.id);assert.equal(record.length,1);
    assert.deepEqual(record[0].result,results[0].message.result);
   }
-  const text=actual.filter(r=>r.message.method==='mc.reply');assert.equal(text.length,1);
-  const receipt=received.find(r=>r.message.id===text[0].message.id).message.result;
-  assert.equal(receipt.status,'done');assert.equal(receipt.code,'shown');assert.equal(receipt.evidence.shown,p.text);assert.equal(text[0].message.params.args.text,p.text);
+  const text=actual.filter(r=>r.message.method==='mc.reply'),expectedText=p.shortage?[p.shortage,p.text]:[p.text];
+  assert.equal(text.length,expectedText.length);
+  for(const [i,frame] of text.entries()){
+   const receipt=received.find(r=>r.message.id===frame.message.id).message.result;
+   assert.equal(receipt.status,'done');assert.equal(receipt.code,'shown');assert.equal(receipt.evidence.shown,expectedText[i]);assert.equal(frame.message.params.args.text,expectedText[i]);
+   assert.equal(messages.filter(line=>line===`${f.data.name}: ${expectedText[i]}`).length,1);
+  }
   const mutations=actual.filter(r=>['mc.place','mc.dig'].includes(r.message.method));
   assert.equal(mutations.length,targets.length);assert.deepEqual(new Set(mutations.map(r=>key(r.message.params.args))),targetKeys);
   assert.deepEqual(f.c.violations,[]);assert.equal(f.o.lastError,null);

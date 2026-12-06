@@ -805,7 +805,7 @@
       "tolerance": 0
     },
     "catalog.executable": {
-      "value": 17,
+      "value": 20,
       "tier": "fast",
       "direction": "higher",
       "tolerance": 0
@@ -2305,7 +2305,7 @@
       "tolerance": 0
     },
     "stories.passed": {
-      "value": 17,
+      "value": 20,
       "tier": "stories",
       "direction": "higher",
       "tolerance": 0
@@ -2425,6 +2425,42 @@
       "tolerance": 0
     },
     "stories.US-OWN-17.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-13.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-13.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-23.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-23.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-VIL-05.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-VIL-05.assertions": {
       "value": 3,
       "tier": "stories",
       "direction": "higher",
@@ -2551,13 +2587,16 @@
       "US-OWN-08",
       "US-OWN-09",
       "US-OWN-12",
+      "US-OWN-13",
       "US-OWN-14",
       "US-OWN-17",
+      "US-OWN-23",
       "US-SRV-07",
       "US-VIL-01",
       "US-VIL-02",
       "US-VIL-03",
-      "US-VIL-04"
+      "US-VIL-04",
+      "US-VIL-05"
     ],
     "instructions": [
       "changes-01",
