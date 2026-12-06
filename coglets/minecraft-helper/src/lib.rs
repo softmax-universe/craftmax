@@ -266,9 +266,23 @@ fn plan(payload: &Value, c: &Config) -> Option<Vec<Value>> {
             // Supported site and stock are prerequisites; ordinary Paper receipts
             // refuse protected, obstructed or unsupported placements. No bypass.
             let (x, y, z) = (at["x"].as_i64()?, at["y"].as_i64()?, at["z"].as_i64()?);
-            out.push(act("mc.goto", json!({"x":x+1,"y":y,"z":z+1})));
+            // Build from external stances: the 1.4-wide Golem must never
+            // occupy the one-block interior while its walls are being closed.
+            out.push(act("mc.goto", json!({"x":x-2,"y":y,"z":z+1})));
             for dy in 0..3 {
-                for dx in 0..3 {
+                for dz in 0..3 {
+                    out.push(act(
+                        "mc.place",
+                        json!({"block":payload["block"],"x":x,"y":y+dy,"z":z+dz}),
+                    ));
+                }
+            }
+            // Explicit exterior corners keep the route out of the new left wall.
+            for (sx, sz) in [(x - 2, z - 2), (x + 4, z - 2), (x + 4, z + 1)] {
+                out.push(act("mc.goto", json!({"x":sx,"y":y,"z":sz})));
+            }
+            for dy in 0..3 {
+                for dx in 1..3 {
                     for dz in 0..3 {
                         if dy < 2 && (dx == 1 && dz == 1 || dx == 1 && dz == 0) {
                             continue;
@@ -539,6 +553,23 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
             child: None,
             last_receipt: None,
         };
+        // Validate every derived coordinate before staging the first child.
+        // A bad site fails only this parent, never rolls back a later Stop.
+        let route = body(&c, &j.parent).ok_or(HostError::PermissionDenied)?;
+        let supported = j.steps.iter().all(|step| {
+            let mut r = j.parent.clone();
+            r["owner"] = json!(c.executor);
+            r["executor"] = json!(route.actuator);
+            r["body"] = json!(route.body);
+            r["target"] = json!(route.target);
+            r["kind"] = step["kind"].clone();
+            r["payload"] = step["payload"].clone();
+            schema(&r)
+        });
+        if !supported {
+            finish(ctx, &c, &j, false)?;
+            continue;
+        }
         let cmd = j.parent["payload"]["command"].as_str().unwrap();
         // Explicit physical stop cancels outstanding work on THIS body only;
         // speech barge-in is not subscribed and cannot cancel a build.

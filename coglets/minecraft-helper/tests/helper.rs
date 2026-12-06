@@ -262,6 +262,47 @@ fn owner_memory_volume_and_config_cannot_be_rebound() {
     assert_eq!(run(&mut a, 3, &[]), Err(HostError::PermissionDenied));
 }
 #[test]
+fn golem_shelter_uses_collision_free_external_stances_in_reach() {
+    let mut s = sim();
+    run(&mut s, 1, &[assign(1, "build-shelter", "h_golem")]).unwrap();
+    let mut stance = (0.0_f64, 64.0_f64, 0.0_f64);
+    let mut placed = 0;
+    for step in 2..40 {
+        let child = last_child(&s);
+        let op = child["payload"]["op"].as_str().unwrap();
+        let a = &child["payload"]["args"];
+        let p = (
+            a["x"].as_i64().unwrap() as f64 + 0.5,
+            a["y"].as_i64().unwrap() as f64,
+            a["z"].as_i64().unwrap() as f64 + 0.5,
+        );
+        let safe = if op == "mc.goto" {
+            stance = p;
+            true
+        } else {
+            placed += 1;
+            let overlap = (stance.0 - 0.7 < p.0 + 0.5 && stance.0 + 0.7 > p.0 - 0.5)
+                && (stance.2 - 0.7 < p.2 + 0.5 && stance.2 + 0.7 > p.2 - 0.5)
+                && stance.1 < p.1 + 1.0
+                && stance.1 + 2.7 > p.1;
+            let d2 = (stance.0 - p.0).powi(2)
+                + (stance.1 + 2.3 - (p.1 + 0.5)).powi(2)
+                + (stance.2 - p.2).powi(2);
+            !overlap && d2 <= 16.0
+        };
+        // A collision-aware offline actuator refuses unsafe steps, rather than
+        // blindly approving a geometrically impossible Golem build.
+        run(&mut s, step, &[report(&child, safe)]).unwrap();
+        if s.actions.last().unwrap()["capability"] == "intent.complete" {
+            assert_eq!(s.actions.last().unwrap()["args"]["status"], "succeeded");
+            assert_eq!(placed, 23);
+            return;
+        }
+    }
+    panic!("shelter did not finish");
+}
+
+#[test]
 fn guest_child_executes_through_real_slice1_surface_and_loopback_connector() {
     use std::{
         io::Write,
@@ -318,7 +359,11 @@ fn wasm_abi_replay_matches_native_effects_and_memory() {
     use std::process::{Command, Stdio};
     let mut s = sim();
     let mut batches = Vec::new();
+    let mut boundary = serde_json::to_value(assign(900, "build-shelter", "h_golem")).unwrap();
+    boundary["payload"]["payload"]["at"]["x"] = json!(10000);
     let initial = vec![
+        serde_json::from_value(boundary).unwrap(),
+        assign(901, "stop", "h_allay"),
         assign(1, "build-shelter", "h_golem"),
         assign(2, "follow", "h_allay"),
     ];

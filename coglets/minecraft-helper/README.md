@@ -79,7 +79,9 @@ Commands and exact finite scope:
   claim/reach/path checks apply. It stages `mc.goto` in this wake.
 - `build-shelter`: `at:{x,y,z}`, `block:"minecraft:oak_planks"` or
   `"minecraft:cobblestone"`. At is the lower corner of a pre-inspected, supported
-  empty 3x3 site. Bring 23 blocks. Walk to its centre, place two perimeter layers
+  empty 3x3 site with a clear supported exterior work apron (two blocks on each
+  side). Bring 23 blocks. Build from external stances compatible with the Golem's
+  width, place two perimeter layers
   with a two-block doorway, then a 3x3 roof. It does not terraform a floor, obtain
   materials or promise protection from mobs. Every placement must confirm.
 - `gather-wood`: `at:{x,y,z}` is a pre-inspected three-log tree base. Walk beside it,
