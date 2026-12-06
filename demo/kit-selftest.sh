@@ -4,13 +4,16 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$ROOT/dist/kit-qualification}"
 [ ! -e "$OUT" ] || { echo 'selftest: output already exists' >&2; exit 2; }
-mkdir -p "$(dirname "$OUT")"
+mkdir -p "$OUT"
 OUT="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
 STAGE="$(mktemp -d)"
 IMAGE="craftmax-kit-selftest:$(date +%s)-$$"
 CONTAINER=''
 cleanup() {
-  [ -z "$CONTAINER" ] || docker rm -f "$CONTAINER" >/dev/null
+  if [ -n "$CONTAINER" ]; then
+    docker exec "$CONTAINER" chmod -R a+rX /reports >/dev/null 2>&1 || true
+    docker rm -f "$CONTAINER" >/dev/null
+  fi
   docker image rm --no-prune "$IMAGE" >/dev/null 2>&1 || true
   rm -rf "$STAGE"
 }
@@ -26,7 +29,7 @@ git -C "$ROOT" diff --exit-code HEAD -- adapter spec demo/jdk.sh demo/server.sh 
 mkdir -p "$STAGE/dist" "$STAGE/demo"
 bash "$ROOT/demo/kit.sh" "$STAGE/dist"
 git -C "$ROOT" archive HEAD adapter spec | tar -xf - -C "$STAGE"
-for file in jdk.sh server.sh mesh.sh validate-bind.py kit-selftest.Dockerfile kit-selftest-run.sh kit-selftest-verify.mjs; do
+for file in jdk.sh server.sh mesh.sh validate-bind.py kit-selftest.Dockerfile kit-selftest-run.sh kit-selftest-verify.mjs kit-shards.mjs; do
   cp "$ROOT/demo/$file" "$STAGE/demo/$file"
 done
 docker build -t "$IMAGE" -f "$STAGE/demo/kit-selftest.Dockerfile" "$STAGE"
@@ -36,14 +39,18 @@ if [ "${CRAFTMAX_SCAN_IMAGE:-0}" = 1 ]; then
   python3 "$ROOT/connector/security/scan.py" --image "$STAGE/image.tar"
   rm "$STAGE/image.tar"
 fi
-CONTAINER="$(docker create --init --network none --cap-drop ALL --security-opt no-new-privileges "$IMAGE")"
+# Reports are host-backed from the first suite onward, including on cancellation.
+CONTAINER="$(docker create --init --network none --cap-drop ALL --security-opt no-new-privileges \
+  --mount "type=bind,source=$OUT,target=/reports" \
+  -e CRAFTMAX_KIT_GROUP="${CRAFTMAX_KIT_GROUP:-all}" \
+  -e CRAFTMAX_KIT_VARIANT="${CRAFTMAX_KIT_VARIANT:-all}" "$IMAGE")"
 set +e
 docker start -a "$CONTAINER"
 START_CODE=$?
 set -e
 CODE="$(docker inspect --format '{{.State.ExitCode}}' "$CONTAINER")"
 [ "$START_CODE" -eq 0 ] || CODE="$START_CODE"
-docker cp "$CONTAINER:/reports" "$OUT"
+
 [ "$CODE" -eq 0 ] || { echo "selftest failed ($CODE); reports: $OUT" >&2; exit "$CODE"; }
-node "$ROOT/demo/kit-selftest-verify.mjs" "$OUT"
+node "$ROOT/demo/kit-selftest-verify.mjs" "$OUT" "${CRAFTMAX_KIT_GROUP:-all}" "${CRAFTMAX_KIT_VARIANT:-all}"
 printf 'Qualification reports: %s\n' "$OUT"

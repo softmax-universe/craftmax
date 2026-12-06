@@ -86,6 +86,8 @@ async function main() {
       suite.status=suite.checks.some(c=>c.status==='fail')?'fail':suite.checks.every(c=>c.status==='skipped')?'skipped':'pass';
       if(suite.status==='fail') {report.status='fail';suite.wire=existsSync(trace)?clean(readFileSync(trace,'utf8')):'';}
       console.log(`${s}: ${suite.status}; ${suite.checks.filter(c=>c.status==='pass').length} passed, ${suite.checks.filter(c=>c.status==='fail').length} failed, ${suite.checks.filter(c=>c.status==='skipped').length} skipped`);
+      // Keep completed suite evidence even if a later suite or job is terminated.
+      writeReports(out,{...report,status:'incomplete'});
     }
     if(report.status!=='fail' && report.suites.filter(s=>want.includes(s.name)).some(s=>s.checks.some(c=>c.status==='skipped') || s.status==='skipped')) report.status='incomplete';
     writeReports(out,report);
