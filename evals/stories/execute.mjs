@@ -8,6 +8,12 @@ export function matches(actual, expected) {
   return isDeepStrictEqual(actual,expected);
 }
 
+export function observationMatches(story, step, observed) {
+  return story.fixture === 'paper-connection' && step.view === 'server'
+    ? typeof observed?.players === 'string' && observed.players.includes(step.expect.includes)
+    : matches(observed,step.expect);
+}
+
 /** Views come from independent collectors. A missing view or a failed assertion is never a pass.
  * The injected session is test-only; CLI always selects the real Paper fixture.
  */
@@ -32,7 +38,7 @@ export async function executeStory(story, createSession, options = {}) {
         controller.signal.throwIfAborted();
         const observed = await session.collect(step,{signal:controller.signal});
         controller.signal.throwIfAborted();
-        const ok = story.fixture === 'paper-connection' && step.view === 'server' ? typeof observed.players === 'string' && observed.players.includes(step.expect.includes) : matches(observed,step.expect);
+        const ok = observationMatches(story,step,observed);
         transcript.push({step:index+1,view:step.view,observed,expected:step.expect,ok});
         // Claims probes continue to collect independent views even when the rule is broken.
         if (!ok && story.fixture !== 'paper-claims') throw new Error(`${step.view} assertion failed at step ${index+1}`);
