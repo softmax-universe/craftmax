@@ -93,6 +93,22 @@ in-memory digest before issuing a replay command; overwritten/truncated or valid
 but substituted captures fail the story and get no command. This protects the
 readback at finalization, not authenticity or later external file changes.
 
+US-GOL-03 uses `helper-guard`, the actual passive `guardStep` reducer. Its
+detached pre-effect observer captures every admitted normalized state and actual
+reply receipt, preserving visitor latches and claim/owner checkpoint. It does not
+dispatch a model or physical action. Close/custody loss fences late receipts.
+The live story still requires two visits/two shown receipts, owner-only display,
+and unchanged position, health, inventory and world; offline parity is not a
+replacement for those physical assertions.
+
+Owned Paper qualification for this binding passed US-GOL-03 under both minor and
+adult classes, including the unchanged three-view passivity/privacy assertions.
+Each actual private tape contained 18 normalized inputs, two report actions and
+two actual `done/shown` receipts. Paper was stopped and all three owned ports
+were confirmed closed; each exact saved shell-quoted command then ran from `/`
+with an absolute no-network guard and returned `{"status":"passed","steps":18}`.
+These two real captures prove this host only, not every-story/world acceptance.
+
 The menu host replaces its actual `menuStep` call with `MindTape.advance` before
 queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
@@ -161,8 +177,7 @@ and memory divergence, nested foreign bodies and fixed-binding mismatch.
 
 ## Reference away runtime capture
 
-`node evals/stories/run.mjs --id US-OWN-17 --data-class minor --replay-tape NEW_PRIVATE_PATH`
-(and `adult`) binds `reference-away` to the actual persistent `AwayBuildRuntime`
+Earlier reference-fixture US-OWN-17 captures bind `reference-away` to the actual persistent `AwayBuildRuntime`
 `awayStep`, not helper-core, a product host or a script-only observation probe.
 The isolated observer runs on every normalized reducer input before persistence
 or effect dispatch, including real owner departures/returns, typed build inputs,
@@ -174,7 +189,8 @@ connect's unsaved intermediate reductions retain their full state. Output parity
 covers all actions, full returned core/policy memory and discard/dropText controls.
 Observer failure poisons the runtime before commit and fences further effects.
 
-This remains a reference-only fixture, not production custody/authority or world
+The current US-OWN-17 product fixture is unsupported for capture; this binding
+remains historical reference-only proof, not production custody/authority or world
 restoration proof. A sealed diagnostic prefix is not a successful story execution.
 Private tapes stay outside Git/artifacts, exclusive 0600 under a private 0700
 parent; execute the exact saved command after stopping owned Paper, with an
@@ -184,8 +200,8 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 21 executable (twenty supported bindings and one explicitly unsupported) and
-54 `mode: manual` deferrals. The supported set has sixteen `mode: mind` hosts and
+entries: 27 executable (twenty have supported bindings) and
+48 `mode: manual` deferrals. The supported set has sixteen `mode: mind` hosts and
 four `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -195,9 +211,9 @@ membership is not execution. Remaining capture support is a separate follow-up;
 every-story offline acceptance stays open. Counts reflect the current catalog,
 including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
-| Unsupported ID | Executable fixture (no capture binding yet) |
-| --- | --- |
-| US-GOL-03 | paper-product-guard |
+The seven named unsupported product hosts are US-NBR-04, US-OWN-11, US-OWN-15,
+US-OWN-17, US-OWN-18, US-OWN-19 and US-OWN-22. Census membership is not execution
+evidence; the separate aggregate still owns every-story offline qualification.
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
 model inputs. Do not fabricate empty reducer steps for them. The same opt-in flag
