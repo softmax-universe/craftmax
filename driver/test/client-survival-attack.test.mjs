@@ -6,7 +6,9 @@ const require=createRequire(import.meta.url);
 import { Vec3 } from 'vec3';
 import { installAttackFence,runNativeAttack } from '../../client-adapter/survival-attack.mjs';
 import { createWireSession } from '../../client-adapter/session.mjs';
-function fixture({effect='damage',policy=()=>true,leg=()=>{},observe}={}) {
+import { installExploreFence } from '../../client-adapter/survival-explore.mjs';
+import { checkedSurvivalProfiles } from '../../client-adapter/survival-profiles.mjs';
+function fixture({effect='damage',policy=()=>true,leg=()=>{},observe,mobile=false,navigate=()=>{}}={}) {
   let clock=0,calls=0,occluded=false;
   const sent=[],client=new EventEmitter(),kernel={};client.write=(name,packet)=>sent.push({name,packet});
   const zombie={id:2,name:'zombie',type:'hostile',width:.6,height:1.95,metadata:[],position:new Vec3(2.5,64,.5)};
@@ -17,8 +19,19 @@ function fixture({effect='damage',policy=()=>true,leg=()=>{},observe}={}) {
     pathfinder:{goto(){},setGoal(){}},pvp:{attack(){}},equip:async()=>{},setControlState(){},clearControlStates(){},
     blockAt:()=>({name:'air'}),world:{raycast:()=>occluded?{}:null},
     attack(e){client.write('use_entity',{target:e.id,mouse:1});}});
+  if(mobile)installExploreFence(bot,kernel);
   installAttackFence(bot,kernel);
-  const port={quarantined:false,async run(id,op,args){calls++;assert.equal(op,'mc.attack');assert.equal(args.kill,false);assert(id.length<=128);
+  const port={quarantined:false,async run(id,op,args){calls++;assert(id.length<=128);
+    if(op==='mc.goto') {
+      await navigate({bot,kernel,client,port,zombie,args});
+      while(bot.entity.position.distanceTo(zombie.position)>2.5) {
+        kernel.exploreExecution.check();
+        const state=bot.physics.simulatePlayer();state.pos.x+=Math.min(1,zombie.position.x-bot.entity.position.x-2.5);state.apply(bot);
+        client.write('position',{...bot.entity.position});kernel.exploreExecution.check();
+      }
+      return {status:'done',cleanup:'released'};
+    }
+    assert.equal(op,'mc.attack');assert.equal(args.kill,false);
     await leg({bot,kernel,client,port,zombie});bot.attack(zombie);
     if(effect==='damage'||effect==='kill')client.emit('damage_event',{entityId:2,sourceCauseId:2,sourceDirectId:2});
     if(effect==='foreign')client.emit('damage_event',{entityId:2,sourceCauseId:999,sourceDirectId:999});
@@ -26,11 +39,77 @@ function fixture({effect='damage',policy=()=>true,leg=()=>{},observe}={}) {
     if(effect==='disappear')delete bot.entities[2];
     return {status:'done',cleanup:'released'};
   }};
-  const options={deadline_s:10,expiresAt:10000,validateEffect:p=>policy(p,{bot,kernel,zombie})};
+  const options={deadline_s:10,expiresAt:10000,validateEffect:p=>policy(p,{bot,kernel,zombie}),validateMovement:cells=>cells.every(p=>policy(p,{bot,kernel,zombie}))};
   const seen=()=>({connected:true,own:{},entities:[{id:2,name:'zombie',visible:true,loaded:true}]});
-  const run=(args={mob:'minecraft:zombie',kill:false})=>runNativeAttack({bot,kernel,port,args,options,observe:observe??seen,isHostileTarget:e=>e.type==='hostile'&&!e.username&&!e.metadata?.[2],now:()=>clock,poll:async()=>{clock+=100;}});
+  const run=(args={mob:'minecraft:zombie',kill:false})=>runNativeAttack({bot,kernel,port,args,options,survivalProfiles:mobile?['attack-mobile-v2']:[],observe:observe??seen,isHostileTarget:e=>e.type==='hostile'&&!e.username&&!e.metadata?.[2],now:()=>clock,poll:async()=>{clock+=100;}});
   return {bot,kernel,zombie,client,port,options,run,sent,set occluded(v){occluded=v;},get calls(){return calls;}};
 }
+test('mobile profile requires independent operation opt-in and keeps stationary default',async()=>{
+  assert.throws(()=>checkedSurvivalProfiles(['attack-mobile-v2'],[]));
+  assert.deepEqual(checkedSurvivalProfiles(['attack-mobile-v2'],['mc.attack']),['attack-mobile-v2']);
+  const f=fixture();f.zombie.position.x=7.5;assert.equal((await f.run()).receipt.code,'none_found');assert.equal(f.calls,0);
+  const g=fixture({mobile:true});delete g.options.validateMovement;assert.equal((await g.run()).receipt.code,'unsupported');
+});
+test('mobile combat walks under native swept fence then single-hits the same hostile',async()=>{
+  const f=fixture({mobile:true});f.zombie.position.x=7.5;
+  const r=await f.run();assert.deepEqual(r.evidence,{mob:'minecraft:zombie',killed:false});assert.equal(f.calls,2);
+  assert(f.bot.entity.position.x>1);assert.equal(f.sent.filter(p=>p.name==='use_entity').length,1);
+  assert.equal(f.kernel.exploreExecution,null);assert.equal(f.kernel.attackExecution,null);
+});
+test('mobile navigation denies identity/name/pet/LOS/radius drift, policy, Stop and deadline before attack',async()=>{
+  for(const mode of ['replace','name','pet','wall','radius','policy','stop','deadline']) {
+    const f=fixture({mobile:true,navigate:({bot,zombie})=>{
+      if(mode==='replace')bot.entities[2]={...zombie};
+      if(mode==='name')zombie.metadata[2]='named';
+      if(mode==='pet')zombie.leashHolder=3;
+      if(mode==='wall')f.occluded=true;
+      if(mode==='radius')zombie.position.x=30;
+      if(mode==='policy')f.options.validateEffect=()=>false;
+      if(mode==='stop')bot.interrupt_code='stopped';
+      if(mode==='deadline')f.options.expiresAt=0;
+    }});f.zombie.position.x=7.5;
+    await assert.rejects(f.run(),undefined,mode);assert.equal(f.sent.filter(p=>p.name==='use_entity').length,0,mode);
+  }
+});
+test('mobile movement denies foreign claim support cells and cannot send block effects',async()=>{
+  const f=fixture({mobile:true});f.zombie.position.x=7.5;
+  f.options.validateMovement=cells=>!cells.some(p=>p.x===1&&p.y===63);
+  await assert.rejects(f.run(),e=>e.code==='not_in_claim');assert.equal(f.sent.length,0);
+  const g=fixture({mobile:true,navigate:({client,kernel})=>{client.write('block_place',{});kernel.exploreExecution.check();}});g.zombie.position.x=7.5;
+  await assert.rejects(g.run(),e=>e.code==='unsupported');assert.equal(g.sent.length,0);
+});
+test('mobile target cannot be substituted in pinned single-hit after navigation',async()=>{
+  const f=fixture({mobile:true,leg:({bot,zombie})=>{bot.attack({...zombie,id:3});}});f.zombie.position.x=7.5;
+  await assert.rejects(f.run(),e=>e.code==='target_changed');assert.equal(f.sent.filter(p=>p.name==='use_entity').length,0);
+});
+test('mobile native death retains own-damage attribution',async()=>{
+  const f=fixture({mobile:true,effect:'kill'});f.zombie.position.x=7.5;
+  assert.deepEqual((await f.run({mob:'minecraft:zombie'})).evidence,{mob:'minecraft:zombie',killed:true});
+});
+test('mobile kill re-approaches knockback, waits cooldown and requires fresh own damage',async()=>{
+  const f=fixture({mobile:true});f.zombie.position.x=7.5;let hits=0,legs=0;
+  const run=f.port.run;
+  f.port.run=async(id,op,...rest)=>{const r=await run(id,op,...rest);if(op==='mc.goto')legs++;
+    else if(++hits===3)f.client.emit('entity_status',{entityId:2,entityStatus:3});else f.zombie.position.x+=3;
+    return r;};
+  const r=await f.run({mob:'minecraft:zombie'});assert.equal(r.evidence.killed,true);assert.equal(hits,3);assert.equal(legs,3);
+});
+test('mobile no-death combat has a hard 32-hit bound in addition to outer deadline',async()=>{
+  const f=fixture({mobile:true});f.options.expiresAt=100000;
+  assert.equal((await f.run({mob:'minecraft:zombie'})).receipt.code,'interrupted');assert.equal(f.calls,32);
+  assert.equal(f.sent.filter(p=>p.name==='use_entity').length,32);
+});
+test('mobile session authorizes swept goto without advertising explore',async()=>{
+  for(const enabled of [true,false]) {
+    let seq=0,moves=0;
+    const bridge={survivalOps:['mc.attack'],survivalProfiles:enabled?['attack-mobile-v2']:[],port:{quarantined:false},close:async()=>{},
+      observe:()=>({connected:true,sessionId:'s',sequence:++seq,own:{pos:{x:0,y:64,z:0},hp:20},inventory:[],near:[],view:[],entities:[]}),
+      runAttack:async(id,args,options)=>{const yes=options.validateMovement([{x:1,y:63,z:0},{x:1,y:64,z:0}]);assert.equal(yes,enabled);return {receipt:{status:'done',cleanup:'released'},evidence:{mob:args.mob,killed:false}};}};
+    const s=createWireSession({bridge,bodyId:'h_mobile',name:'[AI] Walker',owner:{player:'p_owner',data_class:'adult'},authorize:req=>{if(req.method==='mc.goto')moves++;return true;}});
+    const events=[];s.announce((m,p)=>events.push(p));assert(!events[0].data.capabilities.ops.includes('mc.explore'));
+    const r=await s.act({jsonrpc:'2.0',id:'mobile',method:'mc.attack',params:{body:'h_mobile',deadline_s:2,args:{mob:'minecraft:zombie',kill:false}}});assert.equal(r.code,'attacked');assert.equal(moves,enabled?2:0);await s.close();
+  }
+});
 test('combat requires own native damage, and kill requires explicit native death',async()=>{
   for(const [effect,kill] of [['damage',false],['kill',true]]) {
     const f=fixture({effect});const r=await f.run({mob:'minecraft:zombie',kill});

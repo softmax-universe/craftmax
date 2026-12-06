@@ -3,6 +3,8 @@ import { performance } from 'node:perf_hooks';
 import { PortError } from './task-port.mjs';
 import { watchNativeBlocks } from './native-block-changes.mjs';
 import { runNativeExplore } from './survival-explore.mjs';
+import { harvestLoadoutAllowed } from './survival-harvest.mjs';
+import { safeFarmingItem } from './survival-till-sow.mjs';
 const ripe={wheat:7,carrots:7,potatoes:7,beetroots:3};
 const same=(a,b)=>a&&b&&['x','y','z'].every(k=>a[k]===b[k]);
 const distance=(a,b)=>Math.hypot(...['x','y','z'].map(k=>a[k]-b[k]));
@@ -10,10 +12,19 @@ const profileFor=op=>op==='mc.harvest'?'harvest-reach-v2':op==='mc.till_sow'?'ti
 export async function runWithTargetReach({op,survivalProfiles=[],bot,kernel,port,args,options,observe,inspect,mayBreak,nearOthers,run,
   now=()=>performance.now(),poll}) {
   if(!profileFor(op)||!survivalProfiles.includes(profileFor(op))) return run({observe});
+  const loadoutAllowed=()=>{
+    if(op==='mc.harvest')return harvestLoadoutAllowed(bot,args,survivalProfiles);
+    const seed=args.seed?.replace(/^minecraft:/,'');
+    if(!args.seed?.startsWith('minecraft:') || !['wheat_seeds','carrot','potato','beetroot_seeds'].includes(seed))return false;
+    const hotbar=name=>bot.inventory.slots.slice(36,45).some(s=>s?.name===name && s.slot>=36 && s.slot<45 && bot.inventory.slots[s.slot]===s && safeFarmingItem(s));
+    const hoe=bot.inventory.items().find(s=>/^(wooden|stone|iron|golden|diamond|netherite)_hoe$/.test(s.name));
+    return !!hoe && hotbar(hoe.name) && hotbar(seed) && !bot.inventory.slots.slice(0,5).some(Boolean) && !bot.inventory.slots[45];
+  };
   const live=()=>{
     if(now()>=options.expiresAt)throw new PortError('deadline','reach deadline expired');
     if(kernel.fenced||bot.health<=0||bot.interrupt_code||bot.currentWindow)throw new PortError('body_gone','reach actor unavailable');
     if(bot.vehicle||bot.usingHeldItem||bot.entity.elytraFlying)throw new PortError('unsupported','reach requires idle walking actor');
+    if(!loadoutAllowed())throw new PortError('unsupported','reach requires admitted farming loadout');
   };
   if(!Number.isFinite(options.expiresAt)||typeof options.validateMovement!=='function')throw new PortError('unsupported','reach requires finite movement policy');
   live();

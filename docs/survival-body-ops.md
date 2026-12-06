@@ -66,13 +66,21 @@ The native physics projection and final movement packet both authorize a conserv
 
 Owned proof: `CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=<clean-pinned-checkout> node driver/spike/client-explore.mjs` with the disposable server environment. It compares actual movement to RCON, max-ID replay, target/no-target, Stop, policy and deadline.
 
-Player attack profile
+Player attack profiles
 
 `survivalOps:['mc.attack']` composes pinned single-hit `attack` acts with `kill:false`; the bridge repeats them for the wire's default `kill:true`. It never invokes the pinned PVP chase/loot path. Only a grounded stationary bare-handed actor with empty offhand/grid, no sword/axe/pickaxe/shovel anywhere in inventory, and no active use, mount or glide is eligible. Equip, pursuit, movement input and block/inventory interactions are fenced. This is intentionally not a general armed-combat profile.
 
 Only unnamed, unattached hostile targets within2.75 blocks and ordinary perception are eligible. Reuse the pinned hostile classifier and exclude native `vehicle` attachments (the installed entities plugin's leash projection), players, passive animals, pets, villagers and golems. Native raycast LOS is mandatory even at close range: upstream marks entities within3 blocks visible without an occlusion test. Authorize target/actor occupied cells, then revalidate exact target identity, name, dimensions, position/reach and native LOS after the last policy callback, including at the actual `use_entity` write. Native speculative physics and outgoing movement are stationary-fenced; callbacks receive copied coordinates.
 
 A settled act or disappearance never proves success. Require native target damage with this actor as both cause/direct source; default kill additionally requires the target's native death after its own latest damage, not another attacker's final hit. Retain a permanent native deny gate on uncertain unwind and await the entire composite on bridge close. `driver/spike/client-attack.mjs` checks real damage/death against RCON, max-ID replay, named/player/passive/behind-wall refusal, equipment refusal, and final-effect policy loss/Stop.
+
+Opt-in mobile hostile-only combat
+
+Trusted `survivalProfiles:['attack-mobile-v2']` additionally requires `survivalOps:['mc.attack']`. It admits one ordinarily visible unnamed, unattached hostile within16 blocks of the initial actor, not an arbitrary entity search. Barehand/loadout rails remain unchanged. The exact native entity is retained throughout; native single-hit selection of another same-kind hostile is refused, not silently accepted.
+
+Compose at most eight fixed-waypoint pinned gentle goto legs under the Explore swept-AABB/support/final-packet claim fence, with no digging, door opening, scaffolding, inventory use or PVP pursuit. Recheck native target identity, metadata, occupied-cell authority, ordinary visibility and actual LOS throughout each leg. Both actor and target remain within16 blocks of the initial origin. At grounded arrival, attack remains stationary and within2.75 blocks, with final native send checks unchanged. For default kill, allow the native damage cooldown interval, then re-approach knockback only under the same rails; at most32 single-hit acts and the enclosing wire deadline bound the entire call. No weapon equip, loot pursuit, pets, players or passive targets are enabled.
+
+`driver/spike/client-mobile-attack.mjs` is the separate owned-Paper qualification, using all nine operation fences together: actual approach and RCON position/health, native damage/death, replay, exclusions/LOS, policy/Stop/deadline/name/replacement during sent movement, final-hit revocation and fresh reuse. This remains a conservative barehand surface profile, not general armed or obstacle-breaking combat.
 
 Player harvest profile
 
@@ -182,6 +190,8 @@ qualified. Continuous target visibility is deliberately conservative: a detour
 that temporarily occludes the admitted crop/soil refuses rather than searching
 for a replacement target.
 
+Farming reach validates the stationary operation's loadout before observing or navigating, and again after movement policy callbacks. An unsupported held tool, missing safe carried hotbar seed/hoe, offhand or dirty grid cannot gain incidental travel from a reach profile.
+
 Opt-in player replant widening
 
 Trusted `survivalProfiles:['harvest-replant-v2']` together with `mc.harvest` permits explicit `args.replant:true`. A matching safe carried hotbar seed and an empty selected slot are required. Each replant call handles at most one crop even if `count` is larger. Digging remains barehanded: the profile suppresses the upstream tool selector's attempt to equip a seed as a nominal best tool only after checking an empty hand and a natively hand-harvestable admitted crop. Native digging and placement still own all world effects; there is no inventory transfer, hoe or gathering authority.
@@ -189,6 +199,8 @@ Trusted `survivalProfiles:['harvest-replant-v2']` together with `mc.harvest` per
 Native seed selection and final placement revalidate soil/crop/claim/foreign-build rails. Ordinary center-of-air perception plus the actual native planting-face ray witnesses visibility: a neighboring full block may hide the recessed soil center without hiding its top face. Raw inbound air, age-zero crop and exact native selected-seed decrement establish distinct harvest/replant counts. Stop/deadline/policy loss during the awaited planting look retain confirmed harvest progress without claiming replanting. Duplicate native age-zero updates do not count twice. The existing upstream placement tracker owns crop custody; no ownership record is synthesized.
 
 Owned qualification: `CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=<clean-pin> node driver/spike/client-farm-v2.mjs` under the explicit disposable server environment. It exercises four crop approaches and four replant types, combined reach/replant, raised visible-soil till/sow, RCON crop/material/position checks and replay, replant final-look policy/Stop/deadline, and reach policy/Stop after real sent movement. Reach is not a search guarantee: upstream near/view snapshots can omit crops (passable crops are usually not view-ray hits, and near has a forty-entry cap). Missing ordinary candidates refuse rather than scanning hidden world cells. The physical approach fixture uses an exposed platform with an uncapped crop witness and proves a roughly four-block starting distance, not a sixteen-block crop discovery claim.
+
+A settled native place promise is not proof of a rejected placement. After a sent replant, require both native age-zero crop and exact seed decrement before actor reuse. Missing or partial witnesses, including the native five-second no-block-update timeout, retain a permanent native deny fence and report cleanup failure. Pre-send planting-look refusal still releases normally with confirmed harvested/replanted progress.
 
 Implementation scope
 

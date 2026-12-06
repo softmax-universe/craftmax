@@ -261,7 +261,7 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
         return evidence?.item===args.item && Number.isInteger(evidence.count) && evidence.count>=args.count && evidence.count<=4096 ? result(op,'done','crafted',evidence) : result(op,'failed','interrupted');
       }
       const validateMovement = cells => {
-        const reachProfile=op==='mc.harvest'?'harvest-reach-v2':op==='mc.till_sow'?'till-sow-reach-v2':null;
+        const reachProfile=op==='mc.harvest'?'harvest-reach-v2':op==='mc.till_sow'?'till-sow-reach-v2':op==='mc.attack'?'attack-mobile-v2':null;
         if(!reachProfile || !bridge.survivalProfiles?.includes(reachProfile))return false;
         if(closed || record.reason || performance.now()>=record.expiresAt)return false;
         const current=observe();
@@ -320,7 +320,7 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
           const allowed=permit(request,current)===true && permit({...request,method:'mc.goto',params:{...request.params,args:{...pos(p),r:1}}},current)===true;
           return allowed && !closed && !record.reason && performance.now()<record.expiresAt;
         };
-        const {receipt,evidence}=await bridge.runAttack(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        const {receipt,evidence}=await bridge.runAttack(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect,validateMovement});
         cancelled=interrupted(op,record); if(cancelled) return cancelled;
         if(bridge.port.quarantined || receipt?.cleanup!=='released') throw new PortError('cleanup_failed','combat executor not released');
         if(performance.now()>=record.expiresAt) return result(op,'timed_out','deadline');

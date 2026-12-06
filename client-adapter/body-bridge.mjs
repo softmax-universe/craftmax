@@ -71,7 +71,7 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
   if (survivalOps.includes('mc.eat') && !kernel.eatFence) { installEatFence(bot, kernel); kernel.eatFence = true; }
   if (survivalOps.includes('mc.torch') && !kernel.torchFence) { installTorchFence(bot, kernel); kernel.torchFence = true; }
   if (survivalOps.includes('mc.sleep')) installSleepFence(bot, kernel);
-  if (survivalOps.includes('mc.explore') || survivalProfiles.some(p=>['harvest-reach-v2','till-sow-reach-v2'].includes(p))) installExploreFence(bot, kernel);
+  if (survivalOps.includes('mc.explore') || survivalProfiles.some(p=>['harvest-reach-v2','till-sow-reach-v2','attack-mobile-v2'].includes(p))) installExploreFence(bot, kernel);
   if (survivalOps.includes('mc.attack')) installAttackFence(bot, kernel);
   if (survivalOps.includes('mc.harvest')) installHarvestFence(bot, kernel);
   if (survivalOps.includes('mc.till_sow')) installTillSowFence(bot,kernel);
@@ -147,7 +147,7 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
     runAttack(id,args,options) {
       if (!survivalOps.includes('mc.attack')) throw new PortError('unsupported','attack not enabled');
       if(kernel.attackPromise) throw new PortError('busy','attack owns native actor');
-      const pending=Promise.resolve().then(()=>runNativeAttack({bot,kernel,port,args,options,observe:frame,isHostileTarget:upstream.isHostileTarget}));
+      const pending=Promise.resolve().then(()=>runNativeAttack({bot,kernel,port,args,options,survivalProfiles,observe:frame,isHostileTarget:upstream.isHostileTarget}));
       kernel.attackPromise=pending;
       return pending.finally(()=>{if(kernel.attackPromise===pending)kernel.attackPromise=null;});
     },

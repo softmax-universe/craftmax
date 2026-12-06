@@ -14,13 +14,20 @@ class Position {
   equals(p){return this.x===p.x&&this.y===p.y&&this.z===p.z;}
   scaled(n){return new Position(this.x*n,this.y*n,this.z*n);}
 }
+function farmingLoadout(bot) {
+  bot.inventory.items=()=>bot.inventory.slots.filter(Boolean);
+  bot.inventory.slots[36]={name:'wooden_hoe',slot:36,count:1};
+  bot.inventory.slots[37]={name:'wheat_seeds',slot:37,count:4};
+}
 function fixture({op='mc.harvest',leg,policy=()=>true}={}) {
   let clock=0,calls=0,stationary=0,sends=0,state=10,custody=true,visible=true,foreign=false;
   const target={x:10,y:64,z:0},kernel={};
   const bot={entity:{position:new Position(),onGround:true,velocity:{set(){}}},health:20,
+    inventory:{slots:Array(46).fill(null),items:()=>bot.inventory.slots.filter(Boolean)},
     physics:{simulatePlayer(state){return {pos:state.pos,apply(b){b.entity.position=this.pos;}};}},
     _client:Object.assign(new EventEmitter(),{write(){sends++;}}),world:{raycast:()=>null},
     blockAt(p){return {name:op==='mc.harvest'?(p.y===64?'wheat':'farmland'):(p.y===64?'dirt':'air'),stateId:p.y===64?state:20,getProperties:()=>({age:7})};}};
+  if(op==='mc.till_sow')farmingLoadout(bot);
   installExploreFence(bot,kernel);
   const observe=()=>({connected:true,own:{pos:bot.entity.position.clone()},near:[target,{x:11,y:64,z:0}].map(p=>({name:op==='mc.harvest'?'wheat':'dirt',dx:p.x-bot.entity.position.x,dy:p.y-bot.entity.position.y,dz:p.z-bot.entity.position.z}))});
   const inspect=p=>({visible,grounded:bot.entity.onGround,distance:Math.hypot(...['x','y','z'].map(k=>p[k]-bot.entity.position[k])),eyeDistance:Math.hypot(...['x','y','z'].map(k=>p[k]-bot.entity.position[k]))});
@@ -149,6 +156,7 @@ test('reach bridge close owns navigation and never advertises explore implicitly
       pathfinder:{goto(){},setGoal(){}},setControlState(){},clearControlStates(){},equip(){},dig(){},activateBlock(){},placeBlock(){},
       world:{raycast:()=>null},physics:{simulatePlayer:s=>s},
       blockAt:p=>({name:op==='mc.harvest'?(p.y===64?'wheat':'farmland'):(p.y===64?'dirt':'air'),stateId:p.y===64?10:20,getProperties:()=>({age:7})})});
+    if(op==='mc.till_sow')farmingLoadout(bot);
     const body={running:false,unwound:true};
     const upstream={attachToolkit:async()=>({pf:{}}),createBody:()=>body,placementSupport:()=>null,mayBreak:()=>true,nearOthers:()=>false,
       observe:()=>({connected:true,own:{dead:false,pos:bot.entity.position},near:[{name:op==='mc.harvest'?'wheat':'dirt',dx:9.5,dy:0,dz:-.5}],view:[],entities:[]})};
@@ -170,4 +178,50 @@ test('uncertain goto cleanup retains permanent deny fence and never runs station
   const f=fixture({leg:()=>({status:'done',cleanup:'unknown'})});
   await assert.rejects(f.run(),e=>e.code==='cleanup_failed');assert.equal(f.kernel.fenced,true);
   f.bot._client.write('position',{x:1,y:64,z:.5});assert.equal(f.sends,0);assert.equal(f.stationary,0);
+});
+test('harvest rejects unsupported loadout before observations or navigation',async()=>{
+  for(const mode of ['inventory','hand','offhand','grid','replant-disabled','replant-seedless']) {
+    const f=fixture();
+    if(mode==='inventory')f.bot.inventory.slots[9]={name:'dirt',count:1};
+    if(mode==='hand')f.bot.heldItem={name:'wheat_seeds',count:1};
+    if(mode==='offhand')f.bot.inventory.slots[45]={name:'shield'};
+    if(mode==='grid')f.bot.inventory.slots[1]={name:'dirt'};
+    await assert.rejects(f.run({observe:()=>{assert.fail('must not observe invalid loadout');},
+      ...(mode.startsWith('replant')?{args:{crop:'wheat',count:1,replant:true},survivalProfiles:['harvest-reach-v2',...(mode==='replant-seedless'?['harvest-replant-v2']:[])]}:{})}),e=>e.code==='unsupported');
+    assert.equal(f.calls,0);assert.equal(f.stationary,0);assert.equal(f.sends,0);
+  }
+});
+test('till sow requires safe carried hotbar hoe and exact seed before navigation',async()=>{
+  for(const mode of ['hoe-missing','seed-missing','main-hoe','main-seed','unsafe-hoe','unsafe-seed','offhand','grid','unsupported-seed']) {
+    const f=fixture({op:'mc.till_sow'}),slots=f.bot.inventory.slots;
+    if(mode==='hoe-missing')slots[36]=null;
+    if(mode==='seed-missing')slots[37]=null;
+    if(mode==='main-hoe'){slots[9]={...slots[36],slot:9};slots[36]=null;}
+    if(mode==='main-seed'){slots[10]={...slots[37],slot:10};slots[37]=null;}
+    if(mode==='unsafe-hoe')slots[36].components=[{type:'enchantments',data:{}}];
+    if(mode==='unsafe-seed')slots[37].nbt={};
+    if(mode==='offhand')slots[45]={name:'shield'};
+    if(mode==='grid')slots[1]={name:'dirt'};
+    await assert.rejects(f.run({observe:()=>{assert.fail('must not observe invalid loadout');},
+      ...(mode==='unsupported-seed'?{args:{...f.target,seed:'minecraft:torch'}}:{})}),e=>e.code==='unsupported');
+    assert.equal(f.calls,0);assert.equal(f.stationary,0);assert.equal(f.sends,0);
+  }
+});
+test('farming loadout is rechecked after movement policy callbacks at native send',async()=>{
+  for(const op of ['mc.harvest','mc.till_sow']) {
+    let armed=false,f;
+    f=fixture({op,policy:()=>{if(armed){if(op==='mc.harvest')f.bot.inventory.slots[9]={name:'dirt'};else f.bot.inventory.slots[37]=null;}return true;},leg:f=>{
+      armed=true;f.bot._client.write('position',{x:1,y:64,z:.5});return {status:'done',cleanup:'released'};
+    }});
+    await assert.rejects(f.run(),e=>e.code==='unsupported');assert.equal(f.sends,0);assert.equal(f.stationary,0);
+  }
+});
+test('combined replant reach admits safe seed with an empty selected slot',async()=>{
+  const f=fixture();f.bot.quickBarSlot=0;f.bot.placeBlock=()=>{};f.bot.setQuickBarSlot=()=>{};
+  f.bot.inventory.slots[37]={name:'wheat_seeds',slot:37,count:3};
+  const options={args:{crop:'wheat',count:1,replant:true},survivalProfiles:['harvest-reach-v2','harvest-replant-v2']};
+  await f.run(options);assert.equal(f.calls,1);assert.equal(f.stationary,1);
+  const g=fixture();Object.assign(g.bot,{quickBarSlot:0,placeBlock(){},setQuickBarSlot(){}});
+  g.bot.inventory.slots[37]={name:'wheat_seeds',slot:37,count:3,nbt:{}};
+  await assert.rejects(g.run(options),e=>e.code==='unsupported');assert.equal(g.calls,0);
 });

@@ -13,6 +13,14 @@ const movement = new Set(['position','position_look','look','flying']);
 const mutations = new Set(['block_place','use_item','use_entity','window_click','craft_recipe_request','set_creative_slot']);
 const pause = () => new Promise(r=>setTimeout(r,20));
 
+// Reach must reject the same unsupported loadout before it grants movement.
+export function harvestLoadoutAllowed(bot,args,survivalProfiles=[]) {
+  const replant=args.replant===true;
+  const safeSeed=s=>s?.name===seeds[args.crop] && Number.isSafeInteger(s.count) && s.count>0 && s.slot>=36 && s.slot<45 && bot.inventory.slots[s.slot]===s && supportedComponents(s);
+  if(bot.currentWindow || bot.inventory.slots.slice(0,5).some(Boolean) || bot.inventory.slots[45] || bot.heldItem || bot.inventory.items().some(s=>!replant || !safeSeed(s))) return false;
+  return !replant || (survivalProfiles.includes('harvest-replant-v2') && typeof bot.placeBlock==='function' && typeof bot.setQuickBarSlot==='function' && Number.isInteger(bot.quickBarSlot) && bot.quickBarSlot>=0 && bot.quickBarSlot<=8 && !bot.inventory.slots[36+bot.quickBarSlot] && bot.inventory.slots.slice(36,45).some(safeSeed));
+}
+
 export function installHarvestFence(bot,kernel) {
   if(kernel.harvestFence) return;
   if(typeof bot.physics?.simulatePlayer!=='function') throw new PortError('unsupported','native physics gate required');
@@ -212,7 +220,7 @@ export async function runNativeHarvest({bot,kernel,port,args,options,observe,ins
   // No transfer authority: vanilla crop drops are allowed to enter inventory, but
   // equipping from another slot or emptying the hand is never silently delegated.
   if(!bot.entity.onGround) return {receipt:{status:'rejected',code:'out_of_reach',cleanup:'released'},evidence:evidence()};
-  if(bot.currentWindow || bot.inventory.slots.slice(0,5).some(Boolean) || bot.inventory.slots[45] || bot.heldItem || bot.inventory.items().some(s=>!replant || !safeSeed(s))) return {receipt:{status:'rejected',code:'unsupported',cleanup:'released'},evidence:evidence()};
+  if(!harvestLoadoutAllowed(bot,args,survivalProfiles)) return {receipt:{status:'rejected',code:'unsupported',cleanup:'released'},evidence:evidence()};
   kernel.harvestExecution=gate;const unwatch=watchNativeBlocks(bot,onBlock);
   bot._client.on('set_slot',inventory);bot._client.on('window_items',inventory);bot._client.on('set_player_inventory',playerInventory);
   try {
@@ -276,10 +284,14 @@ export async function runNativeHarvest({bot,kernel,port,args,options,observe,ins
     unwatch();bot._client.off('set_slot',inventory);bot._client.off('window_items',inventory);bot._client.off('set_player_inventory',playerInventory);
     bot.clearControlStates();bot.jumpQueued=false;bot.jumpTicks=0;bot.entity.velocity?.set(0,0,0);
     const uncertainPrediction=submitted && !nativeAir && target && air(bot.blockAt(new origin.constructor(target.x,target.y,target.z))?.name);
-    if(!released || port.quarantined || uncertainPrediction || error?.code==='cleanup_failed') {
+    // A settled (or timed-out) place promise is not a server rejection. Once
+    // sent, both authoritative effects must reconcile before actor reuse, even
+    // when the local cell still appears to be air and no prediction was made.
+    const uncertainPlant=sowSent && !(cropWitness && seedWitness);
+    if(!released || port.quarantined || uncertainPrediction || uncertainPlant || error?.code==='cleanup_failed') {
       kernel.fenced=true;const deny=()=>{throw new PortError('cleanup_failed','unreconciled harvest executor');};
-      kernel.harvestExecution={check:deny,motion:deny,dig:deny,send:deny,prediction:()=>false,fail:()=>{}};
-      throw new PortError('cleanup_failed',uncertainPrediction?'unconfirmed native harvest prediction':'unreconciled harvest executor');
+      kernel.harvestExecution={check:deny,motion:deny,dig:deny,send:deny,place:deny,sendPlace:deny,select:deny,barehandEquip:deny,prediction:()=>false,fail:()=>{}};
+      throw new PortError('cleanup_failed',uncertainPlant?'unconfirmed native replant outcome':uncertainPrediction?'unconfirmed native harvest prediction':'unreconciled harvest executor');
     } else kernel.harvestExecution=null;
   }
 }
