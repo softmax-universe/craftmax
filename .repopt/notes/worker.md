@@ -54,6 +54,7 @@
   - Scale (`ops/aide-scale/README.md`, `node --test ops/aide-scale/*.test.mjs`): `surface.event` acks start≠completion; dedicated-cgroup CPU includes bwrap descendants; retain failures/stops. Historical pre-pointing audit uses wire rev `a9a1f31bda61bcf9602aeae132365c38727b76b2`.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
+- Replies replay: strict reference policy, pre-effect ack ordering and explicit unsent-text retirement. Limits-runtime accounts need a separate checkpoint.
 - Replay (#74): `evals/replay/README.md` commands/bindings; private tapes outside checkout/artifacts. Run `evals/test/replay*.test.mjs` with the no-network guard. Census names hosts/deferrals; US-SRV-07/US-NBR-01 use `script`, never fake reducers; prefix match≠story/world pass. Pre-effect observers latch faults/fence late replies. World exam `evals/replay/world-paper.test.mjs`: Linux ownership/shared lease, pinned scenes, exact results/full plot/pose/health, TRUE final NBT clone (false/false≠equal).
 
 - Timeline: `ops/timeline/README.md`; queue needs trusted journal, refusals≠job failures. Inspector: `ops/inspector/README.md`; plans must match decision digests. Prose withheld; roof capture≠operator provenance/world replay.
@@ -64,8 +65,7 @@
 - Reports: `ops/report/README.md`; `node --test ops/report/report.test.mjs`; Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs`. Private credentials/audit; full-scope/digest joins, never unhash. In-window dispatch/receipt/owner confirmation + valid projected results required. Bulk HTML escaping; full36k-action latency gate.
 - Haul recovery: `minds/core/haul-resume.README.md`; fixed goals before take, exclusive custody across disconnect. JSON rollback≠SIGKILL.
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
-- Wire logs: `connector/README.md`; Paper `--suite wire-log`: audit equality, final attempts only, uncertainty≠receipt; separate log/endpoint examples.
-- Wire logs: `connector/README.md`; Paper `--suite wire-log` checks audit equality. Final attempts only; uncertainty≠receipt. Log/endpoint examples stay separate.
+- Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
 - Fleet: `ops/fleet/README.md`; bounded last-known roster, exact route/generation fencing and watchdog<=10s/1s; `node --test ops/fleet/*.test.mjs` (1,000 simulated helpers, no Paper/model).
 - Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.
 - Metrics: `ops/metrics/README.md`; `ops/load/run.sh --scenario alerts` (synthetic/virtual, no live model).
