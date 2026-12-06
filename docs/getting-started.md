@@ -64,8 +64,13 @@ four blocks in +X/+Z. Stand at ground level and leave that entire volume clear.
 Place a stocked chest/barrel nearby, look at it, then say `Pip, build` (or select
 Build while looking at the chest). If only one chest is visible it can be chosen
 automatically; with multiple chests you must point at the intended one. No other
-chest is tried if withdrawal fails. If no source container is visible, plain
-`build` refuses without pickup. Deliberately drop 54 oak planks nearby and say
+chest is tried if withdrawal fails. The build binds the source position and block
+type and rechecks visibility/type after
+navigation; a changed or hidden source requires a fresh command. This is not an
+immutable container-identity lease: the wire transfer snapshots the container at
+its position on server admission and applies the adapter's transfer checks.
+If no source container is visible, plain `build` refuses without pickup.
+Deliberately drop 54 oak planks nearby and say
 `Pip, build drops` to opt in: `mc.pickup` is unfiltered and may pick up unrelated
 drops, so remove them first. No pickup occurs during a chest-backed build.
 Wrong/insufficient carried materials halt the job without discarding items.

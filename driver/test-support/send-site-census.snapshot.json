@@ -12699,15 +12699,21 @@
   },
   "examples/quickstart-sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "d82289e729a0641fde55e09c1c5c5f8f2d3b7450ee7db8e04b74fc3bede918aa",
-    "callsSignature": "b66a632dd620ed595a7a620d8d79b90c543e1746ddd76eadf9b3ce6b7e0668ad",
-    "callCount": 166,
+    "executableSignature": "55fe0cf8315661e058260545c05d0c64e9921f714a6f9c51482736b2102e9743",
+    "callsSignature": "ff2fe1b0c279bdef39b39b3d03853b1ddee9f49ea94a190e7b211d109921eae0",
+    "callCount": 182,
     "sendSites": [
       {
         "context": "<module>/createChat/r",
         "callee": "fetch",
         "type": "CallExpression",
         "signature": "61f644d3c05bcf414518d01bfa5c9cc0128bd70cc686be9b0a3d06bb168cb974"
+      },
+      {
+        "context": "<module>/QuickstartSession/ingest/task",
+        "callee": "this.send",
+        "type": "CallExpression",
+        "signature": "56e06b99ecdf1626149730b289a4055e1c2b4f75ab83f0a60a897d3ddaf9fc0a"
       },
       {
         "context": "<module>/QuickstartSession/send/r",
@@ -12798,6 +12804,12 @@
         "callee": "send",
         "type": "CallExpression",
         "signature": "4d6c09bf806b5f85553ade38ce0792ca3e445d3c6ef8d6f293fdc34b8514106e"
+      },
+      {
+        "context": "<module>/QuickstartSession/build/fresh",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "48aa08161d338b71749b56fd8f5dddbc553a0ee272fdbb2b5eaa08e4e8d727c7"
       },
       {
         "context": "<module>/QuickstartSession/build",

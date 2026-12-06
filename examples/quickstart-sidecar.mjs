@@ -81,6 +81,21 @@ export class QuickstartSession extends AgentSession {
     }
     this.lastSeq=p.seq;
     let b=this.bodies.get(p.body);
+    const owner=method==='body.appeared'?p.data.owner:
+      method==='mc.state' && b?{player:b.owner.player,online:p.data.owner.online}:
+      (method==='mc.heard' && b?.owner.player===p.data.player) || method==='villager.clicked'?
+        {player:p.data.player,data_class:p.data.data_class}:null;
+    const stops=[];
+    if(owner)for(const [id,other] of this.bodies) {
+      if(other.owner.player!==owner.player || (method==='body.appeared' && id===p.body))continue;
+      if((owner.online!==undefined && owner.online!==other.owner.online) ||
+        (owner.data_class!==undefined && owner.data_class!==other.owner.data_class)) {
+        const active=other.job;this.revoke(other);
+        if(owner.online!==undefined)other.owner.online=owner.online;
+        if(owner.data_class!==undefined)other.owner.data_class=owner.data_class;
+        if(active && other.kind!=='villager')stops.push([id,{b:other,epoch:other.epoch}]);
+      }
+    }
     if(method==='body.appeared') {
       if(b)this.revoke(b);
       b={...structuredClone(p.data),epoch:0,job:null,talk:null,menu:null};this.bodies.set(p.body,b);
@@ -88,7 +103,7 @@ export class QuickstartSession extends AgentSession {
       if(b)this.revoke(b);this.bodies.delete(p.body);
     } else if(method==='villager.clicked') {
       if(b)this.revoke(b);
-      b={kind:'villager',owner:{player:p.data.player,online:true},epoch:0,
+      b={kind:'villager',owner:{player:p.data.player,online:true,data_class:p.data.data_class},epoch:0,
         capabilities:{ops:['villager.say']},job:null,talk:null,menu:null};
       this.bodies.set(p.body,b);
     } else if(method==='mc.state' && b) {
@@ -104,6 +119,16 @@ export class QuickstartSession extends AgentSession {
       this.revoke(b);
     }
     this.records.set(m,{b,epoch:b?.epoch});
+    // Queue only after recording this observation: final admission catches up
+    // inbox events and must not recursively ingest the same unrecorded frame.
+    for(const [id,record] of stops) {
+      const task=Promise.resolve().then(()=>this.send('mc.stop',id,{},record,{safetyStop:true})).catch(()=>{
+        if(!this.closed && this.bodies.get(id)===record.b) {
+          this.fault=Error('custody Stop failed');this.close(); // Disconnect cancels Paper work.
+        }
+      });
+      this.pending.add(task);task.finally(()=>this.pending.delete(task));
+    }
   }
   current(body,record,safetyStop=false) {
     // Catch queued Stop/departure/replacement observations at the final send.
@@ -215,13 +240,16 @@ export class QuickstartSession extends AgentSession {
     if(count()<cells.length) {
       const blocks=(await send('mc.query',{what:'nearest_blocks'})).evidence.blocks;
       const chests=blocks.filter(v=>['minecraft:chest','minecraft:barrel'].includes(v.block));
-      const selected=chests.find(v=>data.looking_at && same(v.pos,data.looking_at));
+      const selected=chests.find(v=>data.looking_at && same(v.pos,data.looking_at) && v.block===data.looking_at.block);
       if(['minecraft:chest','minecraft:barrel'].includes(data.looking_at?.block) && !selected)
         throw Error('selected container is not currently visible; no fallback transfer');
       const source=selected??(chests.length===1?chests[0]:null);
       if(chests.length && !source)throw Error('look at the intended source chest');
       if(source) {
         await send('mc.goto',{...source.pos,y:source.pos.y+1,r:1});
+        const fresh=(await send('mc.query',{what:'nearest_blocks'})).evidence.blocks;
+        if(!fresh.some(v=>same(v.pos,source.pos) && v.block===source.block))
+          throw Error('source changed during navigation; select the source again');
         await send('mc.take',{...source.pos,item:block,count:cells.length-count()});
       } else if(allowPickup)await send('mc.pickup',{}); // Explicit opt-in: unfiltered intentional drops only.
       else throw Error('no source chest; use build drops only for intentional nearby drops');

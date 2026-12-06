@@ -14,10 +14,10 @@ import {cozyHouse,command,createChat,FALLBACK} from '../../examples/quickstart-s
 const fixture=name=>JSON.parse(readFileSync(new URL(`../../spec/v0.1/examples/valid/${name}.json`,import.meta.url))).message;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,ms=5000){const end=performance.now()+ms;while(!fn()){if(performance.now()>end)throw Error('condition timed out');await sleep(10);}}
-async function setup(t,{holdPlace=false,holdMenu=false,blocks=[{pos:{x:-2,y:78,z:0},block:'minecraft:chest'}]}={}) {
+async function setup(t,{holdPlace=false,holdMenu=false,holdFollow=false,holdGoto=false,blocks=[{pos:{x:-2,y:78,z:0},block:'minecraft:chest'}]}={}) {
   const home=mkdtempSync(join(tmpdir(),'craftmax-quickstart-'));
   const wss=new WebSocketServer({host:'127.0.0.1',port:0});await once(wss,'listening');
-  const f={frames:[],seq:0,held:[],remaining:54,holdPlace,holdMenu,output:''};
+  const f={frames:[],seq:0,held:[],remaining:54,holdPlace,holdMenu,holdFollow,holdGoto,output:''};
   const appeared=fixture('event.body.appeared');f.body=appeared.params.body;f.player=appeared.params.data.owner.player;
   appeared.params.data.capabilities.ops.push('mc.take','mc.pickup','menu.open','villager.say');
   f.appeared=appeared.params.data;
@@ -26,7 +26,10 @@ async function setup(t,{holdPlace=false,holdMenu=false,blocks=[{pos:{x:-2,y:78,z
   f.respond=(m)=>{
     const args=m.params.args;let code,evidence;
     if(m.method==='mc.stop'){code='stopped';evidence={cancelled:null};}
-    else if(m.method==='mc.follow'){code='deadline_reached';evidence={pos:{x:0,y:78,z:0}};}
+    else if(m.method==='mc.follow'){
+      if(f.holdFollow){f.follow=m;return;}
+      code='deadline_reached';evidence={pos:{x:0,y:78,z:0}};
+    }
     else if(m.method==='menu.open'){
       if(f.holdMenu){f.menu=m;return;}
       code='menu_opened';evidence={slots:args.items.length};
@@ -37,7 +40,10 @@ async function setup(t,{holdPlace=false,holdMenu=false,blocks=[{pos:{x:-2,y:78,z
     else if(m.method==='mc.pickup') {
       f.ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'no_item',note:'',evidence:{}}}));return;
     }
-    else if(m.method==='mc.goto'){code='arrived';evidence={pos:{x:args.x,y:args.y,z:args.z}};}
+    else if(m.method==='mc.goto'){
+      if(f.holdGoto){f.goto=m;return;}
+      code='arrived';evidence={pos:{x:args.x,y:args.y,z:args.z}};
+    }
     else if(m.method==='mc.place') {
       if(f.holdPlace){f.place=m;return;}
       code='placed';f.remaining--;f.held=f.remaining?[{item:'minecraft:oak_planks',count:f.remaining}]:[];
@@ -109,6 +115,26 @@ test('explicit Stop survives a queued data-class change, never a body replacemen
   f.ws._socket.cork();f.heard('stop',{data_class:'minor'});f.event('body.gone',{reason:'removed'});
   f.event('body.appeared',f.appeared);f.ws._socket.uncork();await sleep(200);
   assert.equal(f.frames.filter(m=>m.method==='mc.stop').length,before+1);
+});
+
+for(const via of ['heard','villager'])test(`owner-wide class revocation sends physical Stop while follow receipt is held: ${via}`,async t=>{
+  const f=await setup(t,{holdFollow:true});f.heard('follow');await until(()=>f.follow);
+  if(via==='heard')f.heard('hello',{data_class:'minor'});
+  else {
+    const click=fixture('event.villager.clicked');
+    f.event('villager.clicked',{...click.params.data,player:f.player,data_class:'minor'},click.params.body);
+  }
+  await until(()=>f.frames.filter(m=>m.method==='mc.stop').length===2);
+  f.holdFollow=false;f.respond(f.follow);await sleep(100);
+  assert.equal(f.frames.filter(m=>m.method==='mc.follow').length,1);
+});
+
+test('source chest replaced by a barrel during navigation requires fresh owner selection',async t=>{
+  const blocks=[{pos:{x:-2,y:78,z:0},block:'minecraft:chest'}];
+  const f=await setup(t,{blocks,holdGoto:true});f.heard('build');await until(()=>f.goto);
+  blocks[0].block='minecraft:barrel';f.holdGoto=false;f.respond(f.goto);
+  await until(()=>f.output.includes('request ended'));
+  assert.equal(f.frames.filter(m=>['mc.take','mc.pickup','mc.place'].includes(m.method)).length,0);
 });
 
 for(const optIn of [false,true])test(`empty source scan requires explicit dropped-material pickup opt-in=${optIn}`,async t=>{
