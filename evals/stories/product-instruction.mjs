@@ -9,9 +9,11 @@ import {joinOwner} from '../../driver/src/owner.mjs';
 import {until,sleep} from '../../driver/conformance/fixture.mjs';
 import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs';
 import {instructionStories,productInstructionExpectations} from './product-instruction-contract.mjs';
+import {productSwitchSession} from './product-switch.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 const same=(a,b)=>['x','y','z'].every(k=>a?.[k]===b[k]);
 export function productInstructionSession(story,{dataClass='minor'}={}){
+ if(story.id==='US-OWN-23')return productSwitchSession(story,{dataClass});
  const p=instructionStories[story.id];if(!p)throw Error('unsupported product instruction');
  const cleanup=[];let preparation,closed=false;
  const run=async signal=>{

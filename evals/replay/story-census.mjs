@@ -3,7 +3,7 @@ const bindings = new Map([
   ['US-SRV-07',{fixture:'paper-connection',mode:'script',mind:null}],
   ['US-NBR-01',{fixture:'paper-claims',mode:'script',mind:null}],
   ['US-OWN-08',{fixture:'paper-menu',mode:'mind',mind:'helper-menu'}],
-  ...['US-VIL-01','US-VIL-02','US-VIL-03','US-VIL-04'].map(id=>
+  ...['US-VIL-01','US-VIL-02','US-VIL-03','US-VIL-04','US-VIL-05'].map(id=>
     [id,{fixture:'paper-villager',mode:'mind',mind:'demo-villager-product'}])
 ]);
 const unsupported = new Map([
@@ -15,8 +15,10 @@ const unsupported = new Map([
   ['US-OWN-06','paper-product-job'],
   ['US-OWN-09','paper-product-progress'],
   ['US-OWN-12','paper-product-instruction'],
+  ['US-OWN-13','paper-product-job'],
   ['US-OWN-14','paper-product-follow'],
-  ['US-OWN-17','paper-away']
+  ['US-OWN-17','paper-away'],
+  ['US-OWN-23','paper-product-instruction']
 ]);
 const reason='no lossless normalized pre-effect capture binding yet';
 export function storyBinding(story) {

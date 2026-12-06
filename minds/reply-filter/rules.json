@@ -191,6 +191,7 @@
     "I can move one block between two places inside your claim."
   ],
   "productPatterns": [
+    "^Build needs [1-9][0-9]{0,3} minecraft:(?:dirt|stone|cobblestone|oak_planks|glass|grass_block|iron_block|deepslate|netherrack|diamond_block|gold_block|emerald_block)\\. Restock the source chest; I will continue\\.$",
     "^Shared build complete: [0-9]{1,4} / [0-9]{1,4} cells verified\\.$",
     "^Mining complete: cleared [0-9]{1,3} / [0-9]{1,3} blocks; stored [0-9]{1,3} drops\\.$",
     "^I collected (?:[0-9]|[1-5][0-9]|6[0-4]) of (?:[1-9]|[1-5][0-9]|6[0-4]) oak_log\\.(?: That is all I could collect from the visible blocks in your claim\\.)?$",

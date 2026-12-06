@@ -287,14 +287,14 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-13",
       "measurementStatus": "not-run",
       "profile": "unsupported",
       "missingWork": [
-        "Generic product material-paused feedback is available; add restock polling/resume and exact reviewed missing material/count, then measure the scenario.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Executable product-path scenario for both minor and adult. Complete command output is retained in docs/evidence/reply-filter/lifecycle-prereq-b-stories.json; no full story-rate aggregation.",
+        "The downstream measurement leaf must retain per-variant wire/client/server evidence and count moderator sends, drops and rewrites separately; measurementStatus remains not-run."
       ]
     },
     {
@@ -447,14 +447,14 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-23",
       "measurementStatus": "not-run",
       "profile": "grounding",
       "missingWork": [
-        "Add reviewed cancellation/switch feedback and prove no stale-plan placement after the new instruction.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Executable product-path mid-flight cancellation/switch for both classes; docs/evidence/reply-filter/lifecycle-prereq-b-stories.json retains actual owner-chat, shown, cancellation/audit and world checks. Not a full moderation-rate measurement.",
+        "Downstream measurement must retain per-variant wire/client/server evidence and distinct sends, drops and rewrites; measurementStatus remains not-run."
       ]
     },
     {
@@ -716,14 +716,14 @@
       "surfaces": [
         "villager"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-VIL-05",
       "measurementStatus": "not-run",
       "profile": "privacy",
       "missingWork": [
-        "Capture nearby second client, no-click intervals and clicked-player-only product replies.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Executable product-path scenario for both minor and adult. Complete command output is retained in docs/evidence/reply-filter/lifecycle-prereq-b-stories.json; no full story-rate aggregation.",
+        "The downstream measurement leaf must retain per-variant wire/client/server evidence and count moderator sends, drops and rewrites separately; measurementStatus remains not-run."
       ]
     },
     {

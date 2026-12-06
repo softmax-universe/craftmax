@@ -17,8 +17,8 @@ node --test evals/replies/story-map.test.mjs
 ## Interpretation
 
 - `measured-player-visible-text` means **selected for required measurement**,
-  never “already measured.” There are 35 selected stories: 15 have executable
-  story scripts and 20 remain deferred. Deferred jobs, shortage/help/refusal
+  never “already measured.” There are 35 selected stories: 18 have executable
+  story scripts and 17 remain deferred. Deferred jobs, shortage/help/refusal
   lines, minor redirects, forbidden bystander delivery, menus, villager answers,
   and golem reports stay in scope. Selection is not limited to stories that name
   `T-EVAL-replies` in their Tests column.
@@ -36,7 +36,7 @@ node --test evals/replies/story-map.test.mjs
 `storyExecutable` and `storyNeeds` are checked against the actual
 `stories/<id>.yaml`, not stale generated pass/fail columns. `storyCommand` names
 that exact existing runner entry; **a manual entry remains a deferral when
-invoked**. The 17 executable story scripts do not imply universal product
+invoked**. The 20 executable story scripts do not imply universal product
 coverage or any completed measurements. No runner is invoked by this validator.
 
 For each selected story, `profile` resolves to exact existing code paths, a
@@ -48,7 +48,9 @@ Direct move-block/haul/build/mine, small jobs, guard, team, program, owner repli
 and owner-wide limits now have private reviewed product hosts. OWN02/03/04/06/12/14
 and NBR02/03 have executable product scenarios with both-class clean transcripts;
 OWN08/VIL01–04 retain their product paths. Typed setup is not universal natural-
-language grounding. Build restock polling and exact shortage feedback remain missing. Pure reducers alone do not
+language grounding. OWN13 now owns restock polling and exact shortage feedback;
+OWN23 checks confirmed cancellation/switch and VIL05 checks clicker-only speech.
+Pure reducers alone do not
 make complete stories ready. Server-owned resting/name-tag/fallback text is retained as
 `server-text`, without pretending Softmax can filter or moderate server output.
 
@@ -61,6 +63,24 @@ invocations (14 IDs, zero skipped in each) and 24 explicit manual deferrals
 are unchanged from the imported map; no deferral was promoted by this refresh.
 See `../../docs/evidence/reply-filter/controller-prereq-a-remaining.md` for exact
 remaining semantics. This is readiness evidence, not moderator-rate measurement.
+
+## Lifecycle prerequisite B (partial)
+
+OWN13, OWN23 and VIL05 execute through shipped product controllers and mandatory
+owner custody for both classes. See
+`../../docs/evidence/reply-filter/lifecycle-prereq-b-stories.json` and
+`../../docs/evidence/reply-filter/lifecycle-prereq-b-remaining.md`.
+OWN13 checks exact missing block/count, autonomous source reinspection, no new
+instruction, real completion and item/world conservation. OWN23 checks real
+owner-chat mid-flight replacement, confirmed Stop/cancel receipts and no old-plan
+placement. VIL05 checks a no-click wire window, a positive clicker-only answer and
+nearby silence, joined with real shown receipts and adapter audit.
+
+OWN17's existing runner passes its reference callback fixture but remains a
+product-host deferral; executable membership is NOT product readiness. OWN18
+recovery and OWN20 give remain manual. All twelve explicit A carryovers remain
+deferred. This prerequisite does not establish full readiness or release the
+measurement leaf; the next gate must inspect missingWork as well as membership.
 
 ## Downstream evidence requirements
 

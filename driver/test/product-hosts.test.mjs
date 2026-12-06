@@ -38,7 +38,7 @@ async function fixture(t,dataClass) {
       if(f.limits)Object.assign(hello.limits,f.limits);
       ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:hello}));
       if(f.noAnnouncements)return;
-      const appeared=event('body.appeared',dataClass,++f.seq);if(f.name)appeared.params.data.name=f.name;
+      const appeared=event('body.appeared',dataClass,++f.seq);if(f.extraOps)appeared.params.data.capabilities.ops.push(...f.extraOps);if(f.name)appeared.params.data.name=f.name;
       ws.send(JSON.stringify(appeared));
       ws.send(JSON.stringify(event('villager.clicked',dataClass,++f.seq)));
       if(f.prematureFollow) {
@@ -617,3 +617,43 @@ for(const dataClass of ['minor','adult']) {
     if(!hostile)assert.equal(f.frames[0].params.args.text,'Copper Bakery is east of Lantern Square.');
   });
 }
+for(const dataClass of ['minor','adult'])for(const control of ['restock','stop','drop'])
+test(`restock ${dataClass}/${control} uses actual product socket and owner gate`,async t=>{
+ const f=await fixture(t,dataClass);f.extraOps=['mc.take','mc.store','mc.view_container'];let views=0;
+ f.respond=m=>{
+  const p=m.params.args;let code,evidence={};
+  if(m.method==='mc.query'){code='queried';evidence=p.what==='inventory'?{what:'inventory',inventory:[]}:{what:'nearest_blocks',blocks:[{pos:{x:2,y:63,z:1},block:'minecraft:stone'},{pos:{x:2,y:64,z:1},block:'minecraft:air'}]};}
+  else if(m.method==='mc.goto'){code='arrived';evidence={pos:{x:p.x,y:p.y,z:p.z}};}
+  else if(m.method==='mc.view_container'){code='container_viewed';evidence={items:++views>=3?[{slot:0,item:'minecraft:stone',count:1}]:[]};}
+  else if(m.method==='mc.take'){code='taken';evidence={item:p.item,count:1,held:{item:p.item,count:1}};}
+  else if(m.method==='mc.place'){code='placed';evidence={changed:[{pos:{x:p.x,y:p.y,z:p.z},from:'minecraft:air',to:p.block}],held:null};}
+  else if(m.method==='mc.stop'){code='stopped';evidence={cancelled:null};}
+  else if(m.method==='mc.reply'){
+   if(control==='drop'&&p.text.startsWith('Build needs'))return {status:'rejected',code:'moderation_dropped',note:'',evidence:{}};
+   code='shown';evidence={shown:p.text,moderation:'passed'};
+  }else throw Error(m.method);
+  return {status:'done',code,note:'',evidence};
+ };
+ const r=await subprocess(f,['--input-type=module','-e',`
+  import {AgentSession} from './driver/src/agent-session.mjs';
+  const s=await new AgentSession().connect();try{
+   await s.events({op:'body.appeared',wait_s:2});const body=s.body();const h=await s.createMindHost(body);
+   const pending=h.start({kind:'build',params:{source:{x:1,y:64,z:1},shape:'pillar',origin:{x:2,y:64,z:1},size:{height:1},block:'minecraft:stone'}});
+   ${control==='stop'?"await new Promise(r=>setTimeout(r,1600));await s.act('mc.stop',body,{},2);":''}
+   console.log(JSON.stringify(await pending));
+   await new Promise(r=>setTimeout(r,1100));
+  }finally{s.close();}
+ `]);
+ assert.equal(r.code,0,r.err);const lines=f.frames.filter(m=>m.method==='mc.reply').map(m=>m.params.args.text);
+ assert.equal(lines.filter(x=>x.startsWith('Build needs')).length,1);
+ assert.equal(lines[0],'Build needs 1 minecraft:stone. Restock the source chest; I will continue.');
+ if(control==='stop'){
+  assert.equal(f.frames.filter(m=>m.method==='mc.stop').length,1);
+  assert.equal(f.frames.filter(m=>m.method==='mc.place').length,0);
+  assert.equal(lines.length,1);
+ }else{
+  assert.equal(views,3);assert.equal(f.frames.filter(m=>m.method==='mc.place').length,1);
+  assert.equal(lines.at(-1),'Build complete: 1 / 1 cells verified.');
+ }
+ assert.equal(new Set(f.frames.map(m=>m.id)).size,f.frames.length);
+});

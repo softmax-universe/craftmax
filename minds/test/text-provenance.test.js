@@ -13,7 +13,7 @@ test('reviewed rules preserve frozen host/menu baseline plus exact basement/away
   // New product templates are separately frozen; the pre-existing strict policy
   // and its provenance hash below must remain byte-for-byte JSON equivalent.
   assert.equal(createHash('sha256').update(JSON.stringify({approved:rules.productApproved,patterns:rules.productPatterns})).digest('hex'),
-    '982fcc2715a740b949e2073c01e77a4b3838e7651618a246da70ae21614c7c54');
+    'fa6d4ea8f567b76d2330c50482b49f51e19406f29724853f4cd93fdc08ed9074');
   delete rules.productApproved;delete rules.productPatterns;
   // Adult-only configuration is outside the frozen strict policy. Retain the
   // original hash assertion over EVERY existing strict rule/vocabulary.
