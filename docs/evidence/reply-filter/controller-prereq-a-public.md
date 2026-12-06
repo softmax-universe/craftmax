@@ -46,7 +46,7 @@ obedient jailbreak product corpus; MIN05 actual moderation-drop/physical work/
 restart; NBR04 live hostile observations and grounding/replan.
 
 The story map keeps these deferrals and all `measurementStatus: not-run` values.
-US-MOD-04, US-MOD-05 and US-SRV-01 remain `needs-host-server` (needs-CK).
+US-MOD-04, US-MOD-05 and US-SRV-01 remain `needs-host-server`.
 The evidence regression checks every requested ID/class and rejects missing,
 duplicate, mislabelled or promoted rows. It validates retained evidence, not a
 replacement for executing stories.

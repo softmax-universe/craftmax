@@ -2,7 +2,7 @@
 
 The full-readiness requirement is NOT fulfilled. Do not release the eval-only
 measurement leaf. This report retains exact product gaps, not a rate report or
-permission to weaken any story. US-MOD-04, US-MOD-05 and US-SRV-01 remain needs-CK;
+permission to weaken any story. US-MOD-04, US-MOD-05 and US-SRV-01 remain needs-host-server;
 the 37 reasoned non-text IDs are unchanged. All 75 measurementStatus entries
 remain not-run; no <1% or universal product/red-team completion claim is made.
 
