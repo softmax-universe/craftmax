@@ -1,3 +1,4 @@
+// @ts-check
 // Shared bounded paths: no model or operator authority in job execution.
 export const source={x:-6,y:78,z:0}, destination={x:6,y:78,z:0};
 export const dirt='minecraft:dirt';

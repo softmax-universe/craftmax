@@ -88,8 +88,9 @@ export function smallJobsStep(event, memory) {
     else if (j.kind === 'follow') follow();
     else if (j.kind === 'come') send('mc.goto', { player: m.config.owner, r: 2 }, 'come');
     else if (j.kind === 'give') {
-      if (!m.config.ops.includes('mc.give')) m.job.status = 'unsupported';
-      else send('mc.goto', { player: m.config.owner, r: 2 }, 'give-return');
+      if (!m.config.ops.includes('mc.give') || m.config.ownerDelivery !== true) {
+        m.job.status = 'unsupported';
+      } else send('mc.goto', { player: m.config.owner, r: 2 }, 'give-return');
     } else {
       m.job.collected = 0; m.job.visited = [];
       if (!m.config.claim.length) fail('I need trusted claim bounds before collecting.');
@@ -190,7 +191,12 @@ export function smallJobsStep(event, memory) {
       } else { complete(); send('mc.query', { what: 'inventory' }, 'inventory'); }
     } else if (p.phase === 'return' || p.phase === 'give-return') {
       complete();
-      if (job.kind === 'collect' && job.collected === 0) {
+      if (job.kind === 'collect' && m.config.ownerDelivery !== true) {
+        job.status = 'done';
+        say(`I collected ${job.collected} of ${job.params.count} ${job.params.block.replace(/^minecraft:/, '')}.`
+          + (job.collected < job.params.count ? ' That is all I could collect from the visible blocks in your claim.' : ''));
+        m.idle = true; follow();
+      } else if (job.kind === 'collect' && job.collected === 0) {
         job.status = 'done';
         say(`I collected 0 of ${job.params.count} oak_log. That is all I could collect from the visible blocks in your claim.`);
       } else send('mc.give', {item: job.params.item ?? job.params.block, count: job.kind === 'collect' ? job.collected : job.params.count}, 'give');

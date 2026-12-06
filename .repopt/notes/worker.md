@@ -3,7 +3,7 @@
 - Duplex: `connector/runtime/minecraft-surface.md` (native custody/tests, shared endpoint, cap configuration).
 
 - Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper tests: `driver/test/village-paper.test.mjs` (`CRAFTMAX_VILLAGE_PAPER=1`).
-- Survival: `docs/survival-body-ops.md`. Kit shards: `CRAFTMAX_KIT_GROUP=core CRAFTMAX_KIT_VARIANT=reference bash demo/kit-selftest.sh`; fresh output. Story status accepts only `(stories)` owner.
+- Survival/kit: `docs/survival-body-ops.md`; real disposable physical runs, story status imports main only.
 - Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
 
 
@@ -43,15 +43,15 @@
   - Limits (`minds/test/limits.test.js`, `evals/limits/run.mjs`): one runtime per owner shard; reserve pre-dispatch including replans; keep cross-helper stop fences.
   - Programs (`minds/test/programs.test.js`, `program-owner.test.js`, `evals/programs/`): `mc.goto` receipts are floored cells (validate half-open-cell/sphere intersection); whisper to `Pip`, not `[AI] Pip`; parse before kit/claim gates; latch kill/exhaustion; reject FIFOs via nonblocking open + fd-type gate.
   - Memory & storage (`minds/test/memory.test.js`, `minds/memory/README.md`, `evals/jobs/storage-paper.test.mjs`): atomic IDs, capacity pre-admit, no ban/consumed-ID eviction.
-  - Villager packs & evals: `node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/`; `node evals/villager/run.mjs` (minds deps, offline guard); require exact coordinate-backed directions/citations.
+  - Villager packs: `node minds/villager/validate-pack.mjs packs/demo-town`; exact coordinate-backed directions/citations.
 - **Simulated owners, stories & saved jobs (`evals/jobs/README.md`):**
   - `evals` links local `driver` (`install-links=true`); rerun `npm --prefix evals ci` after driver edits. Pre-login `bot.quit` may be absent (`joinOwner` closes socket). Mineflayer clicks are optimistic: boundedly poll RCON chest state; register fresh `forcedMove` before each RCON teleport before opening containers. Never retry transfers.
   - Stories: `node evals/stories/run.mjs --check-coverage` checks membership only; `status.mjs` imports latest completed `main` demo push only (never PR/local logs). `claims-mutation.mjs` proves only `US-NBR-01` fails on claim-gate removal.
   - Counterfactuals: `evals/counterfactual/README.md` owns trial/stock/rescue/late-receipt invariants. Bad trials harmful; trusted errors invalidate/abort; never repair recordings.
-  - Saved jobs: explicit disposable loopback only, no endpoint overrides/retries. ONE connector, 1..4 claimed owner/body slots for all families. Force-load first; scoped reset/drop/comparison and body-ID kill/release (never shared name). Follow views use leased plot. Drain before close; serialize JSON. `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation; legacy fixtures stay serial. Give deferred #180.
+  - Saved jobs: explicit disposable loopback only, no endpoint overrides/retries. ONE connector, 1..4 claimed owner/body slots for all families. Force-load first; scoped reset/drop/comparison and body-ID kill/release (never shared name). Follow views use leased plot. Drain before close; serialize JSON. `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation; legacy fixtures stay serial. Legacy gives stay unsupported; product owner delivery uses required `mc.give` and explicit `ownerDelivery` custody.
 - Operator: README≠delivery; dry-run release default; tags/private assets≠certification. Java tests: driver+connector deps. Setup/landing: `session-gotchas.md`.
 - **AIDE & MCP:**
-  - Scale (`ops/aide-scale/README.md`, `node --test ops/aide-scale/*.test.mjs`): `surface.event` acks start≠completion; dedicated-cgroup CPU includes bwrap descendants; retain failures/stops. Historical pre-pointing audit uses wire rev `a9a1f31bda61bcf9602aeae132365c38727b76b2`.
+  - Scale: `ops/aide-scale/README.md`; real surface acknowledgments, cgroup CPU, preserved failures/stops.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
 - Replies replay: strict reference policy, pre-effect ack order, unsent-text retirement. Limits: full shard checkpoint/recorded time, no metrics key.
@@ -69,7 +69,7 @@
 - Fleet: `ops/fleet/README.md`; bounded last-known roster, exact route/generation fencing and watchdog<=10s/1s; `node --test ops/fleet/*.test.mjs` (1,000 simulated helpers, no Paper/model).
 - Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.
 - Metrics: `ops/metrics/README.md`; `ops/load/run.sh --scenario alerts` (synthetic/virtual, no live model).
-- On-call (#83 reference-side shipped): `ops/oncall/README.md`; offline `node --test ops/oncall/docs.test.mjs`, owned Paper `CRAFTMAX_ONCALL_PAPER=1 node --test ops/oncall/kill-all.test.mjs`. Two moving helpers, not production acceptance. David descoped operator agreement/staging from #83; proposal remains unagreed. Never auto-release real incidents.
+- On-call reference fixture: `ops/oncall/README.md`; recorded tests do not prove operator staging/agreement. Never auto-release incidents.
 
 - Shim: `connector/runtime/aide-shim.md`; same `paper.test.mjs` selects AIDE or `AIDE_SHIM_BACKEND=coglet-runtime` real WAMR guest (pinned sibling checkout; build guest-fixture first). `kill.test.mjs` measures actual adapter-origin kill through group reap; no local-signal substitute. Binding safety kill is independent of event subscriptions.
 

@@ -1,3 +1,4 @@
+// @ts-check
 // Trusted, bounded roof product controller. No caller-supplied sends or receipts.
 import {randomUUID} from 'node:crypto';
 import {runJob,roofPatches,cells} from './job-paths.mjs';

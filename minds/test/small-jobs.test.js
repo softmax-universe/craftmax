@@ -5,7 +5,7 @@ import { initialSmallJobsMemory, smallJobsStep } from '../core/small-jobs.js';
 const body = 'h_small', owner = 'p_owner', stone = 'minecraft:oak_log';
 const claim = [{ min: { x: -8, y: 0, z: -8 }, max: { x: 7, y: 200, z: 7 } }];
 const ops = ['mc.follow', 'mc.goto', 'mc.stop', 'mc.reply', 'mc.query', 'mc.dig', 'mc.pickup', 'mc.give'];
-const fresh = (overrides = {}) => initialSmallJobsMemory(body, { owner, claim, ops, deadline_s_max: 10, ...overrides });
+const fresh = (overrides = {}) => initialSmallJobsMemory(body, { owner, claim, ops, deadline_s_max: 10, ownerDelivery:true, ...overrides });
 const state = online => ({ kind: 'mc.state', body, payload: { owner: { online }, pos: { x: 0, y: 78, z: 0 } } });
 const start = (kind, params = {}, id = kind) => ({ kind: 'job.start', body, payload: { id, kind, params } });
 const result = (m, code, evidence = {}, status = 'done') => ({ kind: 'mc.result', body,

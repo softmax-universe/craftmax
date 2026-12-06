@@ -192,12 +192,13 @@ for(const dataClass of ['minor','adult'])test(`owner-wide ${dataClass} offline o
 });
 for(const dataClass of ['minor','adult'])for(const kind of ['collect','come','wait','follow'])
 test(`product small job ${dataClass}/${kind}: positive frames and bounded follow renewal`,async t=>{
- const f=await fixture(t,dataClass);let held=0,follows=0;
+ const f=await fixture(t,dataClass);f.extraOps=['mc.give'];let held=0,follows=0;
  f.respond=m=>{
    const p=m.params.args;
    if(m.method==='mc.query')return {status:'done',code:'queried',note:'',evidence:p.what==='inventory'?{what:'inventory',inventory:held?[{item:'minecraft:oak_log',count:held}]:[]}
      :{what:'nearest_blocks',blocks:held?[]:[{pos:{x:1,y:78,z:1},block:'minecraft:oak_log'}]}};
    if(m.method==='mc.dig'){held++;return {status:'done',code:'broken',note:'',evidence:{held:{item:'minecraft:oak_log',count:held},changed:[{pos:{x:1,y:78,z:1},from:'minecraft:oak_log',to:'minecraft:air'}]}};}
+   if(m.method==='mc.give'){const n=Math.min(held,p.count);held-=n;return {status:'done',code:'given',note:'',evidence:{item:p.item,given:n}};}
    if(m.method==='mc.goto')return {status:'done',code:'arrived',note:'',evidence:{pos:{x:p.x??0,y:p.y??78,z:p.z??0}}};
    if(m.method==='mc.follow'){follows++;return {status:'done',code:'deadline_reached',note:'',evidence:{pos:{x:0,y:78,z:0}}};}
    return {status:'done',code:m.method==='mc.stop'?'stopped':'shown',note:'',evidence:m.method==='mc.stop'?{cancelled:null}:{shown:p.text,moderation:'passed'}};

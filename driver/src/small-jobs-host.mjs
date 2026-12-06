@@ -41,7 +41,7 @@ export class SmallJobsHost {
     this.#observeTransition=observeTransition;
     const c=context(body);if(!c?.custody||c.villager)throw Error('missing small-job authority');
     this.#body=body;this.#context=context;this.#deliver=deliver;this.#custody=c.custody;
-    this.#memory=initialSmallJobsMemory(body,{owner:c.owner,ops:c.ops,claim:clone(claim),deadline_s_max:c.deadline_s_max});
+    this.#memory=initialSmallJobsMemory(body,{owner:c.owner,ops:c.ops,claim:clone(claim),deadline_s_max:c.deadline_s_max,ownerDelivery:true});
     // Product setup never implicitly starts idle following. Only explicit typed
     // admission may enable it; this does not claim any completed physical work.
     this.#memory.idle=false;

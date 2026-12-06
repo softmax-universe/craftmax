@@ -49,7 +49,12 @@ export function productTransferSession(story,{dataClass='minor'}={}) {
       await until(()=>messages.includes(`${f.data.name}: ${text}`));
       for(const p of cells)await blockViews(f,p,'minecraft:air');await blockViews(f,outside,item);
     }
-    await f.session.act('mc.stop',f.body,{},10);await sleep(200);
+    await f.session.act('mc.stop',f.body,{},10);
+    await until(()=>{
+      const log=rows(trace),audit=rows(auditFile).slice(baseline);
+      return log.filter(r=>r.direction==='out'&&r.message.params?.body===f.body).every(s=>
+        log.some(r=>r.direction==='in'&&r.message.id===s.message.id&&r.message.result)&&audit.some(r=>(r.id??r.action?.id)===s.message.id));
+    });await sleep(100);
     const all=rows(trace),sent=all.filter(r=>r.direction==='out'&&r.message.params?.body===f.body),gives=sent.filter(r=>r.message.method==='mc.give');
     assert.equal(gives.length,1);assert.deepEqual(gives[0].message.params.args,{item,count});
     const audit=rows(auditFile).slice(baseline);
@@ -57,7 +62,7 @@ export function productTransferSession(story,{dataClass='minor'}={}) {
     const receipt=all.find(r=>r.direction==='in'&&r.message.id===gives[0].message.id&&r.message.result).message.result;
     assert.equal(receipt.status,'done');assert.equal(receipt.code,'given');assert.equal(receipt.evidence.given,count);assert.equal(receipt.evidence.item,item);
     assert(sent.every(r=>['mc.query','mc.goto','mc.dig','mc.give','mc.reply','mc.follow','mc.stop'].includes(r.message.method)));
-    assert.match(await f.r.run('execute unless entity @e[type=minecraft:item,x=-24,y=60,z=-24,dx=48,dy=40,dz=48] run say no-drops'),/no-drops/);
+    assert.match(await f.r.run('execute if entity @e[type=minecraft:item,x=-24,y=60,z=-24,dx=48,dy=40,dz=48]'),/Test failed/);await until(()=>f.o.entities('item').length===0);
     assert.deepEqual(f.c.violations,[]);assert.equal(f.o.lastError,null);
     const views=productTransferExpectations(story.id);views.wire.giveActions=gives.length;views.owner.observedInventory=after;return views;
   };
