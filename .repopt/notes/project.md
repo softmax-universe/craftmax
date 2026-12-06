@@ -61,6 +61,8 @@
 - **Typed build (#51):** `minds/core/build.README.md`; required-act builds, supported frontier/material waits. Roof200 engineering gate <=90000ms/>=130blocks/min, zero rejected/duplicate placements (`driver/conformance/build-budget.mjs`); not David's launch work-rate gate or chat/menu integration.
 - **Storage (#49):** `minds/memory/README.md`: recorded storage chat, atomic IDs, authorization; host fencing/replay/dedupe/cancellation. Paper: `evals/jobs/storage-paper.test.mjs`. Not production/server reconciliation.
 
+- Roof200 product: private `RoofHost` shares the bounded throughput executor, validated optional receipts, and mandatory AgentSession custody/cancellation. `US-OWN-05` pairs required>=120/optional>=150 blocks/min at150ms added RTT; physical evidence pending, separate typed-build130 bar unchanged.
+
 - SDK: ws/ajv only; `sdk/js/README.md`.
 - #71: `story-map.mjs` requires explicit product readiness + both-class passes; `--inventory` is schema-only. Legacy away/basement/team remain deferred; GOL03 uses the private guard.
 

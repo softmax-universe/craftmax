@@ -4,6 +4,12 @@
   "contract": "docs/ideas/reply-filter.md",
   "purpose": "Planning scope for downstream actual Paper-rate leaf; measured classification means must be measured, never already passed.",
   "profiles": {
+    "roof": {
+      "paths": ["driver/src/roof-host.mjs", "evals/stories/product-roof.mjs", "evals/stories/product-roof-contract.mjs"],
+      "command": "node evals/stories/run.mjs --id US-OWN-05",
+      "readiness": "partial",
+      "scope": "Private paired roof controller and exact three-view gate; both-class physical evidence and moderator aggregation remain pending."
+    },
     "grounding": {
       "paths": [
         "minds/replies/index.js",
@@ -179,20 +185,17 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-05",
       "measurementStatus": "not-run",
-      "profile": "unsupported",
+      "profile": "roof",
       "missingWork": [
-        "Add product 200-cell roof feedback and actual physical evidence. launch.md:28,36-47 explicitly leaves the work-rate budget To set (owner decision); provisional throughput measurements are not a story budget or launch gate.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Private RoofHost reuses the bounded roof executor through mandatory AgentSession custody/delivery/cancellation. Paired required/optional paths enforce approved 120/150 blocks/min at 150 ms added RTT with independent padded world and full inventory checks. Both-class physical execution and moderator aggregation remain to be retained; measurementStatus remains not-run."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Add product 200-cell roof feedback and actual physical evidence. launch.md:28,36-47 explicitly leaves the work-rate budget To set (owner decision); provisional throughput measurements are not a story budget or launch gate."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
