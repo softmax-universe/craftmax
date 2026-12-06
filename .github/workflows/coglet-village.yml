@@ -27,6 +27,7 @@ jobs:
       - name: Install pinned source dependencies (no inference credentials)
         run: |
           npm --prefix driver ci --no-audit --no-fund
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           cargo fetch --locked --manifest-path coglets/minecraft-villager/Cargo.toml
           cargo fetch --locked --manifest-path coglets/minecraft-villager/host/Cargo.toml
           cargo fetch --locked --manifest-path coglets/minecraft-villager/local-runtime/Cargo.toml
@@ -35,3 +36,7 @@ jobs:
         run: |
           NODE_OPTIONS="--require=$PWD/minds/test-support/no-network.cjs" \
             python3 coglets/minecraft-villager/check.py --coglet .coglet-source --out "$RUNNER_TEMP/villager-proof"
+      - name: Five native processes through one loopback Surface (no model network)
+        run: |
+          CRAFTMAX_NATIVE_BODY="$PWD/coglets/minecraft-villager/host/target/debug/serve-body" \
+            node --test coglets/minecraft-villager/runtime/supervisor.test.mjs

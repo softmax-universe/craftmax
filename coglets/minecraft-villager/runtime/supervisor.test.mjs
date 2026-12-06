@@ -1,0 +1,213 @@
+// All game receipts/presence below are explicit OFFLINE adapter fixtures, NOT
+// Paper evidence. Every body, guest, assignment and native report is real.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,writeFile,readFile,rm,stat} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {setImmediate as turn} from 'node:timers/promises';
+import {performance} from 'node:perf_hooks';
+import {VillageSupervisor,VILLAGERS} from './supervisor.mjs';
+import {NativeBody} from './body.mjs';
+import {endpoint,until} from '../../../connector/test/endpoint.mjs';
+import {dialogue} from '../../../minds/village-director/dialogue.js';
+const root=fileURLToPath(new URL('../',import.meta.url));
+
+async function setup(t,model,change={}) {
+  const temp=await mkdtemp(join(tmpdir(),'craftmax-supervisor-'));
+  const cleanup={supervisor:null};
+  t.after(async()=>{await cleanup.supervisor?.close();await rm(temp,{recursive:true,force:true});});
+  const e=await endpoint(t,{bodies:[],limits:{actions_per_s_connection:10000,actions_per_s_body:10000}});
+  e.respond=(ws,m)=>{
+    const result=m.method==='villager.move'?{status:'done',code:'arrived',note:'',evidence:{pos:m.params.args}}:
+      m.method==='villager.look'?{status:'done',code:'looked',note:'',evidence:{}}:
+        {status:'done',code:'shown',note:'',evidence:{shown:m.params.args.text,moderation:'passed'}};
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result}));
+  };
+  const snapshots=new Map(VILLAGERS.map((alias,i)=>[`h_${alias}`,{
+    generation:`authenticated-fixture-generation-${i}`,validUntil:performance.now()+4900,
+    location:{world:'offline-world',pos:{x:i,y:78,z:0}},
+    players:[{id:'p_offline_owner',data_class:'minor',online:true,location:{world:'offline-world',pos:{x:0,y:78,z:0}}}],click:null}]));
+  const events=[];let lose,wire;
+  const observations={
+    attach(connector,onLoss){
+      wire=connector;lose=onLoss;
+      const close=connector.close.bind(connector);
+      connector.close=()=>{events.push('connection-fence');close();};
+      return ()=>events.push('source-detached');
+    },
+    snapshot(body){return snapshots.get(body)??null;}
+  };
+  await writeFile(join(temp,'source'),await readFile(join(root,'src/lib.rs')));
+  await writeFile(join(temp,'recipe'),'cargo build --offline --locked --release --target wasm32-wasip1');
+  await writeFile(join(temp,'policy'),'offline supervisor qualification; real ABI guest; explicit fixture adapter only');
+  const nativeBinary=resolve(process.env.CRAFTMAX_NATIVE_BODY??join(root,'local-runtime/target/debug/serve-body'));
+  const wrapper=join(temp,'native-wrapper');
+  const quote=s=>`'${s.replaceAll("'", "'\\''")}'`;
+  await writeFile(wrapper,`#!/bin/sh\nprintf '%s\\n' "$$" >> ${quote(join(temp,'native-pids'))}\nexec ${quote(nativeBinary)} "$@" 2>> ${quote(join(temp,'native-stderr'))}\n`,{mode:0o700});
+  const options={binary:wrapper,
+    wasm:join(root,'target/wasm32-wasip1/release/craftmax_minecraft_villager.wasm'),
+    sourceArchive:join(temp,'source'),recipe:join(temp,'recipe'),policy:join(temp,'policy'),stateDirectory:join(temp,'state'),
+    textRoot:join(temp,'text'),endpoint:{url:e.config.url,token:e.config.token},route:'recorded-offline',
+    villagers:VILLAGERS.map(alias=>({alias,body:`h_${alias}`,target:'offline-village',persona:join(root,`personas/${alias}.json`)})),
+    observations,model,timeoutMs:90_000,...change};
+  return {e,temp,options,snapshots,events,cleanup,lose:(error=Error('fixture authority lost'))=>lose(error),wire:()=>wire};
+}
+async function launch(t,h) {
+  const s=await VillageSupervisor.start(h.options);h.cleanup.supervisor=s;
+  // Native provisioning takes real time; this is an explicit new authenticated
+  // fixture snapshot, not a production source refreshing stale observations.
+  for(const snap of h.snapshots.values())snap.validUntil=performance.now()+4900;
+  return s;
+}
+async function round(s,h) {
+  if(h)for(const snap of h.snapshots.values())snap.validUntil=performance.now()+4900;
+  await s.tick();await turn();
+}
+function separate(h) {
+  const original=structuredClone(h.snapshots);
+  for(const [i,s] of [...h.snapshots.values()].entries()) {
+    s.location.pos.x=i*40;s.players[0].location.pos.x=i*40;
+  }
+  return ()=>{for(const [body,s] of original)h.snapshots.set(body,s);};
+}
+
+test('provisioning fails closed without an authenticated observation capability or five unique bodies',async t=>{
+  const h=await setup(t,()=>({landmark:1,line:null}));
+  await assert.rejects(VillageSupervisor.start({...h.options,observations:undefined}),/trusted observation/);
+  const villagers=structuredClone(h.options.villagers);villagers[1].body=villagers[0].body;
+  await assert.rejects(VillageSupervisor.start({...h.options,villagers}),/isolated/);
+  assert.equal(h.e.connections,0);
+  await assert.rejects(VillageSupervisor.start({...h.options,
+    observations:{snapshot:()=>null,attach:(_client,onLoss)=>{onLoss(Error('revoked before connect'));return ()=>{};}}}),/attachment/);
+  assert.equal(h.e.connections,0);
+});
+
+test('five actual WASM children share one Surface connection, complete native work and hear only finite confirmed ambient speech',async t=>{
+  const requests=[],counts=new Map();
+  const h=await setup(t,({alias,request})=>{
+    requests.push({alias,request});const count=counts.get(alias)??0;counts.set(alias,count+1);
+    return count===0?{landmark:count%2,line:['forge','bread','books','herbs','square'][VILLAGERS.indexOf(alias)]}:new Promise(()=>{});
+  });
+  const s=await launch(t,h);
+  assert.equal(h.e.connections,1);assert.equal(s.identities.length,5);
+  assert.equal(new Set(s.identities.flatMap(e=>[e.config.coglet,e.config.executor])).size,10);
+  const identities=s.identities;identities[0].config.body='h_foreign';assert.equal(s.identities[0].config.body,'h_tavi');
+  const restore=separate(h);await round(s,h);restore();
+  for(let i=0;i<8;i++)await round(s,h);
+  assert.equal(s.fault,null);
+  assert.equal(h.e.applications.filter(m=>m.method==='villager.say_local').length,5);
+  assert.equal(h.e.applications.some(m=>m.method==='villager.say'),false);
+  for(const alias of VILLAGERS) {
+    const body=`h_${alias}`;
+    assert.ok(h.e.applications.some(m=>m.method==='villager.look'&&m.params.body===body),`${alias} independently faces authenticated siblings`);
+    const prompts=requests.filter(r=>r.alias===alias).map(r=>JSON.stringify(r.request));
+    assert.ok(prompts.some(p=>p.includes('h_')&&p.includes('heard')),`${alias} sees authenticated siblings`);
+    assert.ok(prompts.some(p=>/h_(tavi|mira|ada|cora|oren) (forge|bread|books|herbs|square)/.test(p)),`${alias} hears finite confirmed dialogue`);
+    assert.ok(prompts.every(p=>!p.includes('p_offline_owner')&&!p.includes('authenticated-fixture-generation')), 'no player or custody in model memory');
+    for(const path of ['guest/runtime.wal','work/origin.db','work/executor.db'])
+      assert.ok((await stat(join(h.temp,'state',alias,path))).size>0,`${alias}/${path}`);
+  }
+  await s.close();assert.equal(s.active,false);assert.equal(s.fault,null);
+  await assert.rejects(s.tick(),/closed/);
+});
+
+test('private current click repeats for pending model only; private receipt never enters sibling memory',async t=>{
+  let release;
+  const held=new Promise(resolve=>{release=resolve;});const requests=[];
+  let taviRequests=0;
+  const h=await setup(t,async ({alias,request})=>{
+    requests.push({alias,request});
+    if(alias==='tavi' && taviRequests++===0)return held;
+    return new Promise(()=>{});
+  });
+  const s=await launch(t,h);
+  const restore=separate(h);await round(s,h);restore();
+  const snap=h.snapshots.get('h_tavi');snap.click={player:'p_offline_owner',token:'authenticated-click-fixture',validUntil:snap.validUntil};
+  release({landmark:0,line:'welcome'});await turn();
+  for(let i=0;i<3;i++)await round(s,h);
+  const privateSays=h.e.applications.filter(m=>m.method==='villager.say');assert.equal(privateSays.length,1);
+  assert.equal(privateSays[0].params.args.click,'authenticated-click-fixture');
+  assert.equal(privateSays[0].params.args.player,'p_offline_owner');
+  assert.ok(requests.filter(r=>r.alias!=='tavi').every(r=>!JSON.stringify(r.request).includes('h_tavi welcome')));
+  assert.ok(requests.every(r=>!JSON.stringify(r.request).includes('authenticated-click-fixture')));
+});
+
+test('observation loss synchronously fences shared socket before every child stop; late model output has no authority',async t=>{
+  let release;const held=new Promise(resolve=>{release=resolve;});
+  const h=await setup(t,()=>held);const s=await launch(t,h);
+  const original=NativeBody.prototype.close;
+  NativeBody.prototype.close=function(){h.events.push('native-stop');return original.call(this);};
+  t.after(()=>{NativeBody.prototype.close=original;});
+  await round(s,h);const before=h.e.applications.length;
+  h.lose();
+  assert.equal(h.wire().closing,true);assert.equal(s.active,false);assert.equal(h.events[0],'connection-fence');
+  release({landmark:1,line:'welcome'});await s.close();await turn();
+  assert.equal(h.events.filter(e=>e==='native-stop').length,5);
+  assert.ok(h.events.indexOf('connection-fence')<h.events.indexOf('native-stop'));
+  assert.equal(h.e.applications.length,before);
+  await assert.rejects(s.tick(),/authority lost/);
+});
+
+test('missing/changed/stale authenticated observation cannot be replaced with configured spawn coordinates',async t=>{
+  const h=await setup(t,()=>({landmark:1,line:null}));const s=await launch(t,h);
+  await round(s,h);const before=h.e.applications.length;
+  h.snapshots.get('h_mira').generation='replacement';
+  await s.tick().catch(()=>{});await s.close();
+  assert.equal(s.active,false);assert.match(s.fault.message,/observation/);
+  // Other bodies can have real earlier look receipts, but no movement plan can
+  // cross the synchronously latched connection fence on this round.
+  assert.equal(h.e.applications.filter(m=>m.method==='villager.move').length,0);
+  assert.ok(h.e.applications.length>=before);
+});
+
+test('adapter disconnect fences idle native children without waiting for a model',async t=>{
+  const h=await setup(t,()=>new Promise(()=>{}));const s=await launch(t,h);await round(s,h);
+  h.e.latest.terminate();await until(()=>!s.active);await s.close();
+  assert.match(s.fault.message,/adapter connection lost/);assert.equal(h.wire().closing,true);
+});
+
+test('independent WASM-selected landmark moves traverse Surface and native reports',async t=>{
+  const counts=new Map();
+  const h=await setup(t,({alias})=>{
+    const n=counts.get(alias)??0;counts.set(alias,n+1);
+    return n===0?{landmark:1,line:null}:new Promise(()=>{});
+  });
+  const s=await launch(t,h);separate(h);
+  await round(s,h);await round(s,h);
+  const moves=h.e.applications.filter(m=>m.method==='villager.move');assert.equal(moves.length,5);
+  for(const identity of s.identities) {
+    const move=moves.find(m=>m.params.body===identity.body);assert.ok(move);
+    assert.deepEqual(move.params.args,identity.config.landmarks[1]);
+  }
+  assert.equal(s.fault,null);await s.close();assert.equal(s.fault,null);
+});
+
+test('reply segments keep lifetime effect IDs unique across recurring nearby looks and model plans',async t=>{
+  // RED with the former fixed seed=17: second round aborts on a duplicate
+  // native look effect ID. No guest/assignment IDs are rewritten by the parent.
+  const counts=new Map();
+  const h=await setup(t,({alias})=>{
+    const n=counts.get(alias)??0;counts.set(alias,n+1);
+    return {landmark:n%2,line:null};
+  });const s=await launch(t,h);
+  for(let i=0;i<8;i++)await round(s,h);
+  assert.equal(s.fault,null);assert.equal(s.active,true);
+  for(const alias of VILLAGERS) {
+    assert.ok(counts.get(alias)>=3,`${alias} continued after multiple reply segments`);
+    assert.ok(h.e.applications.filter(m=>m.method==='villager.look'&&m.params.body===`h_${alias}`).length>=3);
+    assert.ok(h.e.applications.some(m=>m.method==='villager.move'&&m.params.body===`h_${alias}`));
+  }
+  assert.equal(new Set(h.e.applications.map(m=>m.id)).size,h.e.applications.length);
+  await s.close();assert.equal(s.active,false);assert.equal(s.fault,null);
+});
+
+test('actual SIGKILL of one owned native body fences the connection and reaps all other owned children',async t=>{
+  const h=await setup(t,()=>new Promise(()=>{}));const s=await launch(t,h);
+  const pids=(await readFile(join(h.temp,'native-pids'),'utf8')).trim().split('\n').map(Number);
+  assert.equal(pids.length,5);assert.ok(pids.every(Number.isSafeInteger));
+  process.kill(pids[0],'SIGKILL');await until(()=>!s.active);await s.close();
+  assert.equal(h.wire().closing,true);assert.match(s.fault.message,/native body/);
+  for(const pid of pids)assert.throws(()=>process.kill(pid,0),{code:'ESRCH'});
+});

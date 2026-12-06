@@ -71,7 +71,11 @@ authority-loss fencing remains mandatory on every exit path.
 The current public boundary API seals an archive when appending a reply. This
 component then calls `start_segment` on the SAME locked service. Native lifetime
 IDs, pending wakes and request custody survive; it does not reopen/reconstruct a
-WAL or reset the guest's data. This is a correctness mechanism, not a claim of
+WAL or reset the guest's data. The context seed includes the monotonic segment
+count: trace-local steps reset on transfer but lifetime effect IDs do not. A
+fixed seed would repeat `Context::next_id` after an earlier look, correctly
+aborting the guest. This supported SDK generation-seed policy preserves replay
+without rewriting guest actions. This is a correctness mechanism, not a claim of
 optimal long-session storage. A managed supervisor may use its authenticated
 boundary staging path instead.
 
@@ -119,9 +123,26 @@ The transport sends no broker/provider environment into the child, permits only
 one bounded exchange, invokes the required synchronous `onLoss` callback before
 rejecting on timeout/EOF/failure, and reaps only its owned process. That callback
 must immediately fence/close the shared Paper actuator; it is not a notification
-to handle later. Authenticated observation projection, model routing and the
-actual shared client/six-Coglet parent supervisor remain unfinished; this binary
-and transport alone are not a live demo.
+to handle later. `../runtime/supervisor.mjs` now joins five bodies to ONE shared
+client, routes model requests without making policy decisions, projects confirmed
+finite ambient speech to sibling memory, and synchronously fences the connection
+on child/observation/session loss before teardown. It requires an explicit
+trusted local observation capability; no configured-coordinate or inferred
+player-presence fallback exists. The current Paper villager API emits clicks but
+not a complete fresh roster/world/position/presence stream. That source, live
+model routing, owner-helper integration and the six-Coglet launcher are still
+unfinished. This is not a live demo.
+
+After building `serve-body` and the guest from the directories above, run:
+
+    node --test ../runtime/supervisor.test.mjs
+
+These tests use real five-process WASM/native custody and ONE loopback adapter
+fixture, explicitly synthetic game receipts and recorded model choices. They
+exercise recurring look/model segments, finite hearing, private-click silence,
+loss-before-reap ordering, actual child SIGKILL and clean shutdown. They do not
+prove Paper effects. CI runs this loopback suite separately from the strict
+no-network preload used for the original native/guest qualification.
 
 Local grants expire after 30 minutes, independently of guest tick limits. Native
 state is capped at 4,096 admitted requests and eight outstanding assignments per

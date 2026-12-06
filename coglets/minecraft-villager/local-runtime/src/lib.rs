@@ -144,7 +144,11 @@ impl LocalGuest {
         })
     }
     fn context(&self, time: u64) -> Value {
-        json!({"trace_id":self.trace,"logical_time":time,"seed":17,
+        // start_segment resets trace-local steps, but effect IDs are lifetime
+        // unique. The SDK explicitly requires a generation in the seed policy.
+        // This demo never resumes an old namespace; segments is monotonic for
+        // the full installation and bounded by the finite inbox budget.
+        json!({"trace_id":self.trace,"logical_time":time,"seed":16 + self.segments.len() as u64,
             "budgets":self.manifest["budgets"],"grants":["intent.request","llm.complete"],"boundary":[]})
     }
     fn run(&mut self, time: u64) -> Result<Value> {

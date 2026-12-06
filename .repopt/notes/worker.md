@@ -1,6 +1,6 @@
 # Worker notes
 
-- Duplex native runtime/IPC/build-cwd rules: `coglets/minecraft-villager/local-runtime/README.md`. Launcher pending.
+- Duplex: `coglets/minecraft-villager/local-runtime/README.md`; Paper source/helper/launcher pending.
 
 - Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper tests: `driver/test/village-paper.test.mjs` (`CRAFTMAX_VILLAGE_PAPER=1`).
 - Survival: `docs/survival-body-ops.md`. Kit shards: `CRAFTMAX_KIT_GROUP=core CRAFTMAX_KIT_VARIANT=reference bash demo/kit-selftest.sh`; fresh output. Story status accepts only `(stories)` owner.
