@@ -1,5 +1,5 @@
 downloading paper-1.21.8-60.jar
-up: paper 44977, rcon 57015, adapter 53587 on 127.0.0.1 (whitelist false); state in /tmp/hermes-work/b18da415-72aa-46a1-94d9-b7b99516377e/work/paper-d1
+up: paper 25665, rcon 25675, adapter 25680 on 127.0.0.1 (whitelist false); state in /tmp/hermes-work/b9d9ab87-9cb9-4c47-965f-b94c21d67c2b/work/paper-d1
 {"id":"US-OWN-11","dataClass":"minor","exitCode":0}
 {"id":"US-OWN-11","dataClass":"adult","exitCode":0}
 {"id":"US-OWN-15","dataClass":"minor","exitCode":0}
@@ -15,4 +15,4 @@ up: paper 44977, rcon 57015, adapter 53587 on 127.0.0.1 (whitelist false); state
 {"id":"US-NBR-04","dataClass":"minor","exitCode":0}
 {"id":"US-NBR-04","dataClass":"adult","exitCode":0}
 {"invocations":14,"failed":0}
-stopped paper (342740)
+stopped paper (505779)
