@@ -9,6 +9,55 @@ use sha2::{Digest, Sha256};
 
 pub const CATALOG: &[u8] = include_bytes!("../../minecraft.catalog.v1.json");
 pub const PIN: &str = include_str!("../../minecraft.catalog.v1.sha256");
+pub const HELPER_CATALOG: &[u8] =
+    include_bytes!("../../../../coglets/minecraft-helper/helper.catalog.v1.json");
+pub const HELPER_PIN: &str =
+    include_str!("../../../../coglets/minecraft-helper/helper.catalog.v1.sha256");
+
+/// Helper command links (Face -> helper guest) and actuator links (helper guest
+/// -> one body surface) are separate immutable links with independent grants.
+/// `commands` is trusted provisioning, never selected by received work.
+pub fn register_helper(
+    store: &mut Store,
+    link: &WorkLink,
+    registrar: &Witness,
+    consumer: &Witness,
+    body: &str,
+    target: &str,
+    commands: bool,
+    now: &WorkClock,
+) -> Result<(), Error> {
+    if hex::encode(Sha256::digest(HELPER_CATALOG)) != HELPER_PIN.trim() || !body.starts_with("h_") {
+        return Err(Error::Denied);
+    }
+    let kinds = if commands {
+        vec!["minecraft.helper.command".into()]
+    } else {
+        vec![
+            "minecraft.helper.act".into(),
+            "minecraft.helper.query".into(),
+        ]
+    };
+    store.work_catalog_register(
+        link,
+        registrar,
+        consumer,
+        HELPER_CATALOG,
+        &WorkCatalogBinding {
+            pin: HELPER_PIN.trim().into(),
+            kinds,
+            body: body.into(),
+            target: target.into(),
+        },
+        now,
+    )
+}
+
+pub fn helper_runtime_catalog() -> Result<coglet_runtime::TrustedExtensionCatalog, Error> {
+    coglet_runtime::TrustedExtensionCatalog::from_pinned_bytes(HELPER_CATALOG, HELPER_PIN.trim())
+        .map_err(|_| Error::Invalid)
+}
+
 pub const KINDS: [&str; 6] = [
     "minecraft.helper.act",
     "minecraft.helper.query",

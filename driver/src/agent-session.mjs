@@ -126,13 +126,14 @@ export class AgentSession extends WireSession {
     this.#bindHost(body,host);return Object.freeze({flush:()=>host.flush(),close:()=>host.close()});
   }
   /** @param {string} body
-   * @param {{durable?: boolean, claim?: any, reach?: number}} [options]
+   * @param {{durable?: boolean, claim?: any, reach?: number, observeTransition?: (...args: any[]) => void}} [options]
    */
-  async createMindHost(body,{durable=false,claim,reach}={}) {
+  async createMindHost(body,{durable=false,claim,reach,observeTransition}={}) {
     if(!this.#authority)throw Error('real product session required');
     const {DirectMindHost,MemoryHost}=await import('./mind-hosts.mjs');
     this.check();body=this.body(body);
-    const options={body,claim,reach,root:this.#root,context:b=>this.#authority.context(b),
+    if(durable&&observeTransition)throw Error('durable replay binding unsupported');
+    const options={body,claim,reach,observeTransition,root:this.#root,context:b=>this.#authority.context(b),
       deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)};
     const host=durable?new MemoryHost(options):new DirectMindHost(options);
     this.#bindHost(body,host);return Object.freeze({start:job=>host.start(job),close:()=>host.close(),

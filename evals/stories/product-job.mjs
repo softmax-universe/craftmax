@@ -10,10 +10,18 @@ import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs'
 import {ownerChest} from '../../driver/conformance/haul-owner-fixture.mjs';
 import {once} from 'node:events';
 import {productJobStories,productJobExpectations} from './product-job-contract.mjs';
+import {StoryCapture,capturePath} from '../replay/story-capture.mjs';
+import {isDeepStrictEqual} from 'node:util';
 const readLines=file=>{try{return fs.readFileSync(file,'utf8').trim().split('\n').filter(Boolean).map(line=>JSON.parse(line));}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 const key=p=>`${p.x},${p.y},${p.z}`;
-export function productJobSession(story,{dataClass='minor'}={}){
- const cleanup=[];let preparation,closed=false;
+export function productJobSession(story,{dataClass='minor',replayPath}={}){
+ if(replayPath)replayPath=capturePath(replayPath);
+ const cleanup=[];let preparation,closed=false,capture;
+ const observeTransition=replayPath?(event,before,actual)=>{
+  capture??=new StoryCapture(replayPath,{body:event.body,initialMemory:before,mind:'helper-core'});
+  const recorded=capture.advance(event);
+  if(!isDeepStrictEqual(recorded,actual)){capture.invalidate();throw Error('product job capture binding mismatch');}
+ }:undefined;
  const run=async signal=>{
   const p=productJobStories[story.id];assert(p);signal.throwIfAborted();
   const dir=fs.mkdtempSync(path.join(tmpdir(),'product-story-')),trace=path.join(dir,'wire.jsonl'),previous=process.env.CRAFTMAX_KIT_TRACE;
@@ -38,7 +46,7 @@ export function productJobSession(story,{dataClass='minor'}={}){
   }
   const targetKeys=new Set(targets.map(key));
   for(const target of targets)await blockViews(f,target,p.kind==='mine'?'minecraft:dirt':'minecraft:air');
-  const host=await f.session.createMindHost(f.body,{claim:{min:{x:-8,y:-64,z:-8},max:{x:7,y:319,z:7}},reach:4});
+  const host=await f.session.createMindHost(f.body,{observeTransition,claim:{min:{x:-8,y:-64,z:-8},max:{x:7,y:319,z:7}},reach:4});
   const params=p.kind==='haul'?{from:source,to:destination}:p.kind==='build'
    ?{source,shape:'wall',origin:{x:0,y:78,z:0},size:{width:5,height:3},block:'minecraft:oak_planks'}
    :{box:{min:{x:0,y:78,z:0},max:{x:4,y:78,z:4}},drops_to:source};
@@ -93,5 +101,9 @@ export function productJobSession(story,{dataClass='minor'}={}){
   return productJobExpectations(story.id);
  };
  return {async collect(step,{signal}){if(closed)throw Error('product story closed');preparation??=run(signal);return (await preparation)[step.view];},
-  async close(){closed=true;try{await preparation;}catch{}for(const fn of cleanup.reverse())await fn();}};
+  async close(){closed=true;try{await preparation;}catch{}
+   const errors=[];for(const fn of cleanup.reverse()){try{await fn();}catch(error){errors.push(error);}}
+   try{capture?.finish();}catch(error){errors.push(error);}
+   if(errors.length)throw new AggregateError(errors,'product job cleanup/capture failed');
+  },replay:()=>capture?.info()??(replayPath?{status:'incomplete'}:undefined)};
 }
