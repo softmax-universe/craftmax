@@ -2,7 +2,9 @@
 
 Current aggregate qualification: [20 supported IDs / both classes, 40 real
 successful captures and guarded replays](../../docs/evidence/replay-aggregate-b6.md).
-Seven current product hosts remain unsupported; every-story acceptance is OPEN.
+US-NBR-04 now also binds the actual product owner-replies host
+([both-class Paper/offline proof](../../docs/evidence/replay-nbr04-b6.md)).
+Six current product hosts remain unsupported; every-story acceptance is OPEN.
 
 `node evals/replay/run.mjs mind TAPE --body ID` re-executes the current allowlisted helper
 reducer (core, click-menu, owner-replies, small-job product, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
@@ -117,7 +119,7 @@ The menu host replaces its actual `menuStep` call with `MindTape.advance` before
 queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
-build/core state), not the bare core. The flag is explicit and accepts any one of the twenty supported executable stories (the four
+build/core state), not the bare core. The flag is explicit and accepts any one of the twenty-one supported executable stories (the four
 no-mind probes use the separate script format below). Manual stories, batch and
 coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
@@ -204,8 +206,8 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 27 executable (twenty have supported bindings) and
-48 `mode: manual` deferrals. The supported set has sixteen `mode: mind` hosts and
+entries: 27 executable (twenty-one have supported bindings) and
+48 `mode: manual` deferrals. The supported set has seventeen `mode: mind` hosts and
 four `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -215,9 +217,20 @@ membership is not execution. Remaining capture support is a separate follow-up;
 every-story offline acceptance stays open. Counts reflect the current catalog,
 including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
-The seven named unsupported product hosts are US-NBR-04, US-OWN-11, US-OWN-15,
+The six named unsupported product hosts are US-OWN-11, US-OWN-15,
 US-OWN-17, US-OWN-18, US-OWN-19 and US-OWN-22. Census membership is not execution
 evidence; the separate aggregate still owns every-story offline qualification.
+
+US-NBR-04 (`paper-product-instruction`) uses `product-owner-replies`, exactly
+like the move-block US-OWN-02 host. Its existing detached pre-effect observer
+records every normalized owner instruction, recorded model reply, helper state
+and actual receipt through `ownerRepliesCapture`, checking full action/memory
+parity before effects. It does not reinterpret raw sign/item/player-name text
+as reducer input or replace the product host with a script/core surrogate.
+The unchanged physical story separately checks all three injection surfaces,
+no pre-owner effects, prompt projection, exact private replies, audit receipts,
+the block move, empty hand and surrounding world. Offline parity is not a
+second physical execution or world-restoration proof.
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
 model inputs. Do not fabricate empty reducer steps for them. The same opt-in flag

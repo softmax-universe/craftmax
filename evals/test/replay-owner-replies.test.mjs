@@ -9,6 +9,7 @@ import {ownerRepliesCapture} from '../replay/owner-replies-capture.mjs';
 import {ownerRepliesStep} from '../replay/owner-replies.mjs';
 import {readTape,replayMind} from '../replay/mind.mjs';
 import {storyBinding} from '../replay/story-census.mjs';
+import {productInstructionSession} from '../stories/product-instruction.mjs';
 const body='h_replies',from={x:1,y:78,z:1},to={x:2,y:78,z:1};
 const grounded={type:'job',kind:'move-block',params:{from:{name:'source'},to:{name:'target'},block:'minecraft:dirt',count:1}};
 async function until(fn){for(let i=0;i<500;i++){if(fn())return;await new Promise(r=>setImmediate(r));}throw Error('did not converge');}
@@ -32,13 +33,22 @@ function fixture(t,dataClass='minor',overrides={}){
   heard(text='Pip, move source to target'){host.receive({method:'mc.heard',params:{body,seq:++seq,data:{player:c.owner,data_class:dataClass,text,owner_pos:from,looking_at:null}}},c.custody);},
   finish(){host.close();capture.finish();return readTape(path);}};
 }
-for(const id of ['US-OWN-02','US-OWN-09','US-OWN-23'])test(`${id} explicit product binding`,()=>{
+for(const id of ['US-OWN-02','US-OWN-09','US-OWN-23','US-NBR-04'])test(`${id} explicit product binding`,()=>{
  const fixture=id==='US-OWN-09'?'paper-product-progress':'paper-product-instruction';
  assert.equal(storyBinding({id,fixture}).mind,'product-owner-replies');
  assert.throws(()=>storyBinding({id,fixture:'paper-away'}),/not inventoried/);
 });
 test('limits have their own full runtime binding, not plain grounding replay',()=>{
  assert.equal(storyBinding({id:'US-OWN-12',fixture:'paper-product-instruction'}).mind,'product-limits');
+});
+test('US-NBR-04 admits private capture before Paper preparation; other instruction gaps stay refused',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'nbr04-admission-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const session=productInstructionSession({id:'US-NBR-04'},{replayPath:join(dir,'tape.jsonl')});
+ assert.deepEqual(session.replay(),{status:'incomplete'});
+ await session.close();
+ assert.deepEqual(session.replay(),{status:'incomplete'});
+ for(const id of ['US-OWN-11','US-OWN-15','US-OWN-17','US-OWN-18','US-OWN-22'])
+  assert.throws(()=>productInstructionSession({id},{replayPath:join(dir,'other.jsonl')}),/replay binding unsupported/);
 });
 for(const dataClass of ['minor','adult'])test(`actual replies transitions/checkpoint/action parity ${dataClass}`,async t=>{
  const f=fixture(t,dataClass);f.heard();await until(()=>{f.host.snapshot(body);return f.events.some(e=>e.kind==='mc.result'&&e.payload.code==='shown'&&e.payload.evidence.shown==='I moved the block.');});

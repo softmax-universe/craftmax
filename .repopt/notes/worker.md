@@ -48,7 +48,7 @@
   - Villager packs & evals: `node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/`; `node evals/villager/run.mjs` (minds deps, offline guard); require exact coordinate-backed directions/citations.
 - **Simulated owners, stories & saved jobs (`evals/jobs/README.md`):**
   - `evals` links local `driver` (`install-links=true`); rerun `npm --prefix evals ci` after driver edits. Pre-login `bot.quit` may be absent (`joinOwner` closes socket). Mineflayer clicks are optimistic: boundedly poll RCON chest state; register fresh `forcedMove` before each RCON teleport before opening containers. Never retry transfers.
-  - Stories: `node evals/stories/run.mjs --check-coverage` checks membership only; `status.mjs` imports latest completed `main` demo push only (never PR/local logs). `claims-mutation.mjs` proves only `US-NBR-01` fails on claim-gate removal.
+  - Stories: `run.mjs --check-coverage` checks membership only; `status.mjs` imports completed main demo pushes, never PR/local logs. `claims-mutation.mjs`: only NBR01 claim-gate negative.
   - Counterfactuals: `evals/counterfactual/README.md` owns trial/stock/rescue/late-receipt invariants. Bad trials harmful; trusted errors invalidate/abort; never repair recordings.
   - Saved jobs: explicit disposable loopback only, no endpoint overrides/retries. ONE connector, 1..4 claimed owner/body slots for all families. Force-load first; scoped reset/drop/comparison and body-ID kill/release (never shared name). Follow views use leased plot. Drain before close; serialize JSON. `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation; legacy fixtures stay serial. Give deferred #180.
 - Operator: README≠delivery; dry-run release default; tags/private assets≠certification. Java tests: driver+connector deps. Setup/landing: `session-gotchas.md`.
@@ -86,4 +86,4 @@
 - Walking haul: `minds/core/walk-haul.README.md`; reconcile every transfer with FULL inventory, not selected hand. `--only walk-haul` proves nine-slot level-ground cargo, not basement/mesh.
 - Connector hour: `connector/README.md`, `paper:hour`3600s vs smoke≠hour. Shared production text gate/approved corpus, private world-wide ledger; no bypass/retry. `verify-hour.mjs`: wire/audit/owner. Detached durable host, every-exit raw evidence commit/push; not worker lease.
 - Guard: move real visitor; observe exit before re-entry. `helper-guard` captures pre-effect state/receipts; close fences late replies. `--run-ready`≠full readiness.
-- NBR02/03: no reducer. Private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
+- NBR02/03: script receipts/reconnect, source-bound assertions, mind:null. NBR04: product-owner-replies capture; failed prefix≠story pass.

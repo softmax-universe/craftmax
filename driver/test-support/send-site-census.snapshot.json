@@ -10126,8 +10126,8 @@
   },
   "evals/replay/story-census.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "aa6b1944d2b9c791a3c53378d93b5991466904d28ed32110e1b8f18566189485",
-    "callsSignature": "d40c442069bf1cf786b5cfe189d01dd0c1a8bf7c4e4707a39fee99893d172f0e",
+    "executableSignature": "c085a7283bd0f4c7f454dc5a127f88a9c506bf0f939cdeddc7d127fe90177782",
+    "callsSignature": "ed98c040b45d7b8d80c20dabb84ebacf605836287209374eb0fb9411b76a59f2",
     "callCount": 13,
     "sendSites": [],
     "imports": []
@@ -11313,8 +11313,8 @@
   },
   "evals/stories/product-instruction.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "55869c7bd5f4fc4ef72c45b11cea98c500082b7d72d57941847c6ee96840a596",
-    "callsSignature": "539222807466eaf5a96e48d79da27900b13814553a27d47f66d2b462a6f022c6",
+    "executableSignature": "d3f6ed608e05042c4bf627ef0d5a58f11a67ea380e027292071f8e3f1f4efbb3",
+    "callsSignature": "06a8e7906f059ee329359fc6bf3430b62b8faf087ae1d61316d8aec7314c0fa1",
     "callCount": 158,
     "sendSites": [
       {
