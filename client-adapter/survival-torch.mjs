@@ -78,6 +78,19 @@ export async function runNativeTorch({ bot, kernel, port, id, args, options, ins
     allowed(target); allowed({ ...target, y: target.y - 1 });
     const p = new anchor.constructor(target.x, target.y, target.z);
     if (bot.blockAt(p.offset(0, -1, 0))?.stateId !== floorStateId || (!submitted && !air(bot.blockAt(p)?.name))) throw new PortError('target_changed', 'torch floor or cell changed');
+    if (!submitted) {
+      if (typeof bot.world?.raycast !== 'function' || !bot.entities) throw new PortError('unsupported', 'native torch LOS and entity state required');
+      const eye=bot.entity.position.offset(0,1.62,0), center=p.offset(.5,.5,.5), delta=center.minus(eye), d=delta.norm();
+      const hit=d>0?bot.world.raycast(eye,delta.scaled(1/d),d):null;
+      if (!bot.blockAt(eye) || d>4.5 || (hit && !same(hit.position,p))) throw new PortError('target_changed', 'torch target occluded');
+      const overlaps=e=>{
+        if (!e?.position || ['item','experience_orb'].includes(e.name)) return false;
+        const q=e.position, half=(e.width??.6)/2, height=e.height??1.8;
+        if (!['x','y','z'].every(k=>Number.isFinite(q[k])) || !Number.isFinite(half) || !Number.isFinite(height) || half<=0 || height<=0) return true;
+        return q.x+half>p.x && q.x-half<p.x+1 && q.y+height>p.y && q.y<p.y+1 && q.z+half>p.z && q.z-half<p.z+1;
+      };
+      if (overlaps(bot.entity) || Object.values(bot.entities).some(overlaps)) throw new PortError('target_changed', 'torch target occupied');
+    }
     live();
   };
   const inventory = p => {

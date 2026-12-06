@@ -640,9 +640,9 @@
   },
   "client-adapter/survival-torch.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "cde06dc900fc4738a8e388dbe2d76ca4f5f711ec6d9114e7033aee2861c3dafd",
-    "callsSignature": "19227d830f4514dc5af9be3cac60c903817e48ed29719c8b22e64e9f3e662281",
-    "callCount": 88,
+    "executableSignature": "853ae14cbd672bbbef1a175acf7affc77cc01d17815ded028b0dbac37ba9e4bd",
+    "callsSignature": "e7018b4f32c1c5cc7549b7d87731da383eb8ce65d7e180252cfa9472af4b24d0",
+    "callCount": 107,
     "sendSites": [
       {
         "context": "<module>/installTorchFence",

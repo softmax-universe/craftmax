@@ -7,6 +7,9 @@ class Position {
   constructor(x=0.5,y=64,z=0.5){Object.assign(this,{x,y,z});}
   offset(x,y,z){return new Position(this.x+x,this.y+y,this.z+z);}
   clone(){return new Position(this.x,this.y,this.z);}
+  minus(p){return new Position(this.x-p.x,this.y-p.y,this.z-p.z);}
+  norm(){return Math.hypot(this.x,this.y,this.z);}
+  scaled(n){return new Position(this.x*n,this.y*n,this.z*n);}
   floored(){return new Position(Math.floor(this.x),Math.floor(this.y),Math.floor(this.z));}
   distanceTo(p){return Math.hypot(this.x-p.x,this.y-p.y,this.z-p.z);}
 }
@@ -15,7 +18,7 @@ function fixture({effect=true, afterEquip=()=>{}, afterCheck=()=>{}, afterInspec
   const kernel={}, client=new EventEmitter(), slots=Array(46).fill(null);
   slots[36]={name:'torch',count,slot:36};
   client.write=()=>sends++;
-  const bot={entity:{position:new Position(),onGround:true},health:20,_client:client,inventory:{slots},
+  const bot={entity:{position:new Position(),onGround:true},health:20,_client:client,inventory:{slots},entities:{},world:{raycast:()=>null},
     blockAt:p=>({name:p.y===63?'stone':placed?'torch':'air',stateId:p.y===63?floor:placed?2:0}),
     registry:{items:{1:{name:'torch'},3:{name:'diamond'}},blocksByStateId:{2:{name:'torch'}}},
     async equip(s){bot.heldItem=s; await afterEquip(()=>permitted=false);},async dig(){assert.fail('native dig forbidden');}};
@@ -53,6 +56,20 @@ test('torch composes pinned place and requires inbound target plus selected inve
   const f=fixture();assert.deepEqual((await f.run()).evidence,{placed:true,pos:{x:1,y:64,z:0}});
   assert.equal(f.calls,1);assert.equal(f.sends,1);assert.equal(f.kernel.torchExecution,null);
   for(const event of ['block_change','set_slot','window_items','set_player_inventory'])assert.equal(f.client.listenerCount(event),0);
+});
+test('torch final native send rechecks LOS and entity overlap after final policy callback',async()=>{
+  for(const mode of ['wall','entity']) {
+    let f, inspected=false, sending=false;
+    f=fixture({afterInspect:()=>{if(sending)inspected=true;},afterCheck:()=>{
+      if(sending && inspected){
+        if(mode==='wall')f.bot.world.raycast=()=>({position:new Position(0,65,0)});
+        else f.bot.entities[9]={position:new Position(1.5,64,.5),width:.6,height:1.8,name:'cow'};
+      }
+    }});
+    const write=f.client.write;
+    f.client.write=function(name,packet){sending=true;return write.call(this,name,packet);};
+    assert.equal((await f.run()).receipt.code,'target_changed',mode);assert.equal(f.sends,0,mode);
+  }
 });
 test('torch settled receipt without authoritative native effects never succeeds',async()=>{
   const f=fixture({effect:false});await assert.rejects(f.run(),e=>e.code==='deadline');assert.equal(f.kernel.torchExecution,null);
