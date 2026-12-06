@@ -414,9 +414,9 @@
   },
   "client-adapter/survival-attack.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "5bf4953ae7ab6e06267518a026741b8c96fd2671c9875ee25f0ea73f10160486",
-    "callsSignature": "58db4ebd8483d6d30ee467bb576bb0e5da87ae732beb0c7ee6d50f3297cf45a4",
-    "callCount": 194,
+    "executableSignature": "c4cd31dfef17974fdd1df614e84cdb1011b73235901dab90caeed9340681ea5b",
+    "callsSignature": "ec411289572fa0fe67cc3ad1668368004ef6204ba5a68093b7af4a53e3fc829a",
+    "callCount": 227,
     "sendSites": [
       {
         "context": "<module>/installAttackFence",
@@ -535,9 +535,9 @@
   },
   "client-adapter/survival-harvest.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e86a2019526683ed01c005fd3d1282c72c539ba931b9df4171b6c2e37d381ebc",
-    "callsSignature": "f93a0c1f671866fcd506b568a1057440f7934fcf6c818bee7dd466f4d078c5aa",
-    "callCount": 293,
+    "executableSignature": "339e7410dabb8c59045d6a9493720a50c0ff7645f323168eb2aa5abc682e31a0",
+    "callsSignature": "fd1d0a0cb4723ace4a0286640a30d075a29dfdefa5660c4469034662540768da",
+    "callCount": 323,
     "sendSites": [
       {
         "context": "<module>/installHarvestFence",
@@ -701,9 +701,9 @@
   },
   "client-adapter/survival-till-sow.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "12c4254cff403c610b587a0b0ad9cd2f9a1c0899b2bc1ae8ee7c2fe78e2438ce",
-    "callsSignature": "f3bdd8ef78a8fc9232518620aff424835a8426137f52c87e3cad98e9aa71ff6d",
-    "callCount": 202,
+    "executableSignature": "1db2ba65d0ba40da51e6b1b833b05206167d81451fee672fd52b1d0d587b64a5",
+    "callsSignature": "c78ba0167b834048fccc97bfa389b9052d9d8b19a6cb8b789502553de661663f",
+    "callCount": 203,
     "sendSites": [
       {
         "context": "<module>/installTillSowFence",

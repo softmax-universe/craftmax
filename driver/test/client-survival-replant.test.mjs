@@ -55,6 +55,19 @@ function fixture({crop='wheat',profiles=['harvest-replant-v2'],replant=true,crop
     run:()=>runNativeHarvest(ctx)};
   return f;
 }
+test('replant stationary phase fences support/corner claims and rolls back revoked unsent prediction',async()=>{
+ for(const mode of ['support','corner','revoked']) {
+  let armed=false;const f=fixture({look:f=>{
+    const before=f.bot.entity.position.clone(),state=f.bot.physics.simulatePlayer();
+    if(mode!=='revoked')armed=true;
+    state.pos.x+=.03;if(mode==='corner')state.pos.z+=.03;state.apply(f.bot);
+    if(mode==='revoked'){armed=true;f.client.write('position',{...f.bot.entity.position});}
+    assert(f.bot.entity.position.distanceTo(before)<1e-8);f.kernel.harvestExecution.check();
+  }});f.bot.entity.position.x=.69;f.bot.entity.position.z=.69;
+  const policy=p=>!armed||!(p.x===1&&p.y===63&&(mode!=='corner'||p.z===1));f.ctx.options.validateEffect=policy;f.ctx.options.validatePlant=policy;
+  const r=await f.run();assert.equal(r.receipt.code,'not_in_claim');assert.deepEqual(r.evidence,{changed:1,replanted:0});assert.equal(f.sent.some(p=>p.name==='block_place'),false);
+ }
+});
 test('replant requires both trusted profile and explicit true; default inventory profile remains narrow',async()=>{
   const absent=fixture({profiles:[]});assert.equal((await absent.run()).receipt.code,'unsupported');assert.equal(absent.calls,0);
   for(const replant of [false,undefined]) {

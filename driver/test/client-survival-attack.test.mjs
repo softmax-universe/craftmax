@@ -110,6 +110,18 @@ test('mobile session authorizes swept goto without advertising explore',async()=
     const r=await s.act({jsonrpc:'2.0',id:'mobile',method:'mc.attack',params:{body:'h_mobile',deadline_s:2,args:{mob:'minecraft:zombie',kill:false}}});assert.equal(r.code,'attacked');assert.equal(moves,enabled?2:0);await s.close();
   }
 });
+test('mobile arrived stationary phase fences swept support/corner and rolls back denied unsent prediction',async()=>{
+ for(const mode of ['support','corner','revoked']) {
+  let armed=false;const f=fixture({mobile:true,policy:p=>!armed||!(p.x===5&&p.y===63&&(mode!=='corner'||p.z===1)),leg:({bot,kernel,client})=>{
+    const before=bot.entity.position.clone(),state=bot.physics.simulatePlayer();
+    if(mode!=='revoked')armed=true;
+    state.pos.x+=.03;if(mode==='corner')state.pos.z+=.03;state.apply(bot);
+    if(mode==='revoked'){armed=true;client.write('position',{...bot.entity.position});}
+    assert(bot.entity.position.distanceTo(before)<1e-8);kernel.attackExecution.check();
+  }});f.bot.entity.position.z=.69;f.zombie.position=new Vec3(7.19,64,.69);
+  await assert.rejects(f.run(),e=>e.code==='not_in_claim');assert.equal(f.sent.filter(p=>p.name==='use_entity').length,0);
+ }
+});
 test('combat requires own native damage, and kill requires explicit native death',async()=>{
   for(const [effect,kill] of [['damage',false],['kill',true]]) {
     const f=fixture({effect});const r=await f.run({mob:'minecraft:zombie',kill});

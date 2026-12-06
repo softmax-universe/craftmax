@@ -31,7 +31,7 @@ export function installHarvestFence(bot,kernel) {
     state.apply=function(target) {
       const gate=kernel.harvestExecution;
       if(target===bot && gate) {
-        try {gate.motion(state.pos);} catch(e) {gate.fail(e);bot.entity.velocity?.set(0,0,0);return;}
+        try {gate.motion(state.pos);gate.project?.(bot.entity.position,state.pos);} catch(e) {gate.fail(e);gate.rollback?.();bot.entity.velocity?.set(0,0,0);return;}
       }
       return apply.call(this,target);
     };
@@ -97,7 +97,7 @@ export function installHarvestFence(bot,kernel) {
     if(!gate || (name==='block_dig' && [1,5].includes(packet.status))) return write.call(this,name,packet);
     if(movement.has(name)) {
       try {gate.motion(['position','position_look'].includes(name)?packet:bot.entity.position);}
-      catch(e) {gate.fail(e);return;}
+      catch(e) {gate.fail(e);gate.rollback?.();return;}
     } else if(name==='block_dig') {
       // The installed digging plugin finishes from an unguarded timer callback.
       // Deny the send and surface failure through the owned executor, never throw
@@ -111,6 +111,7 @@ export function installHarvestFence(bot,kernel) {
     }
     else if(mutations.has(name) || name==='held_item_slot') throw new PortError('unsupported','harvest has no placement/inventory authority');
     const result=write.call(this,name,packet);
+    gate.sent?.(name,packet);
     if(name==='held_item_slot' && gate.select) gate.selectionWrites++;
     return result;
   };
@@ -121,6 +122,7 @@ export async function runNativeHarvest({bot,kernel,port,args,options,observe,ins
   if(typeof mayBreak!=='function' || typeof options.validateEffect!=='function' || !Number.isFinite(options.expiresAt)) throw new PortError('unsupported','finite policy required');
   if(kernel.harvestExecution) throw new PortError('busy','harvest owns actor');
   const origin=bot.entity.position.clone();
+  let projection,unreconciled=false,lastSent=origin.clone();
   const replant=args.replant===true && survivalProfiles.includes('harvest-replant-v2');
   const rejected=code=>({receipt:{status:'rejected',code,cleanup:'released'},evidence:{changed:0,replanted:0}});
   if(args.replant===true && !replant) return rejected('unsupported');
@@ -142,7 +144,15 @@ export async function runNativeHarvest({bot,kernel,port,args,options,observe,ins
     if(bot.vehicle || bot.entity.elytraFlying || bot.usingHeldItem || !['x','y','z'].every(k=>Number.isFinite(bot.entity.position[k])) || distance(origin,bot.entity.position)>.05) throw new PortError('out_of_reach','harvest requires stationary grounded actor');
   };
   const allowed=p=>{live();const permitted=(planting && options.validatePlant ? options.validatePlant : options.validateEffect)({...p});live();if(permitted!==true) throw new PortError('not_in_claim','harvest policy revoked');};
+  const actorAllowed=p=>{
+    const at={x:p.x,y:p.y,z:p.z};
+    for(let x=Math.floor(Math.min(origin.x,at.x)-.3);x<=Math.floor(Math.max(origin.x,at.x)+.3);x++)
+      for(let y=Math.floor(Math.min(origin.y,at.y))-1;y<=Math.floor(Math.max(origin.y,at.y)+1.8);y++)
+        for(let z=Math.floor(Math.min(origin.z,at.z)-.3);z<=Math.floor(Math.max(origin.z,at.z)+.3);z++)allowed({x,y,z});
+    if(!same(at,p))throw new PortError('target_changed','harvest actor changed during policy');
+  };
   const native=()=>{
+    actorAllowed(bot.entity.position);
     const p=new origin.constructor(target.x,target.y,target.z),b=bot.blockAt(p),floor=bot.blockAt(p.offset(0,-1,0));
     if(floor?.stateId!==floorId || floor?.name!=='farmland') throw new PortError('target_changed','harvest soil changed');
     if(submitted && air(b?.name)) return; // prediction is pending, never evidence
@@ -163,7 +173,7 @@ export async function runNativeHarvest({bot,kernel,port,args,options,observe,ins
     if(!seen?.visible || !below || seen.distance>4 || below.distance>4 || seen.eyeDistance>4.5 || seen.overlaps) throw new PortError('out_of_reach','replant requires visible reachable farmland');
     allowed(target);allowed(soil);
     if(nearOthers(bot,soil.clone(),4)) throw new PortError('not_in_claim','replant near foreign build');
-    live();
+    actorAllowed(bot.entity.position);live();
     const b=bot.blockAt(new origin.constructor(target.x,target.y,target.z)),floor=bot.blockAt(soil);
     if(floor?.name!=='farmland' || floor.stateId!==floorId || (!cropWitness?!air(b?.name):b?.name!==args.crop)) throw new PortError('target_changed','replant cell changed');
     const eye=bot.entity.position.offset(0,1.62,0),delta=soil.offset(.5,1,.5).minus(eye),d=delta.norm();
@@ -179,7 +189,10 @@ export async function runNativeHarvest({bot,kernel,port,args,options,observe,ins
     allowed(target);allowed({...target,y:target.y-1});native();live();
   };
   const gate={check,fail:e=>{error??=e;},prediction:()=>!error,
-    motion(p){live();const at={x:p.x,y:p.y,z:p.z};if(!['x','y','z'].every(k=>Number.isFinite(at[k])) || distance(at,origin)>.05) throw new PortError('out_of_reach','harvest cannot move');allowed(at);if(!same(at,p)) throw new PortError('target_changed','motion changed during policy');live();},
+    project(previous,next){projection={previous:previous.clone(),next:next.clone()};},
+    sent(name,p){if(['position','position_look'].includes(name)){lastSent=new origin.constructor(p.x,p.y,p.z);projection=null;}},
+    rollback(){if(projection && distance(bot.entity.position,projection.next)<1e-8){bot.entity.position=lastSent.clone();projection=null;}else if(distance(bot.entity.position,lastSent)>1e-8)unreconciled=true;},
+    motion(p){live();const at={x:p.x,y:p.y,z:p.z};if(!['x','y','z'].every(k=>Number.isFinite(at[k])) || distance(at,origin)>.05) throw new PortError('out_of_reach','harvest cannot move');actorAllowed(p);if(!same(at,p)) throw new PortError('target_changed','motion changed during policy');live();},
     dig(b){check();if(planting || !same(b?.position,target) || b.stateId!==stateId) throw new PortError('target_changed','unexpected harvest dig');},
     send(p){const at={...p.location},status=p.status;check();if(planting || bot.heldItem || bot.inventory.slots[45] || bot.usingHeldItem) throw new PortError('unsupported','harvest requires empty hand');if(!same(at,target) || !same(p.location,at) || p.status!==status || ![0,2].includes(status) || (submitted && status===0) || (nativeAir && status===0)) throw new PortError('unsupported','unexpected harvest packet');submitted=true;}
   };
@@ -282,13 +295,14 @@ export async function runNativeHarvest({bot,kernel,port,args,options,observe,ins
     return {receipt:{status:e.code==='deadline'?'timed_out':['not_in_claim','unsupported','target_changed','out_of_reach'].includes(e.code)?'rejected':'failed',code:e.code??'interrupted',cleanup:'released'},evidence:evidence()};
   } finally {
     unwatch();bot._client.off('set_slot',inventory);bot._client.off('window_items',inventory);bot._client.off('set_player_inventory',playerInventory);
+    gate.rollback();
     bot.clearControlStates();bot.jumpQueued=false;bot.jumpTicks=0;bot.entity.velocity?.set(0,0,0);
     const uncertainPrediction=submitted && !nativeAir && target && air(bot.blockAt(new origin.constructor(target.x,target.y,target.z))?.name);
     // A settled (or timed-out) place promise is not a server rejection. Once
     // sent, both authoritative effects must reconcile before actor reuse, even
     // when the local cell still appears to be air and no prediction was made.
     const uncertainPlant=sowSent && !(cropWitness && seedWitness);
-    if(!released || port.quarantined || uncertainPrediction || uncertainPlant || error?.code==='cleanup_failed') {
+    if(!released || port.quarantined || unreconciled || uncertainPrediction || uncertainPlant || error?.code==='cleanup_failed') {
       kernel.fenced=true;const deny=()=>{throw new PortError('cleanup_failed','unreconciled harvest executor');};
       kernel.harvestExecution={check:deny,motion:deny,dig:deny,send:deny,place:deny,sendPlace:deny,select:deny,barehandEquip:deny,prediction:()=>false,fail:()=>{}};
       throw new PortError('cleanup_failed',uncertainPlant?'unconfirmed native replant outcome':uncertainPrediction?'unconfirmed native harvest prediction':'unreconciled harvest executor');
