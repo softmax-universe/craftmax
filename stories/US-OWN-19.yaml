@@ -1,2 +1,11 @@
 id: US-OWN-19
-manual: "Not implemented end-to-end; tracked by [reference demo](demo/README.md). Existing unit/fake tests are not three-view story evidence."
+needs: paper
+fixture: paper-product-observations
+timeoutMs: 90000
+steps:
+  - view: wire
+    expect: {"product": true, "offlineInputsReplayed": 0, "freshHeard": 1, "textActions": 1, "shown": 1, "violations": 0}
+  - view: owner
+    expect: {"clickResting": 1, "addressResting": 1, "whisperResting": 1, "privateReply": true, "bystanderHelperLines": 0}
+  - view: server
+    expect: {"bodyPresent": true, "unchangedWorld": true, "auditMatches": true}

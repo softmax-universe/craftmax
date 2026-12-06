@@ -51,9 +51,10 @@ test('hostile fixtures and legacy callback runtimes remain inventoried but produ
   assert(census.modules.get('minds/programs/index.js').classification === 'pure-reducer');
 });
 
-test('away policy is pure and remains product-unreachable until host qualification',()=>{
+test('product away host imports only the pure policy; legacy callback host remains unreachable',()=>{
   assert.equal(census.modules.get('minds/away/index.js').classification,'pure-reducer');
-  assert(!census.reachable.has('minds/away/index.js'));
+  assert(census.reachable.has('minds/away/index.js'));
+  assert(census.reachable.has('driver/src/away-build-host.mjs'));
   assert.equal(census.modules.get('minds/away/runtime.js').classification,'legacy-callback');
   assert(!census.reachable.has('minds/away/runtime.js'));
   rejected(mutate({'minds/away/index.js':'export const escapedAway = send => send({kind:"mc.reply"});'}), /unreviewed calls: minds\/away\/index.js/);

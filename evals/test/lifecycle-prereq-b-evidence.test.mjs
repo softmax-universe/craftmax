@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
+import {historicalB,historicalSource} from '../test-support/historical-story-evidence.mjs';
 const root=new URL('../../',import.meta.url);
 const file=new URL('docs/evidence/reply-filter/lifecycle-prereq-b-stories.json',root);
 test('lifecycle B evidence covers both classes and distinguishes legacy/manual from product passes',()=>{
- const e=JSON.parse(fs.readFileSync(file,'utf8'));
+ const e=JSON.parse(historicalSource(historicalB,'docs/evidence/reply-filter/lifecycle-prereq-b-stories.json'));
  assert.equal(e.schemaVersion,1);
  assert.deepEqual(e.productQualifiedIds,['US-OWN-13','US-OWN-23','US-VIL-05']);
  assert.deepEqual(e.summary,{invocations:36,productQualifiedInvocations:6,legacyReferencePassed:2,manualDeferred:28,failed:0});
@@ -27,5 +28,5 @@ test('lifecycle B evidence covers both classes and distinguishes legacy/manual f
    assert.deepEqual(summary,{stories:1,passed:0,failed:0,skipped:1});
   }
  }
- for(const [path,hash] of Object.entries(e.sourceSha256))assert.equal(createHash('sha256').update(fs.readFileSync(new URL(path,root))).digest('hex'),hash,path);
+ for(const [path,hash] of Object.entries(e.sourceSha256))assert.equal(createHash('sha256').update(historicalSource(historicalB,path)).digest('hex'),hash,path);
 });

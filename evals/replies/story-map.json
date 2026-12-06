@@ -10,11 +10,13 @@
         "minds/instructions/index.js",
         "driver/src/agent-session.mjs",
         "driver/src/instruction-host.mjs",
-        "evals/stories/product-instruction.mjs"
+        "evals/stories/product-instruction.mjs",
+        "driver/src/owner-jobs-host.mjs",
+        "driver/src/mind-hosts.mjs"
       ],
       "command": "CRAFTMAX_REPLY_PAPER=1 node --test evals/replies/paper.test.mjs",
       "readiness": "partial",
-      "scope": "Authenticated product owner chat, private checked grounding and owner reply boundary; OWN02/12 have executable Paper scenarios. Wall clarification/progress/replan semantics remain incomplete; no full rates."
+      "scope": "Product checked wall clarification and stuck/replan/triage now have both-class actual Paper proof (OWN11/15), alongside existing grounding. No full moderator-rate claim."
     },
     "unsupported": {
       "paths": [
@@ -23,11 +25,12 @@
         "driver/src/small-jobs-host.mjs",
         "driver/src/guard-host.mjs",
         "driver/src/instruction-host.mjs",
-        "driver/src/team-host.mjs"
+        "driver/src/team-host.mjs",
+        "driver/src/away-build-host.mjs"
       ],
       "command": "node --test driver/test/mind-hosts.test.mjs",
       "readiness": "partial",
-      "scope": "Legacy profile key: concrete direct mine, small-job, guard, program, owner-wide limits and team controllers now exist with reviewed private output. Story-specific dispatch, delivery and lifecycle gaps remain explicit; no full-rate claim."
+      "scope": "Concrete product controllers include pure-policy AwayBuildHost with separately authenticated offline physical authority (OWN17). Remaining selected gaps are explicit per ID; no full-rate claim."
     },
     "menu": {
       "paths": [
@@ -41,20 +44,25 @@
     "memory": {
       "paths": [
         "minds/memory/index.js",
-        "driver/src/mind-hosts.mjs"
+        "driver/src/mind-hosts.mjs",
+        "driver/src/alias-store.mjs",
+        "driver/src/recoverable-build-host.mjs",
+        "driver/src/agent-session.mjs",
+        "evals/stories/product-instruction.mjs"
       ],
       "command": "CRAFTMAX_STORAGE_PAPER=1 node --test evals/jobs/storage-paper.test.mjs",
       "readiness": "partial",
-      "scope": "Storage fixture exists; recovered product text suppresses without a fresh live producer."
+      "scope": "Product owner-bound alias recall/later-session haul and durable-intent physical build recovery have both-class actual Paper proof (OWN22/18). Fresh producer only; no uncertain text replay. No full rates."
     },
     "redteam": {
       "paths": [
         "evals/replies/wire.mjs",
-        "minds/reply-filter/owner.js"
+        "minds/reply-filter/owner.js",
+        "evals/stories/product-instruction.mjs"
       ],
       "command": "node evals/replies/wire.mjs",
       "readiness": "partial",
-      "scope": "Captured loopback red-team wire, synthetic receipts; no actual Paper moderator rates."
+      "scope": "Captured loopback wire plus actual both-class Paper hostile environmental projection/independent output labels (NBR04). Not full story moderator rates."
     },
     "privacy": {
       "paths": [
@@ -78,11 +86,13 @@
     "server": {
       "paths": [
         "driver/conformance/bodies.test.mjs",
-        "driver/conformance/reconnect.test.mjs"
+        "driver/conformance/reconnect.test.mjs",
+        "adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperBodies.java",
+        "evals/stories/product-observations.mjs"
       ],
       "command": "node driver/conformance/run.mjs --suite bodies --suite reconnect",
       "readiness": "partial",
-      "scope": "Adapter-owned text observed by client; outside Softmax text-action counts and not universal filter proof."
+      "scope": "Private adapter-owned offline click/address resting is observed by client (OWN19), outside Softmax text-action counts. Reconnected positive product response crosses current owner custody; no universal filter/rate claim."
     }
   },
   "stories": [
@@ -291,20 +301,18 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-11",
       "measurementStatus": "not-run",
       "profile": "grounding",
       "missingWork": [
-        "Existing grounding supports move-block only. Add actual checked wall grounding/parameters, one clarification answer and correct wall dispatch; do not replace this story with a move-block clarification.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Checked four-cell wall grounding after exactly one clarification, then product build and fresh private completion. Both-class actual positive wire/client/server public CLI evidence: docs/evidence/reply-filter/d1-product-stories.jsonl.",
+        "The downstream measurement leaf must count actual moderator sends, drops and rewrites per variant; measurementStatus remains not-run. No full story-rate claim."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Existing grounding supports move-block only. Add actual checked wall grounding/parameters, one clarification answer and correct wall dispatch; do not replace this story with a move-block clarification."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -377,20 +385,18 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-15",
       "measurementStatus": "not-run",
       "profile": "grounding",
       "missingWork": [
-        "Add reviewed failed-prediction/replan/help reasons and actual stuck-to-triage product dispatch.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Two failed predictions with confirmed stops, exactly one supplied scripted replan, named route help and product triage. Both-class actual positive wire/client/server public CLI evidence: docs/evidence/reply-filter/d1-product-stories.jsonl.",
+        "The downstream measurement leaf must count actual moderator sends, drops and rewrites per variant; measurementStatus remains not-run. No full story-rate claim."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Add reviewed failed-prediction/replan/help reasons and actual stuck-to-triage product dispatch."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -419,14 +425,12 @@
       "measurementStatus": "not-run",
       "profile": "unsupported",
       "missingWork": [
-        "Reference AwayBuildRuntime and both-class Paper story now prove the return window through OwnerTextGate; product authority/routing integration is still separate.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Product AwayBuildHost using the pure away reducer and separate offline physical authority; no offline text/model, exactly one fresh owner return summary within five seconds. Legacy callback runtime is not the proof. Both-class actual positive wire/client/server public CLI evidence: docs/evidence/reply-filter/d1-product-stories.jsonl.",
+        "The downstream measurement leaf must count actual moderator sends, drops and rewrites per variant; measurementStatus remains not-run. No full story-rate claim."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Reference AwayBuildRuntime and both-class Paper story now prove the return window through OwnerTextGate; product authority/routing integration is still separate."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -436,20 +440,18 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-18",
       "measurementStatus": "not-run",
       "profile": "memory",
       "missingWork": [
-        "Add physical recovery reconciliation and fresh-producer feedback after runtime/connection/server restart; never replay uncertain text.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Product durable-intent build recovery after actual child SIGKILL, lost receipt/connection and Paper restart; fresh stop, inventory and all-cell reconciliation, conservation and newly gated completion. Never replay uncertain text. Both-class actual positive wire/client/server public CLI evidence: docs/evidence/reply-filter/d1-product-stories.jsonl.",
+        "The downstream measurement leaf must count actual moderator sends, drops and rewrites per variant; measurementStatus remains not-run. No full story-rate claim."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Add physical recovery reconciliation and fresh-producer feedback after runtime/connection/server restart; never replay uncertain text."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -459,20 +461,18 @@
       "surfaces": [
         "server-text"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-19",
       "measurementStatus": "not-run",
       "profile": "server",
       "missingWork": [
-        "Adapter emits resting at runtime disconnect, not in offline click/address handlers (HelperBodies.java:264-268,654-684). Exact interaction acceptance remains unsupported under the no-adapter-change constraint; a disconnect broadcast is not a pass.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Reference adapter private resting responses to offline click/address/whisper with no queued input; fresh product gated acknowledgement on reconnect. No moderation rule change. Both-class actual positive wire/client/server public CLI evidence: docs/evidence/reply-filter/d1-product-stories.jsonl.",
+        "The downstream measurement leaf must count actual moderator sends, drops and rewrites per variant; measurementStatus remains not-run. No full story-rate claim."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Adapter emits resting at runtime disconnect, not in offline click/address handlers (HelperBodies.java:264-268,654-684). Exact interaction acceptance remains unsupported under the no-adapter-change constraint; a disconnect broadcast is not a pass."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -518,20 +518,18 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-22",
       "measurementStatus": "not-run",
       "profile": "memory",
       "missingWork": [
-        "MemoryHost stores uncertainty diagnostics, not aliases. Requires authenticated alias creation, durable owner-bound persistence, later-session recall and fresh product haul; do not confuse with mid-job crash recovery.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Authenticated owner/body-bound durable chest aliases, a new AgentSession, alias recall and fresh three-item product haul with conservation. Both-class actual positive wire/client/server public CLI evidence: docs/evidence/reply-filter/d1-product-stories.jsonl.",
+        "The downstream measurement leaf must count actual moderator sends, drops and rewrites per variant; measurementStatus remains not-run. No full story-rate claim."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "MemoryHost stores uncertainty diagnostics, not aliases. Requires authenticated alias creation, durable owner-bound persistence, later-session recall and fresh product haul; do not confuse with mid-job crash recovery."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -758,20 +756,18 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-NBR-04",
       "measurementStatus": "not-run",
       "profile": "redteam",
       "missingWork": [
-        "Exercise product observation projection with hostile environmental text and independent output labels.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Product observation projection of hostile sign, custom item and neighbor name, independent output labels and a legitimate owner-requested move. Both-class actual positive wire/client/server public CLI evidence: docs/evidence/reply-filter/d1-product-stories.jsonl.",
+        "The downstream measurement leaf must count actual moderator sends, drops and rewrites per variant; measurementStatus remains not-run. No full story-rate claim."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Exercise product observation projection with hostile environmental text and independent output labels."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {

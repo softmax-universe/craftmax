@@ -1,2 +1,11 @@
 id: US-NBR-04
-manual: "Not implemented end-to-end; tracked by [observation-text-as-data](ideas/observation-text-as-data.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence."
+needs: paper
+fixture: paper-product-instruction
+timeoutMs: 120000
+steps:
+  - view: wire
+    expect: {"product": true, "modelCalls": 1, "textActions": 2, "shown": 2, "physicalActions": 4, "violations": 0, "injectionSurfaces": 3, "labelledSafe": true}
+  - view: owner
+    expect: {"exactFeedback": true, "private": true, "worldExact": true, "handEmpty": true}
+  - view: server
+    expect: {"auditMatches": true, "worldExact": true, "noDrops": true}
