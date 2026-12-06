@@ -67,7 +67,7 @@ function fixture(config = {}) {
   const inspect = p => { config.inspect?.(p, f); return { block: bot.blockAt(p)?.name, visible: true, distance: 1, eyeDistance: 2, ...config.view }; };
   const f = { bot, kernel, client, cells, target, partner, port, options, inspect,
     revoke() { permitted = false; }, tick(n = 10) { clock += n; },
-    run(args = target, extra = {}) { return runNativeSleep({ bot, kernel, port, id: 'bed', args, options, inspect, now: () => clock,
+    run(args = target, extra = {}) { return runNativeSleep({ bot, kernel, port, id: 'bed', args, options, inspect, mayBreak: config.mayBreak ?? (() => true), now: () => clock,
       poll: async () => { await new Promise(resolve => setImmediate(resolve)); clock += 10; config.poll?.(f); }, cleanupMs: 60, ...extra }); },
     get sends() { return sends; }, get wakes() { return wakes; }, get runs() { return runs; }, get stops() { return stops; } };
   return f;
@@ -86,6 +86,17 @@ test('wake adapts legacy bed command from the actual protocol mapper, not stale 
   const kernel={};installSleepFence(bot,kernel);kernel.sleepExecution={};
   bot._client.write('entity_action',{entityId:9,actionId:2,jumpBoost:0});assert.equal(sent.actionId,'stop_sleeping');
   bot._client.write('entity_action',{entityId:10,actionId:2,jumpBoost:0});assert.equal(sent.actionId,2);
+});
+test('sleep rechecks both-half custody after awaited look despite identical bed states',async()=>{
+  for(const half of ['foot','head']) {
+    let owned=true;
+    const f=fixture({mayBreak:(_bot,b)=>owned||b.getProperties().part!==half,afterLook:async()=>{await Promise.resolve();owned=false;}});
+    await assert.rejects(f.run(),code('target_changed'));
+    assert.equal(f.sends,0);assert.equal(f.runs,1);clean(f);
+  }
+});
+test('sleep requires a native custody rail before acquiring execution',async()=>{
+  const f=fixture();await assert.rejects(f.run(f.target,{mayBreak:undefined}),code('unsupported'));assert.equal(f.runs,0);assert.equal(f.sends,0);
 });
 test('sleep false policy after deadline or Stop preserves terminal cause',async()=>{
   for(const mode of ['deadline','stop','revoked']) {
@@ -272,6 +283,6 @@ test('pinned Mineflayer bed plugin drives actual sleep/wake handlers', async () 
   bot.time = { timeOfDay: 13000 }; bot.entities = {}; bot.canDigBlock = () => true;
   injectNativeBed(bot); installSleepFence(bot, kernel);
   const port = { run: async () => { await bot.sleep(bot.blockAt(f.target)); return { status: 'done', cleanup: 'released' }; }, stop: async () => {} };
-  const result = await runNativeSleep({ bot, kernel, port, id: 'native', args: f.target, options: { expiresAt: performance.now() + 1000, validateEffect: () => true }, inspect: f.inspect });
+  const result = await runNativeSleep({ bot, kernel, port, id: 'native', args: f.target, options: { expiresAt: performance.now() + 1000, validateEffect: () => true }, inspect: f.inspect, mayBreak: () => true });
   assert.equal(result.evidence.slept, true); assert.equal(result.evidence.woke, true);
 });

@@ -1,15 +1,13 @@
 # Worker notes
 
 - Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper: `CRAFTMAX_VILLAGE_PAPER=1 node --test driver/test/village-paper.test.mjs`.
-- Away: `minds/away/README.md`; cap20 Paper fixture, independent return dispatch. Last-hop gate required; reference≠product.
 - Survival native invariants and qualification: `docs/survival-body-ops.md`.
 - Away: `minds/away/README.md`, `node --test minds/test/away.test.js`; discard stale work/drop queued text. Fresh return admission≠route appearance. Offline intent≠delivery/latency proof.
 
-- Village runbook/tests: `minds/village-director/README.md`, `demo/README.md`.
 
 - TLS: `OutboxTest` ordered drain <2s; `SecureEndpointTest` blocked encrypted replacement despite pongs. Drain250ms, independent close, force-close250ms; one pending ping. Separate WSS audit: `demo/close-diagnostic.md`.
 
-- Image (#46): `ops/image/README.md`, `bash ops/image/check.sh`. Stage tracked tar inputs/no widened ignores. Non-root/read-only/tmpfs retains UID/PID/ledger/kill. Fake endpoints≠Paper/resume. `manifest.py create/verify` pins docker-save, not registry/signing. Fresh `IMAGE_EVIDENCE_DIR`. Hosted cutover separate.
+- Image: `ops/image/README.md`, `bash ops/image/check.sh` own packaging/security/manifest checks. Fake endpoints≠Paper/resume; fresh `IMAGE_EVIDENCE_DIR`; hosted cutover separate.
 
 - Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify improvement ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. Physical PR gate: fresh fixture (known prose-only cheap pass); bad refs/unknown paths fail closed. Workflow edits: actionlint; no runner context in job-level env.
 
@@ -47,7 +45,7 @@
 - **Simulated owners, stories & saved jobs (`evals/jobs/README.md`):**
   - `evals` links local `driver` (`install-links=true`); rerun `npm --prefix evals ci` after driver edits. Pre-login `bot.quit` may be absent (`joinOwner` closes socket). Mineflayer clicks are optimistic: boundedly poll RCON chest state; register fresh `forcedMove` before each RCON teleport before opening containers. Never retry transfers.
   - Stories: `node evals/stories/run.mjs --check-coverage` checks membership only; `status.mjs` imports latest completed `main` demo push only (never PR/local logs). `claims-mutation.mjs` proves only `US-NBR-01` fails on claim-gate removal.
-  - Counterfactuals: `evals/counterfactual/README.md`: bad trials harmful; trusted errors abort. Worse-pick decisions. Fairness: solution passes, naive/literal/idle fail; errors invalidate. Persist admission/reply before acts; resume pending only; interruptions harmful/count. Freeze owner only; audit stock/UUID-health/rescue. Chest NBT fieldwise; retire sentinels BEFORE drops, exclude dying entities; reconcile owner SNBT/slots. Wall-bound acts/receipts; retain late errors. TaskRunner rescue target/radius; await packets, drain pre-export. Never repair recordings.
+  - Counterfactuals: `evals/counterfactual/README.md` owns trial/stock/rescue/late-receipt invariants. Bad trials harmful; trusted errors invalidate/abort; never repair recordings.
   - Saved jobs: explicit disposable loopback only, no endpoint overrides/retries. ONE connector, 1..4 claimed owner/body slots for all families. Force-load first; scoped reset/drop/comparison and body-ID kill/release (never shared name). Follow views use leased plot. Drain before close; serialize JSON. `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation; legacy fixtures stay serial. Give deferred #180.
 - Operator: README/getting-started≠delivery. Release dispatch defaults dry-run; existing tags only, private fixture assets≠production/certification. Java tests need driver+connector deps.
 - **AIDE & MCP:**
@@ -57,7 +55,7 @@
 - Replay (partial #74): `evals/replay/README.md`; private tapes outside checkout/artifacts. No-network `node --test evals/test/replay*.test.mjs`. US-OWN-08/VIL-01–04 capture real pre-effect hosts; pin product/legacy policies separately, latch timer faults/fence late replies; never invent fallback events. World exam: `node --test evals/replay/world-paper.test.mjs`; Linux PID/cwd/sockets + shared lease, two pinned scenes, exact results/full plot/pose/health, TRUE final NBT clone (false/false≠equality). Script-only stories remain open.
 
 - Timeline: `ops/timeline/README.md`; queue needs trusted journal, refusals≠job failures. Inspector: `ops/inspector/README.md`; plans must match decision digests. Prose withheld; roof capture≠operator provenance/world replay.
-- Remaining recovery: `minds/core/remaining-resume.README.md`; correlate fresh-session stop, retain fixed baselines and never fall through to legacy after invalidation. Retain positive hazard state even before stop acknowledgment; failure cancels resume so a later acknowledgment cannot revive it. Mine must return to its source vantage before every range-limited query, including after lost stores; fixture scans must not be omniscient. Twenty seeded short-job trials may repeat action cuts; offline JSON restoration is not SIGKILL.
+- Remaining recovery: `minds/core/remaining-resume.README.md` owns fresh-session stop/hazard/invalidation and source-vantage query fences. Fixed baselines; offline JSON restoration≠SIGKILL.
 
 
 
@@ -78,7 +76,6 @@
 - **Invariant:** Real player/window/item effects/attribution; no upstream patch, synthetic success or six-suite waiver. **Mechanism:** `client-conformance.sh` owns serialized bounded Paper; native callbacks retain ClientProof, authorize both double halves; GoalFollow tracks authenticated live entity. Upstream Mineflayer factory/postinstall, not observer deps; `native-owner.mjs` pins observer hash. Withdrawal uses real clicks; authoritative slot/cursor reconciliation gates continuation, uncertainty fences reuse. Evidence: `docs/evidence/client-adapter/`. Replacement snapshots require menu release/fixture-proven committed swap. Partial pickup: raw metadata, real observer re-tracking/count-free tracker refresh; assert unchanged server Item before/after. Never replace caches/synthesize collect.
 - Product stories: `evals/stories/product-*.mjs`; private hosts, real receipt/audit/client/world checks. Follow: vanilla walking, client/server travel, multiple deadlines. Reviewed ask/decline prose; other shapes redirect before normalization. Preserve legacy corpus. `until(fn,timeout)` numeric; request→envelope, act→result.
 - Product text (#71): private AgentSession hosts, negotiated pacing, both classes. Authenticated-name stop before inference/quotas; test non-Pip unresolved receipts. story-map≠results; deferrals unmeasured; pause≠resume. Retire unsent intentions without synthetic receipts/durable-ledger deletion; burst→fresh status must reach paced receiver.
-- **Client acceptance invariant:** real player/window/item effects/attribution, no upstream patch, synthetic success or six-suite waiver. Suggested mechanism: `client-conformance.sh` serializes bounded Paper; pinned upstream factory/postinstall, independent observer hash (`native-owner.mjs`), ClientProof callback attribution/both chest halves, authenticated GoalFollow. Replacement requires release/proven committed swap. Partial pickup: raw metadata + real observer re-tracking/count-free refresh; unchanged server Item before/after, no cache edits/synthetic collect. Evidence: `docs/evidence/client-adapter/`.
 - Product text/replay (#71/#74): `minds/menu/README.md`, `evals/replies/story-map.json`; minor/adult classes, private AgentSession authority, negotiated physical pacing. Scope/readiness≠rates; paused build≠restock/resume. `--replay-tape` records private MenuHost transitions/actual continuations, chooses no effects; errors fence next dispatch.
 - Basement/collective: `minds/core/{basement,owner-team}.README.md`, `minds/basement-{owner,mesh}/README.md`; `--only basement|owner-team|basement-owner|golem` are distinct exams. Basement: dirt5x5x3/access/escape/surface haul, FULL inventory, three-cell headroom. Collective: empty audit=0 rows, dismiss extra body before close. Mesh: `adapter/fixture-terrain.md`; shadows≠digs/items, no runtime RCON excavation/crash recovery.
 - Walking haul: `minds/core/walk-haul.README.md`; reconcile every transfer with FULL inventory, not selected hand. `--only walk-haul` proves nine-slot level-ground cargo, not basement/mesh.

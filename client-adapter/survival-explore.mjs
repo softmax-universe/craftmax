@@ -108,11 +108,20 @@ export async function runNativeExplore({bot,kernel,port,id,args,options,observe,
     live();
     if(!o.connected || o.own?.dead) throw new PortError('body_gone','explore observation unavailable');
     const match = n => (typeof n==='string' && (n.includes(':')?n:`minecraft:${n}`));
-    // Upstream near/view are ordinary perceived blocks, never world scans.
-    const found = !!((args.block && [...(o.near??[]),...(o.view??[])].some(b=>match(b.name)===args.block)) ||
-      (args.entity && (o.entities??[]).some(e=>e.visible===true && e.loaded!==false && match(e.isPlayer?'player':e.name)===args.entity)));
-    gate.check(); // Observation callbacks can revoke/cancel before submission.
-    return found;
+    // The pinned observer treats entities within three blocks as visible even
+    // through walls. Observation is a candidate source, not a native LOS witness.
+    const blocks = args.block && [...(o.near??[]),...(o.view??[])].some(b=>match(b.name)===args.block);
+    const entities = args.entity ? (o.entities??[]).filter(e=>e.visible===true && e.loaded!==false && match(e.isPlayer?'player':e.name)===args.entity) : [];
+    gate.check(); // Finish caller callbacks before final native identity/LOS reads.
+    return !!blocks || entities.some(v=>{
+      const e=bot.entities?.[v.id];
+      if(!e || e.id===bot.entity.id || (v.isPlayer ? e.type!=='player' : e.name!==v.name) ||
+        !e.position || !['x','y','z'].every(k=>Number.isFinite(e.position[k])) ||
+        !Number.isFinite(e.height) || e.height<=0 || e.height>6 || typeof bot.world?.raycast!=='function') return false;
+      const eye=bot.entity.position.offset(0,1.62,0), center=e.position.offset(0,Math.min(e.height,.9),0);
+      const delta=center.minus(eye), d=delta.norm();
+      return d<=64 && !!bot.blockAt(eye) && !!bot.blockAt(center) && (d===0 || !bot.world.raycast(eye,delta.scaled(1/d),d));
+    });
   };
   const receipt = (status,code) => ({status,code,cleanup:'released'});
   const progressed=()=>sent && distance(origin,lastSent)>=.1 && distance(bot.entity.position,lastSent)<=.05;

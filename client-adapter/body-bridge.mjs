@@ -158,7 +158,7 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
     runSleep(id, args, options) {
       if (!survivalOps.includes('mc.sleep')) throw new PortError('unsupported', 'sleep not enabled');
       if (kernel.sleepPromise) throw new PortError('busy', 'sleep still owns native actor');
-      const pending = runNativeSleep({ bot, kernel, port, id, args, options, inspect: p => this.inspectBlock(p) });
+      const pending = runNativeSleep({ bot, kernel, port, id, args, options, inspect: p => this.inspectBlock(p), mayBreak: upstream.mayBreak });
       kernel.sleepPromise = pending;
       return pending.finally(() => { if (kernel.sleepPromise === pending) kernel.sleepPromise = null; });
     },

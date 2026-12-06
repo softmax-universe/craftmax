@@ -6,6 +6,10 @@ import {createWireSession} from '../../client-adapter/session.mjs';
 class Position {
   constructor(x=.5,y=64,z=.5){Object.assign(this,{x,y,z});}
   clone(){return new Position(this.x,this.y,this.z);}
+  offset(x,y,z){return new Position(this.x+x,this.y+y,this.z+z);}
+  minus(p){return new Position(this.x-p.x,this.y-p.y,this.z-p.z);}
+  norm(){return Math.hypot(this.x,this.y,this.z);}
+  scaled(n){return new Position(this.x*n,this.y*n,this.z*n);}
 }
 function fixture({observed=()=>({near:[],view:[],entities:[]}),leg=()=>{},policy=()=>true}={}) {
   let clock=0,calls=0,sends=0;
@@ -35,6 +39,18 @@ test('explore only ordinary perceived target is an early found witness',async()=
   assert.equal((await f.run({seconds:5,block:'minecraft:oak_log'})).evidence.found,true);assert.equal(f.calls,0);
   const g=fixture({observed:()=>({entities:[{name:'cow',visible:false}]})});
   assert.equal((await g.run({seconds:5,distance:16,entity:'minecraft:cow'})).receipt.code,'none_found');
+});
+test('explore close entity visibility still requires native identity, loaded cells and unobstructed LOS',async()=>{
+  for(const mode of ['wall','unloaded','replaced','malformed','clear']) {
+    const f=fixture({observed:()=>({entities:[{id:2,name:'zombie',visible:true}]})});
+    f.bot.entities={2:{id:2,name:mode==='replaced'?'cow':'zombie',height:mode==='malformed'?NaN:1.8,position:new Position(2.5,64,.5)}};
+    f.bot.blockAt=()=>mode==='unloaded'?null:{name:'air'};
+    let casts=0;f.bot.world={raycast:()=>{casts++;return mode==='wall'?{name:'stone'}:null;}};
+    const result=await f.run({seconds:5,distance:16,entity:'minecraft:zombie'});
+    if(mode==='clear'){assert.equal(result.evidence.found,true);assert.equal(f.calls,0);}
+    else assert.equal(result.receipt.code,'none_found',mode);
+    if(mode==='wall')assert(casts>0,'nearby observer-visible entities need a native occlusion test');
+  }
 });
 test('explore receipt without actual leg progress is stuck, never explored',async()=>{
   const f=fixture({leg:()=>({status:'done',cleanup:'released'})});assert.equal((await f.run()).receipt.code,'stuck');

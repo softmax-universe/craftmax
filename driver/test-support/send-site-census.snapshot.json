@@ -1,8 +1,8 @@
 {
   "client-adapter/body-bridge.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b90ff884111a20a75dbbc5c856f713838647f4cbe6d3ae4b7c702afc2677c3ad",
-    "callsSignature": "95eb922fb77e70050dd321715079172fbba1b4b9f68f597fd432a7dba1e14666",
+    "executableSignature": "ef690a0b0084ef6e588f2642b27a1fa6ecc8dfcb02adf68cfcbd7e1d32d3360d",
+    "callsSignature": "e21cfbad2027d192ced84e77b5fc14812042f580d492fced56f6e02ff43ce93f",
     "callCount": 227,
     "sendSites": [],
     "imports": [
@@ -478,9 +478,9 @@
   },
   "client-adapter/survival-explore.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "3a90cd6af3219712a6e5fbe6120e89a38699f8fa6260f6a692ff0798ef1eee6a",
-    "callsSignature": "92d26317aabd7625f06fc54d339370a860c35d1bdc80e265995da61929ca20f7",
-    "callCount": 124,
+    "executableSignature": "1a0591b73aa15a7b705309a65063aaab56d4d4983fe49a60634a3ea34d38bd22",
+    "callsSignature": "a08d50c4156266e344936f01b468a9b459fd089b8e889b4c1431a0b9ede77f7b",
+    "callCount": 137,
     "sendSites": [],
     "imports": [
       {
@@ -545,9 +545,9 @@
   },
   "client-adapter/survival-sleep.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0788dcbe634df96bf2a035ecdadab0d18303913e502ee91869b22063509b36e0",
-    "callsSignature": "4878af3ec3ee3e77dd28f42f23c98bade4632cd4d36efa6a0197750716e2a332",
-    "callCount": 131,
+    "executableSignature": "07d96fe113476e7f7957da6ca21c00a682d52ddd427645b7fc584c38aa06782f",
+    "callsSignature": "d33149133c2ab8d15f73eed255d7a5e251237df89f3fb517bc0965dc99a0a4f2",
+    "callCount": 134,
     "sendSites": [
       {
         "context": "<module>/installSleepFence",

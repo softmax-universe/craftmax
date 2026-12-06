@@ -71,9 +71,9 @@ export function installSleepFence(bot, kernel) {
 // synchronous inspectBlock. No search, pathfinding, placement or broken-bed repair.
 // cancel(reason) is exposed on kernel.sleepExecution for lifecycle Stop/close;
 // callers must await this run as well as port.stop before releasing actor ownership.
-export async function runNativeSleep({ bot, kernel, port, id, args, options, inspect,
+export async function runNativeSleep({ bot, kernel, port, id, args, options, inspect, mayBreak,
   now = () => performance.now(), poll = pause, cleanupMs = 2000 }) {
-  if (!kernel.sleepFenceInstalled || !Number.isFinite(options?.expiresAt) || typeof options.validateEffect !== 'function' || typeof inspect !== 'function' || !(cleanupMs > 0 && Number.isFinite(cleanupMs))) fail('unsupported', 'sleep fence, finite budgets and native policy required');
+  if (!kernel.sleepFenceInstalled || !Number.isFinite(options?.expiresAt) || typeof options.validateEffect !== 'function' || typeof inspect !== 'function' || typeof mayBreak !== 'function' || !(cleanupMs > 0 && Number.isFinite(cleanupMs))) fail('unsupported', 'sleep fence, finite budgets and native policy required');
   if (kernel.fenced || kernel.sleepExecution || kernel.eatExecution || kernel.torchExecution) fail('busy', 'native actor is owned or fenced');
   if (!args || !['x', 'y', 'z'].every(k => Number.isSafeInteger(args[k]))) fail('invalid_request', 'one integer bed position required');
   const target = { x: args.x, y: args.y, z: args.z };
@@ -119,6 +119,9 @@ export async function runNativeSleep({ bot, kernel, port, id, args, options, ins
     allowed(target); allowed(partner);
     const a = read(target), b = read(partner);
     if (a.b.stateId !== states[0] || b.b.stateId !== states[1] || a.b.name !== b.b.name || a.prop.facing !== b.prop.facing || a.prop.part === b.prop.part) fail('target_changed', 'bed pair changed');
+    // Identical block states do not preserve placement custody. This uses the
+    // pinned no-grief rail after every caller callback, including final send.
+    if (mayBreak(bot, a.b) !== true || mayBreak(bot, b.b) !== true) fail('target_changed', 'bed no-grief custody changed');
     live();
     } finally { checking = false; }
   };
