@@ -14,7 +14,10 @@ test('CI evals checkout retains original objects for historical evidence, withou
  assert.equal(workflow.jobs.changes.steps.find(s=>s.id==='filter').run.includes('echo "full_suite=false"'),true);
 });
 test('D1 retains main quickstart requalification separately with its actual source identity',()=>{
- const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1-main-3458af5-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
+ const path='docs/evidence/reply-filter/d1-main-3458af5-product-stories.jsonl';
+ const raw=fs.readFileSync(new URL(path,root),'utf8');
+ assert.equal(raw,historicalSource('3458af524ca02af5d07e52ed2c0ab9628483375d','docs/evidence/reply-filter/d1-product-stories.jsonl').toString(),'verbatim main qualification, not reconstructed observations');
+ const rows=raw.trim().split('\n').map(JSON.parse);
  assert.equal(rows.length,14);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,14);
  const hashes=new Map();
  for(const id of ids)for(const dataClass of ['minor','adult']){
