@@ -97,8 +97,9 @@ The menu host replaces its actual `menuStep` call with `MindTape.advance` before
 queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
-build/core state), not the bare core. The flag is explicit and accepts only the menu story or one of US-VIL-01–04.
-Script-only/manual stories, batch and coverage-only use are refused before contacting Paper. Without
+build/core state), not the bare core. The flag is explicit and accepts any one of the seven supported executable stories (the two
+no-mind probes use the separate script format below). Manual stories, batch and
+coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
 `evals/out/menu-wire.jsonl` are NOT mind tapes.
 
@@ -118,7 +119,7 @@ Actual owned Paper proof: US-OWN-08 passed all three independent views (9 build
 cells, source/hand empty, five clicks, zero model requests). Its captured 55 host
 inputs/50 emitted actions replayed with `{"status":"passed","steps":55}` under
 the no-network guard AFTER Paper was stopped. This is one real story, not all
-seven executable stories. `node --test evals/test/replay-story.test.mjs` adds
+seven supported executable stories. `node --test evals/test/replay-story.test.mjs` adds
 thirteen tests covering fixed binding, first-decision divergence, shell quoting,
 failed/timeout prefixes, poison/empty/exclusive files, cleanup, path aliases,
 overwrite/substitution invalidation and CLI refusals.
@@ -158,9 +159,91 @@ replay proves the sealed host-input prefix, not external delivery or final-world
 identity. Unit negatives cover observer mutation/failure, late replies, decision
 and memory divergence, nested foreign bodies and fixed-binding mismatch.
 
-Still open on #74: explicit handling of the two script-only executable stories
-(connection/claims) that have no reducer, including diagnostic commands.
-Manual/deferred stories must never become replay passes.
+## Executable story census and script-only diagnostics
+
+`node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
+entries: 17 executable (seven supported and ten explicitly unsupported) and
+58 `mode: manual` deferrals. The supported set has five `mode: mind` hosts and
+two `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
+probes: their reducers lack lossless normalized pre-effect capture bindings.
+Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
+before connecting, naming the ID and missing binding. A new executable ID or
+changed fixture without an explicit census entry fails closed in census/capture;
+membership is not execution. Remaining capture support is a separate follow-up.
+
+| Unsupported ID | Executable fixture (no capture binding yet) |
+| --- | --- |
+| US-NBR-02 | paper-product-observations |
+| US-NBR-03 | paper-product-observations |
+| US-OWN-02 | paper-product-instruction |
+| US-OWN-03 | paper-product-job |
+| US-OWN-04 | paper-product-job |
+| US-OWN-06 | paper-product-job |
+| US-OWN-09 | paper-product-progress |
+| US-OWN-12 | paper-product-instruction |
+| US-OWN-14 | paper-product-follow |
+| US-OWN-17 | paper-away |
+
+US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
+model inputs. Do not fabricate empty reducer steps for them. The same opt-in flag
+instead writes a private `craftmax-script-tape` containing the actual ordered
+collector observations before assertions/next probes, their assertion results,
+and a digest of the current fixed story plan. It never records authenticated
+outgoing hello/RCON frames. It uses the same strict JSON, byte/line/file bounds,
+exclusive 0600/fsynced writes, footer checksum, duplicate-key/UTF-8/symlink checks
+and digest-bound final readback as mind capture. There are no mind actions or
+memory hashes in this distinct format. Changes to the bound plan fail closed.
+
+```sh
+node evals/stories/run.mjs --id US-SRV-07 --replay-tape NEW_PRIVATE_PATH
+node evals/stories/run.mjs --id US-NBR-01 --replay-tape ANOTHER_NEW_PRIVATE_PATH
+# After stopping your owned Paper fixture, use each result's exact command:
+node evals/replay/run.mjs script TAPE
+```
+
+Script replay re-evaluates the current assertion code on the saved observations;
+it does not run the script's network/physical effects again. It returns
+`status: passed`, `scope: script-observations`, `mind: null`, `steps`, `complete`
+and `assertions: passed|failed`. Here `passed` means the assertion outcomes match
+the recording, NOT a new story pass. A reproduced assertion failure stays
+`assertions: failed`; a dispatch-failure/timeout prefix stays `complete: false`.
+An assertion-outcome mutation reports the first divergent `step`/`assertion`.
+`mind` rejects script tapes; `script` rejects mind tapes and `--body`.
+
+On normal teardown a failed scripted story, like a failed mind host, seals only
+its observed prefix and supplies an absolute, individually shell-quoted command.
+That diagnoses what happened before failure; it cannot recreate a missing receipt,
+transport outage, timing or world state. Preparation failure before any collected
+observation yields no usable command. Capture errors poison the file and stop
+later probes; late collector completion after close cannot change sealed metadata.
+Invalid, incomplete, substituted and empty captures never become story passes.
+
+Prior owned isolated Paper qualification of the seven supported hosts (all three
+views passed), followed by
+`demo/server.sh down` (all three ports closed) and executing the saved commands
+from `/` with `NODE_OPTIONS=--require=ABSOLUTE_CHECKOUT/minds/test-support/no-network.cjs`:
+
+| Story | Real captured inputs/observations | Emitted actions | Offline result |
+| --- | --- | --- | --- |
+| US-SRV-07 | 4 script observations | no mind | match, complete, assertions passed |
+| US-NBR-01 | 6 script observations | no mind | match, complete, assertions passed |
+| US-OWN-08 | 97 normalized menu inputs | 50 | passed, 97 steps |
+| US-VIL-01 | 3 per class | 2 per class | passed, minor and adult |
+| US-VIL-02 | 3 per class | 1 per class | passed, minor and adult |
+| US-VIL-03 | 3 per class | 2 per class | passed, minor and adult |
+| US-VIL-04 | 4 per class | 1 per class | passed, minor and adult |
+
+All eight villager tapes include their actual recorded-port reply; both slow
+captures retain clock-before-late-reply ordering. Menu input count can vary with
+actual continuation receipts; no events were dropped to reproduce an older count.
+This is 11 real successful captures covering the seven supported executable IDs, not all 17 or 75
+executable passes. Two additional real scripted runs injected a transport error
+after the first collected observation: both stories failed, both quoted commands
+replayed their one-observation prefixes after server stop with `complete: false`.
+No private tape/observation values are published. Unit negatives additionally
+cover failed assertions, timeouts, poisoning, readback substitution and late close.
+
+Manual/deferred stories remain explicit non-execution, never replay passes.
 
 ## Owned reference-world replay (T-REPLAY-adapter)
 

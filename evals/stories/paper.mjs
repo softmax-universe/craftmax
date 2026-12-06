@@ -3,8 +3,10 @@ import {PlayerOwner} from '../owner/player.mjs';
 import {runScript} from '../runner.mjs';
 import {Connector,endpointConfig} from '../../driver/src/client.mjs';
 import {Rcon} from '../../driver/src/rcon.mjs';
+import {captureScriptSession} from '../replay/script.mjs';
 
-export function paperSession(story) {
+export function paperSession(story,{replayPath}={}) {
+  if(replayPath!==undefined)return captureScriptSession(story,()=>paperSession(story),replayPath);
   if (story?.fixture === 'paper-claims') return claimsSession();
   const host = process.env.MC_HOST ?? '127.0.0.1';
   const owner = new PlayerOwner({host,port:Number(process.env.MC_PORT??25665),username:'StoryOwner'});

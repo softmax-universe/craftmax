@@ -31,7 +31,7 @@ AIDE gives no deterministic replay. Because the mind is a pure step and the wire
 
 ## Acceptance Criteria
 
-- [ ] `T-REPLAY-offline`: every story's log replays with zero divergence.
+- [ ] `T-REPLAY-offline`: every story's log replays with zero divergence. Seven supported executable IDs have capture/replay; ten named executable product/away hosts still lack lossless pre-effect bindings (see census). The two no-mind probes recheck observations, not fabricated reducer steps; 58 manual deferrals remain non-execution.
 - [x] `T-REPLAY-adapter`: replayed actions give the same results and the same final world.
 - [x] A mind change that alters a decision shows up as a divergence at the right step.
 
@@ -82,6 +82,30 @@ no-network guard: inputs3/3/3/4, actions2/1/2/1 per class. Six product-host
 regressions cover actual recorded replies, isolated observer values, pre-effect
 failure fencing, late success/rejection after close, and deadline/timer failures.
 
+Fourth slice (leaf A): `node evals/stories/run.mjs --replay-census` explicitly names
+all 75 entries: 17 executable (five supported reducer hosts, two supported
+no-mind script probes, ten explicitly unsupported product/away hosts) and 58
+manual deferrals. The README names all ten missing bindings; unsupported capture
+fails with its ID before connection, without breaking ordinary execution. Unknown
+executable hosts fail closed in census/capture. The two
+scripted probes now opt into private lossless observation tapes and a separate
+`node evals/replay/run.mjs script TAPE` diagnostic mode; they never invent reducer
+inputs/actions or claim adapter/world replay. Current assertions recheck each
+actual saved observation, retaining failed assertions and incomplete prefixes.
+
+Prior owned Paper qualification captured the seven supported executable IDs (11 successful
+runs including both villager classes), then stopped Paper (all ports closed).
+Executing every saved, individually shell-quoted absolute command from `/` under
+the no-network guard returned zero divergence: script observations4/6; menu
+inputs97/actions50; villagers inputs3/3/3/4, actions2/1/2/1 per class, each with
+its actual recorded reply. Two additional real scripted runs injected a transport
+failure after the first real observation: both stayed failed, and both diagnostic
+commands matched their one-observation prefixes with `complete: false` offline.
+`NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test
+evals/test/replay*.test.mjs`: 59 passed, zero failed/skipped. See the
+[census, commands, counts and scope](../../evals/replay/README.md#executable-story-census-and-script-only-diagnostics).
+Private tapes are not committed or uploaded; authored unit negatives do not replace them.
+
 Reference-world slice (leaf B): `node --test evals/replay/world-paper.test.mjs`
 passed 3/3 tests (two actual owned Paper scenes, no failures/skips). Content-pinned
 `build-floor` and `haul-single` starting scenes restore before dispatch; CLI replay
@@ -99,6 +123,7 @@ This is not arbitrary/failed-world backup or production replay: unsupported case
 and false/false final-clone comparisons fail closed. No live model/provider or
 runtime deployment is required; reference adapter remains a fixture.
 
-Remaining on #74: explicit handling of script-only/no-mind connection and claims
-stories and their diagnostic failure commands. `T-REPLAY-offline` stays open;
-neither a saved-world exam nor synthetic golden replay is every-story acceptance.
+
+Bounded reference-world acceptance is retained. Every-story offline acceptance
+remains open for the ten named unsupported executable product/away hosts.
+Manual/deferred stories remain non-execution; no production replay is claimed.

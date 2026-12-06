@@ -62,10 +62,17 @@ returned actions are dispatched. Keep the new file in a private local directory
 outside Git/CI artifacts. On teardown (including failure/timeout), the result's
 `replay` metadata carries a safely quoted offline command for the observed input
 prefix only. A replayable prefix does not mean actions arrived or a story passed;
-write failure stops dispatch and invalid/empty capture cannot pass. All other
-stories, batch and coverage capture are explicitly refused for now. See the
+write failure stops dispatch and invalid/empty capture cannot pass. The four
+villager stories also capture normalized inputs. US-SRV-07/US-NBR-01 have no mind:
+their same flag records actual collector observations for separate offline
+`script` assertion diagnostics, never fabricated reducer steps. `--replay-census`
+names 17 executable hosts (seven supported, ten named unsupported) and 58 manual
+deferrals without network access. Unsupported capture fails with the selected ID
+and missing-binding reason before connection; ordinary execution is unchanged.
+Manual, batch and coverage capture remain refused. See the
 [full privacy, failure and replay contract](../replay/README.md). No world restore
-or whole-catalog replay claim is added; ordinary three-view logs are not mind tapes.
+is added; ordinary three-view logs are not mind tapes. All seven supported executable IDs have
+owned real capture/offline proof; manual deferrals remain non-execution.
 
 ## Script format and fixture boundary
 
