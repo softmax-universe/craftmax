@@ -154,7 +154,7 @@ export function parseRow(line) {
 
 // Read one bounded regular file, not a FIFO/device/symlink. No wire-log fallback:
 // hashed text/model records cannot be reconstructed and must never count as replay.
-export function readTape(path, {expectedSha256} = {}) {
+export function readSealedRows(path, {expectedSha256,validateHeader} = {}) {
   const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   let raw;
   try {
@@ -182,8 +182,7 @@ export function readTape(path, {expectedSha256} = {}) {
   const lines = raw.slice(0, -1).split('\n', MAX_STEPS + 3);
   if (lines.length > MAX_STEPS + 2 || lines.some(line => Buffer.byteLength(line) + 1 > MAX_LINE)) throw Error('tape size limit');
   const rows = lines.map(parseRow);
-  if (!rows.length || rows[0]?.format !== 'craftmax-mind-tape') throw Error('unsupported tape format (wire logs are not lossless)');
-  header(rows[0]);
+  validateHeader?.(rows[0]);
   const end = rows.at(-1);
   if (end?.type !== 'end') throw Error('incomplete tape');
   keys(end, 'type steps sha256');
@@ -191,6 +190,14 @@ export function readTape(path, {expectedSha256} = {}) {
   const checksum = createHash('sha256').update(lines.slice(0, -1).join('\n') + '\n').digest('hex');
   if (end.sha256 !== checksum) throw Error('tape checksum mismatch');
   if (expectedSha256 !== undefined && checksum !== expectedSha256) throw Error('tape differs from sealed capture');
+  return rows;
+}
+
+export function readTape(path, options = {}) {
+  const rows = readSealedRows(path, {...options,validateHeader:row=>{
+    if (row?.format !== 'craftmax-mind-tape') throw Error('unsupported tape format (wire logs are not lossless)');
+    header(row);
+  }});
   const steps = rows.slice(1, -1);
   for (const [i, row] of steps.entries()) {
     keys(row, 'type seq event actions memory_sha256');
