@@ -9643,16 +9643,16 @@
   },
   "evals/replay/script.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f6937cee5fe14082601a471c84fe5291f65a1df7775ab67acd1a95952e777596",
-    "callsSignature": "3fe1742fc9d6e934f02c90b7bbe5057dbf29aadd6e562a78f6a488d0dac8e12a",
-    "callCount": 83,
+    "executableSignature": "6bef5613b6b320e739a961f18425148183d2fb61e9600256e0821081159767ce",
+    "callsSignature": "59e30e4329fae98d08b0ea845fee61d981fbb5fd6b173648754e041d2104c3b0",
+    "callCount": 123,
     "sendSites": [],
     "imports": [
       {
         "kind": "ImportDeclaration",
         "specifier": "node:fs",
         "target": null,
-        "signature": "492c2d5ea508ace620cac6ab32c4f27c99b0aa80b9f404d71437935253c48685"
+        "signature": "b6172f6920cd105c4a7ccf2b04e9744fd1ede6ea6ae85f403caa62d70221e034"
       },
       {
         "kind": "ImportDeclaration",
@@ -9701,6 +9701,12 @@
         "specifier": "../stories/execute.mjs",
         "target": "evals/stories/execute.mjs",
         "signature": "61632ab0f6c193633b074457dbb18f45ed80e54f788325975341735dba8ea9da"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./observation-checks.mjs",
+        "target": "evals/replay/observation-checks.mjs",
+        "signature": "f964d8c508e9c2077d7dc8e72f4a7a06eeb6d4723eafc74276dd7a477eb903e0"
       }
     ]
   },
@@ -9739,9 +9745,9 @@
   },
   "evals/replay/story-census.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "601fc25593377b2cd3eeca47dd6951736c3ec6c39b2b374ed4d11608a194c659",
-    "callsSignature": "c908d8be5ee119af07170ca10a1ec093f156a11d77d08a05bd610f64c366534c",
-    "callCount": 11,
+    "executableSignature": "a4ab3a69b23f3ff70c37f050d5b2e3b4c8453a651a1a6f0fe77c568925574d8b",
+    "callsSignature": "539218c2a89f873b381d3d4680dbc207417e18e1593b896a1f9e73ff07c575ca",
+    "callCount": 12,
     "sendSites": [],
     "imports": []
   },
@@ -11038,9 +11044,9 @@
   },
   "evals/stories/product-observations.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "b31ea009b52f9f7e679226a1241bfe80f83156ea1e1b94c7b2431509dec166b6",
-    "callsSignature": "e22ab21b5e47a328577b2ddc00246d38ecf7dd883db1197c96163a4343486872",
-    "callCount": 178,
+    "executableSignature": "87c71359493bd04787575b61337bf63cecf41838acd88f6910fa85867047b034",
+    "callsSignature": "cf61c3c08a2cf54ea4ae67eb6a146a28b853a432c6ee580d6b4c41391d99122f",
+    "callCount": 198,
     "sendSites": [
       {
         "context": "<module>/productObservationsSession/run",
@@ -11109,6 +11115,18 @@
         "specifier": "../../driver/conformance/fixture.mjs",
         "target": "driver/conformance/fixture.mjs",
         "signature": "fa653e9e102af0ec4b39787eba9b24bc96cc0b784714802e84ab39784874cd87"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../replay/observation-checks.mjs",
+        "target": "evals/replay/observation-checks.mjs",
+        "signature": "551886ce390f7b9b754a05de4de25c9c8f02c314efc5bc309dfc975a44a465ae"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../replay/script.mjs",
+        "target": "evals/replay/script.mjs",
+        "signature": "1af0741649bac6324902fa6e1c8eea9e753e818c5d024b242e32e01101b21373"
       },
       {
         "kind": "ImportDeclaration",
@@ -15308,6 +15326,21 @@
         "specifier": "node:util",
         "target": null,
         "signature": "618967bd51776941557f799363d84149b9a45ba29872e3608473c19243092333"
+      }
+    ]
+  },
+  "evals/replay/observation-checks.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "35e55b17037314f509e9a319e8953cb2f367b173b0908352ffca5d481dda5de9",
+    "callsSignature": "65538cbe01f88bd6bf94d82c217f743312529b6a507b0673b4ce92e8ba594087",
+    "callCount": 59,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
       }
     ]
   }
