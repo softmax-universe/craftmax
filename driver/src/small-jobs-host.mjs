@@ -58,8 +58,9 @@ export class SmallJobsHost {
     this.#check();
     if(this.#memory.seenJobs.length>=128)throw Error('small-job admission capacity exhausted');
     if(this.#observeTransition&&job?.kind!=='follow')throw Error('small-job capture supports follow only');
-    if(!['follow','collect','come','wait'].includes(job?.kind))throw Error('unsupported small job');
+    if(!['follow','collect','give','come','wait'].includes(job?.kind))throw Error('unsupported small job');
     if(job.kind==='collect'&&job.params?.block!=='minecraft:oak_log')throw Error('no reviewed collection material');
+    if(job.kind==='give'&&!['minecraft:cobblestone','minecraft:oak_log'].includes(job.params?.item))throw Error('no reviewed transfer material');
     const input=clone(job);input.id??=randomUUID();
     if(this.#initialStop)throw Error('initial wait stop is unresolved');
     if(input.kind==='wait'&&!this.#memory.pending&&!this.#memory.stop){

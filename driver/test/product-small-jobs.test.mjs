@@ -22,7 +22,7 @@ for(const dataClass of ['minor','adult'])test(`guard retains visit latches and e
 function fixture(t,dataClass){
  const root=fs.mkdtempSync(path.join(tmpdir(),'small-product-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const c={owner:'p_owner',custody:'private:1',available:true,pos:{x:0,y:80,z:0},deadline_s_max:10,
-   ops:['mc.reply','mc.query','mc.goto','mc.dig','mc.stop'],policy:{data_class:dataClass,owner_online:true,reply_allowed:true,reply_chars:{minor:512,adult:512}}};
+   ops:['mc.reply','mc.query','mc.goto','mc.dig','mc.stop','mc.give'],policy:{data_class:dataClass,owner_online:true,reply_allowed:true,reply_chars:{minor:512,adult:512}}};
  const claim=[{min:{x:-8,y:60,z:-8},max:{x:8,y:100,z:8}}],sent=[],lines=[],gate=new OwnerTextGate(root,c.owner);let held=0;
  const receipt=(a,code,evidence={})=>({kind:'mc.result',body:a.body,correlation_id:a.correlation_id,payload:{status:'done',code,evidence}});
  const deliver=async(a,custody,admit)=>{
@@ -36,6 +36,7 @@ function fixture(t,dataClass){
      :{what:'nearest_blocks',blocks:held?[]:[{pos:{x:1,y:78,z:1},block:'minecraft:oak_log'}]});
    if(a.kind==='mc.goto')return receipt(a,'arrived',{pos:{x:a.payload.x??0,y:a.payload.y??80,z:a.payload.z??0}});
    if(a.kind==='mc.dig'){held++;return receipt(a,'broken',{changed:[{pos:{x:1,y:78,z:1},from:'minecraft:oak_log',to:'minecraft:air'}]});}
+   if(a.kind==='mc.give'){const n=Math.min(held,a.payload.count);held-=n;return receipt(a,'given',{item:a.payload.item,given:n});}
    if(a.kind==='mc.stop')return receipt(a,'stopped');
    throw Error(`unexpected ${a.kind}`);
  };

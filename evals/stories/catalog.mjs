@@ -7,6 +7,7 @@ import {productJobExpectations} from './product-job-contract.mjs';
 import {validateProductObservationStory} from './product-observations-contract.mjs';
 import {validateProductInstructionStory} from './product-instruction-contract.mjs';
 import {validateProductFollowStory} from './product-follow-contract.mjs';
+import {validateProductTransferStory} from './product-transfer-contract.mjs';
 
 export const ID = /^US-[A-Z]{3}-\d{2}$/;
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -30,6 +31,7 @@ export function validateStory(s) {
   if(s.fixture==='paper-product-guard')return validateGuardStory(s);
   if(s.fixture==='paper-product-progress')return validateProgressStory(s);
   if(s.fixture==='paper-product-follow')return validateProductFollowStory(s);
+  if(s.fixture==='paper-product-transfer')return validateProductTransferStory(s);
   if(s.fixture==='paper-product-instruction')return validateProductInstructionStory(s);
   if(s.fixture==='paper-product-observations')return validateProductObservationStory(s);
   if(s.fixture==='paper-product-job'){
