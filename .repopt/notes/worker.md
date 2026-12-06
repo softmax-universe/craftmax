@@ -1,6 +1,6 @@
 # Worker notes
 
-- Duplex: `connector/runtime/minecraft-surface.md`; guest/proof: `coglets/minecraft-villager/README.md` (offline only; live launcher pending).
+- Duplex: `coglets/minecraft-villager/README.md` covers the guest and durable local runtime. Live launcher pending.
 
 - Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper tests: `driver/test/village-paper.test.mjs` (`CRAFTMAX_VILLAGE_PAPER=1`).
 - Survival: `docs/survival-body-ops.md`. Kit shards: `CRAFTMAX_KIT_GROUP=core CRAFTMAX_KIT_VARIANT=reference bash demo/kit-selftest.sh`; fresh output. Story status accepts only `(stories)` owner.

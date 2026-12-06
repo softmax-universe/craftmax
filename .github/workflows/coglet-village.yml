@@ -29,6 +29,7 @@ jobs:
           npm --prefix driver ci --no-audit --no-fund
           cargo fetch --locked --manifest-path coglets/minecraft-villager/Cargo.toml
           cargo fetch --locked --manifest-path coglets/minecraft-villager/host/Cargo.toml
+          cargo fetch --locked --manifest-path coglets/minecraft-villager/local-runtime/Cargo.toml
           cargo fetch --locked --manifest-path .coglet-source/Cargo.toml
       - name: Actual ABI 1 WASM, five isolated memories, native work and moderated fan-out
         run: |

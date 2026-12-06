@@ -1,0 +1,21 @@
+[package]
+name = "craftmax-village-local-runtime"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+coglet-cli = { git = "https://github.com/softmax-universe/coglet", rev = "abeac8bf5bf3289170d76f4d5ff3d33e44a7046e" }
+coglet-runtime = { git = "https://github.com/softmax-universe/coglet", rev = "abeac8bf5bf3289170d76f4d5ff3d33e44a7046e", features = ["native-engine"] }
+coglet-types = { git = "https://github.com/softmax-universe/coglet", rev = "abeac8bf5bf3289170d76f4d5ff3d33e44a7046e" }
+craftmax-minecraft-villager = { path = ".." }
+craftmax-minecraft-surface = { path = "../../../connector/runtime/minecraft-native" }
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[workspace]

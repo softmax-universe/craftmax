@@ -1,8 +1,9 @@
 # Independent Minecraft villager guest (ABI 1.0)
 
-Implementation checkpoint for Duplex Village Slice 3. The reusable guest and
-native offline qualification are here. The live Paper + six-Coglet launcher and
-its trusted runtime/Surface supervisor are not implemented yet. The `host/`
+Implementation checkpoint for Duplex Village Slice 3. The reusable guest,
+native offline qualification and [current-provenance local runtime component](local-runtime/README.md)
+are here. The live Paper + six-Coglet launcher and its trusted runtime/Surface
+supervisor are not implemented yet. The `host/`
 crate is a TEST harness, not an enrollment service or a live village launcher.
 Do not use its fixture build provenance or test grants for deployment.
 
@@ -93,6 +94,7 @@ source at the exact SDK revision first. Fetch locked dependencies during setup:
     git -C ../coglet checkout abeac8bf5bf3289170d76f4d5ff3d33e44a7046e
     cargo fetch --locked --manifest-path coglets/minecraft-villager/Cargo.toml
     cargo fetch --locked --manifest-path coglets/minecraft-villager/host/Cargo.toml
+    cargo fetch --locked --manifest-path coglets/minecraft-villager/local-runtime/Cargo.toml
     cargo fetch --locked --manifest-path ../coglet/Cargo.toml
 
 Then, from the CraftMax root, with a NEW output directory:
