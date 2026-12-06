@@ -1,0 +1,27 @@
+name: minecraft-helper
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  minecraft-helper-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch locked build dependencies (no model credentials)
+        run: |
+          rustup target add wasm32-wasip1
+          cargo fetch --locked --manifest-path coglets/minecraft-helper/Cargo.toml
+          npm --prefix driver ci --ignore-scripts --no-audit --no-fund
+          npm --prefix connector ci --ignore-scripts --no-audit --no-fund
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+      - name: Offline Rust, real WASI ABI replay, and scoped Surface tests
+        run: |
+          bash coglets/minecraft-helper/check.sh
+          git diff --exit-code -- coglets/minecraft-helper/helper.catalog.v1.json coglets/minecraft-helper/helper.catalog.v1.sha256

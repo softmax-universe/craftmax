@@ -1,5 +1,7 @@
 # craftmax Project Notes (`.repopt/notes/project.md`)
 
+- Duplex helper: `coglets/minecraft-helper/README.md`; isolated WASI guest, command-seat/actuator links; `bash coglets/minecraft-helper/check.sh`.
+
 - Survival: `docs/survival-body-ops.md`. Demo CI partitions kit variants/suites, story workloads and per-transport saved jobs behind unchanged required gates; see `demo/kit-selftest.md`.
 
 - Living Village: `minds/village-director/README.md`; five-persona disposable `demo/village.sh up`, external model selects finite reviewed lines through one-use village provenance + ordinary text ledger/minor moderation. Raw player data never enters model memory; no production host.

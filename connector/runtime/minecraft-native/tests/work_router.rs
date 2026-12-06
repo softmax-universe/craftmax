@@ -132,6 +132,107 @@ async fn minecraft_catalog_real_authority_peering_assignment_and_completion() {
     e.close().await;
 }
 #[tokio::test]
+async fn helper_command_and_actuator_catalogs_have_native_scoped_custody() {
+    let runtime = minecraft::helper_runtime_catalog().unwrap();
+    assert_eq!(
+        runtime.operation_pin("intent.assign"),
+        Some(minecraft::HELPER_PIN.trim())
+    );
+    for commands in [true, false] {
+        let e = Env::with_catalog(false, true).await;
+        for (n, link) in [(&e.a, e.link_a.clone()), (&e.b, executor_link(&e))] {
+            minecraft::register_helper(
+                &mut n.store.lock().unwrap(),
+                &link,
+                n.registrar.as_ref().unwrap(),
+                &n.witness,
+                "h_tavi",
+                "village-one",
+                commands,
+                &NOW,
+            )
+            .unwrap();
+        }
+        let mut r = request(&e);
+        r["catalog"] = json!(minecraft::HELPER_PIN.trim());
+        r["kind"] = json!(if commands {
+            "minecraft.helper.command"
+        } else {
+            "minecraft.helper.act"
+        });
+        r["payload"] = if commands {
+            json!({"command":"build-shelter","body":"h_allay","at":{"x":2,"y":78,"z":4},"block":"minecraft:oak_planks"})
+        } else {
+            json!({"op":"mc.goto","args":{"x":2,"y":78,"z":4}})
+        };
+        for (field, bad) in [
+            ("body", json!("h_other")),
+            ("catalog", json!(minecraft::PIN.trim())),
+            ("owner", json!(e.exec)),
+        ] {
+            let mut wrong = r.clone();
+            wrong[field] = bad;
+            assert!(
+                e.a()
+                    .work_router_admit_request(&e.a.witness, &wrong, &NOW)
+                    .is_err()
+            );
+        }
+        let mut wrong = r.clone();
+        wrong["kind"] = json!(if commands {
+            "minecraft.helper.act"
+        } else {
+            "minecraft.helper.command"
+        });
+        assert!(
+            e.a()
+                .work_router_admit_request(&e.a.witness, &wrong, &NOW)
+                .is_err()
+        );
+        e.a()
+            .work_router_admit_request(&e.a.witness, &r, &NOW)
+            .unwrap();
+        let id = r["request"].as_str().unwrap();
+        e.a_dispatch(id, MsgKind::Request).await.unwrap();
+        e.b().work_router_ingest_inbox(true).unwrap();
+        let assigned = minecraft::assign(&mut e.b(), &e.b.witness, id, true, || NOW).unwrap();
+        assert_eq!(assigned, r);
+        assert!(minecraft::assign(&mut e.b(), &e.b.witness, id, true, || NOW).is_err());
+        if !commands {
+            use std::{
+                io::Write,
+                process::{Command, Stdio},
+            };
+            let mut child = Command::new("node")
+                .arg(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../../test/minecraft-native-actuator.mjs"
+                ))
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .spawn()
+                .unwrap();
+            child
+                .stdin
+                .take()
+                .unwrap()
+                .write_all(assigned.to_string().as_bytes())
+                .unwrap();
+            let output = child.wait_with_output().unwrap();
+            assert!(output.status.success());
+            let proof: Value = serde_json::from_slice(&output.stdout).unwrap();
+            assert_eq!(proof["applications"], 1);
+            let report = &proof["report"];
+            assert_eq!(report["status"], "succeeded");
+            minecraft::complete(&mut e.b(), &e.b.witness, report, &NOW).unwrap();
+            e.b_dispatch(id, MsgKind::Report).await.unwrap();
+            e.a().work_router_ingest_inbox(true).unwrap();
+        }
+        e.close().await;
+    }
+}
+
+#[tokio::test]
 async fn minecraft_registration_separates_body_kinds_and_registrar_from_consumer() {
     let e = Env::with_catalog(false, true).await;
     assert!(
