@@ -164,11 +164,11 @@ export class AgentSession extends WireSession {
     this.#bindHost(body,host);
     return Object.freeze({start:job=>host.start(job),snapshot:()=>host.snapshot(),flush:()=>host.flush(),close:()=>host.close()});
   }
-  async createGuardHost(body,{claim}) {
+  async createGuardHost(body,{claim,observeTransition}) {
     if(!this.#authority)throw Error('real product session required');
     const {GuardMindHost}=await import('./mind-hosts.mjs');
     this.check();body=this.body(body);
-    const host=new GuardMindHost({body,claim,context:b=>this.#authority.context(b),
+    const host=new GuardMindHost({body,claim,observeTransition,context:b=>this.#authority.context(b),
       deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)});
     this.#hosts.add(host);return Object.freeze({flush:()=>host.flush(),close:()=>host.close()});
   }

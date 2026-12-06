@@ -1115,5 +1115,17 @@
     "manualSkipped": 32,
     "legacyReferencePasses": 2,
     "failed": 0
-  }
+  },
+  "priorFailedExecutions": [
+    {
+      "id": "US-OWN-23",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-23 --data-class minor",
+      "productQualified": true,
+      "exitCode": 1,
+      "stdout": "{\"id\":\"US-OWN-23\",\"status\":\"failed\",\"reason\":\"Expected values to be strictly equal:\\n+ actual - expected\\n\\n+ 'move-block-replan'\\n- 'instruction-grounding'\\n\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":1,\"skipped\":0}}\n",
+      "stderr": "",
+      "error": null
+    }
+  ]
 }

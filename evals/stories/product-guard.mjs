@@ -3,17 +3,24 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import {StoryCapture,capturePath} from '../replay/story-capture.mjs';
+import {isDeepStrictEqual} from 'node:util';
 import {tmpdir} from 'node:os';
 import {productFixture} from './product-fixture.mjs';
 import {joinOwner} from '../../driver/src/owner.mjs';
 import {until,sleep,serverPos} from '../../driver/conformance/fixture.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 const REPORT='Someone entered your claim.'; // Independent authored expected display.
-export function productGuardSession(story,{dataClass='minor'}={}){
+export function productGuardSession(story,{dataClass='minor',replayPath}={}){
  assert.equal(story.id,'US-GOL-03');
  assert.ok(process.env.CRAFTMAX_STATE&&path.isAbsolute(process.env.CRAFTMAX_STATE),'explicit owned fixture state required');
  assert.ok(['127.0.0.1','localhost','::1'].includes(process.env.MC_HOST??'127.0.0.1'),'disposable loopback only');
- const cleanup=[];let preparation,closed=false;
+ if(replayPath)replayPath=capturePath(replayPath);
+ const cleanup=[];let preparation,closed=false,capture;
+ const observeTransition=replayPath?(event,before,actual)=>{
+  capture??=new StoryCapture(replayPath,{body:event.body,initialMemory:before,mind:'helper-guard'});
+  if(!isDeepStrictEqual(capture.advance(event),actual)){capture.invalidate();throw Error('guard capture binding mismatch');}
+ }:undefined;
  const run=async signal=>{
   const check=()=>{signal.throwIfAborted();if(closed)throw Error('guard story closed');};
   const dir=fs.mkdtempSync(path.join(tmpdir(),'product-guard-')),trace=path.join(dir,'wire.jsonl'),previous=process.env.CRAFTMAX_KIT_TRACE;
@@ -30,7 +37,7 @@ export function productGuardSession(story,{dataClass='minor'}={}){
   const claim={min:{x:-8,y:-64,z:-8},max:{x:7,y:319,z:7}};
   const outside=await f.c.next(m=>m.method==='mc.state'&&m.params.body===f.body&&m.params.data.entities.some(e=>e.kind==='minecraft:player'&&e.player!==f.data.owner.player&&e.pos.x===10)).catch(e=>{throw new Error(`guard outside observation: ${e.message}`);});
   const guestId=outside.params.data.entities.find(e=>e.kind==='minecraft:player'&&e.player!==f.data.owner.player).player;
-  const host=await f.session.createGuardHost(f.body,{claim});cleanup.push(()=>host.close());
+  const host=await f.session.createGuardHost(f.body,{claim,observeTransition});cleanup.push(()=>host.close());
   const before=await serverPos(f),health=guest.bot.health,inventory=structuredClone(f.initialState.inventory);
   const auditFile=path.join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/actions.jsonl'),baseline=rows(auditFile).length;
   await f.r.run('forceload add 100 100 115 115');cleanup.push(()=>f.r.run('forceload remove 100 100 115 115'));
@@ -79,5 +86,6 @@ export function productGuardSession(story,{dataClass='minor'}={}){
    server:{auditMatches:audit.length===sent.length,worldUnchanged:true,inventoryUnchanged:true,noPhysicalActions:sent.every(r=>r.message.method==='mc.reply')}};
  };
  return {async collect(step,{signal}){if(closed)throw Error('guard story closed');preparation??=run(signal);return (await preparation)[step.view];},
-  async close(){closed=true;try{await preparation;}catch{}const errors=[];for(const fn of cleanup.reverse()){try{await fn();}catch(e){errors.push(e);}}if(errors.length)throw new AggregateError(errors,'guard cleanup failed');}};
+  async close(){closed=true;try{await preparation;}catch{}const errors=[];for(const fn of cleanup.reverse()){try{await fn();}catch(e){errors.push(e);}}try{capture?.finish();}catch(e){errors.push(e);}if(errors.length)throw new AggregateError(errors,'guard cleanup failed');},
+  replay:()=>capture?.info()??(replayPath?{status:'incomplete'}:undefined)};
 }
