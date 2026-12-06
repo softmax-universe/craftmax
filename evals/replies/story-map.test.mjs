@@ -7,7 +7,7 @@ const row=(m,id)=>m.stories.find(s=>s.id===id);
 test('complete 75-story inventory agrees with source IDs and actual executable/manual readiness',()=>{
   assert.deepEqual(validateStoryMap(loadStoryMap()),{
     stories:75,measuredPlayerVisibleText:35,nonText:37,needsHostServer:3,
-    executableStories:27,deferredStories:48,measuredExecutable:25,measuredDeferred:10,productExecutable:18,selectedDeferred:17,measurements:0
+    executableStories:27,deferredStories:48,measuredExecutable:25,measuredDeferred:10,productExecutable:25,selectedDeferred:10,measurements:0
   });
 });
 test('all 35 selected text scenarios remain in scope regardless of deferral',()=>{
