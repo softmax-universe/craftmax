@@ -10059,9 +10059,9 @@
   },
   "evals/replies/story-map.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "bf813f7525d537f9d89553465eddeb7532d5c7b693966534cded04bd4b9bc522",
-    "callsSignature": "3b3f6ca536e51c08e2e0e647ac8bb2f48065b1bb84a660bbd561173d3f44adf1",
-    "callCount": 188,
+    "executableSignature": "3a88fcb0a9a989948b5758da563163246c2ae800f580d493a88b04ed436326e0",
+    "callsSignature": "c556eb803de89bf20372e7b8ac4dead8ce87ee9915ee34d3740276d1e72d4a96",
+    "callCount": 189,
     "sendSites": [],
     "imports": [
       {

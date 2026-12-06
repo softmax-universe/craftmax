@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {loadStoryMap,validateStoryMap,fullReadiness,checkStoryExecution,executionCoverageComplete} from './story-map.mjs';
+import {loadStoryMap,validateStoryMap,fullReadiness,checkStoryExecution,executionCoverageComplete,assertProductFixtureSource} from './story-map.mjs';
 const id='US-GOL-03';
 const output=()=>({exitCode:0,error:null,stdout:[
  {id,status:'passed',transcript:['wire','owner','server'].map((view,i)=>({step:i+1,view,ok:true,observed:{real:true},expected:{real:true}}))},
@@ -20,10 +20,10 @@ test('explicit inventory is not the full-readiness command',()=>{
  assert.equal(r.status,0);assert.equal(JSON.parse(r.stdout).scope,'inventory-only');
 });
 test('legacy away membership cannot be relabeled as product readiness',()=>{
- const m=loadStoryMap(),s=m.stories.find(s=>s.id==='US-OWN-17');
- assert.equal(s.storyExecutable,true);assert.equal(s.productReadiness.status,'deferred');
- s.productReadiness={status:'executable-on-product-path',blockers:[]};
- assert.throws(()=>validateStoryMap(m),/non-product fixture/);
+ // OWN17 now has a real product host. Keep testing the SAME production
+ // assertion against the legacy fixture text, rather than making this vacuous.
+ assert.throws(()=>assertProductFixtureSource('US-OWN-17','fixture: paper-away\n'),/non-product fixture/);
+ assertProductFixtureSource('US-OWN-17','fixture: paper-product-instruction\n');
 });
 test('manual and unresolved product blockers cannot be promoted',()=>{
  for(const target of ['US-GOL-01','US-GOL-03']){
