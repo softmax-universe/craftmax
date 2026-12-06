@@ -326,6 +326,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             audited.accept(new Result("done", "shown", "", Map.of("shown", decision.text(), "moderation", decision.status())));
             return;
         }
+        // A runtime's confirmed Stop is also a menu replacement barrier. A
+        // still-open old Stop button must not cancel one step of a newer job
+        // while leaving its external multi-step continuation alive.
+        if (a.op().equals("mc.stop")) menus.closeBody(b.id);
         b.runner.submit(a, audited);
     }
     @Override public void refused(Action action, Result refusal, Consumer<Result> done) {

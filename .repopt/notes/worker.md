@@ -1,5 +1,6 @@
 # Worker notes
 
+- Compose: getting-started.md.
 
 - Duplex: `connector/runtime/minecraft-surface.md` (native custody/tests, shared endpoint, cap configuration).
 

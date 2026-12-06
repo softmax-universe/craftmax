@@ -1,0 +1,14 @@
+# Disposable Compose network only. Never publish this endpoint to the host.
+bind: 0.0.0.0
+port: 25680
+token-file: /shared/adapter.token
+server-name: quickstart
+names: [Pip, Dot, Zip]
+max-helpers-per-owner: 1
+roam-margin: 16
+reach: 4
+limits:
+  actions-per-s-connection: 200
+  actions-per-s-body: 20
+  state-bytes-max: 65536
+  state-per-s-max: 20
