@@ -7,3 +7,4 @@ adapter/.gradle/
 dist/
 kit-report-*/
 evals/out/
+.env

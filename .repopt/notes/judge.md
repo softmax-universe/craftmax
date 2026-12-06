@@ -1,5 +1,7 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
 
+- Quickstart: prove fresh Compose/all54 cells/source counts, not mock construction. Owner-wide class/presence revocation stops physical work; explicit Stop survives class changes, not body replacement. Plain build never picks up drops; recheck source type after navigation. Remote HTTP refused. D1 CLIs have deterministic stdout: retain real capture-run output alongside refreshed hashes, never rewrite hashes alone.
+
 - Offline multi-helper Paper fixtures must explicitly provision host capacity; team construction needs cap 2 because its third spawn is a refusal control. Keep host default 1 / Village 3 and never bypass caps through spawn-team. Follow position witnesses must parse signed scientific exponents, including near-zero E-4 SNBT doubles.
 - Smelt tests must exercise actual native transfer with deferred replies and actual release-use; synchronous fake frames hide native continuation failure. Physical proof includes output/material RCON and mid-source Stop/deadline/revocation actor retirement.
 - Table crafting needs real Vec3 activation and native menu layout/reopen tests; reject held-item/sneak authority after look. Interrupted opened menus require permanent native retirement unless the pinned lexical craft continuation is independently reconciled; actual cursor/grid return alone is insufficient.
