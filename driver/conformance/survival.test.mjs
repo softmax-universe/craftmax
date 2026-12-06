@@ -51,6 +51,11 @@ test('T-CONF-survival: absent gates, real torch/farm/explore and no hostile capa
   assert.equal(result(await f.c.act('mc.torch',f.body,{}),'done','lit').placed,false);
   await inventory(f,[{item:'minecraft:torch',count:2}]);
   for(const op of other)result(await f.c.act(op,f.body,args[op]),'rejected','unsupported');
+  await f.r.run('cmprotect survival-place-occupy');
+  result(await f.c.act('mc.torch',f.body,{force:true}),'failed','interrupted');
+  assert.match(await f.r.run('cmprotect status'),/survival:place:occupy/);
+  await inventory(f,[{item:'minecraft:torch',count:2}]);
+  await f.r.run('kill @e[tag=SurvivalCallbackProof]');
   await f.r.run('cmprotect survival-place-deny');
   result(await f.c.act('mc.torch',f.body,{force:true}),'rejected','protected');
   await inventory(f,[{item:'minecraft:torch',count:2}]);
@@ -73,6 +78,11 @@ test('T-CONF-survival: absent gates, real torch/farm/explore and no hostile capa
   await f.r.run('cmprotect survival-till-deny');
   result(await f.c.act('mc.till_sow',f.body,{...soil,seed:'minecraft:wheat_seeds'}),'rejected','protected');
   await blockViews(f,soil,'minecraft:dirt');await blockViews(f,plant,'minecraft:air');
+  await f.r.run('cmprotect survival-place-plant-obstruct');
+  result(await f.c.act('mc.till_sow',f.body,{...soil,seed:'minecraft:wheat_seeds'}),'failed','interrupted');
+  assert.match(await f.r.run('cmprotect status'),/survival:place:plant-obstruct/);
+  await blockViews(f,soil,'minecraft:dirt');await blockViews(f,plant,'minecraft:stone');
+  await setBlock(f,plant,'minecraft:air');
   result(await f.c.act('mc.till_sow',f.body,{...soil,seed:'minecraft:wheat_seeds'}),'done','sown');
   await blockViews(f,soil,'minecraft:farmland');await blockViews(f,plant,'minecraft:wheat');
   result(await f.c.act('mc.harvest',f.body,{crop:'wheat',count:1}),'rejected','none_found');

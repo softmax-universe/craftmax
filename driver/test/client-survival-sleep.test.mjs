@@ -25,7 +25,8 @@ function fixture(config = {}) {
   Object.assign(bot, { _client: client, entity: { id: 9, position: new Position(), onGround: true }, health: 20,
     game: { dimension: 'overworld', gameMode: 'survival' }, isSleeping: false,
     registry:{entitiesByName:{player:{metadataKeys:[null,null,null,null,null,null,'pose']}}},
-    blockAt: p => cells.get(`${p.x},${p.y},${p.z}`), getControlState: () => false });
+    world: { raycast: () => config.occluded?.() ? {position: new Position(0,65,0)} : null },
+    blockAt: p => cells.get(`${p.x},${p.y},${p.z}`) ?? (p.y>65 ? {name:'air',stateId:0} : undefined), getControlState: () => false });
   // These model entities.js -> bed.js handlers, not convenience sleep/wake.
   bot.on('entitySleep', e => { if (e === bot.entity) { bot.isSleeping = true; bot.emit('sleep'); } });
   bot.on('entityWake', e => { if (e === bot.entity) { bot.isSleeping = false; bot.emit('wake'); } });
@@ -96,6 +97,17 @@ test('sleep rechecks selected-bed custody after awaited look despite identical s
 test('sleep accepts native single-half placement custody without inventing partner ownership',async()=>{
   const f=fixture({mayBreak:(_bot,b)=>b.getProperties().part==='foot'});
   assert.equal((await f.run()).evidence.slept,true);assert.equal(f.sends,1);clean(f);
+});
+test('sleep rechecks callback-free native LOS after final policy and custody hooks',async()=>{
+  for(const hook of ['policy','custody']) {
+    let hidden=false, final=false;
+    const f=fixture({occluded:()=>hidden,
+      afterLook:async()=>{final=true;},
+      policy:()=>{if(final&&hook==='policy')hidden=true;},
+      mayBreak:()=>{if(final&&hook==='custody')hidden=true;return true;}});
+    await assert.rejects(f.run(),code('out_of_reach'));
+    assert.equal(f.sends,0);assert.equal(f.runs,1);clean(f);
+  }
 });
 test('sleep requires a native custody rail before acquiring execution',async()=>{
   const f=fixture();await assert.rejects(f.run(f.target,{mayBreak:undefined}),code('unsupported'));assert.equal(f.runs,0);assert.equal(f.sends,0);

@@ -144,6 +144,17 @@ public final class ProtectionFixture extends JavaPlugin implements Listener, Com
         if(nativeRevoked && e.getPlayer().getName().equals("ClientProof")) e.setCancelled(true);
     }
     @EventHandler public void placeBlock(org.bukkit.event.block.BlockPlaceEvent e) {
+        if(mode.equals("survival-place-plant-obstruct") && e.getBlockPlaced().getType()==Material.FARMLAND) {
+            mode="off";last="survival:place:plant-obstruct";
+            e.getBlockPlaced().getRelative(0,1,0).setType(Material.STONE,false);
+            return;
+        }
+        if(mode.equals("survival-place-occupy") && e.getBlockPlaced().getType()==Material.TORCH) {
+            mode="off";last="survival:place:occupy";
+            var stand=e.getBlockPlaced().getWorld().spawn(e.getBlockPlaced().getLocation().add(.5,0,.5),org.bukkit.entity.ArmorStand.class);
+            stand.setGravity(false);stand.addScoreboardTag("SurvivalCallbackProof");
+            return;
+        }
         if(survivalCallback("place")) e.setCancelled(true);
         if(nativeRevoked && e.getPlayer().getName().equals("ClientProof")) e.setCancelled(true);
     }

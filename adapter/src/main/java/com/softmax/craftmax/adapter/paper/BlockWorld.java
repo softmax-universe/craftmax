@@ -302,7 +302,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                 var floorData=floor.getBlockData();
                 ItemStack[] after=HelperInventory.cloneSlots(before); HelperInventory.remove(after,new ItemStack(Material.TORCH),1);
                 String refusal=survivalChange(b,Material.TORCH.createBlockData(),new ItemStack(Material.TORCH),before,after,false,
-                    ()->active.getAsBoolean() && survivalBlock(floor.getX(),floor.getY(),floor.getZ(),active)!=null && floor.getBlockData().equals(floorData));
+                    ()->active.getAsBoolean() && survivalBlock(floor.getX(),floor.getY(),floor.getZ(),active)!=null && floor.getBlockData().equals(floorData) &&
+                        entity.getWorld().getNearbyEntities(box,e->e.getBoundingBox().overlaps(box)).isEmpty());
                 if(refusal!=null) return survivalRefusal(refusal);
                 return new Result("done","lit","",Map.of("placed",true,"pos",Map.of("x",b.getX(),"y",b.getY(),"z",b.getZ())));
             }
@@ -340,13 +341,15 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                     if(next>=worn[hoe].getType().getMaxDurability()) worn[hoe]=null;
                     else { damage.setDamage(next); worn[hoe].setItemMeta(damage); }
                 }
-                String refusal=survivalChange(soil,Material.FARMLAND.createBlockData(),before[hoe],before,worn,false,active);
+                String refusal=survivalChange(soil,Material.FARMLAND.createBlockData(),before[hoe],before,worn,false,
+                    ()->active.getAsBoolean() && survivalBlock(x,y+1,z,active)!=null && plant.getBlockData().equals(plantBefore));
                 if(refusal!=null) return survivalRefusal(refusal);
                 before=inventory.snapshot();
             }
+            if(!plant.getType().isAir()) return survivalRefusal("target_changed");
             ItemStack[] after=HelperInventory.cloneSlots(before); HelperInventory.remove(after,new ItemStack(seed),1);
             String refusal=survivalChange(plant,crop.createBlockData(),new ItemStack(seed),before,after,false,
-                ()->active.getAsBoolean() && survivalBlock(x,y,z,active)!=null && soil.getType()==Material.FARMLAND);
+                ()->active.getAsBoolean() && survivalBlock(x,y,z,active)!=null && soil.getType()==Material.FARMLAND && plant.getType().isAir());
             if(refusal!=null) return new Result("failed","interrupted",refusal,Map.of());
             return new Result("done","sown","",Map.of("pos",Map.of("x",x,"y",y,"z",z),"seed",seed.getKey().toString()));
         }

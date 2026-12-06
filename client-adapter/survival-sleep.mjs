@@ -123,6 +123,15 @@ export async function runNativeSleep({ bot, kernel, port, id, args, options, ins
     // vanilla-created partner. Recheck the same selected-bed custody rail as the
     // pinned bed act after all callbacks; both halves still need policy/integrity.
     if (mayBreak(bot, a.b) !== true) fail('target_changed', 'bed no-grief custody changed');
+    // No caller callbacks after this point: authorization/custody hooks can
+    // introduce an occluder without changing either bed half.
+    if (typeof bot.world?.raycast !== 'function') fail('unsupported', 'native bed LOS required');
+    for (const p of [target, partner]) {
+      const eye = entity.position.offset(0, 1.62, 0), center = vector(p).offset(.5, .5, .5);
+      const dx=center.x-eye.x, dy=center.y-eye.y, dz=center.z-eye.z, d=Math.hypot(dx,dy,dz);
+      const hit=d>0?bot.world.raycast(eye,new anchor.constructor(dx/d,dy/d,dz/d),d):null;
+      if (!bot.blockAt(eye) || entity.position.distanceTo(vector(p)) > (same(p,target)?2:3) || d>4 || (hit && !same(hit.position,p))) fail('out_of_reach', 'bed occluded after authorization');
+    }
     live();
     } finally { checking = false; }
   };
