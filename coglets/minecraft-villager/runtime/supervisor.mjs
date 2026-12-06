@@ -3,6 +3,7 @@ import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {performance} from 'node:perf_hooks';
 import {NativeBody} from './body.mjs';
+import {HelperSurface} from './helper-surface.mjs';
 import {MinecraftSurface} from '../../../connector/runtime/minecraft-surface.mjs';
 import {MinecraftVillageClient} from '../../../connector/runtime/minecraft-village-client.mjs';
 import {dialogue} from '../../../minds/village-director/dialogue.js';
@@ -45,7 +46,7 @@ const clone = value => structuredClone(value);
 export class VillageSupervisor {
   #entries=new Map(); #client; #source; #model; #route; #live=true; #started=false;
   #detach; #shutdown; #inflight; #abort=new AbortController(); #fault=null;
-  #session; #timer; #expiryTimer;
+  #session; #timer; #expiryTimer; #helperSurface;
   // Independent of the scheduler and pending IPC/actuator futures. Each body's
   // last accepted observation owns its deadline; another body cannot renew it.
   #watchExpiry() {
@@ -86,12 +87,19 @@ export class VillageSupervisor {
       if(typeof o[key]!=='string'||!o[key].length)throw Error(`missing ${key}`);
     this.#source=o.observations;this.#model=o.model;this.#route=o.route;
     this.#client=new MinecraftVillageClient({endpoint:o.endpoint,root:o.textRoot,
-      current:body=>this.#current(body),contextFor:(body,request)=>this.#context(body,request),
+      current:body=>this.#entries.has(body)?this.#current(body):!!this.#helperSurface?.current(body),contextFor:(body,request)=>this.#context(body,request),
       now:request=>{
         const e=this.#entries.get(request?.body);
         if(!e?.native)throw Error('unknown native deadline clock');
         return e.native.clock.now();
       }});
+  }
+  // Trusted local launcher capability, never exported to guest/model/browser.
+  attachOwnerHelper(helper,onCompletion) {
+    if(!this.active||this.#helperSurface)throw Error('helper installation unavailable');
+    this.#helperSurface=new HelperSurface({helper,client:this.#client,observations:this.#source,
+      onLoss:error=>this.#fence(error),onCompletion});
+    return this.#helperSurface;
   }
   get fault() {return this.#fault;}
   get active() {return this.#live && this.#started;}
@@ -100,6 +108,7 @@ export class VillageSupervisor {
   #fence(error) {
     if(!this.#live)return;
     this.#live=false;this.#fault=error??null;
+    this.#helperSurface?.fence();
     clearTimeout(this.#timer);
     clearTimeout(this.#expiryTimer);
     // Must be synchronous and BEFORE abort callbacks, native termination or any

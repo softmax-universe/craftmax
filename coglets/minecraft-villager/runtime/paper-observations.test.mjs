@@ -63,3 +63,23 @@ test('only current authenticated click projections reach snapshot and detach era
   const s=source.snapshot('h_tavi');assert.equal(s.click.token,'click-fixture');assert.equal(JSON.stringify(s).includes('not retained'),false);
   assert.equal(source.snapshot('h_mira').click,null);detach();assert.equal(source.snapshot('h_tavi'),null);
 });
+test('single event drain authenticates helper owner/body state before fan-out and erases it on revocation',async t=>{
+  let deliver,nextCalls=0,loss=0;
+  const source=new PaperObservations({bodies,rcon:{run:async cmd=>raw(sample(cmd.split(' ')[2])),close(){}}});
+  t.after(()=>source.close());
+  const client={hello:{session:uuid(1)},violations:[],next:()=>{nextCalls++;return new Promise(r=>{deliver=r;});}};
+  source.attach(client,()=>{loss++;});
+  const seen=[];source.subscribe(event=>seen.push({method:event.method,snapshot:source.helperSnapshot('h_pip')}));
+  await until(()=>deliver);
+  const send=async(method,seq,data)=>{
+    const before=nextCalls;deliver({method,params:{seq,body:'h_pip',data}});await until(()=>nextCalls>before);
+  };
+  await send('body.appeared',1,{name:'[AI] Pip',kind:'allay',owner:{player:'p_owner',online:true},pos:{x:1,y:78,z:2}});
+  assert.equal(seen[0].snapshot.owner,'p_owner');assert.equal(source.helperByName('[AI] Pip').body,'h_pip');
+  const copy=source.helperSnapshot('h_pip');copy.owner='p_foreign';assert.equal(source.helperSnapshot('h_pip').owner,'p_owner');
+  await send('mc.state',2,{owner:{online:false},pos:{x:2,y:78,z:2}});
+  assert.equal(seen[1].snapshot.online,false);
+  await send('body.gone',3,{reason:'killed'});assert.equal(seen[2].snapshot,null);
+  assert.equal(nextCalls,4);assert.equal(loss,0);
+  source.close();assert.equal(source.helperByName('[AI] Pip'),null);assert.equal(source.helperSnapshot('h_pip'),null);
+});

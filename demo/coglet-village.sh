@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Owned disposable local six-WASM demonstration. Helper currently MENU ONLY.
+# Owned disposable local six-WASM demonstration with native helper Surfaces.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 case "${1:-}" in
-  --help|-h) printf '%s\n' 'Usage: demo/coglet-village.sh --recorded [--smoke]' 'Or set CRAFTMAX_MODEL_MODULE to an absolute trusted local module exporting default async model(request).' 'Starts a fresh owned Paper 1.21.8 world and six native WASM guests. Owner helper is menu-only, NOT physical commands.' 'Requires Node22+, Rust/wasm32-wasip1, C/C++ tools, Java21 (auto via demo/jdk.sh).' 'CRAFTMAX_VILLAGE_ROOT selects parent directory; each run is fresh, never adopts existing Paper.'; exit 0;;
+  --help|-h) printf '%s\n' 'Usage: demo/coglet-village.sh --recorded [--smoke]' 'Or set CRAFTMAX_MODEL_MODULE to an absolute trusted local module exporting default async model(request).' 'Starts a fresh owned Paper 1.21.8 world and six native WASM guests. Owner helper supports menu, follow, stop, status and come here through the shared Surface.' 'Requires Node22+, Rust/wasm32-wasip1, C/C++ tools, Java21 (auto via demo/jdk.sh).' 'CRAFTMAX_VILLAGE_ROOT selects parent directory; each run is fresh, never adopts existing Paper.'; exit 0;;
 esac
 if [[ " $* " != *' --recorded '* && -z "${CRAFTMAX_MODEL_MODULE:-}" ]]; then
   printf '%s\n' 'Choose --recorded explicitly or install CRAFTMAX_MODEL_MODULE; no silent model fallback.' >&2; exit 2
@@ -39,7 +39,7 @@ CARGO_TARGET_DIR="$ROOT/coglets/minecraft-villager/host/target" cargo build --lo
 git ls-files -z coglets/minecraft-villager/src coglets/minecraft-villager/Cargo.toml coglets/minecraft-villager/Cargo.lock coglets/minecraft-villager/.cargo coglets/minecraft-villager/personas | tar --null -T - -cf "$CRAFTMAX_VILLAGE_RUN/villager-source.tar"
 git ls-files -z coglets/minecraft-helper | tar --null -T - -cf "$CRAFTMAX_VILLAGE_RUN/helper-source.tar"
 printf '%s\n' 'cargo build --locked --release --target wasm32-wasip1; local native unsigned package' > "$CRAFTMAX_VILLAGE_RUN/recipe"
-printf '%s\n' 'Owned local demo admission. Five body-bound villager grants; owner helper command seat menu-only. No managed enrollment or physical helper actuator claim.' > "$CRAFTMAX_VILLAGE_RUN/policy"
+printf '%s\n' 'Owned local demo admission. Five body-bound villager grants; native owner-helper command seat and exact body-bound physical actuator grants. No managed enrollment.' > "$CRAFTMAX_VILLAGE_RUN/policy"
 started=1
 bash demo/server.sh up
 eval "$(bash demo/server.sh env)"

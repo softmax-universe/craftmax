@@ -27,6 +27,7 @@ export function parsePaperObservation(raw,body,sentAt,now=performance.now()) {
 export class PaperObservations {
   #rcon;#bodies;#samples=new Map();#clicks=new Map();#session=null;#live=true;#attached=false;
   #timer;#client;#onLoss;#lastEventSeq=-1;#eventsStarted=false;#bootstrapUntil=0;
+  #helpers=new Map();#listeners=new Set();
   static async connect({host='127.0.0.1',port,password,bodies}) {
     // This is intentionally NOT a production remote staff discovery service.
     if(host!=='127.0.0.1')throw Error('owned loopback Paper required');
@@ -45,6 +46,30 @@ export class PaperObservations {
     const result=structuredClone(s),click=this.#clicks.get(body);
     if(click&&click.validUntil>performance.now())result.click={...click,validUntil:Math.min(click.validUntil,s.validUntil)};
     return result;
+  }
+  // One authenticated event consumer, synchronous local fan-out. Helper state
+  // is change-driven (not a fabricated TTL heartbeat) and never crosses sessions.
+  helperSnapshot(body) {
+    if(!this.#live||this.#client?.closed||this.#client?.closing)return null;
+    return structuredClone(this.#helpers.get(body)??null);
+  }
+  helperByName(name) {
+    if(!this.#live)return null;
+    return structuredClone([...this.#helpers.values()].find(s=>s.name===name)??null);
+  }
+  subscribe(receive) {
+    if(!this.#live||typeof receive!=='function')throw Error('invalid event observer');
+    this.#listeners.add(receive);return ()=>this.#listeners.delete(receive);
+  }
+  #helperEvent(method,body,data) {
+    if(method==='body.appeared') {
+      if(this.#helpers.has(body)||this.#helpers.size>=3||!['allay','golem'].includes(data.kind)||
+          !playerId(data.owner?.player)||data.owner.online!==true)throw Error('invalid helper generation');
+      this.#helpers.set(body,{body,name:data.name,owner:data.owner.player,class:data.kind,online:true,pos:structuredClone(data.pos)});
+    } else if(method==='body.gone')this.#helpers.delete(body);
+    else if(method==='mc.state'&&this.#helpers.has(body)) {
+      const s=this.#helpers.get(body);s.online=data.owner?.online===true;s.pos=structuredClone(data.pos);
+    }
   }
   attach(client,onLoss) {
     if(this.#attached||!this.#live||typeof onLoss!=='function')throw Error('observation attachment invalid');
@@ -95,6 +120,8 @@ export class PaperObservations {
         const {seq,body,data}=event.params;
         if(!Number.isSafeInteger(seq)||seq<=this.#lastEventSeq)throw Error('replayed adapter event');
         this.#lastEventSeq=seq;
+        this.#helperEvent(event.method,body,data);
+        for(const receive of this.#listeners)receive(structuredClone(event));
         if(event.method!=='villager.clicked')continue;
         if(!this.#bodies.includes(body))continue;
         if(data.villager!==body||!playerId(data.player)||typeof data.click!=='string'||!data.click.length||data.click.length>128)
@@ -116,6 +143,6 @@ export class PaperObservations {
     // Explicit source close is authority loss too. Fence the shared actuator
     // synchronously before retiring the observation channel or clearing state.
     try {loss?.(Error('Paper observation authority lost'));}
-    finally {clearTimeout(this.#timer);this.#samples.clear();this.#clicks.clear();this.#rcon.close();}
+    finally {clearTimeout(this.#timer);this.#samples.clear();this.#clicks.clear();this.#helpers.clear();this.#listeners.clear();this.#rcon.close();}
   }
 }
