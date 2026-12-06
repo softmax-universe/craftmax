@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {checkStoryExecution} from '../replies/story-map.mjs';
+const root=new URL('../../',import.meta.url);
+test('D1b retains exact-source product executions for all three IDs and both authenticated classes',()=>{
+ const manifest=execFileSync('git',['ls-files','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
+ const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
+ assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
+ for(const id of ['US-OWN-05','US-OWN-07','US-OWN-20'])for(const dataClass of ['minor','adult']){
+  const r=rows.find(r=>r.id===id&&r.dataClass===dataClass);assert.ok(r,`${id}/${dataClass}`);
+  assert.equal(r.command,`node evals/stories/run.mjs --id ${id} --data-class ${dataClass}`);
+  assert.equal(r.stderr,'');checkStoryExecution(id,dataClass,r);
+  for(const p of ['driver/src/agent-session.mjs','driver/src/roof-host.mjs','driver/src/small-jobs-host.mjs','minds/core/small-jobs.js','spec/v0.1/ops/mc.give.json','adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerWorld.java'])assert.ok(r.sourceSha256[p],p);
+  assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete reviewed source manifest');
+  for(const [p,hash] of Object.entries(r.sourceSha256))assert.equal(createHash('sha256').update(fs.readFileSync(new URL(p,root))).digest('hex'),hash,p);
+  if(id==='US-OWN-05'){
+   const result=r.stdout.trim().split('\n').map(JSON.parse).find(s=>s.id===id);
+   const m=result.transcript.find(t=>t.view==='wire').observed.measurements;
+   assert.equal(m.length,2);assert.deepEqual(new Set(m.map(x=>x.mode)),new Set(['required','optional']));
+   for(const x of m){assert.equal(x.addedRttMs,150);assert.ok(x.blocksPerMin>=(x.mode==='required'?120:150));}
+  }
+ }
+});
