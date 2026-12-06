@@ -1,0 +1,11 @@
+id: US-OWN-09
+needs: paper
+fixture: paper-product-progress
+timeoutMs: 180000
+steps:
+  - view: wire
+    expect: {product_host: true, held_real_receipts: 2, status_model_calls: 0, shown_statuses: 3}
+  - view: owner
+    expect: {data_class: minor, owner_shown: true, within_one_action: true}
+  - view: server
+    expect: {moved_blocks: 1, source_air: true, destination_dirt: true, empty_hand: true}

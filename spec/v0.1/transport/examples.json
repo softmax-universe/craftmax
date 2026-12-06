@@ -1,0 +1,50 @@
+{
+  "valid": [
+    {
+      "jsonrpc": "2.0",
+      "method": "transport.ping",
+      "params": {}
+    },
+    {
+      "jsonrpc": "2.0",
+      "method": "transport.pong",
+      "params": {}
+    },
+    {
+      "jsonrpc": "2.0",
+      "method": "transport.close",
+      "params": {
+        "code": 4003
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "jsonrpc": "2.0",
+      "method": "transport.ping",
+      "params": {
+        "extra": 1
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "method": "transport.close",
+      "params": {}
+    },
+    {
+      "jsonrpc": "2.0",
+      "method": "transport.close",
+      "params": {
+        "code": 999
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "method": "transport.close",
+      "params": {
+        "code": 4003
+      },
+      "id": "x"
+    }
+  ]
+}

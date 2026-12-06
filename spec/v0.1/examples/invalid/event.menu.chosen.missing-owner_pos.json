@@ -1,0 +1,25 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "menu.chosen",
+    "params": {
+      "seq": 1,
+      "at": 1,
+      "body": "h_pip",
+      "data": {
+        "player": "p_owner",
+        "data_class": "adult",
+        "job": "haul.supplies",
+        "params": {
+          "item": "minecraft:dirt",
+          "count": 64,
+          "enabled": true,
+          "target": null
+        },
+        "looking_at": null
+      }
+    }
+  }
+}

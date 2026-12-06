@@ -1,0 +1,68 @@
+{
+  "scope": "candidate integrated reference golem exam; final landing gates pending",
+  "modelRequests": 1,
+  "digs": 138,
+  "delivered": 138,
+  "peakStacks": 3,
+  "crossings": [
+    {
+      "source": "demo-b",
+      "target": "demo-a",
+      "cleared": 117,
+      "cargo": [
+        {
+          "count": 64,
+          "item": "minecraft:dirt"
+        },
+        {
+          "count": 53,
+          "item": "minecraft:dirt"
+        }
+      ],
+      "oldId": "bm:36:d1ec5d41-0b94-4cb2-9d5e-e11c1b5e56cb:0:366"
+    },
+    {
+      "source": "demo-a",
+      "target": "demo-b",
+      "cleared": 138,
+      "cargo": [
+        {
+          "item": "minecraft:dirt",
+          "count": 64
+        },
+        {
+          "item": "minecraft:dirt",
+          "count": 64
+        },
+        {
+          "item": "minecraft:dirt",
+          "count": 10
+        }
+      ],
+      "oldId": "bm:36:d1ec5d41-0b94-4cb2-9d5e-e11c1b5e56cb:1:433"
+    }
+  ],
+  "nativeRows": 138,
+  "shadowApplications": 138,
+  "checkedCellsPerWorld": 3328,
+  "replaySteps": 1460,
+  "actions": 466,
+  "privateReplies": 3,
+  "ownerWalked": 3.449990690142748,
+  "cli": {
+    "command": "JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2 PAPER_XMX=1G node evals/jobs/run.mjs --only golem",
+    "tests": 4,
+    "passed": 4,
+    "failed": 0,
+    "duration_ms": 378582.626799
+  },
+  "nativeMismatch": {
+    "scope": "native mismatch invalidates whole disposable proof",
+    "realDigs": 1,
+    "shadowApplications": 0,
+    "retainedDirt": 1,
+    "poison": true,
+    "newDig": "killed",
+    "destinationArrivals": 0
+  }
+}

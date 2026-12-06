@@ -1,0 +1,165 @@
+TAP version 13
+# Subtest: durable Paper full matrix: collect
+    # Subtest: collect baseline trial1
+    ok 1 - collect baseline trial1
+      ---
+      duration_ms: 3447.617311
+      type: 'test'
+      ...
+    # {"kind":"collect","cuts":[{"index":4,"action":"mc.dig"},{"index":1,"action":"mc.query"},{"index":3,"action":"mc.goto"},{"index":2,"action":"mc.query"},{"index":5,"action":"mc.query"},{"index":7,"action":"mc.goto"},{"index":6,"action":"mc.query"},{"index":8,"action":"mc.reply"},{"index":4,"action":"mc.dig"},{"index":1,"action":"mc.query"},{"index":3,"action":"mc.goto"},{"index":2,"action":"mc.query"},{"index":5,"action":"mc.query"},{"index":7,"action":"mc.goto"},{"index":6,"action":"mc.query"},{"index":8,"action":"mc.reply"},{"index":4,"action":"mc.dig"},{"index":1,"action":"mc.query"},{"index":3,"action":"mc.goto"},{"index":2,"action":"mc.query"}]}
+    # {"kind":"collect","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":8,"signal":null,"proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial1
+    ok 2 - collect drop trial1
+      ---
+      duration_ms: 3247.682173
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":0,"cut":4,"cutKind":"mc.dig","actions":9,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial2
+    ok 3 - collect drop trial2
+      ---
+      duration_ms: 3299.819007
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":1,"cut":1,"cutKind":"mc.query","actions":10,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial3
+    ok 4 - collect drop trial3
+      ---
+      duration_ms: 3500.328967
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":2,"cut":3,"cutKind":"mc.goto","actions":12,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial4
+    ok 5 - collect drop trial4
+      ---
+      duration_ms: 3349.743147
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":3,"cut":2,"cutKind":"mc.query","actions":11,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial5
+    ok 6 - collect drop trial5
+      ---
+      duration_ms: 3299.815609
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":4,"cut":5,"cutKind":"mc.query","actions":10,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial6
+    ok 7 - collect drop trial6
+      ---
+      duration_ms: 3499.431123
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":5,"cut":7,"cutKind":"mc.goto","actions":12,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial7
+    ok 8 - collect drop trial7
+      ---
+      duration_ms: 3450.617544
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":6,"cut":6,"cutKind":"mc.query","actions":11,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial8
+    ok 9 - collect drop trial8
+      ---
+      duration_ms: 3245.641019
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":7,"cut":8,"cutKind":"mc.reply","actions":9,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial9
+    ok 10 - collect drop trial9
+      ---
+      duration_ms: 3305.311229
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":8,"cut":4,"cutKind":"mc.dig","actions":9,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial10
+    ok 11 - collect drop trial10
+      ---
+      duration_ms: 3501.132935
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":9,"cut":1,"cutKind":"mc.query","actions":10,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial11
+    ok 12 - collect drop trial11
+      ---
+      duration_ms: 3443.962552
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":10,"cut":3,"cutKind":"mc.goto","actions":12,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial12
+    ok 13 - collect drop trial12
+      ---
+      duration_ms: 3451.054666
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":11,"cut":2,"cutKind":"mc.query","actions":11,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial13
+    ok 14 - collect drop trial13
+      ---
+      duration_ms: 5919.949529
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":12,"cut":5,"cutKind":"mc.query","actions":10,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial14
+    ok 15 - collect drop trial14
+      ---
+      duration_ms: 4786.318628
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":13,"cut":7,"cutKind":"mc.goto","actions":12,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial15
+    ok 16 - collect drop trial15
+      ---
+      duration_ms: 6614.697721
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":14,"cut":6,"cutKind":"mc.query","actions":11,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial16
+    ok 17 - collect drop trial16
+      ---
+      duration_ms: 4932.950759
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":15,"cut":8,"cutKind":"mc.reply","actions":9,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial17
+    ok 18 - collect drop trial17
+      ---
+      duration_ms: 3493.501379
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":16,"cut":4,"cutKind":"mc.dig","actions":9,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial18
+    ok 19 - collect drop trial18
+      ---
+      duration_ms: 3699.839287
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":17,"cut":1,"cutKind":"mc.query","actions":10,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial19
+    ok 20 - collect drop trial19
+      ---
+      duration_ms: 3791.580165
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":18,"cut":3,"cutKind":"mc.goto","actions":12,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial20
+    ok 21 - collect drop trial20
+      ---
+      duration_ms: 3607.235295
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":19,"cut":2,"cutKind":"mc.query","actions":11,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    1..21
+ok 1 - durable Paper full matrix: collect
+  ---
+  duration_ms: 80904.507255
+  type: 'test'
+  ...
+1..1
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 81461.359532

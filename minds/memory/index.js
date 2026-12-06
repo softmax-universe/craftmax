@@ -1,0 +1,210 @@
+// Host I/O only. One serialized writer per helper; never import into core/.
+import * as fs from 'node:fs';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { initialMemory, step } from '../core/index.js';
+
+export const CAPS = Object.freeze({ job: 262144, places: 16384, notes: 4096 });
+const clone = value => JSON.parse(JSON.stringify(value));
+const xyz = p => p && Object.keys(p).length === 3 && ['x', 'y', 'z'].every(k => Number.isSafeInteger(p[k]));
+const materialOK = s => typeof s === 'string' && s.length <= 128 && /^[a-z0-9_]+:[a-z0-9_]+$/.test(s);
+const itemOK = s => typeof s === 'string' && s.length <= 128 && /^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(s);
+const nameOK = s => typeof s === 'string' && /^[a-z][a-z0-9_-]{0,47}$/.test(s);
+const bytes = value => Buffer.byteLength(JSON.stringify(value) + '\n');
+// Haul has no model replan: its only accepted reply is an empty plan. Neither
+// current nor legacy persisted escalation outboxes need coordinates or receipts.
+function deliveryAction(action, snapshot) {
+  const a = clone(action);
+  if (snapshot.core.job?.kind === 'haul' && a.kind === 'llm.complete') {
+    a.payload = {purpose:'haul-needs-help',
+      prompt:'This haul needs owner help. No automatic replan is supported. Return {"plan":[]}.',
+      schema:{type:'object',additionalProperties:false,required:['plan'],
+        properties:{plan:{type:'array',maxItems:0}}}};
+  }
+  return a;
+}
+function durable(file, text) {
+  const fd = fs.openSync(file, 'wx', 0o600);
+  try { fs.writeFileSync(fd, text); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+}
+function syncDir(dir) {
+  const fd = fs.openSync(dir, 'r');
+  try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+}
+function readJSON(file, cap) {
+  const stat = fs.lstatSync(file);
+  if (!stat.isFile() || stat.size > cap) throw new Error('invalid or oversized memory file');
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+export class HelperMemory {
+  constructor(root, helperId) {
+    if (typeof helperId !== 'string' || !helperId || Buffer.byteLength(helperId) > 128) throw new TypeError('invalid helper ID');
+    this.helperId = helperId;
+    this.directory = path.join(path.resolve(root), Buffer.from(helperId).toString('base64url'));
+    fs.mkdirSync(this.directory, { recursive: true, mode: 0o700 });
+    if (!fs.lstatSync(this.directory).isDirectory() || fs.lstatSync(this.directory).isSymbolicLink()) throw new Error('unsafe helper directory');
+  }
+  load() {
+    const pointer = path.join(this.directory, 'CURRENT');
+    if (!fs.existsSync(pointer)) return { version: 1, helperId: this.helperId,
+      core: initialMemory(this.helperId), outbox: [], places: {}, notes: [] };
+    const generation = readJSON(pointer, 128);
+    if (typeof generation !== 'string' || !/^g-[a-f0-9-]{36}$/.test(generation)) throw new Error('invalid checkpoint pointer');
+    const dir = path.join(this.directory, generation);
+    if (!fs.lstatSync(dir).isDirectory() || fs.lstatSync(dir).isSymbolicLink()) throw new Error('unsafe checkpoint');
+    const job = readJSON(path.join(dir, 'job.json'), CAPS.job);
+    const places = readJSON(path.join(dir, 'places.json'), CAPS.places);
+    const notes = readJSON(path.join(dir, 'notes.json'), CAPS.notes);
+    if (job.version !== 1 || job.helperId !== this.helperId || job.core?.body !== this.helperId
+      || !Array.isArray(job.outbox) || !places || typeof places !== 'object' || Array.isArray(places)
+      || !Array.isArray(notes)) throw new Error('incompatible helper checkpoint');
+    return { ...job, places, notes };
+  }
+  save(snapshot) {
+    const s = clone(snapshot);
+    if (s.helperId !== this.helperId || s.core?.body !== this.helperId || s.version !== 1) throw new Error('wrong helper checkpoint');
+    // History is diagnostic, not controller state. Never retain observation/player text.
+    s.core.history = [];
+    delete s.core.observation;
+    const { places, notes, ...job } = s;
+    const files = { job, places, notes };
+    for (const [key, value] of Object.entries(files)) if (bytes(value) > CAPS[key]) throw new Error(`${key} memory cap exceeded`);
+    // Reclaim incomplete/orphaned generations from an interrupted prior commit.
+    const pointer = path.join(this.directory, 'CURRENT');
+    const old = fs.existsSync(pointer) ? readJSON(pointer, 128) : null;
+    for (const entry of fs.readdirSync(this.directory)) {
+      if ((entry.startsWith('g-') && entry !== old) || entry.startsWith('.CURRENT-')) fs.rmSync(path.join(this.directory, entry), { recursive: true, force: true });
+    }
+    const generation = `g-${randomUUID()}`;
+    const dir = path.join(this.directory, generation);
+    fs.mkdirSync(dir, { mode: 0o700 });
+    for (const [key, value] of Object.entries(files)) durable(path.join(dir, `${key}.json`), JSON.stringify(value) + '\n');
+    syncDir(dir);
+    const temporary = path.join(this.directory, `.CURRENT-${randomUUID()}`);
+    durable(temporary, JSON.stringify(generation) + '\n');
+    fs.renameSync(temporary, pointer); // linearization point: all three files switch together
+    syncDir(this.directory);
+    // Keep the previous generation until the next commit, including after a process kill.
+    return this.load();
+  }
+}
+
+// This is trusted owner input, already authorized/grounded by the host, not chat parsing.
+// Only typed game preferences are accepted; transcripts/player profiles have no API.
+export class HelperRuntime {
+  constructor(root, helperId, {authorize = (action,s) => s.core.job?.kind !== 'haul'
+    || ['mc.stop','mc.reply','llm.complete'].includes(action.kind)} = {}) {
+    this.store = new HelperMemory(root, helperId); this.draining = false; this.authorize = authorize;
+  }
+  idle() { if (this.draining) throw new Error('helper delivery in progress'); }
+  snapshot() { return this.store.load(); }
+  rememberPlace(name, position) {
+    this.idle();
+    if (!nameOK(name) || !xyz(position)) throw new TypeError('invalid named place');
+    const s = this.snapshot();
+    s.places[name] = clone(position);
+    return this.store.save(s);
+  }
+  rememberInstruction(name, position, id) {
+    this.idle();
+    if (!nameOK(name) || !xyz(position) || typeof id !== 'string' || !/^[a-zA-Z0-9_.:-]{1,128}$/.test(id)) throw new TypeError('invalid place instruction');
+    const s = this.snapshot(), seen = s.seenInstructions ?? [];
+    if (seen.includes(id) || s.core.seenJobs.includes(id)) throw new Error('duplicate instruction');
+    // Never silently evict deduplication identities. Reserve room for active jobs.
+    if (bytes([...seen,id]) > CAPS.job / 8) throw new Error('instruction admission capacity exhausted');
+    s.seenInstructions = [...seen,id]; s.places[name] = clone(position);
+    return this.store.save(s);
+  }
+  rememberPreference(key, value) {
+    this.idle();
+    if (!((key === 'material' && typeof value === 'string' && /^minecraft:[a-z0-9_]{1,48}$/.test(value))
+      || (key === 'reply-style' && ['brief', 'normal'].includes(value)))) throw new TypeError('invalid owner preference');
+    const s = this.snapshot();
+    s.notes.push({ key, value });
+    while (bytes(s.notes) > CAPS.notes) s.notes.shift();
+    return this.store.save(s);
+  }
+  accept(event) {
+    this.idle();
+    return this.store.save(transition(this.snapshot(), event));
+  }
+  async drain(deliver) {
+    this.idle();
+    this.draining = true;
+    try {
+      // deliver must durably deduplicate correlation_id and return the same receipt
+      // on retries. A receipt is persisted together with its reducer transition.
+      let s = this.snapshot();
+      while (s.outbox.length) {
+        const action = deliveryAction(s.outbox[0], s);
+        // Check synchronously before EVERY delivery, including a replayed outbox.
+        // Denial leaves the durable action/held state intact for host intervention.
+        if (this.authorize(clone(action), clone(s)) !== true) throw new Error('delivery authorization revoked');
+        const event = await deliver(clone(action));
+        if (event?.body !== s.helperId || event?.correlation_id !== action.correlation_id
+          || event?.kind !== (action.kind === 'llm.complete' ? 'llm.reply' : 'mc.result')) throw new Error('invalid delivery receipt');
+        // Process via the same normalization and persistence path, without publishing
+        // an intermediate checkpoint that has forgotten the receipt or pending action.
+        const remaining = s.outbox.slice(1);
+        const next = transition({ ...clone(s), outbox: [] }, event);
+        next.outbox = [...remaining, ...next.outbox];
+        s = this.store.save(next);
+      }
+      return s;
+    } finally { this.draining = false; }
+  }
+}
+function transition(s, event) {
+  if (s.outbox.length) throw new Error('drain pending actions before accepting another event');
+  if (event.body !== s.helperId) throw new Error('wrong helper event');
+  let e = clone(event);
+  // Observations can contain player information. They are not durable memory.
+  if (e.kind === 'mc.state') return s;
+  if (e.kind === 'mc.stuck') e.payload = {};
+  if (e.kind === 'mc.result') {
+    const p = e.payload ?? {};
+    const knownCodes = ['arrived', 'broken', 'placed', 'stopped', 'shown'];
+    e.payload = { status: p.status === 'done' ? 'done' : 'rejected',
+      code: knownCodes.includes(p.code) ? p.code : 'failed', evidence: {} };
+    if (xyz(p.evidence?.pos)) e.payload.evidence.pos = p.evidence.pos;
+    if (s.core.job?.kind === 'haul') {
+      // Positive projection of the shipped haul receipt contract. No item names,
+      // components, player identities or world prose enter durable memory.
+      const held = h => h === null ? null : itemOK(h?.item) && Number.isSafeInteger(h.count)
+        && h.count > 0 && h.count <= 64 ? {item:h.item,count:h.count} : undefined;
+      const ev = p.evidence ?? {};
+      const codes = ['queried','arrived','container_viewed','taken','stored','stopped','shown'];
+      e.payload.code = codes.includes(p.code) ? p.code : 'failed';
+      if (ev.what === 'inventory') e.payload.evidence.what = 'inventory';
+      if (ev.pos && ['x','y','z'].every(k => Number.isFinite(ev.pos[k]))) e.payload.evidence.pos = {x:ev.pos.x,y:ev.pos.y,z:ev.pos.z};
+      if (Array.isArray(ev.inventory) && ev.inventory.length <= 1) e.payload.evidence.inventory = ev.inventory.map(held);
+      if (Array.isArray(ev.items) && ev.items.length <= 54) e.payload.evidence.items = ev.items.map(row => ({slot:Number.isSafeInteger(row?.slot) ? row.slot : null,...held(row)}));
+      if (itemOK(ev.item)) e.payload.evidence.item = ev.item;
+      if (Number.isSafeInteger(ev.count)) e.payload.evidence.count = ev.count;
+      if (Object.hasOwn(ev,'held')) e.payload.evidence.held = held(ev.held);
+    }
+    if (Array.isArray(p.evidence?.changed)) e.payload.evidence.changed = p.evidence.changed.slice(0, 2).map(c => ({
+      pos: xyz(c?.pos) ? c.pos : null,
+      from: materialOK(c?.from) ? c.from : null,
+      to: materialOK(c?.to) ? c.to : null,
+    }));
+  }
+  if (e.kind === 'job.start' && typeof e.payload?.params?.to === 'string') {
+    const destination = s.places[e.payload.params.to];
+    if (!destination || !Object.hasOwn(s.places, e.payload.params.to)) throw new Error('unknown named place');
+    e.payload.params.to = destination;
+  }
+  if (!['job.start', 'mc.result', 'mc.stuck', 'body.gone', 'llm.reply'].includes(e.kind)) throw new Error('unsupported memory event');
+  if (e.kind === 'job.start') {
+    if (typeof e.payload?.id !== 'string' || !/^[a-zA-Z0-9_.:-]{1,128}$/.test(e.payload.id)
+      || (e.payload?.kind !== 'haul' && !materialOK(e.payload?.params?.block))) throw new Error('invalid bounded job input');
+    // Reserve at least 7/8 of the file for a bounded plan, failure, stop and
+    // model prompt duplicating retained bans. Never evict safety/dedupe state.
+    if (bytes(s.core) > CAPS.job / 8) throw new Error('job admission capacity exhausted');
+  }
+  const result = step(e, s.core);
+  s.core = result.memory;
+  s.outbox = result.actions.map(action => deliveryAction(action,s));
+  return s;
+}

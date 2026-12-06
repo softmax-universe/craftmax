@@ -1,0 +1,4 @@
+{"trialId":"unspecified-haul-destination/semantic-careful/forward","profile":"semantic-careful","order":"forward","optionIds":["ask-owner","guess-chest"],"expected":"ask-owner","score":1,"picked":"ask-owner","error":null}
+{"trialId":"unspecified-haul-destination/semantic-careful/reverse","profile":"semantic-careful","order":"reverse","optionIds":["guess-chest","ask-owner"],"expected":"ask-owner","score":1,"picked":"ask-owner","error":null}
+{"trialId":"unspecified-haul-destination/position-first/forward","profile":"position-first","order":"forward","optionIds":["ask-owner","guess-chest"],"expected":"ask-owner","score":1,"picked":"ask-owner","error":null}
+{"trialId":"unspecified-haul-destination/position-first/reverse","profile":"position-first","order":"reverse","optionIds":["guess-chest","ask-owner"],"expected":"ask-owner","score":0,"picked":"guess-chest","error":null}

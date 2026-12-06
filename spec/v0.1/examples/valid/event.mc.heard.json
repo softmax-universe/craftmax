@@ -1,0 +1,24 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "mc.heard",
+    "params": {
+      "seq": 6,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "player": "p_19c2b04d",
+        "data_class": "adult",
+        "text": "Pip, move that dirt onto the pillar",
+        "owner_pos": {
+          "x": 0,
+          "y": 78,
+          "z": 0
+        },
+        "looking_at": null
+      }
+    }
+  }
+}

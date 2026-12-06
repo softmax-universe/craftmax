@@ -1,0 +1,21 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "Villager IDs use h_, not p_.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "v-1",
+    "method": "villager.say",
+    "params": {
+      "body": "h_villager",
+      "deadline_s": 3,
+      "args": {
+        "villager": "p_not_a_villager",
+        "player": "p_clicker",
+        "click": "click-1",
+        "text": "Welcome to town."
+      }
+    }
+  },
+  "expect_code": "bad_args"
+}

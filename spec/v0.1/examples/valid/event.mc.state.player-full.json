@@ -1,0 +1,174 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "mc.state",
+    "params": {
+      "seq": 4,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "pos": {
+          "x": 12,
+          "y": 80,
+          "z": 8
+        },
+        "task": null,
+        "hp": 20,
+        "inventory": [
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "item": "minecraft:dirt",
+            "count": 64
+          }
+        ],
+        "owner": {
+          "online": true
+        },
+        "near": [],
+        "scan": [],
+        "entities": []
+      }
+    }
+  }
+}

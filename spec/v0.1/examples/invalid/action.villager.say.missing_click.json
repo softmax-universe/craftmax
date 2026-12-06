@@ -1,0 +1,20 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "Every answer must bind a specific click.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "v-1",
+    "method": "villager.say",
+    "params": {
+      "body": "h_villager",
+      "deadline_s": 3,
+      "args": {
+        "villager": "h_villager",
+        "player": "p_clicker",
+        "text": "Welcome to town."
+      }
+    }
+  },
+  "expect_code": "bad_args"
+}

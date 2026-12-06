@@ -1,0 +1,5 @@
+# Deterministic reference-demo policy, not a production safety classifier.
+reply-chars:
+  minor: 120
+  adult: 300
+blocked-words: [badword]

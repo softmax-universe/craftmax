@@ -1,0 +1,17 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "op": "body.gone",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "body.gone",
+    "params": {
+      "seq": 1,
+      "at": 1,
+      "body": "h_demo",
+      "data": {
+        "reason": "switched_off"
+      }
+    }
+  }
+}

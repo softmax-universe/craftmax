@@ -1,0 +1,19 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "Bounded staff-defined living village fixture operation.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "living-1",
+    "method": "villager.move",
+    "params": {
+      "body": "h_dot",
+      "deadline_s": 10,
+      "args": {
+        "x": 6,
+        "y": 78,
+        "z": 2
+      }
+    }
+  }
+}

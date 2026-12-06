@@ -1,0 +1,23 @@
+name: Bug Report
+description: Report a bug in the CraftMax Paper plugin, wire spec, or JS driver/connector
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Paper / Java / Node versions
+      placeholder: "Paper 1.21.8, Java 21, Node 22"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce & logs
+      description: Include relevant server/sidecar logs (redact any bearer tokens).

@@ -1,0 +1,211 @@
+# Repoptimizer Per-Repo Autonomous Optimization Manifest
+version: 2
+repo: softmax-universe/craftmax
+lane: craftmax
+manager_session: project_inbox_craftmax
+base_branch: main
+merge_mode: pr
+merge_command: "gh pr merge --squash"
+
+concurrency:
+  min: 1
+  default: 8
+  max: 12
+  merge_queue_backpressure_limit: 10
+  red_main_cap: 1
+
+# Named directory touch-sets used to serialize overlapping cards while running
+# orthogonal subsystems in parallel.
+subsystems:
+  core_design:
+    paths: ["docs/design.md", "docs/roadmap.md", "docs/stories.md", "docs/tests.md", "docs/launch.md", "docs/demo/", "docs/images/", "README.md"]
+    fast_check: "python3 -c 'import pathlib,sys; req=(\"docs/design.md\",\"docs/roadmap.md\",\"docs/stories.md\",\"docs/tests.md\",\"docs/launch.md\",\"README.md\",\"OPTIMIZE.md\",\"AGENTS.md\"); missing=[p for p in req if not pathlib.Path(p).is_file()]; wire=pathlib.Path(\"docs/demo/wire.md\").read_text(encoding=\"utf-8\").lower() if pathlib.Path(\"docs/demo/wire.md\").is_file() else \"\"; leak=[k for k in (\"aide-harness\",\"cogletd\",\"coglet\",\"coworld\") if k in wire]; sys.exit(\"Check failed: \"+\",\".join(missing+leak) if (missing or leak) else 0)'"
+  partner_proposal:
+    paths: ["docs/integration.md", "docs/interface.md"]
+    fast_check: "python3 -c 'import pathlib,sys; txt=\"\\n\".join(pathlib.Path(f).read_text(encoding=\"utf-8\").lower() for f in (\"docs/integration.md\",\"docs/interface.md\",\"docs/demo/wire.md\") if pathlib.Path(f).is_file()); bad=[k for k in (\"aide-harness\",\"cogletd\",\"coglet\",\"coworld\") if k in txt]; sys.exit(\"Internal leak: \"+\",\".join(bad) if bad else 0)'"
+  ideas_and_specs:
+    paths: ["docs/ideas/", "docs/specs/", ".repopt/", "OPTIMIZE.md", "AGENTS.md", ".github/workflows/repopt.yml"]
+    fast_check: "python3 -c 'import pathlib,sys; bad=[str(p) for p in pathlib.Path(\"docs/ideas\").glob(\"*.md\") if p.name!=\"README.md\" and not p.read_text(encoding=\"utf-8\").startswith(\"---\\n\")]; sys.exit(\"Missing frontmatter: \"+\",\".join(bad) if bad else 0)'"
+  spec:
+    paths: ["spec/"]
+    fast_check: "node --test driver/test/schema.test.mjs driver/test/names.test.mjs driver/test/interface-shapes.test.mjs driver/test/menu-shapes.test.mjs"
+  adapter:
+    paths: ["adapter/"]
+    fast_check: "export JAVA_HOME=\"$(demo/jdk.sh home)\" && (cd adapter && ./gradlew --no-daemon test)"
+  driver:
+    paths: ["driver/", "demo/", "docs/evidence/faults/", ".github/workflows/demo.yml"]
+    fast_check: "npm --prefix driver test"
+  connector:
+    paths: ["connector/"]
+    fast_check: "npm --prefix connector test"
+  client_adapter:
+    paths: ["client-adapter/"]
+    fast_check: "node --test driver/test/client-body-bridge.test.mjs driver/test/client-endpoint-order.test.mjs driver/test/client-session.test.mjs driver/test/client-task-port.test.mjs driver/test/capabilities.test.mjs"
+  minds:
+    paths: ["minds/", "evals/recordings/"]
+    fast_check: "npm --prefix minds test && node --test minds/villager/"
+  packs:
+    paths: ["packs/", ".github/workflows/villager.yml"]
+    fast_check: "node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/"
+  evals:
+    paths: ["evals/"]
+    fast_check: "npm --prefix evals test && node --test evals/villager/*.test.mjs && node evals/villager/run.mjs"
+  stories:
+    paths: ["stories/"]
+    fast_check: "node evals/stories/run.mjs --check-coverage && node --test evals/test/stories.test.mjs evals/test/story-status.test.mjs"
+  ops:
+    paths: ["ops/", "docs/evidence/aide-scale/"]
+    fast_check: "node --test ops/aide-scale/*.test.mjs"
+
+verification:
+  blind_first: true
+
+self_assessment:
+  cadence_minutes: 120
+  require_measurable_delta: true
+  probes:
+    - id: regression_fast_tier
+      description: "Recorded instruction/red-team scores and job/story membership against the base baseline (no Paper, no live model)"
+      command: "bash scripts/check.sh fast"
+      direction: pass_required
+    - id: docs_and_partner_boundary_check
+      description: "Verify core spine docs exist, all docs/ideas/*.md have valid YAML frontmatter, and docs/integration.md, docs/interface.md, and docs/demo/wire.md contain zero case-insensitive matches for internal Softmax runtime terms"
+      command: "python3 -c 'import pathlib,re,sys; req=(\"docs/design.md\",\"docs/roadmap.md\",\"docs/stories.md\",\"docs/tests.md\",\"docs/launch.md\",\"docs/integration.md\",\"docs/interface.md\",\"docs/demo/wire.md\",\"OPTIMIZE.md\",\"AGENTS.md\"); missing=[p for p in req if not pathlib.Path(p).is_file()]; prop=\"\\n\".join(pathlib.Path(f).read_text(encoding=\"utf-8\").lower() for f in (\"docs/integration.md\",\"docs/interface.md\",\"docs/demo/wire.md\") if pathlib.Path(f).is_file()); leak=[k for k in (\"aide-harness\",\"cogletd\",\"coglet\",\"coworld\") if k in prop]; bad_fm=[str(p) for p in pathlib.Path(\"docs/ideas\").glob(\"*.md\") if p.name!=\"README.md\" and not re.match(r\"^---\\n[\\s\\S]+?\\n---\\n\", p.read_text(encoding=\"utf-8\"))]; sys.exit(\"Check failed: \"+\",\".join(missing+leak+bad_fm) if (missing or leak or bad_fm) else 0)'"
+      direction: pass_required
+    - id: active_specs_contract_lint
+      description: "Verify active specs in docs/specs/active/ declare all 5 required sections"
+      command: "python3 -c 'import pathlib,sys; req=(\"1. Problem\",\"2. Black-Box\",\"3. Executable\",\"4. Subsystem\",\"5. Decomposition\"); bad=[str(p) for p in pathlib.Path(\"docs/specs/active\").glob(\"*.md\") if p.name!=\"README.md\" and any(r not in p.read_text(encoding=\"utf-8\") for r in req)]; sys.exit(\"Missing sections: \"+\",\".join(bad) if bad else 0)'"
+      direction: pass_required
+    - id: roadmap_and_suite_progress
+      description: "Count shipped ideas in docs/ideas/*.md plus test files across driver/test/ and adapter/src/test/"
+      command: "python3 -c 'import pathlib,re; shipped=sum(1 for p in pathlib.Path(\"docs/ideas\").glob(\"*.md\") if p.name!=\"README.md\" and re.search(r\"(?m)^status:\\s*shipped\\s*$\", p.read_text(encoding=\"utf-8\"))); tests=sum(1 for r in (\"driver/test\",\"adapter/src/test\") if pathlib.Path(r).is_dir() for f in pathlib.Path(r).rglob(\"*\") if f.is_file()); print(f\"METRIC={shipped+tests}\")'"
+      direction: higher_is_better
+
+# Whole-lane campaign (omit `root_card` so `repopt viz` / `/loops` collects all `lane=craftmax` cards).
+campaigns:
+  - id: craftmax-platform
+    title: "CraftMax Paper Plugin & Coglet Sidecar"
+    soak_days: 0
+    milestones:
+      - id: "M0"
+        title: "Reference Demo & Wire v0.1"
+      - id: "M1"
+        title: "Complete Contract, Adapters & Conformance Rig"
+      - id: "M2"
+        title: "Connector, AIDE Runtime & Wire Log"
+      - id: "M3"
+        title: "Allay Helper Mind, Skills & Grounding"
+      - id: "M4"
+        title: "Stories, Job/Instruction/Red-Team Evals & Gate"
+      - id: "M5"
+        title: "AI Villagers, Packs & Click Evals"
+      - id: "M6"
+        title: "Safety, Replay, Fleet Views & Operations"
+      - id: "M7"
+        title: "Silicon Golem Body, Pathfinding & Teamwork"
+      - id: "M8"
+        title: "Server Staging, Runbook & Launch Clearance"
+      - id: "M9"
+        title: "Wasm Coglets Transition"
+
+ideation:
+  approval_required: true
+  max_open_proposals: 3
+  spec_dir: "docs/specs"
+  proposed_dir: "docs/specs/proposed"
+  active_dir: "docs/specs/active"
+  implemented_dir: "docs/specs/implemented"
+
+notes:
+  project: ".repopt/notes/project.md"
+  worker: ".repopt/notes/worker.md"
+  judge: ".repopt/notes/judge.md"
+  max_tokens_per_file: 4000
+
+intake:
+  github_issues:
+    enabled: true
+    repo: "softmax-universe/craftmax"
+    label: "idea"
+    optional: true
+
+roles:
+  scout:
+    tier: standard
+    prompt: ".repopt/roles/scout.md"
+    read_only: true
+    allow_code_edits: false
+  critic:
+    tier: carbon
+    prompt: ".repopt/roles/critic.md"
+    read_only: true
+    unsteered: true
+  intake:
+    tier: standard
+  promoter:
+    tier: fast
+    surface: "aurora_asks"
+  builder:
+    tier: deep
+    notes: ".repopt/notes/worker.md"
+    one_card_per_pr: true
+  shepherd:
+    tier: standard
+    failure_only_cb: true
+  judge:
+    tier: carbon
+    notes: ".repopt/notes/judge.md"
+    blind_first: true
+    unsteered_bundle: true
+  accelerate:
+    prompt: ".repopt/roles/accelerate.md"
+  retro:
+    prompt: ".repopt/roles/retro.md"
+    commit_cadence: 10
+
+scanners:
+  - id: repo-cleanup
+    lens: ".repopt/lenses/repo-cleanup.md"
+    source: repo
+    cadence_minutes: 720
+    max_cadence_minutes: 4320
+    max_proposals_per_run: 2
+  - id: session-gotchas
+    lens: ".repopt/lenses/session-gotchas.md"
+    source: sessions
+    cadence_minutes: 360
+    max_cadence_minutes: 2880
+    max_proposals_per_run: 2
+  - id: blind-partner-reader
+    lens: ".repopt/lenses/blind-partner-reader.md"
+    source: repo
+    watch_paths: ["docs/integration.md", "docs/interface.md", "docs/demo/wire.md"]
+    cadence_minutes: 360
+  - id: architecture-reflect
+    lens: ".repopt/lenses/architecture-reflect.md"
+    source: repo
+    cadence_minutes: 2880
+
+approvals:
+  mode: selective
+  surface: aurora_asks
+  max_open_inbox_proposals: 3
+  auto_approve_limits:
+    max_cost_p90_usd: 15.0
+    max_slices: 2
+    max_wall_minutes_p90: 90
+    max_subsystems: 2
+  max_discovery_overhead_pct: 20
+  protected_paths: ["AGENTS.md", "OPTIMIZE.md", ".repopt/repo-loop.yaml", "docs/integration.md", "docs/interface.md"]
+
+pipeline:
+  acceptance_default: "npm --prefix driver test"
+  review:
+    required: true
+    min_passes: 1
+    blind_first: true
+    unsteered_cold_review: true
+    axes: ["AXIS_1_FAITHFUL", "AXIS_2_IMPACT", "AXIS_3_REPO"]
+  deploy:
+    mode: command
+    verify_command: "repopt doctor --run-probes --quiz"

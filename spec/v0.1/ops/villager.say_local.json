@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/villager.say_local.json",
+  "title": "villager.say_local params",
+  "description": "Ambient nearby broadcast without a click token. Minor-class Paper moderation for all listeners, plus rolling limits of one attempt per villager and four globally per second across sessions. Existing connection limits also apply. Product clients fail closed without ambient text authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "properties": {
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "args": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      }
+    }
+  },
+  "$defs": {
+    "done": {
+      "description": "The result when status is done.",
+      "type": "object",
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "const": "done"
+        },
+        "code": {
+          "const": "shown"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "shown",
+            "moderation"
+          ],
+          "properties": {
+            "shown": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "moderation": {
+              "type": "string",
+              "enum": [
+                "passed",
+                "rewritten"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

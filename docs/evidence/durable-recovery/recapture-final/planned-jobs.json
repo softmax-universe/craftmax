@@ -1,0 +1,134 @@
+[
+  {
+    "family": "move-block",
+    "fault": "server-restart",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "collect",
+    "fault": "server-restart",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "follow",
+    "fault": "server-restart",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "wait",
+    "fault": "server-restart",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "come",
+    "fault": "server-restart",
+    "start": 14,
+    "count": 6
+  },
+  {
+    "family": "give",
+    "fault": "server-restart",
+    "start": 14,
+    "count": 6
+  },
+  {
+    "family": "haul",
+    "fault": "sigkill",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "mine",
+    "fault": "sigkill",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "move-block",
+    "fault": "drop",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "move-block",
+    "fault": "sigkill",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "collect",
+    "fault": "drop",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "collect",
+    "fault": "sigkill",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "come",
+    "fault": "drop",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "come",
+    "fault": "sigkill",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "follow",
+    "fault": "drop",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "follow",
+    "fault": "sigkill",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "wait",
+    "fault": "drop",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "wait",
+    "fault": "sigkill",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "give",
+    "fault": "drop",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "give",
+    "fault": "sigkill",
+    "start": 0,
+    "count": 20
+  },
+  {
+    "family": "build",
+    "fault": "sigkill",
+    "start": 1,
+    "count": 19
+  },
+  {
+    "family": "haul",
+    "fault": "drop",
+    "start": 4,
+    "count": 1
+  }
+]

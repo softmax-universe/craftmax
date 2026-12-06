@@ -1,0 +1,21 @@
+paper exited early; tail of /tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/paper-current-7/paper.log:
+	at org.bukkit.craftbukkit.scheduler.CraftAsyncScheduler.<init>(CraftAsyncScheduler.java:51) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at org.bukkit.craftbukkit.scheduler.CraftScheduler.<init>(CraftScheduler.java:131) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at org.bukkit.craftbukkit.scheduler.CraftScheduler.<init>(CraftScheduler.java:123) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at org.bukkit.craftbukkit.CraftServer.<init>(CraftServer.java:281) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.players.PlayerList.<init>(PlayerList.java:140) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.dedicated.DedicatedPlayerList.<init>(DedicatedPlayerList.java:16) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.dedicated.DedicatedServer.initServer(DedicatedServer.java:165) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:1164) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at net.minecraft.server.MinecraftServer.lambda$spin$2(MinecraftServer.java:310) ~[paper-1.21.8.jar:1.21.8-60-29c8822]
+	at java.base/java.lang.Thread.run(Thread.java:1583) ~[?:?]
+[20:46:03 ERROR]: This crash report has been saved to: /tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/paper-current-7/paper/crash-reports/crash-2026-12-05_20.46.03-server.txt
+[20:46:03 INFO]: Stopping server
+[20:46:03 INFO]: Saving worlds
+[20:46:03 INFO]: ThreadedAnvilChunkStorage: All dimensions are saved
+[20:46:03 INFO]: Waiting for all RegionFile I/O tasks to complete...
+[20:46:03 INFO]: All RegionFile I/O tasks to complete
+[20:46:03 INFO]: [MoonriseCommon] Awaiting termination of worker pool for up to 60s...
+[20:46:03 INFO]: [MoonriseCommon] Awaiting termination of I/O pool for up to 60s...
+[63.114s][warning][os,thread] Failed to start thread "Unknown thread" - pthread_create failed (EAGAIN) for attributes: stacksize: 1024k, guardsize: 0k, detached.
+[63.114s][warning][os,thread] Failed to start the native thread for java.lang.Thread "Logging-Cleaner"

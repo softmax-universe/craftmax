@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "session": "recorded-session",
+  "source": "mind",
+  "kind": "decision",
+  "seq": 2,
+  "logical_time": 2,
+  "at": 1796464800000,
+  "correlation_id": "action-example",
+  "server": "reference",
+  "body": "h_00000001",
+  "direction": "local",
+  "generation": 1,
+  "payload": {
+    "cause_seq": 1,
+    "data": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  }
+}

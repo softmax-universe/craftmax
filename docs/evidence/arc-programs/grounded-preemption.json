@@ -1,0 +1,30 @@
+{
+  "command": "CRAFTMAX_PROGRAM_PAPER=1 node --test evals/programs/owner-paper.test.mjs",
+  "test": {
+    "tests": 1,
+    "pass": 1,
+    "fail": 0,
+    "skipped": 0,
+    "duration_ms": 26566.274007
+  },
+  "result": {
+    "scenarios": 2,
+    "recordedCalls": 4,
+    "liveCalls": 0,
+    "comeWaitedForExactReceipt": true,
+    "stopBeforeHeldPlaceReceipt": true,
+    "stopModelCalls": 0,
+    "latePlaceIgnored": true,
+    "physicalOverlapClaimed": false,
+    "threeViews": true
+  },
+  "limits": "Real Paper actions and actual owner chat; host holds delivery of a real completed place receipt. Not physical chat/mutation overlap, live-model accuracy, production integration or golem evidence.",
+  "source_sha256": {
+    "minds/programs/owner.js": "c27756f00c874ca059bce85e6d37b839fa86695f40df6bdf623dee0ed1bc0b99",
+    "minds/programs/index.js": "a20e013bc830bffc6c08ef706ec680bebcf1e8920a8bfe7eda2bb6940c5b7a72",
+    "minds/programs/schema.js": "fc7a3a5ebdee9e5dedd218809c4da1dc9302ba837d3d1ee4cf8371c24d294de8",
+    "minds/instructions/index.js": "b328180ddaa29e59e76814814f2ed0d5515394fd753eec3f6f199a7c0572033a",
+    "evals/programs/owner-paper.test.mjs": "f17817e22a2ff5f41def6561272026c21e28b4b90a2f9c980e7e6a5a09bb52e6",
+    "evals/programs/owner-fixtures.mjs": "3c082007758ea1a468242d2c7fd72f3d7236b6a9594a3da5e142c22db2cf59ab"
+  }
+}

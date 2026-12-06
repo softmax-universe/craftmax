@@ -1,0 +1,27 @@
+# Reference adapter settings. demo/server.sh writes this file; these are the defaults.
+# bind/port: where the wire endpoint (WebSocket) listens.
+# token-file: a file holding the token a runtime must send in hello (absolute, or relative to this folder).
+bind: 127.0.0.1
+port: 25680
+token-file: adapter.token
+server-name: demo-a
+names: [Pip, Dot, Zip]
+# Reference placeholders, not host policy. Per-helper offline episode, no connector-reset refill.
+away-work:
+  minutes: 15
+  actions: 100
+roam-margin: 16
+reach: 4
+break-time-multiplier: 1.0
+# Optional bounded composites; restart to apply. Disabled means unsupported, not implicit fallback.
+optional-acts:
+  clear_area: false
+  fill_area: false
+  blueprint: false
+  collect: false
+# Reference placeholders only; the host server chooses its own production limits. Restart to apply.
+limits:
+  actions-per-s-connection: 200
+  actions-per-s-body: 20
+  state-bytes-max: 65536
+  state-per-s-max: 20

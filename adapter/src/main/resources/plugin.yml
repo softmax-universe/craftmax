@@ -1,0 +1,21 @@
+name: CraftmaxAdapter
+version: '${version}'
+main: com.softmax.craftmax.adapter.paper.AdapterPlugin
+api-version: '1.21'
+description: CraftMax Paper adapter plugin — exposes a bounded, claim-enforced WebSocket/JSON-RPC interface for AI helpers and villagers.
+commands:
+  helper:
+    description: Spawn or dismiss your reference helper, or claim a demo plot.
+    usage: /helper help
+  cmvillager:
+    description: Operator-only disposable villager fixtures; not a runtime operation.
+    usage: /cmvillager spawn <name> <x> <y> <z> | quest <player> <JSON object> | clear
+  cmspike:
+    description: Slice 0 allay-control spike (operators and RCON only). Not part of the interface.
+    usage: /cmspike spawn <A|B> <x> <y> <z> | pos <id> | fly <id> <x> <y> <z> | status <id> | clear
+    permission: craftmax.spike
+permissions:
+  craftmax.staff:
+    default: op
+  craftmax.spike:
+    default: op

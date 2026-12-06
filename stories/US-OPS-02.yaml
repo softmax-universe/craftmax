@@ -1,0 +1,2 @@
+id: US-OPS-02
+manual: "Not implemented end-to-end; tracked by [metrics-and-alerts](ideas/metrics-and-alerts.md), [oncall-runbook](ideas/oncall-runbook.md). Existing unit/fake tests are not three-view story evidence."

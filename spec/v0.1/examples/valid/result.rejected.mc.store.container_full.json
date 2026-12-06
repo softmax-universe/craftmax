@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.store",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "container-1",
+    "result": {
+      "status": "rejected",
+      "code": "container_full",
+      "note": "",
+      "evidence": {}
+    }
+  }
+}

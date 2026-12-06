@@ -1,0 +1,17 @@
+{
+  "name": "craftmax-connector",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "it": "node --test test/reconnect.test.mjs test/mesh.test.mjs",
+    "paper:mesh": "node paper/mesh.mjs",
+    "paper:hour": "node paper/hour.mjs",
+    "paper:hour-smoke": "node paper/hour-smoke.mjs",
+    "paper:restart": "node paper/restart.mjs",
+    "paper:faults": "node --test --test-concurrency=1 paper/faults.test.mjs"
+  },
+  "dependencies": {"ws": "8.23.1"}
+}

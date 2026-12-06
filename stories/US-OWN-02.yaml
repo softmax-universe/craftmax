@@ -1,0 +1,11 @@
+id: US-OWN-02
+needs: paper
+fixture: paper-product-instruction
+timeoutMs: 90000
+steps:
+  - view: wire
+    expect: {"product": true, "modelCalls": 1, "textActions": 2, "shown": 2, "physicalActions": 4, "violations": 0}
+  - view: owner
+    expect: {"exactFeedback": true, "private": true, "worldExact": true, "handEmpty": true}
+  - view: server
+    expect: {"auditMatches": true, "worldExact": true, "noDrops": true}

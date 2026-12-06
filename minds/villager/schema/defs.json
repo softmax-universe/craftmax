@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/minds/villager/schema/defs.json",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.-]{0,95}$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "text",
+        "fact_ids"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "defs.json#/$defs/id"
+        },
+        "text": {
+          "$ref": "defs.json#/$defs/text"
+        },
+        "fact_ids": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "defs.json#/$defs/id"
+          }
+        }
+      }
+    },
+    "pos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": -2048,
+          "maximum": 2047
+        },
+        "z": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        }
+      }
+    }
+  }
+}

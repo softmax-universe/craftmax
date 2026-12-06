@@ -1,0 +1,18 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "why": "Done requires shown and moderation.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "v-1",
+    "result": {
+      "status": "done",
+      "code": "shown",
+      "note": "",
+      "evidence": {
+        "shown": "Welcome to town."
+      }
+    }
+  },
+  "op": "villager.say"
+}

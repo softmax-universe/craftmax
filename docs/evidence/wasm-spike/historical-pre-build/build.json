@@ -1,0 +1,23 @@
+{
+  "quickjs": "2025-09-13-2",
+  "wasi_sdk": "34.0",
+  "esbuild": "0.25.12",
+  "wizer": "11.0.3",
+  "source_tree": "318d72f1ca93621794e52032b3e1d7e8fdae26916751192ec915e2a87dff1dd0",
+  "initialization": "no host imports permitted; interpreter + bundle only",
+  "sources": {
+    "minds/wasm/guest.c": "f4919f88ffe3267a60cde9f89516b40d0ad473b68eb35a288532586eb289b142",
+    "minds/wasm/bridge.js": "026bf980669cf6062272f28dd0ead30b00bfd8850369e91c2d7e02a1804e0ed5",
+    "minds/wasm/build.py": "09954ee95d7a8be026bbbea0ded0cd0f73fc1087aeb7c4e4ce39980da20d0526",
+    "minds/core/haul.js": "c9f5d6bb00c55daec98e2edd2fd99abaeb87070e70d37bebe2fd77f408f88fa2",
+    "minds/core/index.js": "46d1170f67757788879fb31cebbff148ed09b49d643a032e57c4f152fcf20c68",
+    "minds/core/mine.js": "7fc738718f6f93b443f63900335e28983010e5fb0c8d0644a51555389fe03c71",
+    "minds/core/small-jobs.js": "26dca75a4d56329f9a516b6f16e5fa496451a26259a19f6f7cb5c7548f0af147"
+  },
+  "sha256": {
+    "cold.wasm": "3db2d11710f8905ff3a475b334a84575b86ff2da371ca8a60911d1b68a1ba24b",
+    "snapshot.wasm": "4a5a92f8787407e9581c0772385c6e9ae9d4dd9342420cad7a3ff7448bf20739",
+    "bundle.js": "5e6d2ad5a1dcd57cbc26c1755bd5401e86d3ae3fc044978a7bc711f2418a7031",
+    "quickjs.c": "db5f55adc69cdd676a9a1e5b36339ba57916d98590c1d42a99556d6adea6dcc5"
+  }
+}

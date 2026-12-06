@@ -1,0 +1,51 @@
+{
+  "status": "pass",
+  "reference": {
+    "suites": 18,
+    "passed": 139,
+    "failed": 0,
+    "skipped": 0
+  },
+  "mutant": {
+    "suites": 18,
+    "passed": 138,
+    "failed": 1,
+    "skipped": 0
+  },
+  "disabledRule": "unsupported-version rejection",
+  "failedSuites": [
+    "connection"
+  ],
+  "failedChecks": [
+    "an unsupported version is refused and the adapter closes 4002"
+  ],
+  "archive_source_revision": "370d8c3895e4904aecf5c70791b67b7d5947ec14",
+  "archive_dirty": false,
+  "payload_files": 353,
+  "junit": {
+    "reference": {
+      "testcases": 139,
+      "failures": 0,
+      "skipped": 0
+    },
+    "version-check-disabled": {
+      "testcases": 139,
+      "failures": 1,
+      "skipped": 0
+    }
+  },
+  "adapter_build_hashes": [
+    "35e775bed9c16e44e7cfab94268500a9fcd6c1ad937b123ff70412822fb2f48f  /fixture/jars/craftmax-adapter.jar",
+    "715cf43f387e85261cd5ddff1d661549215a3dfe4c29ddc1e15e073a845cb202  /fixture/jars/version-check-disabled.jar"
+  ],
+  "isolation": [
+    "Image: sha256:3cbb322e8e5b137c8543f96904244707dfc29071efde5e77b5c4e20250d0e1dc",
+    "NetworkMode: none",
+    "Privileged: false",
+    "CapDrop: [ALL]",
+    "SecurityOpt: [no-new-privileges]",
+    "Mounts: []",
+    "Init: true",
+    "Runtime probe: isolation PASS: interfaces=lo; external connection refused"
+  ]
+}

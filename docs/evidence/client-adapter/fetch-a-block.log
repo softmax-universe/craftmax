@@ -1,0 +1,16 @@
+{"op":"mc.goto","result":{"status":"done","code":"arrived","note":"","evidence":{"pos":{"x":2,"y":79,"z":0}}}}
+{"op":"mc.dig","result":{"status":"done","code":"broken","note":"","evidence":{"changed":[{"pos":{"x":4,"y":78,"z":0},"from":"minecraft:dirt","to":"minecraft:air"}],"held":{"count":1,"item":"minecraft:dirt"}}}}
+{"op":"mc.query","result":{"status":"done","code":"queried","note":"","evidence":{"what":"inventory","inventory":[{"count":1,"item":"minecraft:dirt"}]}}}
+{"op":"mc.goto","result":{"status":"done","code":"arrived","note":"","evidence":{"pos":{"x":2,"y":78,"z":0}}}}
+{"op":"mc.place","result":{"status":"done","code":"placed","note":"","evidence":{"changed":[{"pos":{"x":4,"y":78,"z":2},"from":"minecraft:air","to":"minecraft:dirt"}],"held":null}}}
+Unchanged fetch-a-block example sha256=5fa8403adf46e6d1590df4e7ac1d5e7499de932b0630042d12f88076ed27d2f0; adapter=allay; exit=0; signal=null
+PASS unchanged fetch-a-block example: allay, source air / destination dirt / empty storage in three views
+{"op":"mc.goto","result":{"status":"done","code":"arrived","note":"","evidence":{"pos":{"x":2,"y":78,"z":0}}}}
+{"op":"mc.dig","result":{"status":"done","code":"broken","note":"","evidence":{"changed":[{"pos":{"x":4,"y":78,"z":0},"from":"minecraft:dirt","to":"minecraft:air"}],"held":null}}}
+{"op":"mc.query","result":{"status":"done","code":"queried","note":"","evidence":{"what":"inventory","inventory":[]}}}
+{"op":"mc.pickup","result":{"status":"done","code":"picked_up","note":"","evidence":{"item":"minecraft:dirt","count":1,"held":{"item":"minecraft:dirt","count":1}}}}
+{"op":"mc.goto","result":{"status":"done","code":"arrived","note":"","evidence":{"pos":{"x":4,"y":78,"z":0}}}}
+{"op":"mc.place","result":{"status":"done","code":"placed","note":"","evidence":{"changed":[{"pos":{"x":4,"y":78,"z":2},"from":"minecraft:air","to":"minecraft:dirt"}],"held":null}}}
+Unchanged fetch-a-block example sha256=5fa8403adf46e6d1590df4e7ac1d5e7499de932b0630042d12f88076ed27d2f0; adapter=player; exit=0; signal=null
+PASS unchanged fetch-a-block example: player, source air / destination dirt / empty storage in three views
+Dual-adapter example: reference=0 client=0; evidence=/tmp/hermes-work/d52caa12-90e9-4bc0-af48-06d0e690266a/tmp/craftmax-conformance.DAnXtALT

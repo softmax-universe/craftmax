@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/events/mc.clicked.json",
+  "title": "mc.clicked event params",
+  "description": "The owner right-clicked the helper.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "seq",
+    "at",
+    "body",
+    "data"
+  ],
+  "properties": {
+    "seq": {
+      "$ref": "../defs.json#/$defs/seq"
+    },
+    "at": {
+      "$ref": "../defs.json#/$defs/at"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "player": {
+          "$ref": "../defs.json#/$defs/player_id"
+        },
+        "data_class": {
+          "$ref": "../defs.json#/$defs/data_class"
+        },
+        "owner_pos": {
+          "$ref": "../defs.json#/$defs/pos"
+        },
+        "looking_at": {
+          "$ref": "../defs.json#/$defs/looking_at"
+        }
+      },
+      "required": [
+        "player",
+        "data_class",
+        "owner_pos",
+        "looking_at"
+      ]
+    }
+  }
+}

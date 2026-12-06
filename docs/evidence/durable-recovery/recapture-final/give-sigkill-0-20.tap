@@ -1,0 +1,165 @@
+TAP version 13
+# Subtest: durable Paper full matrix: give
+    # Subtest: give baseline trial1
+    ok 1 - give baseline trial1
+      ---
+      duration_ms: 1160.944398
+      type: 'test'
+      ...
+    # {"kind":"give","cuts":[{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"}]}
+    # {"kind":"give","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":1,"signal":null,"proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial1
+    ok 2 - give sigkill trial1
+      ---
+      duration_ms: 1089.346298
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":0,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial2
+    ok 3 - give sigkill trial2
+      ---
+      duration_ms: 1100.539517
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":1,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial3
+    ok 4 - give sigkill trial3
+      ---
+      duration_ms: 1098.446986
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":2,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial4
+    ok 5 - give sigkill trial4
+      ---
+      duration_ms: 1097.861188
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":3,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial5
+    ok 6 - give sigkill trial5
+      ---
+      duration_ms: 1101.010816
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":4,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial6
+    ok 7 - give sigkill trial6
+      ---
+      duration_ms: 1098.617153
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":5,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial7
+    ok 8 - give sigkill trial7
+      ---
+      duration_ms: 1101.315412
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":6,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial8
+    ok 9 - give sigkill trial8
+      ---
+      duration_ms: 1102.184004
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":7,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial9
+    ok 10 - give sigkill trial9
+      ---
+      duration_ms: 1096.192796
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":8,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial10
+    ok 11 - give sigkill trial10
+      ---
+      duration_ms: 1048.90862
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":9,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial11
+    ok 12 - give sigkill trial11
+      ---
+      duration_ms: 1101.225315
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":10,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial12
+    ok 13 - give sigkill trial12
+      ---
+      duration_ms: 1098.343742
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":11,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial13
+    ok 14 - give sigkill trial13
+      ---
+      duration_ms: 1100.22566
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":12,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial14
+    ok 15 - give sigkill trial14
+      ---
+      duration_ms: 1050.514017
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":13,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial15
+    ok 16 - give sigkill trial15
+      ---
+      duration_ms: 1048.013795
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":14,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial16
+    ok 17 - give sigkill trial16
+      ---
+      duration_ms: 1051.262122
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":15,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial17
+    ok 18 - give sigkill trial17
+      ---
+      duration_ms: 1102.083484
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":16,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial18
+    ok 19 - give sigkill trial18
+      ---
+      duration_ms: 1097.631158
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":17,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial19
+    ok 20 - give sigkill trial19
+      ---
+      duration_ms: 1048.168937
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":18,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial20
+    ok 21 - give sigkill trial20
+      ---
+      duration_ms: 1101.00905
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":19,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    1..21
+ok 1 - durable Paper full matrix: give
+  ---
+  duration_ms: 22905.940679
+  type: 'test'
+  ...
+1..1
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23357.060508

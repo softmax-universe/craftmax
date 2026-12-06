@@ -1,0 +1,22 @@
+{
+  "direction": "to_runtime",
+  "kind": "hello_result",
+  "op": "hello",
+  "why": "A v0.1 adapter answers version 0.1",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "hello-1",
+    "result": {
+      "version": "0.2",
+      "server": "demo-a",
+      "limits": {
+        "deadline_s_max": 60,
+        "scan_radius_max": 16,
+        "reply_chars": {
+          "minor": 120,
+          "adult": 300
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,342 @@
+name: repopt
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repopt-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repopt-hygiene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install offline regression probe dependencies
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
+      - name: Validate .repopt v2 manifest, partner boundary, ideas, notes & pop-quiz
+        run: |
+          python3 - <<'PY'
+          from __future__ import annotations
+          import ast
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+          import sys
+
+          ROOT = Path.cwd().resolve()
+          errors: list[str] = []
+
+          def safe_rel(rel: str) -> Path:
+              p = (ROOT / rel).resolve()
+              if not (p == ROOT or ROOT in p.parents):
+                  raise ValueError(f"Unsafe path escaping repo root: {rel}")
+              return p
+
+          def split_top(text: str, sep: str = ",") -> list[str]:
+              parts, cur, depth, q = [], [], 0, None
+              for ch in text:
+                  if q:
+                      cur.append(ch)
+                      if ch == q:
+                          q = None
+                      continue
+                  if ch in ('"', "'"):
+                      q = ch
+                      cur.append(ch)
+                  elif ch in ("[", "{"):
+                      depth += 1
+                      cur.append(ch)
+                  elif ch in ("]", "}"):
+                      depth = max(0, depth - 1)
+                      cur.append(ch)
+                  elif ch == sep and depth == 0:
+                      parts.append("".join(cur).strip())
+                      cur = []
+                  else:
+                      cur.append(ch)
+              if cur:
+                  parts.append("".join(cur).strip())
+              return parts
+
+          def parse_scalar(raw: str):
+              s = raw.strip()
+              if not s or s in ("null", "~"):
+                  return None
+              if s == "true":
+                  return True
+              if s == "false":
+                  return False
+              if s == "[]":
+                  return []
+              if s == "{}":
+                  return {}
+              if (s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'")):
+                  try:
+                      return ast.literal_eval(s)
+                  except Exception:
+                      return s[1:-1]
+              if s.startswith("[") and s.endswith("]"):
+                  inner = s[1:-1].strip()
+                  return [] if not inner else [parse_scalar(x) for x in split_top(inner, ",")]
+              if s.startswith("{") and s.endswith("}"):
+                  inner = s[1:-1].strip()
+                  out = {}
+                  if inner:
+                      for p in split_top(inner, ","):
+                          if ":" in p:
+                              k, v = p.split(":", 1)
+                              out[str(parse_scalar(k)).strip()] = parse_scalar(v)
+                  return out
+              if re.fullmatch(r"-?\d+", s):
+                  return int(s)
+              if re.fullmatch(r"-?\d+\.\d+", s):
+                  return float(s)
+              return s
+
+          def strip_comment(line: str) -> str:
+              q = None
+              for i, ch in enumerate(line):
+                  if q:
+                      if ch == q and (i == 0 or line[i - 1] != "\\"):
+                          q = None
+                      continue
+                  if ch in ('"', "'"):
+                      q = ch
+                  elif ch == "#" and (i == 0 or line[i - 1].isspace()):
+                      return line[:i].rstrip()
+              return line.rstrip()
+
+          def load_yaml_stdlib(text: str):
+              cleaned = []
+              for raw in text.splitlines():
+                  if not raw.strip() or raw.lstrip().startswith("#") or raw.strip() == "---":
+                      continue
+                  st = strip_comment(raw)
+                  if st.strip():
+                      cleaned.append((len(st) - len(st.lstrip(" ")), st.lstrip(" ")))
+              if not cleaned:
+                  return {}
+
+              def parse_block(idx: int, base: int):
+                  if idx >= len(cleaned) or cleaned[idx][0] < base:
+                      return {}, idx
+                  if cleaned[idx][1].startswith("- ") or cleaned[idx][1] == "-":
+                      items = []
+                      while idx < len(cleaned):
+                          ind, content = cleaned[idx]
+                          if ind != base or not (content.startswith("- ") or content == "-"):
+                              break
+                          rest = content[1:].strip()
+                          idx += 1
+                          if not rest:
+                              val, idx = parse_block(idx, ind + 2)
+                              items.append(val)
+                          elif ":" in rest and not rest.startswith(("{", "[", '"', "'")):
+                              k, v = rest.split(":", 1)
+                              entry = {}
+                              if v.strip():
+                                  entry[k.strip()] = parse_scalar(v)
+                              else:
+                                  entry[k.strip()], idx = parse_block(idx, ind + 4)
+                              while idx < len(cleaned) and cleaned[idx][0] >= ind + 2 and not cleaned[idx][1].startswith("- "):
+                                  sind, sc = cleaned[idx]
+                                  if ":" in sc:
+                                      sk, sv = sc.split(":", 1)
+                                      idx += 1
+                                      if sv.strip():
+                                          entry[sk.strip()] = parse_scalar(sv)
+                                      else:
+                                          entry[sk.strip()], idx = parse_block(idx, sind + 2)
+                                  else:
+                                      idx += 1
+                              items.append(entry)
+                          else:
+                              items.append(parse_scalar(rest))
+                      return items, idx
+                  mapping = {}
+                  while idx < len(cleaned):
+                      ind, content = cleaned[idx]
+                      if ind != base or content.startswith("- "):
+                          break
+                      if ":" not in content:
+                          idx += 1
+                          continue
+                      k, v = content.split(":", 1)
+                      idx += 1
+                      if v.strip():
+                          mapping[k.strip()] = parse_scalar(v)
+                      else:
+                          nxt = cleaned[idx][0] if idx < len(cleaned) and cleaned[idx][0] > ind else ind + 2
+                          mapping[k.strip()], idx = parse_block(idx, nxt)
+                  return mapping, idx
+
+              val, _ = parse_block(0, cleaned[0][0])
+              return val
+
+          def parse_frontmatter(text: str):
+              m = re.match(r"^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$", text)
+              if not m:
+                  return None, text
+              fm = load_yaml_stdlib(m.group(1))
+              return (fm if isinstance(fm, dict) else None), m.group(2)
+
+          # 1. Required files & manifest v2
+          for req in (
+              "AGENTS.md",
+              "OPTIMIZE.md",
+              ".repopt/repo-loop.yaml",
+              ".repopt/SPEC_GUIDE.md",
+              ".repopt/notes/project.md",
+              ".repopt/notes/worker.md",
+              ".repopt/notes/judge.md",
+              ".repopt/pop-quiz.jsonl",
+              "docs/ideas/README.md",
+          ):
+              if not (ROOT / req).is_file():
+                  errors.append(f"Missing required file: {req}")
+
+          manifest = load_yaml_stdlib((ROOT / ".repopt/repo-loop.yaml").read_text(encoding="utf-8"))
+          if manifest.get("version") != 2:
+              errors.append(f".repopt/repo-loop.yaml version must be 2 (got {manifest.get('version')!r})")
+          if manifest.get("repo") != "softmax-universe/craftmax" or manifest.get("lane") != "craftmax":
+              errors.append("Manifest repo/lane mismatch")
+
+          roles = manifest.get("roles") or {}
+          for rslug in ("scout", "critic", "intake", "promoter", "builder", "judge"):
+              if rslug not in roles or not isinstance(roles[rslug], dict):
+                  errors.append(f"Missing v2 role `{rslug}`")
+              else:
+                  for pk in ("prompt", "notes", "file"):
+                      if roles[rslug].get(pk) and not safe_rel(str(roles[rslug][pk])).is_file():
+                          errors.append(f"Role `{rslug}` missing `{pk}` file: {roles[rslug][pk]}")
+
+          scanners = manifest.get("scanners") or []
+          if not isinstance(scanners, list) or len(scanners) < 4:
+              errors.append("Expected >= 4 v2 scanners in .repopt/repo-loop.yaml")
+          for sc in scanners:
+              if not isinstance(sc, dict) or not sc.get("id") or not sc.get("lens"):
+                  errors.append(f"Malformed scanner entry: {sc!r}")
+                  continue
+              if not safe_rel(str(sc["lens"])).is_file():
+                  errors.append(f"Scanner `{sc['id']}` missing lens file: {sc['lens']}")
+
+          approvals = manifest.get("approvals") or {}
+          if approvals.get("mode") != "selective":
+              errors.append(f"approvals.mode must be 'selective' (got {approvals.get('mode')!r})")
+
+          # 2. Partner-boundary case-insensitive leak guard
+          FORBIDDEN = ("aide-harness", "cogletd", "coglet", "coworld")
+          for partner_doc in ("docs/integration.md", "docs/interface.md", "docs/demo/wire.md"):
+              p = ROOT / partner_doc
+              if not p.is_file():
+                  errors.append(f"Missing partner/shareable doc: {partner_doc}")
+                  continue
+              low = p.read_text(encoding="utf-8").lower()
+              leaks = [term for term in FORBIDDEN if term in low]
+              if leaks:
+                  errors.append(f"{partner_doc} leaked internal terms: {', '.join(leaks)}")
+
+          # 3. docs/ideas/*.md frontmatter + docs/ideas/README.md sync + active specs 5-section check
+          VALID_STATUSES = {"idea", "proposed", "ready", "in-progress", "passed", "weak-evidence", "rejected", "shipped"}
+          VALID_PRIORITIES = {"high", "medium", "low"}
+          readme_txt = (ROOT / "docs/ideas/README.md").read_text(encoding="utf-8")
+          for md in sorted((ROOT / "docs/ideas").glob("*.md")):
+              if md.name == "README.md":
+                  continue
+              fm, body = parse_frontmatter(md.read_text(encoding="utf-8"))
+              if fm is None:
+                  errors.append(f"docs/ideas/{md.name}: missing YAML frontmatter")
+                  continue
+              st = str(fm.get("status") or "")
+              pr = str(fm.get("priority") or "")
+              cr = str(fm.get("created") or "")
+              if st not in VALID_STATUSES:
+                  errors.append(f"docs/ideas/{md.name}: invalid status `{st}`")
+              if pr not in VALID_PRIORITIES:
+                  errors.append(f"docs/ideas/{md.name}: invalid priority `{pr}`")
+              if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", cr):
+                  errors.append(f"docs/ideas/{md.name}: invalid created date `{cr}`")
+              if st in ("passed", "weak-evidence", "rejected") and not any(
+                  k in body.lower() for k in ("evidence", "outcome", "decision", "routes")
+              ):
+                  errors.append(f"docs/ideas/{md.name}: status `{st}` missing rationale section")
+              if md.name not in readme_txt:
+                  errors.append(f"docs/ideas/{md.name}: missing from docs/ideas/README.md index")
+
+          REQ_SPEC_SECTIONS = ("1. Problem", "2. Black-Box", "3. Executable", "4. Subsystem", "5. Decomposition")
+          active_dir = ROOT / "docs/specs/active"
+          if active_dir.is_dir():
+              for sp in sorted(active_dir.glob("*.md")):
+                  if sp.name == "README.md":
+                      continue
+                  txt = sp.read_text(encoding="utf-8")
+                  missing_sec = [s for s in REQ_SPEC_SECTIONS if s not in txt]
+                  if missing_sec:
+                      errors.append(f"docs/specs/active/{sp.name}: missing sections {missing_sec}")
+
+          # 4. .repopt/notes/*.md <= 4,000 token cap
+          max_tok = int((manifest.get("notes") or {}).get("max_tokens_per_file") or 4000)
+          for note_rel in (".repopt/notes/project.md", ".repopt/notes/worker.md", ".repopt/notes/judge.md"):
+              txt = (ROOT / note_rel).read_text(encoding="utf-8")
+              est_tok = max(1, (len(txt) + 3) // 4) if txt else 0
+              if est_tok > max_tok:
+                  errors.append(f"{note_rel}: {est_tok} est. tokens exceeds cap {max_tok}")
+              subjects = set()
+              for subject in re.findall(r"^- \*\*([^*]+)\*\*", txt, re.MULTILINE):
+                  key = " ".join(subject.casefold().split()).rstrip(":")
+                  if key in subjects:
+                      errors.append(f"{note_rel}: duplicate note subject `{subject}`; consolidate superseded entries")
+                  subjects.add(key)
+
+          # 5. .repopt/pop-quiz.jsonl JSONL schema
+          quiz_rows = 0
+          for lineno, line in enumerate((ROOT / ".repopt/pop-quiz.jsonl").read_text(encoding="utf-8").splitlines(), 1):
+              if not line.strip():
+                  continue
+              quiz_rows += 1
+              try:
+                  obj = json.loads(line)
+              except ValueError as exc:
+                  errors.append(f".repopt/pop-quiz.jsonl:{lineno}: invalid JSON ({exc})")
+                  continue
+              if not isinstance(obj, dict):
+                  errors.append(f".repopt/pop-quiz.jsonl:{lineno}: expected JSON object")
+                  continue
+              for rk in ("id", "question", "answer_rubric"):
+                  if not isinstance(obj.get(rk), str) or not obj[rk].strip():
+                      errors.append(f".repopt/pop-quiz.jsonl:{lineno}: missing non-empty `{rk}`")
+          if quiz_rows < 8:
+              errors.append(f".repopt/pop-quiz.jsonl expected >= 8 quiz rows (got {quiz_rows})")
+
+          # 6. Execute self-assessment probes
+          for probe in (manifest.get("self_assessment") or {}).get("probes") or []:
+              pid = probe.get("id", "probe")
+              proc = subprocess.run(probe["command"], shell=True, cwd=str(ROOT), capture_output=True, text=True)
+              if proc.returncode != 0 and probe.get("direction") == "pass_required":
+                  errors.append(f"Probe `{pid}` failed: {proc.stdout} {proc.stderr}".strip())
+
+          if errors:
+              for err in errors:
+                  print(f"ERROR: {err}", file=sys.stderr)
+              sys.exit(1)
+          print(f"repopt hygiene OK: version=2, scanners={len(scanners)}, quiz_rows={quiz_rows}")
+          PY

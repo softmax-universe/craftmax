@@ -1,0 +1,13 @@
+{
+  "direction": "to_adapter",
+  "kind": "hello",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "hello-1",
+    "method": "hello",
+    "params": {
+      "version": "0.1",
+      "token": "s3cr3t-token"
+    }
+  }
+}

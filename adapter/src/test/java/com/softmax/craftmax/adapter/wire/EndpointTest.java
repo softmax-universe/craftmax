@@ -1,0 +1,242 @@
+package com.softmax.craftmax.adapter.wire;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.softmax.craftmax.adapter.core.ActionHandler;
+import java.net.ServerSocket;
+import java.net.URI;
+import java.util.List;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Logger;
+import org.java_websocket.client.WebSocketClient;
+import org.java_websocket.handshake.ServerHandshake;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/** The endpoint over a real socket, with the server thread played by a direct executor. */
+class EndpointTest {
+	static final ObjectMapper JSON = new ObjectMapper();
+	static final String TOKEN = "s3cret";
+
+	Endpoint endpoint;
+	int port;
+
+	static final class Client extends WebSocketClient {
+		final BlockingQueue<String> in = new LinkedBlockingQueue<>();
+		final CompletableFuture<Integer> closed = new CompletableFuture<>();
+		volatile boolean answerPings = true;
+
+		Client(int port) {
+			super(URI.create("ws://127.0.0.1:" + port));
+			setConnectionLostTimeout(0);
+		}
+
+		@Override public void onOpen(ServerHandshake h) {}
+		@Override public void onMessage(String m) { in.add(m); }
+		@Override public void onClose(int code, String reason, boolean remote) { closed.complete(code); }
+		@Override public void onError(Exception e) {}
+
+		@Override public void onWebsocketPing(org.java_websocket.WebSocket conn, org.java_websocket.framing.Framedata f) {
+			if (answerPings) super.onWebsocketPing(conn, f);
+		}
+
+		JsonNode next() throws Exception {
+			String m = in.poll(5, TimeUnit.SECONDS);
+			assertNotNull(m, "no message within 5 s");
+			return JSON.readTree(m);
+		}
+
+		JsonNode call(String text) throws Exception {
+			send(text);
+			return next();
+		}
+	}
+
+	static String hello(String id, String version, String token) {
+		return "{\"jsonrpc\":\"2.0\",\"id\":\"" + id + "\",\"method\":\"hello\",\"params\":{\"version\":\"" + version + "\",\"token\":\"" + token + "\"}}";
+	}
+
+	@BeforeEach void allocatePort() throws Exception {
+		try (ServerSocket s = new ServerSocket(0)) {
+			port = s.getLocalPort();
+		}
+    }
+
+    private void startDefault() throws Exception {
+		EndpointConfig cfg = EndpointConfig.of("127.0.0.1", port, TOKEN, "test-a").withLiveness(200, 600);
+		endpoint = new Endpoint(cfg, SpecExamplesTest.SCHEMAS, Runnable::run, ActionHandler.NO_BODIES, Logger.getLogger("test"));
+		endpoint.start();
+		awaitListening();
+	}
+
+	private void awaitListening() throws Exception {
+		for (int i = 0; i < 100; i++) {
+			try (var probe = new java.net.Socket("127.0.0.1", port)) {
+				return;
+			} catch (java.io.IOException e) {
+				Thread.sleep(50);
+			}
+		}
+		fail("endpoint did not listen");
+	}
+
+	@AfterEach void stop() throws Exception {
+		endpoint.shutdown();
+	}
+
+	Client connect() throws Exception {
+        if (endpoint == null) startDefault();
+		Client c = new Client(port);
+		assertTrue(c.connectBlocking(5, TimeUnit.SECONDS));
+		return c;
+	}
+
+	Client ready() throws Exception {
+		Client c = connect();
+		JsonNode r = c.call(hello("h", "0.1", TOKEN));
+		assertEquals("0.1", r.at("/result/version").asText(), r.toString());
+		return c;
+	}
+
+    @Test void configuredLimitsAreEnforcedAcrossBodiesAndRepeatedHelloCannotResetThem() throws Exception {
+        EndpointConfig cfg=EndpointConfig.of("127.0.0.1",port,TOKEN,"limited").withLimits(2,1,4096,3);
+        endpoint=new Endpoint(cfg,SpecExamplesTest.SCHEMAS,Runnable::run,ActionHandler.NO_BODIES,Logger.getLogger("limits"));
+        endpoint.start();awaitListening(); Client c=ready();
+        String call="{\"jsonrpc\":\"2.0\",\"id\":\"%s\",\"method\":\"mc.stop\",\"params\":{\"body\":\"%s\",\"deadline_s\":10,\"args\":{}}}";
+        assertEquals("unknown_body",c.call(call.formatted("1","h_a")).at("/result/code").asText());
+        var refused=c.call(call.formatted("2","h_a")); assertEquals("rate_limited",refused.at("/result/code").asText());
+        assertTrue(refused.at("/result/evidence/retry_after_ms").asInt()>0);
+        var h=c.call(hello("again","0.1",TOKEN));
+        assertEquals(2,h.at("/result/limits/actions_per_s_connection").asInt());
+        assertEquals(1,h.at("/result/limits/actions_per_s_body").asInt());
+        assertEquals(4096,h.at("/result/limits/state_bytes_max").asInt()); assertEquals(3,h.at("/result/limits/state_per_s_max").asInt());
+        assertEquals("unknown_body",c.call(call.formatted("3","h_b")).at("/result/code").asText());
+        assertEquals("rate_limited",c.call(call.formatted("4","h_c")).at("/result/code").asText());
+        assertEquals("rate_limited",c.call(call.formatted("5","h_a")).at("/result/code").asText());
+        assertEquals(List.of(),SpecExamplesTest.toRuntime(refused,"mc.stop")); c.closeBlocking();
+    }
+
+	@Test void helloIsAnsweredWithVersionServerAndLimits() throws Exception {
+		Client c = connect();
+		JsonNode r = c.call(hello("hello-1", "0.1", TOKEN));
+		assertEquals("hello-1", r.get("id").asText());
+		assertEquals("test-a", r.at("/result/server").asText());
+		assertEquals(60, r.at("/result/limits/deadline_s_max").asInt());
+		assertEquals(List.of(), SpecExamplesTest.toRuntime(r, "hello"));
+		assertTrue(endpoint.connected());
+	}
+
+	@Test void aBadTokenIsRefusedAndClosed4001() throws Exception {
+		Client c = connect();
+		JsonNode r = c.call(hello("h", "0.1", "nope"));
+		assertEquals(-32001, r.at("/error/code").asInt());
+		assertEquals("unauthorized", r.at("/error/data/code").asText());
+		assertEquals(4001, c.closed.get(5, TimeUnit.SECONDS));
+	}
+
+	@Test void aWrongVersionIsRefusedAndClosed4002() throws Exception {
+		Client c = connect();
+		JsonNode r = c.call(hello("h", "9.9", TOKEN));
+		assertEquals("unsupported_version", r.at("/error/data/code").asText());
+		assertEquals(4002, c.closed.get(5, TimeUnit.SECONDS));
+	}
+
+	@Test void aRequestBeforeHelloIsBadMessageAndTheConnectionStaysOpen() throws Exception {
+		Client c = connect();
+		JsonNode r = c.call("{\"jsonrpc\":\"2.0\",\"id\":\"a-1\",\"method\":\"mc.stop\",\"params\":{\"body\":\"h_1\",\"deadline_s\":5,\"args\":{}}}");
+		assertEquals("bad_message", r.at("/error/data/code").asText());
+		assertEquals("a-1", r.get("id").asText());
+		JsonNode u = c.call("{\"jsonrpc\":\"2.0\",\"id\":\"a-2\",\"method\":\"mc.dance\",\"params\":{}}");
+		assertEquals("bad_message", u.at("/error/data/code").asText());
+		assertEquals("0.1", c.call(hello("h", "0.1", TOKEN)).at("/result/version").asText());
+	}
+
+	@Test void protocolErrorsKeepTheConnectionOpen() throws Exception {
+		Client c = ready();
+		JsonNode p = c.call("this is not json");
+		assertEquals(-32700, p.at("/error/code").asInt());
+		assertTrue(p.get("id").isNull());
+		assertEquals("unknown_op", c.call("{\"jsonrpc\":\"2.0\",\"id\":\"a-2\",\"method\":\"mc.dance\",\"params\":{}}").at("/error/data/code").asText());
+		assertEquals("bad_args", c.call("{\"jsonrpc\":\"2.0\",\"id\":\"a-3\",\"method\":\"mc.stop\",\"params\":{\"body\":\"h_1\",\"deadline_s\":5,\"args\":{\"x\":1}}}").at("/error/data/code").asText());
+		assertEquals("bad_message", c.call("[]").at("/error/data/code").asText());
+		c.send(new byte[] {1, 2, 3});
+		assertEquals("bad_message", c.next().at("/error/data/code").asText());
+		assertTrue(c.isOpen());
+		assertFalse(c.closed.isDone());
+	}
+
+	@Test void aResentIdGetsTheStoredResult() throws Exception {
+		Client c = ready();
+		String act = "{\"jsonrpc\":\"2.0\",\"id\":\"a-41\",\"method\":\"mc.stop\",\"params\":{\"body\":\"h_nobody\",\"deadline_s\":5,\"args\":{}}}";
+		JsonNode first = c.call(act);
+		assertEquals("rejected", first.at("/result/status").asText());
+		assertEquals("unknown_body", first.at("/result/code").asText());
+		assertEquals(List.of(), SpecExamplesTest.toRuntime(first, "mc.stop"));
+		assertEquals(first, c.call(act));
+	}
+
+	@Test void aSecondHelloReplacesTheFirstWith4003() throws Exception {
+		Client a = ready();
+		Client b = ready();
+		assertEquals(4003, a.closed.get(5, TimeUnit.SECONDS));
+		assertTrue(b.isOpen());
+		assertTrue(endpoint.connected());
+	}
+
+    @Test void replacementFencesOldEventsUntilServerThreadActivationAndLateClose() throws Exception {
+        // This test owns its controlled-executor endpoint from the start (no unused default server).
+        var queue = new java.util.concurrent.LinkedBlockingQueue<Runnable>();
+        var owner = new java.util.concurrent.atomic.AtomicReference<Object>();
+        ActionHandler handler = new ActionHandler() {
+            public void handle(com.softmax.craftmax.adapter.core.Action a,
+                    java.util.function.Consumer<com.softmax.craftmax.adapter.core.Result> done) {}
+            public void opened(Object c) {
+                owner.set(c);
+                endpoint.event("body.appeared", "h_test", java.util.Map.of(
+                    "kind", "allay", "name", "[AI] Pip", "pos", java.util.Map.of("x",0,"y",80,"z",0),
+                    "owner", java.util.Map.of("player","p_test","data_class","minor"),
+                    "capabilities", java.util.Map.of("moves","fly","inventory_stacks",1,"ops",List.of("mc.stop"),"handoff",false,"data_class",true)));
+            }
+            public void closed(Object c) { owner.compareAndSet(c, null); }
+        };
+        endpoint = new Endpoint(EndpointConfig.of("127.0.0.1", port, TOKEN, "test-a"),
+            SpecExamplesTest.SCHEMAS, queue::add, handler, Logger.getLogger("test"));
+        endpoint.start();
+        // start() binds asynchronously; the restarted endpoint needs the same readiness wait.
+        awaitListening();
+        Client a = ready();
+        Runnable activateA = queue.poll(5, TimeUnit.SECONDS); assertNotNull(activateA); activateA.run();
+        assertEquals("body.appeared",a.next().path("method").asText());
+        Object old = owner.get();
+        Client b = ready();
+        // A tick from the old task during the network/server-thread gap must not leak to b.
+        endpoint.event("mc.stuck", "h_test", java.util.Map.of("task","old-task","pos",java.util.Map.of("x",0,"y",80,"z",0),"reason","blocked"));
+        assertNull(b.in.poll(100,TimeUnit.MILLISECONDS));
+        assertEquals(4003,a.closed.get(5,TimeUnit.SECONDS));
+        // Run the queued transition and any delayed close. The close identity must not clear b.
+        Runnable work;
+        while ((work=queue.poll(200,TimeUnit.MILLISECONDS)) != null) work.run();
+        JsonNode appeared=b.next();
+        assertEquals("body.appeared",appeared.path("method").asText());
+        assertEquals(1,appeared.at("/params/seq").asInt());
+        assertNotNull(owner.get()); assertNotSame(old,owner.get());
+        endpoint.event("body.gone","h_test",java.util.Map.of("reason","removed"));
+        assertEquals(2,b.next().at("/params/seq").asInt());
+        assertNull(b.in.poll(100,TimeUnit.MILLISECONDS));
+    }
+
+	@Test void aSilentConnectionIsDropped() throws Exception {
+		Client quiet = ready();
+		quiet.answerPings = false;
+		Client chatty = connect();
+		int code = quiet.closed.get(5, TimeUnit.SECONDS);
+		assertNotEquals(1000, code);
+		assertTrue(chatty.isOpen(), "a peer that answers pings stays");
+	}
+}

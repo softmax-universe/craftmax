@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/events/body.appeared.json",
+  "title": "body.appeared event params",
+  "description": "The helper was created or released from a kill, and after every hello.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "seq",
+    "at",
+    "body",
+    "data"
+  ],
+  "properties": {
+    "seq": {
+      "$ref": "../defs.json#/$defs/seq"
+    },
+    "at": {
+      "$ref": "../defs.json#/$defs/at"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "allay",
+            "golem",
+            "player"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^\\[AI\\] .+$",
+          "maxLength": 64
+        },
+        "owner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "player",
+            "data_class"
+          ],
+          "properties": {
+            "player": {
+              "$ref": "../defs.json#/$defs/player_id"
+            },
+            "data_class": {
+              "$ref": "../defs.json#/$defs/data_class"
+            },
+            "online": {
+              "type": "boolean"
+            },
+            "away_work": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ],
+              "description": "Owner-controlled away work. Omission by a legacy producer means off; reference adapter always emits it."
+            }
+          }
+        },
+        "pos": {
+          "$ref": "../defs.json#/$defs/pos"
+        },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "moves",
+            "inventory_stacks",
+            "ops",
+            "handoff",
+            "data_class"
+          ],
+          "properties": {
+            "bare_hand_drops": {
+              "description": "Block-item drops in the reference fixture, or vanilla tool-dependent drops. Legacy allays omit this field.",
+              "type": "string",
+              "enum": [
+                "block",
+                "vanilla"
+              ]
+            },
+            "moves": {
+              "type": "string",
+              "enum": [
+                "fly",
+                "walk"
+              ]
+            },
+            "inventory_stacks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 64
+            },
+            "ops": {
+              "type": "array",
+              "items": {
+                "$ref": "../defs.json#/$defs/op_name"
+              },
+              "uniqueItems": true
+            },
+            "handoff": {
+              "type": "boolean"
+            },
+            "data_class": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "owner",
+        "pos",
+        "capabilities"
+      ]
+    }
+  }
+}

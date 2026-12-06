@@ -1,0 +1,19 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "Missing params.body",
+  "expect_code": "bad_args",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-41",
+    "method": "mc.goto",
+    "params": {
+      "deadline_s": 20,
+      "args": {
+        "x": 12,
+        "y": 80,
+        "z": 8
+      }
+    }
+  }
+}

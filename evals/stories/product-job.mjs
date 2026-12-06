@@ -1,0 +1,84 @@
+// Typed product jobs, actual Paper receipts and independent vanilla/RCON views.
+// This enables individual stories; it is NOT a full story-set moderation rate.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {tmpdir,homedir} from 'node:os';
+import {productFixture} from './product-fixture.mjs';
+import {until} from '../../driver/conformance/fixture.mjs';
+import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs';
+import {ownerChest} from '../../driver/conformance/haul-owner-fixture.mjs';
+import {once} from 'node:events';
+import {productJobStories,productJobExpectations} from './product-job-contract.mjs';
+const readLines=file=>{try{return fs.readFileSync(file,'utf8').trim().split('\n').filter(Boolean).map(line=>JSON.parse(line));}catch(e){if(e.code==='ENOENT')return [];throw e;}};
+const key=p=>`${p.x},${p.y},${p.z}`;
+export function productJobSession(story,{dataClass='minor'}={}){
+ const cleanup=[];let preparation,closed=false;
+ const run=async signal=>{
+  const p=productJobStories[story.id];assert(p);signal.throwIfAborted();
+  const dir=fs.mkdtempSync(path.join(tmpdir(),'product-story-')),trace=path.join(dir,'wire.jsonl'),previous=process.env.CRAFTMAX_KIT_TRACE;
+  cleanup.push(()=>{if(previous===undefined)delete process.env.CRAFTMAX_KIT_TRACE;else process.env.CRAFTMAX_KIT_TRACE=previous;fs.rmSync(dir,{recursive:true,force:true});});
+  process.env.CRAFTMAX_KIT_TRACE=trace;
+  const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass}),messages=[];
+  f.o.bot.on('messagestr',line=>messages.push(line));
+  await Promise.all([once(f.o.bot,'forcedMove',{signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])}),f.r.run('tp Owner -4 78 -4')]);
+  const auditFile=process.env.CRAFTMAX_ACTION_LOG??path.join(process.env.CRAFTMAX_STATE??path.join(homedir(),'.cache/craftmax/server'),'paper/plugins/CraftmaxAdapter/actions.jsonl');
+  const baseline=readLines(auditFile).length;
+  const source={x:-6,y:78,z:7},destination={x:6,y:78,z:7};
+  await f.r.run('setblock -6 78 7 chest');await f.r.run('setblock 6 78 7 chest');
+  const stock=p.kind==='haul'?[{slot:0,item:'minecraft:stone',count:64},{slot:1,item:'minecraft:dirt',count:5},{slot:2,item:'minecraft:oak_planks',count:7}]
+   :p.kind==='build'?[{slot:0,item:'minecraft:oak_planks',count:15}]:[];
+  const nbt=stock.map(s=>`{Slot:${s.slot}b,id:"${s.item}",count:${s.count}}`).join(',');
+  await f.r.run(`data merge block -6 78 7 {Items:[${nbt}]}`);
+  const targets=[];
+  if(p.kind==='build')for(let x=0;x<5;x++)for(let y=78;y<81;y++)targets.push({x,y,z:0});
+  if(p.kind==='mine'){
+   await f.r.run('fill 0 78 0 4 78 4 dirt');
+   for(let x=0;x<5;x++)for(let z=0;z<5;z++)targets.push({x,y:78,z});
+  }
+  const targetKeys=new Set(targets.map(key));
+  for(const target of targets)await blockViews(f,target,p.kind==='mine'?'minecraft:dirt':'minecraft:air');
+  const host=await f.session.createMindHost(f.body,{claim:{min:{x:-8,y:-64,z:-8},max:{x:7,y:319,z:7}},reach:4});
+  const params=p.kind==='haul'?{from:source,to:destination}:p.kind==='build'
+   ?{source,shape:'wall',origin:{x:0,y:78,z:0},size:{width:5,height:3},block:'minecraft:oak_planks'}
+   :{box:{min:{x:0,y:78,z:0},max:{x:4,y:78,z:4}},drops_to:source};
+  const out=await host.start({kind:p.kind,params});signal.throwIfAborted();
+  assert.equal(out.status,'done',JSON.stringify(out));
+  await until(()=>messages.includes(`${f.data.name}: ${p.text}`));
+  for(const target of targets)await blockViews(f,target,p.kind==='mine'?'minecraft:air':'minecraft:oak_planks');
+  // Preserve every neighbouring cell in the staged work envelope, not just the
+  // target count. No scan omission or requested mutation is world evidence.
+  if(targets.length)for(let x=-1;x<=5;x++)for(let y=77;y<=81;y++)for(let z=-1;z<=(p.kind==='mine'?5:1);z++){
+   const pos={x,y,z};if(targetKeys.has(key(pos)))continue;
+   await blockViews(f,pos,y===77?'minecraft:stone':'minecraft:air');
+  }
+  await handViews(f,null);
+  const expectedSource=p.kind==='mine'?[{slot:0,item:'minecraft:dirt',count:25}]:[];
+  await ownerChest(f,source,expectedSource);
+  if(p.kind==='haul')await ownerChest(f,destination,stock);
+  // Server independently checks every actual container slot/count via NBT.
+  const sourceNBT=await f.r.run('data get block -6 78 7 Items');
+  if(p.kind==='mine')assert.match(sourceNBT,/minecraft:dirt/);else assert.match(sourceNBT,/\[\]/);
+  if(p.kind==='mine')assert.match(sourceNBT,/25/);
+  if(p.kind==='haul')for(const s of stock){const actual=await f.r.run(`execute if data block 6 78 7 Items[{Slot:${s.slot}b,id:"${s.item}",count:${s.count}}]`);assert.match(actual,/Test passed/);}
+  assert.match(await f.r.run('execute if entity @e[type=item,x=-8,y=77,z=-8,dx=16,dy=10,dz=16]'),/Test failed/);
+  const rows=readLines(trace),sent=rows.filter(r=>r.direction==='out'&&r.message.method!=='hello'),received=rows.filter(r=>r.direction==='in'&&Object.hasOwn(r.message,'id')&&r.message.result&&!r.message.result.protocol);
+  const actual=sent.filter(r=>r.message.params?.body===f.body),ids=actual.map(r=>r.message.id);
+  assert.equal(new Set(ids).size,ids.length);
+  const audit=readLines(auditFile).slice(baseline);
+  for(const frame of actual){
+   const results=received.filter(r=>r.message.id===frame.message.id);assert.equal(results.length,1);
+   const record=audit.filter(r=>(r.id??r.action?.id)===frame.message.id);assert.equal(record.length,1);
+   assert.deepEqual(record[0].result,results[0].message.result);
+  }
+  const text=actual.filter(r=>r.message.method==='mc.reply');assert.equal(text.length,1);
+  const receipt=received.find(r=>r.message.id===text[0].message.id).message.result;
+  assert.equal(receipt.status,'done');assert.equal(receipt.code,'shown');assert.equal(receipt.evidence.shown,p.text);assert.equal(text[0].message.params.args.text,p.text);
+  const mutations=actual.filter(r=>['mc.place','mc.dig'].includes(r.message.method));
+  assert.equal(mutations.length,targets.length);assert.deepEqual(new Set(mutations.map(r=>key(r.message.params.args))),targetKeys);
+  assert.deepEqual(f.c.violations,[]);assert.equal(f.o.lastError,null);
+  return productJobExpectations(story.id);
+ };
+ return {async collect(step,{signal}){if(closed)throw Error('product story closed');preparation??=run(signal);return (await preparation)[step.view];},
+  async close(){closed=true;try{await preparation;}catch{}for(const fn of cleanup.reverse())await fn();}};
+}

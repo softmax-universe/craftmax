@@ -1,0 +1,165 @@
+TAP version 13
+# Subtest: durable Paper full matrix: give
+    # Subtest: give baseline trial1
+    ok 1 - give baseline trial1
+      ---
+      duration_ms: 9170.777508
+      type: 'test'
+      ...
+    # {"kind":"give","cuts":[{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"}]}
+    # {"kind":"give","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":1,"signal":null,"proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial1
+    ok 2 - give server-restart trial1
+      ---
+      duration_ms: 60984.515543
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":0,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial2
+    ok 3 - give server-restart trial2
+      ---
+      duration_ms: 52529.012994
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":1,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial3
+    ok 4 - give server-restart trial3
+      ---
+      duration_ms: 42378.843062
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":2,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial4
+    ok 5 - give server-restart trial4
+      ---
+      duration_ms: 45593.191502
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":3,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial5
+    ok 6 - give server-restart trial5
+      ---
+      duration_ms: 51967.051599
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":4,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial6
+    ok 7 - give server-restart trial6
+      ---
+      duration_ms: 57530.684503
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":5,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial7
+    ok 8 - give server-restart trial7
+      ---
+      duration_ms: 56358.27658
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":6,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial8
+    ok 9 - give server-restart trial8
+      ---
+      duration_ms: 51748.938033
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":7,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial9
+    ok 10 - give server-restart trial9
+      ---
+      duration_ms: 59289.171947
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":8,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial10
+    ok 11 - give server-restart trial10
+      ---
+      duration_ms: 55999.219533
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":9,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial11
+    ok 12 - give server-restart trial11
+      ---
+      duration_ms: 58699.081477
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":10,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial12
+    ok 13 - give server-restart trial12
+      ---
+      duration_ms: 54503.542685
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":11,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial13
+    ok 14 - give server-restart trial13
+      ---
+      duration_ms: 52498.561694
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":12,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial14
+    ok 15 - give server-restart trial14
+      ---
+      duration_ms: 64030.098013
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":13,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial15
+    ok 16 - give server-restart trial15
+      ---
+      duration_ms: 47625.322321
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":14,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial16
+    ok 17 - give server-restart trial16
+      ---
+      duration_ms: 39577.150815
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":15,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial17
+    ok 18 - give server-restart trial17
+      ---
+      duration_ms: 29919.524346
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":16,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial18
+    ok 19 - give server-restart trial18
+      ---
+      duration_ms: 23943.626394
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":17,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial19
+    ok 20 - give server-restart trial19
+      ---
+      duration_ms: 22100.153258
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":18,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial20
+    ok 21 - give server-restart trial20
+      ---
+      duration_ms: 21418.700842
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":19,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    1..21
+ok 1 - durable Paper full matrix: give
+  ---
+  duration_ms: 957890.246376
+  type: 'test'
+  ...
+1..1
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 960094.59251

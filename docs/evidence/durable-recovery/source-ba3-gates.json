@@ -1,0 +1,9 @@
+{
+  "source": "ba3b9a1f4d028107a74e7db39c3cb5785a7b07bb",
+  "minds": {"command": "NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test", "exit_code": 0, "tests": 983, "pass": 983, "fail": 0, "cancelled": 0, "skipped": 0, "duration_ms": 476730.686408},
+  "driver": {"command": "npm --prefix driver test", "exit_code": 0, "tests": 963, "pass": 963, "fail": 0, "cancelled": 0, "skipped": 0, "duration_ms": 166238.625216},
+  "adapter": {"command": "(cd adapter && ./gradlew --no-daemon test jar)", "tests": 454, "failures": 0, "errors": 0, "skipped": 0, "xml_files": 26, "note": "unmodified full rerun after one initial TokenFileTest live mesh expiry assertion failure; adapter source unchanged"},
+  "doctor": {"command": "PYTHONPATH=../repoptimizer/src python3 -m repoptimizer doctor . --run-probes --quiz", "exit_code": 0, "passed_checks": 98},
+  "cold_review": {"reviewed_head": "ae2c2ccb6d09fb3517a6f056702fed4fd446f5ef", "verdict": "REQUEST_CHANGES", "reviewer": "sa-0-5538658d", "current_source_approved": false, "note": "Two P2 findings repaired in ba3; final exact-head independent review required"},
+  "physical": {"historical_source_union_trials": 540, "required_trials": 540, "current_source_full_matrix": false, "note": "see coverage-union.json and separate post-review smoke; retain all earlier command failures"}
+}

@@ -1,0 +1,2 @@
+id: US-SRV-08
+manual: "Not implemented end-to-end; tracked by [two-server-border](ideas/two-server-border.md), [connector-core](ideas/connector-core.md), [mesh-and-credentials](ideas/mesh-and-credentials.md). Existing unit/fake tests are not three-view story evidence."

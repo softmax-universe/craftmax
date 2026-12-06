@@ -1,0 +1,32 @@
+TAP version 13
+# Subtest: durable Paper full matrix: come
+    # Subtest: come baseline trial1
+    ok 1 - come baseline trial1
+      ---
+      duration_ms: 3551.370678
+      type: 'test'
+      ...
+    # {"kind":"come","cuts":[{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"}]}
+    # {"kind":"come","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":2,"signal":null,"proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come sigkill trial1
+    ok 2 - come sigkill trial1
+      ---
+      duration_ms: 3393.661117
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"sigkill","trial":0,"cut":1,"cutKind":"mc.goto","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    1..2
+ok 1 - durable Paper full matrix: come
+  ---
+  duration_ms: 6955.828736
+  type: 'test'
+  ...
+1..1
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7446.199497

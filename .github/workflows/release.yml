@@ -1,0 +1,99 @@
+name: release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing version tag to build (for example v1.0.0)'
+        required: true
+        type: string
+      dry_run:
+        description: 'Build and validate assets without publishing a release'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Validate version tag
+        shell: bash
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]] || {
+            echo 'Expected a version tag such as v1.0.0 or v1.0.0-rc.1' >&2
+            exit 1
+          }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # Adoptium SemVer for Temurin 21.0.13.1+2 (same pin as demo/jdk.sh).
+          java-version: '21.0.13+100000002.0.LTS'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install adapter integration-test dependencies
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
+      - name: Test adapter
+        run: (cd adapter && ./gradlew --no-daemon test)
+      - name: Build shaded adapter and conformance kit
+        run: |
+          (cd adapter && ./gradlew --no-daemon shadowJar)
+          demo/kit.sh "$RUNNER_TEMP/conformance-kit"
+      - name: Package release assets and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release-assets"
+          cp adapter/build/libs/craftmax-adapter.jar "$RUNNER_TEMP/release-assets/craftmax-adapter.jar"
+          cp adapter/build/libs/craftmax-adapter.jar "$RUNNER_TEMP/release-assets/craftmax-adapter-$RELEASE_TAG.jar"
+          kit_version=$(node -p 'require("./driver/kit/version.json").version')
+          cp "$RUNNER_TEMP/conformance-kit/craftmax-conformance-$kit_version.tar.gz" \
+            "$RUNNER_TEMP/release-assets/craftmax-conformance-kit-$RELEASE_TAG.tar.gz"
+          cd "$RUNNER_TEMP/release-assets"
+          sha256sum craftmax-adapter.jar "craftmax-adapter-$RELEASE_TAG.jar" \
+            "craftmax-conformance-kit-$RELEASE_TAG.tar.gz" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+      - name: Retain validated assets (including dry runs)
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ inputs.tag || github.ref_name }}
+          path: ${{ runner.temp }}/release-assets/
+          if-no-files-found: error
+      - name: Create or update GitHub Release
+        if: github.event_name == 'push' || !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # List first: an API failure must not be mistaken for a missing release.
+          gh api --paginate 'repos/{owner}/{repo}/releases?per_page=100' \
+            --jq '.[].tag_name' > "$RUNNER_TEMP/release-tags.txt"
+          if ! grep -Fxq -- "$RELEASE_TAG" "$RUNNER_TEMP/release-tags.txt"; then
+            prerelease=false
+            if [[ "${RELEASE_TAG%%+*}" == *-* ]]; then prerelease=true; fi
+            gh release create "$RELEASE_TAG" --verify-tag --generate-notes \
+              --prerelease="$prerelease" --draft=false
+          fi
+          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/release-assets/"* --clobber
+          gh release view "$RELEASE_TAG" --json tagName,url,assets

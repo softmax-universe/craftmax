@@ -1,0 +1,2 @@
+id: US-OWN-22
+manual: "Not implemented end-to-end; tracked by [helper-memory](ideas/helper-memory.md). Existing unit/fake tests are not three-view story evidence."

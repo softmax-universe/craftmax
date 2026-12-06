@@ -1,0 +1,16 @@
+{
+  "direction": "to_runtime",
+  "kind": "error",
+  "why": "Not an error in the table",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-41",
+    "error": {
+      "code": -32603,
+      "message": "x",
+      "data": {
+        "code": "internal"
+      }
+    }
+  }
+}

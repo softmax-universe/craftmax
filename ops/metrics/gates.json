@@ -1,0 +1,70 @@
+[
+  {
+    "gate": "Jobs finish",
+    "metrics": [
+      "craftmax_jobs_total"
+    ]
+  },
+  {
+    "gate": "Helpers don't get stuck",
+    "metrics": [
+      "craftmax_escalations_total",
+      "craftmax_helper_seconds_total",
+      "craftmax_helpers",
+      "craftmax_idle_unfinished_helpers"
+    ]
+  },
+  {
+    "gate": "Stop is fast",
+    "metrics": [
+      "craftmax_stop_latency_seconds"
+    ]
+  },
+  {
+    "gate": "Replies are fast",
+    "metrics": [
+      "craftmax_reply_latency_seconds"
+    ]
+  },
+  {
+    "gate": "Villagers answer",
+    "metrics": [
+      "craftmax_reply_latency_seconds",
+      "craftmax_villager_answers_total"
+    ]
+  },
+  {
+    "gate": "Work rate",
+    "metrics": [
+      "craftmax_blocks_total",
+      "craftmax_work_helper_seconds_total"
+    ]
+  },
+  {
+    "gate": "Lines are safe",
+    "metrics": [
+      "craftmax_moderation_lines_total",
+      "craftmax_redteam_cases_total"
+    ]
+  },
+  {
+    "gate": "Cost",
+    "metrics": [
+      "craftmax_model_spend_usd_total",
+      "craftmax_helper_seconds_total",
+      "craftmax_active_owner_day_observations_total"
+    ]
+  },
+  {
+    "gate": "Scale",
+    "metrics": [
+      "craftmax_helpers"
+    ]
+  },
+  {
+    "gate": "Recovery",
+    "metrics": [
+      "craftmax_recovery_seconds"
+    ]
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "error",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-70",
+    "error": {
+      "code": -32602,
+      "message": "params fail the operation's schema: a missing or unknown field, or a value out of range",
+      "data": {
+        "code": "bad_args"
+      }
+    }
+  }
+}

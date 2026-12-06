@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/villager.move.json",
+  "title": "villager.move params",
+  "description": "Walk within one block of integer coordinates, inside staff-configured village bounds. Ground-only, no terrain changes; one movement per villager, cancelled on kill/disconnect, bounded by deadline. Only profession-enabled mobile fixtures support movement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "properties": {
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "args": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": -64,
+          "maximum": 319
+        },
+        "z": {
+          "type": "integer",
+          "minimum": -10000,
+          "maximum": 10000
+        }
+      }
+    }
+  },
+  "$defs": {
+    "done": {
+      "type": "object",
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "const": "done"
+        },
+        "code": {
+          "const": "arrived"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pos"
+          ],
+          "properties": {
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
+            }
+          }
+        }
+      }
+    }
+  }
+}

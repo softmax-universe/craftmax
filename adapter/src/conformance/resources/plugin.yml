@@ -1,0 +1,12 @@
+name: CraftmaxProtectionFixture
+version: '0.1'
+main: com.softmax.craftmax.fixture.ProtectionFixture
+api-version: '1.21'
+depend: [CraftmaxAdapter]
+commands:
+  cmprotect:
+    description: Disposable conformance protection injection
+    permission: craftmax.fixture
+permissions:
+  craftmax.fixture:
+    default: op

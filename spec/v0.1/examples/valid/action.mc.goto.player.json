@@ -1,0 +1,17 @@
+{
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-owner",
+    "method": "mc.goto",
+    "params": {
+      "body": "h_pip",
+      "deadline_s": 20,
+      "args": {
+        "player": "p_owner",
+        "r": 2
+      }
+    }
+  },
+  "direction": "to_adapter"
+}

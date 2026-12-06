@@ -1,0 +1,33 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.collect",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "collect-1",
+    "result": {
+      "status": "done",
+      "code": "collected",
+      "note": "Collected 1 of 2 visible blocks; snapshot exhausted.",
+      "evidence": {
+        "changed": [
+          {
+            "pos": {
+              "x": 1,
+              "y": 64,
+              "z": 0
+            },
+            "from": "minecraft:dirt",
+            "to": "minecraft:air"
+          }
+        ],
+        "skipped": [],
+        "completed": 1,
+        "held": {
+          "item": "minecraft:dirt",
+          "count": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,165 @@
+TAP version 13
+# Subtest: durable Paper full matrix: build
+    # Subtest: build baseline trial1
+    ok 1 - build baseline trial1
+      ---
+      duration_ms: 11372.079422
+      type: 'test'
+      ...
+    # {"kind":"build","cuts":[{"index":13,"action":"mc.place"},{"index":8,"action":"mc.take"},{"index":3,"action":"mc.goto"},{"index":19,"action":"mc.goto"},{"index":7,"action":"mc.view_container"},{"index":25,"action":"mc.place"},{"index":30,"action":"mc.goto"},{"index":38,"action":"mc.goto"},{"index":9,"action":"mc.goto"},{"index":15,"action":"mc.goto"},{"index":23,"action":"mc.goto"},{"index":1,"action":"mc.query"},{"index":21,"action":"mc.place"},{"index":17,"action":"mc.place"},{"index":20,"action":"mc.query"},{"index":2,"action":"mc.goto"},{"index":24,"action":"mc.query"},{"index":11,"action":"mc.goto"},{"index":6,"action":"mc.goto"},{"index":41,"action":"mc.place"}]}
+    # {"kind":"build","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":42,"signal":null,"proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial1
+    ok 2 - build sigkill trial1
+      ---
+      duration_ms: 12899.614924
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":0,"cut":13,"cutKind":"mc.place","actions":56,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial2
+    ok 3 - build sigkill trial2
+      ---
+      duration_ms: 12372.975036
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":1,"cut":8,"cutKind":"mc.take","actions":49,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial3
+    ok 4 - build sigkill trial3
+      ---
+      duration_ms: 8520.195401
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":2,"cut":3,"cutKind":"mc.goto","actions":46,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial4
+    ok 5 - build sigkill trial4
+      ---
+      duration_ms: 12954.351027
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":3,"cut":19,"cutKind":"mc.goto","actions":61,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial5
+    ok 6 - build sigkill trial5
+      ---
+      duration_ms: 11146.611205
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":4,"cut":7,"cutKind":"mc.view_container","actions":50,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial6
+    ok 7 - build sigkill trial6
+      ---
+      duration_ms: 13855.408559
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":5,"cut":25,"cutKind":"mc.place","actions":65,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial7
+    ok 8 - build sigkill trial7
+      ---
+      duration_ms: 14341.60833
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":6,"cut":30,"cutKind":"mc.goto","actions":69,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial8
+    ok 9 - build sigkill trial8
+      ---
+      duration_ms: 14398.489205
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":7,"cut":38,"cutKind":"mc.goto","actions":75,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial9
+    ok 10 - build sigkill trial9
+      ---
+      duration_ms: 8503.952095
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":8,"cut":9,"cutKind":"mc.goto","actions":50,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial10
+    ok 11 - build sigkill trial10
+      ---
+      duration_ms: 12755.643966
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":9,"cut":15,"cutKind":"mc.goto","actions":58,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial11
+    ok 12 - build sigkill trial11
+      ---
+      duration_ms: 12278.398708
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":10,"cut":23,"cutKind":"mc.goto","actions":64,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial12
+    ok 13 - build sigkill trial12
+      ---
+      duration_ms: 8462.083229
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":11,"cut":1,"cutKind":"mc.query","actions":44,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial13
+    ok 14 - build sigkill trial13
+      ---
+      duration_ms: 12800.505722
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":12,"cut":21,"cutKind":"mc.place","actions":62,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial14
+    ok 15 - build sigkill trial14
+      ---
+      duration_ms: 12800.122287
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":13,"cut":17,"cutKind":"mc.place","actions":59,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial15
+    ok 16 - build sigkill trial15
+      ---
+      duration_ms: 12098.797107
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":14,"cut":20,"cutKind":"mc.query","actions":62,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial16
+    ok 17 - build sigkill trial16
+      ---
+      duration_ms: 7273.482633
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":15,"cut":2,"cutKind":"mc.goto","actions":45,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial17
+    ok 18 - build sigkill trial17
+      ---
+      duration_ms: 12326.383373
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":16,"cut":24,"cutKind":"mc.query","actions":65,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial18
+    ok 19 - build sigkill trial18
+      ---
+      duration_ms: 10500.257179
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":17,"cut":11,"cutKind":"mc.goto","actions":52,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial19
+    ok 20 - build sigkill trial19
+      ---
+      duration_ms: 10055.181818
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":18,"cut":6,"cutKind":"mc.goto","actions":49,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial20
+    ok 21 - build sigkill trial20
+      ---
+      duration_ms: 11600.860474
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":19,"cut":41,"cutKind":"mc.place","actions":68,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    1..21
+ok 1 - durable Paper full matrix: build
+  ---
+  duration_ms: 243333.551669
+  type: 'test'
+  ...
+1..1
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 264690.703307

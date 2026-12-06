@@ -1,0 +1,13 @@
+{
+  "direction": "to_adapter",
+  "kind": "hello",
+  "why": "hello without bearer token; valid shape for a mutually authenticated TLS peer",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "hello-1",
+    "method": "hello",
+    "params": {
+      "version": "0.1"
+    }
+  }
+}

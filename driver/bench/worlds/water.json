@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "id": "water",
+  "description": "A contained one-block-deep pool; a dry detour remains for wide walkers.",
+  "bounds": {
+    "min": [
+      -6,
+      74,
+      -6
+    ],
+    "max": [
+      6,
+      87,
+      6
+    ]
+  },
+  "start": [
+    -4,
+    78,
+    0
+  ],
+  "goal": [
+    4,
+    78,
+    0
+  ],
+  "policy": {
+    "dig": false,
+    "scaffolding": 0
+  },
+  "fills": [
+    {
+      "from": [
+        -6,
+        74,
+        -6
+      ],
+      "to": [
+        6,
+        77,
+        6
+      ],
+      "block": "stone"
+    },
+    {
+      "from": [
+        -6,
+        78,
+        -6
+      ],
+      "to": [
+        6,
+        87,
+        6
+      ],
+      "block": "air"
+    },
+    {
+      "from": [
+        -1,
+        77,
+        -2
+      ],
+      "to": [
+        1,
+        77,
+        2
+      ],
+      "block": "water"
+    }
+  ],
+  "golem": {
+    "expectedReach": true,
+    "prelude": []
+  }
+}

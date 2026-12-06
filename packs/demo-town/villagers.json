@@ -1,0 +1,42 @@
+{
+  "version": "0.1",
+  "villagers": [
+    {
+      "id": "villager.mira",
+      "name": "Mira",
+      "role": "baker",
+      "place": "place.bakery",
+      "scripted_line": {
+        "id": "villager.mira.script",
+        "text": "Copper Bakery is east of Lantern Square.",
+        "fact_ids": [
+          "direction.square.bakery"
+        ]
+      }
+    },
+    {
+      "id": "villager.oren",
+      "name": "Oren",
+      "role": "gardener",
+      "place": "place.garden",
+      "scripted_line": {
+        "id": "villager.oren.script",
+        "text": "Rain Garden is north of Lantern Square.",
+        "fact_ids": [
+          "direction.square.garden"
+        ]
+      }
+    },
+    {
+      "id": "villager.tavi",
+      "name": "Tavi",
+      "role": "carpenter",
+      "place": "place.workshop",
+      "scripted_line": {
+        "id": "villager.tavi.script",
+        "text": "I am the carpenter.",
+        "fact_ids": []
+      }
+    }
+  ]
+}

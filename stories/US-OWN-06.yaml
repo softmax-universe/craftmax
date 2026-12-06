@@ -1,0 +1,11 @@
+id: US-OWN-06
+needs: paper
+fixture: paper-product-job
+timeoutMs: 180000
+steps:
+  - view: wire
+    expect: {"product": true, "kind": "mine", "completed": 25, "textActions": 1, "shown": 1, "violations": 0}
+  - view: owner
+    expect: {"exactCells": 25, "stockExact": true, "handEmpty": true, "feedbackExact": true}
+  - view: server
+    expect: {"exactCells": 25, "mutationTargetsExact": true, "stockExact": true, "noDrops": true}

@@ -1,0 +1,89 @@
+{
+  "format": 1,
+  "id": "stairs",
+  "description": "Two full-block, two-cell-deep treads, wide enough for the golem.",
+  "bounds": {
+    "min": [
+      -6,
+      74,
+      -6
+    ],
+    "max": [
+      6,
+      87,
+      6
+    ]
+  },
+  "start": [
+    -4,
+    78,
+    0
+  ],
+  "goal": [
+    4,
+    80,
+    0
+  ],
+  "policy": {
+    "dig": false,
+    "scaffolding": 0
+  },
+  "fills": [
+    {
+      "from": [
+        -6,
+        74,
+        -6
+      ],
+      "to": [
+        6,
+        77,
+        6
+      ],
+      "block": "stone"
+    },
+    {
+      "from": [
+        -6,
+        78,
+        -6
+      ],
+      "to": [
+        6,
+        87,
+        6
+      ],
+      "block": "air"
+    },
+    {
+      "from": [
+        0,
+        78,
+        -3
+      ],
+      "to": [
+        5,
+        78,
+        3
+      ],
+      "block": "stone"
+    },
+    {
+      "from": [
+        2,
+        79,
+        -3
+      ],
+      "to": [
+        5,
+        79,
+        3
+      ],
+      "block": "stone"
+    }
+  ],
+  "golem": {
+    "expectedReach": true,
+    "prelude": []
+  }
+}

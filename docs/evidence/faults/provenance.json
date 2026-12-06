@@ -1,0 +1,10 @@
+{
+  "code_commit": "8759cfe0eddb1dc89d68b3fffce590318226aab9",
+  "driver_tree": "2b56fb230cd2057c93b2af7c73ca972e7eb09307",
+  "adapter_tree": "ec1a9e09d59ac0a9c01e442d4d386a44163f03b2",
+  "repeat_command": "node driver/conformance/repeat-faults.mjs",
+  "each_run_command": "npm --prefix driver run conformance -- --suite faults",
+  "transparent_command": "npm --prefix driver run conformance -- --proxy",
+  "initial_demo_ci": "https://github.com/softmax-universe/craftmax/actions/runs/47349199494",
+  "scope": "Real local Paper reference fixture; no live model or host server"
+}

@@ -1,0 +1,1046 @@
+
+> craftmax-driver@0.0.0 test
+> node --test "test/**/*.test.mjs"
+
+TAP version 13
+# Subtest: transparent proxy preserves text/binary payloads and invalid JSON
+ok 1 - transparent proxy preserves text/binary payloads and invalid JSON
+  ---
+  duration_ms: 25.732657
+  type: 'test'
+  ...
+# Subtest: nth selects message N, duplicate preserves order, rules reset for each connection
+ok 2 - nth selects message N, duplicate preserves order, rules reset for each connection
+  ---
+  duration_ms: 11.177575
+  type: 'test'
+  ...
+# Subtest: hold releases exact payloads and does not block unrelated traffic
+ok 3 - hold releases exact payloads and does not block unrelated traffic
+  ---
+  duration_ms: 13.147939
+  type: 'test'
+  ...
+# Subtest: reorder swaps a pair, then passes subsequent notifications
+ok 4 - reorder swaps a pair, then passes subsequent notifications
+  ---
+  duration_ms: 8.221518
+  type: 'test'
+  ...
+# Subtest: reorder nth starts the pair at that matching message, not at message one
+ok 5 - reorder nth starts the pair at that matching message, not at message one
+  ---
+  duration_ms: 8.049939
+  type: 'test'
+  ...
+# Subtest: shutdown terminates a silent peer even after its session was closed upstream
+ok 6 - shutdown terminates a silent peer even after its session was closed upstream
+  ---
+  duration_ms: 8.998593
+  type: 'test'
+  ...
+# Subtest: delay really waits and throttle spaces selected messages
+ok 7 - delay really waits and throttle spaces selected messages
+  ---
+  duration_ms: 126.941595
+  type: 'test'
+  ...
+# Subtest: drop closes both transports without admitting the selected request
+ok 8 - drop closes both transports without admitting the selected request
+  ---
+  duration_ms: 23.001566
+  type: 'test'
+  ...
+# Subtest: truncate closes both transports without admitting the selected request
+ok 9 - truncate closes both transports without admitting the selected request
+  ---
+  duration_ms: 22.668923
+  type: 'test'
+  ...
+# Subtest: closing clears holds and timers rather than sending into a later session
+ok 10 - closing clears holds and timers rather than sending into a later session
+  ---
+  duration_ms: 53.014512
+  type: 'test'
+  ...
+# Subtest: goto accepts exactly one complete coordinate or player target
+ok 11 - goto accepts exactly one complete coordinate or player target
+  ---
+  duration_ms: 1.766656
+  type: 'test'
+  ...
+# Subtest: dig uses flat coordinates and optional expectedBlock, rejecting old shapes
+ok 12 - dig uses flat coordinates and optional expectedBlock, rejecting old shapes
+  ---
+  duration_ms: 0.523603
+  type: 'test'
+  ...
+# Subtest: place uses flat coordinates, block and optional named face
+ok 13 - place uses flat coordinates, block and optional named face
+  ---
+  duration_ms: 0.729079
+  type: 'test'
+  ...
+# Subtest: follow uses owner player, dist and seconds, not an implicit owner or radius
+ok 14 - follow uses owner player, dist and seconds, not an implicit owner or radius
+  ---
+  duration_ms: 0.567291
+  type: 'test'
+  ...
+# Subtest: query requires a supported question and returns its typed answer, not an event cursor
+ok 15 - query requires a supported question and returns its typed answer, not an event cursor
+  ---
+  duration_ms: 10.317024
+  type: 'test'
+  ...
+# Subtest: state requires the complete pushed observation with strict nested shapes
+ok 16 - state requires the complete pushed observation with strict nested shapes
+  ---
+  duration_ms: 2.747608
+  type: 'test'
+  ...
+# Subtest: T-SCHEMA-names: spec ops exactly match interface tables, with owned later ideas
+ok 17 - T-SCHEMA-names: spec ops exactly match interface tables, with owned later ideas
+  ---
+  duration_ms: 1.482435
+  type: 'test'
+  ...
+# Subtest: T-SCHEMA-names: required mc actions are true pinned upstream acts except reply
+ok 18 - T-SCHEMA-names: required mc actions are true pinned upstream acts except reply
+  ---
+  duration_ms: 0.316147
+  type: 'test'
+  ...
+# Subtest: names checker distinguishes events and actions across all Operations groups
+ok 19 - names checker distinguishes events and actions across all Operations groups
+  ---
+  duration_ms: 1.595089
+  type: 'test'
+  ...
+# Subtest: names checker catches missing, added, deferred and unowned operation drift
+ok 20 - names checker catches missing, added, deferred and unowned operation drift
+  ---
+  duration_ms: 2.909052
+  type: 'test'
+  ...
+# Subtest: names checker catches upstream drift and widening the CraftMax-only exemption
+ok 21 - names checker catches upstream drift and widening the CraftMax-only exemption
+  ---
+  duration_ms: 0.764443
+  type: 'test'
+  ...
+# Subtest: runs commands in order and joins split responses
+ok 22 - runs commands in order and joins split responses
+  ---
+  duration_ms: 53.66418
+  type: 'test'
+  ...
+# Subtest: waits for command output before marker, including empty and multipart replies
+ok 23 - waits for command output before marker, including empty and multipart replies
+  ---
+  duration_ms: 122.196717
+  type: 'test'
+  ...
+# Subtest: refuses a wrong password
+ok 24 - refuses a wrong password
+  ---
+  duration_ms: 1.934358
+  type: 'test'
+  ...
+# Subtest: silent RCON auth timeout destroys its socket
+ok 25 - silent RCON auth timeout destroys its socket
+  ---
+  duration_ms: 101.341349
+  type: 'test'
+  ...
+# Subtest: silent RCON auth abort destroys its socket
+ok 26 - silent RCON auth abort destroys its socket
+  ---
+  duration_ms: 2.250306
+  type: 'test'
+  ...
+# Subtest: RCON pre-aborted connect does not open a socket
+ok 27 - RCON pre-aborted connect does not open a socket
+  ---
+  duration_ms: 0.5091
+  type: 'test'
+  ...
+# Subtest: synchronous RCON connection refusal clears its long timer
+ok 28 - synchronous RCON connection refusal clears its long timer
+  ---
+  duration_ms: 27.881185
+  type: 'test'
+  ...
+# Subtest: examples are wrapped as {direction, kind, message}
+ok 29 - examples are wrapped as {direction, kind, message}
+  ---
+  duration_ms: 1.597068
+  type: 'test'
+  ...
+# Subtest: valid/action.id-128-chars.json is accepted as action
+ok 30 - valid/action.id-128-chars.json is accepted as action
+  ---
+  duration_ms: 1.014334
+  type: 'test'
+  ...
+# Subtest: valid/action.mc.dig.json is accepted as action
+ok 31 - valid/action.mc.dig.json is accepted as action
+  ---
+  duration_ms: 0.444618
+  type: 'test'
+  ...
+# Subtest: valid/action.mc.dig.no-expect.json is accepted as action
+ok 32 - valid/action.mc.dig.no-expect.json is accepted as action
+  ---
+  duration_ms: 0.095219
+  type: 'test'
+  ...
+# Subtest: valid/action.mc.follow.duration.json is accepted as action
+ok 33 - valid/action.mc.follow.duration.json is accepted as action
+  ---
+  duration_ms: 0.419069
+  type: 'test'
+  ...
+# Subtest: valid/action.mc.follow.json is accepted as action
+ok 34 - valid/action.mc.follow.json is accepted as action
+  ---
+  duration_ms: 0.115961
+  type: 'test'
+  ...
+# Subtest: valid/action.mc.goto.json is accepted as action
+ok 35 - valid/action.mc.goto.json is accepted as action
+  ---
+  duration_ms: 0.610312
+  type: 'test'
+  ...
+# Subtest: valid/action.mc.goto.player.json is accepted as action
+ok 36 - valid/action.mc.goto.player.json is accepted as action
+  ---
+  duration_ms: 0.110277
+  type: 'test'
+  ...
+# Subtest: valid/action.mc.goto.with-r.json is accepted as action
+ok 37 - valid/action.mc.goto.with-r.json is accepted as action
+  ---
+  duration_ms: 0.245516
+  type: 'test'
+  ...
+# Subtest: valid/action.mc.place.face.json is accepted as action
+ok 38 - valid/action.mc.place.face.json is accepted as action
+  ---
+  duration_ms: 0.689944
+  type: 'test'
+  ...
+# Subtest: valid/action.mc.place.json is accepted as action
+ok 39 - valid/action.mc.place.json is accepted as action
+  ---
+  duration_ms: 0.170541
+  type: 'test'
+  ...
+# Subtest: valid/action.mc.query.inventory.json is accepted as action
+ok 40 - valid/action.mc.query.inventory.json is accepted as action
+  ---
+  duration_ms: 0.28998
+  type: 'test'
+  ...
+# Subtest: valid/action.mc.query.json is accepted as action
+ok 41 - valid/action.mc.query.json is accepted as action
+  ---
+  duration_ms: 0.070572
+  type: 'test'
+  ...
+# Subtest: valid/action.mc.reply.json is accepted as action
+ok 42 - valid/action.mc.reply.json is accepted as action
+  ---
+  duration_ms: 0.198216
+  type: 'test'
+  ...
+# Subtest: valid/action.mc.stop.json is accepted as action
+ok 43 - valid/action.mc.stop.json is accepted as action
+  ---
+  duration_ms: 0.03944
+  type: 'test'
+  ...
+# Subtest: valid/error.bad_args.json is accepted as error
+ok 44 - valid/error.bad_args.json is accepted as error
+  ---
+  duration_ms: 0.646509
+  type: 'test'
+  ...
+# Subtest: valid/error.bad_message.json is accepted as error
+ok 45 - valid/error.bad_message.json is accepted as error
+  ---
+  duration_ms: 0.086598
+  type: 'test'
+  ...
+# Subtest: valid/error.parse_error.json is accepted as error
+ok 46 - valid/error.parse_error.json is accepted as error
+  ---
+  duration_ms: 0.050674
+  type: 'test'
+  ...
+# Subtest: valid/error.unauthorized.json is accepted as error
+ok 47 - valid/error.unauthorized.json is accepted as error
+  ---
+  duration_ms: 0.047796
+  type: 'test'
+  ...
+# Subtest: valid/error.unknown_op.json is accepted as error
+ok 48 - valid/error.unknown_op.json is accepted as error
+  ---
+  duration_ms: 0.046049
+  type: 'test'
+  ...
+# Subtest: valid/error.unsupported_version.json is accepted as error
+ok 49 - valid/error.unsupported_version.json is accepted as error
+  ---
+  duration_ms: 0.043412
+  type: 'test'
+  ...
+# Subtest: valid/event.body.appeared.json is accepted as event
+ok 50 - valid/event.body.appeared.json is accepted as event
+  ---
+  duration_ms: 1.045053
+  type: 'test'
+  ...
+# Subtest: valid/event.body.gone.died.json is accepted as event
+ok 51 - valid/event.body.gone.died.json is accepted as event
+  ---
+  duration_ms: 0.267637
+  type: 'test'
+  ...
+# Subtest: valid/event.body.gone.killed.json is accepted as event
+ok 52 - valid/event.body.gone.killed.json is accepted as event
+  ---
+  duration_ms: 0.081515
+  type: 'test'
+  ...
+# Subtest: valid/event.body.gone.removed.json is accepted as event
+ok 53 - valid/event.body.gone.removed.json is accepted as event
+  ---
+  duration_ms: 0.042904
+  type: 'test'
+  ...
+# Subtest: valid/event.mc.clicked.json is accepted as event
+ok 54 - valid/event.mc.clicked.json is accepted as event
+  ---
+  duration_ms: 0.289768
+  type: 'test'
+  ...
+# Subtest: valid/event.mc.heard.json is accepted as event
+ok 55 - valid/event.mc.heard.json is accepted as event
+  ---
+  duration_ms: 0.339053
+  type: 'test'
+  ...
+# Subtest: valid/event.mc.state.idle.json is accepted as event
+ok 56 - valid/event.mc.state.idle.json is accepted as event
+  ---
+  duration_ms: 1.456878
+  type: 'test'
+  ...
+# Subtest: valid/event.mc.state.json is accepted as event
+ok 57 - valid/event.mc.state.json is accepted as event
+  ---
+  duration_ms: 0.203326
+  type: 'test'
+  ...
+# Subtest: valid/event.mc.state.observation.empty.json is accepted as event
+ok 58 - valid/event.mc.state.observation.empty.json is accepted as event
+  ---
+  duration_ms: 0.061129
+  type: 'test'
+  ...
+# Subtest: valid/event.mc.state.observation.json is accepted as event
+ok 59 - valid/event.mc.state.observation.json is accepted as event
+  ---
+  duration_ms: 0.073227
+  type: 'test'
+  ...
+# Subtest: valid/event.mc.stuck.json is accepted as event
+ok 60 - valid/event.mc.stuck.json is accepted as event
+  ---
+  duration_ms: 0.444274
+  type: 'test'
+  ...
+# Subtest: valid/hello.request.json is accepted as hello
+ok 61 - valid/hello.request.json is accepted as hello
+  ---
+  duration_ms: 0.195392
+  type: 'test'
+  ...
+# Subtest: valid/hello.request.other-version.json is accepted as hello
+ok 62 - valid/hello.request.other-version.json is accepted as hello
+  ---
+  duration_ms: 0.071696
+  type: 'test'
+  ...
+# Subtest: valid/hello.result.json is accepted as hello_result
+ok 63 - valid/hello.result.json is accepted as hello_result
+  ---
+  duration_ms: 0.438104
+  type: 'test'
+  ...
+# Subtest: valid/result.cancelled.body_gone.json is accepted as result
+ok 64 - valid/result.cancelled.body_gone.json is accepted as result
+  ---
+  duration_ms: 0.700692
+  type: 'test'
+  ...
+# Subtest: valid/result.cancelled.crossing.json is accepted as result
+ok 65 - valid/result.cancelled.crossing.json is accepted as result
+  ---
+  duration_ms: 0.070654
+  type: 'test'
+  ...
+# Subtest: valid/result.cancelled.disconnected.json is accepted as result
+ok 66 - valid/result.cancelled.disconnected.json is accepted as result
+  ---
+  duration_ms: 0.049476
+  type: 'test'
+  ...
+# Subtest: valid/result.cancelled.killed.json is accepted as result
+ok 67 - valid/result.cancelled.killed.json is accepted as result
+  ---
+  duration_ms: 0.046351
+  type: 'test'
+  ...
+# Subtest: valid/result.cancelled.stopped.json is accepted as result
+ok 68 - valid/result.cancelled.stopped.json is accepted as result
+  ---
+  duration_ms: 0.1206
+  type: 'test'
+  ...
+# Subtest: valid/result.done.mc.dig.json is accepted as result
+ok 69 - valid/result.done.mc.dig.json is accepted as result
+  ---
+  duration_ms: 2.674739
+  type: 'test'
+  ...
+# Subtest: valid/result.done.mc.follow.json is accepted as result
+ok 70 - valid/result.done.mc.follow.json is accepted as result
+  ---
+  duration_ms: 1.833566
+  type: 'test'
+  ...
+# Subtest: valid/result.done.mc.goto.json is accepted as result
+ok 71 - valid/result.done.mc.goto.json is accepted as result
+  ---
+  duration_ms: 2.699232
+  type: 'test'
+  ...
+# Subtest: valid/result.done.mc.place.json is accepted as result
+ok 72 - valid/result.done.mc.place.json is accepted as result
+  ---
+  duration_ms: 2.246639
+  type: 'test'
+  ...
+# Subtest: valid/result.done.mc.query.clear_path.json is accepted as result
+ok 73 - valid/result.done.mc.query.clear_path.json is accepted as result
+  ---
+  duration_ms: 9.305678
+  type: 'test'
+  ...
+# Subtest: valid/result.done.mc.query.entities.json is accepted as result
+ok 74 - valid/result.done.mc.query.entities.json is accepted as result
+  ---
+  duration_ms: 0.493048
+  type: 'test'
+  ...
+# Subtest: valid/result.done.mc.query.inventory.json is accepted as result
+ok 75 - valid/result.done.mc.query.inventory.json is accepted as result
+  ---
+  duration_ms: 0.176723
+  type: 'test'
+  ...
+# Subtest: valid/result.done.mc.query.json is accepted as result
+ok 76 - valid/result.done.mc.query.json is accepted as result
+  ---
+  duration_ms: 0.307716
+  type: 'test'
+  ...
+# Subtest: valid/result.done.mc.reply.json is accepted as result
+ok 77 - valid/result.done.mc.reply.json is accepted as result
+  ---
+  duration_ms: 1.206264
+  type: 'test'
+  ...
+# Subtest: valid/result.done.mc.stop.json is accepted as result
+ok 78 - valid/result.done.mc.stop.json is accepted as result
+  ---
+  duration_ms: 1.686187
+  type: 'test'
+  ...
+# Subtest: valid/result.done.mc.stop.nothing-running.json is accepted as result
+ok 79 - valid/result.done.mc.stop.nothing-running.json is accepted as result
+  ---
+  duration_ms: 0.084856
+  type: 'test'
+  ...
+# Subtest: valid/result.failed.interrupted.json is accepted as result
+ok 80 - valid/result.failed.interrupted.json is accepted as result
+  ---
+  duration_ms: 0.088638
+  type: 'test'
+  ...
+# Subtest: valid/result.failed.no_path.json is accepted as result
+ok 81 - valid/result.failed.no_path.json is accepted as result
+  ---
+  duration_ms: 0.073898
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.busy.json is accepted as result
+ok 82 - valid/result.rejected.busy.json is accepted as result
+  ---
+  duration_ms: 0.038826
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.inventory_full.json is accepted as result
+ok 83 - valid/result.rejected.inventory_full.json is accepted as result
+  ---
+  duration_ms: 0.038418
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.killed.json is accepted as result
+ok 84 - valid/result.rejected.killed.json is accepted as result
+  ---
+  duration_ms: 0.044265
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.moderation_dropped.json is accepted as result
+ok 85 - valid/result.rejected.moderation_dropped.json is accepted as result
+  ---
+  duration_ms: 0.033854
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.no_item.json is accepted as result
+ok 86 - valid/result.rejected.no_item.json is accepted as result
+  ---
+  duration_ms: 0.03523
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.no_owner_online.json is accepted as result
+ok 87 - valid/result.rejected.no_owner_online.json is accepted as result
+  ---
+  duration_ms: 0.033617
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.no_support.json is accepted as result
+ok 88 - valid/result.rejected.no_support.json is accepted as result
+  ---
+  duration_ms: 0.030965
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.not_here.json is accepted as result
+ok 89 - valid/result.rejected.not_here.json is accepted as result
+  ---
+  duration_ms: 0.048051
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.not_in_claim.json is accepted as result
+ok 90 - valid/result.rejected.not_in_claim.json is accepted as result
+  ---
+  duration_ms: 0.031282
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.occupied.json is accepted as result
+ok 91 - valid/result.rejected.occupied.json is accepted as result
+  ---
+  duration_ms: 0.030748
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.out_of_reach.json is accepted as result
+ok 92 - valid/result.rejected.out_of_reach.json is accepted as result
+  ---
+  duration_ms: 0.033166
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.target_changed.json is accepted as result
+ok 93 - valid/result.rejected.target_changed.json is accepted as result
+  ---
+  duration_ms: 0.032157
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.unbreakable.json is accepted as result
+ok 94 - valid/result.rejected.unbreakable.json is accepted as result
+  ---
+  duration_ms: 0.032892
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.unknown_body.json is accepted as result
+ok 95 - valid/result.rejected.unknown_body.json is accepted as result
+  ---
+  duration_ms: 0.031885
+  type: 'test'
+  ...
+# Subtest: valid/result.rejected.unsupported.json is accepted as result
+ok 96 - valid/result.rejected.unsupported.json is accepted as result
+  ---
+  duration_ms: 0.032401
+  type: 'test'
+  ...
+# Subtest: valid/result.timed_out.deadline.json is accepted as result
+ok 97 - valid/result.timed_out.deadline.json is accepted as result
+  ---
+  duration_ms: 0.037336
+  type: 'test'
+  ...
+# Subtest: valid/result.untyped-op.json is accepted as result
+ok 98 - valid/result.untyped-op.json is accepted as result
+  ---
+  duration_ms: 0.033155
+  type: 'test'
+  ...
+# Subtest: invalid/action.bad-body-id.json is refused
+ok 99 - invalid/action.bad-body-id.json is refused
+  ---
+  duration_ms: 0.190449
+  type: 'test'
+  ...
+# Subtest: invalid/action.deadline-0.json is refused
+ok 100 - invalid/action.deadline-0.json is refused
+  ---
+  duration_ms: 0.06072
+  type: 'test'
+  ...
+# Subtest: invalid/action.deadline-61.json is refused
+ok 101 - invalid/action.deadline-61.json is refused
+  ---
+  duration_ms: 0.043247
+  type: 'test'
+  ...
+# Subtest: invalid/action.deadline-float.json is refused
+ok 102 - invalid/action.deadline-float.json is refused
+  ---
+  duration_ms: 0.18418
+  type: 'test'
+  ...
+# Subtest: invalid/action.id-129-chars.json is refused
+ok 103 - invalid/action.id-129-chars.json is refused
+  ---
+  duration_ms: 0.054385
+  type: 'test'
+  ...
+# Subtest: invalid/action.id-empty.json is refused
+ok 104 - invalid/action.id-empty.json is refused
+  ---
+  duration_ms: 0.032906
+  type: 'test'
+  ...
+# Subtest: invalid/action.id-number.json is refused
+ok 105 - invalid/action.id-number.json is refused
+  ---
+  duration_ms: 0.030167
+  type: 'test'
+  ...
+# Subtest: invalid/action.mc.follow.dist-1.json is refused
+ok 106 - invalid/action.mc.follow.dist-1.json is refused
+  ---
+  duration_ms: 0.041543
+  type: 'test'
+  ...
+# Subtest: invalid/action.mc.goto.r-0.json is refused
+ok 107 - invalid/action.mc.goto.r-0.json is refused
+  ---
+  duration_ms: 0.075279
+  type: 'test'
+  ...
+# Subtest: invalid/action.mc.goto.r-9.json is refused
+ok 108 - invalid/action.mc.goto.r-9.json is refused
+  ---
+  duration_ms: 0.049144
+  type: 'test'
+  ...
+# Subtest: invalid/action.mc.place.no-block.json is refused
+ok 109 - invalid/action.mc.place.no-block.json is refused
+  ---
+  duration_ms: 0.042562
+  type: 'test'
+  ...
+# Subtest: invalid/action.mc.query.missing-what.json is refused
+ok 110 - invalid/action.mc.query.missing-what.json is refused
+  ---
+  duration_ms: 0.03774
+  type: 'test'
+  ...
+# Subtest: invalid/action.mc.query.unknown-what.json is refused
+ok 111 - invalid/action.mc.query.unknown-what.json is refused
+  ---
+  duration_ms: 0.048236
+  type: 'test'
+  ...
+# Subtest: invalid/action.mc.reply.empty.json is refused
+ok 112 - invalid/action.mc.reply.empty.json is refused
+  ---
+  duration_ms: 0.03783
+  type: 'test'
+  ...
+# Subtest: invalid/action.mc.stop.with-args.json is refused
+ok 113 - invalid/action.mc.stop.with-args.json is refused
+  ---
+  duration_ms: 0.039099
+  type: 'test'
+  ...
+# Subtest: invalid/action.missing-args.json is refused
+ok 114 - invalid/action.missing-args.json is refused
+  ---
+  duration_ms: 0.044755
+  type: 'test'
+  ...
+# Subtest: invalid/action.missing-body.json is refused
+ok 115 - invalid/action.missing-body.json is refused
+  ---
+  duration_ms: 0.049012
+  type: 'test'
+  ...
+# Subtest: invalid/action.missing-id.json is refused
+ok 116 - invalid/action.missing-id.json is refused
+  ---
+  duration_ms: 0.036855
+  type: 'test'
+  ...
+# Subtest: invalid/action.missing-pos.json is refused
+ok 117 - invalid/action.missing-pos.json is refused
+  ---
+  duration_ms: 0.051059
+  type: 'test'
+  ...
+# Subtest: invalid/action.pos-float.json is refused
+ok 118 - invalid/action.pos-float.json is refused
+  ---
+  duration_ms: 0.037615
+  type: 'test'
+  ...
+# Subtest: invalid/action.unknown-field-args.json is refused
+ok 119 - invalid/action.unknown-field-args.json is refused
+  ---
+  duration_ms: 0.043279
+  type: 'test'
+  ...
+# Subtest: invalid/action.unknown-field-params.json is refused
+ok 120 - invalid/action.unknown-field-params.json is refused
+  ---
+  duration_ms: 0.038422
+  type: 'test'
+  ...
+# Subtest: invalid/action.unknown-field-pos.json is refused
+ok 121 - invalid/action.unknown-field-pos.json is refused
+  ---
+  duration_ms: 0.040992
+  type: 'test'
+  ...
+# Subtest: invalid/action.unknown-field-top.json is refused
+ok 122 - invalid/action.unknown-field-top.json is refused
+  ---
+  duration_ms: 0.035098
+  type: 'test'
+  ...
+# Subtest: invalid/action.unknown-op.json is refused
+ok 123 - invalid/action.unknown-op.json is refused
+  ---
+  duration_ms: 0.031698
+  type: 'test'
+  ...
+# Subtest: invalid/action.wrong-jsonrpc.json is refused
+ok 124 - invalid/action.wrong-jsonrpc.json is refused
+  ---
+  duration_ms: 0.040827
+  type: 'test'
+  ...
+# Subtest: invalid/batch.json is refused
+ok 125 - invalid/batch.json is refused
+  ---
+  duration_ms: 0.025121
+  type: 'test'
+  ...
+# Subtest: invalid/error.code-mismatch.json is refused
+ok 126 - invalid/error.code-mismatch.json is refused
+  ---
+  duration_ms: 0.229531
+  type: 'test'
+  ...
+# Subtest: invalid/error.missing-data.json is refused
+ok 127 - invalid/error.missing-data.json is refused
+  ---
+  duration_ms: 0.06944
+  type: 'test'
+  ...
+# Subtest: invalid/error.unknown-data-code.json is refused
+ok 128 - invalid/error.unknown-data-code.json is refused
+  ---
+  duration_ms: 0.080322
+  type: 'test'
+  ...
+# Subtest: invalid/error.unknown-field.json is refused
+ok 129 - invalid/error.unknown-field.json is refused
+  ---
+  duration_ms: 0.049065
+  type: 'test'
+  ...
+# Subtest: invalid/event.body.appeared.no-ai-tag.json is refused
+ok 130 - invalid/event.body.appeared.no-ai-tag.json is refused
+  ---
+  duration_ms: 0.083021
+  type: 'test'
+  ...
+# Subtest: invalid/event.body.gone.bad-reason.json is refused
+ok 131 - invalid/event.body.gone.bad-reason.json is refused
+  ---
+  duration_ms: 0.034778
+  type: 'test'
+  ...
+# Subtest: invalid/event.mc.clicked.bad-player.json is refused
+ok 132 - invalid/event.mc.clicked.bad-player.json is refused
+  ---
+  duration_ms: 0.031362
+  type: 'test'
+  ...
+# Subtest: invalid/event.mc.heard.bad-class.json is refused
+ok 133 - invalid/event.mc.heard.bad-class.json is refused
+  ---
+  duration_ms: 0.031302
+  type: 'test'
+  ...
+# Subtest: invalid/event.mc.state.inventory-count-0.json is refused
+ok 134 - invalid/event.mc.state.inventory-count-0.json is refused
+  ---
+  duration_ms: 0.052964
+  type: 'test'
+  ...
+# Subtest: invalid/event.mc.state.negative-hp.json is refused
+ok 135 - invalid/event.mc.state.negative-hp.json is refused
+  ---
+  duration_ms: 0.509367
+  type: 'test'
+  ...
+# Subtest: invalid/event.mc.stuck.bad-reason.json is refused
+ok 136 - invalid/event.mc.stuck.bad-reason.json is refused
+  ---
+  duration_ms: 0.04609
+  type: 'test'
+  ...
+# Subtest: invalid/event.missing-seq.json is refused
+ok 137 - invalid/event.missing-seq.json is refused
+  ---
+  duration_ms: 0.057313
+  type: 'test'
+  ...
+# Subtest: invalid/event.seq-0.json is refused
+ok 138 - invalid/event.seq-0.json is refused
+  ---
+  duration_ms: 0.029894
+  type: 'test'
+  ...
+# Subtest: invalid/event.unknown-field-data.json is refused
+ok 139 - invalid/event.unknown-field-data.json is refused
+  ---
+  duration_ms: 0.03077
+  type: 'test'
+  ...
+# Subtest: invalid/event.unknown-field-params.json is refused
+ok 140 - invalid/event.unknown-field-params.json is refused
+  ---
+  duration_ms: 0.098499
+  type: 'test'
+  ...
+# Subtest: invalid/event.unknown.json is refused
+ok 141 - invalid/event.unknown.json is refused
+  ---
+  duration_ms: 0.052424
+  type: 'test'
+  ...
+# Subtest: invalid/event.with-id.json is refused
+ok 142 - invalid/event.with-id.json is refused
+  ---
+  duration_ms: 0.028001
+  type: 'test'
+  ...
+# Subtest: invalid/hello.missing-token.json is refused
+ok 143 - invalid/hello.missing-token.json is refused
+  ---
+  duration_ms: 0.036366
+  type: 'test'
+  ...
+# Subtest: invalid/hello.result.unknown-limit.json is refused
+ok 144 - invalid/hello.result.unknown-limit.json is refused
+  ---
+  duration_ms: 0.038893
+  type: 'test'
+  ...
+# Subtest: invalid/hello.result.wrong-version.json is refused
+ok 145 - invalid/hello.result.wrong-version.json is refused
+  ---
+  duration_ms: 0.030238
+  type: 'test'
+  ...
+# Subtest: invalid/hello.unknown-field.json is refused
+ok 146 - invalid/hello.unknown-field.json is refused
+  ---
+  duration_ms: 0.029082
+  type: 'test'
+  ...
+# Subtest: invalid/not-an-object.json is refused
+ok 147 - invalid/not-an-object.json is refused
+  ---
+  duration_ms: 0.02252
+  type: 'test'
+  ...
+# Subtest: invalid/result.bad-status.json is refused
+ok 148 - invalid/result.bad-status.json is refused
+  ---
+  duration_ms: 0.041119
+  type: 'test'
+  ...
+# Subtest: invalid/result.done-missing-evidence.json is refused
+ok 149 - invalid/result.done-missing-evidence.json is refused
+  ---
+  duration_ms: 0.065476
+  type: 'test'
+  ...
+# Subtest: invalid/result.done-wrong-code-for-op.json is refused
+ok 150 - invalid/result.done-wrong-code-for-op.json is refused
+  ---
+  duration_ms: 0.04375
+  type: 'test'
+  ...
+# Subtest: invalid/result.done.mc.reply.bad-moderation.json is refused
+ok 151 - invalid/result.done.mc.reply.bad-moderation.json is refused
+  ---
+  duration_ms: 0.044575
+  type: 'test'
+  ...
+# Subtest: invalid/result.missing-note.json is refused
+ok 152 - invalid/result.missing-note.json is refused
+  ---
+  duration_ms: 0.03701
+  type: 'test'
+  ...
+# Subtest: invalid/result.status-code-mismatch.json is refused
+ok 153 - invalid/result.status-code-mismatch.json is refused
+  ---
+  duration_ms: 0.031635
+  type: 'test'
+  ...
+# Subtest: invalid/result.timed_out-wrong-code.json is refused
+ok 154 - invalid/result.timed_out-wrong-code.json is refused
+  ---
+  duration_ms: 0.027
+  type: 'test'
+  ...
+# Subtest: invalid/result.unknown-code.json is refused
+ok 155 - invalid/result.unknown-code.json is refused
+  ---
+  duration_ms: 0.027161
+  type: 'test'
+  ...
+# Subtest: invalid/result.unknown-evidence-field.json is refused
+ok 156 - invalid/result.unknown-evidence-field.json is refused
+  ---
+  duration_ms: 0.034226
+  type: 'test'
+  ...
+# Subtest: invalid/result.unknown-field.json is refused
+ok 157 - invalid/result.unknown-field.json is refused
+  ---
+  duration_ms: 0.05779
+  type: 'test'
+  ...
+# Subtest: invalid/result.with-error.json is refused
+ok 158 - invalid/result.with-error.json is refused
+  ---
+  duration_ms: 0.055198
+  type: 'test'
+  ...
+# Subtest: invalid/result.wrong-jsonrpc.json is refused
+ok 159 - invalid/result.wrong-jsonrpc.json is refused
+  ---
+  duration_ms: 0.029775
+  type: 'test'
+  ...
+# Subtest: invalid/to_runtime.batch.json is refused
+ok 160 - invalid/to_runtime.batch.json is refused
+  ---
+  duration_ms: 0.022793
+  type: 'test'
+  ...
+# Subtest: invalid/to_runtime.request.json is refused
+ok 161 - invalid/to_runtime.request.json is refused
+  ---
+  duration_ms: 0.023722
+  type: 'test'
+  ...
+# Subtest: examples cover every message kind
+ok 162 - examples cover every message kind
+  ---
+  duration_ms: 0.393319
+  type: 'test'
+  ...
+# Subtest: every action and event in wire.md has a schema, and nothing else does
+ok 163 - every action and event in wire.md has a schema, and nothing else does
+  ---
+  duration_ms: 0.442285
+  type: 'test'
+  ...
+# Subtest: index.json matches the files
+ok 164 - index.json matches the files
+  ---
+  duration_ms: 0.210949
+  type: 'test'
+  ...
+# Subtest: tasks and instant actions follow wire.md
+ok 165 - tasks and instant actions follow wire.md
+  ---
+  duration_ms: 0.126071
+  type: 'test'
+  ...
+# Subtest: arg ranges and defaults follow wire.md
+ok 166 - arg ranges and defaults follow wire.md
+  ---
+  duration_ms: 0.111154
+  type: 'test'
+  ...
+# Subtest: every code in codes.json appears in wire.md under the same status
+ok 167 - every code in codes.json appears in wire.md under the same status
+  ---
+  duration_ms: 0.278633
+  type: 'test'
+  ...
+# Subtest: JSON-RPC errors and close codes in codes.json match wire.md
+ok 168 - JSON-RPC errors and close codes in codes.json match wire.md
+  ---
+  duration_ms: 0.391361
+  type: 'test'
+  ...
+# Subtest: schemas encode codes.json
+ok 169 - schemas encode codes.json
+  ---
+  duration_ms: 0.152928
+  type: 'test'
+  ...
+# Subtest: every schema has a $id matching its path and only relative $refs
+ok 170 - every schema has a $id matching its path and only relative $refs
+  ---
+  duration_ms: 0.466633
+  type: 'test'
+  ...
+# Subtest: validateResult checks a done result against its op
+ok 171 - validateResult checks a done result against its op
+  ---
+  duration_ms: 0.178167
+  type: 'test'
+  ...
+# Subtest: validateMessage rejects an unknown direction
+ok 172 - validateMessage rejects an unknown direction
+  ---
+  duration_ms: 0.432319
+  type: 'test'
+  ...
+1..172
+# tests 172
+# suites 0
+# pass 172
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 486.848986

@@ -1,0 +1,364 @@
+{
+  "log": "six-client-final-run7.log.gz",
+  "counts": {
+    "tests": 77,
+    "pass": 76,
+    "fail": 1,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "tests": [
+    {
+      "name": "dig then place conserves exactly one dirt in wire, owner and server views; duplicate IDs cannot consume twice",
+      "pass": true
+    },
+    {
+      "name": "dig outside owner claim rejects without changing blocks, inventory or position",
+      "pass": true
+    },
+    {
+      "name": "place outside owner claim rejects without changing blocks, inventory or position",
+      "pass": true
+    },
+    {
+      "name": "dig beyond reach four rejects without changing blocks, inventory or position",
+      "pass": true
+    },
+    {
+      "name": "place beyond reach four rejects without changing blocks, inventory or position",
+      "pass": true
+    },
+    {
+      "name": "dig through an opaque wall rejects without changing blocks, inventory or position",
+      "pass": true
+    },
+    {
+      "name": "expectedBlock mismatch rejects without changing blocks, inventory or position",
+      "pass": true
+    },
+    {
+      "name": "full matching stack rejects without changing blocks, inventory or position",
+      "pass": true
+    },
+    {
+      "name": "incompatible held stack rejects without changing blocks, inventory or position",
+      "pass": true
+    },
+    {
+      "name": "unbreakable bedrock rejects without changing blocks, inventory or position",
+      "pass": true
+    },
+    {
+      "name": "place with empty hand rejects without changing blocks, inventory or position",
+      "pass": true
+    },
+    {
+      "name": "place with wrong item rejects without changing blocks, inventory or position",
+      "pass": true
+    },
+    {
+      "name": "place into solid block rejects without changing blocks, inventory or position",
+      "pass": true
+    },
+    {
+      "name": "place into an entity rejects without changing blocks, inventory or position",
+      "pass": true
+    },
+    {
+      "name": "place without solid support rejects without changing blocks, inventory or position",
+      "pass": true
+    },
+    {
+      "name": "matching partial stack increments once and explicit face requires that support",
+      "pass": true
+    },
+    {
+      "name": "netherrack uses the required-tool multiplier rather than dirt speed",
+      "pass": true
+    },
+    {
+      "name": "bare-hand stone takes at least five dirt break times and both drops are conserved",
+      "pass": true
+    },
+    {
+      "name": "stop cancels an in-progress dig, releases busy slot and leaves no drop or delayed break",
+      "pass": true
+    },
+    {
+      "name": "a short dig deadline preserves the block and empty hand",
+      "pass": true
+    },
+    {
+      "name": "mid-dig target replacement interrupts rather than destroying the replacement or minting a drop",
+      "pass": true
+    },
+    {
+      "name": "hello answers the version, the server name and the limits",
+      "pass": true
+    },
+    {
+      "name": "a wrong credential is refused before application access",
+      "pass": true
+    },
+    {
+      "name": "an unsupported version is refused and the adapter closes 4002",
+      "pass": true
+    },
+    {
+      "name": "a request before hello is bad_message and the connection stays open",
+      "pass": true
+    },
+    {
+      "name": "malformed messages get protocol errors and the connection stays open",
+      "pass": true
+    },
+    {
+      "name": "every action gets one result and a resent id gets the same result",
+      "pass": true
+    },
+    {
+      "name": "a second hello replaces the first connection with 4003",
+      "pass": true
+    },
+    {
+      "name": "a frame over 64 KB closes the connection",
+      "pass": true
+    },
+    {
+      "name": "a runtime that stops answering pings is dropped within 30 s plus a ping",
+      "pass": true
+    },
+    {
+      "name": "chest: partial take/store, view and duplicate IDs agree in three views",
+      "pass": true
+    },
+    {
+      "name": "barrel: partial take/store, view and duplicate IDs agree in three views",
+      "pass": true
+    },
+    {
+      "name": "shulker_box: partial take/store, view and duplicate IDs agree in three views",
+      "pass": true
+    },
+    {
+      "name": "mc.take: stranger's chest outside claim is opaque and unchanged",
+      "pass": true
+    },
+    {
+      "name": "mc.store: stranger's chest outside claim is opaque and unchanged",
+      "pass": true
+    },
+    {
+      "name": "mc.view_container: stranger's chest outside claim is opaque and unchanged",
+      "pass": true
+    },
+    {
+      "name": "reach, line of sight, excluded containers, locked and covered chests reject without disclosure",
+      "pass": true
+    },
+    {
+      "name": "declared inventory and container capacity gates; partial store and pickup conserve the remainder",
+      "pass": true
+    },
+    {
+      "name": "pickup respects radius eight and claim; duplicate pickup never consumes twice",
+      "pass": true
+    },
+    {
+      "name": "all four operations respect the task slot while query and stop remain instant",
+      "pass": true
+    },
+    {
+      "name": "100 seeded random take/store/pickup steps conserve counts in wire, owner and RCON views",
+      "pass": true
+    },
+    {
+      "name": "double chest cannot disclose the half across a claim boundary",
+      "pass": true
+    },
+    {
+      "name": "material stack limits and item components survive a take/store roundtrip",
+      "pass": true
+    },
+    {
+      "name": "sitting cat blocks single chest for view/take/store",
+      "pass": true
+    },
+    {
+      "name": "sitting cat blocks other half of double chest for view/take/store",
+      "pass": true
+    },
+    {
+      "name": "chest: mc.take conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "chest: mc.store conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "chest: mc.take conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "chest: mc.store conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "barrel: mc.take conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "barrel: mc.store conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "barrel: mc.take conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "barrel: mc.store conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "shulker_box: mc.take conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "shulker_box: mc.store conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "shulker_box: mc.take conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "shulker_box: mc.store conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "double-other: mc.take conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "double-other: mc.store conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "double-other: mc.take conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "double-other: mc.store conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "owner-attributed protection open-deny fences mc.view_container before transfer",
+      "pass": true
+    },
+    {
+      "name": "owner-attributed protection click-deny fences mc.take before transfer",
+      "pass": true
+    },
+    {
+      "name": "owner-attributed protection click-deny fences mc.store before transfer",
+      "pass": true
+    },
+    {
+      "name": "owner-attributed protection pickup-deny fences mc.pickup before transfer",
+      "pass": true
+    },
+    {
+      "name": "owner-attributed protection mutate fences mc.take before transfer",
+      "pass": true
+    },
+    {
+      "name": "owner-attributed protection kill fences mc.take before transfer",
+      "pass": true
+    },
+    {
+      "name": "owner-attributed protection slow fences mc.take before transfer",
+      "pass": false
+    },
+    {
+      "name": "goto reaches its radius and state agrees with both independent world views",
+      "pass": true
+    },
+    {
+      "name": "goto player and follow track only the moving owner for the requested duration",
+      "pass": true
+    },
+    {
+      "name": "stop cancels the running task exactly once and both views see a stationary body",
+      "pass": true
+    },
+    {
+      "name": "an enclosed body reports stuck after three seconds, stays running and expires at deadline",
+      "pass": true
+    },
+    {
+      "name": "roam and non-owner gates reject movement without any world effect",
+      "pass": true
+    },
+    {
+      "name": "disconnect logs one cancellation, stops the allay and reconnect starts a fresh session",
+      "pass": true
+    },
+    {
+      "name": "a duplicate in-flight ID and a replayed completed ID move the body only once",
+      "pass": true
+    },
+    {
+      "name": "second task is busy while advertised instant actions remain available without world changes",
+      "pass": true
+    },
+    {
+      "name": "short deadline times out once, holds position and frees the task slot",
+      "pass": true
+    }
+  ],
+  "raw_sha256": "04d65440ba8e1b00c72bb415d44cfbdc938d830ff3ab6cb67424ff03e05b7cf5",
+  "suites": {
+    "blocks": {
+      "tests": 21,
+      "pass": 21,
+      "fail": 0,
+      "failures": []
+    },
+    "connection": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "failures": []
+    },
+    "containers": {
+      "tests": 38,
+      "pass": 37,
+      "fail": 1,
+      "failures": [
+        "owner-attributed protection slow fences mc.take before transfer"
+      ]
+    },
+    "movement": {
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "failures": []
+    },
+    "reconnect": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "failures": []
+    },
+    "results": {
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "failures": []
+    }
+  },
+  "source_head": "300498c37c30f42a9738c7eee23442f4cfb5366c",
+  "scope": "Final unchanged source run"
+}

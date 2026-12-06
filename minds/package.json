@@ -1,0 +1,10 @@
+{
+  "name": "@softmax/craftmax-minds",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "exports": { "./model-port": "./model-port/index.js", "./core": "./core/index.js" },
+  "scripts": { "test": "node --test" },
+  "dependencies": { "ajv": "8.17.1" }
+}

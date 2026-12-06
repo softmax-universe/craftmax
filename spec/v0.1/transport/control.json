@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/transport/control.json",
+  "title": "TLS-only transport control notification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "jsonrpc",
+    "method",
+    "params"
+  ],
+  "properties": {
+    "jsonrpc": {
+      "const": "2.0"
+    },
+    "method": {
+      "enum": [
+        "transport.ping",
+        "transport.pong",
+        "transport.close"
+      ]
+    },
+    "params": {
+      "type": "object"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "method": {
+          "enum": [
+            "transport.ping",
+            "transport.pong"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "method": {
+          "const": "transport.close"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code"
+          ],
+          "properties": {
+            "code": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 4999
+            }
+          }
+        }
+      }
+    }
+  ]
+}

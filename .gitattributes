@@ -1,0 +1,4 @@
+# Reduce rebase/merge churn across parallel worker PRs on append-heavy index/notes files
+.repopt/notes/*.md merge=union
+.repopt/pop-quiz.jsonl merge=union
+docs/ideas/README.md merge=union

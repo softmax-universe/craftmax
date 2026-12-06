@@ -1,0 +1,61 @@
+{
+  "version": "0.1",
+  "places": [
+    {
+      "id": "place.square",
+      "name": "Lantern Square",
+      "pos": {
+        "x": 0,
+        "y": 64,
+        "z": 0
+      }
+    },
+    {
+      "id": "place.bakery",
+      "name": "Copper Bakery",
+      "pos": {
+        "x": 16,
+        "y": 64,
+        "z": 0
+      }
+    },
+    {
+      "id": "place.garden",
+      "name": "Rain Garden",
+      "pos": {
+        "x": 0,
+        "y": 64,
+        "z": -16
+      }
+    },
+    {
+      "id": "place.workshop",
+      "name": "Reed Workshop",
+      "pos": {
+        "x": -16,
+        "y": 64,
+        "z": 0
+      }
+    }
+  ],
+  "directions": [
+    {
+      "id": "direction.square.bakery",
+      "from": "place.square",
+      "to": "place.bakery",
+      "direction": "east"
+    },
+    {
+      "id": "direction.square.garden",
+      "from": "place.square",
+      "to": "place.garden",
+      "direction": "north"
+    },
+    {
+      "id": "direction.square.workshop",
+      "from": "place.square",
+      "to": "place.workshop",
+      "direction": "west"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "why": "Code not in the table",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-41",
+    "result": {
+      "status": "failed",
+      "code": "exploded",
+      "note": "",
+      "evidence": {}
+    }
+  }
+}

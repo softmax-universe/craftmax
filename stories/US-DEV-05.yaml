@@ -1,0 +1,2 @@
+id: US-DEV-05
+manual: "Not implemented end-to-end; tracked by [model-port](ideas/model-port.md), [job-suite](ideas/job-suite.md), [regression-gate](ideas/regression-gate.md). Existing unit/fake tests are not three-view story evidence."

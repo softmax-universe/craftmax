@@ -1,0 +1,20 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "collect-1",
+    "method": "mc.collect",
+    "params": {
+      "body": "h_1",
+      "deadline_s": 60,
+      "args": {
+        "block": "minecraft:dirt",
+        "count": 2,
+        "radius": 100
+      }
+    }
+  },
+  "expect_code": "bad_args",
+  "why": "collect unknown-field"
+}

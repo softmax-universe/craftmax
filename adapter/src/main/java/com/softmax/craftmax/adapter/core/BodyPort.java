@@ -1,0 +1,22 @@
+package com.softmax.craftmax.adapter.core;
+
+/** Server-thread world access for movement. No platform types cross this boundary. */
+public interface BodyPort {
+    Vec3 position();
+    void move(Vec3 to);
+    /** True when the host owns ground navigation rather than the flying stepper. */
+    default boolean walks() { return false; }
+    default void navigate(Vec3 target,double radius,long now,java.util.function.BooleanSupplier active) {}
+    default void stopNavigation() {}
+    boolean blocked(Vec3 at);
+    String ownerId();
+    /** Null when the owner is offline or in another world. */
+    Vec3 ownerPosition();
+    boolean canRoam(Vec3 to);
+    /** Fail closed unless the host supplies a claim check without reading a block. */
+    default boolean claimedBlock(AreaWork.Cell cell) { return false; }
+    /** Host policy fence, rechecked after synchronous protection callbacks. */
+    default String workRefusal() { return null; }
+    default BlockWork.Port blocks() { return null; }
+    default ContainerWork.Port containers() { return null; }
+}

@@ -1,0 +1,19 @@
+{
+  "instanceId": "i-093e1589863e3b074",
+  "region": "us-west-2",
+  "state": "terminated",
+  "stateTransitionReason": "User initiated (2026-12-05 10:21:28 GMT)",
+  "launchTime": "2026-12-05T09:54:13+00:00",
+  "observedAt": "2026-12-05T10:21:58.261773+00:00",
+  "liveInventory": [],
+  "rootVolumeId": "vol-0cb6521d2217ef8fe",
+  "rootVolumeReadback": "InvalidVolume.NotFound",
+  "securityGroupId": "sg-03b3fab03a1d699aa",
+  "securityGroupDeleteReturn": true,
+  "securityGroupReadback": [],
+  "guestWorkloadExit": 0,
+  "guestExitUploadReceivedAt": "2026-12-05T10:19:42Z",
+  "paperShutdownStatus": {"100": 0, "300": 0},
+  "receiptAuditStatus": {"100": 0, "300": 0},
+  "verification": "Exact EC2 describe-instances waiter/read-back; nonterminal state filtered inventory empty; exact root volume lookup NotFound; security group deletion followed by filtered describe returning empty. AWS may retain terminated instance history; it is not a live rental."
+}

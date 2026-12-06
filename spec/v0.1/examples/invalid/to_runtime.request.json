@@ -1,0 +1,19 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "why": "The adapter never sends requests",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "r-1",
+    "method": "mc.goto",
+    "params": {
+      "body": "h_7f3a9c2e",
+      "deadline_s": 5,
+      "args": {
+        "x": 1,
+        "y": 2,
+        "z": 3
+      }
+    }
+  }
+}

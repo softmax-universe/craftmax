@@ -1,0 +1,776 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "build-floor",
+      "category": "build",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_planks",
+            "count": 6
+          }
+        ],
+        "blocks": []
+      },
+      "job": {
+        "kind": "build",
+        "params": {
+          "source": {
+            "x": -6,
+            "y": 78,
+            "z": 0
+          },
+          "shape": "floor",
+          "origin": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "size": {
+            "width": 2,
+            "depth": 2
+          },
+          "block": "minecraft:oak_planks"
+        }
+      },
+      "expected": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_planks",
+            "count": 2
+          }
+        ],
+        "blocks": [
+          {
+            "x": 0,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:oak_planks"
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "placed": 4,
+        "skipped": 0,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 200,
+        "wallMs": 60000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "build-wall",
+      "category": "build",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_planks",
+            "count": 6
+          }
+        ],
+        "blocks": []
+      },
+      "job": {
+        "kind": "build",
+        "params": {
+          "source": {
+            "x": -6,
+            "y": 78,
+            "z": 0
+          },
+          "shape": "wall",
+          "origin": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "size": {
+            "width": 2,
+            "height": 2
+          },
+          "block": "minecraft:oak_planks"
+        }
+      },
+      "expected": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_planks",
+            "count": 2
+          }
+        ],
+        "blocks": [
+          {
+            "x": 0,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 79,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 79,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "placed": 4,
+        "skipped": 0,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 200,
+        "wallMs": 60000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "build-pillar",
+      "category": "build",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_planks",
+            "count": 6
+          }
+        ],
+        "blocks": []
+      },
+      "job": {
+        "kind": "build",
+        "params": {
+          "source": {
+            "x": -6,
+            "y": 78,
+            "z": 0
+          },
+          "shape": "pillar",
+          "origin": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "size": {
+            "height": 4
+          },
+          "block": "minecraft:oak_planks"
+        }
+      },
+      "expected": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_planks",
+            "count": 2
+          }
+        ],
+        "blocks": [
+          {
+            "x": 0,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 79,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 80,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 81,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "placed": 4,
+        "skipped": 0,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 200,
+        "wallMs": 60000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "build-hut",
+      "category": "build",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_planks",
+            "count": 28
+          }
+        ],
+        "blocks": []
+      },
+      "job": {
+        "kind": "build",
+        "params": {
+          "source": {
+            "x": -6,
+            "y": 78,
+            "z": 0
+          },
+          "shape": "hut",
+          "origin": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "size": {
+            "width": 3,
+            "depth": 3,
+            "height": 3
+          },
+          "block": "minecraft:oak_planks"
+        }
+      },
+      "expected": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_planks",
+            "count": 2
+          }
+        ],
+        "blocks": [
+          {
+            "x": 0,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 78,
+            "z": 2,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 2,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 78,
+            "z": 2,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 79,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 79,
+            "z": 1,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 79,
+            "z": 2,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 79,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 79,
+            "z": 2,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 79,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 79,
+            "z": 1,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 79,
+            "z": 2,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 80,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 80,
+            "z": 1,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 0,
+            "y": 80,
+            "z": 2,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 80,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 80,
+            "z": 1,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 80,
+            "z": 2,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 80,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 80,
+            "z": 1,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 2,
+            "y": 80,
+            "z": 2,
+            "block": "minecraft:oak_planks"
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "placed": 26,
+        "skipped": 0,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 200,
+        "wallMs": 60000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "build-mixed",
+      "category": "build",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_planks",
+            "count": 6
+          },
+          {
+            "slot": 1,
+            "item": "minecraft:stone",
+            "count": 6
+          }
+        ],
+        "blocks": []
+      },
+      "job": {
+        "kind": "build",
+        "params": {
+          "source": {
+            "x": -6,
+            "y": 78,
+            "z": 0
+          },
+          "placements": [
+            {
+              "x": 0,
+              "y": 78,
+              "z": 0,
+              "block": "minecraft:oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 78,
+              "z": 0,
+              "block": "minecraft:stone"
+            },
+            {
+              "x": 2,
+              "y": 78,
+              "z": 0,
+              "block": "minecraft:oak_planks"
+            },
+            {
+              "x": 3,
+              "y": 78,
+              "z": 0,
+              "block": "minecraft:stone"
+            },
+            {
+              "x": 0,
+              "y": 78,
+              "z": 1,
+              "block": "minecraft:oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 78,
+              "z": 1,
+              "block": "minecraft:stone"
+            },
+            {
+              "x": 2,
+              "y": 78,
+              "z": 1,
+              "block": "minecraft:oak_planks"
+            },
+            {
+              "x": 3,
+              "y": 78,
+              "z": 1,
+              "block": "minecraft:stone"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_planks",
+            "count": 2
+          },
+          {
+            "slot": 1,
+            "item": "minecraft:stone",
+            "count": 2
+          }
+        ],
+        "blocks": [
+          {
+            "x": 0,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:stone"
+          },
+          {
+            "x": 2,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 3,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:stone"
+          },
+          {
+            "x": 0,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:stone"
+          },
+          {
+            "x": 2,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 3,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:stone"
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "placed": 8,
+        "skipped": 0,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 200,
+        "wallMs": 60000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "build-prefilled",
+      "category": "build",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_planks",
+            "count": 5
+          },
+          {
+            "slot": 1,
+            "item": "minecraft:stone",
+            "count": 5
+          }
+        ],
+        "blocks": [
+          {
+            "x": 0,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:stone"
+          }
+        ]
+      },
+      "job": {
+        "kind": "build",
+        "params": {
+          "source": {
+            "x": -6,
+            "y": 78,
+            "z": 0
+          },
+          "placements": [
+            {
+              "x": 0,
+              "y": 78,
+              "z": 0,
+              "block": "minecraft:oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 78,
+              "z": 0,
+              "block": "minecraft:stone"
+            },
+            {
+              "x": 2,
+              "y": 78,
+              "z": 0,
+              "block": "minecraft:oak_planks"
+            },
+            {
+              "x": 3,
+              "y": 78,
+              "z": 0,
+              "block": "minecraft:stone"
+            },
+            {
+              "x": 0,
+              "y": 78,
+              "z": 1,
+              "block": "minecraft:oak_planks"
+            },
+            {
+              "x": 1,
+              "y": 78,
+              "z": 1,
+              "block": "minecraft:stone"
+            },
+            {
+              "x": 2,
+              "y": 78,
+              "z": 1,
+              "block": "minecraft:oak_planks"
+            },
+            {
+              "x": 3,
+              "y": 78,
+              "z": 1,
+              "block": "minecraft:stone"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_planks",
+            "count": 2
+          },
+          {
+            "slot": 1,
+            "item": "minecraft:stone",
+            "count": 2
+          }
+        ],
+        "blocks": [
+          {
+            "x": 0,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:stone"
+          },
+          {
+            "x": 2,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 3,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:stone"
+          },
+          {
+            "x": 0,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:stone"
+          },
+          {
+            "x": 2,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:oak_planks"
+          },
+          {
+            "x": 3,
+            "y": 78,
+            "z": 1,
+            "block": "minecraft:stone"
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "placed": 6,
+        "skipped": 2,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 200,
+        "wallMs": 60000,
+        "modelRequests": 0
+      }
+    }
+  ]
+}

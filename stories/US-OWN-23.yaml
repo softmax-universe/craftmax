@@ -1,0 +1,2 @@
+id: US-OWN-23
+manual: "Not implemented end-to-end; tracked by [instruction-grounding](ideas/instruction-grounding.md). Existing unit/fake tests are not three-view story evidence."

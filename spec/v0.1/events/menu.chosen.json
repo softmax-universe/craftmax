@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/events/menu.chosen.json",
+  "title": "menu.chosen event params",
+  "description": "Owner selected a current menu job. Closing emits nothing. Adapter inventory identity fences stale selections, without a wire menu ID. Optional region is the same single-use selection consumed by mc.heard.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "seq",
+    "at",
+    "body",
+    "data"
+  ],
+  "properties": {
+    "seq": {
+      "$ref": "../defs.json#/$defs/seq"
+    },
+    "at": {
+      "$ref": "../defs.json#/$defs/at"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "player": {
+          "$ref": "../defs.json#/$defs/player_id"
+        },
+        "data_class": {
+          "$ref": "../defs.json#/$defs/data_class"
+        },
+        "owner_pos": {
+          "$ref": "../defs.json#/$defs/pos"
+        },
+        "looking_at": {
+          "$ref": "../defs.json#/$defs/looking_at"
+        },
+        "region": {
+          "$ref": "../defs.json#/$defs/region"
+        },
+        "job": {
+          "$ref": "../defs.json#/$defs/menu_job"
+        },
+        "params": {
+          "$ref": "../defs.json#/$defs/menu_params"
+        }
+      },
+      "required": [
+        "player",
+        "data_class",
+        "job",
+        "params",
+        "owner_pos",
+        "looking_at"
+      ]
+    }
+  }
+}

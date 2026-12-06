@@ -1,0 +1,13 @@
+package com.softmax.craftmax.adapter.core;
+
+import java.util.Map;
+
+/**
+ * One action request that passed the wire's schema check: the runtime-chosen {@code id}, the operation
+ * ({@code mc.goto}), the helper it is for, its deadline and its arguments as plain Java values.
+ */
+public record Action(String id, String op, String body, int deadlineS, Map<String, Object> args) {
+	public Action {
+		args = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(args));
+	}
+}

@@ -1,0 +1,165 @@
+TAP version 13
+# Subtest: durable Paper full matrix: follow
+    # Subtest: follow baseline trial1
+    ok 1 - follow baseline trial1
+      ---
+      duration_ms: 11000.842956
+      type: 'test'
+      ...
+    # {"kind":"follow","cuts":[{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"}]}
+    # {"kind":"follow","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":2,"signal":null,"proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial1
+    ok 2 - follow drop trial1
+      ---
+      duration_ms: 14124.880681
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":0,"cut":1,"cutKind":"mc.follow","actions":4,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial2
+    ok 3 - follow drop trial2
+      ---
+      duration_ms: 18135.170478
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":1,"cut":2,"cutKind":"mc.follow","actions":5,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial3
+    ok 4 - follow drop trial3
+      ---
+      duration_ms: 13934.323335
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":2,"cut":1,"cutKind":"mc.follow","actions":4,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial4
+    ok 5 - follow drop trial4
+      ---
+      duration_ms: 18959.184724
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":3,"cut":2,"cutKind":"mc.follow","actions":5,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial5
+    ok 6 - follow drop trial5
+      ---
+      duration_ms: 13895.631255
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":4,"cut":1,"cutKind":"mc.follow","actions":4,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial6
+    ok 7 - follow drop trial6
+      ---
+      duration_ms: 18349.180883
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":5,"cut":2,"cutKind":"mc.follow","actions":5,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial7
+    ok 8 - follow drop trial7
+      ---
+      duration_ms: 14095.950005
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":6,"cut":1,"cutKind":"mc.follow","actions":4,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial8
+    ok 9 - follow drop trial8
+      ---
+      duration_ms: 17956.052957
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":7,"cut":2,"cutKind":"mc.follow","actions":5,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial9
+    ok 10 - follow drop trial9
+      ---
+      duration_ms: 14376.675099
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":8,"cut":1,"cutKind":"mc.follow","actions":4,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial10
+    ok 11 - follow drop trial10
+      ---
+      duration_ms: 18272.053382
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":9,"cut":2,"cutKind":"mc.follow","actions":5,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial11
+    ok 12 - follow drop trial11
+      ---
+      duration_ms: 14192.590344
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":10,"cut":1,"cutKind":"mc.follow","actions":4,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial12
+    ok 13 - follow drop trial12
+      ---
+      duration_ms: 18300.746923
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":11,"cut":2,"cutKind":"mc.follow","actions":5,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial13
+    ok 14 - follow drop trial13
+      ---
+      duration_ms: 14200.491854
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":12,"cut":1,"cutKind":"mc.follow","actions":4,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial14
+    ok 15 - follow drop trial14
+      ---
+      duration_ms: 18225.878854
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":13,"cut":2,"cutKind":"mc.follow","actions":5,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial15
+    ok 16 - follow drop trial15
+      ---
+      duration_ms: 13989.206206
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":14,"cut":1,"cutKind":"mc.follow","actions":4,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial16
+    ok 17 - follow drop trial16
+      ---
+      duration_ms: 22247.776917
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":15,"cut":2,"cutKind":"mc.follow","actions":5,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial17
+    ok 18 - follow drop trial17
+      ---
+      duration_ms: 15717.878575
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":16,"cut":1,"cutKind":"mc.follow","actions":4,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial18
+    ok 19 - follow drop trial18
+      ---
+      duration_ms: 22017.799774
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":17,"cut":2,"cutKind":"mc.follow","actions":5,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial19
+    ok 20 - follow drop trial19
+      ---
+      duration_ms: 16461.874092
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":18,"cut":1,"cutKind":"mc.follow","actions":4,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial20
+    ok 21 - follow drop trial20
+      ---
+      duration_ms: 21282.326674
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":19,"cut":2,"cutKind":"mc.follow","actions":5,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    1..21
+ok 1 - durable Paper full matrix: follow
+  ---
+  duration_ms: 349815.802754
+  type: 'test'
+  ...
+1..1
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 351887.342519

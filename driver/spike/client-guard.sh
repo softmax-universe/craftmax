@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Owned disposable fixture only. No production server or production deployment path.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$ROOT"
+: "${COWORLD_DIR:?set COWORLD_DIR to the clean pinned upstream checkout}"
+COWORLD_DIR="$(cd "$COWORLD_DIR" && pwd)"; export COWORLD_DIR
+node --input-type=module -e 'import {loadUpstream} from "./client-adapter/upstream.mjs"; await loadUpstream(process.env.COWORLD_DIR)'
+export JAVA_HOME="$(demo/jdk.sh home)"
+adapter/gradlew --no-daemon -p "$COWORLD_DIR/server/plugins/cogent-guard" build
+(cd adapter && ./gradlew --no-daemon jar)
+export CRAFTMAX_STATE="$(mktemp -d "${TMPDIR:?}/craftmax-guard.XXXXXXXX")"
+export MC_PORT="${MC_PORT:-33665}" RCON_PORT="${RCON_PORT:-33675}" ADAPTER_PORT="${ADAPTER_PORT:-33680}"
+trap 'demo/server.sh down' EXIT
+mkdir -p "$CRAFTMAX_STATE/paper/plugins/CogentGuard"
+cp "$COWORLD_DIR/server/plugins/cogent-guard/build/libs/cogent-guard.jar" "$CRAFTMAX_STATE/paper/plugins/"
+printf '{"cogents":[{"name":"GuardProof","owner":"GuardOwner"}]}\n' > "$CRAFTMAX_STATE/roster.json"
+printf 'cogent-files: ["%s/roster.json"]\ncogents: [GuardProof]\noffline-uuid-is-cogent: true\ndev-humans: [GuardOwner, GuardNeighbor]\ncogents-open-containers: false\nchat-throttle-ms: 0\n' "$CRAFTMAX_STATE" > "$CRAFTMAX_STATE/paper/plugins/CogentGuard/config.yml"
+demo/server.sh up
+eval "$(demo/server.sh env)"
+CRAFTMAX_CLIENT_GUARD_SMOKE=yes node driver/spike/client-guard.mjs
+printf 'Guard fixture state/logs: %s\n' "$CRAFTMAX_STATE"

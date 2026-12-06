@@ -1,0 +1,187 @@
+{
+  "kind": "actual-disposable-reference-Paper-execution",
+  "recorded_at": "2026-12-04T21:32:58.862937+00:00",
+  "command": "CRAFTMAX_PROGRAM_PAPER=1 node --test evals/programs/paper.test.mjs",
+  "baseline": "04ffe7c",
+  "source_sha256": {
+    "minds/programs/index.js": "0b1717c15231e910565a7df74d5bd9b0a56c0fc720432064ca779c1816587fb8",
+    "evals/programs/cases.mjs": "8eb58eb00c05077f64d8f9d5ff3056731d43af4a0cf36c3fb7d28a46d0f89730",
+    "evals/programs/hand-written.json": "693e24ecdb38c5f04111044dda87620aeb736049f3011aa94105122291440b71",
+    "evals/programs/paper.test.mjs": "e04cfbcce4e928bd41b03ee797d29a2716517f94ce764611743dfc32e5304f87"
+  },
+  "cases": [
+    {
+      "id": "plain-01",
+      "line": "Move one stone from source to target.",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "plain-02",
+      "line": "Please carry the stone from source to target.",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "plain-03",
+      "line": "Put the block at source onto target.",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "plain-04",
+      "line": "Take one stone at source and set it at target.",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "plain-05",
+      "line": "Shift the stone from source to target.",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "typos-01",
+      "line": "Mvoe stone from source to target.",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "typos-02",
+      "line": "plese move stone source to target",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "typos-03",
+      "line": "put teh stone from source at target",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "typos-04",
+      "line": "mov stone frm source to target",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "typos-05",
+      "line": "carry stnoe from source to target",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "slang-01",
+      "line": "yo move source stone to target",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "slang-02",
+      "line": "source stone to target pls",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "slang-03",
+      "line": "can u shift source stone to target",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "slang-04",
+      "line": "bro put source stone at target",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "slang-05",
+      "line": "source stone -> target thx",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "children-01",
+      "line": "pip can u put source rock on target please",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "children-02",
+      "line": "i want source stone at target",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "children-03",
+      "line": "can my stone at source go to target",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "children-04",
+      "line": "please put the source rock at target for me",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    },
+    {
+      "id": "children-05",
+      "line": "move source stone to target pretty please",
+      "acts": 4,
+      "worldGoal": "done",
+      "threeViews": true
+    }
+  ],
+  "summary": {
+    "programs": 20,
+    "actions": 80,
+    "completed": [
+      "plain-01",
+      "plain-02",
+      "plain-03",
+      "plain-04",
+      "plain-05",
+      "typos-01",
+      "typos-02",
+      "typos-03",
+      "typos-04",
+      "typos-05",
+      "slang-01",
+      "slang-02",
+      "slang-03",
+      "slang-04",
+      "slang-05",
+      "children-01",
+      "children-02",
+      "children-03",
+      "children-04",
+      "children-05"
+    ],
+    "failed": 0,
+    "modelCalls": 0
+  },
+  "limits": [
+    "Authored programs, not model outputs or model-rate measurements.",
+    "Named aliases relocated into disposable plot; corpus instruction bytes unchanged.",
+    "Fixture selects programs; grounded-chat preemption is not proved."
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "format": 1,
+  "world": "bridge-gap",
+  "worldSha256": "f94b810132ac4959d8c9a0d7a2a4cdc9787f5a32a31f66b4fa3d63ced303be94",
+  "engine": {
+    "name": "mineflayer-pathfinder",
+    "version": "2.4.5",
+    "minecraft": "1.21.8",
+    "minecraftData": "3.119.0",
+    "prismarineBlock": "1.23.0"
+  },
+  "policy": {
+    "dig": false,
+    "scaffolding": 8
+  },
+  "start": [
+    -2,
+    78,
+    0
+  ],
+  "goal": [
+    4,
+    78,
+    0
+  ],
+  "status": "success",
+  "cost": 7,
+  "needsDigging": false,
+  "needsPlacing": true,
+  "path": [
+    {
+      "x": -1,
+      "y": 78,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    },
+    {
+      "x": 0,
+      "y": 78,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": [
+        {
+          "x": -1,
+          "y": 77,
+          "z": 0,
+          "dx": 1,
+          "dy": 0,
+          "dz": 0
+        }
+      ]
+    },
+    {
+      "x": 1,
+      "y": 78,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    },
+    {
+      "x": 2,
+      "y": 78,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    },
+    {
+      "x": 3,
+      "y": 78,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    },
+    {
+      "x": 4,
+      "y": 78,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    }
+  ]
+}

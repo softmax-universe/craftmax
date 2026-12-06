@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "id": "wall",
+  "description": "Dirt wall spans the bounded world; player reference digs a tunnel; goto alone does not excavate.",
+  "bounds": {
+    "min": [
+      -6,
+      74,
+      -6
+    ],
+    "max": [
+      6,
+      87,
+      6
+    ]
+  },
+  "start": [
+    -4,
+    78,
+    0
+  ],
+  "goal": [
+    4,
+    78,
+    0
+  ],
+  "policy": {
+    "dig": true,
+    "scaffolding": 0
+  },
+  "fills": [
+    {
+      "from": [
+        -6,
+        74,
+        -6
+      ],
+      "to": [
+        6,
+        77,
+        6
+      ],
+      "block": "stone"
+    },
+    {
+      "from": [
+        -6,
+        78,
+        -6
+      ],
+      "to": [
+        6,
+        87,
+        6
+      ],
+      "block": "air"
+    },
+    {
+      "from": [
+        0,
+        78,
+        -6
+      ],
+      "to": [
+        0,
+        87,
+        6
+      ],
+      "block": "dirt"
+    }
+  ],
+  "golem": {
+    "expectedReach": false,
+    "prelude": []
+  }
+}

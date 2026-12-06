@@ -1,0 +1,107 @@
+{
+  "runtime_sha": "b96d979fdc68c5a1f9e557b6ea87a0c2769703eb",
+  "version": 1,
+  "scope": "reference same-owner typed hut; Part of #63; not mesh basement",
+  "passed": true,
+  "trials": [
+    {
+      "solo": {
+        "wallMs": 33279.393163,
+        "actions": 282,
+        "placements": 66,
+        "replaySteps": 283,
+        "allocations": [],
+        "walkActions": 0,
+        "checkedCells": 245
+      },
+      "team": {
+        "wallMs": 16661.303026,
+        "actions": 258,
+        "placements": 66,
+        "replaySteps": 259,
+        "allocations": [
+          {
+            "region": 0,
+            "body": "h_6311db64-ebec-4f7c-a984-d22d1f51ee7b"
+          },
+          {
+            "region": 1,
+            "body": "h_621d5f89-2b83-4752-8abc-b564ffe3179e"
+          },
+          {
+            "region": 2,
+            "body": "h_6311db64-ebec-4f7c-a984-d22d1f51ee7b"
+          }
+        ],
+        "walkActions": 104,
+        "checkedCells": 245
+      }
+    },
+    {
+      "team": {
+        "wallMs": 16676.924133999994,
+        "actions": 258,
+        "placements": 66,
+        "replaySteps": 259,
+        "allocations": [
+          {
+            "region": 0,
+            "body": "h_6311db64-ebec-4f7c-a984-d22d1f51ee7b"
+          },
+          {
+            "region": 1,
+            "body": "h_621d5f89-2b83-4752-8abc-b564ffe3179e"
+          },
+          {
+            "region": 2,
+            "body": "h_6311db64-ebec-4f7c-a984-d22d1f51ee7b"
+          }
+        ],
+        "walkActions": 104,
+        "checkedCells": 245
+      },
+      "solo": {
+        "wallMs": 32946.921044,
+        "actions": 282,
+        "placements": 66,
+        "replaySteps": 283,
+        "allocations": [],
+        "walkActions": 0,
+        "checkedCells": 245
+      }
+    },
+    {
+      "solo": {
+        "wallMs": 33063.576654000004,
+        "actions": 282,
+        "placements": 66,
+        "replaySteps": 283,
+        "allocations": [],
+        "walkActions": 0,
+        "checkedCells": 245
+      },
+      "team": {
+        "wallMs": 16386.573050999985,
+        "actions": 258,
+        "placements": 66,
+        "replaySteps": 259,
+        "allocations": [
+          {
+            "region": 0,
+            "body": "h_6311db64-ebec-4f7c-a984-d22d1f51ee7b"
+          },
+          {
+            "region": 1,
+            "body": "h_621d5f89-2b83-4752-8abc-b564ffe3179e"
+          },
+          {
+            "region": 2,
+            "body": "h_6311db64-ebec-4f7c-a984-d22d1f51ee7b"
+          }
+        ],
+        "walkActions": 104,
+        "checkedCells": 245
+      }
+    }
+  ]
+}

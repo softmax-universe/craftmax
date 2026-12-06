@@ -1,0 +1,29 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "why": "Click correlation is required.",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "villager.clicked",
+    "params": {
+      "seq": 8,
+      "at": 1796352000000,
+      "body": "h_villager",
+      "data": {
+        "player": "p_clicker",
+        "data_class": "minor",
+        "villager": "h_villager",
+        "quest_state": {
+          "intro": {
+            "complete": false
+          },
+          "steps": [
+            1,
+            "talk",
+            null
+          ]
+        }
+      }
+    }
+  }
+}

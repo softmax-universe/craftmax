@@ -1,0 +1,20 @@
+{
+  "source_sha": "91d5dfb354226fd1093732e30942b666038d24a6",
+  "runtime_env": {
+    "JAVA_TOOL_OPTIONS": "-XX:ActiveProcessorCount=2",
+    "PAPER_XMX": "1536M",
+    "initial_failed_attempt_servers": 9,
+    "retry_maximum_servers": 5,
+    "retry_family_assignments": ["build", "haul", "mine", "come", "give"]
+  },
+  "files": {
+    "minds/memory/recovery.js": "3025a0af9ae6331b817e7e18a22776f4336f39eb2dc9e99ee60f826157cc7530",
+    "minds/test-support/recovery-worker.js": "303ac0e628bdb38a37cbc105e5258128d62070460662f009507ba30647c5a66c",
+    "minds/test-support/recovery-endpoint.js": "1a6f9b64743d9fb00e94b6a33afabe0c9091da9e900beddabd2353af1cd11336",
+    "evals/jobs/durable-resume-paper.test.mjs": "2cbe6bdca0b5e1d9b03e00cbfe4f0b1cfc8131c2d9338af6462608578c078250",
+    "demo/server.sh": "a691b6f220348dc7c814fee6ec0f475f891573e5408665c9573523aa90b48b55",
+    "minds/core/index.js": "490e031f310d376ef643f28854c877afd6ef70c47f70ece5a3ed1c8870459cac",
+    "minds/core/mine.js": "4442812a475e0fadb1f725e2b40b166dc735336ea2152aba12bc8619f38a3dc4",
+    "minds/core/remaining-resume.js": "66f3f075ad8fde584854c2b5d56770299120fc39ecc8af98284ca597884f11f5"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.pickup",
+  "why": "Done code must match the operation.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "container-1",
+    "result": {
+      "status": "done",
+      "code": "queried",
+      "note": "",
+      "evidence": {
+        "item": "minecraft:dirt",
+        "count": 3,
+        "held": {
+          "item": "minecraft:dirt",
+          "count": 3
+        }
+      }
+    }
+  }
+}

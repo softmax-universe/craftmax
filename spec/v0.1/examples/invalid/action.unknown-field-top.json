@@ -1,0 +1,21 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "Unknown field at the top level",
+  "expect_code": "bad_message",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-41",
+    "method": "mc.goto",
+    "params": {
+      "body": "h_7f3a9c2e",
+      "deadline_s": 20,
+      "args": {
+        "x": 12,
+        "y": 80,
+        "z": 8
+      }
+    },
+    "extra": 1
+  }
+}

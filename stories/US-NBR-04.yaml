@@ -1,0 +1,2 @@
+id: US-NBR-04
+manual: "Not implemented end-to-end; tracked by [observation-text-as-data](ideas/observation-text-as-data.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence."

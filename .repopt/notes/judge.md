@@ -1,0 +1,11 @@
+# craftmax Judge Craft (`.repopt/notes/judge.md`)
+
+- Village: require recorded alternation/memory and late-reply interruption, actual product gate/drop custody, plus graph rejection of disposable example-host imports even after snapshot refresh. Finite LLM selection is not unconstrained prose; synthetic WebSocket receipts are not Paper proof.
+
+- **Blind-first & exact-head verification:** Read the acceptance criteria in `docs/ideas/<slug>.md` or `docs/specs/active/<slug>.md`, run affected subsystem `fast_check`s (`.repopt/repo-loop.yaml`) via `repopt review-bundle` **before** reading the author's PR summary, and score `AXIS_1_FAITHFUL`, `AXIS_2_IMPACT`, and `AXIS_3_REPO` on the exact final HEAD SHA (any post-review fix or base merge requires fresh exact-head approval).
+- **Partner & boundary audit:**
+  1. Reject any change that leaks internal architecture into `docs/integration.md`, `docs/interface.md`, or `docs/demo/wire.md`, re-adds the host server-facing duplicates to `docs/design.md`, or copies partner-confidential text without authorization.
+  2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.
+  3. Verify `repopt doctor . --run-probes --quiz` passes with zero errors and zero warnings (`docs/ideas/README.md` index in sync, valid YAML frontmatter, `.repopt/notes/*.md <= 4,000` tokens, and dead ends preserved as `passed`, `weak-evidence`, or `rejected` with rationale), and verify 1-PR leaf decomposition (never 3–6 sequential PRs/reviews/deploys bundled onto one worker card; leaf `max_runs = 6–10`, thin rollup/cutover `max_runs = 16–20` only when unavoidable), native `merge_queue` waits with a `>= 3h` backstop when queued (never 30–60m `timer` polls), and leaf completion on `main` merge without coupling to live daemon/release deploys.
+
+- SDK changes require isolated production tarball install + strict installed-package TypeScript tests (without @types/ws), driver safety/kit tests, and SDK-aware send census. Inspect package-export traversal and exact snapshot delta: moving send sites must not hide them behind the npm boundary. Image context must include SDK runtime exports/schemas.

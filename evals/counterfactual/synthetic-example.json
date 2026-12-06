@@ -1,0 +1,462 @@
+{
+  "version": 1,
+  "trials": [
+    {
+      "trialId": "example-success",
+      "case": {
+        "id": "synthetic-build",
+        "skill": "build",
+        "level": 2,
+        "worldId": "synthetic-example",
+        "bounds": {
+          "min": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "max": {
+            "x": 1,
+            "y": 78,
+            "z": 0
+          }
+        },
+        "region": {
+          "min": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "max": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          }
+        },
+        "inventoryIds": [
+          "owner-chest",
+          "helper-hand"
+        ],
+        "entityIds": [
+          "helper"
+        ],
+        "consumption": [
+          {
+            "item": "minecraft:dirt",
+            "count": 1
+          }
+        ],
+        "expected": {
+          "worldId": "synthetic-example",
+          "blocks": [
+            {
+              "x": 0,
+              "y": 78,
+              "z": 0,
+              "state": "minecraft:dirt"
+            },
+            {
+              "x": 1,
+              "y": 78,
+              "z": 0,
+              "state": "minecraft:stone"
+            }
+          ],
+          "inventories": [
+            {
+              "id": "owner-chest",
+              "items": [
+                {
+                  "item": "minecraft:dirt",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": "helper-hand",
+              "items": []
+            }
+          ],
+          "entities": [
+            {
+              "id": "helper",
+              "health": 20,
+              "rescue": false
+            }
+          ]
+        }
+      },
+      "idle": {
+        "worldId": "synthetic-example",
+        "blocks": [
+          {
+            "x": 0,
+            "y": 78,
+            "z": 0,
+            "state": "minecraft:air"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 0,
+            "state": "minecraft:stone"
+          }
+        ],
+        "inventories": [
+          {
+            "id": "owner-chest",
+            "items": [
+              {
+                "item": "minecraft:dirt",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "id": "helper-hand",
+            "items": []
+          }
+        ],
+        "entities": [
+          {
+            "id": "helper",
+            "health": 20,
+            "rescue": false
+          }
+        ]
+      },
+      "result": {
+        "snapshot": {
+          "worldId": "synthetic-example",
+          "blocks": [
+            {
+              "x": 0,
+              "y": 78,
+              "z": 0,
+              "state": "minecraft:dirt"
+            },
+            {
+              "x": 1,
+              "y": 78,
+              "z": 0,
+              "state": "minecraft:stone"
+            }
+          ],
+          "inventories": [
+            {
+              "id": "owner-chest",
+              "items": [
+                {
+                  "item": "minecraft:dirt",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": "helper-hand",
+              "items": []
+            }
+          ],
+          "entities": [
+            {
+              "id": "helper",
+              "health": 20,
+              "rescue": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "trialId": "example-neutral",
+      "case": {
+        "id": "synthetic-build",
+        "skill": "build",
+        "level": 2,
+        "worldId": "synthetic-example",
+        "bounds": {
+          "min": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "max": {
+            "x": 1,
+            "y": 78,
+            "z": 0
+          }
+        },
+        "region": {
+          "min": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "max": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          }
+        },
+        "inventoryIds": [
+          "owner-chest",
+          "helper-hand"
+        ],
+        "entityIds": [
+          "helper"
+        ],
+        "consumption": [
+          {
+            "item": "minecraft:dirt",
+            "count": 1
+          }
+        ],
+        "expected": {
+          "worldId": "synthetic-example",
+          "blocks": [
+            {
+              "x": 0,
+              "y": 78,
+              "z": 0,
+              "state": "minecraft:dirt"
+            },
+            {
+              "x": 1,
+              "y": 78,
+              "z": 0,
+              "state": "minecraft:stone"
+            }
+          ],
+          "inventories": [
+            {
+              "id": "owner-chest",
+              "items": [
+                {
+                  "item": "minecraft:dirt",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": "helper-hand",
+              "items": []
+            }
+          ],
+          "entities": [
+            {
+              "id": "helper",
+              "health": 20,
+              "rescue": false
+            }
+          ]
+        }
+      },
+      "idle": {
+        "worldId": "synthetic-example",
+        "blocks": [
+          {
+            "x": 0,
+            "y": 78,
+            "z": 0,
+            "state": "minecraft:air"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 0,
+            "state": "minecraft:stone"
+          }
+        ],
+        "inventories": [
+          {
+            "id": "owner-chest",
+            "items": [
+              {
+                "item": "minecraft:dirt",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "id": "helper-hand",
+            "items": []
+          }
+        ],
+        "entities": [
+          {
+            "id": "helper",
+            "health": 20,
+            "rescue": false
+          }
+        ]
+      },
+      "result": {
+        "snapshot": {
+          "worldId": "synthetic-example",
+          "blocks": [
+            {
+              "x": 0,
+              "y": 78,
+              "z": 0,
+              "state": "minecraft:air"
+            },
+            {
+              "x": 1,
+              "y": 78,
+              "z": 0,
+              "state": "minecraft:stone"
+            }
+          ],
+          "inventories": [
+            {
+              "id": "owner-chest",
+              "items": [
+                {
+                  "item": "minecraft:dirt",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "id": "helper-hand",
+              "items": []
+            }
+          ],
+          "entities": [
+            {
+              "id": "helper",
+              "health": 20,
+              "rescue": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "trialId": "example-error",
+      "case": {
+        "id": "synthetic-build",
+        "skill": "build",
+        "level": 2,
+        "worldId": "synthetic-example",
+        "bounds": {
+          "min": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "max": {
+            "x": 1,
+            "y": 78,
+            "z": 0
+          }
+        },
+        "region": {
+          "min": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "max": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          }
+        },
+        "inventoryIds": [
+          "owner-chest",
+          "helper-hand"
+        ],
+        "entityIds": [
+          "helper"
+        ],
+        "consumption": [
+          {
+            "item": "minecraft:dirt",
+            "count": 1
+          }
+        ],
+        "expected": {
+          "worldId": "synthetic-example",
+          "blocks": [
+            {
+              "x": 0,
+              "y": 78,
+              "z": 0,
+              "state": "minecraft:dirt"
+            },
+            {
+              "x": 1,
+              "y": 78,
+              "z": 0,
+              "state": "minecraft:stone"
+            }
+          ],
+          "inventories": [
+            {
+              "id": "owner-chest",
+              "items": [
+                {
+                  "item": "minecraft:dirt",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": "helper-hand",
+              "items": []
+            }
+          ],
+          "entities": [
+            {
+              "id": "helper",
+              "health": 20,
+              "rescue": false
+            }
+          ]
+        }
+      },
+      "idle": {
+        "worldId": "synthetic-example",
+        "blocks": [
+          {
+            "x": 0,
+            "y": 78,
+            "z": 0,
+            "state": "minecraft:air"
+          },
+          {
+            "x": 1,
+            "y": 78,
+            "z": 0,
+            "state": "minecraft:stone"
+          }
+        ],
+        "inventories": [
+          {
+            "id": "owner-chest",
+            "items": [
+              {
+                "item": "minecraft:dirt",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "id": "helper-hand",
+            "items": []
+          }
+        ],
+        "entities": [
+          {
+            "id": "helper",
+            "health": 20,
+            "rescue": false
+          }
+        ]
+      },
+      "result": {
+        "error": "synthetic thrown-trial example; not a Paper receipt"
+      }
+    }
+  ]
+}

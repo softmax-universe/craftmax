@@ -1,0 +1,16 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "why": "Unknown, expired, consumed or session-invalid click is a normal refusal.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "v-1",
+    "result": {
+      "status": "rejected",
+      "code": "too_late",
+      "note": "click is no longer eligible",
+      "evidence": {}
+    }
+  },
+  "op": "villager.say"
+}

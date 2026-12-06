@@ -1,0 +1,59 @@
+{
+  "ownerCard": "t_093d566d195149fa",
+  "craftmaxRevision": "6ede52fe7d3a35e5f8265b10ada7f7a130da6f23",
+  "harnessRevision": "c0e0b2830e883209122df6639c81f1424459fea2",
+  "instanceId": "i-049fb829664ac7c2e",
+  "instanceType": "c7i.8xlarge",
+  "region": "us-west-2",
+  "launchTime": "2026-12-04T22:13:14Z",
+  "cpuOptions": {
+    "CoreCount": 16,
+    "ThreadsPerCore": 1
+  },
+  "rootVolumeId": "vol-0d240e2bb27b2706d",
+  "rootDeleteOnTermination": true,
+  "temporarySecurityGroupId": "sg-0552b7893ef226ba4",
+  "sshIngressSourceSecurityGroup": "sg-0b320ff9b71425b0b",
+  "iamInstanceProfile": null,
+  "metadataHttpTokens": "required",
+  "isolatedHost": "Not enrolled as a worker; no broker credentials or other card slots",
+  "service": "craftmax-scale-bounded.service",
+  "serviceRuntimeMaxSeconds": 2400,
+  "serviceStarted": "2026-12-04T22:15:05Z",
+  "automaticShutdownMinutesAfterCloudInit": 55,
+  "automaticShutdownBehavior": "terminate",
+  "paperMaxPlayersPingReadback": {
+    "max": 400,
+    "online": 100
+  },
+  "paperHeapMax": "16G",
+  "nodeVersion": "22.23.5",
+  "hourlyComputeUsdAssumption": 1.428,
+  "pricingProvenance": "Same-day public list assumption from docs/evidence/aide-scale/instance.json; not an invoice or fresh Pricing API response. Full c7i.8xlarge rate despite SMT disabled; storage/network/model/operations excluded.",
+  "workload": {
+    "populations": [
+      100,
+      300
+    ],
+    "rounds": 3,
+    "periodMs": 60000,
+    "preparations": 8,
+    "concurrency": 32,
+    "setupMs": 1200000,
+    "preparationMs": 30000,
+    "teardownMs": 30000
+  },
+  "launchBar": "UNAPPROVED STAND-IN: 300 helpers per 16 physical cores with step p99 <250ms",
+  "teardown": {
+    "verifiedAt": "2026-12-04T22:44:39.958602+00:00",
+    "instanceState": "terminated",
+    "rootVolumeReadback": "InvalidVolume.NotFound",
+    "securityGroupReadback": "InvalidGroup.NotFound",
+    "noResourcesLeftFromThisRental": true,
+    "computeSpendUpperEstimateUsd": 0.7480969121266665,
+    "estimateKind": "launch-to-verified-cleanup interval at assumed public rate; not invoice; excludes storage/network"
+  },
+  "evidenceRawSha256": "97ca7f788eb7ff74ed95678f2754864c68558cacb81e00b95863d127f7faab41",
+  "serviceFinal": "Result=exit-code\nExecMainStatus=1\nMemoryPeak=13213073408\nCPUUsageNSec=4577684595000\nActiveState=failed\nSubState=failed\nActiveEnterTimestamp=Fri 2026-12-04 22:15:05 UTC\nInactiveEnterTimestamp=Fri 2026-12-04 22:43:51 UTC\n",
+  "collectedArchiveSha256": "52788a34bccc2d61c4a97863401c6f82b169eca69c96035dbb3b3603f6e9b722"
+}

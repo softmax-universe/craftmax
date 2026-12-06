@@ -1,0 +1,126 @@
+{
+  "groups": [
+    {
+      "name": "craftmax",
+      "interval": "15s",
+      "rules": [
+        {
+          "record": "craftmax_cost_helper_coverage",
+          "expr": "(craftmax_model_spend_usd_total * 0 + 1) and on(server,kind) (timestamp(craftmax_model_spend_usd_total) == on(server,kind) timestamp(craftmax_helper_seconds_total)) and on(server,kind) (timestamp(craftmax_model_spend_usd_total) == on(server,kind) timestamp(craftmax_scope_info)) and on(server,kind) (time() - timestamp(craftmax_scope_info) < 15)"
+        },
+        {
+          "record": "craftmax_cost_owner_coverage",
+          "expr": "(craftmax_model_spend_usd_total * 0 + 1) and on(server,kind) (timestamp(craftmax_model_spend_usd_total) == on(server,kind) timestamp(craftmax_active_owner_day_observations_total)) and on(server,kind) (timestamp(craftmax_model_spend_usd_total) == on(server,kind) timestamp(craftmax_scope_info)) and on(server,kind) (time() - timestamp(craftmax_scope_info) < 15)"
+        },
+        {
+          "alert": "CraftmaxConnectionDown",
+          "expr": "craftmax_connection_up == 0",
+          "for": "30s",
+          "labels": {
+            "severity": "critical"
+          },
+          "annotations": {
+            "summary": "Craftmax connection-down",
+            "runbook_url": "ops/metrics/README.md#connection-down"
+          }
+        },
+        {
+          "alert": "CraftmaxRejectSpike",
+          "expr": "sum by(server,kind) (increase(craftmax_actions_total{source=\"adapter\",status=\"rejected\"}[5m])) > 5",
+          "for": "30s",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Craftmax reject-spike",
+            "runbook_url": "ops/metrics/README.md#reject-spike"
+          }
+        },
+        {
+          "alert": "CraftmaxStuckRate",
+          "expr": "sum by(server,kind) (increase(craftmax_escalations_total[5m])) > 3",
+          "for": "30s",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Craftmax stuck-rate",
+            "runbook_url": "ops/metrics/README.md#stuck-rate"
+          }
+        },
+        {
+          "alert": "CraftmaxReplyLatency",
+          "expr": "histogram_quantile(0.95, sum by(server,kind,surface,le) (rate(craftmax_reply_latency_seconds_bucket[5m]))) > 3",
+          "for": "30s",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Craftmax reply-latency",
+            "runbook_url": "ops/metrics/README.md#reply-latency"
+          }
+        },
+        {
+          "alert": "CraftmaxVillagerFallback",
+          "expr": "sum by(server,kind) (increase(craftmax_villager_answers_total{outcome=\"fallback\"}[5m])) / sum by(server,kind) (increase(craftmax_villager_answers_total[5m])) > 0.02",
+          "for": "30s",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Craftmax villager-fallback",
+            "runbook_url": "ops/metrics/README.md#villager-fallback"
+          }
+        },
+        {
+          "alert": "CraftmaxModelErrors",
+          "expr": "sum by(server,kind) (increase(craftmax_model_requests_total{outcome=\"error\"}[5m])) > 3",
+          "for": "30s",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Craftmax model-errors",
+            "runbook_url": "ops/metrics/README.md#model-errors"
+          }
+        },
+        {
+          "alert": "CraftmaxSpendRate",
+          "expr": "sum by(server,kind) (increase(craftmax_model_spend_usd_total[5m])) > 1",
+          "for": "30s",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Craftmax spend-rate",
+            "runbook_url": "ops/metrics/README.md#spend-rate"
+          }
+        },
+        {
+          "alert": "CraftmaxMinorFilterHit",
+          "expr": "sum by(server,kind) (increase(craftmax_filter_hits_total{class=\"minor\"}[5m])) > 0",
+          "for": "0s",
+          "labels": {
+            "severity": "critical"
+          },
+          "annotations": {
+            "summary": "Craftmax minor-filter-hit",
+            "runbook_url": "ops/metrics/README.md#minor-filter-hit"
+          }
+        },
+        {
+          "alert": "CraftmaxMetricsMissing",
+          "expr": "up{job=\"craftmax\"} == 0",
+          "for": "30s",
+          "labels": {
+            "severity": "critical"
+          },
+          "annotations": {
+            "summary": "Craftmax metrics-missing",
+            "runbook_url": "ops/metrics/README.md#metrics-missing"
+          }
+        }
+      ]
+    }
+  ]
+}

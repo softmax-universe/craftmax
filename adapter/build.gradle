@@ -1,0 +1,114 @@
+plugins {
+	id 'java'
+	id 'com.gradleup.shadow' version '8.3.9'
+}
+
+group = 'com.softmax.craftmax'
+version = project.plugin_version
+
+repositories {
+	mavenCentral()
+	maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+dependencies {
+	// Paper provides its API (and SLF4J) at runtime. Only paper/ may import it; see the coreHasNoBukkit check below.
+	compileOnly "io.papermc.paper:paper-api:${project.paper_api}"
+	// wire/: the endpoint and schema validation. Both are shaded and relocated into the plugin jar.
+	implementation "org.java-websocket:Java-WebSocket:1.6.0"          // MIT
+	implementation "com.networknt:json-schema-validator:1.5.9"        // Apache-2.0 (pulls Jackson, Apache-2.0)
+	testImplementation platform("org.junit:junit-bom:5.11.4")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testImplementation "io.papermc.paper:paper-api:${project.paper_api}"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+	testRuntimeOnly "org.slf4j:slf4j-nop:2.0.16"
+}
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+tasks.withType(JavaCompile).configureEach { it.options.release = 21; it.options.encoding = 'UTF-8' }
+test {
+	useJUnitPlatform()
+	testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat 'full' }
+	// The spec examples the codec tests read; the same files the driver checks.
+	systemProperty 'craftmax.spec', file('../spec/v0.1').absolutePath
+	inputs.dir('../spec/v0.1')
+    // Live Node Connector integration must not reuse results from older JS sources.
+    inputs.files(fileTree('../connector') { include '**/*.mjs'; exclude 'node_modules/**' })
+    inputs.files(fileTree('../driver/src') { include '*.mjs' })
+    inputs.files(fileTree('../minds/reply-filter') { include '*.js', '*.json' })
+    inputs.files('../connector/package-lock.json', '../driver/package-lock.json')
+}
+
+// The wire schemas ship inside the jar so the adapter validates with the driver's exact files.
+// files.txt lists them, because a plugin can't list its own jar's resources portably.
+def specDir = file('../spec/v0.1')
+def specFiles = fileTree(specDir) { include '**/*.json'; exclude 'examples/**' }
+tasks.register('specManifest') {
+	def out = layout.buildDirectory.dir('generated/spec-manifest')
+	inputs.files(specFiles)
+	outputs.dir(out)
+	doLast {
+		def names = specFiles.files.collect { specDir.toPath().relativize(it.toPath()).toString().replace('\\', '/') }.sort()
+		def f = out.get().file('spec/v0.1/files.txt').asFile
+		f.parentFile.mkdirs()
+		f.text = names.join('\n') + '\n'
+	}
+}
+sourceSets.main.resources.srcDir(tasks.named('specManifest'))
+
+processResources {
+	inputs.property 'version', project.version
+	filesMatching('plugin.yml') { expand 'version': inputs.properties.version }
+	from(specDir) {
+		into 'spec/v0.1'
+		exclude 'examples/**', '*.md'
+	}
+}
+
+// `./gradlew jar` still yields build/libs/craftmax-adapter.jar (what demo/server.sh installs); it is the shaded jar.
+jar {
+	archiveFileName = "craftmax-adapter-plain.jar"
+	preserveFileTimestamps = false
+	reproducibleFileOrder = true
+	finalizedBy 'shadowJar'
+}
+
+shadowJar {
+	archiveFileName = "craftmax-adapter.jar"
+	preserveFileTimestamps = false
+	reproducibleFileOrder = true
+	dependencies { exclude(dependency('org.slf4j:.*')) }   // Paper provides SLF4J
+	def shaded = 'com.softmax.craftmax.adapter.shaded'
+	relocate 'org.java_websocket', "${shaded}.java_websocket"
+	relocate 'com.networknt', "${shaded}.networknt"
+	relocate 'com.fasterxml', "${shaded}.fasterxml"
+	relocate 'com.ethlo', "${shaded}.ethlo"
+	relocate 'org.yaml.snakeyaml', "${shaded}.snakeyaml"
+	mergeServiceFiles()
+}
+
+// core/ and wire/ stay server-agnostic: a port to another server replaces paper/ only.
+tasks.register('coreHasNoBukkit') {
+	def dirs = ['core', 'wire'].collect { file("src/main/java/com/softmax/craftmax/adapter/$it") }
+	inputs.files(dirs).optional()
+	doLast {
+		def bad = dirs.findAll { it.exists() }.collectMany { d ->
+			fileTree(d).matching { include '**/*.java' }.files.findAll { it.text =~ /import\s+(static\s+)?(org\.bukkit|io\.papermc|net\.kyori|net\.minecraft)/ }
+		}
+		if (bad) throw new GradleException("Bukkit/Paper imports outside paper/: ${bad*.path}")
+	}
+}
+check.dependsOn 'coreHasNoBukkit'
+test.dependsOn 'coreHasNoBukkit'
+
+// Optional disposable protection injector. Kept outside the adapter jar and main sources.
+sourceSets {
+    conformance {
+        compileClasspath += sourceSets.main.compileClasspath
+    }
+}
+tasks.register('protectionFixtureJar', Jar) {
+    from sourceSets.conformance.output
+    archiveFileName = 'craftmax-protection-fixture.jar'
+}
+jar.finalizedBy 'protectionFixtureJar'

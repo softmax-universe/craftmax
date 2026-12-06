@@ -1,0 +1,24 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "menu.chosen",
+    "params": {
+      "seq": 1,
+      "at": 1,
+      "body": "h_pip",
+      "data": {
+        "player": "p_owner",
+        "data_class": "adult",
+        "job": "haul.supplies",
+        "owner_pos": {
+          "x": 1,
+          "y": 64,
+          "z": 2
+        },
+        "looking_at": null
+      }
+    }
+  }
+}

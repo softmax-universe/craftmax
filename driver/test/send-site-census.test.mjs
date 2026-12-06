@@ -1,0 +1,165 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {audit, buildCensus, collectSources, snapshot} from '../test-support/send-site-census.mjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const sources = collectSources(root);
+const census = buildCensus(root, sources);
+const reviewed = JSON.parse(fs.readFileSync(new URL('../test-support/send-site-census.snapshot.json', import.meta.url), 'utf8'));
+const host = sources.has('driver/src/mind-hosts.mjs') ? 'driver/src/mind-hosts.mjs' : 'driver/src/agent-session.mjs';
+function mutate(changes) {
+  const modified = new Map(sources);
+  for (const [file, suffix] of Object.entries(changes)) modified.set(file, (modified.get(file) ?? '') + '\n' + suffix);
+  return buildCensus(root, modified);
+}
+function rejected(c, expression) {
+  const errors = audit(c, reviewed);
+  assert(errors.some(error => expression.test(error)), errors.join('\n'));
+}
+
+test('AST census admits only exact reviewed module, invocation and import identities', () => {
+  assert.deepEqual(audit(census, reviewed), []);
+  assert(census.modules.size > 100, 'scan unexpectedly omitted product/fixture trees');
+  for (const directory of ['driver/', 'connector/', 'minds/']) assert([...census.modules.keys()].some(file => file.startsWith(directory)));
+  for (const file of ['driver/bin/craftmax-drive.mjs', 'driver/bin/craftmax-mcp.mjs', 'driver/examples/answer-owner.mjs']) {
+    assert(census.reachable.has(file), `missing product root ${file}`);
+  }
+});
+
+test('hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable', () => {
+  for (const file of ['driver/test-support/fixture-client.mjs', 'driver/conformance/talk.test.mjs',
+    'connector/runtime/fixture.mjs', 'connector/runtime/paper_echo.mjs', 'minds/memory/index.js', 'minds/memory/recovery.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']) {
+    const module = census.modules.get(file);
+    assert(module, `missing ${file}`);
+    assert(['fixture-only', 'legacy-callback'].includes(module.classification));
+    assert(module.calls.length, `fixture capability disappeared from census: ${file}`);
+    assert(!census.reachable.has(file), `product reaches ${file}`);
+  }
+  for (const file of [
+    'evals/counterfactual/author-trial-fixtures.mjs', 'evals/counterfactual/trial-paper.mjs',
+    'evals/counterfactual/trial-requests.mjs', 'evals/counterfactual/trial-world.mjs',
+    'evals/counterfactual/trials.mjs', 'evals/counterfactual/verify-evidence.mjs',
+    'evals/jobs/audited-world.mjs', 'evals/jobs/isolated-paper.mjs', 'evals/jobs/observed-world.mjs',
+    'evals/replay/world.mjs', 'evals/replay/record-world.mjs',
+  ]) {
+    assert.equal(census.modules.get(file)?.classification, 'fixture-only', file);
+    assert(!census.reachable.has(file), `product reaches counterfactual fixture ${file}`);
+  }
+  assert(census.modules.get('minds/core/index.js').classification === 'pure-reducer');
+  assert(census.modules.get('minds/programs/index.js').classification === 'pure-reducer');
+});
+
+test('away policy is pure and remains product-unreachable until host qualification',()=>{
+  assert.equal(census.modules.get('minds/away/index.js').classification,'pure-reducer');
+  assert(!census.reachable.has('minds/away/index.js'));
+  assert.equal(census.modules.get('minds/away/runtime.js').classification,'legacy-callback');
+  assert(!census.reachable.has('minds/away/runtime.js'));
+  rejected(mutate({'minds/away/index.js':'export const escapedAway = send => send({kind:"mc.reply"});'}), /unreviewed calls: minds\/away\/index.js/);
+});
+
+test('staff village builder remains fixture-only and product-unreachable',()=>{
+  const file='packs/demo-town/build-village.mjs';
+  assert.equal(census.modules.get(file).classification,'fixture-only');
+  assert(!census.reachable.has(file));
+});
+
+for(const file of ['examples/demo-village.mjs','examples/village-model.mjs'])
+  test(`disposable village host is graph-fenced even after snapshot refresh: ${file}`,()=>{
+    assert.equal(census.modules.get(file).classification,'fixture-only');
+    assert(!census.reachable.has(file));
+    const changed=mutate({[host]:`import '../../${file}';`});
+    assert(changed.errors.some(e=>e.includes('product reaches fixture-only:')));
+    assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+  });
+
+test('load capture and stop-probe send sites remain fixture-only and product-unreachable', () => {
+  for (const file of ['ops/load/capture.mjs', 'ops/load/fleet.mjs']) {
+    const module = census.modules.get(file);
+    assert(module, `missing ${file}`);
+    assert.equal(module.classification, 'fixture-only');
+    assert(!census.reachable.has(file), `product reaches ${file}`);
+  }
+  assert.deepEqual(census.modules.get('ops/load/fleet.mjs').calls
+    .filter(call => ['ws.send', 'e.latest.send', 'observed.act'].includes(call.callee))
+    .map(call => call.callee).sort(), ['e.latest.send', 'observed.act', 'ws.send']);
+});
+
+test('mutation: raw socket send added to existing concrete host is rejected', () => {
+  rejected(mutate({[host]: 'export const injectedRawSend = ws => ws.send("raw text");'}), /unreviewed calls:/);
+});
+
+test('mutation: raw send in a brand-new unimported product module is rejected', () => {
+  rejected(mutate({'driver/src/census-new-sender.mjs': 'export const bypass = transport => transport.send("raw");'}), /unreviewed module\/capabilities: driver\/src\/census-new-sender/);
+});
+
+test('mutation: new raw callback with an innocuous alias is rejected', () => {
+  rejected(mutate({[host]: 'export function newCallback(effect) { return effect({kind:"mc.reply",payload:{text:"raw"}}); }'}), /unreviewed calls:/);
+});
+
+test('mutation: computed and optional send are discovered, not hidden by spelling', () => {
+  const changed = mutate({[host]: 'export const obfuscated = ws => ws?.["se" + "nd"]?.("raw");'});
+  assert(changed.modules.get(host).calls.some(call => call.callee === 'ws[?]'));
+  rejected(changed, /unreviewed calls:/);
+});
+
+test('mutation: callback capability export without a new invocation is rejected', () => {
+  rejected(mutate({[host]: 'export const rawCapability = globalThis.transport;'}), /unreviewed executable AST:/);
+});
+
+test('mutation: a pure reducer acquires a send callback', () => {
+  rejected(mutate({'minds/core/index.js': 'export function escapedReducer(send) { send({kind:"mc.reply"}); }'}), /unreviewed calls: minds\/core\/index.js/);
+});
+
+test('mutation: duplicate of an existing invocation cannot reuse a reviewed signature', () => {
+  const file = 'driver/src/mesh.mjs';
+  rejected(mutate({[file]: 'export const duplicateRoute = (connection,op,body,args,options) => connection.act(op,body,args,options);'}), /unreviewed calls:/);
+});
+
+// These use census.errors alone, NOT snapshot mismatch. Even a misguided snapshot
+// refresh must not admit a product -> fixture or unresolved-dynamic route.
+for (const [name, text] of [
+  ['static import', 'import "../test-support/fixture-client.mjs";'],
+  ['dynamic literal import', 'export const routeFixture = () => import("../test-support/fixture-client.mjs");'],
+  ['dynamic folded-string import', 'export const routeFixture = () => import("../test-support/" + "fixture-client.mjs");'],
+  ['export-all', 'export * from "../test-support/fixture-client.mjs";'],
+  ['named re-export', 'export {Connector as leakedConnector} from "../test-support/fixture-client.mjs";'],
+  ['require import', 'export const routeFixture = () => require("../test-support/fixture-client.mjs");'],
+]) test(`mutation: product ${name} into hostile fixture is graph-rejected`, () => {
+  const changed = mutate({[host]: text});
+  assert(changed.errors.some(error => /product reaches fixture-only:/.test(error)), changed.errors.join('\n'));
+});
+
+test('mutation: transitive new-module re-export route into fixture is graph-rejected', () => {
+  const changed = mutate({
+    [host]: 'export * from "../../minds/census-intermediate.js";',
+    'minds/census-intermediate.js': 'export * from "../driver/test-support/fixture-client.mjs";',
+  });
+  assert(changed.errors.some(error => /product reaches fixture-only:.* -> minds\/census-intermediate.js -> driver\/test-support\/fixture-client.mjs/.test(error)));
+});
+
+test('mutation: non-literal dynamic import fails closed for product closure', () => {
+  const changed = mutate({[host]: 'export const unknownRoute = moduleName => import(moduleName);'});
+  assert(changed.errors.some(error => /product unresolved dynamic import:/.test(error)));
+});
+
+for (const runtime of ['villager/runtime.js', 'villager/crowd-runtime.js', 'away/runtime.js']) test(`mutation: importing legacy callback ${runtime} fails independently of snapshot`, () => {
+  const changed = mutate({[host]: `export * from "../../minds/${runtime}";`});
+  assert(changed.errors.some(error => /product reaches legacy-callback:/.test(error)));
+});
+
+test('mutation: unparseable source fails closed rather than disappearing', () => {
+  rejected(mutate({'driver/src/census-invalid.mjs': 'export function {'}), /AST parse failed:/);
+});
+
+test('control: comments, whitespace and comment send/import decoys do not alter identities', () => {
+  const changed = mutate({[host]: '\n// ws.send("raw"); import("../test-support/fixture-client.mjs");\n'});
+  assert.deepEqual(audit(changed, snapshot(census)), []);
+});
+
+test('control: raw fixture sends still exist and are allowed in isolated fixture graph', () => {
+  const fixture = census.modules.get('driver/test-support/fixture-client.mjs');
+  assert(fixture.calls.some(call => /send/.test(call.callee)), 'raw negative-control sender must be retained');
+  assert(!census.reachable.has(fixture.file));
+});

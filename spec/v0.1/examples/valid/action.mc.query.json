@@ -1,0 +1,16 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-45",
+    "method": "mc.query",
+    "params": {
+      "body": "h_7f3a9c2e",
+      "deadline_s": 5,
+      "args": {
+        "what": "nearest_blocks"
+      }
+    }
+  }
+}

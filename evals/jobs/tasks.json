@@ -1,0 +1,962 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "haul-single",
+      "category": "haul",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 1
+          }
+        ],
+        "destination": [],
+        "hand": []
+      },
+      "job": {
+        "kind": "haul",
+        "params": {}
+      },
+      "expected": {
+        "source": [],
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 1
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "moved": 1,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 80,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "haul-stack",
+      "category": "haul",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:stone",
+            "count": 64
+          }
+        ],
+        "destination": [],
+        "hand": []
+      },
+      "job": {
+        "kind": "haul",
+        "params": {}
+      },
+      "expected": {
+        "source": [],
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:stone",
+            "count": 64
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "moved": 64,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 80,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "haul-mixed",
+      "category": "haul",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 32
+          },
+          {
+            "slot": 1,
+            "item": "minecraft:stone",
+            "count": 16
+          }
+        ],
+        "destination": [],
+        "hand": []
+      },
+      "job": {
+        "kind": "haul",
+        "params": {}
+      },
+      "expected": {
+        "source": [],
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 32
+          },
+          {
+            "slot": 1,
+            "item": "minecraft:stone",
+            "count": 16
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "moved": 48,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 80,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "haul-empty",
+      "category": "haul",
+      "world": {
+        "source": [],
+        "destination": [],
+        "hand": []
+      },
+      "job": {
+        "kind": "haul",
+        "params": {}
+      },
+      "expected": {
+        "source": [],
+        "destination": [],
+        "hand": [],
+        "status": "done",
+        "moved": 0,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 80,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "haul-count",
+      "category": "haul",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 64
+          }
+        ],
+        "destination": [],
+        "hand": []
+      },
+      "job": {
+        "kind": "haul",
+        "params": {
+          "count": 17
+        }
+      },
+      "expected": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 47
+          }
+        ],
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 17
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "moved": 17,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 80,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "haul-filter",
+      "category": "haul",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 12
+          },
+          {
+            "slot": 1,
+            "item": "minecraft:stone",
+            "count": 9
+          }
+        ],
+        "destination": [],
+        "hand": []
+      },
+      "job": {
+        "kind": "haul",
+        "params": {
+          "item": "minecraft:stone"
+        }
+      },
+      "expected": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 12
+          }
+        ],
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:stone",
+            "count": 9
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "moved": 9,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 80,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "haul-merge",
+      "category": "haul",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 16
+          }
+        ],
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 32
+          }
+        ],
+        "hand": []
+      },
+      "job": {
+        "kind": "haul",
+        "params": {}
+      },
+      "expected": {
+        "source": [],
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 48
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "moved": 16,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 80,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "haul-held",
+      "category": "haul",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 8
+          }
+        ],
+        "destination": [],
+        "hand": [
+          {
+            "item": "minecraft:oak_log",
+            "count": 3
+          }
+        ]
+      },
+      "job": {
+        "kind": "haul",
+        "params": {}
+      },
+      "expected": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 8
+          }
+        ],
+        "destination": [],
+        "hand": [
+          {
+            "item": "minecraft:oak_log",
+            "count": 3
+          }
+        ],
+        "status": "needs-help",
+        "moved": 0,
+        "modelRequests": 1
+      },
+      "budget": {
+        "actions": 80,
+        "wallMs": 120000,
+        "modelRequests": 1
+      }
+    },
+    {
+      "id": "haul-full",
+      "category": "haul",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 8
+          }
+        ],
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 1,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 2,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 3,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 4,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 5,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 6,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 7,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 8,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 9,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 10,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 11,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 12,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 13,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 14,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 15,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 16,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 17,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 18,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 19,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 20,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 21,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 22,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 23,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 24,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 25,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 26,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          }
+        ],
+        "hand": []
+      },
+      "job": {
+        "kind": "haul",
+        "params": {}
+      },
+      "expected": {
+        "source": [],
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 1,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 2,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 3,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 4,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 5,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 6,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 7,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 8,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 9,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 10,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 11,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 12,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 13,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 14,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 15,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 16,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 17,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 18,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 19,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 20,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 21,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 22,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 23,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 24,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 25,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 26,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          }
+        ],
+        "hand": [
+          {
+            "item": "minecraft:dirt",
+            "count": 8
+          }
+        ],
+        "status": "needs-help",
+        "moved": 0,
+        "modelRequests": 1
+      },
+      "budget": {
+        "actions": 80,
+        "wallMs": 120000,
+        "modelRequests": 1
+      }
+    },
+    {
+      "id": "haul-partial",
+      "category": "haul",
+      "world": {
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 8
+          }
+        ],
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 63
+          },
+          {
+            "slot": 1,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 2,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 3,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 4,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 5,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 6,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 7,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 8,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 9,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 10,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 11,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 12,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 13,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 14,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 15,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 16,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 17,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 18,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 19,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 20,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 21,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 22,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 23,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 24,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 25,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 26,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          }
+        ],
+        "hand": []
+      },
+      "job": {
+        "kind": "haul",
+        "params": {}
+      },
+      "expected": {
+        "source": [],
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "slot": 1,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 2,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 3,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 4,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 5,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 6,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 7,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 8,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 9,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 10,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 11,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 12,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 13,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 14,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 15,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 16,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 17,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 18,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 19,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 20,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 21,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 22,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 23,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 24,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 25,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          },
+          {
+            "slot": 26,
+            "item": "minecraft:cobblestone",
+            "count": 64
+          }
+        ],
+        "hand": [
+          {
+            "item": "minecraft:dirt",
+            "count": 7
+          }
+        ],
+        "status": "needs-help",
+        "moved": 1,
+        "modelRequests": 1
+      },
+      "budget": {
+        "actions": 80,
+        "wallMs": 120000,
+        "modelRequests": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "why": "Not an event in v0.1",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "mc.chat",
+    "params": {
+      "seq": 1,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "text": "hi"
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+name: runtime-image-foundation
+on:
+  pull_request:
+    paths:
+      - 'ops/image/**'
+      - 'connector/**'
+      - 'minds/**'
+      - 'spec/**'
+      - 'sdk/js/**'
+      - 'driver/src/schema.mjs'
+      - '.github/workflows/runtime-image.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ops/image/**'
+      - 'connector/**'
+      - 'minds/**'
+      - 'spec/**'
+      - 'sdk/js/**'
+      - 'driver/src/schema.mjs'
+      - '.github/workflows/runtime-image.yml'
+permissions:
+  contents: read
+concurrency:
+  group: runtime-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  image-foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build and exercise the private endpoint-service image (no Paper or model)
+        run: bash ops/image/check.sh
+      - name: Operator document boundary
+        run: python3 ops/image/boundary.py

@@ -1,0 +1,2 @@
+id: US-OPS-10
+manual: "Not implemented end-to-end; tracked by [aide-scale-check](ideas/aide-scale-check.md), [simulated-owner](ideas/simulated-owner.md), [load-and-soak](ideas/load-and-soak.md). Existing unit/fake tests are not three-view story evidence."

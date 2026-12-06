@@ -1,0 +1,21 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.goto",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-41",
+    "result": {
+      "status": "cancelled",
+      "code": "stopped",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 10,
+          "y": 80,
+          "z": 8
+        }
+      }
+    }
+  }
+}

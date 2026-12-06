@@ -1,0 +1,10 @@
+TAP version 13
+# Subtest: durable Paper full matrix: give
+    # Subtest: give baseline trial1
+    ok 1 - give baseline trial1
+      ---
+      duration_ms: 4986.29271
+      type: 'test'
+      ...
+    # {"kind":"give","cuts":[{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"}]}
+    # {"kind":"give","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":1,"signal":null,"proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}

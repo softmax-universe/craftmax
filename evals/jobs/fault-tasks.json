@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "haul-killed",
+      "category": "fault",
+      "world": {
+        "blocks": [],
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 2
+          }
+        ],
+        "destination": [],
+        "hand": []
+      },
+      "job": {
+        "kind": "haul",
+        "params": {
+          "from": {
+            "x": -6,
+            "y": 78,
+            "z": 0
+          },
+          "to": {
+            "x": 6,
+            "y": 78,
+            "z": 0
+          }
+        }
+      },
+      "expected": {
+        "blocks": [],
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 2
+          }
+        ],
+        "destination": [],
+        "hand": [],
+        "status": "stopped",
+        "moved": 0,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 40,
+        "wallMs": 30000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "mine-killed",
+      "category": "fault",
+      "world": {
+        "blocks": [
+          {
+            "x": 2,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:dirt"
+          }
+        ],
+        "source": [],
+        "destination": [],
+        "hand": []
+      },
+      "job": {
+        "kind": "mine",
+        "params": {
+          "box": {
+            "min": {
+              "x": 2,
+              "y": 78,
+              "z": 0
+            },
+            "max": {
+              "x": 2,
+              "y": 78,
+              "z": 0
+            }
+          },
+          "drops_to": {
+            "x": 6,
+            "y": 78,
+            "z": 0
+          }
+        }
+      },
+      "expected": {
+        "blocks": [
+          {
+            "x": 2,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:dirt"
+          }
+        ],
+        "source": [],
+        "destination": [],
+        "hand": [],
+        "status": "stopped",
+        "moved": 0,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 40,
+        "wallMs": 30000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "build-killed",
+      "category": "fault",
+      "world": {
+        "blocks": [],
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 2
+          }
+        ],
+        "destination": [],
+        "hand": []
+      },
+      "job": {
+        "kind": "build",
+        "params": {
+          "source": {
+            "x": -6,
+            "y": 78,
+            "z": 0
+          },
+          "placements": [
+            {
+              "x": 2,
+              "y": 78,
+              "z": 0,
+              "block": "minecraft:dirt"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "blocks": [],
+        "source": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 2
+          }
+        ],
+        "destination": [],
+        "hand": [],
+        "status": "stopped",
+        "moved": 0,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 40,
+        "wallMs": 30000,
+        "modelRequests": 0
+      }
+    }
+  ]
+}

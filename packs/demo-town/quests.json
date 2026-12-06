@@ -1,0 +1,52 @@
+{
+  "version": "0.1",
+  "quests": [
+    {
+      "id": "quest.basket",
+      "name": "A Basket for the Garden",
+      "giver": "villager.mira",
+      "initial_state": "state.basket.offered",
+      "states": [
+        {
+          "id": "state.basket.offered",
+          "next": [
+            "state.basket.carried"
+          ],
+          "hint": {
+            "id": "state.basket.offered.hint",
+            "text": "Copper Bakery is east of Lantern Square.",
+            "fact_ids": [
+              "state.basket.offered",
+              "direction.square.bakery"
+            ]
+          }
+        },
+        {
+          "id": "state.basket.carried",
+          "next": [
+            "state.basket.done"
+          ],
+          "hint": {
+            "id": "state.basket.carried.hint",
+            "text": "Rain Garden is north of Lantern Square.",
+            "fact_ids": [
+              "state.basket.carried",
+              "direction.square.garden"
+            ]
+          }
+        },
+        {
+          "id": "state.basket.done",
+          "next": [],
+          "hint": {
+            "id": "state.basket.done.hint",
+            "text": "The basket delivery is complete.",
+            "fact_ids": [
+              "state.basket.done"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

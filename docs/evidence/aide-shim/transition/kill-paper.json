@@ -1,0 +1,688 @@
+{
+  "hashes": {
+    "connector/runtime/kill.test.mjs": "dc708a5e14a4f957e4d59916052eb61bbef6c51b21e64919e05f527287dccab3",
+    "connector/runtime/kill_host.py": "71e24dc7e07c88903857267778ec845e8da1f895efd461695121913e7137f732",
+    "connector/runtime/kill_echo.mjs": "32b79a2f819bed62c2edfd74b238c9fff61634dfda3c10844da032ac96b80a7e",
+    "connector/runtime/aide_fixture.mjs": "994797531347d2dabf8675d8a3dea0f5453e1b5270acf98b304d9a04422521e3",
+    "connector/runtime/binding.py": "31979e1b9fd87be741e5d863fa48cc58fe1007f8925e660f0b791eca1075c69a",
+    "connector/runtime/aide_session.py": "1f5e33e8b1cae4d18408add8441e61c9f77e7e475f99e868cd1f728b92939592",
+    "connector/runtime/aide_shim.py": "eeab207f329807253e0879c6c4c8c3b511501a42ece227aabf53930b951559fe",
+    "connector/runtime/endpoint.mjs": "f15d11c6a192247a0f34decbc4ef6c720c5daa758c47ec138b6badbe3dd3c451",
+    "adapter/build/libs/craftmax-adapter.jar": "4760bac8212ae5362529e8e6113c27d31ca7579ff3f2366664c4a9cf9c09fb26"
+  },
+  "start_us": 221628820809,
+  "acknowledged_us": 221628827103,
+  "fence_us": 50309,
+  "reap_us": 277243,
+  "response": "helper: killed h_13d63db1-8d65-486f-af1e-ba4583f3b297\n",
+  "active": {
+    "fixture": "active",
+    "at_us": 221628820142,
+    "processes": [
+      {
+        "pid": 524345,
+        "state": "S"
+      },
+      {
+        "pid": 524410,
+        "state": "S"
+      },
+      {
+        "pid": 524542,
+        "state": "S"
+      },
+      {
+        "pid": 524543,
+        "state": "S"
+      },
+      {
+        "pid": 524544,
+        "state": "S"
+      }
+    ]
+  },
+  "killed": {
+    "fixture": "killed",
+    "fenced_at_us": 221628871118,
+    "reaped_at_us": 221629098052,
+    "control": {
+      "body": {
+        "reason": "authenticated adapter kill",
+        "correlation_id": "ca1e26ba637c43b589cd9d9487e0ae8a"
+      },
+      "type": "kill"
+    },
+    "live_after": [],
+    "successful": [
+      {
+        "id": "ab2171c2-718d-414c-8404-bff4c0b54231",
+        "result": {
+          "data": {
+            "id": "411f1370d6f5433083718433bdefdac5",
+            "result": {
+              "id": "action-cb1ab23b-4990-41d9-853a-2971ef661d01",
+              "result": {
+                "code": "stopped",
+                "note": "",
+                "status": "done",
+                "evidence": {
+                  "cancelled": null
+                }
+              },
+              "source": "adapter"
+            },
+            "status": "succeeded",
+            "correlation_id": "411f1370d6f5433083718433bdefdac5"
+          }
+        },
+        "jsonrpc": "2.0"
+      }
+    ],
+    "endpoint_audit": [
+      {
+        "incarnation": "c6a0da1e-678a-4105-9b9f-3b426a38f815",
+        "type": "wire",
+        "token": null,
+        "server": "paper",
+        "generation": 1,
+        "direction": "to_adapter",
+        "message": {
+          "jsonrpc": "2.0",
+          "id": "hello-bf470a63-5bd2-4951-8ab4-c4053f770e42",
+          "method": "hello",
+          "params": {
+            "version": "0.1",
+            "token": "[HOST-PRIVATE-ID-OMITTED]"
+          }
+        }
+      },
+      {
+        "incarnation": "c6a0da1e-678a-4105-9b9f-3b426a38f815",
+        "type": "wire",
+        "token": null,
+        "server": "paper",
+        "generation": 1,
+        "direction": "to_runtime",
+        "message": {
+          "jsonrpc": "2.0",
+          "id": "hello-bf470a63-5bd2-4951-8ab4-c4053f770e42",
+          "result": {
+            "version": "0.1",
+            "server": "demo-a",
+            "limits": {
+              "deadline_s_max": 60,
+              "scan_radius_max": 16,
+              "actions_per_s_connection": 200,
+              "actions_per_s_body": 20,
+              "state_bytes_max": 65536,
+              "state_per_s_max": 20,
+              "reply_chars": {
+                "minor": 120,
+                "adult": 300
+              }
+            }
+          }
+        }
+      },
+      {
+        "incarnation": "c6a0da1e-678a-4105-9b9f-3b426a38f815",
+        "type": "wire",
+        "token": null,
+        "server": "paper",
+        "generation": 1,
+        "direction": "to_runtime",
+        "message": {
+          "jsonrpc": "2.0",
+          "method": "body.appeared",
+          "params": {
+            "seq": 1,
+            "at": 1796479050838,
+            "body": "h_13d63db1-8d65-486f-af1e-ba4583f3b297",
+            "data": {
+              "owner": {
+                "online": true,
+                "player": "p_3fb3a732a98fe7b91561734a58d6840911893fde5295bff4c6d1bdfcc7c1cda5",
+                "away_work": "off",
+                "data_class": "minor"
+              },
+              "name": "[AI] Pip",
+              "pos": {
+                "x": 2,
+                "y": 79,
+                "z": 0
+              },
+              "capabilities": {
+                "inventory_stacks": 1,
+                "handoff": false,
+                "ops": [
+                  "mc.goto",
+                  "mc.follow",
+                  "mc.stop",
+                  "mc.dig",
+                  "mc.place",
+                  "mc.query",
+                  "mc.reply",
+                  "mc.take",
+                  "mc.store",
+                  "mc.view_container",
+                  "mc.pickup",
+                  "menu.open"
+                ],
+                "data_class": true,
+                "moves": "fly"
+              },
+              "kind": "allay"
+            }
+          }
+        }
+      },
+      {
+        "incarnation": "c6a0da1e-678a-4105-9b9f-3b426a38f815",
+        "type": "wire",
+        "token": null,
+        "server": "paper",
+        "generation": 1,
+        "direction": "to_runtime",
+        "message": {
+          "jsonrpc": "2.0",
+          "method": "mc.state",
+          "params": {
+            "seq": 2,
+            "at": 1796479050841,
+            "body": "h_13d63db1-8d65-486f-af1e-ba4583f3b297",
+            "data": {
+              "pos": {
+                "x": 2,
+                "y": 79,
+                "z": 0
+              },
+              "hp": 20,
+              "inventory": [],
+              "owner": {
+                "online": true,
+                "away_work": "off",
+                "pos": {
+                  "x": 0,
+                  "y": 78,
+                  "z": 0
+                }
+              },
+              "near": [
+                {
+                  "pos": {
+                    "x": 2,
+                    "y": 77,
+                    "z": 0
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 1,
+                    "y": 77,
+                    "z": 0
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 2,
+                    "y": 77,
+                    "z": -1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 2,
+                    "y": 77,
+                    "z": 1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 3,
+                    "y": 77,
+                    "z": 0
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 1,
+                    "y": 77,
+                    "z": -1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 1,
+                    "y": 77,
+                    "z": 1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 3,
+                    "y": 77,
+                    "z": -1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 3,
+                    "y": 77,
+                    "z": 1
+                  },
+                  "block": "minecraft:stone"
+                }
+              ],
+              "scan": [
+                {
+                  "pos": {
+                    "x": 2,
+                    "y": 77,
+                    "z": 0
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 1,
+                    "y": 77,
+                    "z": 0
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 2,
+                    "y": 77,
+                    "z": -1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 2,
+                    "y": 77,
+                    "z": 1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 3,
+                    "y": 77,
+                    "z": 0
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 1,
+                    "y": 77,
+                    "z": -1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 1,
+                    "y": 77,
+                    "z": 1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 3,
+                    "y": 77,
+                    "z": -1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 3,
+                    "y": 77,
+                    "z": 1
+                  },
+                  "block": "minecraft:stone"
+                }
+              ],
+              "entities": [
+                {
+                  "kind": "minecraft:player",
+                  "pos": {
+                    "x": 0,
+                    "y": 78,
+                    "z": 0
+                  },
+                  "player": "p_3fb3a732a98fe7b91561734a58d6840911893fde5295bff4c6d1bdfcc7c1cda5",
+                  "data_class": "minor"
+                }
+              ],
+              "task": null
+            }
+          }
+        }
+      },
+      {
+        "incarnation": "c6a0da1e-678a-4105-9b9f-3b426a38f815",
+        "type": "dispatch",
+        "command": {
+          "type": "act",
+          "token": "[HOST-PRIVATE-ID-OMITTED]",
+          "incarnation": "c6a0da1e-678a-4105-9b9f-3b426a38f815",
+          "op": "mc.stop",
+          "body": "h_13d63db1-8d65-486f-af1e-ba4583f3b297",
+          "args": {},
+          "server": "paper",
+          "generation": 1,
+          "routeToken": "[HOST-PRIVATE-ID-OMITTED]",
+          "deadline": 221653651799,
+          "coglet": "coglet:1111111111111111111111111111111111111111111111111111111111111111",
+          "action_id": "411f1370d6f5433083718433bdefdac5",
+          "grant_epoch": 1,
+          "grant_expiry": 221688317665
+        }
+      },
+      {
+        "incarnation": "c6a0da1e-678a-4105-9b9f-3b426a38f815",
+        "type": "wire",
+        "token": "[HOST-PRIVATE-ID-OMITTED]",
+        "server": "paper",
+        "generation": 1,
+        "direction": "to_adapter",
+        "message": {
+          "jsonrpc": "2.0",
+          "id": "action-cb1ab23b-4990-41d9-853a-2971ef661d01",
+          "method": "mc.stop",
+          "params": {
+            "body": "h_13d63db1-8d65-486f-af1e-ba4583f3b297",
+            "deadline_s": 24,
+            "args": {}
+          }
+        }
+      },
+      {
+        "incarnation": "c6a0da1e-678a-4105-9b9f-3b426a38f815",
+        "type": "wire",
+        "token": null,
+        "server": "paper",
+        "generation": 1,
+        "direction": "to_runtime",
+        "message": {
+          "jsonrpc": "2.0",
+          "id": "action-cb1ab23b-4990-41d9-853a-2971ef661d01",
+          "result": {
+            "status": "done",
+            "code": "stopped",
+            "note": "",
+            "evidence": {
+              "cancelled": null
+            }
+          }
+        }
+      },
+      {
+        "incarnation": "c6a0da1e-678a-4105-9b9f-3b426a38f815",
+        "type": "result",
+        "token": "[HOST-PRIVATE-ID-OMITTED]",
+        "value": {
+          "id": "action-cb1ab23b-4990-41d9-853a-2971ef661d01",
+          "source": "adapter",
+          "result": {
+            "status": "done",
+            "code": "stopped",
+            "note": "",
+            "evidence": {
+              "cancelled": null
+            }
+          }
+        }
+      },
+      {
+        "incarnation": "c6a0da1e-678a-4105-9b9f-3b426a38f815",
+        "type": "wire",
+        "token": null,
+        "server": "paper",
+        "generation": 1,
+        "direction": "to_runtime",
+        "message": {
+          "jsonrpc": "2.0",
+          "method": "mc.state",
+          "params": {
+            "seq": 3,
+            "at": 1796479050991,
+            "body": "h_13d63db1-8d65-486f-af1e-ba4583f3b297",
+            "data": {
+              "pos": {
+                "x": 2,
+                "y": 79,
+                "z": 0
+              },
+              "hp": 20,
+              "inventory": [],
+              "owner": {
+                "online": true,
+                "away_work": "off",
+                "pos": {
+                  "x": 0,
+                  "y": 78,
+                  "z": 0
+                }
+              },
+              "near": [
+                {
+                  "pos": {
+                    "x": 2,
+                    "y": 77,
+                    "z": 0
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 1,
+                    "y": 77,
+                    "z": 0
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 2,
+                    "y": 77,
+                    "z": -1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 2,
+                    "y": 77,
+                    "z": 1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 3,
+                    "y": 77,
+                    "z": 0
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 1,
+                    "y": 77,
+                    "z": -1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 1,
+                    "y": 77,
+                    "z": 1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 3,
+                    "y": 77,
+                    "z": -1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 3,
+                    "y": 77,
+                    "z": 1
+                  },
+                  "block": "minecraft:stone"
+                }
+              ],
+              "scan": [
+                {
+                  "pos": {
+                    "x": 2,
+                    "y": 77,
+                    "z": 0
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 1,
+                    "y": 77,
+                    "z": 0
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 2,
+                    "y": 77,
+                    "z": -1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 2,
+                    "y": 77,
+                    "z": 1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 3,
+                    "y": 77,
+                    "z": 0
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 1,
+                    "y": 77,
+                    "z": -1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 1,
+                    "y": 77,
+                    "z": 1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 3,
+                    "y": 77,
+                    "z": -1
+                  },
+                  "block": "minecraft:stone"
+                },
+                {
+                  "pos": {
+                    "x": 3,
+                    "y": 77,
+                    "z": 1
+                  },
+                  "block": "minecraft:stone"
+                }
+              ],
+              "entities": [
+                {
+                  "kind": "minecraft:player",
+                  "pos": {
+                    "x": 0,
+                    "y": 78,
+                    "z": 0
+                  },
+                  "player": "p_3fb3a732a98fe7b91561734a58d6840911893fde5295bff4c6d1bdfcc7c1cda5",
+                  "data_class": "minor"
+                }
+              ],
+              "task": null
+            }
+          }
+        }
+      },
+      {
+        "incarnation": "c6a0da1e-678a-4105-9b9f-3b426a38f815",
+        "type": "wire",
+        "token": null,
+        "server": "paper",
+        "generation": 1,
+        "direction": "to_runtime",
+        "message": {
+          "jsonrpc": "2.0",
+          "method": "body.gone",
+          "params": {
+            "seq": 4,
+            "at": 1796479051050,
+            "body": "h_13d63db1-8d65-486f-af1e-ba4583f3b297",
+            "data": {
+              "reason": "killed"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "adapter_actions": [
+    {
+      "at": 1796479050988,
+      "session": "17e48f26-2a25-4894-9852-18cd6e6a32ee",
+      "id": "action-cb1ab23b-4990-41d9-853a-2971ef661d01",
+      "helper": "h_13d63db1-8d65-486f-af1e-ba4583f3b297",
+      "owner": "p_3fb3a732a98fe7b91561734a58d6840911893fde5295bff4c6d1bdfcc7c1cda5",
+      "op": "mc.stop",
+      "args": {},
+      "result": {
+        "status": "done",
+        "code": "stopped",
+        "note": "",
+        "evidence": {
+          "cancelled": null
+        }
+      }
+    }
+  ],
+  "observation_window_ms": 1100
+}

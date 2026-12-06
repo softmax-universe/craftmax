@@ -1,0 +1,2 @@
+id: US-DEV-07
+manual: "Not implemented end-to-end; tracked by [simulated-owner](ideas/simulated-owner.md), [story-runner](ideas/story-runner.md). Existing unit/fake tests are not three-view story evidence."

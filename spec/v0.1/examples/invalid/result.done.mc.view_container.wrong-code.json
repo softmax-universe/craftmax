@@ -1,0 +1,29 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.view_container",
+  "why": "Done code must match the operation.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "container-1",
+    "result": {
+      "status": "done",
+      "code": "queried",
+      "note": "",
+      "evidence": {
+        "items": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 3
+          },
+          {
+            "slot": 53,
+            "item": "minecraft:stone",
+            "count": 64
+          }
+        ]
+      }
+    }
+  }
+}

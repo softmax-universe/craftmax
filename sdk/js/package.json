@@ -1,0 +1,42 @@
+{
+  "name": "@softmax/craftmax-client",
+  "version": "0.1.0",
+  "description": "Lightweight CraftMax WebSocket/TLS protocol client and bounded agent session",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs"
+    },
+    "./schema": "./src/schema.mjs",
+    "./transport": "./src/transport.mjs",
+    "./trace": "./src/trace.mjs",
+    "./close-diagnostic": "./src/close-diagnostic.mjs"
+  },
+  "files": [
+    "src/",
+    "spec/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "prepare": "node build.mjs",
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "gen:declarations": "node gen-declarations.mjs"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ws": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/ws": "8.18.2",
+    "typescript": "7.0.2"
+  }
+}

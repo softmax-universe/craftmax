@@ -1,0 +1,46 @@
+isolation PASS: interfaces=lo; external connection refused
+up: paper 25665, rcon 25675, adapter 25680 on 127.0.0.1 (whitelist false); state in /state/reference
+connection: pass; 9 passed, 0 failed, 0 skipped
+bodies: pass; 4 passed, 0 failed, 0 skipped
+results: pass; 3 passed, 0 failed, 0 skipped
+movement: pass; 5 passed, 0 failed, 0 skipped
+blocks: pass; 21 passed, 0 failed, 0 skipped
+sight: pass; 5 passed, 0 failed, 0 skipped
+talk: pass; 6 passed, 0 failed, 0 skipped
+kill: pass; 3 passed, 0 failed, 0 skipped
+reconnect: pass; 1 passed, 0 failed, 0 skipped
+containers: pass; 38 passed, 0 failed, 0 skipped
+pointing: pass; 5 passed, 0 failed, 0 skipped
+menu: pass; 12 passed, 0 failed, 0 skipped
+villager: pass; 8 passed, 0 failed, 0 skipped
+limits: pass; 3 passed, 0 failed, 0 skipped
+opening: pass; 2 passed, 0 failed, 0 skipped
+faults: pass; 6 passed, 0 failed, 0 skipped
+mcp: pass; 4 passed, 0 failed, 0 skipped
+examples: pass; 4 passed, 0 failed, 0 skipped
+Reports: /reports/reference
+stopped paper (2012)
+up: paper 25665, rcon 25675, adapter 25680 on 127.0.0.1 (whitelist false); state in /state/version-check-disabled
+connection: fail; 8 passed, 1 failed, 0 skipped
+bodies: pass; 4 passed, 0 failed, 0 skipped
+results: pass; 3 passed, 0 failed, 0 skipped
+movement: pass; 5 passed, 0 failed, 0 skipped
+blocks: pass; 21 passed, 0 failed, 0 skipped
+sight: pass; 5 passed, 0 failed, 0 skipped
+talk: pass; 6 passed, 0 failed, 0 skipped
+kill: pass; 3 passed, 0 failed, 0 skipped
+reconnect: pass; 1 passed, 0 failed, 0 skipped
+containers: pass; 38 passed, 0 failed, 0 skipped
+pointing: pass; 5 passed, 0 failed, 0 skipped
+menu: pass; 12 passed, 0 failed, 0 skipped
+villager: pass; 8 passed, 0 failed, 0 skipped
+limits: pass; 3 passed, 0 failed, 0 skipped
+opening: pass; 2 passed, 0 failed, 0 skipped
+faults: pass; 6 passed, 0 failed, 0 skipped
+mcp: pass; 4 passed, 0 failed, 0 skipped
+examples: pass; 4 passed, 0 failed, 0 skipped
+Reports: /reports/version-check-disabled
+stopped paper (4355)
+T-KIT-selftest PASS {"status":"pass","reference":{"suites":18,"passed":139,"failed":0,"skipped":0},"mutant":{"suites":18,"passed":138,"failed":1,"skipped":0},"disabledRule":"unsupported-version rejection","failedSuites":["connection"],"failedChecks":["an unsupported version is refused and the adapter closes 4002"]}
+T-KIT-selftest PASS {"status":"pass","reference":{"suites":18,"passed":139,"failed":0,"skipped":0},"mutant":{"suites":18,"passed":138,"failed":1,"skipped":0},"disabledRule":"unsupported-version rejection","failedSuites":["connection"],"failedChecks":["an unsupported version is refused and the adapter closes 4002"]}
+Qualification reports: /tmp/hermes-work/29b21f00-d27f-4cef-a937-a935d3dd6385/work/craftmax/dist/qualification-final

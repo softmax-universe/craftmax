@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "error",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": null,
+    "error": {
+      "code": -32700,
+      "message": "Not JSON",
+      "data": {
+        "code": "parse_error"
+      }
+    }
+  }
+}

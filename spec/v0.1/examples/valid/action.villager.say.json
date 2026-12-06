@@ -1,0 +1,20 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "Echo the click binding to answer its player privately.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "v-1",
+    "method": "villager.say",
+    "params": {
+      "body": "h_villager",
+      "deadline_s": 3,
+      "args": {
+        "villager": "h_villager",
+        "player": "p_clicker",
+        "click": "click-1",
+        "text": "Welcome to town."
+      }
+    }
+  }
+}

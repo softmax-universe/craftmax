@@ -1,0 +1,9 @@
+.DS_Store
+*.html.tmp
+.repopt/telemetry/
+node_modules/
+adapter/build/
+adapter/.gradle/
+dist/
+kit-report-*/
+evals/out/

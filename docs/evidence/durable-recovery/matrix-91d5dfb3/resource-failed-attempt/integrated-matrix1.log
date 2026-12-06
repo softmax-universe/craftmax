@@ -1,0 +1,21 @@
+paper exited early; tail of /tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/paper-current-1/paper.log:
+[20:46:30 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'world_nether'
+[20:46:30 INFO]: [ChunkHolderManager] Saved 49 block chunks, 49 entity chunks, 0 poi chunks in world 'world_nether' in 0.60s
+[20:46:30 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'world_nether'
+[20:46:30 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'world_nether'
+[20:46:30 INFO]: Saving chunks for level 'ServerLevel[world_the_end]'/minecraft:the_end
+[20:46:30 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'world_the_end'
+[20:46:30 INFO]: [ChunkHolderManager] Halted chunk system for world 'world_the_end'
+[20:46:30 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'world_the_end'
+[20:46:31 INFO]: [ChunkHolderManager] Saved 49 block chunks, 49 entity chunks, 0 poi chunks in world 'world_the_end' in 0.37s
+[20:46:31 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'world_the_end'
+[20:46:31 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'world_the_end'
+[20:46:31 INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[20:46:31 INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[20:46:31 INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[20:46:31 INFO]: ThreadedAnvilChunkStorage: All dimensions are saved
+[20:46:31 INFO]: Waiting for all RegionFile I/O tasks to complete...
+2026-12-05T20:46:31.508535542Z Log4j2-AsyncAppenderEventDispatcher-1-Async WARN Advanced terminal features are not available in this environment
+[20:46:31 INFO]: All RegionFile I/O tasks to complete
+[20:46:31 INFO]: [MoonriseCommon] Awaiting termination of worker pool for up to 60s...
+[20:46:31 INFO]: [MoonriseCommon] Awaiting termination of I/O pool for up to 60s...

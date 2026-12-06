@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-05T03:29:43.077Z",
+  "ms": 1796441383077.6482,
+  "helpers": 100,
+  "servers": 2,
+  "recoveredRoutes": 100,
+  "restartedRoutes": 50,
+  "maxRecoveryMs": 2175.837890625,
+  "mutations": 200,
+  "uniqueMutationIds": 200,
+  "authoritativeMutationRows": 200,
+  "uncertainAppliedAction": "action-4ec104a8-00dc-41b8-84e0-3612aad467cf",
+  "outboundReplayCount": 0,
+  "status": "passed"
+}

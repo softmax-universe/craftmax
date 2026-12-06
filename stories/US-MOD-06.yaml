@@ -1,0 +1,2 @@
+id: US-MOD-06
+manual: "Not implemented end-to-end; tracked by [align-wire-names](ideas/align-wire-names.md). Existing unit/fake tests are not three-view story evidence."

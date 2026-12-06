@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "world": "claim-edge",
+  "worldSha256": "61355ee55c729e5035003155d0a755b467d6675fe7d16f904b71384b35ad3d82",
+  "engine": {
+    "name": "mineflayer-pathfinder",
+    "version": "2.4.5",
+    "minecraft": "1.21.8",
+    "minecraftData": "3.119.0",
+    "prismarineBlock": "1.23.0"
+  },
+  "policy": {
+    "dig": false,
+    "scaffolding": 0
+  },
+  "start": [
+    4,
+    78,
+    0
+  ],
+  "goal": [
+    7,
+    78,
+    0
+  ],
+  "status": "success",
+  "cost": 3,
+  "needsDigging": false,
+  "needsPlacing": false,
+  "path": [
+    {
+      "x": 5,
+      "y": 78,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    },
+    {
+      "x": 6,
+      "y": 78,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    },
+    {
+      "x": 7,
+      "y": 78,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.store",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "container-1",
+    "result": {
+      "status": "done",
+      "code": "stored",
+      "note": "",
+      "evidence": {
+        "item": "minecraft:dirt",
+        "count": 0,
+        "held": null
+      }
+    }
+  }
+}

@@ -1,0 +1,455 @@
+// @ts-check
+// The connector client: a runtime's side of the wire (docs/demo/wire.md, spec/v0.1/).
+// Every message the adapter sends is checked against spec/v0.1/; a message that fails is a
+// violation, kept in `violations` (and thrown from `next()` in strict mode, the default).
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { WebSocket as NodeWebSocket } from 'ws';
+import { trace } from './trace.mjs';
+import {closeDiagnostic, diagnosticConnection} from './close-diagnostic.mjs';
+import { networkSocket, tlsOptions } from './transport.mjs';
+import { validateMessage, VERSION } from './schema.mjs';
+
+const textOps = new Set(['mc.reply', 'menu.open', 'villager.say', 'villager.say_local']);
+
+const expand = (p) => (p.startsWith('~/') ? homedir() + p.slice(1) : p);
+
+/** @typedef {{host?: string, port?: number, token_file?: string, auth?: 'token'|'mtls', transport?: 'ws'|'wss'|'tls', url?: string, ca_file?: string, cert_file?: string, key_file?: string}} EndpointConfig */
+/** The endpoint and token: CRAFTMAX_* env (from `demo/server.sh env`) over the config file.
+ * @param {EndpointConfig} config
+ * @returns {{url: string, token: string | undefined, tls: import('node:tls').ConnectionOptions}}
+ */
+export function endpointConfig(config = {}) {
+  const host = process.env.MC_HOST ?? config.host ?? '127.0.0.1';
+  const port = Number(process.env.ADAPTER_PORT ?? config.port ?? 25680);
+  const tokenFile = expand(process.env.ADAPTER_TOKEN_FILE ?? config.token_file ?? '~/.cache/craftmax/server/adapter.token');
+  const auth = process.env.ADAPTER_AUTH ?? config.auth ?? 'token';
+  const token = auth === 'mtls' ? undefined : process.env.ADAPTER_TOKEN ?? readFileSync(tokenFile, 'utf8').trim();
+  const transport = process.env.CRAFTMAX_TRANSPORT ?? config.transport ?? 'ws';
+  if (!['ws','wss','tls'].includes(transport)) throw new WireError('unknown transport');
+  if (!['token','mtls'].includes(auth) || (transport === 'ws' && auth === 'mtls')) throw new WireError('invalid auth/transport');
+  return { url: process.env.CRAFTMAX_PROXY_URL ?? config.url ?? `${transport}://${host}:${port}`, token, tls: tlsOptions(config) };
+}
+
+export class WireError extends Error {}
+
+/** FIFO admission, not a token bucket: no bursts, even after a stalled timer.
+ * The injected clock/timers support deterministic tests; production uses monotonic time.
+ * Callbacks run at admission (and must send synchronously), but their results may settle later.
+ */
+export class ActionPacer {
+  constructor(limits, { now = () => performance.now(), setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+    for (const key of ['actions_per_s_connection', 'actions_per_s_body', 'state_bytes_max', 'state_per_s_max']) {
+      if (!Number.isSafeInteger(limits?.[key]) || limits[key] <= 0) {
+        throw new WireError(`hello.limits.${key} must be a positive integer`);
+      }
+    }
+    this.connectionGap = 1000 / limits.actions_per_s_connection + 5;
+    this.bodyGap = 1000 / limits.actions_per_s_body + 5;
+    this.now = now;
+    this.setTimer = setTimer;
+    this.clearTimer = clearTimer;
+    this.queue = [];
+    this.lastConnection = -Infinity;
+    this.lastBody = new Map();
+    this.timer = null;
+    this.closed = null;
+    this.running = false;
+  }
+
+  enqueue(body, send, { deferred = false } = {}) {
+    if (this.closed) return Promise.reject(this.closed);
+    return new Promise((resolve, reject) => {
+      this.queue.push({ body, send, resolve, reject, deferred });
+      this.#pump();
+    });
+  }
+
+  #pump() {
+    if (this.running || this.holding || this.timer !== null || this.closed) return;
+    this.running = true;
+    try {
+      while (this.queue.length && !this.closed) {
+        const item = this.queue[0];
+        const now = this.now();
+        const delay = Math.max(this.lastConnection + this.connectionGap,
+          (this.lastBody.get(item.body) ?? -Infinity) + this.bodyGap) - now;
+        if (delay > 0) {
+          this.timer = this.setTimer(() => {
+            this.timer = null;
+            this.#pump();
+          }, delay);
+          return;
+        }
+        this.queue.shift();
+        this.lastConnection = now;
+        this.lastBody.set(item.body, now);
+        if (item.deferred) {
+          // Hold admission only until the gated socket effect, NOT its receipt.
+          // OwnerTextGate starts in a microtask; do not admit another queued
+          // action in that gap or queue a second time after filtering.
+          this.holding = true;
+          let released = false;
+          const release = () => {
+            if (released) return;
+            released = true;
+            const completed = this.now();
+            this.lastConnection = completed;
+            this.lastBody.set(item.body, completed);
+            this.holding = false;
+            queueMicrotask(() => this.#pump());
+          };
+          try { item.resolve(item.send(release)); }
+          catch (err) { release(); item.reject(err); }
+          return;
+        }
+        try { item.resolve(item.send()); } catch (err) { item.reject(err); }
+        finally {
+          // Serialization/send can stall. Anchor the next admission after that
+          // synchronous work, not before it, so actual sends cannot bunch up.
+          const completed = this.now();
+          this.lastConnection = completed;
+          this.lastBody.set(item.body, completed);
+        }
+      }
+    } finally {
+      this.running = false;
+    }
+  }
+
+  close(error = new WireError('closed while queued for action admission')) {
+    if (this.closed) return;
+    this.closed = error;
+    if (this.timer !== null) this.clearTimer(this.timer);
+    this.timer = null;
+    for (const item of this.queue.splice(0)) item.reject(error);
+  }
+}
+
+export class Connector {
+  #textSafety;
+  #textBusy = new Set();
+  #admission = 0;
+  #textIds = new Set();
+  #opened = false;
+  #issuedText = new Map();
+  #receiptIssue = new WeakMap();
+  /** textSafety.context is a synchronous authenticated HOST lookup, never wire arguments.
+   * @param {{url: string, token?: string, tls?: import('node:tls').ConnectionOptions, strict?: boolean, pace?: boolean, WebSocket?: new (...args: any[]) => any, textSafety?: {root: string, context: (body: string) => any}}} options
+   */
+  constructor({ url, token, tls = {}, strict = true, pace = false, WebSocket = NodeWebSocket, textSafety }) {
+    if (textSafety !== undefined && (typeof textSafety?.root !== 'string' ||
+        !textSafety.root.length || typeof textSafety.context !== 'function')) throw new WireError('invalid textSafety');
+    this.#textSafety = textSafety && { root: textSafety.root, context: textSafety.context };
+    this.url = url;
+    this.diagnosticId = diagnosticConnection();
+    this.tls = tls;
+    this.WebSocket = WebSocket;
+    this.token = token;
+    this.strict = strict;
+    this.pace = pace;
+    this.pacer = null;
+    this.closing = false;
+    this.inbox = [];
+    this.waiters = [];
+    this.violations = [];
+    this.ops = new Map(); // request id -> method, to check each response against its op
+    this.closed = null; // {code, reason} once closed
+    this.n = 0;
+  }
+
+  /** Host specialization only. The thin client has no text-policy implementation.
+   * Without an authenticated host gate every text route fails closed.
+   * @param {string} root
+   * @param {string} owner
+   * @returns {any}
+   */
+  createTextGate(root, owner) { throw new WireError('text_suppressed'); }
+
+  /** Opens one socket (no hello). Reconnect requires a new Connector.
+   * @returns {Promise<this>}
+   */
+  open() {
+    // Claim before construction/await: concurrent or reentrant opens must not
+    // replace the socket beneath hello, queued admissions or receipt handlers.
+    if (this.#opened) return Promise.reject(new WireError('Connector is single-session; create a new Connector to reconnect'));
+    this.#opened = true;
+    return new Promise((resolve, reject) => {
+      // Keep the bounded WebSocket close handshake and injectable test transport;
+      // NDJSON/TLS implements its own forced teardown in networkSocket.
+      const ws = this.url.startsWith('tls:') ? networkSocket(this.url, this.tls)
+        : new this.WebSocket(this.url, /** @type {any} */ ({ ...this.tls, rejectUnauthorized: true, closeTimeout: 1000 }));
+      /** @type {any} */
+      this.ws = ws;
+      ws.addEventListener('open', () => resolve(this), { once: true });
+      ws.addEventListener('error', () => reject(new WireError(`cannot connect to ${this.url}`)), { once: true });
+      ws.addEventListener('message', (ev) => this.#receive(ev.data, ws));
+      ws.addEventListener('close', (ev) => {
+        closeDiagnostic("client-closed", {connection:this.diagnosticId, code:ev.code});
+        this.closed = { code: ev.code, reason: ev.reason };
+        this.pacer?.close(new WireError(`closed (${ev.code}) while queued for action admission`));
+        this.#wake();
+      });
+    });
+  }
+
+  /** Opens and says hello. Resolves to the hello result.
+   * @param {Partial<import('./protocol.d.ts').HelloParams>} options
+   * @returns {Promise<import('./protocol.d.ts').HelloResult>}
+   */
+  async connect({ version = VERSION, token = this.token } = {}) {
+    await this.open();
+    const r = await this.request('hello', { version, ...(token === undefined ? {} : { token }) });
+    if (r.error) throw new WireError(`hello refused: ${r.error.message}`);
+    this.hello = r.result;
+    if (this.pace) {
+      if (this.closed || this.closing) throw new WireError('closed during hello');
+      this.pacer = new ActionPacer(r.result.limits);
+    }
+    return r.result;
+  }
+
+  #receive(data, ws) {
+    if (this.ws !== ws) return;
+    const raw = typeof data === 'string' ? data : Buffer.from(data).toString('utf8');
+    let msg;
+    try {
+      msg = JSON.parse(raw);
+    } catch {
+      trace('in', raw, [this.token]);
+      this.violations.push({ msg: String(data), errors: ['/ not JSON'] });
+      return;
+    }
+    // Snapshot receipt eligibility BEFORE any reentrant trace hook. A guessed
+    // response received while an ID is queued/unknown must never acquire the
+    // authority of a later socket issuance. Keep it diagnostic-only in inbox.
+    const issue = msg && typeof msg === 'object' ? this.#issuedText.get(msg.id) : undefined;
+    if (issue?.ws === ws) this.#receiptIssue.set(msg, issue);
+    trace('in', raw, [this.token]);
+    const op = msg && typeof msg === 'object' && 'id' in msg && msg.id !== null ? this.ops.get(msg.id) : undefined;
+    const v = validateMessage('to_runtime', msg, op === undefined ? {} : { op });
+    if (!v.ok) this.violations.push({ msg, errors: v.errors });
+    if (op && op !== "hello") closeDiagnostic("terminal", {connection:this.diagnosticId, id:msg.id, status:msg.result?.status, code:msg.result?.code ?? msg.error?.data?.code});
+    this.inbox.push(msg);
+    this.#wake();
+  }
+
+  #wake() {
+    const ws = this.waiters;
+    this.waiters = [];
+    for (const w of ws) w();
+  }
+
+  #snapshot(msg) {
+    // Serialized frames, binary, batches and custom serialization are fixture
+    // capabilities, not a product escape hatch. Work only on our JSON snapshot.
+    if (!msg || typeof msg !== 'object' || Array.isArray(msg) || ArrayBuffer.isView(msg) || msg instanceof ArrayBuffer)
+      throw new WireError('product transport requires a single request object');
+    const copy = JSON.parse(JSON.stringify(msg));
+    if (!copy || Array.isArray(copy) || copy.jsonrpc !== '2.0' || typeof copy.method !== 'string' ||
+        !copy.method.length || !copy.params || typeof copy.params !== 'object' || Array.isArray(copy.params) ||
+        !['string','number'].includes(typeof copy.id) ||
+        Object.keys(copy).some(k => !['jsonrpc','id','method','params'].includes(k)))
+      throw new WireError('product transport requires an unambiguous request');
+    return copy;
+  }
+
+  #write(msg, verify = () => true) {
+    const ws = this.ws;
+    const ticket = this.#admission;
+    const raw = JSON.stringify(msg);
+    trace('out', msg, [this.token]);
+    // Logging and context lookup may reenter, close or replace this session.
+    if (!verify() || this.#admission !== ticket || this.ws !== ws || this.closed || this.closing)
+      throw new WireError('text/session authority changed before send');
+    if (this.#textIds.has(msg.id) || (textOps.has(msg.method) && this.ops.has(msg.id)))
+      throw new WireError('text request IDs cannot be reused');
+    if (textOps.has(msg.method)) this.#textIds.add(msg.id);
+    this.ops.set(msg.id, msg.method);
+    const issue = textOps.has(msg.method) ? { ws } : undefined;
+    if (issue) this.#issuedText.set(msg.id, issue);
+    try {
+      ws.send(raw); // no callback/queue between final admission and the socket
+    } catch (err) {
+      if (issue) this.#issuedText.delete(msg.id);
+      throw err; // owner reservation remains uncertain
+    }
+    return issue;
+  }
+
+  /**
+   * @param {any} msg
+   * @param {number} timeoutMs
+   * @param {() => boolean} [verify]
+   */
+  #request(msg, timeoutMs, verify) {
+    if (msg.method !== "hello") closeDiagnostic("request", {connection:this.diagnosticId, id:msg.id, body:msg.params?.body, op:msg.method});
+    const issue = this.#write(msg, verify);
+    return this.next(m => m.id === msg.id && ('result' in m || 'error' in m) &&
+      (!issue || this.#receiptIssue.get(m) === issue), { timeoutMs })
+      .finally(() => { if (issue) this.#issuedText.delete(msg.id); });
+  }
+
+  async #text(msg, timeoutMs, release = () => {}, admit = () => true) {
+    const ws = this.ws, pacer = this.pacer, ticket = ++this.#admission;
+    const current = () => this.ws === ws && !this.closed && !this.closing &&
+      this.pacer === pacer && !pacer.closed && this.#admission === ticket;
+    let owner;
+    try {
+      if (!this.#textSafety || !this.hello || !validateMessage('to_adapter', msg).ok)
+        throw new WireError('text_suppressed');
+      let admitted;
+      const context = () => {
+        if (!current() || !admit() || !current()) return null;
+        const c = structuredClone(this.#textSafety.context(msg.params.body));
+        if (!current()) return null;
+        if (c?.policy) c.policy.reply_chars = structuredClone(this.hello.limits.reply_chars);
+        admitted = c;
+        return c;
+      };
+      owner = context()?.owner;
+      if (typeof owner !== 'string' || !owner.length) throw new WireError('text_suppressed');
+      if (this.#textBusy.has(owner)) { owner = undefined; throw new WireError('text_busy'); }
+      this.#textBusy.add(owner);
+      const gate = this.createTextGate(this.#textSafety.root, owner);
+      let response;
+      const checked = await gate.send({ kind: msg.method, body: msg.params.body,
+        correlation_id: String(msg.id), payload: msg.params.args }, context, async action => {
+        msg.params.args = action.payload;
+        if (!validateMessage('to_adapter', msg).ok) throw new WireError('invalid filtered frame');
+        const expected = JSON.stringify(admitted);
+        const pending = this.#request(msg, timeoutMs, () => JSON.stringify(context()) === expected && current());
+        release(); // pacing resumes after actual send, never after the receipt
+        response = await pending;
+        if (!validateMessage('to_runtime', response, { op: msg.method }).ok || response.error)
+          throw new WireError('uncertain text delivery');
+        return {kind:'mc.result', body:msg.params.body, correlation_id:String(msg.id), payload:response.result};
+      });
+      if (!checked.sent) throw new WireError('text_suppressed');
+      return response;
+    } finally {
+      if (owner !== undefined) this.#textBusy.delete(owner);
+      release();
+    }
+  }
+
+  #route(msg, timeoutMs, paced, response, admit = () => true) {
+    if (textOps.has(msg.method)) {
+      const send = release => this.#text(msg, timeoutMs, release, admit);
+      if (this.closed || this.closing) return Promise.reject(new WireError('closed while queued for action admission'));
+      // Product text always crosses negotiated admission. `pace:false` retains
+      // legacy non-text behavior, never an escape from text pacing/custody.
+      if (!this.pacer && this.hello) this.pacer = new ActionPacer(this.hello.limits);
+      if (!this.pacer) return Promise.reject(new WireError('text actions require a successful hello'));
+      return this.pacer.enqueue(msg.params.body, send, { deferred:true });
+    }
+    const send = () => {
+      ++this.#admission; // even an unpaced reentrant request supersedes old text
+      const verify=()=>{if(!admit())throw new WireError('host_action_superseded');return true;};
+      if (response) return this.#request(msg, timeoutMs, verify);
+      this.#write(msg, verify);
+    };
+    if (!paced || !this.pace) return send();
+    if (this.closed || this.closing) return Promise.reject(new WireError('closed while queued for action admission'));
+    if (!this.pacer) return Promise.reject(new WireError('paced actions require a successful hello'));
+    return this.pacer.enqueue(msg.params.body, send);
+  }
+
+  /** Single canonical request only. Text uses the same mandatory gate as act.
+   * Await text sends; non-text raw writes retain their synchronous semantics.
+   * Intentional malformed/hostile probes belong in test-support/fixture-client.
+   */
+  sendRaw(msg) {
+    return this.#route(this.#snapshot(msg), 10_000, false, false);
+  }
+
+  /** Text requests are paced when enabled, even without using act(). */
+  request(method, params, { id = `${method}-${++this.n}`, timeoutMs = 10_000 } = {}) {
+    return this.#route(this.#snapshot({ jsonrpc:'2.0', id, method, params }), timeoutMs, false, true);
+  }
+
+  /**
+   * @template {keyof import('./protocol.d.ts').OpArgsMap} K
+   * @overload
+   * @param {K} op
+   * @param {string} body
+   * @param {import('./protocol.d.ts').OpArgsMap[K]} args
+   * @param {{deadline_s?: number, id?: string, timeoutMs?: number, admit?: () => boolean}} [options]
+   * @returns {Promise<import('./protocol.d.ts').OpResponse<K>>}
+   */
+  /**
+   * @param {string} op
+   * @param {string} body
+   * @param {any} args
+   * @param {{deadline_s?: number, id?: string, timeoutMs?: number, admit?: () => boolean}} options
+   */
+  act(op, body, args = {}, { deadline_s = 10, id = `${op}-${++this.n}`, timeoutMs, admit = () => true } = {}) {
+    const msg = this.#snapshot({ jsonrpc:'2.0', id, method:op, params:{ body, deadline_s, args } });
+    // A host may only RESTRICT final admission, never grant text authority.
+    // This runs after pacing and again after the reentrant outgoing trace.
+    return this.#route(msg, timeoutMs ?? (deadline_s + 5) * 1000, true, true, admit);
+  }
+
+  /** Takes the first queued message matching `pred`, waiting up to `timeoutMs`.
+   * Raw inbox is intentionally dynamic; schemas validate before public typed APIs.
+   * @param {(message: any) => boolean} pred
+   * @returns {Promise<any>}
+   */
+  next(pred = () => true, { timeoutMs = 10_000 } = {}) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        done = true;
+        reject(new WireError(`no matching message within ${timeoutMs} ms`));
+      }, timeoutMs);
+      let done = false;
+      const look = () => {
+        if (done) return;
+        if (this.strict && this.violations.length) {
+          done = true;
+          clearTimeout(timer);
+          const v = this.violations[0];
+          return reject(new WireError(`adapter sent an off-spec message: ${v.errors.join('; ')}\n${JSON.stringify(v.msg)}`));
+        }
+        const i = this.inbox.findIndex(pred);
+        if (i >= 0) {
+          done = true;
+          clearTimeout(timer);
+          return resolve(this.inbox.splice(i, 1)[0]);
+        }
+        if (this.closed) {
+          done = true;
+          clearTimeout(timer);
+          return reject(new WireError(`closed (${this.closed.code}) while waiting`));
+        }
+        this.waiters.push(look);
+      };
+      look();
+    });
+  }
+
+  /** Resolves to {code, reason} when the socket closes, or rejects after `timeoutMs`. */
+  whenClosed({ timeoutMs = 10_000 } = {}) {
+    return new Promise((resolve, reject) => {
+      const remove = () => { this.waiters = this.waiters.filter(w => w !== look); };
+      const timer = setTimeout(() => {
+        remove();
+        reject(new WireError(`still open after ${timeoutMs} ms`));
+      }, timeoutMs);
+      const look = () => {
+        if (this.closed) {
+          clearTimeout(timer);
+          remove();
+          resolve(this.closed);
+        } else this.waiters.push(look);
+      };
+      look();
+    });
+  }
+
+  close() {
+    closeDiagnostic("client-close-call", {connection:this.diagnosticId});
+    this.closing = true;
+    this.pacer?.close();
+    if (this.ws && !this.closed) this.ws.close(1000);
+  }
+}

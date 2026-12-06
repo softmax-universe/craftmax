@@ -1,0 +1,2 @@
+id: US-OWN-07
+manual: "Not implemented end-to-end; tracked by [optional-acts](ideas/optional-acts.md), [skill-small-jobs](ideas/skill-small-jobs.md). Existing unit/fake tests are not three-view story evidence."

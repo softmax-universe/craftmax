@@ -1,0 +1,208 @@
+TAP version 13
+# Subtest: durable Paper full matrix: build
+    # Subtest: build baseline trial1
+    ok 1 - build baseline trial1
+      ---
+      duration_ms: 6105.91678
+      type: 'test'
+      ...
+    # {"kind":"build","cuts":[{"index":13,"action":"mc.place"},{"index":8,"action":"mc.take"},{"index":3,"action":"mc.goto"},{"index":19,"action":"mc.goto"},{"index":7,"action":"mc.view_container"},{"index":25,"action":"mc.place"},{"index":30,"action":"mc.goto"},{"index":38,"action":"mc.goto"},{"index":9,"action":"mc.goto"},{"index":15,"action":"mc.goto"},{"index":23,"action":"mc.goto"},{"index":1,"action":"mc.query"},{"index":21,"action":"mc.place"},{"index":17,"action":"mc.place"},{"index":20,"action":"mc.query"},{"index":2,"action":"mc.goto"},{"index":24,"action":"mc.query"},{"index":11,"action":"mc.goto"},{"index":6,"action":"mc.goto"},{"index":41,"action":"mc.place"}]}
+    # {"kind":"build","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":42,"signal":null,"proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial1
+    ok 2 - build sigkill trial1
+      ---
+      duration_ms: 9891.828219
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":0,"cut":13,"cutKind":"mc.place","actions":56,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    1..2
+ok 1 - durable Paper full matrix: build
+  ---
+  duration_ms: 16006.689623
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: haul
+    # Subtest: haul baseline trial1
+    ok 1 - haul baseline trial1
+      ---
+      duration_ms: 10600.642661
+      type: 'test'
+      ...
+    # {"kind":"haul","cuts":[{"index":21,"action":"mc.take"},{"index":14,"action":"mc.store"},{"index":13,"action":"mc.goto"},{"index":31,"action":"mc.view_container"},{"index":15,"action":"mc.query"},{"index":5,"action":"mc.view_container"},{"index":30,"action":"mc.goto"},{"index":4,"action":"mc.goto"},{"index":9,"action":"mc.goto"},{"index":16,"action":"mc.goto"},{"index":25,"action":"mc.goto"},{"index":8,"action":"mc.query"},{"index":6,"action":"mc.goto"},{"index":1,"action":"mc.query"},{"index":19,"action":"mc.view_container"},{"index":17,"action":"mc.view_container"},{"index":32,"action":"mc.goto"},{"index":11,"action":"mc.goto"},{"index":22,"action":"mc.query"},{"index":33,"action":"mc.view_container"}]}
+    # {"kind":"haul","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":34,"signal":null,"proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul sigkill trial1
+    ok 2 - haul sigkill trial1
+      ---
+      duration_ms: 8056.169994
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"sigkill","trial":0,"cut":21,"cutKind":"mc.take","actions":35,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    1..2
+ok 2 - durable Paper full matrix: haul
+  ---
+  duration_ms: 18660.434598
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: mine
+    # Subtest: mine baseline trial1
+    ok 1 - mine baseline trial1
+      ---
+      duration_ms: 9238.336311
+      type: 'test'
+      ...
+    # {"kind":"mine","cuts":[{"index":7,"action":"mc.dig"},{"index":14,"action":"mc.store"},{"index":19,"action":"mc.view_container"},{"index":17,"action":"mc.query"},{"index":3,"action":"mc.query"},{"index":13,"action":"mc.goto"},{"index":10,"action":"mc.query"},{"index":15,"action":"mc.query"},{"index":11,"action":"mc.goto"},{"index":5,"action":"mc.view_container"},{"index":8,"action":"mc.query"},{"index":16,"action":"mc.goto"},{"index":9,"action":"mc.goto"},{"index":20,"action":"mc.reply"},{"index":2,"action":"mc.goto"},{"index":18,"action":"mc.goto"},{"index":6,"action":"mc.goto"},{"index":12,"action":"mc.view_container"},{"index":1,"action":"mc.query"},{"index":4,"action":"mc.goto"}]}
+    # {"kind":"mine","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":20,"signal":null,"proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    # Subtest: mine sigkill trial1
+    ok 2 - mine sigkill trial1
+      ---
+      duration_ms: 7698.88086
+      type: 'test'
+      ...
+    # {"kind":"mine","fault":"sigkill","trial":0,"cut":7,"cutKind":"mc.dig","actions":21,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    1..2
+ok 3 - durable Paper full matrix: mine
+  ---
+  duration_ms: 16940.400284
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: move-block
+    # Subtest: move-block baseline trial1
+    ok 1 - move-block baseline trial1
+      ---
+      duration_ms: 2944.542919
+      type: 'test'
+      ...
+    # {"kind":"move-block","cuts":[{"index":4,"action":"mc.dig"},{"index":8,"action":"mc.place"},{"index":2,"action":"mc.query"},{"index":6,"action":"mc.query"},{"index":1,"action":"mc.query"},{"index":9,"action":"mc.query"},{"index":7,"action":"mc.goto"},{"index":11,"action":"mc.reply"},{"index":5,"action":"mc.query"},{"index":10,"action":"mc.query"},{"index":3,"action":"mc.goto"},{"index":4,"action":"mc.dig"},{"index":8,"action":"mc.place"},{"index":2,"action":"mc.query"},{"index":6,"action":"mc.query"},{"index":1,"action":"mc.query"},{"index":9,"action":"mc.query"},{"index":7,"action":"mc.goto"},{"index":11,"action":"mc.reply"},{"index":5,"action":"mc.query"}]}
+    # {"kind":"move-block","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":11,"signal":null,"proof":{"blocks":{"0 78 0":"minecraft:air","6 78 0":"minecraft:dirt"},"chests":{},"held":null}}
+    # Subtest: move-block sigkill trial1
+    ok 2 - move-block sigkill trial1
+      ---
+      duration_ms: 3099.99457
+      type: 'test'
+      ...
+    # {"kind":"move-block","fault":"sigkill","trial":0,"cut":4,"cutKind":"mc.dig","actions":12,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air","6 78 0":"minecraft:dirt"},"chests":{},"held":null}}
+    1..2
+ok 4 - durable Paper full matrix: move-block
+  ---
+  duration_ms: 6048.418034
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: collect
+    # Subtest: collect baseline trial1
+    ok 1 - collect baseline trial1
+      ---
+      duration_ms: 3114.898781
+      type: 'test'
+      ...
+    # {"kind":"collect","cuts":[{"index":4,"action":"mc.dig"},{"index":1,"action":"mc.query"},{"index":3,"action":"mc.goto"},{"index":2,"action":"mc.query"},{"index":5,"action":"mc.query"},{"index":7,"action":"mc.goto"},{"index":6,"action":"mc.query"},{"index":8,"action":"mc.reply"},{"index":4,"action":"mc.dig"},{"index":1,"action":"mc.query"},{"index":3,"action":"mc.goto"},{"index":2,"action":"mc.query"},{"index":5,"action":"mc.query"},{"index":7,"action":"mc.goto"},{"index":6,"action":"mc.query"},{"index":8,"action":"mc.reply"},{"index":4,"action":"mc.dig"},{"index":1,"action":"mc.query"},{"index":3,"action":"mc.goto"},{"index":2,"action":"mc.query"}]}
+    # {"kind":"collect","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":8,"signal":null,"proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect sigkill trial1
+    ok 2 - collect sigkill trial1
+      ---
+      duration_ms: 3234.689567
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"sigkill","trial":0,"cut":4,"cutKind":"mc.dig","actions":9,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    1..2
+ok 5 - durable Paper full matrix: collect
+  ---
+  duration_ms: 6351.530912
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: come
+    # Subtest: come baseline trial1
+    ok 1 - come baseline trial1
+      ---
+      duration_ms: 3200.859477
+      type: 'test'
+      ...
+    # {"kind":"come","cuts":[{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"}]}
+    # {"kind":"come","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":2,"signal":null,"proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come sigkill trial1
+    ok 2 - come sigkill trial1
+      ---
+      duration_ms: 3347.296292
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"sigkill","trial":0,"cut":1,"cutKind":"mc.goto","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    1..2
+ok 6 - durable Paper full matrix: come
+  ---
+  duration_ms: 6549.713698
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: follow
+    # Subtest: follow baseline trial1
+    ok 1 - follow baseline trial1
+      ---
+      duration_ms: 10696.686283
+      type: 'test'
+      ...
+    # {"kind":"follow","cuts":[{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"},{"index":1,"action":"mc.follow"},{"index":2,"action":"mc.follow"}]}
+    # {"kind":"follow","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":2,"signal":null,"proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow sigkill trial1
+    ok 2 - follow sigkill trial1
+      ---
+      duration_ms: 14262.459907
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"sigkill","trial":0,"cut":1,"cutKind":"mc.follow","actions":4,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    1..2
+ok 7 - durable Paper full matrix: follow
+  ---
+  duration_ms: 24960.858261
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: wait
+    # Subtest: wait baseline trial1
+    ok 1 - wait baseline trial1
+      ---
+      duration_ms: 1189.538247
+      type: 'test'
+      ...
+    # {"kind":"wait","cuts":[{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"}]}
+    # {"kind":"wait","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":1,"signal":null,"proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial1
+    ok 2 - wait sigkill trial1
+      ---
+      duration_ms: 1096.073915
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":0,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    1..2
+ok 8 - durable Paper full matrix: wait
+  ---
+  duration_ms: 2287.194028
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: give
+    # Subtest: give baseline trial1
+    ok 1 - give baseline trial1
+      ---
+      duration_ms: 948.283401
+      type: 'test'
+      ...
+    # {"kind":"give","cuts":[{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"}]}
+    # {"kind":"give","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":1,"signal":null,"proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial1
+    ok 2 - give sigkill trial1
+      ---
+      duration_ms: 1115.566412
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":0,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    1..2
+ok 9 - durable Paper full matrix: give
+  ---
+  duration_ms: 2065.556372
+  type: 'test'
+  ...
+1..9
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 100363.915957

@@ -1,0 +1,16 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.pickup",
+  "why": "Done evidence is required.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "container-1",
+    "result": {
+      "status": "done",
+      "code": "picked_up",
+      "note": "",
+      "evidence": {}
+    }
+  }
+}

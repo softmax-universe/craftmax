@@ -1,0 +1,39 @@
+package com.softmax.craftmax.adapter.core;
+
+import java.util.Map;
+
+/** Platform-free block task lifecycle. The host rechecks rules before an atomic commit. */
+public final class BlockWork {
+    public interface Port {
+        /** Null means allowed; otherwise a stable refusal code. */
+        String check(Action action, String original);
+        /** Check claim/reach/visibility before a composite reads even an air/occupied cell. */
+        default String observeCheck(Action action) { return null; }
+        String block(Action action);
+        default String snapshot(Action action) { return block(action); }
+        long breakMillis(Action action);
+        void progress(Action action, float fraction);
+        /** Must recheck after protection callbacks, then commit block+hand on the server thread. */
+        Result commit(Action action, String original, java.util.function.BooleanSupplier active);
+        Map<String, Object> query(String what);
+    }
+    private final Port port;
+    private final Action action;
+    private final String original;
+    private final long started, duration;
+    private boolean cancelled;
+    public BlockWork(Port port, Action action, long now) {
+        this.port = port; this.action = action; original = port.snapshot(action);
+        started = now; duration = action.op().equals("mc.dig") ? Math.max(1, port.breakMillis(action)) : 1;
+    }
+    public String check() { return port.check(action, original); }
+    public Result tick(long now, java.util.function.BooleanSupplier active) {
+        String failure = check();
+        if (failure != null) { clear(); return new Result("failed", "interrupted", failure, Map.of()); }
+        if (now - started >= duration) { clear(); return port.commit(action, original, () -> !cancelled && active.getAsBoolean()); }
+        if (action.op().equals("mc.dig")) port.progress(action, (float)(now - started) / duration);
+        return null;
+    }
+    public void cancel() { cancelled = true; clear(); }
+    public void clear() { if (action.op().equals("mc.dig")) port.progress(action, 0); }
+}

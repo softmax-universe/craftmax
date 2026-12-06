@@ -1,0 +1,36 @@
+{
+  "status": "interrupted-not-hour-proof",
+  "reason": "SYSTEM NOTICE: run time budget nearly exhausted at 2026-12-05T10:33Z despite Kanban max_runtime_seconds=9000. Mandatory wrap-up forced capture termination before3600s. No timer release or persist_on_release used.",
+  "captureRevision": "87a1f227f5cf42973a9ef281d42d0fcb83a8ecf4",
+  "begin": {
+    "at": "2026-12-05T09:49:12.185Z",
+    "ms": 39346.136252,
+    "kind": "begin",
+    "body": "h_8ecc8980-6c73-4c31-ae78-ca2bff0b7c0f",
+    "generation": 1,
+    "limits": {
+      "deadline_s_max": 60,
+      "scan_radius_max": 16,
+      "actions_per_s_connection": 200,
+      "actions_per_s_body": 20,
+      "state_bytes_max": 65536,
+      "state_per_s_max": 20,
+      "reply_chars": {
+        "minor": 120,
+        "adult": 300
+      }
+    }
+  },
+  "lastProgress": {
+    "at": "2026-12-05T10:33:42.992Z",
+    "ms": 2710152.615702,
+    "kind": "progress",
+    "elapsedMs": 2670806.414845,
+    "adapter": 18000,
+    "paced": 17970,
+    "replies": 30,
+    "queries": 17970
+  },
+  "lastEventAt": "2026-12-05T10:34:00.346Z",
+  "completed": false
+}

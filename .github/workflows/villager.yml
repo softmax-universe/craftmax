@@ -1,0 +1,27 @@
+name: villager-pack
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  villager-pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node minds/villager/validate-pack.mjs packs/demo-town
+      - run: node --test minds/villager/
+      - name: Villager evaluation harness (offline)
+        run: |
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          export NODE_OPTIONS="--require=$PWD/minds/test-support/no-network.cjs"
+          node --test evals/villager/*.test.mjs
+          node evals/villager/run.mjs

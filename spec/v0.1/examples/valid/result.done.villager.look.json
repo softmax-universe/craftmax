@@ -1,0 +1,16 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "villager.look",
+  "why": "Physical reference operation receipt.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "living-1",
+    "result": {
+      "status": "done",
+      "code": "looked",
+      "note": "",
+      "evidence": {}
+    }
+  }
+}

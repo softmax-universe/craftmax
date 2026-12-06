@@ -1,0 +1,2 @@
+id: US-VIL-05
+manual: "Not implemented end-to-end; tracked by [villager-ops](ideas/villager-ops.md). Existing unit/fake tests are not three-view story evidence."

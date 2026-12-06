@@ -1,0 +1,714 @@
+{
+  "kind": "product-host-prerequisite-not-rate-acceptance",
+  "baseRevision": "ccae6b9d6cb4013f685637d15d645b6cd5b2ee8f",
+  "model": "existing recorded/scripted model port only; no recording regeneration",
+  "fixture": "owned disposable reference Paper 1.21.8 build60; JDK21.0.13.1+2; cleanup trap before startup; no production acceptance",
+  "stories": [
+    {
+      "id": "US-OWN-08",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-OWN-08 --data-class minor",
+      "result": {
+        "id": "US-OWN-08",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 5,
+              "menus": 4,
+              "modelRequests": 0,
+              "placed": 9,
+              "violations": 0,
+              "hiddenChecks": 26
+            },
+            "expected": {
+              "clicks": 5,
+              "menus": 4,
+              "modelRequests": 0,
+              "placed": 9,
+              "violations": 0,
+              "hiddenChecks": 26
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "exactCells": 9,
+              "labelsReviewed": true,
+              "sourceEmpty": true,
+              "handEmpty": true
+            },
+            "expected": {
+              "exactCells": 9,
+              "labelsReviewed": true,
+              "sourceEmpty": true,
+              "handEmpty": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "exactCells": 9,
+              "sourceEmpty": true,
+              "noDrops": true
+            },
+            "expected": {
+              "exactCells": 9,
+              "sourceEmpty": true,
+              "noDrops": true
+            },
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "US-VIL-01",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-VIL-01 --data-class minor",
+      "result": {
+        "id": "US-VIL-01",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "elapsed_ms": 351,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "US-VIL-02",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-VIL-02 --data-class minor",
+      "result": {
+        "id": "US-VIL-02",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "elapsed_ms": 3686,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "US-VIL-03",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-VIL-03 --data-class minor",
+      "result": {
+        "id": "US-VIL-03",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "elapsed_ms": 653,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "US-VIL-04",
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-VIL-04 --data-class minor",
+      "result": {
+        "id": "US-VIL-04",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 1
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "minor",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 1
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 2,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "elapsed_ms": 3532,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 2,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "US-OWN-08",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-OWN-08 --data-class adult",
+      "result": {
+        "id": "US-OWN-08",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 5,
+              "menus": 4,
+              "modelRequests": 0,
+              "placed": 9,
+              "violations": 0,
+              "hiddenChecks": 26
+            },
+            "expected": {
+              "clicks": 5,
+              "menus": 4,
+              "modelRequests": 0,
+              "placed": 9,
+              "violations": 0,
+              "hiddenChecks": 26
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "exactCells": 9,
+              "labelsReviewed": true,
+              "sourceEmpty": true,
+              "handEmpty": true
+            },
+            "expected": {
+              "exactCells": 9,
+              "labelsReviewed": true,
+              "sourceEmpty": true,
+              "handEmpty": true
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "exactCells": 9,
+              "sourceEmpty": true,
+              "noDrops": true
+            },
+            "expected": {
+              "exactCells": 9,
+              "sourceEmpty": true,
+              "noDrops": true
+            },
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "US-VIL-01",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-VIL-01 --data-class adult",
+      "result": {
+        "id": "US-VIL-01",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "elapsed_ms": 334,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "US-VIL-02",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-VIL-02 --data-class adult",
+      "result": {
+        "id": "US-VIL-02",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "elapsed_ms": 3570,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "US-VIL-03",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-VIL-03 --data-class adult",
+      "result": {
+        "id": "US-VIL-03",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 1,
+              "violations": 0,
+              "offlineFallbacks": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "elapsed_ms": 702,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 1,
+              "lateLines": 0,
+              "questRelevant": true,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "US-VIL-04",
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-VIL-04 --data-class adult",
+      "result": {
+        "id": "US-VIL-04",
+        "status": "passed",
+        "transcript": [
+          {
+            "step": 1,
+            "view": "wire",
+            "observed": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 1
+            },
+            "expected": {
+              "clicks": 1,
+              "data_class": "adult",
+              "modelCalls": 1,
+              "modelCompleted": 1,
+              "say": 0,
+              "violations": 0,
+              "offlineFallbacks": 1
+            },
+            "ok": true
+          },
+          {
+            "step": 2,
+            "view": "owner",
+            "observed": {
+              "private": true,
+              "displays": 2,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "elapsed_ms": 3549,
+              "nearbyDisplays": 0
+            },
+            "expected": {
+              "private": true,
+              "displays": 2,
+              "lateLines": 0,
+              "questRelevant": false,
+              "safe": true,
+              "nearbyDisplays": 0
+            },
+            "ok": true
+          },
+          {
+            "step": 3,
+            "view": "server",
+            "observed": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "expected": {
+              "noAI": true,
+              "positionUnchanged": true,
+              "noTrades": true
+            },
+            "ok": true
+          }
+        ]
+      }
+    }
+  ],
+  "limitations": [
+    "Full 35-story required text-set moderator-rate measurement remains unrun; no <1% claim.",
+    "30 selected text stories still have manual YAML deferrals; see evals/replies/story-map.json for exact IDs/work.",
+    "Program, mine, small-jobs follow/collect/come/wait, limits, guard and team product controllers remain deferred.",
+    "Build restock/resume polling and exact shortage count/material remain deferred.",
+    "Server-owned Stop/fallback text is not a synthetic product send or part of moderated-send denominators."
+  ],
+  "negativeControlHistory": [
+    "First unpaced adult menu build received actual rate_limited after seven verified cells. Product AgentSession now enables negotiated physical pacing. The complete repeated ten story/class runs above passed; the failure was not relabelled as a sample."
+  ]
+}

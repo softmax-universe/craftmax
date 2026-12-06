@@ -1,0 +1,35 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "why": "Inventory stack count must be positive",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "mc.state",
+    "params": {
+      "seq": 1,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "pos": {
+          "x": 1,
+          "y": 2,
+          "z": 3
+        },
+        "task": null,
+        "hp": 20,
+        "inventory": [
+          {
+            "item": "minecraft:dirt",
+            "count": 0
+          }
+        ],
+        "owner": {
+          "online": true
+        },
+        "near": [],
+        "scan": [],
+        "entities": []
+      }
+    }
+  }
+}

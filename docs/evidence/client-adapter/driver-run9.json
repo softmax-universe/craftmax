@@ -1,0 +1,4840 @@
+{
+  "source_commit": "866d1f390622342b73cb3a341c590035c2c7fdee",
+  "log": "driver-run9.log.gz",
+  "log_sha256": "8aa318a26bf606cf141db219dba52df4902dc8f80f51f3c0aff95c4baf16b6de",
+  "counts": {
+    "tests": 965,
+    "pass": 965,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "tests": [
+    {
+      "number": 1,
+      "name": "roof engineering budget is pinned and accepts baseline and inclusive limit",
+      "pass": true
+    },
+    {
+      "number": 2,
+      "name": "roof rejects slower, missing, extra, duplicated and rejected placements",
+      "pass": true
+    },
+    {
+      "number": 3,
+      "name": "legacy reference capability declaration remains unchanged and usable",
+      "pass": true
+    },
+    {
+      "number": 4,
+      "name": "player capabilities are honest walk, full inventory and explicit vanilla loot",
+      "pass": true
+    },
+    {
+      "number": 5,
+      "name": "allay arrival uses its declared movement",
+      "pass": true
+    },
+    {
+      "number": 6,
+      "name": "player arrival uses its declared movement",
+      "pass": true
+    },
+    {
+      "number": 7,
+      "name": "allay bare-hand drop expectations preserve its declared rules",
+      "pass": true
+    },
+    {
+      "number": 8,
+      "name": "player bare-hand drop expectations preserve its declared rules",
+      "pass": true
+    },
+    {
+      "number": 9,
+      "name": "unknown and missing capabilities fail rather than silently skipping scenarios",
+      "pass": true
+    },
+    {
+      "number": 10,
+      "name": "new player and multi-stack messages validate alongside legacy single-stack messages",
+      "pass": true
+    },
+    {
+      "number": 11,
+      "name": "upstream loader requires checkout root at exact pin before loading code",
+      "pass": true
+    },
+    {
+      "number": 12,
+      "name": "bridge refuses unspawned bot, missing event log and toolkit fallback",
+      "pass": true
+    },
+    {
+      "number": 13,
+      "name": "bridge feeds fresh frames and invalidates session immediately on Minecraft end",
+      "pass": true
+    },
+    {
+      "number": 14,
+      "name": "player routing revalidates the actual upstream name lookup against the linked UUID at submission and every frame",
+      "pass": true
+    },
+    {
+      "number": 15,
+      "name": "target inspection projects real vector geometry and every upstream support normal",
+      "pass": true
+    },
+    {
+      "number": 16,
+      "name": "reconnect reuses one pinned toolkit/body but creates fresh port, context and receipts",
+      "pass": true
+    },
+    {
+      "number": 17,
+      "name": "reservation precedes toolkit await and failed attachment permanently fences the actor",
+      "pass": true
+    },
+    {
+      "number": 18,
+      "name": "body upstream cannot change across a released actor",
+      "pass": true
+    },
+    {
+      "number": 19,
+      "name": "native right-click empty-slot prediction and split retain the exact source components",
+      "pass": true
+    },
+    {
+      "number": 20,
+      "name": "native take/store prediction roundtrip serializes components through the real protocol codec",
+      "pass": true
+    },
+    {
+      "number": 21,
+      "name": "profile admits literal custom names only and refuses ambiguous native type-only transfers",
+      "pass": true
+    },
+    {
+      "number": 22,
+      "name": "component delta rejects name loss/substitution despite equal material counts",
+      "pass": true
+    },
+    {
+      "number": 23,
+      "name": "wire session admits named roundtrip but proves component-bearing opposite deltas",
+      "pass": true
+    },
+    {
+      "number": 24,
+      "name": "wire session rejects unsupported components without a transfer",
+      "pass": true
+    },
+    {
+      "number": 25,
+      "name": "wire session rejects mixed components without a transfer",
+      "pass": true
+    },
+    {
+      "number": 26,
+      "name": "wire session rejects swap components without a transfer",
+      "pass": true
+    },
+    {
+      "number": 27,
+      "name": "real player connection cannot fall back to an inherited reference endpoint",
+      "pass": true
+    },
+    {
+      "number": 28,
+      "name": "real player results cannot fall back to an inherited reference endpoint",
+      "pass": true
+    },
+    {
+      "number": 29,
+      "name": "real player movement cannot fall back to an inherited reference endpoint",
+      "pass": true
+    },
+    {
+      "number": 30,
+      "name": "real player blocks cannot fall back to an inherited reference endpoint",
+      "pass": true
+    },
+    {
+      "number": 31,
+      "name": "real player containers cannot fall back to an inherited reference endpoint",
+      "pass": true
+    },
+    {
+      "number": 32,
+      "name": "real player reconnect cannot fall back to an inherited reference endpoint",
+      "pass": true
+    },
+    {
+      "number": 33,
+      "name": "plan-only remains available without a live player, tokens, or upstream",
+      "pass": true
+    },
+    {
+      "number": 34,
+      "name": "live target replans on one owner cell without shrinking its inherited end radius",
+      "pass": true
+    },
+    {
+      "number": 35,
+      "name": "continuous follow holds the actual live entity, releases before receipt and does not use base snapshot follow",
+      "pass": true
+    },
+    {
+      "number": 36,
+      "name": "continuous follow cancellation cannot reacquire movement after release",
+      "pass": true
+    },
+    {
+      "number": 37,
+      "name": "32 follow completions cannot hide later base receipts or break a fresh session port",
+      "pass": true
+    },
+    {
+      "number": 38,
+      "name": "continuous follow fails closed on changed authenticated entity",
+      "pass": true
+    },
+    {
+      "number": 39,
+      "name": "post-result events follow both first response and replay with immutable request snapshots",
+      "pass": true
+    },
+    {
+      "number": 40,
+      "name": "replayed publication cleanup failure fences later factories",
+      "pass": true
+    },
+    {
+      "number": 41,
+      "name": "capacity-denied socket with oversized buffered input cannot crash the process",
+      "pass": true
+    },
+    {
+      "number": 42,
+      "name": "exact Unicode token strings cannot alias through UTF-8 replacement encoding",
+      "pass": true
+    },
+    {
+      "number": 43,
+      "name": "disconnect cancels announcement immediately but replacement still waits for full unwind",
+      "pass": true
+    },
+    {
+      "number": 44,
+      "name": "actions are refused until asynchronous announcement succeeds",
+      "pass": true
+    },
+    {
+      "number": 45,
+      "name": "shared real connection suite against transport-only no-body session",
+      "pass": true
+    },
+    {
+      "number": 46,
+      "name": "listener is loopback-only and factory is never called for invalid hello",
+      "pass": true
+    },
+    {
+      "number": 47,
+      "name": "in-flight duplicates run once; completed duplicates replay immutable first result even with changed args",
+      "pass": true
+    },
+    {
+      "number": 48,
+      "name": "replacement waits for close AND in-flight unwind; queued actions cannot acquire old body",
+      "pass": true
+    },
+    {
+      "number": 49,
+      "name": "racing valid hellos serialize factories and cleanup",
+      "pass": true
+    },
+    {
+      "number": 50,
+      "name": "disconnect during factory creation closes its late session before next admission",
+      "pass": true
+    },
+    {
+      "number": 51,
+      "name": "failed cleanup permanently fences new factories and close reports failure",
+      "pass": true
+    },
+    {
+      "number": 52,
+      "name": "events are schema-checked, sequenced per connection and revoked on disconnect",
+      "pass": true
+    },
+    {
+      "number": 53,
+      "name": "cleanup timeout fences permanently, including late completion",
+      "pass": true
+    },
+    {
+      "number": 54,
+      "name": "factory failures and announcement failures fence; cleanup failure from act also fences",
+      "pass": true
+    },
+    {
+      "number": 55,
+      "name": "binary frames are refused without executing actions; invalid session results close without fake success",
+      "pass": true
+    },
+    {
+      "number": 56,
+      "name": "only pinned server system refusal syntax is accepted; no raw names escape",
+      "pass": true
+    },
+    {
+      "number": 57,
+      "name": "block confirmation uses inbound target state, never optimistic local blockUpdate or unrelated packets",
+      "pass": true
+    },
+    {
+      "number": 58,
+      "name": "dig replacement refuses synchronously from the original target, not the updated local world",
+      "pass": true
+    },
+    {
+      "number": 59,
+      "name": "inbound mid-dig replacement cancels before a finish can destroy it and caches the failure",
+      "pass": true
+    },
+    {
+      "number": 60,
+      "name": "guard cancellation waits for unwind, caches refusal, and detaches before next task",
+      "pass": true
+    },
+    {
+      "number": 61,
+      "name": "optimistic done cannot outrun a later server refusal; absent confirmation times out without quarantine",
+      "pass": true
+    },
+    {
+      "number": 62,
+      "name": "actual server freeze cancels as killed only after executor unwind",
+      "pass": true
+    },
+    {
+      "number": 63,
+      "name": "guard callback never hides failed executor cleanup or clears quarantine",
+      "pass": true
+    },
+    {
+      "number": 64,
+      "name": "shared inventory assertion rejects omitted nonselected slot even with an unchanged hand",
+      "pass": true
+    },
+    {
+      "number": 65,
+      "name": "shared inventory assertion rejects wrong nonselected count even with an unchanged hand",
+      "pass": true
+    },
+    {
+      "number": 66,
+      "name": "matching wire and state cannot hide a missing server-side nonselected stack",
+      "pass": true
+    },
+    {
+      "number": 67,
+      "name": "player storage maps exactly main9..35 and hotbar0..8, never equipment/offhand",
+      "pass": true
+    },
+    {
+      "number": 68,
+      "name": "fullness fills declared storage, not just selected hand; allay remains one stack",
+      "pass": true
+    },
+    {
+      "number": 69,
+      "name": "unknown layouts fail closed rather than assuming 36 slots from player kind",
+      "pass": true
+    },
+    {
+      "number": 70,
+      "name": "stack comparison ignores order only, retains duplicates and exact counts",
+      "pass": true
+    },
+    {
+      "number": 71,
+      "name": "writes validate every slot before first command; clears empty slots explicitly",
+      "pass": true
+    },
+    {
+      "number": 72,
+      "name": "per-slot scalar reader includes late main/hotbar slots, not truncated bulk SNBT",
+      "pass": true
+    },
+    {
+      "number": 73,
+      "name": "unknown server responses and failed fixture writes are not empty/success",
+      "pass": true
+    },
+    {
+      "number": 74,
+      "name": "selected-hand evidence is independently read from hotbar slot, held=null",
+      "pass": true
+    },
+    {
+      "number": 75,
+      "name": "selected-hand evidence is independently read from hotbar slot, held={\"item\":\"minecraft:dirt\",\"count\":32}",
+      "pass": true
+    },
+    {
+      "number": 76,
+      "name": "allay reader retains mainhand id/count; malformed count fails",
+      "pass": true
+    },
+    {
+      "number": 77,
+      "name": "non-block actions cannot be held until deadline by unrelated target block updates",
+      "pass": true
+    },
+    {
+      "number": 78,
+      "name": "cancel native denied-open waiters without fabricated window events; later windows cannot resume old work",
+      "pass": true
+    },
+    {
+      "number": 79,
+      "name": "capacity includes all36 storage slots, partial nonselected stacks, excludes armor and component stacks",
+      "pass": true
+    },
+    {
+      "number": 80,
+      "name": "dig fullness is enforced across all36 slots before submission",
+      "pass": true
+    },
+    {
+      "number": 81,
+      "name": "full inventory pickup refuses before invoking body; only collection packets plus exact inventory delta prove success",
+      "pass": true
+    },
+    {
+      "number": 82,
+      "name": "foreign drops are opaque no_item before visibility/fullness checks, never dispatched",
+      "pass": true
+    },
+    {
+      "number": 83,
+      "name": "a different policy refusal is preserved, not hidden as absent pickup",
+      "pass": true
+    },
+    {
+      "number": 84,
+      "name": "container preflight refuses double chest without opening; view uses real window snapshot",
+      "pass": true
+    },
+    {
+      "number": 85,
+      "name": "occluded or unverified drops refuse without dispatch or movement",
+      "pass": true
+    },
+    {
+      "number": 86,
+      "name": "actual transfer window gate rejects double/component/stop/target transition before first native click",
+      "pass": true
+    },
+    {
+      "number": 87,
+      "name": "take clamps capacity and requires equal opposite container and player deltas",
+      "pass": true
+    },
+    {
+      "number": 88,
+      "name": "double containers authorize both halves before opening or disclosing slots",
+      "pass": true
+    },
+    {
+      "number": 89,
+      "name": "covered container refuses before opening",
+      "pass": true
+    },
+    {
+      "number": 90,
+      "name": "locked-open signal requires an actual vanilla server system denial during a container act",
+      "pass": true
+    },
+    {
+      "number": 91,
+      "name": "merge-space withdrawal uses real lower-level transfer only when empty slots are absent",
+      "pass": true
+    },
+    {
+      "number": 92,
+      "name": "server denial is opaque and does not submit transfer; stop between view and transfer prevents mutation",
+      "pass": true
+    },
+    {
+      "number": 93,
+      "name": "client endpoint advertises and enforces body/connection budgets before execution, replay before admission",
+      "pass": true
+    },
+    {
+      "number": 94,
+      "name": "rolling oracle: refusals charge neither bucket, boundary expires exactly, defaults validate",
+      "pass": true
+    },
+    {
+      "number": 95,
+      "name": "5000 observations capped as full UTF-8 frames, fixed removal order and mandatory data immutable",
+      "pass": true
+    },
+    {
+      "number": 96,
+      "name": "player inventory minimum is checked before listening and valid full announcement does not fence",
+      "pass": true
+    },
+    {
+      "number": 97,
+      "name": "live state cap, per-body cadence, latest coalescing and replacement revoke timers",
+      "pass": true
+    },
+    {
+      "number": 98,
+      "name": "native join requires the upstream factory and leaves observer construction independent",
+      "pass": true
+    },
+    {
+      "number": 99,
+      "name": "native join kicked destroys only the owned connection and removes listeners",
+      "pass": true
+    },
+    {
+      "number": 100,
+      "name": "native join end destroys only the owned connection and removes listeners",
+      "pass": true
+    },
+    {
+      "number": 101,
+      "name": "native join error destroys only the owned connection and removes listeners",
+      "pass": true
+    },
+    {
+      "number": 102,
+      "name": "native join abort destroys only the owned connection and removes listeners",
+      "pass": true
+    },
+    {
+      "number": 103,
+      "name": "native join deadline destroys only the owned connection and removes listeners",
+      "pass": true
+    },
+    {
+      "number": 104,
+      "name": "capacity-limited pickup requires authoritative changed player slot without inventing collect",
+      "pass": true
+    },
+    {
+      "number": 105,
+      "name": "partial pickup rejects no-packet",
+      "pass": true
+    },
+    {
+      "number": 106,
+      "name": "partial pickup rejects wrong-count",
+      "pass": true
+    },
+    {
+      "number": 107,
+      "name": "partial pickup rejects wrong-item",
+      "pass": true
+    },
+    {
+      "number": 108,
+      "name": "partial pickup rejects wrong-slot",
+      "pass": true
+    },
+    {
+      "number": 109,
+      "name": "partial pickup rejects multiple-drops",
+      "pass": true
+    },
+    {
+      "number": 110,
+      "name": "partial pickup rejects not-partial",
+      "pass": true
+    },
+    {
+      "number": 111,
+      "name": "partial pickup rejects not-full",
+      "pass": true
+    },
+    {
+      "number": 112,
+      "name": "partial pickup rejects other-change",
+      "pass": true
+    },
+    {
+      "number": 113,
+      "name": "pickup partial uses observed entity custody without inventing animation",
+      "pass": true
+    },
+    {
+      "number": 114,
+      "name": "pickup gone uses observed entity custody without inventing animation",
+      "pass": true
+    },
+    {
+      "number": 115,
+      "name": "pickup changed-type uses observed entity custody without inventing animation",
+      "pass": true
+    },
+    {
+      "number": 116,
+      "name": "pickup unchanged uses observed entity custody without inventing animation",
+      "pass": true
+    },
+    {
+      "number": 117,
+      "name": "pickup collect uses observed entity custody without inventing animation",
+      "pass": true
+    },
+    {
+      "number": 118,
+      "name": "lifecycle waits for body cleanup after an aborting reply rejects",
+      "pass": true
+    },
+    {
+      "number": 119,
+      "name": "lifecycle waits for private delivery unwind when body cleanup fails",
+      "pass": true
+    },
+    {
+      "number": 120,
+      "name": "joins once, snapshots private UUID identities, uses guard and fresh bridge/session per adapter connection",
+      "pass": true
+    },
+    {
+      "number": 121,
+      "name": "same UUID links share a process pseudonym; different owner/actor UUIDs do not alias",
+      "pass": true
+    },
+    {
+      "number": 122,
+      "name": "concurrent replacements wait for cleanup before touching the actor again",
+      "pass": true
+    },
+    {
+      "number": 123,
+      "name": "cleanup failure permanently fences creation but still disposes actor",
+      "pass": true
+    },
+    {
+      "number": 124,
+      "name": "end revokes current and future sessions without Minecraft reconnect or respawn",
+      "pass": true
+    },
+    {
+      "number": 125,
+      "name": "death revokes current and future sessions without Minecraft reconnect or respawn",
+      "pass": true
+    },
+    {
+      "number": 126,
+      "name": "close during asynchronous bridge attachment releases late bridge and never creates a session",
+      "pass": true
+    },
+    {
+      "number": 127,
+      "name": "metadata failure after join disposes actor; bad input before join does not connect",
+      "pass": true
+    },
+    {
+      "number": 128,
+      "name": "dead-on-arrival player is disposed instead of attached",
+      "pass": true
+    },
+    {
+      "number": 129,
+      "name": "disposable-only reset releases session before fixture hook, preserves identity, and serializes fresh sessions",
+      "pass": true
+    },
+    {
+      "number": 130,
+      "name": "death interrupts an in-flight action and waits for executor release before disposal",
+      "pass": true
+    },
+    {
+      "number": 131,
+      "name": "failed session construction releases the orphan bridge and fences reuse",
+      "pass": true
+    },
+    {
+      "number": 132,
+      "name": "failed disposable reset does not permit any new session",
+      "pass": true
+    },
+    {
+      "number": 133,
+      "name": "real endpoint accepts reconnect with stable private identity and fresh per-session bridge",
+      "pass": true
+    },
+    {
+      "number": 134,
+      "name": "announcement and afterResult validate actual schemas, order, capabilities, immutable metadata",
+      "pass": true
+    },
+    {
+      "number": 135,
+      "name": "projection uses absolute integer blocks; no unlinked player identities or raw names leak",
+      "pass": true
+    },
+    {
+      "number": 136,
+      "name": "inventory only own slots 9..44, never items/hotbar/container/armor",
+      "pass": true
+    },
+    {
+      "number": 137,
+      "name": "mutation authorization fails closed: absent, async and arbitrary truthy",
+      "pass": true
+    },
+    {
+      "number": 138,
+      "name": "preflight expected mismatch, absent target, dead body and unsupported operations submit nothing",
+      "pass": true
+    },
+    {
+      "number": 139,
+      "name": "occluded loaded dig target is out of reach, not a mismatched block",
+      "pass": true
+    },
+    {
+      "number": 140,
+      "name": "movement timeout includes the fresh stopped position",
+      "pass": true
+    },
+    {
+      "number": 141,
+      "name": "released no-path goto keeps its wire slot until stop without resubmission",
+      "pass": true
+    },
+    {
+      "number": 142,
+      "name": "stationary goto emits a three-second stuck event without completing",
+      "pass": true
+    },
+    {
+      "number": 143,
+      "name": "goto requires fresh Euclidean reach, not a resolved or lying receipt",
+      "pass": true
+    },
+    {
+      "number": 144,
+      "name": "dig requires done observed_effect, matching target and explicit fresh air (not absent near)",
+      "pass": true
+    },
+    {
+      "number": 145,
+      "name": "synchronously reserved slot denies reentrant mutations but permits query while busy; stop awaits release",
+      "pass": true
+    },
+    {
+      "number": 146,
+      "name": "reentrant stop from authorize cancels before body submission",
+      "pass": true
+    },
+    {
+      "number": 147,
+      "name": "close in observation or policy prevents submission and queued actions; close is idempotent",
+      "pass": true
+    },
+    {
+      "number": 148,
+      "name": "receipt failures and PortError cancellation/deadline map conservatively; exceptions/quarantine propagate",
+      "pass": true
+    },
+    {
+      "number": 149,
+      "name": "server protection receipts map to reference failed/interrupted, never not_in_claim",
+      "pass": true
+    },
+    {
+      "number": 150,
+      "name": "nearest_blocks merges, deduplicates and orders fresh near/view observations",
+      "pass": true
+    },
+    {
+      "number": 151,
+      "name": "request and policy observation snapshots cannot change the execution",
+      "pass": true
+    },
+    {
+      "number": 152,
+      "name": "close during initial emit suppresses subsequent state; no publication after close",
+      "pass": true
+    },
+    {
+      "number": 153,
+      "name": "cleanup_failed receipts or pending cleanup are never hidden as ordinary failure",
+      "pass": true
+    },
+    {
+      "number": 154,
+      "name": "real port start-throw quarantine fences both ordinary and cancellation-coded errors on action and close",
+      "pass": true
+    },
+    {
+      "number": 155,
+      "name": "real task-port exception permanently denies new endpoint factories",
+      "pass": true
+    },
+    {
+      "number": 156,
+      "name": "dig preflight refuses occluded, stale, distant and wrong-target reads without input",
+      "pass": true
+    },
+    {
+      "number": 157,
+      "name": "slow synchronous authorization spends the original budget and submits nothing",
+      "pass": true
+    },
+    {
+      "number": 158,
+      "name": "dig target read reentrant close prevents input and success",
+      "pass": true
+    },
+    {
+      "number": 159,
+      "name": "place requires a fresh visible block change AND exactly one own item consumed without movement",
+      "pass": true
+    },
+    {
+      "number": 160,
+      "name": "place preflight refuses unsupported items, missing inventory, occupied/overlap, support/face and reach before submitting",
+      "pass": true
+    },
+    {
+      "number": 161,
+      "name": "place read reentrant close suppresses submission; side face must match actual side support",
+      "pass": true
+    },
+    {
+      "number": 162,
+      "name": "owner movement routes only the supplied pseudonym to a loaded visible authenticated owner",
+      "pass": true
+    },
+    {
+      "number": 163,
+      "name": "owner goto checks the fresh fractional owner position, not stale arrival or floored cells",
+      "pass": true
+    },
+    {
+      "number": 164,
+      "name": "follow requires requested duration, soft time_up, fresh nearby owner and released cleanup",
+      "pass": true
+    },
+    {
+      "number": 165,
+      "name": "owner movement target disappears at submission; deadline and stop still win over soft success",
+      "pass": true
+    },
+    {
+      "number": 166,
+      "name": "instant reply requires private trusted delivery, remains independent of task slot, and fails closed",
+      "pass": true
+    },
+    {
+      "number": 167,
+      "name": "reply close aborts before dispatch and waits for in-flight private delivery unwind",
+      "pass": true
+    },
+    {
+      "number": 168,
+      "name": "reply deadline includes authorization and delivery without inventing shown or dispatching expired work",
+      "pass": true
+    },
+    {
+      "number": 169,
+      "name": "invalid state/result data cannot escape schema checks; projections bounded",
+      "pass": true
+    },
+    {
+      "number": 170,
+      "name": "checked-in policy classifies all suites and retains the six acceptance gates",
+      "pass": true
+    },
+    {
+      "number": 171,
+      "name": "required connection cannot be removed from the client policy",
+      "pass": true
+    },
+    {
+      "number": 172,
+      "name": "required connection cannot be relabelled as skipped",
+      "pass": true
+    },
+    {
+      "number": 173,
+      "name": "required results cannot be removed from the client policy",
+      "pass": true
+    },
+    {
+      "number": 174,
+      "name": "required results cannot be relabelled as skipped",
+      "pass": true
+    },
+    {
+      "number": 175,
+      "name": "required movement cannot be removed from the client policy",
+      "pass": true
+    },
+    {
+      "number": 176,
+      "name": "required movement cannot be relabelled as skipped",
+      "pass": true
+    },
+    {
+      "number": 177,
+      "name": "required blocks cannot be removed from the client policy",
+      "pass": true
+    },
+    {
+      "number": 178,
+      "name": "required blocks cannot be relabelled as skipped",
+      "pass": true
+    },
+    {
+      "number": 179,
+      "name": "required containers cannot be removed from the client policy",
+      "pass": true
+    },
+    {
+      "number": 180,
+      "name": "required containers cannot be relabelled as skipped",
+      "pass": true
+    },
+    {
+      "number": 181,
+      "name": "required reconnect cannot be removed from the client policy",
+      "pass": true
+    },
+    {
+      "number": 182,
+      "name": "required reconnect cannot be relabelled as skipped",
+      "pass": true
+    },
+    {
+      "number": 183,
+      "name": "client policy refuses unknown suite",
+      "pass": true
+    },
+    {
+      "number": 184,
+      "name": "client policy refuses duplicate run",
+      "pass": true
+    },
+    {
+      "number": 185,
+      "name": "client policy refuses duplicate skip",
+      "pass": true
+    },
+    {
+      "number": 186,
+      "name": "client policy refuses run/skip overlap",
+      "pass": true
+    },
+    {
+      "number": 187,
+      "name": "client policy refuses unclassified shipped suite",
+      "pass": true
+    },
+    {
+      "number": 188,
+      "name": "client policy refuses empty reason",
+      "pass": true
+    },
+    {
+      "number": 189,
+      "name": "client policy refuses blank reason",
+      "pass": true
+    },
+    {
+      "number": 190,
+      "name": "client policy refuses multiline reason",
+      "pass": true
+    },
+    {
+      "number": 191,
+      "name": "client policy refuses terminal control reason",
+      "pass": true
+    },
+    {
+      "number": 192,
+      "name": "client policy refuses long reason",
+      "pass": true
+    },
+    {
+      "number": 193,
+      "name": "client policy refuses unknown field",
+      "pass": true
+    },
+    {
+      "number": 194,
+      "name": "client policy refuses unknown skip field",
+      "pass": true
+    },
+    {
+      "number": 195,
+      "name": "client policy refuses unknown version",
+      "pass": true
+    },
+    {
+      "number": 196,
+      "name": "client policy refuses unknown profile",
+      "pass": true
+    },
+    {
+      "number": 197,
+      "name": "client policy refuses non-array run",
+      "pass": true
+    },
+    {
+      "number": 198,
+      "name": "real CLI plan prints exactly the checked-in skip list without running suites or reading tokens",
+      "pass": true
+    },
+    {
+      "number": 199,
+      "name": "real CLI dispatches all six selected sentinel files and prints the same policy skips",
+      "pass": true
+    },
+    {
+      "number": 200,
+      "name": "selected sentinel failure is propagated, never converted to a skip or success",
+      "pass": true
+    },
+    {
+      "number": 201,
+      "name": "subset run is visibly labelled and cannot override a policy skip",
+      "pass": true
+    },
+    {
+      "number": 202,
+      "name": "missing required suite fails even in plan-only mode",
+      "pass": true
+    },
+    {
+      "number": 203,
+      "name": "invalid or missing policy fails before suite execution",
+      "pass": true
+    },
+    {
+      "number": 204,
+      "name": "optional suite may be enabled only by explicitly updating the exhaustive policy",
+      "pass": true
+    },
+    {
+      "number": 205,
+      "name": "reference config retains all shipped suites and no policy skips",
+      "pass": true
+    },
+    {
+      "number": 206,
+      "name": "session/tag/sequence/deadline fixed; goto forced gentle; caller args cloned",
+      "pass": true
+    },
+    {
+      "number": 207,
+      "name": "settled/running and terminal-but-not-unwound never free the task slot",
+      "pass": true
+    },
+    {
+      "number": 208,
+      "name": "duplicate IDs start once and replay immutable first receipt despite changed args",
+      "pass": true
+    },
+    {
+      "number": 209,
+      "name": "stop cancels once and waits for physical unwind; new task cannot race cleanup",
+      "pass": true
+    },
+    {
+      "number": 210,
+      "name": "external monotonic deadline wins over late body success",
+      "pass": true
+    },
+    {
+      "number": 211,
+      "name": "deadline crossed inside synchronous observation/advance cannot return late success",
+      "pass": true
+    },
+    {
+      "number": 212,
+      "name": "failed cleanup quarantines permanently rather than allowing delayed effects into a new task",
+      "pass": true
+    },
+    {
+      "number": 213,
+      "name": "close cancels active task and permanently rejects new submissions",
+      "pass": true
+    },
+    {
+      "number": 214,
+      "name": "immediate stop before deferred submission never starts the body",
+      "pass": true
+    },
+    {
+      "number": 215,
+      "name": "reentrant initial observation stop submits no body input",
+      "pass": true
+    },
+    {
+      "number": 216,
+      "name": "reentrant initial observation close submits no body input and closes port",
+      "pass": true
+    },
+    {
+      "number": 217,
+      "name": "deadline expired before deferred execution submits no body input",
+      "pass": true
+    },
+    {
+      "number": 218,
+      "name": "initial observation consuming deadline submits no body input",
+      "pass": true
+    },
+    {
+      "number": 219,
+      "name": "outer monotonic expiry shortens but can never extend the original deadline",
+      "pass": true
+    },
+    {
+      "number": 220,
+      "name": "follow is always gentle and retains the requested soft duration separately from deadline",
+      "pass": true
+    },
+    {
+      "number": 221,
+      "name": "target gate is synchronous, cloned and rechecks cancellation/deadline before start",
+      "pass": true
+    },
+    {
+      "number": 222,
+      "name": "async/truthy target gates fail closed without unhandled rejections",
+      "pass": true
+    },
+    {
+      "number": 223,
+      "name": "target loss while running cancels and waits for input release; never redirects a task",
+      "pass": true
+    },
+    {
+      "number": 224,
+      "name": "invalid IDs/deadlines/operations rejected without body input",
+      "pass": true
+    },
+    {
+      "number": 225,
+      "name": "native click correction stops a sequential transfer before any continuation packet",
+      "pass": true
+    },
+    {
+      "number": 226,
+      "name": "unreconciled native click fences actor reuse and never sends another packet",
+      "pass": true
+    },
+    {
+      "number": 227,
+      "name": "matching first snapshot never suppresses a later correction before continuation",
+      "pass": true
+    },
+    {
+      "number": 228,
+      "name": "authoritative matching snapshots permit subsequent real clicks only after reconciliation",
+      "pass": true
+    },
+    {
+      "number": 229,
+      "name": "cancelled executor cannot issue a real native continuation",
+      "pass": true
+    },
+    {
+      "number": 230,
+      "name": "first-click mutated cursor cleanup never resumes the transfer",
+      "pass": true
+    },
+    {
+      "number": 231,
+      "name": "first-click cancelled cursor cleanup never resumes the transfer",
+      "pass": true
+    },
+    {
+      "number": 232,
+      "name": "first-click replaced cursor cleanup never resumes the transfer",
+      "pass": true
+    },
+    {
+      "number": 233,
+      "name": "first-click unsettled cursor cleanup never resumes the transfer",
+      "pass": true
+    },
+    {
+      "number": 234,
+      "name": "exception before the write hook restores authoritative cursor before returning it",
+      "pass": true
+    },
+    {
+      "number": 235,
+      "name": "unresolved closed cursor permanently fences actor reuse",
+      "pass": true
+    },
+    {
+      "number": 236,
+      "name": "unresolved occupied cursor permanently fences actor reuse",
+      "pass": true
+    },
+    {
+      "number": 237,
+      "name": "unresolved multiple cursor permanently fences actor reuse",
+      "pass": true
+    },
+    {
+      "number": 238,
+      "name": "refused unsent prediction is rewound from the actual server snapshot before cursor return",
+      "pass": true
+    },
+    {
+      "number": 239,
+      "name": "opt-in diagnostics correlate requests and closes without args, hello token or close reason",
+      "pass": true
+    },
+    {
+      "number": 240,
+      "name": "pre-restart snapshots are unique, retain old bytes and audit identity, exclude fixture secrets",
+      "pass": true
+    },
+    {
+      "number": 241,
+      "name": "CI enables diagnostics before boot only for WSS interaction and uploads only on failure",
+      "pass": true
+    },
+    {
+      "number": 242,
+      "name": "collect snapshot order/dedupe/bound is deterministic",
+      "pass": true
+    },
+    {
+      "number": 243,
+      "name": "required collect selects only matching blocks and respects count",
+      "pass": true
+    },
+    {
+      "number": 244,
+      "name": "collect reports shortfall and foreign skip without invented inventory gains",
+      "pass": true
+    },
+    {
+      "number": 245,
+      "name": "collect normalizes primitive refusal and retains confirmed evidence",
+      "pass": true
+    },
+    {
+      "number": 246,
+      "name": "collect native advertisement dispatches once, refusal never falls back",
+      "pass": true
+    },
+    {
+      "number": 247,
+      "name": "collect rejects native overcount, mismatched block, duplicate and contradictory primitive receipts",
+      "pass": true
+    },
+    {
+      "number": 248,
+      "name": "collect late final receipt times out but preserves confirmed mutation",
+      "pass": true
+    },
+    {
+      "number": 249,
+      "name": "collect one-second budget dispatches nothing; invalid input and paced fallback refused",
+      "pass": true
+    },
+    {
+      "number": 250,
+      "name": "give remains unsupported without dispatch or mutation even if a descriptor claims support",
+      "pass": true
+    },
+    {
+      "number": 251,
+      "name": "default runner refuses missing connection, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 252,
+      "name": "default runner refuses missing connection, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 253,
+      "name": "explicit runner refuses missing connection",
+      "pass": true
+    },
+    {
+      "number": 254,
+      "name": "default runner refuses missing bodies, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 255,
+      "name": "default runner refuses missing bodies, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 256,
+      "name": "explicit runner refuses missing bodies",
+      "pass": true
+    },
+    {
+      "number": 257,
+      "name": "default runner refuses missing results, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 258,
+      "name": "default runner refuses missing results, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 259,
+      "name": "explicit runner refuses missing results",
+      "pass": true
+    },
+    {
+      "number": 260,
+      "name": "default runner refuses missing movement, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 261,
+      "name": "default runner refuses missing movement, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 262,
+      "name": "explicit runner refuses missing movement",
+      "pass": true
+    },
+    {
+      "number": 263,
+      "name": "default runner refuses missing blocks, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 264,
+      "name": "default runner refuses missing blocks, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 265,
+      "name": "explicit runner refuses missing blocks",
+      "pass": true
+    },
+    {
+      "number": 266,
+      "name": "default runner refuses missing sight, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 267,
+      "name": "default runner refuses missing sight, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 268,
+      "name": "explicit runner refuses missing sight",
+      "pass": true
+    },
+    {
+      "number": 269,
+      "name": "default runner refuses missing talk, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 270,
+      "name": "default runner refuses missing talk, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 271,
+      "name": "explicit runner refuses missing talk",
+      "pass": true
+    },
+    {
+      "number": 272,
+      "name": "default runner refuses missing kill, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 273,
+      "name": "default runner refuses missing kill, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 274,
+      "name": "explicit runner refuses missing kill",
+      "pass": true
+    },
+    {
+      "number": 275,
+      "name": "default runner refuses missing reconnect, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 276,
+      "name": "default runner refuses missing reconnect, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 277,
+      "name": "explicit runner refuses missing reconnect",
+      "pass": true
+    },
+    {
+      "number": 278,
+      "name": "default runner refuses missing containers, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 279,
+      "name": "default runner refuses missing containers, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 280,
+      "name": "explicit runner refuses missing containers",
+      "pass": true
+    },
+    {
+      "number": 281,
+      "name": "default runner refuses missing pointing, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 282,
+      "name": "default runner refuses missing pointing, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 283,
+      "name": "explicit runner refuses missing pointing",
+      "pass": true
+    },
+    {
+      "number": 284,
+      "name": "default runner refuses missing menu, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 285,
+      "name": "default runner refuses missing menu, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 286,
+      "name": "explicit runner refuses missing menu",
+      "pass": true
+    },
+    {
+      "number": 287,
+      "name": "default runner refuses missing villager, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 288,
+      "name": "default runner refuses missing villager, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 289,
+      "name": "explicit runner refuses missing villager",
+      "pass": true
+    },
+    {
+      "number": 290,
+      "name": "default runner refuses missing optional, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 291,
+      "name": "default runner refuses missing optional, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 292,
+      "name": "explicit runner refuses missing optional",
+      "pass": true
+    },
+    {
+      "number": 293,
+      "name": "default runner refuses missing haul, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 294,
+      "name": "default runner refuses missing haul, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 295,
+      "name": "explicit runner refuses missing haul",
+      "pass": true
+    },
+    {
+      "number": 296,
+      "name": "default runner refuses missing build, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 297,
+      "name": "default runner refuses missing build, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 298,
+      "name": "explicit runner refuses missing build",
+      "pass": true
+    },
+    {
+      "number": 299,
+      "name": "default runner refuses missing mine, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 300,
+      "name": "default runner refuses missing mine, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 301,
+      "name": "explicit runner refuses missing mine",
+      "pass": true
+    },
+    {
+      "number": 302,
+      "name": "default runner refuses missing limits, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 303,
+      "name": "default runner refuses missing limits, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 304,
+      "name": "explicit runner refuses missing limits",
+      "pass": true
+    },
+    {
+      "number": 305,
+      "name": "default runner refuses missing opening, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 306,
+      "name": "default runner refuses missing opening, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 307,
+      "name": "explicit runner refuses missing opening",
+      "pass": true
+    },
+    {
+      "number": 308,
+      "name": "default runner refuses missing away, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 309,
+      "name": "default runner refuses missing away, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 310,
+      "name": "explicit runner refuses missing away",
+      "pass": true
+    },
+    {
+      "number": 311,
+      "name": "default runner refuses missing border, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 312,
+      "name": "default runner refuses missing border, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 313,
+      "name": "explicit runner refuses missing border",
+      "pass": true
+    },
+    {
+      "number": 314,
+      "name": "default runner refuses missing golem, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 315,
+      "name": "default runner refuses missing golem, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 316,
+      "name": "explicit runner refuses missing golem",
+      "pass": true
+    },
+    {
+      "number": 317,
+      "name": "default runner refuses missing faults, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 318,
+      "name": "default runner refuses missing faults, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 319,
+      "name": "explicit runner refuses missing faults",
+      "pass": true
+    },
+    {
+      "number": 320,
+      "name": "default runner refuses missing mcp, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 321,
+      "name": "default runner refuses missing mcp, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 322,
+      "name": "explicit runner refuses missing mcp",
+      "pass": true
+    },
+    {
+      "number": 323,
+      "name": "default runner refuses missing examples, proxy=false",
+      "pass": true
+    },
+    {
+      "number": 324,
+      "name": "default runner refuses missing examples, proxy=true",
+      "pass": true
+    },
+    {
+      "number": 325,
+      "name": "explicit runner refuses missing examples",
+      "pass": true
+    },
+    {
+      "number": 326,
+      "name": "unknown suite is rejected before config loading or suite execution",
+      "pass": true
+    },
+    {
+      "number": 327,
+      "name": "graceful close retains peer code and reason",
+      "pass": true
+    },
+    {
+      "number": 328,
+      "name": "local graceful close is acknowledged normally",
+      "pass": true
+    },
+    {
+      "number": 329,
+      "name": "silent peer cannot keep local close or pending requests alive",
+      "pass": true
+    },
+    {
+      "number": 330,
+      "name": "whenClosed timeout removes its waiter without declaring a live transport closed",
+      "pass": true
+    },
+    {
+      "number": 331,
+      "name": "failed test teardown exits nonzero without waiting for a silent socket",
+      "pass": true
+    },
+    {
+      "number": 332,
+      "name": "drive rejects missing body before connecting",
+      "pass": true
+    },
+    {
+      "number": 333,
+      "name": "drive rejects old wire name before connecting",
+      "pass": true
+    },
+    {
+      "number": 334,
+      "name": "drive rejects unknown field before connecting",
+      "pass": true
+    },
+    {
+      "number": 335,
+      "name": "drive rejects deadline before connecting",
+      "pass": true
+    },
+    {
+      "number": 336,
+      "name": "drive rejects bad JSON before connecting",
+      "pass": true
+    },
+    {
+      "number": 337,
+      "name": "drive validates current names and preserves exact body/args",
+      "pass": true
+    },
+    {
+      "number": 338,
+      "name": "tailnet validation rejects public, wildcard, unassigned and injected whitelist",
+      "pass": true
+    },
+    {
+      "number": 339,
+      "name": "run success stops the server it owns",
+      "pass": true
+    },
+    {
+      "number": 340,
+      "name": "run installs Connector before tests/build and the default conformance catalog",
+      "pass": true
+    },
+    {
+      "number": 341,
+      "name": "hold success retains server only after story passed",
+      "pass": true
+    },
+    {
+      "number": 342,
+      "name": "hold failure (suites) stops and preserves nonzero exit",
+      "pass": true
+    },
+    {
+      "number": 343,
+      "name": "hold failure (story) stops and preserves nonzero exit",
+      "pass": true
+    },
+    {
+      "number": 344,
+      "name": "hold failure (watchdog) stops and preserves nonzero exit",
+      "pass": true
+    },
+    {
+      "number": 345,
+      "name": "hold failure (story-watchdog) stops and preserves nonzero exit",
+      "pass": true
+    },
+    {
+      "number": 346,
+      "name": "shell-only SIGTERM reaps blocked story and tears down held server",
+      "pass": true
+    },
+    {
+      "number": 347,
+      "name": "shell-only SIGINT reaps blocked story and tears down held server",
+      "pass": true
+    },
+    {
+      "number": 348,
+      "name": "run refuses existing server and never stops it",
+      "pass": true
+    },
+    {
+      "number": 349,
+      "name": "run refuses unknown flags before launching anything",
+      "pass": true
+    },
+    {
+      "number": 350,
+      "name": "transparent proxy preserves text/binary payloads and invalid JSON",
+      "pass": true
+    },
+    {
+      "number": 351,
+      "name": "nth selects message N, duplicate preserves order, rules reset for each connection",
+      "pass": true
+    },
+    {
+      "number": 352,
+      "name": "hold releases exact payloads and does not block unrelated traffic",
+      "pass": true
+    },
+    {
+      "number": 353,
+      "name": "reorder swaps a pair, then passes subsequent notifications",
+      "pass": true
+    },
+    {
+      "number": 354,
+      "name": "reorder nth starts the pair at that matching message, not at message one",
+      "pass": true
+    },
+    {
+      "number": 355,
+      "name": "shutdown terminates a silent peer even after its session was closed upstream",
+      "pass": true
+    },
+    {
+      "number": 356,
+      "name": "delay really waits and throttle spaces selected messages",
+      "pass": true
+    },
+    {
+      "number": 357,
+      "name": "drop closes both transports without admitting the selected request",
+      "pass": true
+    },
+    {
+      "number": 358,
+      "name": "truncate closes both transports without admitting the selected request",
+      "pass": true
+    },
+    {
+      "number": 359,
+      "name": "closing clears holds and timers rather than sending into a later session",
+      "pass": true
+    },
+    {
+      "number": 360,
+      "name": "one fetch program uses observed inventory, ground drop=false",
+      "pass": true
+    },
+    {
+      "number": 361,
+      "name": "one fetch program uses observed inventory, ground drop=true",
+      "pass": true
+    },
+    {
+      "number": 362,
+      "name": "haul owner inspection waits for a fresh teleport ACK at unchanged coordinates",
+      "pass": true
+    },
+    {
+      "number": 363,
+      "name": "haul owner inspection fails closed on a missing fresh teleport ACK",
+      "pass": true
+    },
+    {
+      "number": 364,
+      "name": "haul owner inspection cleans listener on RCON failure",
+      "pass": true
+    },
+    {
+      "number": 365,
+      "name": "haul owner inspection propagates an evidence-read failure and closes the window",
+      "pass": true
+    },
+    {
+      "number": 366,
+      "name": "goto accepts exactly one complete coordinate or player target",
+      "pass": true
+    },
+    {
+      "number": 367,
+      "name": "dig uses flat coordinates and optional expectedBlock, rejecting old shapes",
+      "pass": true
+    },
+    {
+      "number": 368,
+      "name": "place uses flat coordinates, block and optional named face",
+      "pass": true
+    },
+    {
+      "number": 369,
+      "name": "follow uses owner player, dist and seconds, not an implicit owner or radius",
+      "pass": true
+    },
+    {
+      "number": 370,
+      "name": "mc.take transfers report positive actual movement with strict held evidence",
+      "pass": true
+    },
+    {
+      "number": 371,
+      "name": "mc.store transfers report positive actual movement with strict held evidence",
+      "pass": true
+    },
+    {
+      "number": 372,
+      "name": "mc.pickup transfers report positive actual movement with strict held evidence",
+      "pass": true
+    },
+    {
+      "number": 373,
+      "name": "mc.take requires flat coordinates, item and a positive requested count",
+      "pass": true
+    },
+    {
+      "number": 374,
+      "name": "mc.store requires flat coordinates, item and a positive requested count",
+      "pass": true
+    },
+    {
+      "number": 375,
+      "name": "view_container returns only strict bounded slot entries; pickup takes no arguments",
+      "pass": true
+    },
+    {
+      "number": 376,
+      "name": "query requires a supported question and returns its typed answer, not an event cursor",
+      "pass": true
+    },
+    {
+      "number": 377,
+      "name": "state requires the complete pushed observation with strict nested shapes",
+      "pass": true
+    },
+    {
+      "number": 378,
+      "name": "qualification requires complete reference pass and exact single-rule mutant failure",
+      "pass": true
+    },
+    {
+      "number": 379,
+      "name": "qualification rejects missing suite",
+      "pass": true
+    },
+    {
+      "number": 380,
+      "name": "qualification rejects missing check",
+      "pass": true
+    },
+    {
+      "number": 381,
+      "name": "qualification rejects skipped check",
+      "pass": true
+    },
+    {
+      "number": 382,
+      "name": "qualification rejects extra failing suite",
+      "pass": true
+    },
+    {
+      "number": 383,
+      "name": "qualification rejects wrong failure",
+      "pass": true
+    },
+    {
+      "number": 384,
+      "name": "qualification rejects reference failure",
+      "pass": true
+    },
+    {
+      "number": 385,
+      "name": "qualification rejects unexpected exit",
+      "pass": true
+    },
+    {
+      "number": 386,
+      "name": "qualification rejects no wire evidence",
+      "pass": true
+    },
+    {
+      "number": 387,
+      "name": "qualification rejects empty inventory",
+      "pass": true
+    },
+    {
+      "number": 388,
+      "name": "missing extracted mesh fixture is a qualification failure, not an allowed mutant difference",
+      "pass": true
+    },
+    {
+      "number": 389,
+      "name": "standalone catalog retains every shipped interface suite, excluding only mind integration",
+      "pass": true
+    },
+    {
+      "number": 390,
+      "name": "kit discovers every generated check without endpoint credentials or callbacks",
+      "pass": true
+    },
+    {
+      "number": 391,
+      "name": "kit rejects invalid invocation [\"--suite\",\"missing\"]",
+      "pass": true
+    },
+    {
+      "number": 392,
+      "name": "kit rejects invalid invocation [\"--transport\",\"wss\",\"--list\"]",
+      "pass": true
+    },
+    {
+      "number": 393,
+      "name": "kit rejects invalid invocation [\"--suite\"]",
+      "pass": true
+    },
+    {
+      "number": 394,
+      "name": "kit rejects invalid invocation [\"--config\"]",
+      "pass": true
+    },
+    {
+      "number": 395,
+      "name": "kit rejects invalid invocation [\"--bad\"]",
+      "pass": true
+    },
+    {
+      "number": 396,
+      "name": "kit rejects invalid invocation []",
+      "pass": true
+    },
+    {
+      "number": 397,
+      "name": "kit archive is reproducible, partner-clean and has no server, eval or private state payload",
+      "pass": true
+    },
+    {
+      "number": 398,
+      "name": "builder rejects boundary leaks and source symlinks before producing an archive",
+      "pass": true
+    },
+    {
+      "number": 399,
+      "name": "redaction handles keys, nested secrets and malformed raw frames without losing context",
+      "pass": true
+    },
+    {
+      "number": 400,
+      "name": "report runner preserves pass/fail/skip, failure wire and credential redaction",
+      "pass": true
+    },
+    {
+      "number": 401,
+      "name": "operator config reaches tool subprocesses and secondary owners without demo environment",
+      "pass": true
+    },
+    {
+      "number": 402,
+      "name": "missing packaged suite fails before config access",
+      "pass": true
+    },
+    {
+      "number": 403,
+      "name": "selected skip or import failure cannot produce green: import {test} from '",
+      "pass": true
+    },
+    {
+      "number": 404,
+      "name": "selected skip or import failure cannot produce green: throw new Error('imp",
+      "pass": true
+    },
+    {
+      "number": 405,
+      "name": "setup failure is never a pass and report escapes hostile diagnostics",
+      "pass": true
+    },
+    {
+      "number": 406,
+      "name": "T-LOG-schema valid/action.json",
+      "pass": true
+    },
+    {
+      "number": 407,
+      "name": "T-LOG-schema valid/decision.json",
+      "pass": true
+    },
+    {
+      "number": 408,
+      "name": "T-LOG-schema valid/model_call.json",
+      "pass": true
+    },
+    {
+      "number": 409,
+      "name": "T-LOG-schema invalid/credential-redaction-marker.json",
+      "pass": true
+    },
+    {
+      "number": 410,
+      "name": "T-LOG-schema invalid/direction.json",
+      "pass": true
+    },
+    {
+      "number": 411,
+      "name": "T-LOG-schema invalid/inbound-request.json",
+      "pass": true
+    },
+    {
+      "number": 412,
+      "name": "T-LOG-schema invalid/payload.json",
+      "pass": true
+    },
+    {
+      "number": 413,
+      "name": "T-LOG-schema invalid/seq.json",
+      "pass": true
+    },
+    {
+      "number": 414,
+      "name": "T-LOG-schema invalid/source.json",
+      "pass": true
+    },
+    {
+      "number": 415,
+      "name": "T-LOG-schema invalid/unknown.json",
+      "pass": true
+    },
+    {
+      "number": 416,
+      "name": "T-LOG-schema invalid/version.json",
+      "pass": true
+    },
+    {
+      "number": 417,
+      "name": "MCP tools are generated for every action, fully inline, and retain wire argument constraints",
+      "pass": true
+    },
+    {
+      "number": 418,
+      "name": "MCP calls validate locally, select the sole helper, preserve refusals and require explicit body for ambiguity",
+      "pass": true
+    },
+    {
+      "number": 419,
+      "name": "event ring has stable cursors, filtered long polling, overflow reporting and prompt shutdown",
+      "pass": true
+    },
+    {
+      "number": 420,
+      "name": "adapter event pump drains notifications without stealing action results; disconnect fails closed",
+      "pass": true
+    },
+    {
+      "number": 421,
+      "name": "menu.open is instant and requires the normal strict action envelope",
+      "pass": true
+    },
+    {
+      "number": 422,
+      "name": "job items require bounded slots, labels, resource IDs and no unknown fields",
+      "pass": true
+    },
+    {
+      "number": 423,
+      "name": "menu.open shares bounded job identifiers and deliberately flat scalar params",
+      "pass": true
+    },
+    {
+      "number": 424,
+      "name": "menu.chosen shares bounded job identifiers and deliberately flat scalar params",
+      "pass": true
+    },
+    {
+      "number": 425,
+      "name": "menu.chosen has standard event framing, required owner observations and no wire menu ID",
+      "pass": true
+    },
+    {
+      "number": 426,
+      "name": "menu.open done evidence counts only job slots and cannot leak menu contents",
+      "pass": true
+    },
+    {
+      "number": 427,
+      "name": "body capabilities can advertise menu.open through the generic operation-name schema",
+      "pass": true
+    },
+    {
+      "number": 428,
+      "name": "mesh routes late departure only removes its own server; no implicit replay",
+      "pass": true
+    },
+    {
+      "number": 429,
+      "name": "mesh routing keeps other helpers and never routes from state data",
+      "pass": true
+    },
+    {
+      "number": 430,
+      "name": "mine shell snapshot waits for every chunk, retaining solids, air and properties",
+      "pass": true
+    },
+    {
+      "number": 431,
+      "name": "mine shell snapshot fails closed when a chunk never arrives",
+      "pass": true
+    },
+    {
+      "number": 432,
+      "name": "mine shell comparison waits for reloaded owner blocks, never accepting missing as air",
+      "pass": true
+    },
+    {
+      "number": 433,
+      "name": "mine host discards unsent dig on newly observed hazard, keeping stop before question",
+      "pass": true
+    },
+    {
+      "number": 434,
+      "name": "actual mine host dispatches stop while dig is unresolved, then fences its late receipt",
+      "pass": true
+    },
+    {
+      "number": 435,
+      "name": "T-SCHEMA-names: spec ops exactly match interface tables, with owned later ideas",
+      "pass": true
+    },
+    {
+      "number": 436,
+      "name": "T-SCHEMA-names: required mc actions are true pinned upstream acts except reply",
+      "pass": true
+    },
+    {
+      "number": 437,
+      "name": "names checker distinguishes events and actions across all Operations groups",
+      "pass": true
+    },
+    {
+      "number": 438,
+      "name": "names checker catches missing, added, deferred and unowned operation drift",
+      "pass": true
+    },
+    {
+      "number": 439,
+      "name": "names checker catches upstream drift and widening the CraftMax-only exemption",
+      "pass": true
+    },
+    {
+      "number": 440,
+      "name": "raw capture snapshots metadata and collect before downstream mutations, then detaches",
+      "pass": true
+    },
+    {
+      "number": 441,
+      "name": "missing count update retracks via actual unload/spawn/metadata and preserves raw collect",
+      "pass": true
+    },
+    {
+      "number": 442,
+      "name": "already-current observation needs no teleport",
+      "pass": true
+    },
+    {
+      "number": 443,
+      "name": "expected raw count with a stale cache is a decoding failure, not retracking permission",
+      "pass": true
+    },
+    {
+      "number": 444,
+      "name": "retracking rejects unchanged count and restores observer",
+      "pass": true
+    },
+    {
+      "number": 445,
+      "name": "retracking rejects missing fresh metadata and restores observer",
+      "pass": true
+    },
+    {
+      "number": 446,
+      "name": "retracking rejects missing fresh spawn and restores observer",
+      "pass": true
+    },
+    {
+      "number": 447,
+      "name": "retracking rejects different item UUID and restores observer",
+      "pass": true
+    },
+    {
+      "number": 448,
+      "name": "retracking rejects missing unload and restores observer",
+      "pass": true
+    },
+    {
+      "number": 449,
+      "name": "no initial raw capture fails closed before any teleport",
+      "pass": true
+    },
+    {
+      "number": 450,
+      "name": "absent and ambiguous observations are not repaired",
+      "pass": true
+    },
+    {
+      "number": 451,
+      "name": "stale tracker refresh real-metadata never supplies an item count",
+      "pass": true
+    },
+    {
+      "number": 452,
+      "name": "stale tracker refresh custody-changed never supplies an item count",
+      "pass": true
+    },
+    {
+      "number": 453,
+      "name": "stale tracker refresh no-packet never supplies an item count",
+      "pass": true
+    },
+    {
+      "number": 454,
+      "name": "planner normalizes inclusive corners and orders clear top-down vs fill bottom-up",
+      "pass": true
+    },
+    {
+      "number": 455,
+      "name": "all four shapes use the same fill planner and hollow retains floor and roof",
+      "pass": true
+    },
+    {
+      "number": 456,
+      "name": "planner rejects invalid dimensions, schema values, envelope volumes and expanded bounds",
+      "pass": true
+    },
+    {
+      "number": 457,
+      "name": "native advertised dispatch is exactly one act, without reads or speculative fallback",
+      "pass": true
+    },
+    {
+      "number": 458,
+      "name": "fallback requires trusted observations and advertised required primitives before any act",
+      "pass": true
+    },
+    {
+      "number": 459,
+      "name": "forceFallback uses serial required acts even when composite is advertised",
+      "pass": true
+    },
+    {
+      "number": 460,
+      "name": "skips already-air/occupied and host claim exclusions, never reads omitted blocks as air",
+      "pass": true
+    },
+    {
+      "number": 461,
+      "name": "primitive claim refusal is skipped; all other failures stop with aggregate confirmed receipts",
+      "pass": true
+    },
+    {
+      "number": 462,
+      "name": "does not fabricate successful mutations from empty or mismatched primitive receipts",
+      "pass": true
+    },
+    {
+      "number": 463,
+      "name": "transport/read exceptions retain committed evidence without retrying",
+      "pass": true
+    },
+    {
+      "number": 464,
+      "name": "one monotonic deadline includes reads and prohibits dispatch after budget",
+      "pass": true
+    },
+    {
+      "number": 465,
+      "name": "late foreign-cell observation cannot turn expired fallback into done; earlier progress survives",
+      "pass": true
+    },
+    {
+      "number": 466,
+      "name": "late final primitive receipt times out while preserving confirmed changes and held state",
+      "pass": true
+    },
+    {
+      "number": 467,
+      "name": "fallback blueprint and fill execute deterministic cells with no replace or navigation",
+      "pass": true
+    },
+    {
+      "number": 468,
+      "name": "96-cell fallback stays serial and receipts aggregate all committed changes",
+      "pass": true
+    },
+    {
+      "number": 469,
+      "name": "protocol failures never fall back or retry and paced admission is refused",
+      "pass": true
+    },
+    {
+      "number": 470,
+      "name": "short fallback budget dispatches nothing; an unresolved observation is bounded",
+      "pass": true
+    },
+    {
+      "number": 471,
+      "name": "native progress must match planned cells, mutations, status and complete coverage",
+      "pass": true
+    },
+    {
+      "number": 472,
+      "name": "native partial progress accounts for a processed prefix, never later cells or no-op changes",
+      "pass": true
+    },
+    {
+      "number": 473,
+      "name": "partial primitive admission rejection matches native aggregate interruption and preserves refusal reason",
+      "pass": true
+    },
+    {
+      "number": 474,
+      "name": "rejected primitive cannot contribute contradictory changed evidence",
+      "pass": true
+    },
+    {
+      "number": 475,
+      "name": "optional schemas enforce evidence bounds and all new examples validate as declared",
+      "pass": true
+    },
+    {
+      "number": 476,
+      "name": "owner physics defaults on; stationary fixture explicitly opts out without replacing the client",
+      "pass": true
+    },
+    {
+      "number": 477,
+      "name": "10,000 actions / 100 bodies obey independent strict rolling windows, including delayed timers",
+      "pass": true
+    },
+    {
+      "number": 478,
+      "name": "negotiated rates, early timer wakeups and no idle burst",
+      "pass": true
+    },
+    {
+      "number": 479,
+      "name": "synchronous serialization/send stalls cannot compress actual send intervals",
+      "pass": true
+    },
+    {
+      "number": 480,
+      "name": "all four hello limits are required positive integers",
+      "pass": true
+    },
+    {
+      "number": 481,
+      "name": "close cancels queued work, and send failure does not cause retries or block later admissions",
+      "pass": true
+    },
+    {
+      "number": 482,
+      "name": "Connector hello/act integration: opt-in pacing covers stop, sends before timeout starts, preserves IDs/deadlines",
+      "pass": true
+    },
+    {
+      "number": 483,
+      "name": "Connector default act and raw request remain unpaced even while paced actions queue",
+      "pass": true
+    },
+    {
+      "number": 484,
+      "name": "Connector rejects queued actions on local close without sending",
+      "pass": true
+    },
+    {
+      "number": 485,
+      "name": "Connector rejects queued actions on disconnect without sending",
+      "pass": true
+    },
+    {
+      "number": 486,
+      "name": "paced act requires hello and rejects missing negotiated limits",
+      "pass": true
+    },
+    {
+      "number": 487,
+      "name": "adapter errors are returned once, never retried",
+      "pass": true
+    },
+    {
+      "number": 488,
+      "name": "T-PATH-reference: bridge-gap regenerates exactly and edge-replays at ratio one",
+      "pass": true
+    },
+    {
+      "number": 489,
+      "name": "T-PATH-reference: claim-edge regenerates exactly and edge-replays at ratio one",
+      "pass": true
+    },
+    {
+      "number": 490,
+      "name": "T-PATH-reference: door regenerates exactly and edge-replays at ratio one",
+      "pass": true
+    },
+    {
+      "number": 491,
+      "name": "T-PATH-reference: flat regenerates exactly and edge-replays at ratio one",
+      "pass": true
+    },
+    {
+      "number": 492,
+      "name": "T-PATH-reference: ladder regenerates exactly and edge-replays at ratio one",
+      "pass": true
+    },
+    {
+      "number": 493,
+      "name": "T-PATH-reference: lava-edge regenerates exactly and edge-replays at ratio one",
+      "pass": true
+    },
+    {
+      "number": 494,
+      "name": "T-PATH-reference: pit regenerates exactly and edge-replays at ratio one",
+      "pass": true
+    },
+    {
+      "number": 495,
+      "name": "T-PATH-reference: stairs regenerates exactly and edge-replays at ratio one",
+      "pass": true
+    },
+    {
+      "number": 496,
+      "name": "T-PATH-reference: wall regenerates exactly and edge-replays at ratio one",
+      "pass": true
+    },
+    {
+      "number": 497,
+      "name": "T-PATH-reference: water regenerates exactly and edge-replays at ratio one",
+      "pass": true
+    },
+    {
+      "number": 498,
+      "name": "all ten required scenarios are saved, including edits and two distinct body limitations",
+      "pass": true
+    },
+    {
+      "number": 499,
+      "name": "comparison independently costs paths; never trusts submitted cost or edits",
+      "pass": true
+    },
+    {
+      "number": 500,
+      "name": "claim edge prevents forbidden detours even with legal final goal",
+      "pass": true
+    },
+    {
+      "number": 501,
+      "name": "saved volume is finite, uses exact state properties and defaults, never unknown-air outside",
+      "pass": true
+    },
+    {
+      "number": 502,
+      "name": "cost policy is explicit: no parkour/entity detection/towering; edit stock is bounded",
+      "pass": true
+    },
+    {
+      "number": 503,
+      "name": "committed actual Paper evidence covers exactly the current ten worlds, with eight real arrivals",
+      "pass": true
+    },
+    {
+      "number": 504,
+      "name": "check command verifies checked-in files without server, rewriting, or network",
+      "pass": true
+    },
+    {
+      "number": 505,
+      "name": "instruction eval reads owner, pointed block and inclusive region from the wire, without aliases",
+      "pass": true
+    },
+    {
+      "number": 506,
+      "name": "unresolved place is null; click does not invent a selection or job",
+      "pass": true
+    },
+    {
+      "number": 507,
+      "name": "place-input consumer refuses missing fields, unrelated events and impossible boxes",
+      "pass": true
+    },
+    {
+      "number": 508,
+      "name": "fixture closes acquired RCON when owner join fails (process exits without watchdog)",
+      "pass": true
+    },
+    {
+      "number": 509,
+      "name": "runs commands in order and joins split responses",
+      "pass": true
+    },
+    {
+      "number": 510,
+      "name": "waits for command output before marker, including empty and multipart replies",
+      "pass": true
+    },
+    {
+      "number": 511,
+      "name": "refuses a wrong password",
+      "pass": true
+    },
+    {
+      "number": 512,
+      "name": "silent RCON auth timeout destroys its socket",
+      "pass": true
+    },
+    {
+      "number": 513,
+      "name": "silent RCON auth abort destroys its socket",
+      "pass": true
+    },
+    {
+      "number": 514,
+      "name": "RCON pre-aborted connect does not open a socket",
+      "pass": true
+    },
+    {
+      "number": 515,
+      "name": "synchronous RCON connection refusal clears its long timer",
+      "pass": true
+    },
+    {
+      "number": 516,
+      "name": "examples are wrapped as {direction, kind, message}",
+      "pass": true
+    },
+    {
+      "number": 517,
+      "name": "valid/action.id-128-chars.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 518,
+      "name": "valid/action.mc.blueprint.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 519,
+      "name": "valid/action.mc.clear_area.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 520,
+      "name": "valid/action.mc.collect.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 521,
+      "name": "valid/action.mc.dig.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 522,
+      "name": "valid/action.mc.dig.no-expect.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 523,
+      "name": "valid/action.mc.fill_area.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 524,
+      "name": "valid/action.mc.follow.duration.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 525,
+      "name": "valid/action.mc.follow.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 526,
+      "name": "valid/action.mc.goto.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 527,
+      "name": "valid/action.mc.goto.player.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 528,
+      "name": "valid/action.mc.goto.with-r.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 529,
+      "name": "valid/action.mc.pickup.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 530,
+      "name": "valid/action.mc.place.face.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 531,
+      "name": "valid/action.mc.place.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 532,
+      "name": "valid/action.mc.query.inventory.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 533,
+      "name": "valid/action.mc.query.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 534,
+      "name": "valid/action.mc.reply.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 535,
+      "name": "valid/action.mc.stop.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 536,
+      "name": "valid/action.mc.store.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 537,
+      "name": "valid/action.mc.take.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 538,
+      "name": "valid/action.mc.view_container.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 539,
+      "name": "valid/action.menu.open.empty.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 540,
+      "name": "valid/action.menu.open.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 541,
+      "name": "valid/action.villager.say.json is accepted as action",
+      "pass": true
+    },
+    {
+      "number": 542,
+      "name": "valid/body.arrived.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 543,
+      "name": "valid/body.departed.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 544,
+      "name": "valid/error.bad_args.json is accepted as error",
+      "pass": true
+    },
+    {
+      "number": 545,
+      "name": "valid/error.bad_message.json is accepted as error",
+      "pass": true
+    },
+    {
+      "number": 546,
+      "name": "valid/error.parse_error.json is accepted as error",
+      "pass": true
+    },
+    {
+      "number": 547,
+      "name": "valid/error.unauthorized.json is accepted as error",
+      "pass": true
+    },
+    {
+      "number": 548,
+      "name": "valid/error.unknown_op.json is accepted as error",
+      "pass": true
+    },
+    {
+      "number": 549,
+      "name": "valid/error.unsupported_version.json is accepted as error",
+      "pass": true
+    },
+    {
+      "number": 550,
+      "name": "valid/event.body.appeared.away.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 551,
+      "name": "valid/event.body.appeared.golem.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 552,
+      "name": "valid/event.body.appeared.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 553,
+      "name": "valid/event.body.appeared.player.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 554,
+      "name": "valid/event.body.gone.died.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 555,
+      "name": "valid/event.body.gone.killed.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 556,
+      "name": "valid/event.body.gone.removed.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 557,
+      "name": "valid/event.body.gone.switched-off.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 558,
+      "name": "valid/event.mc.clicked.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 559,
+      "name": "valid/event.mc.heard.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 560,
+      "name": "valid/event.mc.heard.region.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 561,
+      "name": "valid/event.mc.state.away.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 562,
+      "name": "valid/event.mc.state.idle.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 563,
+      "name": "valid/event.mc.state.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 564,
+      "name": "valid/event.mc.state.multi-stack.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 565,
+      "name": "valid/event.mc.state.observation.empty.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 566,
+      "name": "valid/event.mc.state.observation.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 567,
+      "name": "valid/event.mc.state.player-full.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 568,
+      "name": "valid/event.mc.state.truncated.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 569,
+      "name": "valid/event.mc.stuck.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 570,
+      "name": "valid/event.menu.chosen.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 571,
+      "name": "valid/event.menu.chosen.region.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 572,
+      "name": "valid/event.villager.clicked.json is accepted as event",
+      "pass": true
+    },
+    {
+      "number": 573,
+      "name": "valid/hello.mtls.json is accepted as hello",
+      "pass": true
+    },
+    {
+      "number": 574,
+      "name": "valid/hello.request.json is accepted as hello",
+      "pass": true
+    },
+    {
+      "number": 575,
+      "name": "valid/hello.request.other-version.json is accepted as hello",
+      "pass": true
+    },
+    {
+      "number": 576,
+      "name": "valid/hello.result.json is accepted as hello_result",
+      "pass": true
+    },
+    {
+      "number": 577,
+      "name": "valid/result.cancelled.away_cap.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 578,
+      "name": "valid/result.cancelled.body_gone.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 579,
+      "name": "valid/result.cancelled.crossing.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 580,
+      "name": "valid/result.cancelled.disconnected.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 581,
+      "name": "valid/result.cancelled.killed.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 582,
+      "name": "valid/result.cancelled.owner_away.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 583,
+      "name": "valid/result.cancelled.stopped.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 584,
+      "name": "valid/result.cancelled.switched-off.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 585,
+      "name": "valid/result.done.mc.dig.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 586,
+      "name": "valid/result.done.mc.follow.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 587,
+      "name": "valid/result.done.mc.goto.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 588,
+      "name": "valid/result.done.mc.pickup.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 589,
+      "name": "valid/result.done.mc.place.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 590,
+      "name": "valid/result.done.mc.query.clear_path.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 591,
+      "name": "valid/result.done.mc.query.entities.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 592,
+      "name": "valid/result.done.mc.query.inventory.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 593,
+      "name": "valid/result.done.mc.query.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 594,
+      "name": "valid/result.done.mc.query.multi-stack.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 595,
+      "name": "valid/result.done.mc.reply.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 596,
+      "name": "valid/result.done.mc.stop.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 597,
+      "name": "valid/result.done.mc.stop.nothing-running.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 598,
+      "name": "valid/result.done.mc.store.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 599,
+      "name": "valid/result.done.mc.take.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 600,
+      "name": "valid/result.done.mc.view_container.empty.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 601,
+      "name": "valid/result.done.mc.view_container.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 602,
+      "name": "valid/result.done.menu.open.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 603,
+      "name": "valid/result.done.villager.say.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 604,
+      "name": "valid/result.done.villager.say.rewritten.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 605,
+      "name": "valid/result.failed.interrupted.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 606,
+      "name": "valid/result.failed.no_path.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 607,
+      "name": "valid/result.mc.blueprint.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 608,
+      "name": "valid/result.mc.clear_area.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 609,
+      "name": "valid/result.mc.collect.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 610,
+      "name": "valid/result.mc.fill_area.cancelled.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 611,
+      "name": "valid/result.mc.fill_area.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 612,
+      "name": "valid/result.mc.fill_area.timed_out.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 613,
+      "name": "valid/result.rate-limited.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 614,
+      "name": "valid/result.rejected.away_cap.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 615,
+      "name": "valid/result.rejected.busy.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 616,
+      "name": "valid/result.rejected.invalid_region.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 617,
+      "name": "valid/result.rejected.inventory_full.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 618,
+      "name": "valid/result.rejected.killed.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 619,
+      "name": "valid/result.rejected.mc.pickup.no_item.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 620,
+      "name": "valid/result.rejected.mc.store.container_full.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 621,
+      "name": "valid/result.rejected.mc.take.not_a_container.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 622,
+      "name": "valid/result.rejected.mc.view_container.not_in_claim.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 623,
+      "name": "valid/result.rejected.moderation_dropped.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 624,
+      "name": "valid/result.rejected.no_item.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 625,
+      "name": "valid/result.rejected.no_owner_online.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 626,
+      "name": "valid/result.rejected.no_support.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 627,
+      "name": "valid/result.rejected.not_here.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 628,
+      "name": "valid/result.rejected.not_in_claim.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 629,
+      "name": "valid/result.rejected.occupied.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 630,
+      "name": "valid/result.rejected.out_of_reach.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 631,
+      "name": "valid/result.rejected.owner_away.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 632,
+      "name": "valid/result.rejected.target_changed.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 633,
+      "name": "valid/result.rejected.too_late.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 634,
+      "name": "valid/result.rejected.unbreakable.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 635,
+      "name": "valid/result.rejected.unknown_body.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 636,
+      "name": "valid/result.rejected.unsupported.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 637,
+      "name": "valid/result.switched-off.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 638,
+      "name": "valid/result.timed_out.deadline.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 639,
+      "name": "valid/result.untyped-op.json is accepted as result",
+      "pass": true
+    },
+    {
+      "number": 640,
+      "name": "invalid/action.bad-body-id.json is refused",
+      "pass": true
+    },
+    {
+      "number": 641,
+      "name": "invalid/action.deadline-0.json is refused",
+      "pass": true
+    },
+    {
+      "number": 642,
+      "name": "invalid/action.deadline-61.json is refused",
+      "pass": true
+    },
+    {
+      "number": 643,
+      "name": "invalid/action.deadline-float.json is refused",
+      "pass": true
+    },
+    {
+      "number": 644,
+      "name": "invalid/action.id-129-chars.json is refused",
+      "pass": true
+    },
+    {
+      "number": 645,
+      "name": "invalid/action.id-empty.json is refused",
+      "pass": true
+    },
+    {
+      "number": 646,
+      "name": "invalid/action.id-number.json is refused",
+      "pass": true
+    },
+    {
+      "number": 647,
+      "name": "invalid/action.mc.blueprint.bounds.json is refused",
+      "pass": true
+    },
+    {
+      "number": 648,
+      "name": "invalid/action.mc.blueprint.missing.json is refused",
+      "pass": true
+    },
+    {
+      "number": 649,
+      "name": "invalid/action.mc.blueprint.replace.json is refused",
+      "pass": true
+    },
+    {
+      "number": 650,
+      "name": "invalid/action.mc.clear_area.bounds.json is refused",
+      "pass": true
+    },
+    {
+      "number": 651,
+      "name": "invalid/action.mc.clear_area.missing.json is refused",
+      "pass": true
+    },
+    {
+      "number": 652,
+      "name": "invalid/action.mc.clear_area.replace.json is refused",
+      "pass": true
+    },
+    {
+      "number": 653,
+      "name": "invalid/action.mc.collect.missing-block.json is refused",
+      "pass": true
+    },
+    {
+      "number": 654,
+      "name": "invalid/action.mc.collect.too-many.json is refused",
+      "pass": true
+    },
+    {
+      "number": 655,
+      "name": "invalid/action.mc.collect.unknown-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 656,
+      "name": "invalid/action.mc.collect.zero.json is refused",
+      "pass": true
+    },
+    {
+      "number": 657,
+      "name": "invalid/action.mc.fill_area.bounds.json is refused",
+      "pass": true
+    },
+    {
+      "number": 658,
+      "name": "invalid/action.mc.fill_area.missing.json is refused",
+      "pass": true
+    },
+    {
+      "number": 659,
+      "name": "invalid/action.mc.fill_area.replace.json is refused",
+      "pass": true
+    },
+    {
+      "number": 660,
+      "name": "invalid/action.mc.follow.dist-1.json is refused",
+      "pass": true
+    },
+    {
+      "number": 661,
+      "name": "invalid/action.mc.goto.r-0.json is refused",
+      "pass": true
+    },
+    {
+      "number": 662,
+      "name": "invalid/action.mc.goto.r-9.json is refused",
+      "pass": true
+    },
+    {
+      "number": 663,
+      "name": "invalid/action.mc.pickup.with-count.json is refused",
+      "pass": true
+    },
+    {
+      "number": 664,
+      "name": "invalid/action.mc.pickup.with-item.json is refused",
+      "pass": true
+    },
+    {
+      "number": 665,
+      "name": "invalid/action.mc.pickup.with-radius.json is refused",
+      "pass": true
+    },
+    {
+      "number": 666,
+      "name": "invalid/action.mc.pickup.with-x.json is refused",
+      "pass": true
+    },
+    {
+      "number": 667,
+      "name": "invalid/action.mc.place.no-block.json is refused",
+      "pass": true
+    },
+    {
+      "number": 668,
+      "name": "invalid/action.mc.query.missing-what.json is refused",
+      "pass": true
+    },
+    {
+      "number": 669,
+      "name": "invalid/action.mc.query.unknown-what.json is refused",
+      "pass": true
+    },
+    {
+      "number": 670,
+      "name": "invalid/action.mc.reply.empty.json is refused",
+      "pass": true
+    },
+    {
+      "number": 671,
+      "name": "invalid/action.mc.stop.with-args.json is refused",
+      "pass": true
+    },
+    {
+      "number": 672,
+      "name": "invalid/action.mc.store.count-float.json is refused",
+      "pass": true
+    },
+    {
+      "number": 673,
+      "name": "invalid/action.mc.store.count-negative.json is refused",
+      "pass": true
+    },
+    {
+      "number": 674,
+      "name": "invalid/action.mc.store.count-zero.json is refused",
+      "pass": true
+    },
+    {
+      "number": 675,
+      "name": "invalid/action.mc.store.item-unqualified.json is refused",
+      "pass": true
+    },
+    {
+      "number": 676,
+      "name": "invalid/action.mc.store.missing-count.json is refused",
+      "pass": true
+    },
+    {
+      "number": 677,
+      "name": "invalid/action.mc.store.missing-item.json is refused",
+      "pass": true
+    },
+    {
+      "number": 678,
+      "name": "invalid/action.mc.store.missing-x.json is refused",
+      "pass": true
+    },
+    {
+      "number": 679,
+      "name": "invalid/action.mc.store.missing-y.json is refused",
+      "pass": true
+    },
+    {
+      "number": 680,
+      "name": "invalid/action.mc.store.missing-z.json is refused",
+      "pass": true
+    },
+    {
+      "number": 681,
+      "name": "invalid/action.mc.store.pos-float.json is refused",
+      "pass": true
+    },
+    {
+      "number": 682,
+      "name": "invalid/action.mc.store.unknown-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 683,
+      "name": "invalid/action.mc.take.count-float.json is refused",
+      "pass": true
+    },
+    {
+      "number": 684,
+      "name": "invalid/action.mc.take.count-negative.json is refused",
+      "pass": true
+    },
+    {
+      "number": 685,
+      "name": "invalid/action.mc.take.count-zero.json is refused",
+      "pass": true
+    },
+    {
+      "number": 686,
+      "name": "invalid/action.mc.take.item-unqualified.json is refused",
+      "pass": true
+    },
+    {
+      "number": 687,
+      "name": "invalid/action.mc.take.missing-count.json is refused",
+      "pass": true
+    },
+    {
+      "number": 688,
+      "name": "invalid/action.mc.take.missing-item.json is refused",
+      "pass": true
+    },
+    {
+      "number": 689,
+      "name": "invalid/action.mc.take.missing-x.json is refused",
+      "pass": true
+    },
+    {
+      "number": 690,
+      "name": "invalid/action.mc.take.missing-y.json is refused",
+      "pass": true
+    },
+    {
+      "number": 691,
+      "name": "invalid/action.mc.take.missing-z.json is refused",
+      "pass": true
+    },
+    {
+      "number": 692,
+      "name": "invalid/action.mc.take.pos-float.json is refused",
+      "pass": true
+    },
+    {
+      "number": 693,
+      "name": "invalid/action.mc.take.unknown-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 694,
+      "name": "invalid/action.mc.view_container.missing-z.json is refused",
+      "pass": true
+    },
+    {
+      "number": 695,
+      "name": "invalid/action.mc.view_container.pos-float.json is refused",
+      "pass": true
+    },
+    {
+      "number": 696,
+      "name": "invalid/action.mc.view_container.unknown-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 697,
+      "name": "invalid/action.menu.open.array-params.json is refused",
+      "pass": true
+    },
+    {
+      "number": 698,
+      "name": "invalid/action.menu.open.bad-icon.json is refused",
+      "pass": true
+    },
+    {
+      "number": 699,
+      "name": "invalid/action.menu.open.bad-job.json is refused",
+      "pass": true
+    },
+    {
+      "number": 700,
+      "name": "invalid/action.menu.open.bad-param-key.json is refused",
+      "pass": true
+    },
+    {
+      "number": 701,
+      "name": "invalid/action.menu.open.duplicate-item.json is refused",
+      "pass": true
+    },
+    {
+      "number": 702,
+      "name": "invalid/action.menu.open.empty-label.json is refused",
+      "pass": true
+    },
+    {
+      "number": 703,
+      "name": "invalid/action.menu.open.extra-item-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 704,
+      "name": "invalid/action.menu.open.fractional-slot.json is refused",
+      "pass": true
+    },
+    {
+      "number": 705,
+      "name": "invalid/action.menu.open.long-param.json is refused",
+      "pass": true
+    },
+    {
+      "number": 706,
+      "name": "invalid/action.menu.open.long-title.json is refused",
+      "pass": true
+    },
+    {
+      "number": 707,
+      "name": "invalid/action.menu.open.negative-overflow.json is refused",
+      "pass": true
+    },
+    {
+      "number": 708,
+      "name": "invalid/action.menu.open.nested-params.json is refused",
+      "pass": true
+    },
+    {
+      "number": 709,
+      "name": "invalid/action.menu.open.overflow.json is refused",
+      "pass": true
+    },
+    {
+      "number": 710,
+      "name": "invalid/action.menu.open.reserved-slot.json is refused",
+      "pass": true
+    },
+    {
+      "number": 711,
+      "name": "invalid/action.menu.open.too-large.json is refused",
+      "pass": true
+    },
+    {
+      "number": 712,
+      "name": "invalid/action.menu.open.too-many-items.json is refused",
+      "pass": true
+    },
+    {
+      "number": 713,
+      "name": "invalid/action.menu.open.too-many-params.json is refused",
+      "pass": true
+    },
+    {
+      "number": 714,
+      "name": "invalid/action.missing-args.json is refused",
+      "pass": true
+    },
+    {
+      "number": 715,
+      "name": "invalid/action.missing-body.json is refused",
+      "pass": true
+    },
+    {
+      "number": 716,
+      "name": "invalid/action.missing-id.json is refused",
+      "pass": true
+    },
+    {
+      "number": 717,
+      "name": "invalid/action.missing-pos.json is refused",
+      "pass": true
+    },
+    {
+      "number": 718,
+      "name": "invalid/action.pos-float.json is refused",
+      "pass": true
+    },
+    {
+      "number": 719,
+      "name": "invalid/action.unknown-field-args.json is refused",
+      "pass": true
+    },
+    {
+      "number": 720,
+      "name": "invalid/action.unknown-field-params.json is refused",
+      "pass": true
+    },
+    {
+      "number": 721,
+      "name": "invalid/action.unknown-field-pos.json is refused",
+      "pass": true
+    },
+    {
+      "number": 722,
+      "name": "invalid/action.unknown-field-top.json is refused",
+      "pass": true
+    },
+    {
+      "number": 723,
+      "name": "invalid/action.unknown-op.json is refused",
+      "pass": true
+    },
+    {
+      "number": 724,
+      "name": "invalid/action.villager.say.empty_click.json is refused",
+      "pass": true
+    },
+    {
+      "number": 725,
+      "name": "invalid/action.villager.say.empty_text.json is refused",
+      "pass": true
+    },
+    {
+      "number": 726,
+      "name": "invalid/action.villager.say.long_click.json is refused",
+      "pass": true
+    },
+    {
+      "number": 727,
+      "name": "invalid/action.villager.say.long_text.json is refused",
+      "pass": true
+    },
+    {
+      "number": 728,
+      "name": "invalid/action.villager.say.missing_click.json is refused",
+      "pass": true
+    },
+    {
+      "number": 729,
+      "name": "invalid/action.villager.say.player_id.json is refused",
+      "pass": true
+    },
+    {
+      "number": 730,
+      "name": "invalid/action.villager.say.unknown_arg.json is refused",
+      "pass": true
+    },
+    {
+      "number": 731,
+      "name": "invalid/action.villager.say.villager_id.json is refused",
+      "pass": true
+    },
+    {
+      "number": 732,
+      "name": "invalid/action.wrong-jsonrpc.json is refused",
+      "pass": true
+    },
+    {
+      "number": 733,
+      "name": "invalid/batch.json is refused",
+      "pass": true
+    },
+    {
+      "number": 734,
+      "name": "invalid/body.arrived.empty-server.json is refused",
+      "pass": true
+    },
+    {
+      "number": 735,
+      "name": "invalid/body.arrived.missing-server.json is refused",
+      "pass": true
+    },
+    {
+      "number": 736,
+      "name": "invalid/body.arrived.unknown-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 737,
+      "name": "invalid/body.departed.empty-server.json is refused",
+      "pass": true
+    },
+    {
+      "number": 738,
+      "name": "invalid/body.departed.missing-server.json is refused",
+      "pass": true
+    },
+    {
+      "number": 739,
+      "name": "invalid/body.departed.unknown-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 740,
+      "name": "invalid/error.code-mismatch.json is refused",
+      "pass": true
+    },
+    {
+      "number": 741,
+      "name": "invalid/error.missing-data.json is refused",
+      "pass": true
+    },
+    {
+      "number": 742,
+      "name": "invalid/error.unknown-data-code.json is refused",
+      "pass": true
+    },
+    {
+      "number": 743,
+      "name": "invalid/error.unknown-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 744,
+      "name": "invalid/event.body.appeared.bad-away.json is refused",
+      "pass": true
+    },
+    {
+      "number": 745,
+      "name": "invalid/event.body.appeared.no-ai-tag.json is refused",
+      "pass": true
+    },
+    {
+      "number": 746,
+      "name": "invalid/event.body.appeared.unknown-drops.json is refused",
+      "pass": true
+    },
+    {
+      "number": 747,
+      "name": "invalid/event.body.appeared.unknown-kind.json is refused",
+      "pass": true
+    },
+    {
+      "number": 748,
+      "name": "invalid/event.body.gone.bad-reason.json is refused",
+      "pass": true
+    },
+    {
+      "number": 749,
+      "name": "invalid/event.body.gone.unknown-opening.json is refused",
+      "pass": true
+    },
+    {
+      "number": 750,
+      "name": "invalid/event.mc.clicked.bad-player.json is refused",
+      "pass": true
+    },
+    {
+      "number": 751,
+      "name": "invalid/event.mc.heard.bad-class.json is refused",
+      "pass": true
+    },
+    {
+      "number": 752,
+      "name": "invalid/event.mc.heard.bad-ray.json is refused",
+      "pass": true
+    },
+    {
+      "number": 753,
+      "name": "invalid/event.mc.heard.extra-region-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 754,
+      "name": "invalid/event.mc.heard.fractional-region.json is refused",
+      "pass": true
+    },
+    {
+      "number": 755,
+      "name": "invalid/event.mc.heard.missing-owner.json is refused",
+      "pass": true
+    },
+    {
+      "number": 756,
+      "name": "invalid/event.mc.state.bad-away.json is refused",
+      "pass": true
+    },
+    {
+      "number": 757,
+      "name": "invalid/event.mc.state.inventory-count-0.json is refused",
+      "pass": true
+    },
+    {
+      "number": 758,
+      "name": "invalid/event.mc.state.multi-stack-bad-count.json is refused",
+      "pass": true
+    },
+    {
+      "number": 759,
+      "name": "invalid/event.mc.state.negative-hp.json is refused",
+      "pass": true
+    },
+    {
+      "number": 760,
+      "name": "invalid/event.mc.stuck.bad-reason.json is refused",
+      "pass": true
+    },
+    {
+      "number": 761,
+      "name": "invalid/event.menu.chosen.menu-id.json is refused",
+      "pass": true
+    },
+    {
+      "number": 762,
+      "name": "invalid/event.menu.chosen.missing-looking_at.json is refused",
+      "pass": true
+    },
+    {
+      "number": 763,
+      "name": "invalid/event.menu.chosen.missing-owner_pos.json is refused",
+      "pass": true
+    },
+    {
+      "number": 764,
+      "name": "invalid/event.menu.chosen.missing-params.json is refused",
+      "pass": true
+    },
+    {
+      "number": 765,
+      "name": "invalid/event.missing-seq.json is refused",
+      "pass": true
+    },
+    {
+      "number": 766,
+      "name": "invalid/event.seq-0.json is refused",
+      "pass": true
+    },
+    {
+      "number": 767,
+      "name": "invalid/event.unknown-field-data.json is refused",
+      "pass": true
+    },
+    {
+      "number": 768,
+      "name": "invalid/event.unknown-field-params.json is refused",
+      "pass": true
+    },
+    {
+      "number": 769,
+      "name": "invalid/event.unknown.json is refused",
+      "pass": true
+    },
+    {
+      "number": 770,
+      "name": "invalid/event.villager.clicked.looking_at.json is refused",
+      "pass": true
+    },
+    {
+      "number": 771,
+      "name": "invalid/event.villager.clicked.missing_click.json is refused",
+      "pass": true
+    },
+    {
+      "number": 772,
+      "name": "invalid/event.villager.clicked.owner_pos.json is refused",
+      "pass": true
+    },
+    {
+      "number": 773,
+      "name": "invalid/event.villager.clicked.quest_array.json is refused",
+      "pass": true
+    },
+    {
+      "number": 774,
+      "name": "invalid/event.villager.clicked.quest_many.json is refused",
+      "pass": true
+    },
+    {
+      "number": 775,
+      "name": "invalid/event.with-id.json is refused",
+      "pass": true
+    },
+    {
+      "number": 776,
+      "name": "invalid/hello.result.unknown-limit.json is refused",
+      "pass": true
+    },
+    {
+      "number": 777,
+      "name": "invalid/hello.result.wrong-version.json is refused",
+      "pass": true
+    },
+    {
+      "number": 778,
+      "name": "invalid/hello.unknown-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 779,
+      "name": "invalid/hello.zero-action-rate.json is refused",
+      "pass": true
+    },
+    {
+      "number": 780,
+      "name": "invalid/not-an-object.json is refused",
+      "pass": true
+    },
+    {
+      "number": 781,
+      "name": "invalid/result.bad-status.json is refused",
+      "pass": true
+    },
+    {
+      "number": 782,
+      "name": "invalid/result.done-missing-evidence.json is refused",
+      "pass": true
+    },
+    {
+      "number": 783,
+      "name": "invalid/result.done-wrong-code-for-op.json is refused",
+      "pass": true
+    },
+    {
+      "number": 784,
+      "name": "invalid/result.done.mc.pickup.count-zero.json is refused",
+      "pass": true
+    },
+    {
+      "number": 785,
+      "name": "invalid/result.done.mc.pickup.missing-evidence.json is refused",
+      "pass": true
+    },
+    {
+      "number": 786,
+      "name": "invalid/result.done.mc.pickup.wrong-code.json is refused",
+      "pass": true
+    },
+    {
+      "number": 787,
+      "name": "invalid/result.done.mc.query.multi-stack-bad-count.json is refused",
+      "pass": true
+    },
+    {
+      "number": 788,
+      "name": "invalid/result.done.mc.reply.bad-moderation.json is refused",
+      "pass": true
+    },
+    {
+      "number": 789,
+      "name": "invalid/result.done.mc.store.count-float.json is refused",
+      "pass": true
+    },
+    {
+      "number": 790,
+      "name": "invalid/result.done.mc.store.count-zero.json is refused",
+      "pass": true
+    },
+    {
+      "number": 791,
+      "name": "invalid/result.done.mc.store.held-zero.json is refused",
+      "pass": true
+    },
+    {
+      "number": 792,
+      "name": "invalid/result.done.mc.store.missing-evidence.json is refused",
+      "pass": true
+    },
+    {
+      "number": 793,
+      "name": "invalid/result.done.mc.store.unknown-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 794,
+      "name": "invalid/result.done.mc.store.wrong-code.json is refused",
+      "pass": true
+    },
+    {
+      "number": 795,
+      "name": "invalid/result.done.mc.take.count-float.json is refused",
+      "pass": true
+    },
+    {
+      "number": 796,
+      "name": "invalid/result.done.mc.take.count-zero.json is refused",
+      "pass": true
+    },
+    {
+      "number": 797,
+      "name": "invalid/result.done.mc.take.held-zero.json is refused",
+      "pass": true
+    },
+    {
+      "number": 798,
+      "name": "invalid/result.done.mc.take.missing-evidence.json is refused",
+      "pass": true
+    },
+    {
+      "number": 799,
+      "name": "invalid/result.done.mc.take.unknown-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 800,
+      "name": "invalid/result.done.mc.take.wrong-code.json is refused",
+      "pass": true
+    },
+    {
+      "number": 801,
+      "name": "invalid/result.done.mc.view_container.count-zero.json is refused",
+      "pass": true
+    },
+    {
+      "number": 802,
+      "name": "invalid/result.done.mc.view_container.missing-evidence.json is refused",
+      "pass": true
+    },
+    {
+      "number": 803,
+      "name": "invalid/result.done.mc.view_container.slot-54.json is refused",
+      "pass": true
+    },
+    {
+      "number": 804,
+      "name": "invalid/result.done.mc.view_container.slot-float.json is refused",
+      "pass": true
+    },
+    {
+      "number": 805,
+      "name": "invalid/result.done.mc.view_container.slot-negative.json is refused",
+      "pass": true
+    },
+    {
+      "number": 806,
+      "name": "invalid/result.done.mc.view_container.too-many-items.json is refused",
+      "pass": true
+    },
+    {
+      "number": 807,
+      "name": "invalid/result.done.mc.view_container.unknown-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 808,
+      "name": "invalid/result.done.mc.view_container.wrong-code.json is refused",
+      "pass": true
+    },
+    {
+      "number": 809,
+      "name": "invalid/result.done.switched-off.json is refused",
+      "pass": true
+    },
+    {
+      "number": 810,
+      "name": "invalid/result.done.villager.say.missing_moderation.json is refused",
+      "pass": true
+    },
+    {
+      "number": 811,
+      "name": "invalid/result.mc.blueprint.completed.json is refused",
+      "pass": true
+    },
+    {
+      "number": 812,
+      "name": "invalid/result.mc.blueprint.skip-code.json is refused",
+      "pass": true
+    },
+    {
+      "number": 813,
+      "name": "invalid/result.mc.clear_area.completed.json is refused",
+      "pass": true
+    },
+    {
+      "number": 814,
+      "name": "invalid/result.mc.clear_area.skip-code.json is refused",
+      "pass": true
+    },
+    {
+      "number": 815,
+      "name": "invalid/result.mc.fill_area.completed.json is refused",
+      "pass": true
+    },
+    {
+      "number": 816,
+      "name": "invalid/result.mc.fill_area.skip-code.json is refused",
+      "pass": true
+    },
+    {
+      "number": 817,
+      "name": "invalid/result.menu.open.private-content.json is refused",
+      "pass": true
+    },
+    {
+      "number": 818,
+      "name": "invalid/result.menu.open.too-many-slots.json is refused",
+      "pass": true
+    },
+    {
+      "number": 819,
+      "name": "invalid/result.missing-note.json is refused",
+      "pass": true
+    },
+    {
+      "number": 820,
+      "name": "invalid/result.rate-limited-no-retry.json is refused",
+      "pass": true
+    },
+    {
+      "number": 821,
+      "name": "invalid/result.status-code-mismatch.json is refused",
+      "pass": true
+    },
+    {
+      "number": 822,
+      "name": "invalid/result.timed_out-wrong-code.json is refused",
+      "pass": true
+    },
+    {
+      "number": 823,
+      "name": "invalid/result.unknown-code.json is refused",
+      "pass": true
+    },
+    {
+      "number": 824,
+      "name": "invalid/result.unknown-evidence-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 825,
+      "name": "invalid/result.unknown-field.json is refused",
+      "pass": true
+    },
+    {
+      "number": 826,
+      "name": "invalid/result.with-error.json is refused",
+      "pass": true
+    },
+    {
+      "number": 827,
+      "name": "invalid/result.wrong-jsonrpc.json is refused",
+      "pass": true
+    },
+    {
+      "number": 828,
+      "name": "invalid/to_runtime.batch.json is refused",
+      "pass": true
+    },
+    {
+      "number": 829,
+      "name": "invalid/to_runtime.request.json is refused",
+      "pass": true
+    },
+    {
+      "number": 830,
+      "name": "examples cover every message kind",
+      "pass": true
+    },
+    {
+      "number": 831,
+      "name": "every action and event in wire.md has a schema, and nothing else does",
+      "pass": true
+    },
+    {
+      "number": 832,
+      "name": "index.json matches the files",
+      "pass": true
+    },
+    {
+      "number": 833,
+      "name": "tasks and instant actions follow wire.md",
+      "pass": true
+    },
+    {
+      "number": 834,
+      "name": "arg ranges and defaults follow wire.md",
+      "pass": true
+    },
+    {
+      "number": 835,
+      "name": "every code in codes.json appears in wire.md under the same status",
+      "pass": true
+    },
+    {
+      "number": 836,
+      "name": "JSON-RPC errors and close codes in codes.json match wire.md",
+      "pass": true
+    },
+    {
+      "number": 837,
+      "name": "schemas encode codes.json",
+      "pass": true
+    },
+    {
+      "number": 838,
+      "name": "every schema has a $id matching its path and only relative $refs",
+      "pass": true
+    },
+    {
+      "number": 839,
+      "name": "validateResult checks a done result against its op",
+      "pass": true
+    },
+    {
+      "number": 840,
+      "name": "validateMessage rejects an unknown direction",
+      "pass": true
+    },
+    {
+      "number": 841,
+      "name": "mandatory gate minor / act / mc.reply",
+      "pass": true
+    },
+    {
+      "number": 842,
+      "name": "mandatory gate minor / act / menu.open",
+      "pass": true
+    },
+    {
+      "number": 843,
+      "name": "mandatory gate minor / act / villager.say",
+      "pass": true
+    },
+    {
+      "number": 844,
+      "name": "mandatory gate minor / request / mc.reply",
+      "pass": true
+    },
+    {
+      "number": 845,
+      "name": "mandatory gate minor / request / menu.open",
+      "pass": true
+    },
+    {
+      "number": 846,
+      "name": "mandatory gate minor / request / villager.say",
+      "pass": true
+    },
+    {
+      "number": 847,
+      "name": "mandatory gate minor / sendRaw / mc.reply",
+      "pass": true
+    },
+    {
+      "number": 848,
+      "name": "mandatory gate minor / sendRaw / menu.open",
+      "pass": true
+    },
+    {
+      "number": 849,
+      "name": "mandatory gate minor / sendRaw / villager.say",
+      "pass": true
+    },
+    {
+      "number": 850,
+      "name": "mandatory gate adult / act / mc.reply",
+      "pass": true
+    },
+    {
+      "number": 851,
+      "name": "mandatory gate adult / act / menu.open",
+      "pass": true
+    },
+    {
+      "number": 852,
+      "name": "mandatory gate adult / act / villager.say",
+      "pass": true
+    },
+    {
+      "number": 853,
+      "name": "mandatory gate adult / request / mc.reply",
+      "pass": true
+    },
+    {
+      "number": 854,
+      "name": "mandatory gate adult / request / menu.open",
+      "pass": true
+    },
+    {
+      "number": 855,
+      "name": "mandatory gate adult / request / villager.say",
+      "pass": true
+    },
+    {
+      "number": 856,
+      "name": "mandatory gate adult / sendRaw / mc.reply",
+      "pass": true
+    },
+    {
+      "number": 857,
+      "name": "mandatory gate adult / sendRaw / menu.open",
+      "pass": true
+    },
+    {
+      "number": 858,
+      "name": "mandatory gate adult / sendRaw / villager.say",
+      "pass": true
+    },
+    {
+      "number": 859,
+      "name": "missing host context blocks all text via act, nontext raw stays synchronous",
+      "pass": true
+    },
+    {
+      "number": 860,
+      "name": "invalid text schema via act never reaches socket",
+      "pass": true
+    },
+    {
+      "number": 861,
+      "name": "missing host context blocks all text via request, nontext raw stays synchronous",
+      "pass": true
+    },
+    {
+      "number": 862,
+      "name": "invalid text schema via request never reaches socket",
+      "pass": true
+    },
+    {
+      "number": 863,
+      "name": "missing host context blocks all text via sendRaw, nontext raw stays synchronous",
+      "pass": true
+    },
+    {
+      "number": 864,
+      "name": "invalid text schema via sendRaw never reaches socket",
+      "pass": true
+    },
+    {
+      "number": 865,
+      "name": "raw serialized, binary, batch and ambiguous objects fail synchronously without frames",
+      "pass": true
+    },
+    {
+      "number": 866,
+      "name": "whole-menu atomicity and current-click custody via act",
+      "pass": true
+    },
+    {
+      "number": 867,
+      "name": "whole-menu atomicity and current-click custody via request",
+      "pass": true
+    },
+    {
+      "number": 868,
+      "name": "whole-menu atomicity and current-click custody via sendRaw",
+      "pass": true
+    },
+    {
+      "number": 869,
+      "name": "host context fails closed: unavailable",
+      "pass": true
+    },
+    {
+      "number": 870,
+      "name": "host context fails closed: offline",
+      "pass": true
+    },
+    {
+      "number": 871,
+      "name": "host context fails closed: revoked",
+      "pass": true
+    },
+    {
+      "number": 872,
+      "name": "host context fails closed: unknown",
+      "pass": true
+    },
+    {
+      "number": 873,
+      "name": "host context fails closed: throwing",
+      "pass": true
+    },
+    {
+      "number": 874,
+      "name": "host context fails closed: async",
+      "pass": true
+    },
+    {
+      "number": 875,
+      "name": "fresh authenticated context is read three times; hello limits override host limits",
+      "pass": true
+    },
+    {
+      "number": 876,
+      "name": "revocation at context lookup \\#2 suppresses text",
+      "pass": true
+    },
+    {
+      "number": 877,
+      "name": "revocation at context lookup \\#3 suppresses text",
+      "pass": true
+    },
+    {
+      "number": 878,
+      "name": "caller mutation while paced queue waits is isolated: act",
+      "pass": true
+    },
+    {
+      "number": 879,
+      "name": "caller mutation while paced queue waits is isolated: request",
+      "pass": true
+    },
+    {
+      "number": 880,
+      "name": "caller mutation while paced queue waits is isolated: sendRaw",
+      "pass": true
+    },
+    {
+      "number": 881,
+      "name": "queued text uses fresh context rather than pre-queue authorization",
+      "pass": true
+    },
+    {
+      "number": 882,
+      "name": "final context reentrancy: close fences outer socket effect",
+      "pass": true
+    },
+    {
+      "number": 883,
+      "name": "final context reentrancy: close-pacer fences outer socket effect",
+      "pass": true
+    },
+    {
+      "number": 884,
+      "name": "final context reentrancy: nested-nontext fences outer socket effect",
+      "pass": true
+    },
+    {
+      "number": 885,
+      "name": "final context reentrancy: slow-nested-nontext fences outer socket effect",
+      "pass": true
+    },
+    {
+      "number": 886,
+      "name": "real trace hook revoke is fenced before socket effect",
+      "pass": true
+    },
+    {
+      "number": 887,
+      "name": "real trace hook slow-nested is fenced before socket effect",
+      "pass": true
+    },
+    {
+      "number": 888,
+      "name": "text IDs cannot reuse old raw receipts or be reused by raw nontext",
+      "pass": true
+    },
+    {
+      "number": 889,
+      "name": "pace:true anchors cadence after slow final lookup and does not serialize receipts",
+      "pass": true
+    },
+    {
+      "number": 890,
+      "name": "pace:false cannot bypass admission for any product text route",
+      "pass": true
+    },
+    {
+      "number": 891,
+      "name": "owner busy rejects concurrent helpers without a hidden text queue",
+      "pass": true
+    },
+    {
+      "number": 892,
+      "name": "durable menu drop bans every field across helpers and connector restart",
+      "pass": true
+    },
+    {
+      "number": 893,
+      "name": "uncertain disconnect retains durable reservation across connectors/helpers",
+      "pass": true
+    },
+    {
+      "number": 894,
+      "name": "SIGKILL after actual socket effect preserves uncertainty across true process restart",
+      "pass": true
+    },
+    {
+      "number": 895,
+      "name": "durable moderation drop crosses a true process boundary and a different helper",
+      "pass": true
+    },
+    {
+      "number": 896,
+      "name": "owner change at context lookup \\#2 suppresses old authority",
+      "pass": true
+    },
+    {
+      "number": 897,
+      "name": "owner change at context lookup \\#3 suppresses old authority",
+      "pass": true
+    },
+    {
+      "number": 898,
+      "name": "wire arguments cannot supply authenticated host context",
+      "pass": true
+    },
+    {
+      "number": 899,
+      "name": "text requires successful hello even when socket is already open",
+      "pass": true
+    },
+    {
+      "number": 900,
+      "name": "single-session open cannot move queued act text to a new socket",
+      "pass": true
+    },
+    {
+      "number": 901,
+      "name": "single-session open cannot move queued request text to a new socket",
+      "pass": true
+    },
+    {
+      "number": 902,
+      "name": "single-session open cannot move queued sendRaw text to a new socket",
+      "pass": true
+    },
+    {
+      "number": 903,
+      "name": "single-session connect cannot move queued act text to a new socket",
+      "pass": true
+    },
+    {
+      "number": 904,
+      "name": "single-session connect cannot move queued request text to a new socket",
+      "pass": true
+    },
+    {
+      "number": 905,
+      "name": "single-session connect cannot move queued sendRaw text to a new socket",
+      "pass": true
+    },
+    {
+      "number": 906,
+      "name": "single-session open at gate context \\#2 cannot replace admitted socket",
+      "pass": true
+    },
+    {
+      "number": 907,
+      "name": "single-session connect at gate context \\#2 cannot replace admitted socket",
+      "pass": true
+    },
+    {
+      "number": 908,
+      "name": "single-session open at gate context \\#3 cannot replace admitted socket",
+      "pass": true
+    },
+    {
+      "number": 909,
+      "name": "single-session connect at gate context \\#3 cannot replace admitted socket",
+      "pass": true
+    },
+    {
+      "number": 910,
+      "name": "concurrent open claims the only session before the socket opens",
+      "pass": true
+    },
+    {
+      "number": 911,
+      "name": "premature receipt cannot settle minor / act / mc.reply; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 912,
+      "name": "premature receipt cannot settle minor / act / menu.open; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 913,
+      "name": "premature receipt cannot settle minor / act / villager.say; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 914,
+      "name": "premature receipt cannot settle minor / request / mc.reply; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 915,
+      "name": "premature receipt cannot settle minor / request / menu.open; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 916,
+      "name": "premature receipt cannot settle minor / request / villager.say; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 917,
+      "name": "premature receipt cannot settle minor / sendRaw / mc.reply; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 918,
+      "name": "premature receipt cannot settle minor / sendRaw / menu.open; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 919,
+      "name": "premature receipt cannot settle minor / sendRaw / villager.say; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 920,
+      "name": "premature receipt cannot settle adult / act / mc.reply; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 921,
+      "name": "premature receipt cannot settle adult / act / menu.open; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 922,
+      "name": "premature receipt cannot settle adult / act / villager.say; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 923,
+      "name": "premature receipt cannot settle adult / request / mc.reply; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 924,
+      "name": "premature receipt cannot settle adult / request / menu.open; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 925,
+      "name": "premature receipt cannot settle adult / request / villager.say; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 926,
+      "name": "premature receipt cannot settle adult / sendRaw / mc.reply; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 927,
+      "name": "premature receipt cannot settle adult / sendRaw / menu.open; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 928,
+      "name": "premature receipt cannot settle adult / sendRaw / villager.say; missing receipt stays durable",
+      "pass": true
+    },
+    {
+      "number": 929,
+      "name": "only a post-issuance socket receipt completes act text",
+      "pass": true
+    },
+    {
+      "number": 930,
+      "name": "only a post-issuance socket receipt completes request text",
+      "pass": true
+    },
+    {
+      "number": 931,
+      "name": "only a post-issuance socket receipt completes sendRaw text",
+      "pass": true
+    },
+    {
+      "number": 932,
+      "name": "product CLI, MCP and examples recursive import graph cannot reach raw fixture transport",
+      "pass": true
+    },
+    {
+      "number": 933,
+      "name": "extracted source kit keeps product import graph isolated and enforces actual socket gate",
+      "pass": true
+    },
+    {
+      "number": 934,
+      "name": "T-JOB-throughput: exact bounded scene geometry",
+      "pass": true
+    },
+    {
+      "number": 935,
+      "name": "T-JOB-throughput: roof paths match cells, stock and wire schema",
+      "pass": true
+    },
+    {
+      "number": 936,
+      "name": "T-JOB-throughput: pit paths match cells, stock and wire schema",
+      "pass": true
+    },
+    {
+      "number": 937,
+      "name": "T-JOB-throughput: haul paths match cells, stock and wire schema",
+      "pass": true
+    },
+    {
+      "number": 938,
+      "name": "T-JOB-throughput: partial composite does not become a success",
+      "pass": true
+    },
+    {
+      "number": 939,
+      "name": "T-JOB-throughput: real unit rates, no invalid time",
+      "pass": true
+    },
+    {
+      "number": 940,
+      "name": "T-JOB-throughput: custom remote fixture override fails before destructive acquisition",
+      "pass": true
+    },
+    {
+      "number": 941,
+      "name": "T-JOB-throughput: padded scenes retain all neighbours and support",
+      "pass": true
+    },
+    {
+      "number": 942,
+      "name": "T-JOB-throughput: 10% guard rejects drift, duplicate/partial baselines and false accounting",
+      "pass": true
+    },
+    {
+      "number": 943,
+      "name": "config-only wss/token credentials reach raw liveness and fault proxy",
+      "pass": true
+    },
+    {
+      "number": 944,
+      "name": "config-only wss/mtls credentials reach raw liveness and fault proxy",
+      "pass": true
+    },
+    {
+      "number": 945,
+      "name": "config-only tls/token credentials reach raw liveness and fault proxy",
+      "pass": true
+    },
+    {
+      "number": 946,
+      "name": "config-only tls/mtls credentials reach raw liveness and fault proxy",
+      "pass": true
+    },
+    {
+      "number": 947,
+      "name": "TLS framing controls use the shared strict schema, separate from helper events",
+      "pass": true
+    },
+    {
+      "number": 948,
+      "name": "TLS controls reject unknown, oversized, fractional, null and array payloads",
+      "pass": true
+    },
+    {
+      "number": 949,
+      "name": "mTLS endpoint configuration never reads a bearer file and refuses plaintext mTLS",
+      "pass": true
+    },
+    {
+      "number": 950,
+      "name": "conformance runner accepts each transport and rejects misspelled transport before network access",
+      "pass": true
+    },
+    {
+      "number": 951,
+      "name": "TLS remote close fences coalesced and later application records and has bounded teardown",
+      "pass": true
+    },
+    {
+      "number": 952,
+      "name": "TLS pending output is capped and a paused authenticated peer cannot retain closing sockets",
+      "pass": true
+    },
+    {
+      "number": 953,
+      "name": "villager.say is instant with mc.reply-compatible done evidence",
+      "pass": true
+    },
+    {
+      "number": 954,
+      "name": "all villager envelope and payload fields are required",
+      "pass": true
+    },
+    {
+      "number": 955,
+      "name": "click token bounds are identical on event and action and permit opaque strings",
+      "pass": true
+    },
+    {
+      "number": 956,
+      "name": "villager IDs, player IDs and data class use shared bounded definitions",
+      "pass": true
+    },
+    {
+      "number": 957,
+      "name": "villager text and action deadline retain standard bounds",
+      "pass": true
+    },
+    {
+      "number": 958,
+      "name": "villager click quest state is an opaque object with at most 32 properties",
+      "pass": true
+    },
+    {
+      "number": 959,
+      "name": "too_late is a normal rejected result, not a JSON-RPC error or done code",
+      "pass": true
+    },
+    {
+      "number": 960,
+      "name": "cross-field equality and click lifetime are handler checks, not schema claims",
+      "pass": true
+    },
+    {
+      "number": 961,
+      "name": "tls default plan reports unsupported Connector integration without selecting it",
+      "pass": true
+    },
+    {
+      "number": 962,
+      "name": "wss default plan reports unsupported Connector integration without selecting it",
+      "pass": true
+    },
+    {
+      "number": 963,
+      "name": "explicit tls wire-log selection fails before launching fixtures",
+      "pass": true
+    },
+    {
+      "number": 964,
+      "name": "explicit wss wire-log selection fails before launching fixtures",
+      "pass": true
+    },
+    {
+      "number": 965,
+      "name": "WebSocket plan selects wire-log integration normally",
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+id: US-OPS-08
+manual: "Not implemented end-to-end; tracked by [tls-socket-transport](ideas/tls-socket-transport.md), [mesh-and-credentials](ideas/mesh-and-credentials.md). Existing unit/fake tests are not three-view story evidence."

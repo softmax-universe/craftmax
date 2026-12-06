@@ -1,0 +1,22 @@
+{
+  "kind": "Observed-lifetime public-rate charge upper bound; NOT an AWS invoice",
+  "from": "2026-12-05T09:54:13+00:00",
+  "to": "2026-12-05T10:21:58.261773+00:00",
+  "roundedSeconds": 1666,
+  "rates": {
+    "computeUsdHour": 1.428,
+    "gp3UsdGbMonth": 0.08,
+    "gp3Gb": 60,
+    "publicIpv4UsdHour": 0.005,
+    "publicIpv4Count": 1,
+    "ipv4PricingSource": "https://aws.amazon.com/vpc/pricing/"
+  },
+  "usd": {
+    "compute": 0.6608466666666667,
+    "gp3Storage30DayProration": 0.003085185185185185,
+    "publicIpv4": 0.0023138888888888888
+  },
+  "totalUsd": 0.6662457407407407,
+  "authorizedCapUsd": 20,
+  "invoiceStatus": "not yet available; excludes tax/credits/discounts and unmetered transfer. Launch-to-terminated-observation interval conservatively includes boot, setup, idle and shutdown; 30-day storage convention. No model calls or other rentals."
+}

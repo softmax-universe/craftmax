@@ -1,0 +1,265 @@
+{
+  "tasks": 29,
+  "actualRepeatRuns": 290,
+  "deterministicTasks": 29,
+  "repeatWallMs": 935748.765478,
+  "defaultReportWallMs": 118229.81351,
+  "fullCliElapsedMs": 137157.77482301928,
+  "repeatProcessMs": 958181.1953930301,
+  "repeatScheduling": {
+    "limit": 4,
+    "maxActive": 4,
+    "active": 0,
+    "started": 29,
+    "completed": 29
+  },
+  "defaultScheduling": {
+    "limit": 2,
+    "maxActive": 2,
+    "active": 0,
+    "started": 29,
+    "completed": 29
+  },
+  "recordedRepeatModelRequests": 30,
+  "repeatActions": 9000,
+  "retainedReceipts": 9900,
+  "observedBodies": 319,
+  "counts": [
+    {
+      "id": "haul-single",
+      "runs": 10,
+      "actions": 7,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "haul-stack",
+      "runs": 10,
+      "actions": 7,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "haul-mixed",
+      "runs": 10,
+      "actions": 11,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "haul-empty",
+      "runs": 10,
+      "actions": 4,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "haul-count",
+      "runs": 10,
+      "actions": 7,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "haul-filter",
+      "runs": 10,
+      "actions": 7,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "haul-merge",
+      "runs": 10,
+      "actions": 7,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "haul-held",
+      "runs": 10,
+      "actions": 3,
+      "modelRequests": 1,
+      "status": "needs-help"
+    },
+    {
+      "id": "haul-full",
+      "runs": 10,
+      "actions": 8,
+      "modelRequests": 1,
+      "status": "needs-help"
+    },
+    {
+      "id": "haul-partial",
+      "runs": 10,
+      "actions": 9,
+      "modelRequests": 1,
+      "status": "needs-help"
+    },
+    {
+      "id": "mine-single",
+      "runs": 10,
+      "actions": 9,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "mine-column",
+      "runs": 10,
+      "actions": 17,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "mine-plate",
+      "runs": 10,
+      "actions": 37,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "mine-cube",
+      "runs": 10,
+      "actions": 113,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "mine-full-hand",
+      "runs": 10,
+      "actions": 309,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "build-floor",
+      "runs": 10,
+      "actions": 26,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "build-wall",
+      "runs": 10,
+      "actions": 26,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "build-pillar",
+      "runs": 10,
+      "actions": 26,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "build-hut",
+      "runs": 10,
+      "actions": 114,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "build-mixed",
+      "runs": 10,
+      "actions": 50,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "build-prefilled",
+      "runs": 10,
+      "actions": 51,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "collect-one",
+      "runs": 10,
+      "actions": 11,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "follow-stationary",
+      "runs": 10,
+      "actions": 4,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "mixed-collect-follow",
+      "runs": 10,
+      "actions": 13,
+      "modelRequests": 0,
+      "status": "done"
+    },
+    {
+      "id": "collect-killed",
+      "runs": 10,
+      "actions": 5,
+      "modelRequests": 0,
+      "status": "stopped"
+    },
+    {
+      "id": "follow-killed",
+      "runs": 10,
+      "actions": 2,
+      "modelRequests": 0,
+      "status": "stopped"
+    },
+    {
+      "id": "haul-killed",
+      "runs": 10,
+      "actions": 4,
+      "modelRequests": 0,
+      "status": "stopped"
+    },
+    {
+      "id": "mine-killed",
+      "runs": 10,
+      "actions": 5,
+      "modelRequests": 0,
+      "status": "stopped"
+    },
+    {
+      "id": "build-killed",
+      "runs": 10,
+      "actions": 8,
+      "modelRequests": 0,
+      "status": "stopped"
+    }
+  ],
+  "tests": {
+    "driver": {
+      "tests": 863,
+      "pass": 863,
+      "fail": 0,
+      "skipped": 0
+    },
+    "evals": {
+      "tests": 121,
+      "pass": 120,
+      "fail": 0,
+      "skipped": 1
+    },
+    "minds": {
+      "tests": 522,
+      "pass": 522,
+      "fail": 0,
+      "skipped": 0
+    },
+    "connector": {
+      "tests": 108,
+      "pass": 108,
+      "fail": 0,
+      "skipped": 0
+    },
+    "junit": {
+      "tests": 443,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "doctor": 97
+  }
+}

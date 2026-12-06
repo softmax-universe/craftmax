@@ -1,0 +1,312 @@
+// AIDE 2 app boundary. Adapter transport and all text authority stay in Connector.
+// Contract: aide-harness aed968bd6d28cd81dd81c54accaff313a32beb89.
+import { EventEmitter } from 'node:events';
+import { randomUUID } from 'node:crypto';
+import WebSocket from 'ws';
+import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../driver/src/schema.mjs';
+import { parseFrame, IngressBudget } from './security.mjs';
+
+export const AIDE_VERSION = '2';
+export const AIDE_SUBPROTOCOL = `aide.${AIDE_VERSION}`;
+export const AIDE_PATH = `aide/${AIDE_VERSION}`;
+export const aideName = name => name.replaceAll('.', '_');
+const events = ['mc.heard', 'menu.chosen', 'villager.clicked', 'body.appeared', 'body.gone'];
+const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const refusal = code => Object.assign(new Error(code), { code });
+
+// Self-contained schemas: the remote harness cannot resolve repository-relative refs.
+function inline(value, base) {
+  if (Array.isArray(value)) return value.map(v => inline(v, base));
+  if (!object(value)) return value;
+  if (value.$ref) {
+    const url = new URL(value.$ref, base), id = url.href.split('#')[0];
+    const document = [...schemas.values()].find(s => s.$id === id);
+    if (!document) throw Error('unresolved schema');
+    const target = url.hash.slice(1).split('/').slice(1).reduce((v, k) => v[decodeURIComponent(k).replaceAll('~1', '/').replaceAll('~0', '~')], document);
+    const { $ref, ...siblings } = value;
+    return { ...inline(target, id), ...inline(siblings, base) };
+  }
+  return Object.fromEntries(Object.entries(value).filter(([k]) => !['$id', '$schema', '$defs'].includes(k)).map(([k, v]) => [k, inline(v, base)]));
+}
+export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }) {
+  const supported = new Set([...connector.routes.values()].flatMap(r => r.capabilities.ops));
+  const sensors = ['mc.state', ...events].map(op => {
+    const schema = eventSchema(op);
+    const value = inline(schema, schema.$id);
+    value.properties.server = { type: 'string' };
+    value.required = [...value.required, 'server'];
+    return { name: aideName(op), description: `${op}: ${schema.description}`,
+      subscribe: { reports: op === 'mc.state' ? 'state' : 'events', min_interval_ms: 50 },
+      value: op === 'mc.state' ? { type: 'object', required: ['bodies'], additionalProperties: false,
+        properties: { bodies: { type: 'array', maxItems: 256, items: value } } } : value };
+  });
+  const query = actionSchema('mc.query');
+  // Keep the read-only query registered even while disconnected; dispatch fails closed.
+  sensors.push({ name: 'mc_query', description: query.description, pull: { args: inline(query, query.$id) } });
+  return { app: structuredClone(app),
+    guide: 'Names replace wire dots with underscores (mc_goto = mc.goto). Act/pull args are {body, deadline_s, args}, exactly the CraftMax spec. mc_state reports the latest event params per live helper in {bodies:[...]}; events carry {server,...eventParams}. Only live advertised actuators exist. Inspect source/status/code: local dispositions are not adapter receipts, and uncertain actions must not be replayed. Chat is pinned by the host to one body and owner, never inferred from model text.',
+    sensors, actuators: opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
+      const s = actionSchema(op);
+      return { name: aideName(op), description: `${op}: ${s.description}`, args: inline(s, s.$id) };
+    }) };
+}
+export function relayURL(platformURL, workspaceId) {
+  const url = new URL(platformURL);
+  if (!['https:', 'http:', 'wss:', 'ws:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== '/') throw Error('invalid platform URL');
+  if (!['https:', 'wss:'].includes(url.protocol) && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) throw Error('non-loopback relay requires TLS');
+  if (typeof workspaceId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(workspaceId)) throw Error('invalid workspace ID');
+  url.protocol = ['https:', 'wss:'].includes(url.protocol) ? 'wss:' : 'ws:';
+  url.pathname = `/v2/workspaces/${workspaceId}/${AIDE_PATH}/frontend`;
+  return url.href;
+}
+
+/** Exclusive lifecycle owner of a Connector authorized for this workspace.
+ * No offline action/chat queue, no history replay, no synthesized endpoint receipts.
+ * chatBody + chatOwner must both be pinned by the trusted host, or chat is disabled.
+ */
+export class Aide2Bridge extends EventEmitter {
+  #token;
+  constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
+    reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024 }) {
+    super();
+    this.url = relayURL(platformURL, workspaceId);
+    if (typeof token !== 'string' || !token || /\s/.test(token)) throw Error('invalid relay credential');
+    if (!connector?.routes || typeof connector.act !== 'function') throw Error('Connector required');
+    if ((chatBody !== undefined || chatOwner !== undefined) &&
+        (typeof chatBody !== 'string' || !chatBody || typeof chatOwner !== 'string' || !chatOwner)) throw Error('pin both chatBody and chatOwner');
+    for (const n of [reconnectMs, timeoutMs, maxRequests]) if (!Number.isSafeInteger(n) || n < 1) throw Error('invalid bridge limit');
+    Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests });
+    this.#token = token;
+    this.running = false; this.epoch = 0; this.bound = false; this.present = null;
+    this.registered = null; this.registering = false;
+    this.pending = new Map(); this.answered = new Map();
+    this.subscriptions = new Map(); this.states = new Map(); this.owners = new Map();
+    this.onNotification = e => this.#event(e);
+    this.onStatus = () => { this.#prune(); this.#register(); };
+  }
+  start() {
+    if (this.running) return;
+    this.running = true;
+    this.connector.on('notification', this.onNotification);
+    this.connector.on('status', this.onStatus);
+    this.connector.start(); this.#dial();
+  }
+  stop() {
+    this.running = false; clearTimeout(this.retry);
+    this.connector.off('notification', this.onNotification);
+    this.connector.off('status', this.onStatus);
+    this.#disconnect();
+  }
+  #clearSubscriptions() {
+    for (const held of this.subscriptions.values()) clearTimeout(held.timer);
+    this.subscriptions.clear();
+  }
+  #reset() {
+    this.epoch++; this.ready = false; this.thread = null; this.chatSeq = 0;
+    this.#clearSubscriptions();
+    for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(refusal('closed')); }
+    this.pending.clear(); this.answered.clear();
+    this.states.clear(); this.owners.clear();
+    this.connector.stop();
+  }
+  #disconnect(expected = this.ws) {
+    if (expected !== this.ws) return;
+    const ws = this.ws; this.ws = null; clearTimeout(this.handshake);
+    this.bound = false; this.present = null; this.registered = null; this.registering = false;
+    this.#reset(); ws?.terminate();
+    clearTimeout(this.retry);
+    if (this.running) this.retry = setTimeout(() => this.#dial(), this.reconnectMs);
+  }
+  #send(frame) {
+    const text = JSON.stringify(frame);
+    if (this.ws?.readyState !== WebSocket.OPEN || Buffer.byteLength(text) > Math.min(this.maxBytes ?? 1_048_576, 1_048_576) || this.ws.bufferedAmount + Buffer.byteLength(text) > 1_048_576) throw refusal('closed');
+    this.ws.send(text);
+  }
+  #request(method, params) {
+    if (this.pending.size >= this.maxRequests) return Promise.reject(refusal('busy'));
+    const id = `craftmax-${randomUUID()}`;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { this.pending.delete(id); reject(refusal('timeout')); }, this.timeoutMs);
+      this.pending.set(id, { resolve, reject, timer });
+      try { this.#send({ jsonrpc: '2.0', id, method, params }); }
+      catch (e) { clearTimeout(timer); this.pending.delete(id); reject(e); }
+    });
+  }
+  #dial() {
+    if (!this.running || this.ws) return;
+    const ws = this.ws = new WebSocket(this.url, AIDE_SUBPROTOCOL, { maxPayload: 65_536, perMessageDeflate: false, handshakeTimeout: this.timeoutMs, autoPong: false });
+    const budget = new IngressBudget(100, 200);
+    this.handshake = setTimeout(() => this.#disconnect(ws), this.timeoutMs);
+    ws.on('open', () => { if (this.ws === ws) { this.connector.start(); this.#send({ auth: { token: this.#token } }); } });
+    ws.on('message', (data, binary) => {
+      if (this.ws !== ws) return;
+      try {
+        if (!budget.accept()) throw Error('ingress');
+        const m = parseFrame(data, binary);
+        if (!object(m)) throw Error('object required');
+        this.#receive(m);
+      } catch { this.#disconnect(ws); }
+    });
+    ws.on('ping', data => { if (this.ws === ws) { if (budget.accept()) ws.pong(data); else this.#disconnect(ws); } });
+    ws.on('pong', () => { if (this.ws === ws && !budget.accept()) this.#disconnect(ws); });
+    ws.on('error', () => this.#disconnect(ws));
+    ws.on('close', code => {
+      if (this.ws !== ws) return;
+      // Credential/protocol refusals need host repair, not an endless auth retry.
+      if ([1008, 4001, 4003].includes(code)) { this.stop(); this.emit('status', { state: 'refused' }); }
+      else this.#disconnect(ws);
+    });
+  }
+  #receive(m) {
+    if (m.binding) {
+      if (this.bound || m.binding.version !== AIDE_VERSION || !Number.isSafeInteger(m.binding.max_message_bytes) || m.binding.max_message_bytes < 1) throw Error('binding');
+      this.bound = true; this.maxBytes = m.binding.max_message_bytes;
+      clearTimeout(this.handshake); this.#register(); return;
+    }
+    if (!this.bound || m.jsonrpc !== '2.0') throw Error('unbound');
+    if (m.method === 'aide.presence') {
+      if (typeof m.params?.present !== 'boolean') throw Error('presence');
+      const first = this.present === null;
+      this.present = m.params.present;
+      if (!first) {
+        this.#reset(); this.registered = null; this.registering = false;
+        if (this.present) { this.connector.start(); this.#register(); }
+      }
+      return;
+    }
+    if (m.method && m.id !== undefined) {
+      if (!(typeof m.id === 'string' || Number.isSafeInteger(m.id))) throw Error('id');
+      this.#answer(m); return;
+    }
+    if (m.method === 'chat.message') { this.#chat(m.params); return; }
+    if (m.method) return; // chat.state and unknown notifications carry no authority
+    const p = this.pending.get(m.id);
+    if (!p) return;
+    clearTimeout(p.timer); this.pending.delete(m.id);
+    if (m.error) p.reject(refusal(m.error.data?.code ?? 'failed')); else p.resolve(m.result);
+  }
+  #register() {
+    if (!this.bound || this.present === false || this.registering) return;
+    const params = registration(this.connector, this.app), encoded = JSON.stringify(params);
+    if (encoded === this.registered) return;
+    this.ready = false; this.#clearSubscriptions();
+    this.registering = true;
+    const epoch = this.epoch;
+    this.#request('hello', params).then(result => {
+      if (this.epoch !== epoch) return;
+      if (typeof result?.chat?.thread !== 'string') throw refusal('invalid');
+      if (this.thread !== result.chat.thread) this.chatSeq = 0;
+      this.thread = result.chat.thread;
+      if (Number.isSafeInteger(result.chat.last_seq)) this.chatSeq = Math.max(this.chatSeq, result.chat.last_seq);
+      this.ready = true; this.registered = encoded;
+      this.emit('status', { state: 'ready' });
+    }).catch(e => {
+      if (this.epoch !== epoch) return;
+      this.emit('status', { state: e.code === 'starting' ? 'starting' : 'registration-failed' });
+      if (e.code !== 'starting') this.#disconnect();
+    }).finally(() => {
+      if (this.epoch !== epoch) return;
+      this.registering = false;
+      // A route changed while hello was in flight: publish the current union.
+      if (this.ready) this.#register();
+    });
+  }
+  #answer(m) {
+    const ws = this.ws, epoch = this.epoch;
+    const existing = this.answered.get(m.id);
+    if (existing) { existing.then(reply => { if (this.ws === ws && this.epoch === epoch) this.#send(reply); }).catch(() => {}); return; }
+    if (this.answered.size >= this.maxRequests) {
+      this.#send({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: 'Request capacity reached; reconnect.', data: { code: 'busy' } } }); return;
+    }
+    const work = Promise.resolve().then(async () => {
+      if (!this.ready || this.epoch !== epoch) throw refusal('closed');
+      const result = await this.#handle(m.method, m.params ?? {});
+      return { jsonrpc: '2.0', id: m.id, result };
+    }).catch(e => ({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: e.code ?? 'failed', data: { code: e.code ?? 'failed' } } }));
+    this.answered.set(m.id, work);
+    work.then(reply => {
+      if (this.ws !== ws || this.epoch !== epoch) return;
+      try { this.#send(reply); if (m.method === 'subscribe' && reply.result) this.#push(m.params.sensor); }
+      catch { this.#disconnect(ws); }
+    });
+  }
+  async #handle(method, params) {
+    if (!object(params)) throw refusal('invalid');
+    if (method === 'subscribe') {
+      const { sensor, interval_ms = 0 } = params;
+      if (!['mc_state', ...events.map(aideName)].includes(sensor)) throw refusal('not_found');
+      if (!Number.isFinite(interval_ms) || interval_ms < 0 || interval_ms > 2_147_483_647) throw refusal('invalid');
+      clearTimeout(this.subscriptions.get(sensor)?.timer);
+      const intervalMs = Math.max(50, interval_ms);
+      this.subscriptions.set(sensor, { intervalMs, seq: 0, last: -Infinity, changed: true, events: [], dropped: 0 });
+      return { interval_ms: intervalMs };
+    }
+    if (method === 'unsubscribe') {
+      clearTimeout(this.subscriptions.get(params.sensor)?.timer); this.subscriptions.delete(params.sensor); return {};
+    }
+    if (!['act', 'pull'].includes(method)) throw refusal('unsupported');
+    const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);
+    if (!op) throw refusal('not_found');
+    const p = params.args;
+    if (!validateParams(op, p).ok) throw refusal('invalid');
+    if (!this.connector.routes.get(p.body)?.capabilities.ops.includes(op)) throw refusal('not_found');
+    const result = await this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s });
+    return method === 'pull' ? { value: result } : { result };
+  }
+  #prune() {
+    let changed = false;
+    for (const body of this.states.keys()) if (!this.connector.routes.has(body)) { this.states.delete(body); changed = true; }
+    for (const body of this.owners.keys()) if (!this.connector.routes.has(body)) this.owners.delete(body);
+    const held = this.subscriptions.get('mc_state'); if (held && changed) { held.changed = true; this.#push('mc_state'); }
+  }
+  #event({ server, message }) {
+    const { method, params } = message;
+    if (method === 'body.appeared') {
+      this.states.delete(params.body);
+      this.owners.set(params.body, params.data.owner.player);
+    }
+    if (method === 'body.appeared' || method === 'body.gone') this.#prune();
+    if (method === 'mc.state') {
+      if (this.states.size >= 256 && !this.states.has(params.body)) { this.#disconnect(); return; }
+      this.states.set(params.body, { server, ...structuredClone(params) });
+    }
+    const sensor = aideName(method), held = this.subscriptions.get(sensor);
+    if (held) {
+      if (sensor === 'mc_state') held.changed = true;
+      else {
+        held.events.push({ server, ...structuredClone(params) });
+        if (held.events.length > 64) { held.events.shift(); held.dropped++; }
+      }
+      this.#push(sensor);
+    }
+    if (method === 'body.appeared' || method === 'body.gone') this.#register();
+    if (method === 'mc.heard' && params.body === this.chatBody && params.data.player === this.chatOwner && this.owners.get(params.body) === this.chatOwner && this.ready) {
+      // Adapter-origin addressed owner chat only. Never buffer/replay while absent.
+      this.#request('chat.send', { text: params.data.text, context: { body: params.body, server, at: params.at } })
+        .catch(e => this.emit('status', { state: 'chat-not-delivered', code: e.code }));
+    }
+  }
+  #push(sensor) {
+    const held = this.subscriptions.get(sensor);
+    if (!held || held.timer || !this.ready || (sensor === 'mc_state' ? !held.changed : !held.events.length)) return;
+    const wait = held.last + held.intervalMs - performance.now();
+    if (wait > 0) { held.timer = setTimeout(() => { held.timer = null; this.#push(sensor); }, wait); return; }
+    held.last = performance.now();
+    const params = { sensor, seq: ++held.seq };
+    if (sensor === 'mc_state') { params.value = { bodies: [...this.states.values()] }; held.changed = false; }
+    else { params.events = held.events; params.dropped = held.dropped; held.events = []; held.dropped = 0; }
+    try { this.#send({ jsonrpc: '2.0', method: 'sense', params }); }
+    catch { this.#disconnect(); }
+  }
+  #chat(params) {
+    const message = params?.message;
+    if (!this.ready || !this.chatBody || params.thread !== this.thread || message?.role !== 'cogent' || !Number.isSafeInteger(message.seq) || message.seq <= this.chatSeq || typeof message.text !== 'string') return;
+    this.chatSeq = message.seq;
+    if (this.owners.get(this.chatBody) !== this.chatOwner || this.chatBusy) return;
+    this.chatBusy = true;
+    // Connector applies schema, live capability, pacing, OwnerTextGate and moderation.
+    this.connector.act('mc.reply', this.chatBody, { text: message.text }).then(result => {
+      this.emit('chat-result', result);
+    }).catch(() => this.emit('status', { state: 'chat-not-delivered' })).finally(() => { this.chatBusy = false; });
+  }
+}

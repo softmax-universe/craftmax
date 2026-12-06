@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/minds/villager/schema/villagers.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "villagers"
+  ],
+  "properties": {
+    "version": {
+      "const": "0.1"
+    },
+    "villagers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "role",
+          "place",
+          "scripted_line"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/id"
+          },
+          "name": {
+            "$ref": "defs.json#/$defs/text"
+          },
+          "role": {
+            "$ref": "defs.json#/$defs/text"
+          },
+          "place": {
+            "$ref": "defs.json#/$defs/id"
+          },
+          "scripted_line": {
+            "$ref": "defs.json#/$defs/line"
+          }
+        }
+      }
+    }
+  }
+}

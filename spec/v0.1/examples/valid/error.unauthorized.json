@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "error",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-70",
+    "error": {
+      "code": -32001,
+      "message": "A bad token in hello",
+      "data": {
+        "code": "unauthorized"
+      }
+    }
+  }
+}

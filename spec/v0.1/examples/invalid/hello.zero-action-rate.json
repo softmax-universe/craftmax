@@ -1,0 +1,26 @@
+{
+  "direction": "to_runtime",
+  "kind": "hello_result",
+  "op": "hello",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "hello-1",
+    "result": {
+      "version": "0.1",
+      "server": "demo-a",
+      "limits": {
+        "deadline_s_max": 60,
+        "scan_radius_max": 16,
+        "reply_chars": {
+          "minor": 120,
+          "adult": 300
+        },
+        "actions_per_s_connection": 200,
+        "actions_per_s_body": 0,
+        "state_bytes_max": 16384,
+        "state_per_s_max": 20
+      }
+    }
+  },
+  "why": "positive rate required"
+}

@@ -1,0 +1,17 @@
+TAP version 13
+# {"fixture":"aide-paper-kill","fence_us":50309,"reap_us":277243,"postKillWrites":0,"livePolicies":0}
+# Subtest: T-CONN-shim adapter kill fences active AIDE and reaps policy within 1 second
+ok 1 - T-CONN-shim adapter kill fences active AIDE and reaps policy within 1 second
+  ---
+  duration_ms: 4889.181484
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5268.159772

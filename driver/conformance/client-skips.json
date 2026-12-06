@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "profile": "client-adapter",
+  "run": ["connection", "results", "movement", "blocks", "containers", "reconnect"],
+  "skip": [
+    {"suite": "bodies", "reason": "Optional reference lifecycle: /helper spawn, dismiss and persisted allay classes are not provided by the pinned player body and cogent-guard pair."},
+    {"suite": "sight", "reason": "Optional reference sight rig uses allay-specific observation and equipment fixtures; player-specific fixtures are not implemented."},
+    {"suite": "talk", "reason": "Optional full talk suite requires reference clicked/heard routing, persisted data classes and owner-only moderation fixtures not provided by this pair."},
+    {"suite": "kill", "reason": "Optional reference global and helper-ID persisted kill latches are not equivalent to cogent-guard freeze; no equivalent lifecycle fixture is implemented."},
+    {"suite": "pointing", "reason": "Optional reference stick selection and single-use claim-clipped region events are not provided by cogent-guard."},
+    {"suite": "menu", "reason": "Optional owner-only reference job menus and local Stop windows are not provided by the pinned player body and cogent-guard pair."},
+    {"suite": "villager", "reason": "Scripted NPC click windows are a server-side reference fixture, not provided by the pinned player adapter."},
+    {"suite": "optional", "reason": "Reference composites and per-operation restart toggles are not supplied by the pinned player adapter; required primitives remain mandatory."},
+    {"suite": "haul", "reason": "Optional typed-mind haul fixtures require reference allay equipment and owner commands; player inventory and protection integration is not implemented."},
+    {"suite": "build", "reason": "Optional typed-mind build fixtures require reference allay equipment, operator block observations and owner commands; equivalent player build fixtures are not implemented."},
+    {"suite": "mine", "reason": "Optional typed-mind mining fixtures require authoritative reference claim geometry, allay hand receipts and three-view owner checks; player integration is not implemented."},
+    {"suite": "limits", "reason": "Optional reference limits world rig uses allay owner-display and light-block fixtures; equivalent player world fixtures are not implemented. Client endpoint limit enforcement is checked separately by endpoint tests."},
+    {"suite": "opening", "reason": "Reference-only operator staged-opening controls; not implemented by client adapter."},
+    {"suite": "away", "reason": "Reference-only owner away-work policy, offline protection actor and chunk tickets are not supplied by the pinned player adapter."},
+    {"suite": "border", "reason": "Requires two mesh servers and a proxy; single player-body adapter has no mesh handoff."},
+    {"suite": "golem", "reason": "Reference iron-golem body and nine-slot storage; the client profile controls a player body."},
+    {"suite": "faults", "reason": "Optional reference fault rig requires owner-readable terminal audit and kill injection; equivalent player lifecycle fixtures are not implemented."},
+    {"suite": "mcp", "reason": "Optional MCP fixture requires reference helper discovery and allay equipment views; an actual player endpoint fixture is not implemented."},
+    {"suite": "examples", "reason": "Optional aggregate examples suite includes follow-owner and answer-owner reference fixtures; this does not waive the separate unchanged dual-adapter fetch-a-block acceptance check."},
+    {"suite": "wire-log", "reason": "Connector file-log acceptance requires the owned reference Paper audit and recorded model fixture, not player endpoint conformance."}
+  ]
+}

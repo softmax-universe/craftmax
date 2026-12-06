@@ -1,0 +1,59 @@
+TAP version 13
+# Subtest: durable Paper full matrix: mine
+    # Subtest: mine baseline trial1
+    ok 1 - mine baseline trial1
+      ---
+      duration_ms: 12705.384701
+      type: 'test'
+      ...
+    # {"kind":"mine","cuts":[{"index":7,"action":"mc.dig"},{"index":14,"action":"mc.store"},{"index":19,"action":"mc.view_container"},{"index":17,"action":"mc.query"},{"index":3,"action":"mc.query"},{"index":13,"action":"mc.goto"},{"index":10,"action":"mc.query"},{"index":15,"action":"mc.query"},{"index":11,"action":"mc.goto"},{"index":5,"action":"mc.view_container"},{"index":8,"action":"mc.query"},{"index":16,"action":"mc.goto"},{"index":9,"action":"mc.goto"},{"index":20,"action":"mc.reply"},{"index":2,"action":"mc.goto"},{"index":18,"action":"mc.goto"},{"index":6,"action":"mc.goto"},{"index":12,"action":"mc.view_container"},{"index":1,"action":"mc.query"},{"index":4,"action":"mc.goto"}]}
+    # {"kind":"mine","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":20,"signal":null,"proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    # Subtest: mine server-restart trial1
+    ok 2 - mine server-restart trial1
+      ---
+      duration_ms: 60893.560795
+      type: 'test'
+      ...
+    # {"kind":"mine","fault":"server-restart","trial":0,"cut":7,"cutKind":"mc.dig","actions":21,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    # Subtest: mine server-restart trial2
+    ok 3 - mine server-restart trial2
+      ---
+      duration_ms: 60689.948317
+      type: 'test'
+      ...
+    # {"kind":"mine","fault":"server-restart","trial":1,"cut":14,"cutKind":"mc.store","actions":21,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    # Subtest: mine server-restart trial3
+    ok 4 - mine server-restart trial3
+      ---
+      duration_ms: 49884.750134
+      type: 'test'
+      ...
+    # {"kind":"mine","fault":"server-restart","trial":2,"cut":19,"cutKind":"mc.view_container","actions":26,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    # Subtest: mine server-restart trial4
+    ok 5 - mine server-restart trial4
+      ---
+      duration_ms: 35457.9222
+      type: 'test'
+      ...
+    # {"kind":"mine","fault":"server-restart","trial":3,"cut":17,"cutKind":"mc.query","actions":24,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    # Subtest: mine server-restart trial5
+    ok 6 - mine server-restart trial5
+      ---
+      duration_ms: 34451.110976
+      type: 'test'
+      ...
+    # {"kind":"mine","fault":"server-restart","trial":4,"cut":3,"cutKind":"mc.query","actions":24,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    # Subtest: mine server-restart trial6
+    ok 7 - mine server-restart trial6
+      ---
+      duration_ms: 39740.423151
+      type: 'test'
+      ...
+    # {"kind":"mine","fault":"server-restart","trial":5,"cut":13,"cutKind":"mc.goto","actions":27,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    # Subtest: mine server-restart trial7
+    ok 8 - mine server-restart trial7
+      ---
+      duration_ms: 34346.673022
+      type: 'test'
+      ...
+    # {"kind":"mine","fault":"server-restart","trial":6,"cut":10,"cutKind":"mc.query","actions":24,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}

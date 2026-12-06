@@ -1,0 +1,16 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.stop",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "rate-1",
+    "result": {
+      "status": "rejected",
+      "code": "rate_limited",
+      "note": "rolling limit",
+      "evidence": {}
+    }
+  },
+  "why": "rate_limited requires positive retry_after_ms"
+}

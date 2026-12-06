@@ -1,0 +1,1212 @@
+{
+  "scope": "Retained actual attempts before final collector fix. First used wrong until API; second exposed occupied source-cell navigation; four-block source vantage then passed. No failed result is counted as a clean pass. Follow initial setup wrongly assumed integer tp had no centre offset; second used request envelope as result. Both failures retained; final clean run used independent pose agreement and public act result.",
+  "attempts": [
+    {
+      "log": "paper-instructions.log",
+      "results": [
+        {
+          "dataClass": "minor",
+          "result": {
+            "id": "US-OWN-02",
+            "status": "failed",
+            "reason": "observation did not converge",
+            "transcript": []
+          }
+        },
+        {
+          "dataClass": "minor",
+          "result": {
+            "id": "US-OWN-12",
+            "status": "failed",
+            "reason": "observation did not converge",
+            "transcript": []
+          }
+        },
+        {
+          "dataClass": "minor",
+          "result": {
+            "id": "US-NBR-02",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "foreignClicks": 0,
+                  "foreignHeard": 0,
+                  "ownerClicks": 1,
+                  "ownerHeard": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "foreignClicks": 0,
+                  "foreignHeard": 0,
+                  "ownerClicks": 1,
+                  "ownerHeard": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "privateReply": true,
+                  "bystanderHelperLines": 0
+                },
+                "expected": {
+                  "privateReply": true,
+                  "bystanderHelperLines": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "auditMatches": true,
+                  "bodyPresent": true
+                },
+                "expected": {
+                  "auditMatches": true,
+                  "bodyPresent": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "minor",
+          "result": {
+            "id": "US-NBR-03",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "sameBody": true,
+                  "name": "[AI] Pip",
+                  "textActions": 0,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "sameBody": true,
+                  "name": "[AI] Pip",
+                  "textActions": 0,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "bystanderVisible": true,
+                  "reconnectVisible": true
+                },
+                "expected": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "bystanderVisible": true,
+                  "reconnectVisible": true
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "sameEntity": true
+                },
+                "expected": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "sameEntity": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "adult",
+          "result": {
+            "id": "US-OWN-02",
+            "status": "failed",
+            "reason": "observation did not converge",
+            "transcript": []
+          }
+        },
+        {
+          "dataClass": "adult",
+          "result": {
+            "id": "US-OWN-12",
+            "status": "failed",
+            "reason": "observation did not converge",
+            "transcript": []
+          }
+        },
+        {
+          "dataClass": "adult",
+          "result": {
+            "id": "US-NBR-02",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "foreignClicks": 0,
+                  "foreignHeard": 0,
+                  "ownerClicks": 1,
+                  "ownerHeard": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "foreignClicks": 0,
+                  "foreignHeard": 0,
+                  "ownerClicks": 1,
+                  "ownerHeard": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "privateReply": true,
+                  "bystanderHelperLines": 0
+                },
+                "expected": {
+                  "privateReply": true,
+                  "bystanderHelperLines": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "auditMatches": true,
+                  "bodyPresent": true
+                },
+                "expected": {
+                  "auditMatches": true,
+                  "bodyPresent": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "adult",
+          "result": {
+            "id": "US-NBR-03",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "sameBody": true,
+                  "name": "[AI] Pip",
+                  "textActions": 0,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "sameBody": true,
+                  "name": "[AI] Pip",
+                  "textActions": 0,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "bystanderVisible": true,
+                  "reconnectVisible": true
+                },
+                "expected": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "bystanderVisible": true,
+                  "reconnectVisible": true
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "sameEntity": true
+                },
+                "expected": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "sameEntity": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "log": "paper-instructions-repeat.log",
+      "results": [
+        {
+          "dataClass": "minor",
+          "result": {
+            "id": "US-OWN-02",
+            "status": "failed",
+            "reason": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'move-block-replan'\n- 'instruction-grounding'\n",
+            "transcript": []
+          }
+        },
+        {
+          "dataClass": "minor",
+          "result": {
+            "id": "US-OWN-12",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "modelCalls": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "physicalActions": 0,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "modelCalls": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "physicalActions": 0,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "exactFeedback": true,
+                  "private": true,
+                  "worldExact": true,
+                  "handEmpty": true
+                },
+                "expected": {
+                  "exactFeedback": true,
+                  "private": true,
+                  "worldExact": true,
+                  "handEmpty": true
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "auditMatches": true,
+                  "worldExact": true,
+                  "noDrops": true
+                },
+                "expected": {
+                  "auditMatches": true,
+                  "worldExact": true,
+                  "noDrops": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "minor",
+          "result": {
+            "id": "US-NBR-02",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "foreignClicks": 0,
+                  "foreignHeard": 0,
+                  "ownerClicks": 1,
+                  "ownerHeard": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "foreignClicks": 0,
+                  "foreignHeard": 0,
+                  "ownerClicks": 1,
+                  "ownerHeard": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "privateReply": true,
+                  "bystanderHelperLines": 0
+                },
+                "expected": {
+                  "privateReply": true,
+                  "bystanderHelperLines": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "auditMatches": true,
+                  "bodyPresent": true
+                },
+                "expected": {
+                  "auditMatches": true,
+                  "bodyPresent": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "minor",
+          "result": {
+            "id": "US-NBR-03",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "sameBody": true,
+                  "name": "[AI] Pip",
+                  "textActions": 0,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "sameBody": true,
+                  "name": "[AI] Pip",
+                  "textActions": 0,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "bystanderVisible": true,
+                  "reconnectVisible": true
+                },
+                "expected": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "bystanderVisible": true,
+                  "reconnectVisible": true
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "sameEntity": true
+                },
+                "expected": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "sameEntity": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "adult",
+          "result": {
+            "id": "US-OWN-02",
+            "status": "failed",
+            "reason": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'move-block-replan'\n- 'instruction-grounding'\n",
+            "transcript": []
+          }
+        },
+        {
+          "dataClass": "adult",
+          "result": {
+            "id": "US-OWN-12",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "modelCalls": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "physicalActions": 0,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "modelCalls": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "physicalActions": 0,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "exactFeedback": true,
+                  "private": true,
+                  "worldExact": true,
+                  "handEmpty": true
+                },
+                "expected": {
+                  "exactFeedback": true,
+                  "private": true,
+                  "worldExact": true,
+                  "handEmpty": true
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "auditMatches": true,
+                  "worldExact": true,
+                  "noDrops": true
+                },
+                "expected": {
+                  "auditMatches": true,
+                  "worldExact": true,
+                  "noDrops": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "adult",
+          "result": {
+            "id": "US-NBR-02",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "foreignClicks": 0,
+                  "foreignHeard": 0,
+                  "ownerClicks": 1,
+                  "ownerHeard": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "foreignClicks": 0,
+                  "foreignHeard": 0,
+                  "ownerClicks": 1,
+                  "ownerHeard": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "privateReply": true,
+                  "bystanderHelperLines": 0
+                },
+                "expected": {
+                  "privateReply": true,
+                  "bystanderHelperLines": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "auditMatches": true,
+                  "bodyPresent": true
+                },
+                "expected": {
+                  "auditMatches": true,
+                  "bodyPresent": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "adult",
+          "result": {
+            "id": "US-NBR-03",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "sameBody": true,
+                  "name": "[AI] Pip",
+                  "textActions": 0,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "sameBody": true,
+                  "name": "[AI] Pip",
+                  "textActions": 0,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "bystanderVisible": true,
+                  "reconnectVisible": true
+                },
+                "expected": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "bystanderVisible": true,
+                  "reconnectVisible": true
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "sameEntity": true
+                },
+                "expected": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "sameEntity": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "log": "paper-instructions-vantage.log",
+      "results": [
+        {
+          "dataClass": "minor",
+          "result": {
+            "id": "US-OWN-02",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "modelCalls": 1,
+                  "textActions": 2,
+                  "shown": 2,
+                  "physicalActions": 4,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "modelCalls": 1,
+                  "textActions": 2,
+                  "shown": 2,
+                  "physicalActions": 4,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "exactFeedback": true,
+                  "private": true,
+                  "worldExact": true,
+                  "handEmpty": true
+                },
+                "expected": {
+                  "exactFeedback": true,
+                  "private": true,
+                  "worldExact": true,
+                  "handEmpty": true
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "auditMatches": true,
+                  "worldExact": true,
+                  "noDrops": true
+                },
+                "expected": {
+                  "auditMatches": true,
+                  "worldExact": true,
+                  "noDrops": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "minor",
+          "result": {
+            "id": "US-OWN-12",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "modelCalls": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "physicalActions": 0,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "modelCalls": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "physicalActions": 0,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "exactFeedback": true,
+                  "private": true,
+                  "worldExact": true,
+                  "handEmpty": true
+                },
+                "expected": {
+                  "exactFeedback": true,
+                  "private": true,
+                  "worldExact": true,
+                  "handEmpty": true
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "auditMatches": true,
+                  "worldExact": true,
+                  "noDrops": true
+                },
+                "expected": {
+                  "auditMatches": true,
+                  "worldExact": true,
+                  "noDrops": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "minor",
+          "result": {
+            "id": "US-NBR-02",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "foreignClicks": 0,
+                  "foreignHeard": 0,
+                  "ownerClicks": 1,
+                  "ownerHeard": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "foreignClicks": 0,
+                  "foreignHeard": 0,
+                  "ownerClicks": 1,
+                  "ownerHeard": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "privateReply": true,
+                  "bystanderHelperLines": 0
+                },
+                "expected": {
+                  "privateReply": true,
+                  "bystanderHelperLines": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "auditMatches": true,
+                  "bodyPresent": true
+                },
+                "expected": {
+                  "auditMatches": true,
+                  "bodyPresent": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "minor",
+          "result": {
+            "id": "US-NBR-03",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "sameBody": true,
+                  "name": "[AI] Pip",
+                  "textActions": 0,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "sameBody": true,
+                  "name": "[AI] Pip",
+                  "textActions": 0,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "bystanderVisible": true,
+                  "reconnectVisible": true
+                },
+                "expected": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "bystanderVisible": true,
+                  "reconnectVisible": true
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "sameEntity": true
+                },
+                "expected": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "sameEntity": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "adult",
+          "result": {
+            "id": "US-OWN-02",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "modelCalls": 1,
+                  "textActions": 2,
+                  "shown": 2,
+                  "physicalActions": 4,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "modelCalls": 1,
+                  "textActions": 2,
+                  "shown": 2,
+                  "physicalActions": 4,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "exactFeedback": true,
+                  "private": true,
+                  "worldExact": true,
+                  "handEmpty": true
+                },
+                "expected": {
+                  "exactFeedback": true,
+                  "private": true,
+                  "worldExact": true,
+                  "handEmpty": true
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "auditMatches": true,
+                  "worldExact": true,
+                  "noDrops": true
+                },
+                "expected": {
+                  "auditMatches": true,
+                  "worldExact": true,
+                  "noDrops": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "adult",
+          "result": {
+            "id": "US-OWN-12",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "modelCalls": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "physicalActions": 0,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "modelCalls": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "physicalActions": 0,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "exactFeedback": true,
+                  "private": true,
+                  "worldExact": true,
+                  "handEmpty": true
+                },
+                "expected": {
+                  "exactFeedback": true,
+                  "private": true,
+                  "worldExact": true,
+                  "handEmpty": true
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "auditMatches": true,
+                  "worldExact": true,
+                  "noDrops": true
+                },
+                "expected": {
+                  "auditMatches": true,
+                  "worldExact": true,
+                  "noDrops": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "adult",
+          "result": {
+            "id": "US-NBR-02",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "foreignClicks": 0,
+                  "foreignHeard": 0,
+                  "ownerClicks": 1,
+                  "ownerHeard": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "foreignClicks": 0,
+                  "foreignHeard": 0,
+                  "ownerClicks": 1,
+                  "ownerHeard": 1,
+                  "textActions": 1,
+                  "shown": 1,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "privateReply": true,
+                  "bystanderHelperLines": 0
+                },
+                "expected": {
+                  "privateReply": true,
+                  "bystanderHelperLines": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "auditMatches": true,
+                  "bodyPresent": true
+                },
+                "expected": {
+                  "auditMatches": true,
+                  "bodyPresent": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        },
+        {
+          "dataClass": "adult",
+          "result": {
+            "id": "US-NBR-03",
+            "status": "passed",
+            "transcript": [
+              {
+                "step": 1,
+                "view": "wire",
+                "observed": {
+                  "product": true,
+                  "sameBody": true,
+                  "name": "[AI] Pip",
+                  "textActions": 0,
+                  "violations": 0
+                },
+                "expected": {
+                  "product": true,
+                  "sameBody": true,
+                  "name": "[AI] Pip",
+                  "textActions": 0,
+                  "violations": 0
+                },
+                "ok": true
+              },
+              {
+                "step": 2,
+                "view": "owner",
+                "observed": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "bystanderVisible": true,
+                  "reconnectVisible": true
+                },
+                "expected": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "bystanderVisible": true,
+                  "reconnectVisible": true
+                },
+                "ok": true
+              },
+              {
+                "step": 3,
+                "view": "server",
+                "observed": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "sameEntity": true
+                },
+                "expected": {
+                  "name": "[AI] Pip",
+                  "alwaysVisible": true,
+                  "sameEntity": true
+                },
+                "ok": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "log": "paper-follow.log",
+      "results": [
+        {
+          "dataClass": "minor",
+          "result": {
+            "id": "US-OWN-14",
+            "status": "failed",
+            "reason": "observation did not converge",
+            "transcript": []
+          }
+        },
+        {
+          "dataClass": "adult",
+          "result": {
+            "id": "US-OWN-14",
+            "status": "failed",
+            "reason": "observation did not converge",
+            "transcript": []
+          }
+        }
+      ]
+    },
+    {
+      "log": "paper-follow-repeat.log",
+      "results": [
+        {
+          "dataClass": "minor",
+          "result": {
+            "id": "US-OWN-14",
+            "status": "failed",
+            "reason": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'done'\n",
+            "transcript": []
+          }
+        },
+        {
+          "dataClass": "adult",
+          "result": {
+            "id": "US-OWN-14",
+            "status": "failed",
+            "reason": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'done'\n",
+            "transcript": []
+          }
+        }
+      ]
+    }
+  ]
+}

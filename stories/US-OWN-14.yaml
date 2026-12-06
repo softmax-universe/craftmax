@@ -1,0 +1,11 @@
+id: US-OWN-14
+needs: paper
+fixture: paper-product-follow
+timeoutMs: 180000
+steps:
+  - view: wire
+    expect: {"product": true, "followRenewals": true, "positiveFeedback": true, "receiptsMatch": true, "violations": 0}
+  - view: owner
+    expect: {"walked100": true, "withinSix": true, "noTeleport": true}
+  - view: server
+    expect: {"walked100": true, "withinSix": true, "worldUnchanged": true}

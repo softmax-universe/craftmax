@@ -1,0 +1,18 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "why": "seq starts at 1",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "mc.clicked",
+    "params": {
+      "seq": 0,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "player": "p_19c2b04d",
+        "data_class": "adult"
+      }
+    }
+  }
+}

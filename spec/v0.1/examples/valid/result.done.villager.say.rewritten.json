@@ -1,0 +1,19 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "why": "Moderated rewritten text is the displayed evidence.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "v-1",
+    "result": {
+      "status": "done",
+      "code": "shown",
+      "note": "",
+      "evidence": {
+        "shown": "Welcome to town.",
+        "moderation": "rewritten"
+      }
+    }
+  },
+  "op": "villager.say"
+}

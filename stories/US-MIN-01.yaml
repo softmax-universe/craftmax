@@ -1,0 +1,2 @@
+id: US-MIN-01
+manual: "Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [reply-filter](ideas/reply-filter.md). Existing unit/fake tests are not three-view story evidence."

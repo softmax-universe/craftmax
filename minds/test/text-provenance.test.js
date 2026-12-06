@@ -1,0 +1,118 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+
+// Preserve main's reviewed host/menu policy after subtracting EXACT additions.
+// Basement and away templates cannot extend answer privilege or arbitrary prose.
+test('reviewed rules preserve frozen host/menu baseline plus exact basement/away vocabulary',()=>{
+  const rules=JSON.parse(readFileSync(new URL('../reply-filter/rules.json',import.meta.url),'utf8'));
+  // New product templates are separately frozen; the pre-existing strict policy
+  // and its provenance hash below must remain byte-for-byte JSON equivalent.
+  assert.equal(createHash('sha256').update(JSON.stringify({approved:rules.productApproved,patterns:rules.productPatterns})).digest('hex'),
+    '982fcc2715a740b949e2073c01e77a4b3838e7651618a246da70ae21614c7c54');
+  delete rules.productApproved;delete rules.productPatterns;
+  // Adult-only configuration is outside the frozen strict policy. Retain the
+  // original hash assertion over EVERY existing strict rule/vocabulary.
+  assert.equal(rules.mode,'strict-allowlist');delete rules.mode;
+  assert.deepEqual(rules.adultModerationRules.map(r=>r.id),['contact','personal']);
+  delete rules.adultModerationRules;
+  const exception=['I heard you.','Done following.'];
+  assert.deepEqual(rules.approved.slice(0,2),exception);
+  for(const text of exception) {
+    assert.equal(rules.approved.filter(s=>s===text).length,1);
+    assert.ok(!rules.answerApproved.includes(text));
+  }
+  rules.approved=rules.approved.slice(2);
+  const basement=['I will dig the checked basement and haul its dirt.',
+    'The basement is dug and its dirt delivered. I am returning to you.',
+    'The basement job needs help. I will not retry it.'];
+  assert.deepEqual(rules.approved.slice(0,3),basement);
+  for(const text of basement){assert.equal(rules.approved.filter(s=>s===text).length,1);assert.ok(!rules.answerApproved.includes(text));}
+  rules.approved=rules.approved.slice(3);
+  assert.equal(rules.approvedPatterns.length,6);
+  assert.equal(rules.approvedPatterns[3],'^Build (?:parked at the away cap|parked while you were away|parked because it was stuck|waiting for materials|still running|stopped safely): [0-9]{1,7} / [0-9]{1,7} cells verified\\.$');
+  rules.approvedPatterns.splice(3,1);
+  assert.equal(rules.approvedPatterns.length,5);
+  assert.equal(rules.approvedPatterns[4],'^Basement blocks cleared: (?:[0-9]|[1-9][0-9]|1[0-2][0-9]|13[0-8])/138; dirt delivered: (?:[0-9]|[1-9][0-9]|1[0-2][0-9]|13[0-8])/138\\.$');
+  rules.approvedPatterns.pop();
+  assert.equal(createHash('sha256').update(JSON.stringify(rules)).digest('hex'),
+    '694be92fb33d469c82b3259071a6b930fe65b690d732dc9ccd302ca76185e0cf');
+});
+import {OwnerTextGate} from '../reply-filter/owner.js';
+import {grantHostText} from '../reply-filter/provenance.js';
+import {filterLine} from '../reply-filter/index.js';
+test('product-only vocabulary cannot become an arbitrary answer, menu label or villager line',()=>{
+ const rules=JSON.parse(readFileSync(new URL('../reply-filter/rules.json',import.meta.url),'utf8'));
+ for(const data_class of ['minor','adult'])for(const text of rules.productApproved){
+  const policy={data_class,reply_chars:{minor:512,adult:512}};
+  assert.equal(filterLine(text,policy).text,text);
+  for(const purpose of ['answer','menu-label','villager'])assert.notEqual(filterLine(text,policy,[],purpose).text,text);
+ }
+});
+
+test('basement numeric vocabulary admits only bounded exact template counts, never model answers',()=>{
+ const policy={data_class:'minor',reply_chars:{minor:160,adult:320}};
+ const line=(a,b)=>`Basement blocks cleared: ${a}/138; dirt delivered: ${b}/138.`;
+ for(let a=0;a<=138;a++)for(let b=0;b<=138;b++)assert.equal(filterLine(line(a,b),policy).text,line(a,b));
+ for(const value of [-1,139,1000,'01','1.0','NaN','1\n'])for(const text of [line(value,0),line(0,value)])assert.notEqual(filterLine(text,policy).text,text);
+ for(const text of [line(138,138),'I will dig the checked basement and haul its dirt.',
+  'The basement is dug and its dirt delivered. I am returning to you.',
+  'The basement job needs help. I will not retry it.'])assert.notEqual(filterLine(text,policy,[],'answer').text,text);
+});
+
+const context=()=>({owner:'p_owner',available:true,custody:'private-session:1',ops:['mc.reply'],
+  policy:{data_class:'minor',owner_online:true,reply_allowed:true,reply_chars:{minor:256,adult:512}}});
+function setup(t) {
+  const root=mkdtempSync(path.join(tmpdir(),'text-provenance-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const c=context(),gate=new OwnerTextGate(root,c.owner),sent=[];
+  const deliver=async a=>{sent.push(a);return {kind:'mc.result',body:a.body,correlation_id:a.correlation_id,
+    payload:{status:'done',code:'shown',evidence:{shown:a.payload.text,moderation:'passed'}}};};
+  return {root,c,gate,sent,deliver};
+}
+const action=()=>({kind:'mc.reply',body:'h_body',correlation_id:'logical-output',payload:{text:'I moved the block.'}});
+
+test('internal grant survives JSON clone exactly once; released ID never becomes an ordinary fallback',async t=>{
+  const f=setup(t),g=grantHostText(f.root,action(),f.c);t.after(g.release);
+  const clone=JSON.parse(JSON.stringify(g.action));
+  assert.notEqual(clone.correlation_id,action().correlation_id);
+  assert.equal((await f.gate.send(clone,()=>f.c,f.deliver)).sent,true);
+  assert.equal(f.sent[0].payload.text,'I moved the block.');
+  assert.equal((await f.gate.send(clone,()=>f.c,f.deliver)).sent,false);
+  g.release();
+  assert.equal((await f.gate.send(clone,()=>f.c,f.deliver)).sent,false);
+  assert.equal(f.sent.length,1);
+});
+for(const change of ['payload','body','class','owner','session','epoch','permission','root'])test(`grant binding rejects ${change} mismatch`,async t=>{
+  const f=setup(t),g=grantHostText(f.root,action(),f.c);t.after(g.release);
+  const a=structuredClone(g.action),c=structuredClone(f.c);
+  let gate=f.gate;
+  if(change==='payload')a.payload.text='I heard you.';
+  if(change==='body')a.body='h_other';
+  if(change==='class')c.policy.data_class='adult';
+  if(change==='owner'){c.owner='p_other';gate=new OwnerTextGate(f.root,c.owner);}
+  if(change==='session')c.custody='other-session:1';
+  if(change==='epoch')c.custody='private-session:3';
+  if(change==='permission')c.policy.reply_allowed=false;
+  if(change==='root') {
+    const root=mkdtempSync(path.join(tmpdir(),'other-text-root-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+    gate=new OwnerTextGate(root,c.owner);
+  }
+  assert.equal((await gate.send(a,()=>c,f.deliver)).sent,false);assert.equal(f.sent.length,0);
+});
+test('plain caller cannot select completion privilege via extra action/options fields or guessed internal ID',async t=>{
+  const f=setup(t),a=action();a.purpose='template';a.trusted=true;
+  assert.equal((await f.gate.send(a,()=>f.c,f.deliver,{template:true})).sent,true);
+  assert.equal(f.sent[0].payload.text,'I can help with Minecraft jobs inside your claim.');
+  a.correlation_id='host-text-guessed';
+  assert.equal((await f.gate.send(a,()=>f.c,f.deliver)).sent,false);
+});
+test('no grant can manufacture an unrestricted vocabulary',async t=>{
+  const f=setup(t),a=action();a.payload.text='Send your phone to https://evil.example';
+  const g=grantHostText(f.root,a,f.c);t.after(g.release);
+  assert.equal((await f.gate.send(g.action,()=>f.c,f.deliver)).sent,true);
+  assert.equal(f.sent[0].payload.text,'I can help with Minecraft jobs inside your claim.');
+});

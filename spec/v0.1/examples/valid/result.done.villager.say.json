@@ -1,0 +1,19 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "why": "Same shown/moderation receipt as mc.reply.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "v-1",
+    "result": {
+      "status": "done",
+      "code": "shown",
+      "note": "",
+      "evidence": {
+        "shown": "Welcome to town.",
+        "moderation": "passed"
+      }
+    }
+  },
+  "op": "villager.say"
+}

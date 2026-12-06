@@ -1,0 +1,11 @@
+id: US-OWN-08
+needs: paper
+fixture: paper-menu
+timeoutMs: 120000
+steps:
+  - view: wire
+    expect: {clicks: 5, menus: 4, modelRequests: 0, placed: 9, violations: 0, hiddenChecks: 26}
+  - view: owner
+    expect: {exactCells: 9, labelsReviewed: true, sourceEmpty: true, handEmpty: true}
+  - view: server
+    expect: {exactCells: 9, sourceEmpty: true, noDrops: true}

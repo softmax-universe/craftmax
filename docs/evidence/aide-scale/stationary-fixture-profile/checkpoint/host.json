@@ -1,0 +1,12 @@
+{
+  "scope": "shared worker slot; fixture-only, no AIDE capacity verdict",
+  "platform": "Linux-7.0.0-1014-aws-x86_64-with-glibc2.39",
+  "node": "v22.23.5",
+  "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/hermes-slot-76449a29-a5bd-4e9c-8a2c-9c787001f4a8.scope",
+  "limits": {
+    "cpu.max": "400000 100000",
+    "memory.max": "15032385536",
+    "cpuset.cpus.effective": "not exposed at slot"
+  },
+  "base": "d99964099d4f84da620e210a19049b7bf018b603"
+}

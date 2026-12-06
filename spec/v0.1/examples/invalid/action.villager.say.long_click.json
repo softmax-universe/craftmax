@@ -1,0 +1,21 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "Click tokens are at most 128 chars.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "v-1",
+    "method": "villager.say",
+    "params": {
+      "body": "h_villager",
+      "deadline_s": 3,
+      "args": {
+        "villager": "h_villager",
+        "player": "p_clicker",
+        "click": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "text": "Welcome to town."
+      }
+    }
+  },
+  "expect_code": "bad_args"
+}

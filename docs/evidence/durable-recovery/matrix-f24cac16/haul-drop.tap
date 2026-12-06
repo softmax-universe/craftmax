@@ -1,0 +1,165 @@
+TAP version 13
+# Subtest: durable Paper full matrix: haul
+    # Subtest: haul baseline trial1
+    ok 1 - haul baseline trial1
+      ---
+      duration_ms: 9991.171497
+      type: 'test'
+      ...
+    # {"kind":"haul","cuts":[{"index":21,"action":"mc.take"},{"index":14,"action":"mc.store"},{"index":13,"action":"mc.goto"},{"index":31,"action":"mc.view_container"},{"index":15,"action":"mc.query"},{"index":5,"action":"mc.view_container"},{"index":30,"action":"mc.goto"},{"index":4,"action":"mc.goto"},{"index":9,"action":"mc.goto"},{"index":16,"action":"mc.goto"},{"index":25,"action":"mc.goto"},{"index":8,"action":"mc.query"},{"index":6,"action":"mc.goto"},{"index":1,"action":"mc.query"},{"index":19,"action":"mc.view_container"},{"index":17,"action":"mc.view_container"},{"index":32,"action":"mc.goto"},{"index":11,"action":"mc.goto"},{"index":22,"action":"mc.query"},{"index":33,"action":"mc.view_container"}]}
+    # {"kind":"haul","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":34,"signal":null,"proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial1
+    ok 2 - haul drop trial1
+      ---
+      duration_ms: 8472.972222
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":0,"cut":21,"cutKind":"mc.take","actions":35,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial2
+    ok 3 - haul drop trial2
+      ---
+      duration_ms: 9158.658056
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":1,"cut":14,"cutKind":"mc.store","actions":35,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial3
+    ok 4 - haul drop trial3
+      ---
+      duration_ms: 11646.306903
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":2,"cut":13,"cutKind":"mc.goto","actions":41,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial4
+    ok 5 - haul drop trial4
+      ---
+      duration_ms: 10273.853771
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":3,"cut":31,"cutKind":"mc.view_container","actions":38,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial5
+    ok 6 - haul drop trial5
+      ---
+      duration_ms: 9820.992482
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":4,"cut":15,"cutKind":"mc.query","actions":36,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial6
+    ok 7 - haul drop trial6
+      ---
+      duration_ms: 11394.765237
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":5,"cut":5,"cutKind":"mc.view_container","actions":40,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial7
+    ok 8 - haul drop trial7
+      ---
+      duration_ms: 11453.978068
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":6,"cut":30,"cutKind":"mc.goto","actions":37,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial8
+    ok 9 - haul drop trial8
+      ---
+      duration_ms: 16300.439992
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":7,"cut":4,"cutKind":"mc.goto","actions":39,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial9
+    ok 10 - haul drop trial9
+      ---
+      duration_ms: 9699.326362
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":8,"cut":9,"cutKind":"mc.goto","actions":37,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial10
+    ok 11 - haul drop trial10
+      ---
+      duration_ms: 10052.292812
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":9,"cut":16,"cutKind":"mc.goto","actions":37,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial11
+    ok 12 - haul drop trial11
+      ---
+      duration_ms: 11046.309493
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":10,"cut":25,"cutKind":"mc.goto","actions":39,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial12
+    ok 13 - haul drop trial12
+      ---
+      duration_ms: 9400.23239
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":11,"cut":8,"cutKind":"mc.query","actions":36,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial13
+    ok 14 - haul drop trial13
+      ---
+      duration_ms: 10390.004755
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":12,"cut":6,"cutKind":"mc.goto","actions":41,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial14
+    ok 15 - haul drop trial14
+      ---
+      duration_ms: 9571.769089
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":13,"cut":1,"cutKind":"mc.query","actions":36,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial15
+    ok 16 - haul drop trial15
+      ---
+      duration_ms: 10237.262603
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":14,"cut":19,"cutKind":"mc.view_container","actions":40,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial16
+    ok 17 - haul drop trial16
+      ---
+      duration_ms: 9284.288052
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":15,"cut":17,"cutKind":"mc.view_container","actions":38,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial17
+    ok 18 - haul drop trial17
+      ---
+      duration_ms: 10315.041801
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":16,"cut":32,"cutKind":"mc.goto","actions":39,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial18
+    ok 19 - haul drop trial18
+      ---
+      duration_ms: 10662.784726
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":17,"cut":11,"cutKind":"mc.goto","actions":39,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial19
+    ok 20 - haul drop trial19
+      ---
+      duration_ms: 8825.595738
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":18,"cut":22,"cutKind":"mc.query","actions":36,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial20
+    ok 21 - haul drop trial20
+      ---
+      duration_ms: 10111.975611
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":19,"cut":33,"cutKind":"mc.view_container","actions":40,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    1..21
+ok 1 - durable Paper full matrix: haul
+  ---
+  duration_ms: 218213.561624
+  type: 'test'
+  ...
+1..1
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 239358.936125

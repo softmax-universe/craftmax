@@ -1,0 +1,21 @@
+{
+  "comment": "The local demo server (demo/server.sh up). The exports from `demo/server.sh env` override these.",
+  "host": "127.0.0.1",
+  "port": 25680,
+  "token_file": "~/.cache/craftmax/server/adapter.token",
+  "minecraft": {"port": 25665},
+  "rcon": {"port": 25675, "password_file": "~/.cache/craftmax/server/rcon.secret"},
+  "action_log": "~/.cache/craftmax/server/paper/plugins/CraftmaxAdapter/actions.jsonl",
+  "moderation": {"reply_chars": {"minor": 120, "adult": 300}},
+  "fixtures": {
+    "container_protection": {"command": "cmprotect {mode}"},
+    "set_class": {"command": "helper class {player} {class}"},
+    "kill": {"command": "helper kill {name}"},
+    "release": {"command": "helper release {name}"},
+    "resting_line": "resting",
+    "spawn_helper": {"chat": "/helper spawn Pip"},
+    "dismiss_helper": {"chat": "/helper dismiss"},
+    "claim_here": {"chat": "/helper claim"}
+  },
+  "restart": {"stop": ["bash", "demo/server.sh", "down"], "start": ["bash", "demo/server.sh", "up"]}
+}

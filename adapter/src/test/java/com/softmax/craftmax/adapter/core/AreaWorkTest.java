@@ -1,0 +1,105 @@
+package com.softmax.craftmax.adapter.core;
+
+import static org.junit.jupiter.api.Assertions.*;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+
+class AreaWorkTest {
+    static Action action(String op,Map<String,Object> a) {return new Action("a",op,"h_one",1,a);}
+    static Map<String,Object> box(int x,int y,int z,int xx,int yy,int zz) {return Map.of("x",x,"y",y,"z",z,"x2",xx,"y2",yy,"z2",zz);}
+    static class World implements BodyPort,BlockWork.Port {
+        long now; int count; boolean deny,slow,kill; int boundary=2;
+        Map<AreaWork.Cell,String> world=new HashMap<>();List<Result> results=new ArrayList<>();
+        List<AreaWork.Cell> commits=new ArrayList<>();
+        TaskRunner runner=new TaskRunner(this,()->now,(id,pos)->fail());
+        AreaWork.Cell cell(Action a){return new AreaWork.Cell(((Number)a.args().get("x")).intValue(),((Number)a.args().get("y")).intValue(),((Number)a.args().get("z")).intValue());}
+        public Vec3 position(){return new Vec3(0,0,0);} public void move(Vec3 p){fail();}
+        public boolean blocked(Vec3 p){return false;} public String ownerId(){return "p_owner";}
+        public Vec3 ownerPosition(){return position();} public boolean canRoam(Vec3 p){return true;}
+        public boolean claimedBlock(AreaWork.Cell c){return c.x()<boundary;}
+        public BlockWork.Port blocks(){return this;}
+        public String block(Action a){assertTrue(claimedBlock(cell(a)),"foreign cells must not even be read");return world.getOrDefault(cell(a),"minecraft:air");}
+        public String check(Action a,String old){if(!claimedBlock(cell(a)))return "not_in_claim";if(deny)return "out_of_reach";return old!=null&&!old.equals(block(a))?"target_changed":null;}
+        public long breakMillis(Action a){return 100;}public void progress(Action a,float f){}
+        public Map<String,Object> query(String what){return Map.of();}
+        public Result commit(Action a,String old,java.util.function.BooleanSupplier active){
+            if(slow)now=2000;if(kill)runner.cancel("killed");
+            if(!active.getAsBoolean() || check(a,old)!=null)return new Result("failed","interrupted","refused",Map.of());
+            String next=a.op().equals("mc.dig")?"minecraft:air":(String)a.args().get("block");
+            commits.add(cell(a));world.put(cell(a),next);count++;
+            return new Result("done",a.op().equals("mc.dig")?"broken":"placed","",Map.of("changed",List.of(Map.of("pos",cell(a).wire(),"from",old,"to",next))));
+        }
+        void submit(Action a){runner.submit(a,results::add);} void tick(int n){for(int i=0;i<n;i++){now+=50;runner.tick();}}
+    }
+    @Test void plannerBoundsBeforeAllocationAndOrdersTopDown(){
+        var p=AreaWork.plan(action("mc.clear_area",box(1,2,1,0,1,0)));
+        assertEquals(new AreaWork.Cell(0,2,0),p.getFirst());assertEquals(new AreaWork.Cell(1,1,1),p.getLast());
+        assertThrows(IllegalArgumentException.class,()->AreaWork.plan(action("mc.clear_area",box(-30000000,-2048,-30000000,30000000,2047,30000000))));
+        assertEquals(96,AreaWork.plan(action("mc.clear_area",box(0,0,0,95,0,0))).size());
+    }
+    @Test void allShapesAndHollowHaveExactCellCounts(){
+        for(var shape:Map.of("floor",Map.of("x",3,"y",1,"z",3),"wall",Map.of("x",3,"y",3,"z",1),"pillar",Map.of("x",1,"y",3,"z",1),"hut",Map.of("x",3,"y",3,"z",3)).entrySet()){
+            var p=AreaWork.plan(action("mc.blueprint",Map.of("x",0,"y",0,"z",0,"shape",shape.getKey(),"size",shape.getValue(),"block","minecraft:dirt")));
+            assertEquals(switch(shape.getKey()){case "hut"->26;case "pillar"->3;default->9;},p.size());
+        }
+        assertThrows(IllegalArgumentException.class,()->AreaWork.plan(action("mc.blueprint",Map.of("x",0,"y",0,"z",0,"shape","floor","size",Map.of("x",2,"y",2,"z",2)))));
+    }
+    @Test void skipsForeignWithoutReadAndPreservesActualReceipts(){
+        World w=new World();w.world.put(new AreaWork.Cell(1,1,0),"minecraft:dirt");
+        w.submit(action("mc.clear_area",box(0,1,0,2,1,0)));w.tick(12);
+        Result r=w.results.getFirst();assertEquals("area_cleared",r.code());assertEquals(1,r.evidence().get("completed"));
+        assertEquals(2,((List<?>)r.evidence().get("skipped")).size());assertEquals(1,w.count);
+    }
+    @Test void timeoutsCancelAndResumeWithoutCountingOrReplayingUncommittedCells(){
+        World w=new World();for(int x=0;x<2;x++)w.world.put(new AreaWork.Cell(x,1,0),"minecraft:dirt");
+        Action a=action("mc.clear_area",box(0,1,0,1,1,0));w.submit(a);w.tick(3);assertEquals(1,w.count);
+        w.runner.cancel("stopped");assertEquals(1,w.results.getFirst().evidence().get("completed"));w.tick(40);assertEquals(1,w.count);
+        w.submit(new Action("resume",a.op(),a.body(),1,a.args()));w.tick(10);assertEquals(2,w.count);assertEquals("area_cleared",w.results.getLast().code());
+        for(boolean slow:List.of(false,true)){
+            World v=new World();v.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");v.slow=slow;v.kill=!slow;
+            v.submit(action("mc.clear_area",box(0,1,0,0,1,0)));v.tick(30);
+            assertEquals(0,v.count);assertEquals(1,v.results.size());assertEquals(slow?"deadline":"killed",v.results.getFirst().code());
+        }
+    }
+    @Test void finalCellPublishesDoneWithoutAnExtraTickNearDeadline(){
+        for(String op:List.of("mc.clear_area","mc.fill_area","mc.blueprint")){
+            World w=new World();
+            if(op.equals("mc.clear_area"))w.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");
+            Map<String,Object> args=new LinkedHashMap<>(box(0,1,0,0,1,0));
+            if(op.equals("mc.blueprint"))args=new LinkedHashMap<>(Map.of("x",0,"y",1,"z",0,"shape","pillar","size",Map.of("x",1,"y",1,"z",1)));
+            if(!op.equals("mc.clear_area"))args.put("block","minecraft:dirt");
+            w.submit(action(op,args));
+            w.now=op.equals("mc.clear_area")?850:900;w.runner.tick();
+            w.now=950;w.runner.tick();
+            assertEquals(1,w.count);assertEquals(1,w.results.size(),op+" must publish on the final commit tick");
+            assertEquals("done",w.results.getFirst().status());assertEquals(1,w.results.getFirst().evidence().get("completed"));
+            w.now=1000;w.runner.tick();assertEquals(1,w.results.size());
+        }
+    }
+    @Test void finalSkippedCellPublishesWithoutExtraTick(){
+        for(String code:List.of("not_in_claim","already_air","occupied")){
+            World w=new World();String op=code.equals("occupied")?"mc.fill_area":"mc.clear_area";
+            if(code.equals("not_in_claim"))w.boundary=0;
+            if(code.equals("occupied"))w.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,0,1,0));
+            if(op.equals("mc.fill_area"))args.put("block","minecraft:dirt");
+            w.submit(action(op,args));w.now=950;w.runner.tick();
+            assertEquals(1,w.results.size(),code);assertEquals("done",w.results.getFirst().status());
+            assertEquals(0,w.count);assertEquals(1,((List<?>)w.results.getFirst().evidence().get("skipped")).size());
+        }
+    }
+    @Test void finalSkipObservationCrossingDeadlineIsNotSuccess(){
+        World w=new World(){@Override public String block(Action a){now=1000;return "minecraft:air";}};
+        w.submit(action("mc.clear_area",box(0,1,0,0,1,0)));w.now=950;w.runner.tick();
+        assertEquals(0,w.count);assertEquals(1,w.results.size());assertEquals("timed_out",w.results.getFirst().status());
+        assertEquals("deadline",w.results.getFirst().code());assertEquals(List.of(),w.results.getFirst().evidence().get("skipped"));
+    }
+    @Test void claimLossDuringBreakAndBusyQueryShareRunnerFences(){
+        World w=new World();w.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");
+        w.submit(action("mc.clear_area",box(0,1,0,0,1,0)));w.tick(1);
+        w.submit(new Action("busy","mc.goto","h_one",1,Map.of("x",1,"y",1,"z",1)));
+        assertEquals("busy",w.results.getFirst().code());w.boundary=0;w.tick(10);
+        assertEquals(0,w.count);assertEquals("area_cleared",w.results.getLast().code());
+        assertEquals("not_in_claim",((Map<?,?>)((List<?>)w.results.getLast().evidence().get("skipped")).getFirst()).get("code"));
+    }
+}

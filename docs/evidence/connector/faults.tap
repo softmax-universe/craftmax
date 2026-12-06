@@ -1,0 +1,56 @@
+
+> craftmax-connector@0.0.0 paper:faults
+> node --test --test-concurrency=1 paper/faults.test.mjs
+
+TAP version 13
+# Subtest: T-CONN Paper dup: duplicated place is applied once, with one returned outcome
+ok 1 - T-CONN Paper dup: duplicated place is applied once, with one returned outcome
+  ---
+  duration_ms: 1409.557822
+  type: 'test'
+  ...
+# Subtest: T-CONN Paper drop: running dig cancels, fresh routes reconcile and never replay
+ok 2 - T-CONN Paper drop: running dig cancels, fresh routes reconcile and never replay
+  ---
+  duration_ms: 2392.958047
+  type: 'test'
+  ...
+# Subtest: T-CONN Paper slow: actual 70-second held timeout retains authoritative progress
+ok 3 - T-CONN Paper slow: actual 70-second held timeout retains authoritative progress
+  ---
+  duration_ms: 71797.554366
+  type: 'test'
+  ...
+# Subtest: T-CONN Paper missing receipt: default grace closes uncertain session, never replays
+ok 4 - T-CONN Paper missing receipt: default grace closes uncertain session, never replays
+  ---
+  duration_ms: 7999.639868
+  type: 'test'
+  ...
+# Subtest: T-CONN Paper reorder: sequence fault fences routes, reconnects and preserves world truth
+ok 5 - T-CONN Paper reorder: sequence fault fences routes, reconnects and preserves world truth
+  ---
+  duration_ms: 2350.245063
+  type: 'test'
+  ...
+# Subtest: T-CONN Paper killmid: held cancellation cannot mutate after kill or leave a route
+ok 6 - T-CONN Paper killmid: held cancellation cannot mutate after kill or leave a route
+  ---
+  duration_ms: 1359.916803
+  type: 'test'
+  ...
+# Subtest: T-CONN Paper truncate: incomplete frame never admitted, item and block preserved
+ok 7 - T-CONN Paper truncate: incomplete frame never admitted, item and block preserved
+  ---
+  duration_ms: 2189.662994
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 89899.758438

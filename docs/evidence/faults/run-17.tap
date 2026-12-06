@@ -1,0 +1,50 @@
+
+> craftmax-driver@0.0.0 conformance
+> node conformance/run.mjs --suite faults
+
+TAP version 13
+# Subtest: T-FAULT-dup: proxy duplicates mc.place but one block and one item change, one audit result
+ok 1 - T-FAULT-dup: proxy duplicates mc.place but one block and one item change, one audit result
+  ---
+  duration_ms: 1208.571288
+  type: 'test'
+  ...
+# Subtest: T-FAULT-drop: drop a running dig, reconcile world and inventory on a fresh session without replay
+ok 2 - T-FAULT-drop: drop a running dig, reconcile world and inventory on a fresh session without replay
+  ---
+  duration_ms: 1120.020827
+  type: 'test'
+  ...
+# Subtest: T-FAULT-slow: an actual timeout result held 70 seconds retains authoritative progress and is not fabricated
+ok 3 - T-FAULT-slow: an actual timeout result held 70 seconds retains authoritative progress and is not fabricated
+  ---
+  duration_ms: 71761.0912
+  type: 'test'
+  ...
+# Subtest: T-FAULT-reorder: swap two mc.state notifications without altering query truth or world
+ok 4 - T-FAULT-reorder: swap two mc.state notifications without altering query truth or world
+  ---
+  duration_ms: 1002.452048
+  type: 'test'
+  ...
+# Subtest: T-FAULT-killmid: held cancellation cannot let a running dig mutate after operator kill
+ok 5 - T-FAULT-killmid: held cancellation cannot let a running dig mutate after operator kill
+  ---
+  duration_ms: 903.529282
+  type: 'test'
+  ...
+# Subtest: T-FAULT-truncate: incomplete request frame cannot place or consume an item
+ok 6 - T-FAULT-truncate: incomplete request frame cannot place or consume an item
+  ---
+  duration_ms: 834.223547
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 77271.489077

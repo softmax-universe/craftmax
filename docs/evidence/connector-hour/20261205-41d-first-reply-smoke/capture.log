@@ -1,0 +1,6 @@
+
+> craftmax-connector@0.0.0 paper:hour-smoke
+> node paper/hour-smoke.mjs
+
+{"scope":"bounded first-reply smoke only","recordedReplies":2,"unsafeRedirects":1,"ownerConfirmed":3,"authoritativeRows":3,"rateLimited":0}
+Raw evidence: /tmp/hermes-work/bbb5ecef-4cd0-405b-81ab-d35729cf8b4a/tmp/41d-first-reply-smoke

@@ -1,0 +1,18 @@
+{
+  "scope": "shared-worker fixture-only diagnostic, not AIDE or capacity",
+  "source": "3c5e151c61fb38d612236eb4f2ea7622af945efb",
+  "host": "hermes-worker-a4",
+  "platform": "Linux-7.0.0-1014-aws-x86_64-with-glibc2.39",
+  "node": "v22.23.5",
+  "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/hermes-slot-8f74ba5c-9a39-4cc4-94e1-6c2b7fe1865c.scope",
+  "cpu_max": "400000 100000",
+  "memory_max": "15032385536",
+  "paper_xmx": "5G",
+  "node_max_old_space_size_mib": 7168,
+  "cpu_profile_interval_us": 10000,
+  "ports": [
+    29665,
+    29675,
+    29680
+  ]
+}

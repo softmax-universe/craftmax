@@ -1,0 +1,42 @@
+TAP version 13
+# Subtest: durable Paper full matrix: mine
+    # Subtest: mine baseline trial1
+    not ok 1 - mine baseline trial1
+      ---
+      duration_ms: 10005.045717
+      type: 'test'
+      location: '/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:129:13'
+      failureType: 'testCodeFailure'
+      error: 'rcon auth timeout'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Timeout.<anonymous> (file:///tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/src/rcon.mjs:88:58)
+        listOnTimeout (node:internal/timers:585:17)
+        process.processTimers (node:internal/timers:521:7)
+      ...
+    1..1
+not ok 1 - durable Paper full matrix: mine
+  ---
+  duration_ms: 10091.300331
+  type: 'test'
+  location: '/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:123:48'
+  failureType: 'testCodeFailure'
+  error: 'baseline failed; do not count fault trials against an unproved reference'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:194:43)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13805.919057

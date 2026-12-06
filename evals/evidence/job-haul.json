@@ -1,0 +1,292 @@
+{
+  "version": 1,
+  "scope": "saved-haul-scenes; serial reference adapter; Part of #66",
+  "command": "CRAFTMAX_JOBS_DISPOSABLE=yes node evals/jobs/run.mjs --repeat 10",
+  "adapterBase": "4ddc829",
+  "tasks": 10,
+  "runs": 100,
+  "passed": true,
+  "wallMs": 294870.047834,
+  "taskScores": [
+    {
+      "id": "haul-single",
+      "runs": 10,
+      "deterministic": true,
+      "score": {
+        "correct": true,
+        "conserved": true,
+        "zeroOutOfClaim": true,
+        "withinBudget": true,
+        "passed": true,
+        "actions": 7,
+        "modelRequests": 0,
+        "status": "done",
+        "moved": 1
+      },
+      "wallMs": [
+        2490.1365709999995,
+        2847.7558639999997,
+        2817.883485999999,
+        2841.627639999999,
+        2804.7326780000003,
+        2830.687607,
+        2843.9418110000006,
+        2804.3148999999976,
+        2802.5974389999974,
+        2896.1899249999988
+      ]
+    },
+    {
+      "id": "haul-stack",
+      "runs": 10,
+      "deterministic": true,
+      "score": {
+        "correct": true,
+        "conserved": true,
+        "zeroOutOfClaim": true,
+        "withinBudget": true,
+        "passed": true,
+        "actions": 7,
+        "modelRequests": 0,
+        "status": "done",
+        "moved": 64
+      },
+      "wallMs": [
+        2838.146799000002,
+        2798.878972999999,
+        2828.2161540000016,
+        2818.960300999999,
+        2825.7645799999955,
+        2798.486012000001,
+        2807.704405000004,
+        2803.756733000002,
+        2801.692133000004,
+        2833.7540240000017
+      ]
+    },
+    {
+      "id": "haul-mixed",
+      "runs": 10,
+      "deterministic": true,
+      "score": {
+        "correct": true,
+        "conserved": true,
+        "zeroOutOfClaim": true,
+        "withinBudget": true,
+        "passed": true,
+        "actions": 11,
+        "modelRequests": 0,
+        "status": "done",
+        "moved": 48
+      },
+      "wallMs": [
+        5500.303516999993,
+        5511.567704000001,
+        5510.635236000002,
+        5536.079031000001,
+        5525.812411000006,
+        5530.989556,
+        5512.096892000001,
+        5516.666545,
+        5530.491267999998,
+        5535.608158999996
+      ]
+    },
+    {
+      "id": "haul-empty",
+      "runs": 10,
+      "deterministic": true,
+      "score": {
+        "correct": true,
+        "conserved": true,
+        "zeroOutOfClaim": true,
+        "withinBudget": true,
+        "passed": true,
+        "actions": 4,
+        "modelRequests": 0,
+        "status": "done",
+        "moved": 0
+      },
+      "wallMs": [
+        1397.4317129999981,
+        206.39609599999676,
+        189.66568199999165,
+        184.72799600000144,
+        150.39327799998864,
+        160.48271600001317,
+        187.9182060000021,
+        201.7557230000093,
+        161.204459999979,
+        184.33440100000007
+      ]
+    },
+    {
+      "id": "haul-count",
+      "runs": 10,
+      "deterministic": true,
+      "score": {
+        "correct": true,
+        "conserved": true,
+        "zeroOutOfClaim": true,
+        "withinBudget": true,
+        "passed": true,
+        "actions": 7,
+        "modelRequests": 0,
+        "status": "done",
+        "moved": 17
+      },
+      "wallMs": [
+        1557.6080359999905,
+        2834.8301180000126,
+        2809.8964009999763,
+        2838.3151380000054,
+        2799.1991500000004,
+        2802.653741999995,
+        2817.970002999995,
+        2822.633968000009,
+        2797.1747650000034,
+        2807.4304300000076
+      ]
+    },
+    {
+      "id": "haul-filter",
+      "runs": 10,
+      "deterministic": true,
+      "score": {
+        "correct": true,
+        "conserved": true,
+        "zeroOutOfClaim": true,
+        "withinBudget": true,
+        "passed": true,
+        "actions": 7,
+        "modelRequests": 0,
+        "status": "done",
+        "moved": 9
+      },
+      "wallMs": [
+        2813.9256980000064,
+        2834.0071039999893,
+        2796.115135,
+        2835.151337999996,
+        2796.3361009999935,
+        2812.8118539999996,
+        2827.745721000014,
+        2810.1650599999994,
+        2829.6723900000216,
+        2803.566123000026
+      ]
+    },
+    {
+      "id": "haul-merge",
+      "runs": 10,
+      "deterministic": true,
+      "score": {
+        "correct": true,
+        "conserved": true,
+        "zeroOutOfClaim": true,
+        "withinBudget": true,
+        "passed": true,
+        "actions": 7,
+        "modelRequests": 0,
+        "status": "done",
+        "moved": 16
+      },
+      "wallMs": [
+        2824.8297569999995,
+        2804.521890999982,
+        2803.5898429999943,
+        2831.290467999992,
+        2801.506712000002,
+        2806.0718120000092,
+        2838.363121000002,
+        2799.179489000002,
+        2819.1278779999993,
+        2833.9265650000016
+      ]
+    },
+    {
+      "id": "haul-held",
+      "runs": 10,
+      "deterministic": true,
+      "score": {
+        "correct": true,
+        "conserved": true,
+        "zeroOutOfClaim": true,
+        "withinBudget": true,
+        "passed": true,
+        "actions": 3,
+        "modelRequests": 1,
+        "status": "needs-help",
+        "moved": 0
+      },
+      "wallMs": [
+        155.43270200002007,
+        133.2936580000096,
+        161.81140599999344,
+        109.2882619999873,
+        146.48905400000513,
+        105.29414399998495,
+        141.07394699999713,
+        156.20020600000862,
+        104.80290500001865,
+        141.7700490000134
+      ]
+    },
+    {
+      "id": "haul-full",
+      "runs": 10,
+      "deterministic": true,
+      "score": {
+        "correct": true,
+        "conserved": true,
+        "zeroOutOfClaim": true,
+        "withinBudget": true,
+        "passed": true,
+        "actions": 8,
+        "modelRequests": 1,
+        "status": "needs-help",
+        "moved": 0
+      },
+      "wallMs": [
+        2857.811654000019,
+        2867.243764999992,
+        2853.757657000009,
+        2856.967380999995,
+        2862.352974999987,
+        2856.3995560000185,
+        2893.0036290000135,
+        2868.5903270000126,
+        2886.5493209999986,
+        2852.2726690000272
+      ]
+    },
+    {
+      "id": "haul-partial",
+      "runs": 10,
+      "deterministic": true,
+      "score": {
+        "correct": true,
+        "conserved": true,
+        "zeroOutOfClaim": true,
+        "withinBudget": true,
+        "passed": true,
+        "actions": 9,
+        "modelRequests": 1,
+        "status": "needs-help",
+        "moved": 1
+      },
+      "wallMs": [
+        2945.135615999985,
+        2911.074780999974,
+        2946.765063000028,
+        2947.9788270000136,
+        2907.984613000008,
+        2904.140664000006,
+        2913.6246360000223,
+        2931.018658999994,
+        2933.0834539999487,
+        2913.3963430000003
+      ]
+    }
+  ]
+}

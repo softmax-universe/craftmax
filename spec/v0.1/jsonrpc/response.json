@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/jsonrpc/response.json",
+  "title": "JSON-RPC 2.0 success response (adapter to runtime)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "jsonrpc",
+    "id",
+    "result"
+  ],
+  "properties": {
+    "jsonrpc": {
+      "const": "2.0"
+    },
+    "id": {
+      "$ref": "../defs.json#/$defs/action_id"
+    },
+    "result": {
+      "type": "object"
+    }
+  }
+}

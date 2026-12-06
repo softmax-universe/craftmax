@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "request": {
+    "purpose": "owner-team",
+    "schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assignments"
+          ],
+          "properties": {
+            "assignments": {
+              "const": [
+                {
+                  "slot": "dig",
+                  "program": "basement"
+                },
+                {
+                  "slot": "wall",
+                  "program": "build"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "decline"
+          ],
+          "properties": {
+            "decline": {
+              "const": true
+            }
+          }
+        }
+      ]
+    },
+    "prompt": "{\"instruction\":\"Assign the checked programs for this owner instruction, or decline. No world or action parameters may be supplied.\",\"line\":\"Pip, dig the basement and wall it.\",\"roster\":[{\"slot\":\"dig\",\"moves\":\"walk\",\"program\":\"programs/dig.json (idle)\",\"kind\":\"basement\"},{\"slot\":\"wall\",\"moves\":\"fly\",\"program\":\"programs/wall.json (idle)\",\"kind\":\"build\"}]}"
+  },
+  "reply": {
+    "assignments": [
+      {
+        "slot": "dig",
+        "program": "basement"
+      },
+      {
+        "slot": "wall",
+        "program": "build"
+      }
+    ]
+  }
+}

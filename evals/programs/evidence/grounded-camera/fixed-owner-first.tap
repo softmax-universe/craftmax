@@ -1,0 +1,42 @@
+TAP version 13
+# Subtest: T-JOB-programs grounded Paper preemption: real owner chat, held place receipt, come then stop
+not ok 1 - T-JOB-programs grounded Paper preemption: real owner chat, held place receipt, come then stop
+  ---
+  duration_ms: 11945.773113
+  type: 'test'
+  location: '/tmp/hermes-work/70f424ca-486b-464c-b2d9-bc439a9f6443/work/craftmax/evals/programs/owner-paper.test.mjs:27:1'
+  failureType: 'testCodeFailure'
+  error: 'observation did not converge'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    until (file:///tmp/hermes-work/70f424ca-486b-464c-b2d9-bc439a9f6443/work/craftmax/driver/conformance/fixture.mjs:16:9)
+    async faceClearRay (file:///tmp/hermes-work/70f424ca-486b-464c-b2d9-bc439a9f6443/work/craftmax/evals/programs/owner-paper.test.mjs:17:2)
+    async TestContext.<anonymous> (file:///tmp/hermes-work/70f424ca-486b-464c-b2d9-bc439a9f6443/work/craftmax/evals/programs/owner-paper.test.mjs:30:2)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: T-JOB-programs Paper scene: inherited downward camera is real input, not a new recording
+not ok 2 - T-JOB-programs Paper scene: inherited downward camera is real input, not a new recording
+  ---
+  duration_ms: 11190.189867
+  type: 'test'
+  location: '/tmp/hermes-work/70f424ca-486b-464c-b2d9-bc439a9f6443/work/craftmax/evals/programs/owner-paper.test.mjs:95:1'
+  failureType: 'testCodeFailure'
+  error: 'observation did not converge'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    until (file:///tmp/hermes-work/70f424ca-486b-464c-b2d9-bc439a9f6443/work/craftmax/driver/conformance/fixture.mjs:16:9)
+    async faceClearRay (file:///tmp/hermes-work/70f424ca-486b-464c-b2d9-bc439a9f6443/work/craftmax/evals/programs/owner-paper.test.mjs:17:2)
+    async TestContext.<anonymous> (file:///tmp/hermes-work/70f424ca-486b-464c-b2d9-bc439a9f6443/work/craftmax/evals/programs/owner-paper.test.mjs:118:2)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24439.037975

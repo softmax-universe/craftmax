@@ -1,0 +1,32 @@
+TAP version 13
+# Subtest: durable Paper full matrix: haul
+    # Subtest: haul baseline trial1
+    ok 1 - haul baseline trial1
+      ---
+      duration_ms: 7950.846646
+      type: 'test'
+      ...
+    # {"kind":"haul","cuts":[{"index":21,"action":"mc.take"},{"index":14,"action":"mc.store"},{"index":13,"action":"mc.goto"},{"index":31,"action":"mc.view_container"},{"index":15,"action":"mc.query"},{"index":5,"action":"mc.view_container"},{"index":30,"action":"mc.goto"},{"index":4,"action":"mc.goto"},{"index":9,"action":"mc.goto"},{"index":16,"action":"mc.goto"},{"index":25,"action":"mc.goto"},{"index":8,"action":"mc.query"},{"index":6,"action":"mc.goto"},{"index":1,"action":"mc.query"},{"index":19,"action":"mc.view_container"},{"index":17,"action":"mc.view_container"},{"index":32,"action":"mc.goto"},{"index":11,"action":"mc.goto"},{"index":22,"action":"mc.query"},{"index":33,"action":"mc.view_container"}]}
+    # {"kind":"haul","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":34,"signal":null,"proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul sigkill trial1
+    ok 2 - haul sigkill trial1
+      ---
+      duration_ms: 7787.591957
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"sigkill","trial":0,"cut":21,"cutKind":"mc.take","actions":35,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    1..2
+ok 1 - durable Paper full matrix: haul
+  ---
+  duration_ms: 15751.168
+  type: 'test'
+  ...
+1..1
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35918.841002

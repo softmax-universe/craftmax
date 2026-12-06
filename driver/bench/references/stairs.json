@@ -1,0 +1,88 @@
+{
+  "format": 1,
+  "world": "stairs",
+  "worldSha256": "830b3247668e4f5b86d6054d286a8efa2486322513a43dd49427050f652f396d",
+  "engine": {
+    "name": "mineflayer-pathfinder",
+    "version": "2.4.5",
+    "minecraft": "1.21.8",
+    "minecraftData": "3.119.0",
+    "prismarineBlock": "1.23.0"
+  },
+  "policy": {
+    "dig": false,
+    "scaffolding": 0
+  },
+  "start": [
+    -4,
+    78,
+    0
+  ],
+  "goal": [
+    4,
+    80,
+    0
+  ],
+  "status": "success",
+  "cost": 10,
+  "needsDigging": false,
+  "needsPlacing": false,
+  "path": [
+    {
+      "x": -3,
+      "y": 78,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    },
+    {
+      "x": -2,
+      "y": 78,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    },
+    {
+      "x": -1,
+      "y": 78,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    },
+    {
+      "x": 0,
+      "y": 79,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    },
+    {
+      "x": 1,
+      "y": 79,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    },
+    {
+      "x": 2,
+      "y": 80,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    },
+    {
+      "x": 3,
+      "y": 80,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    },
+    {
+      "x": 4,
+      "y": 80,
+      "z": 0,
+      "toBreak": [],
+      "toPlace": []
+    }
+  ]
+}

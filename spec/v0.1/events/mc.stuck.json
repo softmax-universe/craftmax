@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/events/mc.stuck.json",
+  "title": "mc.stuck event params",
+  "description": "A running task has made no progress for 3 s. It keeps running.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "seq",
+    "at",
+    "body",
+    "data"
+  ],
+  "properties": {
+    "seq": {
+      "$ref": "../defs.json#/$defs/seq"
+    },
+    "at": {
+      "$ref": "../defs.json#/$defs/at"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "task": {
+          "$ref": "../defs.json#/$defs/action_id"
+        },
+        "pos": {
+          "$ref": "../defs.json#/$defs/pos"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "blocked",
+            "no_progress"
+          ]
+        }
+      },
+      "required": [
+        "task",
+        "pos",
+        "reason"
+      ]
+    }
+  }
+}

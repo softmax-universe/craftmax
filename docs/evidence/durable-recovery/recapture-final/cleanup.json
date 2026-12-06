@@ -1,0 +1,38 @@
+[
+  {
+    "port": 42565,
+    "connect_ex": 111
+  },
+  {
+    "port": 42575,
+    "connect_ex": 111
+  },
+  {
+    "port": 42580,
+    "connect_ex": 111
+  },
+  {
+    "port": 42665,
+    "connect_ex": 111
+  },
+  {
+    "port": 42675,
+    "connect_ex": 111
+  },
+  {
+    "port": 42680,
+    "connect_ex": 111
+  },
+  {
+    "port": 42765,
+    "connect_ex": 111
+  },
+  {
+    "port": 42775,
+    "connect_ex": 111
+  },
+  {
+    "port": 42780,
+    "connect_ex": 111
+  }
+]

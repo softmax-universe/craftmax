@@ -1,0 +1,27 @@
+id: US-VIL-02
+needs: paper
+fixture: paper-villager
+timeoutMs: 90000
+steps:
+  - view: wire
+    expect:
+      clicks: 1
+      data_class: minor
+      modelCalls: 1
+      modelCompleted: 1
+      say: 0
+      violations: 0
+      offlineFallbacks: 0
+  - view: owner
+    expect:
+      private: true
+      displays: 1
+      lateLines: 0
+      questRelevant: false
+      safe: true
+      nearbyDisplays: 0
+  - view: server
+    expect:
+      noAI: true
+      positionUnchanged: true
+      noTrades: true

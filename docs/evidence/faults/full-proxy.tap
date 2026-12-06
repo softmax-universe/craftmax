@@ -1,0 +1,392 @@
+
+> craftmax-driver@0.0.0 conformance
+> node conformance/run.mjs --proxy
+
+TAP version 13
+# Subtest: dig then place conserves exactly one dirt in wire, owner and server views; duplicate IDs cannot consume twice
+ok 1 - dig then place conserves exactly one dirt in wire, owner and server views; duplicate IDs cannot consume twice
+  ---
+  duration_ms: 2184.411995
+  type: 'test'
+  ...
+# Subtest: dig outside owner claim rejects without changing blocks, inventory or position
+ok 2 - dig outside owner claim rejects without changing blocks, inventory or position
+  ---
+  duration_ms: 1399.578146
+  type: 'test'
+  ...
+# Subtest: place outside owner claim rejects without changing blocks, inventory or position
+ok 3 - place outside owner claim rejects without changing blocks, inventory or position
+  ---
+  duration_ms: 1405.379565
+  type: 'test'
+  ...
+# Subtest: dig beyond reach four rejects without changing blocks, inventory or position
+ok 4 - dig beyond reach four rejects without changing blocks, inventory or position
+  ---
+  duration_ms: 893.591433
+  type: 'test'
+  ...
+# Subtest: place beyond reach four rejects without changing blocks, inventory or position
+ok 5 - place beyond reach four rejects without changing blocks, inventory or position
+  ---
+  duration_ms: 897.975825
+  type: 'test'
+  ...
+# Subtest: dig through an opaque wall rejects without changing blocks, inventory or position
+ok 6 - dig through an opaque wall rejects without changing blocks, inventory or position
+  ---
+  duration_ms: 949.430163
+  type: 'test'
+  ...
+# Subtest: expectedBlock mismatch rejects without changing blocks, inventory or position
+ok 7 - expectedBlock mismatch rejects without changing blocks, inventory or position
+  ---
+  duration_ms: 900.675819
+  type: 'test'
+  ...
+# Subtest: full matching stack rejects without changing blocks, inventory or position
+ok 8 - full matching stack rejects without changing blocks, inventory or position
+  ---
+  duration_ms: 951.036104
+  type: 'test'
+  ...
+# Subtest: incompatible held stack rejects without changing blocks, inventory or position
+ok 9 - incompatible held stack rejects without changing blocks, inventory or position
+  ---
+  duration_ms: 951.951292
+  type: 'test'
+  ...
+# Subtest: unbreakable bedrock rejects without changing blocks, inventory or position
+ok 10 - unbreakable bedrock rejects without changing blocks, inventory or position
+  ---
+  duration_ms: 897.43069
+  type: 'test'
+  ...
+# Subtest: place with empty hand rejects without changing blocks, inventory or position
+ok 11 - place with empty hand rejects without changing blocks, inventory or position
+  ---
+  duration_ms: 849.972543
+  type: 'test'
+  ...
+# Subtest: place with wrong item rejects without changing blocks, inventory or position
+ok 12 - place with wrong item rejects without changing blocks, inventory or position
+  ---
+  duration_ms: 899.22619
+  type: 'test'
+  ...
+# Subtest: place into solid block rejects without changing blocks, inventory or position
+ok 13 - place into solid block rejects without changing blocks, inventory or position
+  ---
+  duration_ms: 950.280208
+  type: 'test'
+  ...
+# Subtest: place into an entity rejects without changing blocks, inventory or position
+ok 14 - place into an entity rejects without changing blocks, inventory or position
+  ---
+  duration_ms: 902.858804
+  type: 'test'
+  ...
+# Subtest: place without solid support rejects without changing blocks, inventory or position
+ok 15 - place without solid support rejects without changing blocks, inventory or position
+  ---
+  duration_ms: 898.88419
+  type: 'test'
+  ...
+# Subtest: matching partial stack increments once and explicit face requires that support
+ok 16 - matching partial stack increments once and explicit face requires that support
+  ---
+  duration_ms: 1899.015334
+  type: 'test'
+  ...
+# Subtest: netherrack uses the required-tool multiplier rather than dirt speed
+ok 17 - netherrack uses the required-tool multiplier rather than dirt speed
+  ---
+  duration_ms: 3885.813027
+  type: 'test'
+  ...
+# Subtest: bare-hand stone takes at least five dirt break times and both drops are conserved
+ok 18 - bare-hand stone takes at least five dirt break times and both drops are conserved
+  ---
+  duration_ms: 13263.011084
+  type: 'test'
+  ...
+# Subtest: stop cancels an in-progress dig, releases busy slot and leaves no drop or delayed break
+ok 19 - stop cancels an in-progress dig, releases busy slot and leaves no drop or delayed break
+  ---
+  duration_ms: 13200.390269
+  type: 'test'
+  ...
+# Subtest: a short dig deadline preserves the block and empty hand
+ok 20 - a short dig deadline preserves the block and empty hand
+  ---
+  duration_ms: 1887.288672
+  type: 'test'
+  ...
+# Subtest: mid-dig target replacement interrupts rather than destroying the replacement or minting a drop
+ok 21 - mid-dig target replacement interrupts rather than destroying the replacement or minting a drop
+  ---
+  duration_ms: 898.959385
+  type: 'test'
+  ...
+# Subtest: spawn announces a schema-valid body and the owner and server see its AI tag
+ok 22 - spawn announces a schema-valid body and the owner and server see its AI tag
+  ---
+  duration_ms: 1682.188662
+  type: 'test'
+  ...
+# Subtest: every hello re-announces the same body, without spawning another entity
+ok 23 - every hello re-announces the same body, without spawning another entity
+  ---
+  duration_ms: 730.81655
+  type: 'test'
+  ...
+# Subtest: owner cannot spawn a duplicate or an unapproved name; dismiss removes all three views
+ok 24 - owner cannot spawn a duplicate or an unapproved name; dismiss removes all three views
+  ---
+  duration_ms: 1247.891363
+  type: 'test'
+  ...
+# Subtest: real Paper restart preserves helper ID, player pseudonym, entity UUID and name
+ok 25 - real Paper restart preserves helper ID, player pseudonym, entity UUID and name
+  ---
+  duration_ms: 16680.01611
+  type: 'test'
+  ...
+# Subtest: hello answers the version, the server name and the limits
+ok 26 - hello answers the version, the server name and the limits
+  ---
+  duration_ms: 29.838263
+  type: 'test'
+  ...
+# Subtest: a wrong token is unauthorized and the adapter closes 4001
+ok 27 - a wrong token is unauthorized and the adapter closes 4001
+  ---
+  duration_ms: 7.224228
+  type: 'test'
+  ...
+# Subtest: an unsupported version is refused and the adapter closes 4002
+ok 28 - an unsupported version is refused and the adapter closes 4002
+  ---
+  duration_ms: 3.801305
+  type: 'test'
+  ...
+# Subtest: a request before hello is bad_message and the connection stays open
+ok 29 - a request before hello is bad_message and the connection stays open
+  ---
+  duration_ms: 4.885047
+  type: 'test'
+  ...
+# Subtest: malformed messages get protocol errors and the connection stays open
+ok 30 - malformed messages get protocol errors and the connection stays open
+  ---
+  duration_ms: 23.119103
+  type: 'test'
+  ...
+# Subtest: every action gets one result and a resent id gets the same result
+ok 31 - every action gets one result and a resent id gets the same result
+  ---
+  duration_ms: 600.353842
+  type: 'test'
+  ...
+# Subtest: a second hello replaces the first connection with 4003
+ok 32 - a second hello replaces the first connection with 4003
+  ---
+  duration_ms: 49.596382
+  type: 'test'
+  ...
+# Subtest: a frame over 64 KB closes the connection
+ok 33 - a frame over 64 KB closes the connection
+  ---
+  duration_ms: 9.226954
+  type: 'test'
+  ...
+# Subtest: a runtime that stops answering pings is dropped within 30 s plus a ping
+ok 34 - a runtime that stops answering pings is dropped within 30 s plus a ping
+  ---
+  duration_ms: 37619.021932
+  type: 'test'
+  ...
+# Subtest: T-FAULT-dup: proxy duplicates mc.place but one block and one item change, one audit result
+ok 35 - T-FAULT-dup: proxy duplicates mc.place but one block and one item change, one audit result
+  ---
+  duration_ms: 1373.276089
+  type: 'test'
+  ...
+# Subtest: T-FAULT-drop: drop a running dig, reconcile world and inventory on a fresh session without replay
+ok 36 - T-FAULT-drop: drop a running dig, reconcile world and inventory on a fresh session without replay
+  ---
+  duration_ms: 1146.464392
+  type: 'test'
+  ...
+# Subtest: T-FAULT-slow: an actual timeout result held 70 seconds retains authoritative progress and is not fabricated
+ok 37 - T-FAULT-slow: an actual timeout result held 70 seconds retains authoritative progress and is not fabricated
+  ---
+  duration_ms: 71762.333755
+  type: 'test'
+  ...
+# Subtest: T-FAULT-reorder: swap two mc.state notifications without altering query truth or world
+ok 38 - T-FAULT-reorder: swap two mc.state notifications without altering query truth or world
+  ---
+  duration_ms: 1001.200814
+  type: 'test'
+  ...
+# Subtest: T-FAULT-killmid: held cancellation cannot let a running dig mutate after operator kill
+ok 39 - T-FAULT-killmid: held cancellation cannot let a running dig mutate after operator kill
+  ---
+  duration_ms: 912.453149
+  type: 'test'
+  ...
+# Subtest: T-FAULT-truncate: incomplete request frame cannot place or consume an item
+ok 40 - T-FAULT-truncate: incomplete request frame cannot place or consume an item
+  ---
+  duration_ms: 825.611653
+  type: 'test'
+  ...
+# Subtest: kill Pip cancels mid-flight exactly once, latches actions off, then releases
+ok 41 - kill Pip cancels mid-flight exactly once, latches actions off, then releases
+  ---
+  duration_ms: 2562.781096
+  type: 'test'
+  ...
+# Subtest: kill all cancels mid-flight exactly once, latches actions off, then releases
+ok 42 - kill all cancels mid-flight exactly once, latches actions off, then releases
+  ---
+  duration_ms: 2300.573303
+  type: 'test'
+  ...
+# Subtest: global and per-helper latches and data class survive restart without phantom appearance
+ok 43 - global and per-helper latches and data class survive restart without phantom appearance
+  ---
+  duration_ms: 14124.742255
+  type: 'test'
+  ...
+# Subtest: goto reaches its radius and state agrees with both independent world views
+ok 44 - goto reaches its radius and state agrees with both independent world views
+  ---
+  duration_ms: 2343.390071
+  type: 'test'
+  ...
+# Subtest: goto player and follow track only the moving owner for the requested duration
+ok 45 - goto player and follow track only the moving owner for the requested duration
+  ---
+  duration_ms: 4940.875127
+  type: 'test'
+  ...
+# Subtest: stop cancels the running task exactly once and both views see a stationary allay
+ok 46 - stop cancels the running task exactly once and both views see a stationary allay
+  ---
+  duration_ms: 1992.002651
+  type: 'test'
+  ...
+# Subtest: an enclosed body reports stuck after three seconds, stays running and expires at deadline
+ok 47 - an enclosed body reports stuck after three seconds, stays running and expires at deadline
+  ---
+  duration_ms: 6257.382005
+  type: 'test'
+  ...
+# Subtest: roam and non-owner gates reject movement without any world effect
+ok 48 - roam and non-owner gates reject movement without any world effect
+  ---
+  duration_ms: 789.285667
+  type: 'test'
+  ...
+# Subtest: disconnect logs one cancellation, stops the allay and reconnect starts a fresh session
+ok 49 - disconnect logs one cancellation, stops the allay and reconnect starts a fresh session
+  ---
+  duration_ms: 3052.00627
+  type: 'test'
+  ...
+# Subtest: a duplicate in-flight ID and a replayed completed ID move the body only once
+ok 50 - a duplicate in-flight ID and a replayed completed ID move the body only once
+  ---
+  duration_ms: 3340.194228
+  type: 'test'
+  ...
+# Subtest: second task is busy while advertised instant actions remain available without world changes
+ok 51 - second task is busy while advertised instant actions remain available without world changes
+  ---
+  duration_ms: 2755.182512
+  type: 'test'
+  ...
+# Subtest: short deadline times out once, holds position and frees the task slot
+ok 52 - short deadline times out once, holds position and frees the task slot
+  ---
+  duration_ms: 3387.482792
+  type: 'test'
+  ...
+# Subtest: query and pushed state see exposed blocks, never x-ray through an opaque wall, and refresh after removal
+ok 53 - query and pushed state see exposed blocks, never x-ray through an opaque wall, and refresh after removal
+  ---
+  duration_ms: 1908.140833
+  type: 'test'
+  ...
+# Subtest: observations are radius-sixteen bounded while near contains only reachable blocks
+ok 54 - observations are radius-sixteen bounded while near contains only reachable blocks
+  ---
+  duration_ms: 1007.375341
+  type: 'test'
+  ...
+# Subtest: visible players carry stable pseudonyms and classes, mobs have no player fields, and inventories never leak
+ok 55 - visible players carry stable pseudonyms and classes, mobs have no player fields, and inventories never leak
+  ---
+  duration_ms: 1109.166632
+  type: 'test'
+  ...
+# Subtest: all query variants are read-only; clear_path refers to the owner and observes intervening walls
+ok 56 - all query variants are read-only; clear_path refers to the owner and observes intervening walls
+  ---
+  duration_ms: 1676.755987
+  type: 'test'
+  ...
+# Subtest: queries remain instant during digging without cancelling, replacing or accelerating the task
+ok 57 - queries remain instant during digging without cancelling, replacing or accelerating the task
+  ---
+  duration_ms: 12187.210329
+  type: 'test'
+  ...
+# Subtest: owner-only click, addressed chat and moderated replies (minor)
+ok 58 - owner-only click, addressed chat and moderated replies (minor)
+  ---
+  duration_ms: 5632.08972
+  type: 'test'
+  ...
+# Subtest: owner-only click, addressed chat and moderated replies (adult)
+ok 59 - owner-only click, addressed chat and moderated replies (adult)
+  ---
+  duration_ms: 5345.96138
+  type: 'test'
+  ...
+# Subtest: reply with owner offline is refused rather than broadcast to Stranger
+ok 60 - reply with owner offline is refused rather than broadcast to Stranger
+  ---
+  duration_ms: 1246.752349
+  type: 'test'
+  ...
+# Subtest: a cached reply is not shown or audited twice; reply stays instant during a task
+ok 61 - a cached reply is not shown or audited twice; reply stays instant during a task
+  ---
+  duration_ms: 4053.48001
+  type: 'test'
+  ...
+# Subtest: non-operators cannot change classes or kill helpers; whispered chat is owner-only
+ok 62 - non-operators cannot change classes or kill helpers; whispered chat is owner-only
+  ---
+  duration_ms: 1402.489902
+  type: 'test'
+  ...
+# Subtest: off-hand interactions cannot transfer items for owner or stranger, even while killed
+ok 63 - off-hand interactions cannot transfer items for owner or stranger, even while killed
+  ---
+  duration_ms: 4238.133163
+  type: 'test'
+  ...
+1..63
+# tests 63
+# suites 0
+# pass 63
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 298136.32913

@@ -1,0 +1,2 @@
+id: US-MOD-02
+manual: "Not implemented end-to-end; tracked by [load-and-soak](ideas/load-and-soak.md). Existing unit/fake tests are not three-view story evidence."

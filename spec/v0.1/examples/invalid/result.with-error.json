@@ -1,0 +1,28 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "why": "A response has result or error, not both",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-41",
+    "result": {
+      "status": "done",
+      "code": "arrived",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 1,
+          "y": 2,
+          "z": 3
+        }
+      }
+    },
+    "error": {
+      "code": -32602,
+      "message": "x",
+      "data": {
+        "code": "bad_args"
+      }
+    }
+  }
+}

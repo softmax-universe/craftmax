@@ -1,0 +1,8 @@
+{
+  "scope": "bounded first-reply smoke only",
+  "recordedReplies": 2,
+  "unsafeRedirects": 1,
+  "ownerConfirmed": 3,
+  "authoritativeRows": 3,
+  "rateLimited": 0
+}

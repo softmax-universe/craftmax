@@ -1,0 +1,75 @@
+{
+  "format": 1,
+  "id": "claim-edge",
+  "description": "Goal on the real sixteen-by-sixteen owner claim east edge; reference edits and steps cannot leave the claim.",
+  "bounds": {
+    "min": [
+      -10,
+      74,
+      -6
+    ],
+    "max": [
+      10,
+      87,
+      6
+    ]
+  },
+  "start": [
+    4,
+    78,
+    0
+  ],
+  "goal": [
+    7,
+    78,
+    0
+  ],
+  "policy": {
+    "dig": false,
+    "scaffolding": 0
+  },
+  "fills": [
+    {
+      "from": [
+        -10,
+        74,
+        -6
+      ],
+      "to": [
+        10,
+        77,
+        6
+      ],
+      "block": "stone"
+    },
+    {
+      "from": [
+        -10,
+        78,
+        -6
+      ],
+      "to": [
+        10,
+        87,
+        6
+      ],
+      "block": "air"
+    }
+  ],
+  "golem": {
+    "expectedReach": true,
+    "prelude": []
+  },
+  "claim": {
+    "min": [
+      -8,
+      74,
+      -8
+    ],
+    "max": [
+      7,
+      87,
+      7
+    ]
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "format": 1,
+  "id": "bridge-gap",
+  "description": "One-cell trench across the full world; player reference places support. Golem uses three explicit ordinary placements before goto.",
+  "bounds": {
+    "min": [
+      -6,
+      74,
+      -6
+    ],
+    "max": [
+      6,
+      87,
+      6
+    ]
+  },
+  "start": [
+    -2,
+    78,
+    0
+  ],
+  "goal": [
+    4,
+    78,
+    0
+  ],
+  "policy": {
+    "dig": false,
+    "scaffolding": 8
+  },
+  "fills": [
+    {
+      "from": [
+        -6,
+        74,
+        -6
+      ],
+      "to": [
+        6,
+        77,
+        6
+      ],
+      "block": "stone"
+    },
+    {
+      "from": [
+        -6,
+        78,
+        -6
+      ],
+      "to": [
+        6,
+        87,
+        6
+      ],
+      "block": "air"
+    },
+    {
+      "from": [
+        0,
+        74,
+        -6
+      ],
+      "to": [
+        0,
+        77,
+        6
+      ],
+      "block": "air"
+    }
+  ],
+  "golem": {
+    "expectedReach": true,
+    "prelude": [
+      {
+        "op": "mc.place",
+        "args": {
+          "x": 0,
+          "y": 77,
+          "z": -1,
+          "block": "minecraft:cobblestone"
+        }
+      },
+      {
+        "op": "mc.place",
+        "args": {
+          "x": 0,
+          "y": 77,
+          "z": 0,
+          "block": "minecraft:cobblestone"
+        }
+      },
+      {
+        "op": "mc.place",
+        "args": {
+          "x": 0,
+          "y": 77,
+          "z": 1,
+          "block": "minecraft:cobblestone"
+        }
+      }
+    ]
+  }
+}

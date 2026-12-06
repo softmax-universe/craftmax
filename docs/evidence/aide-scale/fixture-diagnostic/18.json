@@ -1,0 +1,1538 @@
+{
+  "scope": "shared-host fixture diagnostic, not AIDE or capacity measurement",
+  "count": 18,
+  "status": "complete",
+  "wallMs": 15145.608228000001,
+  "rows": [
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 503.2463989999999,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 11.80827700000009,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 6.389760000000024,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 7.2947169999999915,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 5.258146000000124,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 1.8853599999999915,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 1.763016000000107,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.8878179999999247,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 78.91249400000015,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 1.8212859999998727,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.4243679999999586,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.5256590000001324,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 2.3290700000000015,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 1.3532290000000557,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.8916769999998451,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.4831490000001395,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 83.624728,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 0.7696370000001025,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.4236570000000484,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 0.7515730000000076,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.2547860000001947,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.578126999999995,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.3700779999999213,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 0.4723079999998845,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 92.24992700000007,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 2.078791999999794,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.1192449999998644,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.1267479999996795,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 2.032216999999946,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 1.2783739999999852,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.7655420000000959,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.0263230000000476,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 78.4138969999999,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 4.246354999999767,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.6790999999998348,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 0.8188559999998688,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.6211089999997057,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.4816270000001168,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.484932000000299,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 0.9262590000003001,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 87.54142199999978,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 4.44004300000006,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.263148000000001,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.1492570000000342,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.5670270000000528,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.9512360000003355,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.4567699999997785,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 0.9075740000002952,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 74.96624400000019,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 3.6914600000000064,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.6704479999998512,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.3543079999999463,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.8790560000002188,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 1.0608139999999366,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.48709199999984776,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 0.9545050000001538,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 77.35012700000016,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 6.467127000000346,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 0.987297000000126,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.2702979999999116,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.929305000000113,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 1.4148700000000645,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 1.578935999999885,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 2.322801999999683,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 73.75636600000007,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 5.062125000000378,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.5052820000000793,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.4389040000000932,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 2.3381460000000516,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 1.8383300000000418,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 1.5702559999999721,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.4977100000000974,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 81.5962599999998,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 1.3807019999999284,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.880149000000074,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.4737690000001749,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 2.093441999999868,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 1.0257870000000366,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.9333960000003572,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 0.7210989999998674,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 84.30144700000073,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 8.197409000000334,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 5.925154999999904,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.087214000000131,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.0443289999993794,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.8969440000000759,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.7878700000001118,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.1174190000001545,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 75.63080900000023,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 1.908809999999903,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 3.582083000000239,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 2.2361579999997048,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.2535390000002735,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 1.0681290000002264,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.9516810000004625,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.1382239999993544,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 85.50420099999974,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 1.814806999999746,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 3.277368000000024,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 0.9236619999992399,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 0.5864270000001852,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.424684999999954,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.31406500000048254,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.8353149999993548,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 78.85650299999998,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 7.962196999999833,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 3.4479240000000573,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 0.9621059999999488,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 0.9597539999995206,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.7804109999997308,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.9833410000001095,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.3226869999998598,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 77.63620099999935,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 1.8390140000001338,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 3.6660460000002786,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.1060840000000098,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.1023099999993065,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 1.5088340000002063,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.6140470000000278,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 0.5335119999999733,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 99.20824900000025,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 4.746139999999286,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 4.482911999999487,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.2686629999998331,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 0.978874999999789,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.7618159999992713,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.6645809999999983,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 88.57238700000016,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 93.51297500000055,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 3.9664500000008047,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 3.8509130000002187,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 0.7712719999999536,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.1441999999997279,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.39630699999997887,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.2323630000000776,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 100.38908999999967,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "owner.logOn",
+      "ms": 84.22190899999987,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.gamemode",
+      "ms": 8.777393999999731,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 4.134661000000051,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.4376170000005004,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.fill",
+      "ms": 1.5221730000002935,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 1.076882000000296,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.setblock",
+      "ms": 0.7681080000002112,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "rcon.tp",
+      "ms": 1.9779940000007628,
+      "outcome": "ok"
+    },
+    {
+      "phase": "setup",
+      "op": "fixture.open",
+      "ms": 6592.2805260000005,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 1.010110000000168,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 0.47085300000071584,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 428.9460220000001,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 223.47669000000042,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 709.2263269999994,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 18.978664000000208,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 0.5867669999997815,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 378.9345029999995,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 28.022656000000097,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 448.4612310000002,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 14.978369999998904,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 1.5125520000001416,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 384.4768930000009,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 28.231990000000224,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 450.5900930000007,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 24.176353999999264,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 1.630793000000267,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 373.8759310000005,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 20.354019999998854,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 449.33808599999975,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 11.938258000000133,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 0.8886330000004818,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 439.6084750000009,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 10.452237000001332,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 501.1341900000007,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 13.546727000000828,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 0.48234600000068895,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 386.0107659999994,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 21.023732999999993,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 448.79786799999965,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 16.067007999999987,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 0.475601000000097,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 440.64668600000005,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 21.53132199999891,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.query",
+      "ms": 49.71149999999943,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 506.7041599999993,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 3.5320429999992484,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 0.8645759999999427,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 389.2863279999983,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 34.28730499999983,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 443.3573729999989,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 6.68675500000063,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 0.7099049999997078,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 392.44617800000015,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 10.169940000001588,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 449.8181999999997,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 70.3771770000003,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 0.4999919999991107,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 379.40487399999984,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 8.3250850000004,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 499.867209,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 4.870469999999841,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 0.43059399999947345,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 394.7384699999984,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 7.5531969999992725,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 449.91347700000006,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 4.679122000001371,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 0.6481729999995878,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 395.1164749999989,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 10.080501999998887,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 450.2025910000011,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 4.190969000001132,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 0.610753000000841,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 395.2845190000007,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 6.857058999999936,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 449.81948700000066,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 4.667246999999406,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 0.950035999998363,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 394.60912199999984,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 6.169233999999051,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 450.0405549999996,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 3.558732000001328,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 0.7291949999998906,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 395.9932059999992,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 6.441867999999886,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 450.14772900000025,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 4.0998990000007325,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 0.4738209999995888,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 395.78046800000084,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 7.26182499999959,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 449.98818500000016,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 5.519772000001467,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 1.2967049999988376,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 393.93478700000014,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 9.20081399999981,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 449.7040909999996,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 4.308096999999179,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 1.0164440000007744,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "wire.mc.goto",
+      "ms": 436.0885730000009,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "rcon.setblock",
+      "ms": 1.3891620000013063,
+      "outcome": "ok"
+    },
+    {
+      "phase": "admission",
+      "op": "fixture.instruction",
+      "ms": 449.8211339999998,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 2.1338340000002063,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.5891830000000482,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.475243999999293,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.3765290000010282,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.3837230000008276,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.3275069999999687,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.33749899999929767,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.32457199999953446,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.6041540000005625,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.304561000000831,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.7501879999999801,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.25342300000011164,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.3132399999994959,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.24762099999861675,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.2602370000004157,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.23285200000100303,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.27431499999875086,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "owner.logOff",
+      "ms": 0.2263230000007752,
+      "outcome": "ok"
+    },
+    {
+      "phase": "teardown",
+      "op": "fixture.close",
+      "ms": 46.21288800000002,
+      "outcome": "ok"
+    }
+  ]
+}

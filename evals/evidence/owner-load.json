@@ -1,0 +1,21 @@
+{
+  "owners": 1000,
+  "simulatedMinutes": 60,
+  "instructionsPerOwnerPerMinute": 1,
+  "completed": 60000,
+  "expected": 60000,
+  "minuteMs": 10,
+  "wallMs": 744.972716,
+  "cpuUserMs": 954.702,
+  "cpuSystemMs": 31.33,
+  "cpuPercentOneCore": 132.3581359186314,
+  "baselineRssBytes": 61034496,
+  "peakRssBytes": 105836544,
+  "peakHeapBytes": 29122008,
+  "logicalCpus": 16,
+  "availableParallelism": 4,
+  "node": "v22.23.5",
+  "emittedEvents": 60000,
+  "retainedEvents": 1000,
+  "scope": "JSON-boundary fake, no Minecraft/network/mind throughput claim"
+}

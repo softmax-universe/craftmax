@@ -1,0 +1,29 @@
+{
+  "source": "https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/US%20West%20(Oregon)/Linux/index.json",
+  "manifest": {
+    "serviceId": "ec2",
+    "accessType": "publish",
+    "hawkFilePublicationDate": "2026-12-03T19:01:39Z",
+    "ETLIngestionTriggerDate": "2026-12-03T19:01:39Z",
+    "currencyCode": "USD",
+    "source": "ec2-ondemand-without-sec-sel"
+  },
+  "product": [
+    {
+      "rateCode": "6GE2K4P5PWR4KD7J.JRTCKXETXF.6YS6EN2CT7",
+      "price": "1.4280000000",
+      "Location": "US West (Oregon)",
+      "Instance Family": "Compute optimized",
+      "vCPU": "32",
+      "Instance Type": "c7i.8xlarge",
+      "Memory": "64 GiB",
+      "Storage": "EBS only",
+      "Network Performance": "12500 Megabit",
+      "plc:OperatingSystem": "Linux",
+      "plc:InstanceFamily": "Compute Optimized",
+      "Operating System": "Linux",
+      "Pre Installed S/W": "NA",
+      "License Model": "No License required"
+    }
+  ]
+}

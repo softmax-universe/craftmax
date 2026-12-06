@@ -1,0 +1,97 @@
+{
+  "sourceRevision": "6fed2541e5ebe57844cbd86fb257896c97f97628",
+  "wrapperStartedAt": "2026-12-05T11:05:25.667696+00:00",
+  "instanceId": "i-0dfc5f07bba44bc18",
+  "host": "172.31.56.160",
+  "shape": "m7i.large",
+  "recordedRepliesOnly": true,
+  "command": [
+    "node",
+    "connector/paper/hour.mjs"
+  ],
+  "clockOverride": false,
+  "nodeOptions": null,
+  "hardTimeoutSeconds": 4500,
+  "selfTerminateAfterBootMinutes": 120,
+  "requiredInvariant": "One unaccelerated 3600s actual Paper capture; preserve raw evidence on every exit.",
+  "suggestedMechanism": "Detached setsid/nohup Python supervisor, timeout foreground node, gzip and git finalizer.",
+  "wrapperEndedAt": "2026-12-05T12:06:04.943431+00:00",
+  "wrapperElapsedSeconds": 3639.275736295,
+  "captureExitCode": 0,
+  "exception": null,
+  "missingRawFiles": [],
+  "rateLimitedEventCount": 0,
+  "eventCounts": {
+    "provenance": 1,
+    "server": 2,
+    "wire": 75036,
+    "status": 1,
+    "owner-message": 45,
+    "begin": 1,
+    "outcome": 49979,
+    "progress": 41,
+    "end": 1,
+    "completed": 1
+  },
+  "outcomeCounts": {
+    "adapter:shown": 42,
+    "local:paced": 24968,
+    "adapter:queried": 24969
+  },
+  "auditResultCounts": {
+    "shown": 42,
+    "queried": 24969
+  },
+  "records": {
+    "provenance": {
+      "at": "2026-12-05T11:05:26.140Z",
+      "ms": 469.892317,
+      "kind": "provenance",
+      "sourceRevision": "6fed2541e5ebe57844cbd86fb257896c97f97628",
+      "dirty": "",
+      "node": "v22.21.1",
+      "clock": "performance.now(), no override",
+      "durationSeconds": 3600,
+      "sourceHashes": {
+        "connector/paper/hour.mjs": "5a71d9ecb419b0e46310559e829751b353e27626c979039fc363b4332a2e143d",
+        "connector/paper/hour-connector.mjs": "d9aa61171cd25c43020ec61129cac6a50dfdb74320c57592664d68ee34c74767",
+        "connector/paper/hour-replies.json": "fda04a711d89d621ab8a2bdc70833faa5c004ab8172545e1e240fe25ad97797c",
+        "connector/index.mjs": "6588c415df8c7ac4c7831ab007c30efb9eecdf1b184d7f405910f3e2b69c920b",
+        "demo/server.sh": "87819b638de9052c9dff5255ae720bb427d5b5c82d7dc72f18d9ba513b263e24",
+        "spec/v0.1/reference-limits.json": "61af0129ab5beebbf26ce5c90de7b861235404e8a893c3b3a8a3d9d5e638d042"
+      },
+      "adapterJarSha256": "de257cf33f52fd76b8cdd357185198f268ecc0e7b96bf201f611292a312933a3"
+    },
+    "begin": {
+      "at": "2026-12-05T11:06:00.550Z",
+      "ms": 34880.432824,
+      "kind": "begin",
+      "body": "h_f3cab125-40d7-4c13-b038-dc3096609a96",
+      "generation": 1,
+      "limits": {
+        "deadline_s_max": 60,
+        "scan_radius_max": 16,
+        "actions_per_s_connection": 200,
+        "actions_per_s_body": 20,
+        "state_bytes_max": 65536,
+        "state_per_s_max": 20,
+        "reply_chars": {
+          "minor": 120,
+          "adult": 300
+        }
+      }
+    },
+    "end": {
+      "at": "2026-12-05T12:06:00.807Z",
+      "ms": 3635137.177016,
+      "kind": "end",
+      "body": "h_f3cab125-40d7-4c13-b038-dc3096609a96",
+      "generation": 1,
+      "elapsedMs": 3600256.644383,
+      "adapter": 25011,
+      "paced": 24968,
+      "replies": 42,
+      "queries": 24969
+    }
+  }
+}

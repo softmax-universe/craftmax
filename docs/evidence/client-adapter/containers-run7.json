@@ -1,0 +1,168 @@
+{
+  "log": "containers-run7.log.gz",
+  "counts": {
+    "tests": 38,
+    "pass": 34,
+    "fail": 4,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "tests": [
+    {
+      "name": "chest: partial take/store, view and duplicate IDs agree in three views",
+      "pass": true
+    },
+    {
+      "name": "barrel: partial take/store, view and duplicate IDs agree in three views",
+      "pass": true
+    },
+    {
+      "name": "shulker_box: partial take/store, view and duplicate IDs agree in three views",
+      "pass": true
+    },
+    {
+      "name": "mc.take: stranger's chest outside claim is opaque and unchanged",
+      "pass": true
+    },
+    {
+      "name": "mc.store: stranger's chest outside claim is opaque and unchanged",
+      "pass": true
+    },
+    {
+      "name": "mc.view_container: stranger's chest outside claim is opaque and unchanged",
+      "pass": true
+    },
+    {
+      "name": "reach, line of sight, excluded containers, locked and covered chests reject without disclosure",
+      "pass": true
+    },
+    {
+      "name": "declared inventory and container capacity gates; partial store and pickup conserve the remainder",
+      "pass": false
+    },
+    {
+      "name": "pickup respects radius eight and claim; duplicate pickup never consumes twice",
+      "pass": true
+    },
+    {
+      "name": "all four operations respect the task slot while query and stop remain instant",
+      "pass": true
+    },
+    {
+      "name": "100 seeded random take/store/pickup steps conserve counts in wire, owner and RCON views",
+      "pass": true
+    },
+    {
+      "name": "double chest cannot disclose the half across a claim boundary",
+      "pass": true
+    },
+    {
+      "name": "material stack limits and item components survive a take/store roundtrip",
+      "pass": false
+    },
+    {
+      "name": "sitting cat blocks single chest for view/take/store",
+      "pass": true
+    },
+    {
+      "name": "sitting cat blocks other half of double chest for view/take/store",
+      "pass": false
+    },
+    {
+      "name": "chest: mc.take conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "chest: mc.store conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "chest: mc.take conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "chest: mc.store conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "barrel: mc.take conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "barrel: mc.store conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "barrel: mc.take conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "barrel: mc.store conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "shulker_box: mc.take conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "shulker_box: mc.store conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "shulker_box: mc.take conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "shulker_box: mc.store conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "double-other: mc.take conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "double-other: mc.store conserves items after identical replacement in open callback",
+      "pass": true
+    },
+    {
+      "name": "double-other: mc.take conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "double-other: mc.store conserves items after identical replacement in click callback",
+      "pass": true
+    },
+    {
+      "name": "owner-attributed protection open-deny fences mc.view_container before transfer",
+      "pass": true
+    },
+    {
+      "name": "owner-attributed protection click-deny fences mc.take before transfer",
+      "pass": true
+    },
+    {
+      "name": "owner-attributed protection click-deny fences mc.store before transfer",
+      "pass": true
+    },
+    {
+      "name": "owner-attributed protection pickup-deny fences mc.pickup before transfer",
+      "pass": false
+    },
+    {
+      "name": "owner-attributed protection mutate fences mc.take before transfer",
+      "pass": true
+    },
+    {
+      "name": "owner-attributed protection kill fences mc.take before transfer",
+      "pass": true
+    },
+    {
+      "name": "owner-attributed protection slow fences mc.take before transfer",
+      "pass": true
+    }
+  ],
+  "raw_sha256": "f6ae9d873eef4b59e39a069c86f5fbd9f3e7ce8ec068c0f4fdeb0e004b42a320",
+  "source_head": null,
+  "scope": "Intermediate run; see working-run-7.md for exact source timing, not final-head acceptance"
+}

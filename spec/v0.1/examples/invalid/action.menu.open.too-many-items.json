@@ -1,0 +1,343 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "menu1",
+    "method": "menu.open",
+    "params": {
+      "body": "h_pip",
+      "deadline_s": 10,
+      "args": {
+        "title": "Jobs",
+        "items": [
+          {
+            "slot": 0,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 1,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 2,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 3,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 4,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 5,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 6,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 7,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 8,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 9,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 10,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 11,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 12,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 13,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 14,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 15,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 16,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 17,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 18,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 19,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 20,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 21,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 22,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 23,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 24,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 25,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          },
+          {
+            "slot": 26,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "item": "minecraft:dirt",
+              "count": 64,
+              "enabled": true,
+              "target": null
+            }
+          }
+        ]
+      }
+    }
+  },
+  "expect_code": "bad_args"
+}

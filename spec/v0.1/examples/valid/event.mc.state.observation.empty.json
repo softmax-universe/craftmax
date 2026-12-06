@@ -1,0 +1,29 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "mc.state",
+    "params": {
+      "seq": 8,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "pos": {
+          "x": 8,
+          "y": 78,
+          "z": 8
+        },
+        "hp": 20,
+        "inventory": [],
+        "owner": {
+          "online": true
+        },
+        "near": [],
+        "scan": [],
+        "entities": [],
+        "task": null
+      }
+    }
+  }
+}

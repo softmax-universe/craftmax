@@ -1,0 +1,2 @@
+id: US-OPS-03
+manual: "Not implemented end-to-end; tracked by [wire-log-trace-id](ideas/wire-log-trace-id.md), [helper-timeline-and-triage](ideas/helper-timeline-and-triage.md), [helper-inspector](ideas/helper-inspector.md). Existing unit/fake tests are not three-view story evidence."

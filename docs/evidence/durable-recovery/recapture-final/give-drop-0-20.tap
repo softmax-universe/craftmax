@@ -1,0 +1,165 @@
+TAP version 13
+# Subtest: durable Paper full matrix: give
+    # Subtest: give baseline trial1
+    ok 1 - give baseline trial1
+      ---
+      duration_ms: 1170.404623
+      type: 'test'
+      ...
+    # {"kind":"give","cuts":[{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"}]}
+    # {"kind":"give","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":1,"signal":null,"proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial1
+    ok 2 - give drop trial1
+      ---
+      duration_ms: 1092.139734
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":0,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial2
+    ok 3 - give drop trial2
+      ---
+      duration_ms: 1097.722157
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":1,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial3
+    ok 4 - give drop trial3
+      ---
+      duration_ms: 1151.99432
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":2,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial4
+    ok 5 - give drop trial4
+      ---
+      duration_ms: 1718.848167
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":3,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial5
+    ok 6 - give drop trial5
+      ---
+      duration_ms: 2492.429356
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":4,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial6
+    ok 7 - give drop trial6
+      ---
+      duration_ms: 3150.452309
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":5,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial7
+    ok 8 - give drop trial7
+      ---
+      duration_ms: 1835.345219
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":6,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial8
+    ok 9 - give drop trial8
+      ---
+      duration_ms: 3537.713376
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":7,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial9
+    ok 10 - give drop trial9
+      ---
+      duration_ms: 1509.895098
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":8,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial10
+    ok 11 - give drop trial10
+      ---
+      duration_ms: 1102.948875
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":9,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial11
+    ok 12 - give drop trial11
+      ---
+      duration_ms: 1097.040328
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":10,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial12
+    ok 13 - give drop trial12
+      ---
+      duration_ms: 1101.028046
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":11,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial13
+    ok 14 - give drop trial13
+      ---
+      duration_ms: 1152.841471
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":12,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial14
+    ok 15 - give drop trial14
+      ---
+      duration_ms: 1449.14221
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":13,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial15
+    ok 16 - give drop trial15
+      ---
+      duration_ms: 2162.108496
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":14,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial16
+    ok 17 - give drop trial16
+      ---
+      duration_ms: 2166.637111
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":15,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial17
+    ok 18 - give drop trial17
+      ---
+      duration_ms: 2422.508417
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":16,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial18
+    ok 19 - give drop trial18
+      ---
+      duration_ms: 1196.676806
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":17,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial19
+    ok 20 - give drop trial19
+      ---
+      duration_ms: 1096.899055
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":18,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial20
+    ok 21 - give drop trial20
+      ---
+      duration_ms: 1100.913848
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":19,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    1..21
+ok 1 - durable Paper full matrix: give
+  ---
+  duration_ms: 34817.908437
+  type: 'test'
+  ...
+1..1
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 35280.457545

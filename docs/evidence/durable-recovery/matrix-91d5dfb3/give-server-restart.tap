@@ -1,0 +1,252 @@
+TAP version 13
+# Subtest: durable Paper full matrix: give
+    # Subtest: give baseline trial1
+    ok 1 - give baseline trial1
+      ---
+      duration_ms: 7007.440898
+      type: 'test'
+      ...
+    # {"kind":"give","cuts":[{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"}]}
+    # {"kind":"give","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":1,"signal":null,"proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial1
+    ok 2 - give server-restart trial1
+      ---
+      duration_ms: 55691.72641
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":0,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial2
+    ok 3 - give server-restart trial2
+      ---
+      duration_ms: 54807.568912
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":1,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial3
+    ok 4 - give server-restart trial3
+      ---
+      duration_ms: 55492.788464
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":2,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial4
+    ok 5 - give server-restart trial4
+      ---
+      duration_ms: 55601.576811
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":3,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial5
+    ok 6 - give server-restart trial5
+      ---
+      duration_ms: 46503.138279
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":4,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial6
+    ok 7 - give server-restart trial6
+      ---
+      duration_ms: 46794.630404
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":5,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial7
+    ok 8 - give server-restart trial7
+      ---
+      duration_ms: 47405.685865
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":6,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial8
+    ok 9 - give server-restart trial8
+      ---
+      duration_ms: 50293.063649
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":7,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial9
+    ok 10 - give server-restart trial9
+      ---
+      duration_ms: 48698.858838
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":8,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial10
+    ok 11 - give server-restart trial10
+      ---
+      duration_ms: 42800.6162
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":9,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial11
+    ok 12 - give server-restart trial11
+      ---
+      duration_ms: 44199.779477
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":10,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial12
+    ok 13 - give server-restart trial12
+      ---
+      duration_ms: 29452.287094
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":11,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial13
+    ok 14 - give server-restart trial13
+      ---
+      duration_ms: 20246.100439
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":12,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial14
+    ok 15 - give server-restart trial14
+      ---
+      duration_ms: 20923.435798
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":13,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial15
+    not ok 16 - give server-restart trial15
+      ---
+      duration_ms: 23086.10455
+      type: 'test'
+      location: '/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:129:13'
+      failureType: 'testCodeFailure'
+      error: 'Owner kicked: "{\\"translate\\":\\"disconnect.genericReason\\",\\"with\\":[\\"Internal Exception: java.lang.OutOfMemoryError: unable to create native thread: possibly out of memory or process/resource limits reached\\"]}"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        EventEmitter.kicked (file:///tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/src/owner.mjs:32:39)
+        Object.onceWrapper (node:events:634:26)
+        EventEmitter.emit (node:events:519:28)
+        Client.<anonymous> (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/mineflayer/lib/plugins/kick.js:8:9)
+        Client.emit (node:events:531:35)
+        emitPacket (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/minecraft-protocol/src/client.js:85:12)
+        FullPacketParser.<anonymous> (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/minecraft-protocol/src/client.js:114:9)
+        FullPacketParser.emit (node:events:519:28)
+        addChunk (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/readable-stream/lib/internal/streams/readable.js:323:12)
+        readableAddChunk (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/readable-stream/lib/internal/streams/readable.js:300:9)
+      ...
+    # Subtest: give server-restart trial16
+    not ok 17 - give server-restart trial16
+      ---
+      duration_ms: 11.036425
+      type: 'test'
+      location: '/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:129:13'
+      failureType: 'testCodeFailure'
+      error: 'Owner kicked: "{\\"translate\\":\\"disconnect.genericReason\\",\\"with\\":[\\"Internal Exception: java.lang.OutOfMemoryError: unable to create native thread: possibly out of memory or process/resource limits reached\\"]}"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        EventEmitter.kicked (file:///tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/src/owner.mjs:32:39)
+        Object.onceWrapper (node:events:634:26)
+        EventEmitter.emit (node:events:519:28)
+        Client.<anonymous> (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/mineflayer/lib/plugins/kick.js:8:9)
+        Client.emit (node:events:531:35)
+        emitPacket (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/minecraft-protocol/src/client.js:85:12)
+        FullPacketParser.<anonymous> (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/minecraft-protocol/src/client.js:114:9)
+        FullPacketParser.emit (node:events:519:28)
+        addChunk (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/readable-stream/lib/internal/streams/readable.js:323:12)
+        readableAddChunk (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/readable-stream/lib/internal/streams/readable.js:300:9)
+      ...
+    # Subtest: give server-restart trial17
+    not ok 18 - give server-restart trial17
+      ---
+      duration_ms: 8.269922
+      type: 'test'
+      location: '/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:129:13'
+      failureType: 'testCodeFailure'
+      error: 'Owner kicked: "{\\"translate\\":\\"disconnect.genericReason\\",\\"with\\":[\\"Internal Exception: java.lang.OutOfMemoryError: unable to create native thread: possibly out of memory or process/resource limits reached\\"]}"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        EventEmitter.kicked (file:///tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/src/owner.mjs:32:39)
+        Object.onceWrapper (node:events:634:26)
+        EventEmitter.emit (node:events:519:28)
+        Client.<anonymous> (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/mineflayer/lib/plugins/kick.js:8:9)
+        Client.emit (node:events:531:35)
+        emitPacket (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/minecraft-protocol/src/client.js:85:12)
+        FullPacketParser.<anonymous> (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/minecraft-protocol/src/client.js:114:9)
+        FullPacketParser.emit (node:events:519:28)
+        addChunk (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/readable-stream/lib/internal/streams/readable.js:323:12)
+        readableAddChunk (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/readable-stream/lib/internal/streams/readable.js:300:9)
+      ...
+    # Subtest: give server-restart trial18
+    not ok 19 - give server-restart trial18
+      ---
+      duration_ms: 8.185418
+      type: 'test'
+      location: '/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:129:13'
+      failureType: 'testCodeFailure'
+      error: 'Owner kicked: "{\\"translate\\":\\"disconnect.genericReason\\",\\"with\\":[\\"Internal Exception: java.lang.OutOfMemoryError: unable to create native thread: possibly out of memory or process/resource limits reached\\"]}"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        EventEmitter.kicked (file:///tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/src/owner.mjs:32:39)
+        Object.onceWrapper (node:events:634:26)
+        EventEmitter.emit (node:events:519:28)
+        Client.<anonymous> (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/mineflayer/lib/plugins/kick.js:8:9)
+        Client.emit (node:events:531:35)
+        emitPacket (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/minecraft-protocol/src/client.js:85:12)
+        FullPacketParser.<anonymous> (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/minecraft-protocol/src/client.js:114:9)
+        FullPacketParser.emit (node:events:519:28)
+        addChunk (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/readable-stream/lib/internal/streams/readable.js:323:12)
+        readableAddChunk (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/readable-stream/lib/internal/streams/readable.js:300:9)
+      ...
+    # Subtest: give server-restart trial19
+    not ok 20 - give server-restart trial19
+      ---
+      duration_ms: 6.131814
+      type: 'test'
+      location: '/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:129:13'
+      failureType: 'testCodeFailure'
+      error: 'Owner kicked: "{\\"translate\\":\\"disconnect.genericReason\\",\\"with\\":[\\"Internal Exception: java.lang.OutOfMemoryError: unable to create native thread: possibly out of memory or process/resource limits reached\\"]}"'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        EventEmitter.kicked (file:///tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/src/owner.mjs:32:39)
+        Object.onceWrapper (node:events:634:26)
+        EventEmitter.emit (node:events:519:28)
+        Client.<anonymous> (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/mineflayer/lib/plugins/kick.js:8:9)
+        Client.emit (node:events:531:35)
+        emitPacket (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/minecraft-protocol/src/client.js:85:12)
+        FullPacketParser.<anonymous> (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/minecraft-protocol/src/client.js:114:9)
+        FullPacketParser.emit (node:events:519:28)
+        addChunk (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/readable-stream/lib/internal/streams/readable.js:323:12)
+        readableAddChunk (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/readable-stream/lib/internal/streams/readable.js:300:9)
+      ...
+    # Subtest: give server-restart trial20
+    not ok 21 - give server-restart trial20
+      ---
+      duration_ms: 57.900191
+      type: 'test'
+      location: '/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:129:13'
+      failureType: 'testCodeFailure'
+      error: 'Owner disconnected before spawn'
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        EventEmitter.ended (file:///tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/src/owner.mjs:33:32)
+        Object.onceWrapper (node:events:634:26)
+        EventEmitter.emit (node:events:531:35)
+        Client.<anonymous> (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/mineflayer/lib/loader.js:113:9)
+        Client.emit (node:events:531:35)
+        Socket.endSocket (/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/driver/node_modules/minecraft-protocol/src/client.js:168:12)
+        Socket.emit (node:events:531:35)
+        endReadableNT (node:internal/streams/readable:1698:12)
+        process.processTicksAndRejections (node:internal/process/task_queues:89:21)
+      ...
+    1..21
+not ok 1 - durable Paper full matrix: give
+  ---
+  duration_ms: 649165.019989
+  type: 'test'
+  location: '/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:123:48'
+  failureType: 'subtestsFailed'
+  error: '6 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 22
+# suites 0
+# pass 15
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 680803.421193

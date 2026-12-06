@@ -1,0 +1,170 @@
+{
+  "100": {
+    "run": {
+      "helpers": 100,
+      "completed": 300,
+      "expected": 300,
+      "verifiedZeroExits": 300,
+      "actions": 1500,
+      "steps": 1800,
+      "wallMs": 192815.37158203125,
+      "started": 1796464726721.511,
+      "baselineSample": 197,
+      "finalSample": 1158,
+      "backendWaitedCpuMs": 2160,
+      "cgroupCpuMs": 321120.075,
+      "cgroupCpuCores": 1.6654277735495941,
+      "cgroupCpuMsPerHelper": 3211.20075,
+      "peakCgroupMemoryBytes": 3520974848,
+      "fixtureCpuMs": 53190.995,
+      "provisionedUsdPerHelperHour": 0.01428,
+      "stepEndToEndMs": {
+        "p50": 358.631591796875,
+        "p99": 11478.994140625
+      },
+      "endToEndMs": {
+        "p50": 12908.297607421875,
+        "p99": 13361.95654296875
+      },
+      "startMs": {
+        "p50": 30.629638671875,
+        "p99": 34.351806640625
+      },
+      "reducerMs": {
+        "p50": 0.12069999999948777,
+        "p99": 0.5877560000000024
+      },
+      "runtimeStepMs": {
+        "p50": 5.45556640625,
+        "p99": 873.774658203125
+      },
+      "peakTreeRssBytes": 1588723712,
+      "peakTreeRssBytesPerHelper": 15887237.12,
+      "idleBackendRssBytes": 126779392,
+      "peakTreeProcesses": 68,
+      "loadavgBefore": [
+        1.99,
+        0.89,
+        0.37
+      ],
+      "loadavgAfter": [
+        0.93,
+        0.83,
+        0.43
+      ]
+    },
+    "stages": [
+      {
+        "stage": "setup-0",
+        "started": 1796464687499.327,
+        "timeoutMs": 1200000,
+        "status": "complete",
+        "ended": 1796464726719.478,
+        "wallMs": 39220.151123046875
+      },
+      {
+        "stage": "verify-0",
+        "started": 1796464919541.2292,
+        "timeoutMs": 1200000,
+        "status": "complete",
+        "ended": 1796464926564.1514,
+        "wallMs": 7022.922119140625
+      },
+      {
+        "stage": "teardown-0",
+        "started": 1796464926564.178,
+        "timeoutMs": 30000,
+        "status": "complete",
+        "ended": 1796464928046.9263,
+        "wallMs": 1482.748291015625
+      }
+    ],
+    "overloadWarnings": 0,
+    "mappingCount": 100,
+    "views": 300
+  },
+  "300": {
+    "run": {
+      "helpers": 300,
+      "completed": 900,
+      "expected": 900,
+      "verifiedZeroExits": 900,
+      "actions": 4500,
+      "steps": 5400,
+      "wallMs": 606235.5932617188,
+      "started": 1796465238651.6858,
+      "baselineSample": 1367,
+      "finalSample": 4029,
+      "backendWaitedCpuMs": 6190,
+      "cgroupCpuMs": 2025581.912,
+      "cgroupCpuCores": 3.341245440739956,
+      "cgroupCpuMsPerHelper": 6751.939706666667,
+      "peakCgroupMemoryBytes": 6205775872,
+      "fixtureCpuMs": 371937.59,
+      "provisionedUsdPerHelperHour": 0.0047599999999999995,
+      "stepEndToEndMs": {
+        "p50": 1025.99365234375,
+        "p99": 388195.04248046875
+      },
+      "endToEndMs": {
+        "p50": 213829.34619140625,
+        "p99": 422927.1755371094
+      },
+      "startMs": {
+        "p50": 30.98388671875,
+        "p99": 35.34765625
+      },
+      "reducerMs": {
+        "p50": 0.12472299999899406,
+        "p99": 0.5865949999999991
+      },
+      "runtimeStepMs": {
+        "p50": 46.208984375,
+        "p99": 388195.04248046875
+      },
+      "peakTreeRssBytes": 2232123392,
+      "peakTreeRssBytesPerHelper": 7440411.306666667,
+      "idleBackendRssBytes": 126304256,
+      "peakTreeProcesses": 98,
+      "loadavgBefore": [
+        3.62,
+        2.21,
+        1.13
+      ],
+      "loadavgAfter": [
+        3.49,
+        3.3,
+        2.29
+      ]
+    },
+    "stages": [
+      {
+        "stage": "setup-0",
+        "started": 1796464948014.8018,
+        "timeoutMs": 1200000,
+        "status": "complete",
+        "ended": 1796465238649.5703,
+        "wallMs": 290634.7685546875
+      },
+      {
+        "stage": "verify-0",
+        "started": 1796465844902.0344,
+        "timeoutMs": 1200000,
+        "status": "complete",
+        "ended": 1796465957290.0864,
+        "wallMs": 112388.05200195312
+      },
+      {
+        "stage": "teardown-0",
+        "started": 1796465957290.1182,
+        "timeoutMs": 30000,
+        "status": "complete",
+        "ended": 1796465977997.1914,
+        "wallMs": 20707.0732421875
+      }
+    ],
+    "overloadWarnings": 40,
+    "mappingCount": 300,
+    "views": 900
+  }
+}

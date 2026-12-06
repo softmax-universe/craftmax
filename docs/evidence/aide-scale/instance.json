@@ -1,0 +1,72 @@
+{
+  "observedAt": "2026-12-04T12:09:42.884360+00:00",
+  "instance": [
+    {
+      "Id": "i-0997a9000f6868547",
+      "Type": "c7i.8xlarge",
+      "Cpu": {
+        "CoreCount": 16,
+        "ThreadsPerCore": 1
+      },
+      "Volumes": [
+        {
+          "DeviceName": "/dev/sda1",
+          "Ebs": {
+            "AttachTime": "2026-12-04T11:45:50+00:00",
+            "DeleteOnTermination": true,
+            "Status": "attached",
+            "VolumeId": "vol-003c997cef0493d9d",
+            "EbsCardIndex": 0
+          }
+        }
+      ],
+      "State": "running",
+      "Launched": "2026-12-04T11:45:49+00:00",
+      "Tags": [
+        {
+          "Key": "Name",
+          "Value": "daveey-craftmax-aide-scale"
+        },
+        {
+          "Key": "owner-card",
+          "Value": "t_093d566d195149fa"
+        }
+      ],
+      "Iam": null,
+      "Metadata": {
+        "State": "applied",
+        "HttpTokens": "required",
+        "HttpPutResponseHopLimit": 2,
+        "HttpEndpoint": "enabled",
+        "HttpProtocolIpv6": "disabled",
+        "InstanceMetadataTags": "disabled"
+      }
+    }
+  ],
+  "hourlyComputeUsd": 1.428,
+  "pricingSources": [
+    "https://aws-pricing.com/c7i.8xlarge.html",
+    "https://trucost.cloud/instances/ec2/us-west-2/c7i.8xlarge",
+    "https://spot.rackspace.com/comparison/aws/c7i"
+  ],
+  "sourceKind": "Public price-list aggregators; not an invoice; Pricing API intentionally denies GetProducts to readonly scope",
+  "ownerCard": "t_093d566d195149fa",
+  "budgetUsd": 20,
+  "automaticShutdownUtc": "2026-12-04T12:46:02Z",
+  "automaticShutdownBehavior": "terminate",
+  "otherActiveCardSlots": 0,
+  "isolatedHost": "Not enrolled; only benchmark services; no IAM profile or broker credentials",
+  "rentalAttach": "Tool unavailable in this worker; owner-card instance/SG tags and durable card receipt used",
+  "teardown": {
+    "verifiedAt": "2026-12-04T12:11:00Z",
+    "instanceState": "terminated",
+    "volumeId": "vol-003c997cef0493d9d",
+    "volumeReadback": "InvalidVolume.NotFound",
+    "securityGroupId": "sg-02cbecd0d93d0f5b2",
+    "securityGroupReadback": "InvalidGroup.NotFound",
+    "evidenceRawSha256": "910ee25b2e584e25210e61ee2736f8907bc34eb5585b5e9e63dac610f4032c13",
+    "noResourcesLeftFromThisRental": true,
+    "computeSpendUpperEstimateUsd": 0.5993633333333332,
+    "spendKind": "Conservative launch-to-verified-cleanup interval at public on-demand compute rate, not invoice; storage/network excluded; total below $2 estimate"
+  }
+}

@@ -1,0 +1,113 @@
+TAP version 13
+# Subtest: saved world bridge-gap: golem reaches
+not ok 1 - saved world bridge-gap: golem reaches
+  ---
+  duration_ms: 4105.716773
+  type: 'test'
+  location: '/tmp/hermes-work/6f58931e-0524-4b78-889d-2351d508c92a/work/craftmax/driver/bench/golem.test.mjs:20:28'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"status":"rejected","code":"out_of_reach","note":"block rule refused","evidence":{}}
+
+    'rejected' !== 'done'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'done'
+  actual: 'rejected'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/hermes-work/6f58931e-0524-4b78-889d-2351d508c92a/work/craftmax/driver/bench/golem.test.mjs:48:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: saved world claim-edge: golem reaches
+ok 2 - saved world claim-edge: golem reaches
+  ---
+  duration_ms: 2512.885474
+  type: 'test'
+  ...
+# Subtest: saved world door: golem reaches
+ok 3 - saved world door: golem reaches
+  ---
+  duration_ms: 2498.709005
+  type: 'test'
+  ...
+# Subtest: saved world flat: golem reaches
+ok 4 - saved world flat: golem reaches
+  ---
+  duration_ms: 2764.356262
+  type: 'test'
+  ...
+# Subtest: saved world ladder: golem documents miss
+ok 5 - saved world ladder: golem documents miss
+  ---
+  duration_ms: 13088.918191
+  type: 'test'
+  ...
+# Subtest: saved world lava-edge: golem reaches
+ok 6 - saved world lava-edge: golem reaches
+  ---
+  duration_ms: 2249.417517
+  type: 'test'
+  ...
+# Subtest: saved world pit: golem reaches
+ok 7 - saved world pit: golem reaches
+  ---
+  duration_ms: 2162.101907
+  type: 'test'
+  ...
+# Subtest: saved world stairs: golem reaches
+ok 8 - saved world stairs: golem reaches
+  ---
+  duration_ms: 2231.861812
+  type: 'test'
+  ...
+# Subtest: saved world wall: golem documents miss
+ok 9 - saved world wall: golem documents miss
+  ---
+  duration_ms: 12937.929254
+  type: 'test'
+  ...
+# GOLEM 7/10 reached; misses: ladder, wall
+# Subtest: saved world water: golem reaches
+ok 10 - saved world water: golem reaches
+  ---
+  duration_ms: 2132.415897
+  type: 'test'
+  ...
+not ok 11 - /tmp/hermes-work/6f58931e-0524-4b78-889d-2351d508c92a/work/craftmax/driver/bench/golem.test.mjs
+  ---
+  duration_ms: 3.651101
+  location: '/tmp/hermes-work/6f58931e-0524-4b78-889d-2351d508c92a/work/craftmax/driver/bench/golem.test.mjs:12:1'
+  failureType: 'hookFailed'
+  error: |-
+    every saved world must be executed
+
+    9 !== 10
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 10
+  actual: 9
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/hermes-work/6f58931e-0524-4b78-889d-2351d508c92a/work/craftmax/driver/bench/golem.test.mjs:17:10)
+    TestHook.runInAsyncScope (node:async_hooks:214:14)
+    TestHook.run (node:internal/test_runner/test:1047:25)
+    TestHook.run (node:internal/test_runner/test:1354:18)
+    TestHook.run (node:internal/util:580:20)
+    Test.runHook (node:internal/test_runner/test:965:20)
+    after (node:internal/test_runner/test:1005:20)
+    Test.run (node:internal/test_runner/test:1070:13)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 9
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 48512.734896

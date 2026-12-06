@@ -1,0 +1,294 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "collect-one",
+      "category": "collect",
+      "world": {
+        "blocks": [
+          {
+            "x": 2,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_log"
+          },
+          {
+            "x": 8,
+            "y": 78,
+            "z": 3,
+            "block": "minecraft:oak_log"
+          }
+        ],
+        "hand": [],
+        "fault": "none"
+      },
+      "job": {
+        "steps": [
+          {
+            "kind": "collect",
+            "params": {
+              "block": "minecraft:oak_log",
+              "count": 1
+            }
+          }
+        ]
+      },
+      "expected": {
+        "blocks": [
+          {
+            "x": 2,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:air"
+          },
+          {
+            "x": 8,
+            "y": 78,
+            "z": 3,
+            "block": "minecraft:oak_log"
+          }
+        ],
+        "hand": [
+          {
+            "item": "minecraft:oak_log",
+            "count": 1
+          }
+        ],
+        "status": "done",
+        "moved": 1,
+        "followDeadlines": 1,
+        "rejected": 0,
+        "modelRequests": 0,
+        "actions": 11
+      },
+      "budget": {
+        "actions": 1000,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "follow-stationary",
+      "category": "follow",
+      "world": {
+        "blocks": [
+          {
+            "x": 8,
+            "y": 78,
+            "z": 3,
+            "block": "minecraft:oak_log"
+          }
+        ],
+        "hand": [],
+        "fault": "none"
+      },
+      "job": {
+        "steps": [
+          {
+            "kind": "follow",
+            "params": {}
+          }
+        ]
+      },
+      "expected": {
+        "blocks": [
+          {
+            "x": 8,
+            "y": 78,
+            "z": 3,
+            "block": "minecraft:oak_log"
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "moved": 0,
+        "followDeadlines": 1,
+        "rejected": 0,
+        "modelRequests": 0,
+        "actions": 4
+      },
+      "budget": {
+        "actions": 1000,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "mixed-collect-follow",
+      "category": "mixed",
+      "world": {
+        "blocks": [
+          {
+            "x": 2,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_log"
+          },
+          {
+            "x": 8,
+            "y": 78,
+            "z": 3,
+            "block": "minecraft:oak_log"
+          }
+        ],
+        "hand": [],
+        "fault": "none"
+      },
+      "job": {
+        "steps": [
+          {
+            "kind": "collect",
+            "params": {
+              "block": "minecraft:oak_log",
+              "count": 1
+            }
+          },
+          {
+            "kind": "follow",
+            "params": {}
+          }
+        ]
+      },
+      "expected": {
+        "blocks": [
+          {
+            "x": 2,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:air"
+          },
+          {
+            "x": 8,
+            "y": 78,
+            "z": 3,
+            "block": "minecraft:oak_log"
+          }
+        ],
+        "hand": [
+          {
+            "item": "minecraft:oak_log",
+            "count": 1
+          }
+        ],
+        "status": "done",
+        "moved": 1,
+        "followDeadlines": 2,
+        "rejected": 0,
+        "modelRequests": 0,
+        "actions": 13
+      },
+      "budget": {
+        "actions": 1000,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "collect-killed",
+      "category": "collect",
+      "world": {
+        "blocks": [
+          {
+            "x": 2,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_log"
+          },
+          {
+            "x": 8,
+            "y": 78,
+            "z": 3,
+            "block": "minecraft:oak_log"
+          }
+        ],
+        "hand": [],
+        "fault": "kill-before-dig"
+      },
+      "job": {
+        "steps": [
+          {
+            "kind": "collect",
+            "params": {
+              "block": "minecraft:oak_log",
+              "count": 1
+            }
+          }
+        ]
+      },
+      "expected": {
+        "blocks": [
+          {
+            "x": 2,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:oak_log"
+          },
+          {
+            "x": 8,
+            "y": 78,
+            "z": 3,
+            "block": "minecraft:oak_log"
+          }
+        ],
+        "hand": [],
+        "status": "stopped",
+        "moved": 0,
+        "followDeadlines": 0,
+        "rejected": 1,
+        "modelRequests": 0,
+        "actions": 5
+      },
+      "budget": {
+        "actions": 1000,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "follow-killed",
+      "category": "follow",
+      "world": {
+        "blocks": [
+          {
+            "x": 8,
+            "y": 78,
+            "z": 3,
+            "block": "minecraft:oak_log"
+          }
+        ],
+        "hand": [],
+        "fault": "kill-before-follow"
+      },
+      "job": {
+        "steps": [
+          {
+            "kind": "follow",
+            "params": {}
+          }
+        ]
+      },
+      "expected": {
+        "blocks": [
+          {
+            "x": 8,
+            "y": 78,
+            "z": 3,
+            "block": "minecraft:oak_log"
+          }
+        ],
+        "hand": [],
+        "status": "stopped",
+        "moved": 0,
+        "followDeadlines": 0,
+        "rejected": 1,
+        "modelRequests": 0,
+        "actions": 2
+      },
+      "budget": {
+        "actions": 1000,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    }
+  ]
+}

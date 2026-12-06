@@ -1,0 +1,378 @@
+{
+  "format": 1,
+  "source": "3c09c66b7e291068d41a4dd5aa61fbbaec271353",
+  "worlds": 10,
+  "reached": 8,
+  "misses": [
+    "ladder",
+    "wall"
+  ],
+  "rows": [
+    {
+      "world": "bridge-gap",
+      "worldSha256": "f94b810132ac4959d8c9a0d7a2a4cdc9787f5a32a31f66b4fa3d63ced303be94",
+      "reached": true,
+      "result": {
+        "status": "done",
+        "code": "arrived",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "y": 78,
+            "z": 0,
+            "x": 3
+          }
+        }
+      },
+      "serverPosition": {
+        "x": 3.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "ownerPosition": {
+        "x": 3.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "prelude": [
+        {
+          "status": "done",
+          "code": "taken",
+          "note": "",
+          "evidence": {
+            "item": "minecraft:cobblestone",
+            "count": 8,
+            "held": {
+              "item": "minecraft:cobblestone",
+              "count": 8
+            }
+          }
+        },
+        {
+          "status": "done",
+          "code": "placed",
+          "note": "",
+          "evidence": {
+            "changed": [
+              {
+                "pos": {
+                  "y": 77,
+                  "z": -1,
+                  "x": 0
+                },
+                "from": "minecraft:air",
+                "to": "minecraft:cobblestone"
+              }
+            ],
+            "held": {
+              "item": "minecraft:cobblestone",
+              "count": 7
+            }
+          }
+        },
+        {
+          "status": "done",
+          "code": "placed",
+          "note": "",
+          "evidence": {
+            "changed": [
+              {
+                "pos": {
+                  "y": 77,
+                  "z": 0,
+                  "x": 0
+                },
+                "from": "minecraft:air",
+                "to": "minecraft:cobblestone"
+              }
+            ],
+            "held": {
+              "item": "minecraft:cobblestone",
+              "count": 6
+            }
+          }
+        },
+        {
+          "status": "done",
+          "code": "placed",
+          "note": "",
+          "evidence": {
+            "changed": [
+              {
+                "pos": {
+                  "y": 77,
+                  "z": 1,
+                  "x": 0
+                },
+                "from": "minecraft:air",
+                "to": "minecraft:cobblestone"
+              }
+            ],
+            "held": {
+              "item": "minecraft:cobblestone",
+              "count": 5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "world": "claim-edge",
+      "worldSha256": "61355ee55c729e5035003155d0a755b467d6675fe7d16f904b71384b35ad3d82",
+      "reached": true,
+      "result": {
+        "status": "done",
+        "code": "arrived",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "y": 78,
+            "z": 0,
+            "x": 6
+          }
+        }
+      },
+      "serverPosition": {
+        "x": 6.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "ownerPosition": {
+        "x": 6.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "prelude": [],
+      "claimProbe": {
+        "status": "rejected",
+        "code": "not_in_claim",
+        "note": "block rule refused",
+        "evidence": {}
+      }
+    },
+    {
+      "world": "door",
+      "worldSha256": "d91552f0fd84f8cddc057fc12224e89c28dc0b382c348c7fbe2ad62674dbfb36",
+      "reached": true,
+      "result": {
+        "status": "done",
+        "code": "arrived",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "y": 78,
+            "z": 0,
+            "x": 3
+          }
+        }
+      },
+      "serverPosition": {
+        "x": 3.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "ownerPosition": {
+        "x": 3.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "prelude": []
+    },
+    {
+      "world": "flat",
+      "worldSha256": "d8bda6bfc3092042517c03ba28a40b00b73a4d61763620c012a93849f3251fc4",
+      "reached": true,
+      "result": {
+        "status": "done",
+        "code": "arrived",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "y": 78,
+            "z": 0,
+            "x": 3
+          }
+        }
+      },
+      "serverPosition": {
+        "x": 3.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "ownerPosition": {
+        "x": 3.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "prelude": []
+    },
+    {
+      "world": "ladder",
+      "worldSha256": "c1d6d13ffaab4342d08e604b5fc2acb7f320c86050bca5e234699eb0aef13dc5",
+      "reached": false,
+      "result": {
+        "status": "timed_out",
+        "code": "deadline",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "y": 78,
+            "z": 0,
+            "x": -2
+          }
+        }
+      },
+      "serverPosition": {
+        "x": -1.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "ownerPosition": {
+        "x": -1.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "prelude": []
+    },
+    {
+      "world": "lava-edge",
+      "worldSha256": "b3346d509a5309d19b668713bbd383731e1eab77a7676f0d9cee228c570d956f",
+      "reached": true,
+      "result": {
+        "status": "done",
+        "code": "arrived",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "y": 78,
+            "z": 0,
+            "x": 3
+          }
+        }
+      },
+      "serverPosition": {
+        "x": 3.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "ownerPosition": {
+        "x": 3.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "prelude": []
+    },
+    {
+      "world": "pit",
+      "worldSha256": "7fa0926a3b32a2d15729ae433ddd51f0df6452f3e2988950ea19fca45c38f8ed",
+      "reached": true,
+      "result": {
+        "status": "done",
+        "code": "arrived",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "y": 78,
+            "z": 0,
+            "x": 3
+          }
+        }
+      },
+      "serverPosition": {
+        "x": 3.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "ownerPosition": {
+        "x": 3.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "prelude": []
+    },
+    {
+      "world": "stairs",
+      "worldSha256": "830b3247668e4f5b86d6054d286a8efa2486322513a43dd49427050f652f396d",
+      "reached": true,
+      "result": {
+        "status": "done",
+        "code": "arrived",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "y": 80,
+            "z": 0,
+            "x": 3
+          }
+        }
+      },
+      "serverPosition": {
+        "x": 3.5,
+        "y": 80,
+        "z": 0.5
+      },
+      "ownerPosition": {
+        "x": 3.5,
+        "y": 80,
+        "z": 0.5
+      },
+      "prelude": []
+    },
+    {
+      "world": "wall",
+      "worldSha256": "86ee5697ca6f159dd318df87ce2ad36380b4a0c43a93e8f3b2fb00d7f62f0551",
+      "reached": false,
+      "result": {
+        "status": "timed_out",
+        "code": "deadline",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "y": 78,
+            "z": 0,
+            "x": -4
+          }
+        }
+      },
+      "serverPosition": {
+        "x": -3.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "ownerPosition": {
+        "x": -3.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "prelude": []
+    },
+    {
+      "world": "water",
+      "worldSha256": "c3add5c725624f60811fe940865d583e2f56aed60599586d229c96a0df9a3583",
+      "reached": true,
+      "result": {
+        "status": "done",
+        "code": "arrived",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "y": 78,
+            "z": 0,
+            "x": 3
+          }
+        }
+      },
+      "serverPosition": {
+        "x": 3.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "ownerPosition": {
+        "x": 3.5,
+        "y": 78,
+        "z": 0.5
+      },
+      "prelude": []
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "why": "Health cannot be negative",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "mc.state",
+    "params": {
+      "seq": 1,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "pos": {
+          "x": 0,
+          "y": 64,
+          "z": 0
+        },
+        "hp": -1,
+        "inventory": [],
+        "owner": {
+          "online": true
+        },
+        "near": [],
+        "scan": [],
+        "entities": [],
+        "task": null
+      }
+    }
+  }
+}

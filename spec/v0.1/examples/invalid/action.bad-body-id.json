@@ -1,0 +1,20 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "body must be an h_ ID",
+  "expect_code": "bad_args",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-41",
+    "method": "mc.goto",
+    "params": {
+      "body": "p_19c2b04d",
+      "deadline_s": 20,
+      "args": {
+        "x": 1,
+        "y": 2,
+        "z": 3
+      }
+    }
+  }
+}

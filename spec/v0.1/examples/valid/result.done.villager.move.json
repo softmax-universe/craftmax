@@ -1,0 +1,22 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "villager.move",
+  "why": "Physical reference operation receipt.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "living-1",
+    "result": {
+      "status": "done",
+      "code": "arrived",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 6,
+          "y": 78,
+          "z": 2
+        }
+      }
+    }
+  }
+}

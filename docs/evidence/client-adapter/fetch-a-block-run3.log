@@ -1,0 +1,19 @@
+Command: COWORLD_DIR=../coworld-minecraft bash driver/spike/client-conformance.sh --example
+{"ready":true,"body":"h_86d04834-d554-4783-a340-472ece18485c"}
+{"op":"mc.goto","result":{"status":"done","code":"arrived","note":"","evidence":{"pos":{"y":79,"z":0,"x":2}}}}
+{"op":"mc.dig","result":{"status":"done","code":"broken","note":"","evidence":{"changed":[{"pos":{"y":78,"z":0,"x":4},"from":"minecraft:dirt","to":"minecraft:air"}],"held":{"item":"minecraft:dirt","count":1}}}}
+{"op":"mc.query","result":{"status":"done","code":"queried","note":"","evidence":{"inventory":[{"item":"minecraft:dirt","count":1}],"what":"inventory"}}}
+{"op":"mc.goto","result":{"status":"done","code":"arrived","note":"","evidence":{"pos":{"y":78,"z":0,"x":2}}}}
+{"op":"mc.place","result":{"status":"done","code":"placed","note":"","evidence":{"changed":[{"pos":{"y":78,"z":2,"x":4},"from":"minecraft:air","to":"minecraft:dirt"}],"held":null}}}
+Unchanged fetch-a-block example sha256=5fa8403adf46e6d1590df4e7ac1d5e7499de932b0630042d12f88076ed27d2f0; adapter=allay; exit=0; signal=null
+PASS unchanged fetch-a-block example: allay, source air / destination dirt / empty storage in three views
+{"ready":true,"body":"h_a5887cacbd984056a1b31df9e84f3b407172e17c9f81b2f386d7bc7a87c106ed"}
+{"op":"mc.goto","result":{"status":"done","code":"arrived","note":"","evidence":{"pos":{"x":2,"y":78,"z":0}}}}
+{"op":"mc.dig","result":{"status":"done","code":"broken","note":"","evidence":{"changed":[{"pos":{"x":4,"y":78,"z":0},"from":"minecraft:dirt","to":"minecraft:air"}],"held":null}}}
+{"op":"mc.query","result":{"status":"done","code":"queried","note":"","evidence":{"what":"inventory","inventory":[]}}}
+{"op":"mc.pickup","result":{"status":"done","code":"picked_up","note":"","evidence":{"item":"minecraft:dirt","count":1,"held":{"item":"minecraft:dirt","count":1}}}}
+{"op":"mc.goto","result":{"status":"done","code":"arrived","note":"","evidence":{"pos":{"x":4,"y":78,"z":0}}}}
+{"op":"mc.place","result":{"status":"done","code":"placed","note":"","evidence":{"changed":[{"pos":{"x":4,"y":78,"z":2},"from":"minecraft:air","to":"minecraft:dirt"}],"held":null}}}
+Unchanged fetch-a-block example sha256=5fa8403adf46e6d1590df4e7ac1d5e7499de932b0630042d12f88076ed27d2f0; adapter=player; exit=0; signal=null
+PASS unchanged fetch-a-block example: player, source air / destination dirt / empty storage in three views
+Dual-adapter example: reference=0 client=0

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/events/villager.clicked.json",
+  "title": "villager.clicked event params",
+  "description": "A player clicked or addressed a nearby villager. Optional text is addressed chat, never a change to the single-use reply window. The handler requires body == data.villager; click binds this occurrence to the current runtime session.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "seq",
+    "at",
+    "body",
+    "data"
+  ],
+  "properties": {
+    "seq": {
+      "$ref": "../defs.json#/$defs/seq"
+    },
+    "at": {
+      "$ref": "../defs.json#/$defs/at"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "player": {
+          "$ref": "../defs.json#/$defs/player_id"
+        },
+        "data_class": {
+          "$ref": "../defs.json#/$defs/data_class"
+        },
+        "villager": {
+          "$ref": "../defs.json#/$defs/body_id"
+        },
+        "quest_state": {
+          "description": "Opaque server-owned snapshot. Children are unrestricted JSON; the 64 KB frame limit bounds total size.",
+          "type": "object",
+          "maxProperties": 32,
+          "additionalProperties": true
+        },
+        "click": {
+          "$ref": "../defs.json#/$defs/villager_click"
+        }
+      },
+      "required": [
+        "player",
+        "data_class",
+        "villager",
+        "quest_state",
+        "click"
+      ]
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/events/mc.heard.json",
+  "title": "mc.heard event params",
+  "description": "The owner addressed the helper by name in chat, or whispered to it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "seq",
+    "at",
+    "body",
+    "data"
+  ],
+  "properties": {
+    "seq": {
+      "$ref": "../defs.json#/$defs/seq"
+    },
+    "at": {
+      "$ref": "../defs.json#/$defs/at"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "player": {
+          "$ref": "../defs.json#/$defs/player_id"
+        },
+        "data_class": {
+          "$ref": "../defs.json#/$defs/data_class"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "owner_pos": {
+          "$ref": "../defs.json#/$defs/pos"
+        },
+        "looking_at": {
+          "$ref": "../defs.json#/$defs/looking_at"
+        },
+        "region": {
+          "$ref": "../defs.json#/$defs/region"
+        }
+      },
+      "required": [
+        "player",
+        "data_class",
+        "text",
+        "owner_pos",
+        "looking_at"
+      ]
+    }
+  }
+}

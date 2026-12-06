@@ -1,0 +1,2 @@
+id: US-OWN-25
+manual: "Not implemented end-to-end; tracked by [two-server-border](ideas/two-server-border.md). Existing unit/fake tests are not three-view story evidence."

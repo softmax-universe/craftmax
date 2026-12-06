@@ -1,0 +1,11 @@
+{
+  "wireRevision": "current",
+  "status": "PASS (reference receipt audit; not capacity or launch approval)",
+  "helpers": [
+    300
+  ],
+  "jobs": 900,
+  "actions": 4500,
+  "steps": 5400,
+  "capacityVerdict": "NOT ASSESSED; evaluate the stated stand-in only with complete isolated 100/300 measurements"
+}

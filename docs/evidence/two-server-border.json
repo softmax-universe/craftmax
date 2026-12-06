@@ -1,0 +1,200 @@
+{
+  "collected_at": "2026-12-05T03:01:57.863896+00:00",
+  "scope": "Disposable reference two-Paper/Velocity handoff; no production mesh/discovery/draining/crash-recovery or production delivery claim.",
+  "base_sha": "21e76d55736e4173b57261aad8df2e13f7e83f91",
+  "adapter_jar_sha256": "3ed7625b66731dac91f6709aa158478b27491da3b3783a85465e382d7a386d73",
+  "commands": [
+    {
+      "command": "JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2 PAPER_XMX=1G npm --prefix driver run conformance -- --suite border",
+      "output": {
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 75394.981661
+      },
+      "invariants": {
+        "crossings": 4,
+        "dirt_delivered": 16,
+        "dirt_total": 16,
+        "identity": "ID/name/owner and held stack equal on every arrival",
+        "stale_server": "fresh mc.query and mc.store rejected/not_here; prior crossing result replays without another transfer",
+        "three_views": "schema-valid wire, owner through same Velocity connection (body/equipment/containers), independent RCON containers/equipment/entities/drops",
+        "empty_hand": "returns preserve empty hand without calling Paper serializeAsBytes on AIR"
+      }
+    },
+    {
+      "command": "npm --prefix driver test",
+      "output": {
+        "tests": 669,
+        "pass": 669,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 48402.829895
+      }
+    },
+    {
+      "command": "JAVA_HOME=\"$(demo/jdk.sh home)\" JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2; (cd adapter && ./gradlew --no-daemon --max-workers=2 test check)",
+      "output": {
+        "build": "BUILD SUCCESSFUL in 1m 57s",
+        "tests": 399,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "npm --prefix driver run conformance -- --suite bodies --suite movement --suite containers",
+      "output": {
+        "tests": 47,
+        "pass": 47,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 142847.089753
+      },
+      "scope": "Standalone regression before mesh-only AIR encoding fix; disabled mesh path unchanged by that fix."
+    },
+    {
+      "command": "PYTHONPATH=../repoptimizer/src python3 -m repoptimizer doctor . --run-probes --quiz",
+      "output": "PASS \u2014 94 checks passed"
+    }
+  ],
+  "history": [
+    {
+      "log": "border-first.log",
+      "output": {
+        "tests": 1,
+        "pass": 0,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 53557.103657
+      },
+      "outcome": "Velocity default forced-host mapping referred to absent servers; added an explicit empty forced-hosts table."
+    },
+    {
+      "log": "border-second.log",
+      "output": {
+        "tests": 1,
+        "pass": 0,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 50321.718621
+      },
+      "outcome": "Gradle jar rewrite raced second backend copy: zip END header not found. Launcher now snapshots one validated jar for both servers."
+    },
+    {
+      "log": "border-third.log",
+      "output": {
+        "tests": 3,
+        "pass": 2,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 107724.494689
+      },
+      "outcome": "Owner chest-open timeout after Velocity transfer; not an accepted pass."
+    },
+    {
+      "log": "border-fourth.log",
+      "output": {
+        "tests": 3,
+        "pass": 1,
+        "fail": 2,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 90072.918439
+      },
+      "outcome": "Strict owner position wait failed; RCON integer teleport centres x/z."
+    },
+    {
+      "log": "border-fifth.log",
+      "output": {
+        "tests": 3,
+        "pass": 1,
+        "fail": 2,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 90005.427779
+      },
+      "outcome": "Same integer-coordinate centring failure. Real packet/RCON trace confirmed 3.5,78,2.5 for tp 3 78 2; fixture now uses decimal coordinates."
+    },
+    {
+      "log": "border-sixth.log",
+      "output": {
+        "tests": 3,
+        "pass": 2,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 100659.76802
+      },
+      "outcome": "Owner chest-open still timed out. Mineflayer health.js sends player_loaded only on initial spawn/death respawn, not Velocity login transfer."
+    },
+    {
+      "log": "border-seventh.log",
+      "output": {
+        "tests": 4,
+        "pass": 2,
+        "fail": 2,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 107256.75472
+      },
+      "outcome": "Explicit player_loaded fixed owner chest view; empty-hand return timed out. Paper log: Empty itemstack cannot be serialized."
+    },
+    {
+      "log": "border-eighth.log",
+      "output": {
+        "tests": 4,
+        "pass": 2,
+        "fail": 2,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 95683.75576
+      },
+      "outcome": "Forceload/collision-readiness hypothesis did not fix empty-hand return. No collision assertion was weakened."
+    },
+    {
+      "log": "border-probe.log",
+      "output": {
+        "tests": 4,
+        "pass": 2,
+        "fail": 2,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 93946.249011
+      },
+      "outcome": "Temporary collision logging confirmed diagnostic run still fails; Paper exception identifies empty ItemStack serialization. Probe logging removed."
+    },
+    {
+      "log": "border-final.log",
+      "output": {
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 83156.845164
+      },
+      "outcome": "All seven checks passed after explicit empty-hand sentinel. Caught owner EPIPE during server-first teardown; replaced with reverse-order cleanup."
+    },
+    {
+      "log": "border-clean.log",
+      "output": {
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 75394.981661
+      },
+      "outcome": "Clean final repeat, seven checks pass; no EPIPE. Clients close before servers."
+    }
+  ],
+  "ci_policy": "Border runs on main/scheduled WS advanced shard only; no heavy PR smoke expansion. Exact-head PR CI is checked separately before merge."
+}

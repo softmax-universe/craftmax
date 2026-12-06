@@ -1,0 +1,26 @@
+id: US-SRV-07
+fixture: paper-connection
+needs: paper
+timeoutMs: 30000
+steps:
+  - view: owner
+    script:
+      steps:
+        - do: logOn
+    expect: {online: true}
+  - view: wire
+    version: '9.9'
+    expect:
+      request: {method: hello, version: '9.9'}
+      response:
+        error:
+          data: {code: unsupported_version}
+      close: {code: 4002}
+      violations: []
+  - view: owner
+    script:
+      steps:
+        - expect: {online: true}
+    expect: {online: true}
+  - view: server
+    expect: {includes: StoryOwner}

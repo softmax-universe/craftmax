@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/hello/result.json",
+  "title": "hello result (adapter to runtime)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "server",
+    "limits"
+  ],
+  "properties": {
+    "version": {
+      "const": "0.1"
+    },
+    "server": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deadline_s_max",
+        "scan_radius_max",
+        "reply_chars",
+        "actions_per_s_connection",
+        "actions_per_s_body",
+        "state_bytes_max",
+        "state_per_s_max"
+      ],
+      "properties": {
+        "deadline_s_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "scan_radius_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "reply_chars": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "minor",
+            "adult"
+          ],
+          "properties": {
+            "minor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "adult": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          }
+        },
+        "actions_per_s_connection": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "actions_per_s_body": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "state_bytes_max": {
+          "type": "integer",
+          "minimum": 2048,
+          "maximum": 65536
+        },
+        "state_per_s_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        }
+      }
+    }
+  }
+}

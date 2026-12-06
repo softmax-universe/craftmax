@@ -1,0 +1,26 @@
+// Catalog entries refer to headings in the helper interface, not implementation internals.
+export const sections = {
+  connection: 'Messages / Reference allay wire profile',
+  bodies: "A helper's life / What each helper reports it can do",
+  results: 'Rules the interface follows',
+  movement: 'Operations / mc.goto, mc.follow, mc.stop',
+  blocks: 'Operations / mc.dig, mc.place',
+  sight: 'What a helper knows / mc.query, mc.state',
+  talk: "Players' data class / Operations / mc.reply",
+  kill: "A helper's life / Rules the interface follows",
+  reconnect: 'Messages / Rules the interface follows',
+  containers: 'Operations / mc.take, mc.store, mc.view_container, mc.pickup',
+  pointing: 'What a helper knows / mc.heard, mc.clicked',
+  menu: 'Operations / menu.open, menu.chosen / Local Stop',
+  villager: 'Operations / villager.clicked, villager.say / Scripted fallback',
+  optional: 'Operations / Optional actions / mc.clear_area, mc.fill_area, mc.blueprint',
+  limits: 'Rules the interface follows / Limits / mc.state',
+  opening: "A helper's life / Staged opening",
+  away: "A helper's life / Owner-away work",
+  border: 'A plot across two servers / Helper handoff',
+  golem: 'What each helper reports it can do / Walking bodies, blocks and containers',
+  faults: 'Rules the interface follows / Messages',
+  mcp: 'Conformance / Operations (client tools)',
+  examples: 'Conformance / Operations (client examples)',
+};
+export const SUITES = Object.keys(sections);

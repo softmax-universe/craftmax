@@ -1,0 +1,2 @@
+id: US-OWN-18
+manual: "Not implemented end-to-end; tracked by [fault-injection](ideas/fault-injection.md), [connector-core](ideas/connector-core.md), [helper-memory](ideas/helper-memory.md), [resume-from-state](ideas/resume-from-state.md). Existing unit/fake tests are not three-view story evidence."

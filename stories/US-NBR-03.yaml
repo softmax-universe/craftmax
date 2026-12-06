@@ -1,0 +1,11 @@
+id: US-NBR-03
+needs: paper
+fixture: paper-product-observations
+timeoutMs: 90000
+steps:
+  - view: wire
+    expect: {"product": true, "sameBody": true, "name": "[AI] Pip", "textActions": 0, "violations": 0}
+  - view: owner
+    expect: {"name": "[AI] Pip", "alwaysVisible": true, "bystanderVisible": true, "reconnectVisible": true}
+  - view: server
+    expect: {"name": "[AI] Pip", "alwaysVisible": true, "sameEntity": true}

@@ -1,0 +1,14 @@
+Command: COWORLD_DIR=../coworld-minecraft CRAFTMAX_HISTORICAL_EXAMPLE=yes bash driver/spike/client-conformance.sh --example
+Scene: identical bottom-slab staircase (x2 y78 z1; x3 y79 z0..2), source4/78/0, destination4/78/2.
+Outcome: FAIL, not acceptance. Exact historical program bytes unchanged.
+{"ready":true,"body":"h_230d5f20-a0bc-4f23-b8a5-cfcf9ae0c344"}
+{"op":"mc.goto","result":{"status":"done","code":"arrived","note":"","evidence":{"pos":{"y":79,"z":0,"x":3}}}}
+{"op":"mc.dig","result":{"status":"rejected","code":"out_of_reach","note":"block rule refused","evidence":{}}}
+Unchanged fetch-a-block example sha256=e5940be013bf7b68b4be316855c01ec43b3c2e64a944ac4c03b85e04dd3b20f5; adapter=allay; exit=1; signal=null
+{"ready":true,"body":"h_12156a320f57e406447d519064dda879ec3a6290561afbc1368e709812adafe8"}
+{"op":"mc.goto","result":{"status":"done","code":"arrived","note":"","evidence":{"pos":{"x":3,"y":79,"z":0}}}}
+{"op":"mc.dig","result":{"status":"done","code":"broken","note":"","evidence":{"changed":[{"pos":{"x":4,"y":78,"z":0},"from":"minecraft:dirt","to":"minecraft:air"}],"held":null}}}
+{"op":"mc.goto","result":{"status":"done","code":"arrived","note":"","evidence":{"pos":{"x":3,"y":79,"z":1}}}}
+{"op":"mc.place","result":{"status":"rejected","code":"no_item","note":"","evidence":{}}}
+Unchanged fetch-a-block example sha256=e5940be013bf7b68b4be316855c01ec43b3c2e64a944ac4c03b85e04dd3b20f5; adapter=player; exit=1; signal=null
+Dual-adapter example: reference=1 client=1

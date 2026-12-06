@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+# Disposable Paper 1.21.8 server with the reference adapter loaded. Adapted from coworld-minecraft's
+# server/disposable.sh. This world is meant to be destroyed: tests reset terrain and inventories in it.
+#
+#   demo/server.sh up       download Paper once (checksum verified), install the adapter jar, start, wait for the ports
+#   demo/server.sh down     stop the server this script started
+#   demo/server.sh wipe     down, then delete the world (keeps the jar cache and the secrets)
+#   demo/server.sh env      print the exports the driver reads (MC_PORT, RCON_PORT, RCON_PASSWORD, ADAPTER_PORT, ...)
+#   demo/server.sh status
+#
+# Env: BIND (127.0.0.1; any other address turns the whitelist on), MC_PORT (25665), RCON_PORT (25675),
+#      ADAPTER_PORT (25680), JAVA (default: demo/jdk.sh), ADAPTER_JAR (default: adapter/build/libs/craftmax-adapter.jar),
+#      CRAFTMAX_STATE (default ~/.cache/craftmax/server), PAPER_XMX (2G), WHITELIST (space-separated names for BIND mode).
+#      SERVER_NAME (demo-a), CRAFTMAX_MESH_REGISTRY/SIDE/PEER and CRAFTMAX_PLAYER_KEY (disabled when registry empty).
+# Add --mesh to up|down|env|status for the isolated two-Paper + Velocity fixture (see mesh.sh).
+# The world is flat: bedrock at y=-64, stone up to y=76, so the ground surface is y=77.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/.." && pwd)"
+CMD="${1:-status}"
+if [ "${2:-}" = --mesh ]; then exec "$HERE/mesh.sh" "$CMD"; fi
+CACHE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/craftmax"
+DIR="$(mkdir -p "${CRAFTMAX_STATE:-$CACHE_ROOT/server}" && cd "${CRAFTMAX_STATE:-$CACHE_ROOT/server}" && pwd)"
+CACHE="$(mkdir -p "$CACHE_ROOT/cache" && cd "$CACHE_ROOT/cache" && pwd)"
+BIND="${BIND:-127.0.0.1}"
+MC_PORT="${MC_PORT:-25665}"; RCON_PORT="${RCON_PORT:-25675}"; ADAPTER_PORT="${ADAPTER_PORT:-25680}"
+ADAPTER_JAR="${ADAPTER_JAR:-$ROOT/adapter/build/libs/craftmax-adapter.jar}"
+# Pinned build: Mineflayer 4.39.0 speaks protocol 1.21.8. The checksum is the one PaperMC publishes for this build.
+PAPER_NAME="paper-1.21.8-60.jar"
+PAPER_SHA="8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e"
+PAPER_URL="https://fill-data.papermc.io/v1/objects/$PAPER_SHA/$PAPER_NAME"
+PAPER_JAR="${PAPER_JAR:-$CACHE/$PAPER_NAME}"
+
+listening() { (exec 3<>"/dev/tcp/$BIND/$1") 2>/dev/null; }
+alive() { [ -f "$DIR/paper.pid" ] && kill -0 "$(cat "$DIR/paper.pid")" 2>/dev/null; }
+sha() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
+die() { echo "server.sh: $*" >&2; exit 1; }
+stop() {
+  if alive; then
+    pid="$(cat "$DIR/paper.pid")"; kill "$pid"
+    for _ in $(seq 60); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+    kill -0 "$pid" 2>/dev/null && kill -9 "$pid"
+    echo "stopped paper ($pid)"
+  fi
+  rm -f "$DIR/paper.pid"
+}
+secret() {  # $1 = file; created once, owner-readable only
+  [ -f "$1" ] || (umask 077 && head -c 24 /dev/urandom | base64 | tr -d '/+=\n' > "$1")
+}
+
+case "$CMD" in
+up)
+  # Offline-mode players can impersonate names: permit loopback or an explicit
+  # tailnet address only. A whitelist is an extra fence, not authentication.
+  python3 "$HERE/validate-bind.py" "$BIND" "${WHITELIST:-}" || exit 1
+  alive && { echo "already running ($(cat "$DIR/paper.pid")); state in $DIR"; exit 0; }
+  for p in "$MC_PORT" "$RCON_PORT" "$ADAPTER_PORT"; do listening "$p" && die "port $p on $BIND is already in use"; done
+  [ -f "$ADAPTER_JAR" ] || die "no adapter jar at $ADAPTER_JAR; run (cd adapter && ./gradlew jar) first"
+  JAVA="${JAVA:-$("$HERE/jdk.sh")}" || die "no Java 21 (demo/jdk.sh failed)"
+  if [ ! -f "$PAPER_JAR" ]; then
+    echo "downloading $PAPER_NAME"
+    curl -fsSL -o "$PAPER_JAR.part" "$PAPER_URL" || { rm -f "$PAPER_JAR.part"; die "download of $PAPER_NAME failed"; }
+    [ "$(sha "$PAPER_JAR.part")" = "$PAPER_SHA" ] || { rm -f "$PAPER_JAR.part"; die "checksum mismatch for $PAPER_NAME"; }
+    mv "$PAPER_JAR.part" "$PAPER_JAR"
+  fi
+  # Capture before this launch truncates paper.log (opening/away restart in one suite run).
+  if [ -n "${CRAFTMAX_CLOSE_EVIDENCE:-}" ]; then
+    python3 "$HERE/capture-close.py" "$DIR" "$CRAFTMAX_CLOSE_EVIDENCE" pre-start || echo "close capture failed" >&2
+  fi
+  mkdir -p "$DIR/paper/plugins/CraftmaxAdapter"
+  secret "$DIR/rcon.secret"; secret "$DIR/adapter.token"
+  WHITE=false; [ "$BIND" = 127.0.0.1 ] || WHITE=true
+  echo "eula=true" > "$DIR/paper/eula.txt"   # accepted by the operator who set this demo up, as in coworld-minecraft
+  GENERATOR='{"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:stone","height":140}],"biome":"minecraft:plains"}'
+  cat > "$DIR/paper/server.properties" <<EOF
+server-ip=$BIND
+server-port=$MC_PORT
+online-mode=false
+white-list=$WHITE
+enforce-whitelist=$WHITE
+enable-rcon=true
+rcon.port=$RCON_PORT
+rcon.password=$(cat "$DIR/rcon.secret")
+broadcast-rcon-to-ops=false
+enable-query=false
+motd=craftmax reference demo
+max-players=20
+view-distance=8
+simulation-distance=6
+difficulty=peaceful
+gamemode=survival
+pvp=false
+spawn-protection=0
+level-type=minecraft\:flat
+level-seed=1
+generator-settings=$GENERATOR
+generate-structures=false
+enforce-secure-profile=false
+EOF
+  # Disposable fixture clients reconnect rapidly from one tailnet address. Bukkit's
+  # default 4 s throttle exempts loopback only; do not mistake that throttle for
+  # a whitelist refusal. This generated demo config is not a production policy.
+  printf 'settings:\n  connection-throttle: 0\n' > "$DIR/paper/bukkit.yml"
+  chmod 600 "$DIR/paper/server.properties"
+  if [ "$WHITE" = true ]; then
+    # Offline-mode UUIDs: a version-3 UUID of "OfflinePlayer:<name>", as the server computes them.
+    python3 - ${WHITELIST:-} > "$DIR/paper/whitelist.json" <<'PY'
+import hashlib, json, sys, uuid
+def offline(n):
+    b = bytearray(hashlib.md5(("OfflinePlayer:" + n).encode()).digest())
+    b[6] = (b[6] & 0x0F) | 0x30; b[8] = (b[8] & 0x3F) | 0x80
+    return str(uuid.UUID(bytes=bytes(b)))
+print(json.dumps([{"uuid": offline(n), "name": n} for n in sys.argv[1:]]))
+PY
+  fi
+  cp "$ADAPTER_JAR" "$DIR/paper/plugins/craftmax-adapter.jar"
+  # Conformance-only protection callbacks live in a separate jar, never the adapter.
+  if [ -f "$ROOT/adapter/build/libs/craftmax-protection-fixture.jar" ]; then
+    cp "$ROOT/adapter/build/libs/craftmax-protection-fixture.jar" "$DIR/paper/plugins/craftmax-protection-fixture.jar"
+  fi
+  TRANSPORT="${CRAFTMAX_TRANSPORT:-ws}"; AUTH="${ADAPTER_AUTH:-token}"
+  case "$TRANSPORT/$AUTH" in ws/token|wss/token|tls/token|wss/mtls|tls/mtls) ;; *) die "invalid transport/auth" ;; esac
+  if [ "$TRANSPORT" != ws ]; then
+    JAVA_HOME="$("$HERE/jdk.sh" home)" bash "$HERE/certs.sh" "$DIR/tls"
+  fi
+  cat > "$DIR/paper/plugins/CraftmaxAdapter/config.yml" <<EOF
+bind: $BIND
+port: $ADAPTER_PORT
+token-file: $DIR/adapter.token
+server-name: ${SERVER_NAME:-demo-a}
+mesh:
+  registry: '${CRAFTMAX_MESH_REGISTRY:-}'
+  fixture-terrain: '${CRAFTMAX_FIXTURE_TERRAIN:-}'
+  side: '${CRAFTMAX_MESH_SIDE:-}'
+  peer: '${CRAFTMAX_MESH_PEER:-}'
+  player-key: '${CRAFTMAX_PLAYER_KEY:-}'
+transport: $TRANSPORT
+auth: $AUTH
+tls:
+  key-store: $DIR/tls/server.p12
+  trust-store: $DIR/tls/trust.p12
+  password-file: $DIR/tls/password
+away-work:
+  minutes: ${CRAFTMAX_AWAY_MINUTES:-15}
+  actions: ${CRAFTMAX_AWAY_ACTIONS:-100}
+optional-acts:
+  clear_area: ${CRAFTMAX_CLEAR_AREA:-false}
+  fill_area: ${CRAFTMAX_FILL_AREA:-false}
+  blueprint: ${CRAFTMAX_BLUEPRINT:-false}
+  collect: ${CRAFTMAX_COLLECT:-false}
+EOF
+  printf '%s\n%s\n' "$TRANSPORT" "$AUTH" > "$DIR/transport"
+  ( cd "$DIR/paper" && exec nice -n 10 "$JAVA" -Xms1G "-Xmx${PAPER_XMX:-2G}" -XX:+UseG1GC -jar "$PAPER_JAR" --nogui > "$DIR/paper.log" 2>&1 ) &
+  echo $! > "$DIR/paper.pid"
+  # Ports and plugin initialization are independent observations. Keep waiting
+  # for their conjunction; an open MC/RCON socket is not an adapter-load failure.
+  # One shared deadline also covers a delayed adapter endpoint, without an inner
+  # wait that could miss an exited child or extend the startup budget.
+  ready_deadline=$((SECONDS + 240))
+  while (( SECONDS < ready_deadline )); do
+    alive || { echo "paper exited early; tail of $DIR/paper.log:" >&2; tail -20 "$DIR/paper.log" >&2; exit 1; }
+    if listening "$MC_PORT" && listening "$RCON_PORT" && listening "$ADAPTER_PORT" &&
+       grep -q 'CraftmaxAdapter enabled' "$DIR/paper.log"; then
+      echo "up: paper $MC_PORT, rcon $RCON_PORT, adapter $ADAPTER_PORT on $BIND (whitelist $WHITE); state in $DIR"
+      exit 0
+    fi
+    sleep 1
+  done
+  stop; die "paper did not become ready (MC/RCON/adapter ports and CraftmaxAdapter enabled) in 240 s; see $DIR/paper.log"
+  ;;
+down) stop ;;
+wipe)
+  stop
+  rm -rf "$DIR/paper"
+  echo "wiped $DIR/paper"
+  ;;
+env)
+  [ -f "$DIR/rcon.secret" ] || die "no server state in $DIR; run up first"
+  if [ -f "$DIR/transport" ]; then
+    mapfile -t MODE < "$DIR/transport"
+    printf 'export CRAFTMAX_TRANSPORT=%q ADAPTER_AUTH=%q\n' "${MODE[0]}" "${MODE[1]}"
+    if [ "${MODE[0]}" != ws ]; then printf 'export ADAPTER_CA_FILE=%q\n' "$DIR/tls/ca.pem"; fi
+    if [ "${MODE[1]}" = mtls ]; then printf 'export ADAPTER_CERT_FILE=%q ADAPTER_KEY_FILE=%q\n' "$DIR/tls/client.pem" "$DIR/tls/client.key"; fi
+  fi
+  printf 'export MC_HOST=%q MC_PORT=%q RCON_PORT=%q RCON_PASSWORD=%q ADAPTER_PORT=%q ADAPTER_TOKEN_FILE=%q CRAFTMAX_STATE=%q\n' "$BIND" "$MC_PORT" "$RCON_PORT" "$(cat "$DIR/rcon.secret")" "$ADAPTER_PORT" "$DIR/adapter.token" "$DIR"
+  ;;
+status)
+  alive && echo "paper: running ($(cat "$DIR/paper.pid"))" || echo "paper: stopped"
+  for p in "$MC_PORT" "$RCON_PORT" "$ADAPTER_PORT"; do listening "$p" && echo "port $p: open" || echo "port $p: closed"; done
+  ;;
+*) echo "usage: server.sh up|down|wipe|env|status"; exit 2 ;;
+esac

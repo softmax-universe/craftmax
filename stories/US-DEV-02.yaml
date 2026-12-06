@@ -1,0 +1,2 @@
+id: US-DEV-02
+manual: "Not implemented end-to-end; tracked by [mind-pure-step-loop](ideas/mind-pure-step-loop.md). Existing unit/fake tests are not three-view story evidence."

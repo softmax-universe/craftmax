@@ -1,0 +1,26 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "mc.blueprint-1",
+    "method": "mc.blueprint",
+    "params": {
+      "body": "h_1",
+      "deadline_s": 60,
+      "args": {
+        "shape": "hut",
+        "y": 64,
+        "z": 0,
+        "size": {
+          "x": 3,
+          "y": 3,
+          "z": 3
+        },
+        "block": "minecraft:dirt"
+      }
+    }
+  },
+  "why": "All region coordinates are required.",
+  "expect_code": "bad_args"
+}

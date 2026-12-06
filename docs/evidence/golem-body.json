@@ -1,0 +1,36 @@
+{
+  "scope": "Disposable Paper 1.21.8 reference fixture; no production or teamwork claim",
+  "base": "d99964099d4f84da620e210a19049b7bf018b603",
+  "checks": [
+    {"command": "npm --prefix driver run conformance -- --suite golem", "tests": 4, "pass": 4, "fail": 0, "cancelled": 0, "skipped": 0, "duration_ms": 65990.948278},
+    {"command": "npm --prefix driver run conformance -- --suite movement --suite blocks --suite containers", "tests": 64, "pass": 64, "fail": 0, "cancelled": 0, "skipped": 0, "duration_ms": 167723.507999},
+    {"command": "npm --prefix driver test", "tests": 673, "pass": 673, "fail": 0, "cancelled": 0, "skipped": 0, "duration_ms": 46773.685193},
+    {"command": "JAVA_HOME=$(demo/jdk.sh home) JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2; cd adapter && ./gradlew --no-daemon --max-workers=2 test check", "result": "BUILD SUCCESSFUL in 2m 2s", "xml_tests": 408, "failures": 0, "errors": 0, "skipped": 0},
+    {"command": "PYTHONPATH=../repoptimizer/src python3 -m repoptimizer doctor . --run-probes --quiz", "result": "PASS — 94 checks passed"}
+  ],
+  "observations": {
+    "nine_slot_capacity": 576,
+    "pit_dirt": 27,
+    "ramp_dirt": 18,
+    "retained_dirt": 45,
+    "pit_bottom_y": 75,
+    "escaped_y": 78,
+    "exterior_perimeter_unchanged": true,
+    "views": ["schema-validated wire", "owner client entity/block/equipment packets", "RCON"]
+  },
+  "failed_attempts": [
+    "Default fixture spawn command overrode requested golem kind; corrected fixture dispatch.",
+    "Initial test used fractional goto coordinates/radius forbidden by existing schema; retained integer coordinates and r>=1.",
+    "Unaware Paper mob did not fall after digging; added downward-only collision-swept settling.",
+    "Pit fixture initially asserted the generic immutable stone floor which it intentionally excavates; replaced only that unrelated assertion with independent golem position views.",
+    "Ramp excavation exceeded normal four-block reach from the pit bottom; moved along the excavated first tread before further digging.",
+    "Exterior clone baseline initially lacked loaded destination chunks/checked command output; force-load and verify snapshots, always release tickets.",
+    "Catalog expansion required updating exhaustive client-policy, runner sentinel and extracted-kit counts; no suites removed or weakened.",
+    "Notes exceeded 4000-token budget; retained prior facts and shortened wording."
+  ],
+  "limitations": [
+    "Paper first route plus bounded supported-cardinal fallback, not production pathfinding.",
+    "goto does not autonomously terraform; pit and ramp excavation use explicit ordinary protected mc.dig actions.",
+    "No custom art, combat, golem teamwork, production mesh migration or live model choice."
+  ]
+}

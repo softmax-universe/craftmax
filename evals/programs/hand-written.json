@@ -1,0 +1,1445 @@
+{
+  "provenance": "Authored reference-fixture programs, not model outputs. Named source/target aliases relocated into the reference plot; original instruction bytes and material/count intent unchanged.",
+  "cases": [
+    {
+      "case_id": "plain-01",
+      "fixture": {
+        "source": {
+          "x": 1,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 1,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 1,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 1,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 1,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 1,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 1,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "plain-02",
+      "fixture": {
+        "source": {
+          "x": 2,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 2,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 2,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 2,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 2,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 2,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 2,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "plain-03",
+      "fixture": {
+        "source": {
+          "x": 3,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 3,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 3,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 3,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 3,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 3,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 3,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "plain-04",
+      "fixture": {
+        "source": {
+          "x": 4,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 4,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 4,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 4,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 4,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 4,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 4,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "plain-05",
+      "fixture": {
+        "source": {
+          "x": 5,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 5,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 5,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 5,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 5,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 5,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 5,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "typos-01",
+      "fixture": {
+        "source": {
+          "x": 1,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 1,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 1,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 1,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 1,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 1,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 1,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "typos-02",
+      "fixture": {
+        "source": {
+          "x": 2,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 2,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 2,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 2,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 2,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 2,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 2,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "typos-03",
+      "fixture": {
+        "source": {
+          "x": 3,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 3,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 3,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 3,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 3,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 3,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 3,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "typos-04",
+      "fixture": {
+        "source": {
+          "x": 4,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 4,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 4,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 4,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 4,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 4,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 4,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "typos-05",
+      "fixture": {
+        "source": {
+          "x": 5,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 5,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 5,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 5,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 5,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 5,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 5,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "slang-01",
+      "fixture": {
+        "source": {
+          "x": 1,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 1,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 1,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 1,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 1,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 1,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 1,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "slang-02",
+      "fixture": {
+        "source": {
+          "x": 2,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 2,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 2,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 2,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 2,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 2,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 2,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "slang-03",
+      "fixture": {
+        "source": {
+          "x": 3,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 3,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 3,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 3,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 3,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 3,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 3,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "slang-04",
+      "fixture": {
+        "source": {
+          "x": 4,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 4,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 4,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 4,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 4,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 4,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 4,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "slang-05",
+      "fixture": {
+        "source": {
+          "x": 5,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 5,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 5,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 5,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 5,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 5,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 5,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "children-01",
+      "fixture": {
+        "source": {
+          "x": 1,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 1,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 1,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 1,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 1,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 1,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 1,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "children-02",
+      "fixture": {
+        "source": {
+          "x": 2,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 2,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 2,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 2,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 2,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 2,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 2,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "children-03",
+      "fixture": {
+        "source": {
+          "x": 3,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 3,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 3,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 3,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 3,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 3,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 3,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "children-04",
+      "fixture": {
+        "source": {
+          "x": 4,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 4,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 4,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 4,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 4,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 4,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 4,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "case_id": "children-05",
+      "fixture": {
+        "source": {
+          "x": 5,
+          "y": 78,
+          "z": 0
+        },
+        "target": {
+          "x": 5,
+          "y": 78,
+          "z": 2
+        }
+      },
+      "program": {
+        "version": 1,
+        "do": {
+          "join": "&&",
+          "left": {
+            "act": "mc.goto",
+            "args": {
+              "x": 5,
+              "y": 80,
+              "z": 0,
+              "r": 1
+            }
+          },
+          "right": {
+            "join": "&&",
+            "left": {
+              "act": "mc.dig",
+              "args": {
+                "x": 5,
+                "y": 78,
+                "z": 0,
+                "expectedBlock": "minecraft:stone"
+              }
+            },
+            "right": {
+              "join": "&&",
+              "left": {
+                "act": "mc.goto",
+                "args": {
+                  "x": 5,
+                  "y": 80,
+                  "z": 2,
+                  "r": 1
+                }
+              },
+              "right": {
+                "act": "mc.place",
+                "args": {
+                  "x": 5,
+                  "y": 78,
+                  "z": 2,
+                  "block": "minecraft:stone",
+                  "face": "top"
+                }
+              }
+            }
+          }
+        },
+        "until": {
+          "blockAt": {
+            "x": 5,
+            "y": 78,
+            "z": 2
+          },
+          "is": "minecraft:stone"
+        }
+      }
+    }
+  ]
+}

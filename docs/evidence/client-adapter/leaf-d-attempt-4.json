@@ -1,0 +1,205 @@
+{
+  "acceptance_passed": false,
+  "command": "COWORLD_DIR=../coworld-minecraft bash driver/spike/client-conformance.sh",
+  "base": "dbb8059",
+  "upstream": "5effc0c6668f554775ab3b50255d4ef414305e9a",
+  "exit": 1,
+  "counts": {
+    "tests": 77,
+    "pass": 46,
+    "fail": 31,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "per_suite": {
+    "blocks": {
+      "pass": 21,
+      "fail": 0
+    },
+    "connection": {
+      "pass": 9,
+      "fail": 0
+    },
+    "containers": {
+      "pass": 8,
+      "fail": 30
+    },
+    "movement": {
+      "pass": 4,
+      "fail": 1
+    },
+    "reconnect": {
+      "pass": 1,
+      "fail": 0
+    },
+    "results": {
+      "pass": 3,
+      "fail": 0
+    }
+  },
+  "tested_sources_sha256": {
+    "client-adapter/session.mjs": "2b4af31c115654be9e5c16cbdff701a95d0a25fc0f404951ce9ee6dda51d261f",
+    "driver/conformance/containers.test.mjs": "9dcfdda374de23d73150975896da0ebec0bad804973a6e99904d01986b189855",
+    "driver/conformance/blocks-fixture.mjs": "fc13160a118b1b809f7c2da058882c90cbd25aa19593d4d006a548ef6970f3d4",
+    "driver/conformance/movement.test.mjs": "d41d86993373e661fbfbffc36152e0df8ac7b0f0c6b59e1fd159c6a5d5007eed",
+    "driver/spike/client-example.mjs": "22cf5d0d988cceb1371a247e74a0afac646e9d772ca11d1c6c2b8f3cf7bc04f4"
+  },
+  "failed_tests": [
+    {
+      "number": 37,
+      "name": "reach, line of sight, excluded containers, locked and covered chests reject without disclosure",
+      "passed": false
+    },
+    {
+      "number": 38,
+      "name": "declared inventory and container capacity gates; partial store and pickup conserve the remainder",
+      "passed": false
+    },
+    {
+      "number": 41,
+      "name": "100 seeded random take/store/pickup steps conserve counts in wire, owner and RCON views",
+      "passed": false
+    },
+    {
+      "number": 42,
+      "name": "double chest cannot disclose the half across a claim boundary",
+      "passed": false
+    },
+    {
+      "number": 43,
+      "name": "material stack limits and item components survive a take/store roundtrip",
+      "passed": false
+    },
+    {
+      "number": 44,
+      "name": "sitting cat blocks single chest for view/take/store",
+      "passed": false
+    },
+    {
+      "number": 45,
+      "name": "sitting cat blocks other half of double chest for view/take/store",
+      "passed": false
+    },
+    {
+      "number": 46,
+      "name": "chest: mc.take conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 47,
+      "name": "chest: mc.store conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 48,
+      "name": "chest: mc.take conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 49,
+      "name": "chest: mc.store conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 50,
+      "name": "barrel: mc.take conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 51,
+      "name": "barrel: mc.store conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 52,
+      "name": "barrel: mc.take conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 53,
+      "name": "barrel: mc.store conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 54,
+      "name": "shulker_box: mc.take conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 55,
+      "name": "shulker_box: mc.store conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 56,
+      "name": "shulker_box: mc.take conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 57,
+      "name": "shulker_box: mc.store conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 58,
+      "name": "double-other: mc.take conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 59,
+      "name": "double-other: mc.store conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 60,
+      "name": "double-other: mc.take conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 61,
+      "name": "double-other: mc.store conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 62,
+      "name": "owner-attributed protection open-deny fences mc.view_container before transfer",
+      "passed": false
+    },
+    {
+      "number": 63,
+      "name": "owner-attributed protection click-deny fences mc.take before transfer",
+      "passed": false
+    },
+    {
+      "number": 64,
+      "name": "owner-attributed protection click-deny fences mc.store before transfer",
+      "passed": false
+    },
+    {
+      "number": 65,
+      "name": "owner-attributed protection pickup-deny fences mc.pickup before transfer",
+      "passed": false
+    },
+    {
+      "number": 66,
+      "name": "owner-attributed protection mutate fences mc.take before transfer",
+      "passed": false
+    },
+    {
+      "number": 67,
+      "name": "owner-attributed protection kill fences mc.take before transfer",
+      "passed": false
+    },
+    {
+      "number": 68,
+      "name": "owner-attributed protection slow fences mc.take before transfer",
+      "passed": false
+    },
+    {
+      "number": 70,
+      "name": "goto player and follow track only the moving owner for the requested duration",
+      "passed": false
+    }
+  ]
+}

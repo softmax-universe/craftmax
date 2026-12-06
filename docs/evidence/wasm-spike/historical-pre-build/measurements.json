@@ -1,0 +1,1726 @@
+{
+  "host": "hermes-worker-a4",
+  "platform": "Linux-7.0.0-1014-aws-x86_64-with-glibc2.39",
+  "tape_sha256": "20aa988ccaa1b03dd1571bfce1b6ce333aefc1430bf805f1c0347658b9e26c92",
+  "source_tree": "318d72f1ca93621794e52032b3e1d7e8fdae26916751192ec915e2a87dff1dd0",
+  "runner_sources_sha256": "813b6275699006b206e7494df58f9c8682fb97dd36f6ee8fdab1189dd844e46e",
+  "budgets": {
+    "compute_mode": "wamr-2.4.3-fast-cumulative-v1",
+    "compute": 100000000,
+    "memory_pages": 256,
+    "host_bytes": 4194304,
+    "wall_time_us": 5000000,
+    "max_events": 1
+  },
+  "budget_authority": "Existing coglet fast-loop example envelope, not an approved #373 interpreted-guest budget",
+  "segments_reason": "CLI trace limit is 64 MiB; full traces repeat code per step. Eight-step archives retain independently replayable custody; segment N+1 starts from actual committed guest memory of N.",
+  "variants": {
+    "cold": {
+      "steps": 44,
+      "actions": 43,
+      "segments": [
+        {
+          "offset": 0,
+          "steps": 8,
+          "final_hash": "d8e231ba463a5d7905893510cb07c295f50160e8d69281bb675cce9ac9cb9137",
+          "replayed": true,
+          "trace_sha256": "68223839cc7aae8d6f8659d8d50af37de387de42d0aa58462536737049df1455",
+          "trace_bytes": 42054252,
+          "cli_elapsed_ms": 2329.093072
+        },
+        {
+          "offset": 8,
+          "steps": 8,
+          "final_hash": "9f139c58546aae0c37889a54fed968ff84ec3ef92895a13285dbfbee64491e7c",
+          "replayed": true,
+          "trace_sha256": "05f5fa117e2d8a94cd53c60d21580c25806c9f6e149e804b86264f7a4eee94ac",
+          "trace_bytes": 42626931,
+          "cli_elapsed_ms": 2411.453163
+        },
+        {
+          "offset": 16,
+          "steps": 8,
+          "final_hash": "2454b1c9cc8e9ad5cfeb0a8c511d94cac4acc588ba30523b57d059927913a167",
+          "replayed": true,
+          "trace_sha256": "a2964c062f39b374e7d7030e3b190a8e8587a411dcd8dd1c29ef7a0306c5ee93",
+          "trace_bytes": 43146168,
+          "cli_elapsed_ms": 2209.971815
+        },
+        {
+          "offset": 24,
+          "steps": 8,
+          "final_hash": "db02c8feb4656e430e585f9ab5df64a263515721fdacafad03d5ec3813d72609",
+          "replayed": true,
+          "trace_sha256": "0801b0a610813b48616d905e5c6cc9b0bc579d762a71cdbe8ff09772d1685dbb",
+          "trace_bytes": 43667173,
+          "cli_elapsed_ms": 2560.343316
+        },
+        {
+          "offset": 32,
+          "steps": 8,
+          "final_hash": "ca7965d5408c5b744608eeb1f47605e4a71703a65e525e3269a4136554c7d883",
+          "replayed": true,
+          "trace_sha256": "aabc106fbdbd8fe19d2e4092a9294c370528d6396d372ab071e78e234f26f26c",
+          "trace_bytes": 44188913,
+          "cli_elapsed_ms": 2413.617426
+        },
+        {
+          "offset": 40,
+          "steps": 4,
+          "final_hash": "5fd8cb4d32669729e585dac7448e1a1a2e2b165abce6b321bbdd75a3bec87898",
+          "replayed": true,
+          "trace_sha256": "7a0e66d29b34377e4cb0586c0a13c8a5fcb3c88f6aa8d247422b8e09c381c3ac",
+          "trace_bytes": 24016591,
+          "cli_elapsed_ms": 1551.149286
+        }
+      ],
+      "samples": [
+        {
+          "index": 0,
+          "usage": {
+            "compute": 20784556,
+            "host_bytes": 3286,
+            "memory_pages": 256,
+            "wall_time_us": 106068
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 206814,
+            "quickjs_used_bytes": 147491
+          },
+          "output_sha256": "d632a1c2875cd3c9895b91f756cd93e87ad22d2b10c9a85577381009aa7a1e52",
+          "state_hash": "1c474f11618c8ba8726d10d7f0a718eeac233ff6e1bc86d9023c014a20849594",
+          "actions": 1
+        },
+        {
+          "index": 1,
+          "usage": {
+            "compute": 21180286,
+            "host_bytes": 4919,
+            "memory_pages": 256,
+            "wall_time_us": 80498
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208618,
+            "quickjs_used_bytes": 147899
+          },
+          "output_sha256": "9158516d2ebaab43ab990bfa33ba6bac9a805b73f504705f43c68594b9d0c04d",
+          "state_hash": "e14b5c62c7ae5bf698b66070c43206a1c3db2a7c0adf25a095588859bdacd670",
+          "actions": 1
+        },
+        {
+          "index": 2,
+          "usage": {
+            "compute": 21484695,
+            "host_bytes": 6153,
+            "memory_pages": 256,
+            "wall_time_us": 76575
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208262,
+            "quickjs_used_bytes": 147931
+          },
+          "output_sha256": "917da147f6705a0d6a27dc292c63fd5f07e36033d67c2bb94bc03d18341ab3ab",
+          "state_hash": "79be2a9967a325f08d5f0647ef703819341a799ce74c8884cc330ddeee75dbd0",
+          "actions": 1
+        },
+        {
+          "index": 3,
+          "usage": {
+            "compute": 22904360,
+            "host_bytes": 9057,
+            "memory_pages": 256,
+            "wall_time_us": 102833
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 210190,
+            "quickjs_used_bytes": 148755
+          },
+          "output_sha256": "2824f15af45761aaf16accdf5ab2358604134a9bf06209181908ea137ecaff0c",
+          "state_hash": "195b9c005319dc6672bbf4b995a0380e2ccddf3f9b3c09d792b56e52101f8235",
+          "actions": 1
+        },
+        {
+          "index": 4,
+          "usage": {
+            "compute": 22668561,
+            "host_bytes": 10272,
+            "memory_pages": 256,
+            "wall_time_us": 98287
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "cf6f325b6569cc3dee7aa713f178f8b4ad8ec2bb1542ef7f1607cbdf4709d08a",
+          "state_hash": "080b7604027bb482f5b8fc70d3bde582888b5ccb091193171807de794ff0f973",
+          "actions": 1
+        },
+        {
+          "index": 5,
+          "usage": {
+            "compute": 23189179,
+            "host_bytes": 11821,
+            "memory_pages": 256,
+            "wall_time_us": 81556
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209806,
+            "quickjs_used_bytes": 148571
+          },
+          "output_sha256": "7d30d53ba41038986d7aae71a62130ddd02ae8bee8cf22cc763b3c0c495bf8c2",
+          "state_hash": "e2a27139804e225c65f8457d4880dd145d83befb967980f8296b8dd675b60f77",
+          "actions": 1
+        },
+        {
+          "index": 6,
+          "usage": {
+            "compute": 23251722,
+            "host_bytes": 12748,
+            "memory_pages": 256,
+            "wall_time_us": 87374
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "c245e0e3ea48ee03d6c6b546e21d1ba9238c6cd5f2a7e818468d7056c8ea0115",
+          "state_hash": "c15add6d7b9f57135b34815b763aeeb5833e65ca46fc433495e1fa62789f6ae4",
+          "actions": 1
+        },
+        {
+          "index": 7,
+          "usage": {
+            "compute": 23914993,
+            "host_bytes": 13973,
+            "memory_pages": 256,
+            "wall_time_us": 83035
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 197330,
+            "quickjs_used_bytes": 143139
+          },
+          "output_sha256": "b8e42c4f0d4a254ed11b3d086d9b09d5bfb31aefee47c8530fc9ee263fc2a2dd",
+          "state_hash": "d8e231ba463a5d7905893510cb07c295f50160e8d69281bb675cce9ac9cb9137",
+          "actions": 1
+        },
+        {
+          "index": 8,
+          "usage": {
+            "compute": 24106104,
+            "host_bytes": 15115,
+            "memory_pages": 256,
+            "wall_time_us": 119896
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 196690,
+            "quickjs_used_bytes": 142819
+          },
+          "output_sha256": "2e0d494d5c0de32ce26fa532c2ddb59f5d1943f3d56aef959cab28430672be98",
+          "state_hash": "28075cf29acc44b1138ec5df14f797f9a4ac2d0c65f93b72e1a6e5d0981d679b",
+          "actions": 1
+        },
+        {
+          "index": 9,
+          "usage": {
+            "compute": 24637467,
+            "host_bytes": 16712,
+            "memory_pages": 256,
+            "wall_time_us": 92206
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 201998,
+            "quickjs_used_bytes": 146083
+          },
+          "output_sha256": "0e842756bb8e4ea8b0802e0ea0e5e869b08e644637c4806c1ec43026961b197f",
+          "state_hash": "7f380c2c9413bb810d32ec3146dfb014bfbdd12c5415d359a4fed50a8a2f5072",
+          "actions": 1
+        },
+        {
+          "index": 10,
+          "usage": {
+            "compute": 24685528,
+            "host_bytes": 17645,
+            "memory_pages": 256,
+            "wall_time_us": 96367
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 203674,
+            "quickjs_used_bytes": 146235
+          },
+          "output_sha256": "595b006f98aae11469e0233dbc17bf5e4f35e124932492f9401906b3645468f8",
+          "state_hash": "73923cb4ea7bb537d3afd69ecba8b2271626cb983e0418deb00c77bba9f294c3",
+          "actions": 1
+        },
+        {
+          "index": 11,
+          "usage": {
+            "compute": 25153819,
+            "host_bytes": 18873,
+            "memory_pages": 256,
+            "wall_time_us": 118545
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 206790,
+            "quickjs_used_bytes": 147619
+          },
+          "output_sha256": "0fd1fdb2110c0803fecf39576ce4376ffa35b28fcd28c1be6c09cb6907a668a7",
+          "state_hash": "99c7f852d5c5029cfffe3b0eaa3e9d9f9295914da51270f84d61973c49d400ae",
+          "actions": 1
+        },
+        {
+          "index": 12,
+          "usage": {
+            "compute": 25341496,
+            "host_bytes": 20059,
+            "memory_pages": 256,
+            "wall_time_us": 111200
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 207742,
+            "quickjs_used_bytes": 147611
+          },
+          "output_sha256": "26c69ad4c5115e9ff3f686b14db1055e99d136afaaa2d56006772195ae4c4d28",
+          "state_hash": "7984ab53593bf1b33703079a56b8cf8852ed5f8a20f9c5ccdac3db69447b844f",
+          "actions": 1
+        },
+        {
+          "index": 13,
+          "usage": {
+            "compute": 25860248,
+            "host_bytes": 21611,
+            "memory_pages": 256,
+            "wall_time_us": 99572
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209806,
+            "quickjs_used_bytes": 148571
+          },
+          "output_sha256": "a1ff9058f3354ed08da879e26ea9b0e0e128f9662a7d4fba8d2800adafeaa0b9",
+          "state_hash": "ef84f8b35dacd5dce728ce215bbd6fbe14e1edc86b33333dd4cb334eb56a8c5f",
+          "actions": 1
+        },
+        {
+          "index": 14,
+          "usage": {
+            "compute": 25914833,
+            "host_bytes": 22539,
+            "memory_pages": 256,
+            "wall_time_us": 118743
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "42b8254d83689931fb61b6012e10b61bbbeebdcde2b2c655806901c4fcda24cb",
+          "state_hash": "822c29bcb7f78a96a83a162d2cbabab89af6f15b2b20a0a4a937aef042c5fb23",
+          "actions": 1
+        },
+        {
+          "index": 15,
+          "usage": {
+            "compute": 26380318,
+            "host_bytes": 23766,
+            "memory_pages": 256,
+            "wall_time_us": 120225
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209934,
+            "quickjs_used_bytes": 148627
+          },
+          "output_sha256": "3dabf612b34a68e790d2ef57ff123e6001f69f6c115fd872e9e635e3bbab7468",
+          "state_hash": "9f139c58546aae0c37889a54fed968ff84ec3ef92895a13285dbfbee64491e7c",
+          "actions": 1
+        },
+        {
+          "index": 16,
+          "usage": {
+            "compute": 26581345,
+            "host_bytes": 24909,
+            "memory_pages": 256,
+            "wall_time_us": 153449
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "9f6f3404c36090251517673efefafbca8b6c4829eb9a9ad3950d5a05a2834c94",
+          "state_hash": "b2334ded6fd4593e38f259bbb5eb2945c6cbf0a93bcfd9deac068a2a16a31710",
+          "actions": 1
+        },
+        {
+          "index": 17,
+          "usage": {
+            "compute": 27093728,
+            "host_bytes": 26501,
+            "memory_pages": 256,
+            "wall_time_us": 103670
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209806,
+            "quickjs_used_bytes": 148571
+          },
+          "output_sha256": "6ffdd12bf0be44d2fb08fa0dde2ed3daad0c3c8810f75c09f8051fef52293687",
+          "state_hash": "0e8c7bfdacca542d0908380ba8d6a3e42417bd0174768ee42753c79ebbef1e67",
+          "actions": 1
+        },
+        {
+          "index": 18,
+          "usage": {
+            "compute": 27159955,
+            "host_bytes": 27429,
+            "memory_pages": 256,
+            "wall_time_us": 147937
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "7f49f564f16ea791001dab94528d2f92f6a21313c7daf1180d2f8adc9928549d",
+          "state_hash": "cf4e4738c033e3d6a9488fa4cbe789f2ea2691a217771d0a52c78ce219fea95a",
+          "actions": 1
+        },
+        {
+          "index": 19,
+          "usage": {
+            "compute": 27622705,
+            "host_bytes": 28656,
+            "memory_pages": 256,
+            "wall_time_us": 130134
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209934,
+            "quickjs_used_bytes": 148627
+          },
+          "output_sha256": "c42137432284e9234ac8a9cb301ccf34255bcc95a42d230f5a5df8f209a0fdc1",
+          "state_hash": "f46c7c744848391b29e8e6bcba7ed49f436699de3cc97104c4b24ce4406ff856",
+          "actions": 1
+        },
+        {
+          "index": 20,
+          "usage": {
+            "compute": 27827105,
+            "host_bytes": 29840,
+            "memory_pages": 256,
+            "wall_time_us": 120209
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "1f2b49677f528b4acb3891668fddca8c00876601c60ddae31df870f08c38dc63",
+          "state_hash": "e05ec49fc2a8866b818afc14300c9ad5f2e6a05cbee5b7efc63ef8e73d06cc0e",
+          "actions": 1
+        },
+        {
+          "index": 21,
+          "usage": {
+            "compute": 28348944,
+            "host_bytes": 31391,
+            "memory_pages": 256,
+            "wall_time_us": 114818
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209806,
+            "quickjs_used_bytes": 148571
+          },
+          "output_sha256": "a662f505bbaec92a9adfa3e309252c3bc10ca6a2bba1c7a465b149227cb5b398",
+          "state_hash": "2b471371fa04fdbe816023b4aaf87df03dcc804bf010fbd048b7441e13e33e01",
+          "actions": 1
+        },
+        {
+          "index": 22,
+          "usage": {
+            "compute": 28400272,
+            "host_bytes": 32319,
+            "memory_pages": 256,
+            "wall_time_us": 121485
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "086c5bd1ffc8c481538c30af070996795d5c98e955cee4d86ce531b4af19a398",
+          "state_hash": "315b9cc85cbf803e71a1f01efdfa84f432ab2d74e12bb1036426655143410390",
+          "actions": 1
+        },
+        {
+          "index": 23,
+          "usage": {
+            "compute": 28884013,
+            "host_bytes": 33558,
+            "memory_pages": 256,
+            "wall_time_us": 128112
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209934,
+            "quickjs_used_bytes": 148635
+          },
+          "output_sha256": "9110242d17df29f49019ecd46c02c51d6ca0db3036697b8e386d624fb84f2410",
+          "state_hash": "2454b1c9cc8e9ad5cfeb0a8c511d94cac4acc588ba30523b57d059927913a167",
+          "actions": 1
+        },
+        {
+          "index": 24,
+          "usage": {
+            "compute": 29077975,
+            "host_bytes": 34709,
+            "memory_pages": 256,
+            "wall_time_us": 233572
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "13cd299f24d62ee13a4b6d6ea69b1d1895ba2abf361245555dd45407157f1670",
+          "state_hash": "6384a9904f7aa6e5651936cd4839a4c77896aa9a7d18475828a99e10723a9e78",
+          "actions": 1
+        },
+        {
+          "index": 25,
+          "usage": {
+            "compute": 29605969,
+            "host_bytes": 36318,
+            "memory_pages": 256,
+            "wall_time_us": 154644
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209806,
+            "quickjs_used_bytes": 148579
+          },
+          "output_sha256": "0600e2d0bbded36255c372271fd963236fe36a44e4bb95179655e19141b02724",
+          "state_hash": "135a4d8f7013d0176e977c5ed5a1c36680edf69a98a1f1365fb4dabf9b4ec9f3",
+          "actions": 1
+        },
+        {
+          "index": 26,
+          "usage": {
+            "compute": 29661732,
+            "host_bytes": 37243,
+            "memory_pages": 256,
+            "wall_time_us": 139193
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "4fb250cabbcdd06d03c0026177d06d787e8bccbf5c913eb6e69660f1bdfe6116",
+          "state_hash": "3c7554f7291bd62d58cf80611e84f50337471e99811985f2e6307abb41de3d4f",
+          "actions": 1
+        },
+        {
+          "index": 27,
+          "usage": {
+            "compute": 30145881,
+            "host_bytes": 38476,
+            "memory_pages": 256,
+            "wall_time_us": 176996
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209934,
+            "quickjs_used_bytes": 148635
+          },
+          "output_sha256": "c8fcfef8a3b1147f12fcc1b9b6dbbac84dbe4dca2bc67af41acb59b8dfa32d4b",
+          "state_hash": "59ab7473c75e1fe993f05a38b95ee2d8fe506b8078a5536b3f0d0fe6c350f1f7",
+          "actions": 1
+        },
+        {
+          "index": 28,
+          "usage": {
+            "compute": 30353770,
+            "host_bytes": 39667,
+            "memory_pages": 256,
+            "wall_time_us": 139841
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "162c932738f9dae2ba104087cf7652dcfc8bead9d58bb1560a30e62f1515965d",
+          "state_hash": "0e1082b2effb5a1597d12b905c4cd8703f2dc82479c5f65020aef4fbe5069a2b",
+          "actions": 1
+        },
+        {
+          "index": 29,
+          "usage": {
+            "compute": 30857991,
+            "host_bytes": 41235,
+            "memory_pages": 256,
+            "wall_time_us": 162317
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209806,
+            "quickjs_used_bytes": 148579
+          },
+          "output_sha256": "cb52659a61b7f10934f60a67038154cf28f722318b5e8531e065ad222d3ab7dc",
+          "state_hash": "e15b041c24f15acf99ba8008476d6a5119f8bb3084b927eadefc70e7823194f3",
+          "actions": 1
+        },
+        {
+          "index": 30,
+          "usage": {
+            "compute": 30941814,
+            "host_bytes": 42160,
+            "memory_pages": 256,
+            "wall_time_us": 178629
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "9d16e667e33bb9bc0a1eba0c700ccae1f475a8de5012d8f6afc96641698028b7",
+          "state_hash": "6b515871d6c89f9debc81a494c2154378e278c3827bff6418a7dcd6ca73f44c9",
+          "actions": 1
+        },
+        {
+          "index": 31,
+          "usage": {
+            "compute": 31390395,
+            "host_bytes": 43393,
+            "memory_pages": 256,
+            "wall_time_us": 149298
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209934,
+            "quickjs_used_bytes": 148635
+          },
+          "output_sha256": "1c5b82094bc7f4d0740da54cc2f8f7dd46baa49f5ff4a778e8fa323a175a1071",
+          "state_hash": "db02c8feb4656e430e585f9ab5df64a263515721fdacafad03d5ec3813d72609",
+          "actions": 1
+        },
+        {
+          "index": 32,
+          "usage": {
+            "compute": 31579083,
+            "host_bytes": 44543,
+            "memory_pages": 256,
+            "wall_time_us": 184438
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "db508c537ab84da142727aaafec7bd62bff6ace1ec77c13a6dc4ed646644c8e8",
+          "state_hash": "cadfc626d4476af79b689669c59cc8e79348f36be9ee4802626d8d365ca967d6",
+          "actions": 1
+        },
+        {
+          "index": 33,
+          "usage": {
+            "compute": 32127354,
+            "host_bytes": 46152,
+            "memory_pages": 256,
+            "wall_time_us": 148169
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209806,
+            "quickjs_used_bytes": 148579
+          },
+          "output_sha256": "fb78922d9369bd5246bab5acdd57260d082aa76025f875e021cdc272a5be3b22",
+          "state_hash": "f01c9e75c672b88633865a9c275aa6ce59c74b05c88d000f19f83a6a1828c428",
+          "actions": 1
+        },
+        {
+          "index": 34,
+          "usage": {
+            "compute": 32198585,
+            "host_bytes": 47077,
+            "memory_pages": 256,
+            "wall_time_us": 145549
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "1b9a0f367f864217b56dd06db4e72e59b22c166564216341e529364964de8ece",
+          "state_hash": "66dcafa6870df732250ddc152cc8e5e8725e21fb2cafbfe59d0c5fba3dc6384c",
+          "actions": 1
+        },
+        {
+          "index": 35,
+          "usage": {
+            "compute": 32640056,
+            "host_bytes": 48310,
+            "memory_pages": 256,
+            "wall_time_us": 143249
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209934,
+            "quickjs_used_bytes": 148635
+          },
+          "output_sha256": "bd5c79f29250f2a6bbd72bc168babd91a4331359797e0ef21f4519a5d81a5eef",
+          "state_hash": "84148eb553ccc99aba777119e58bb5b3b396e1459ba393b1acdab0409721f312",
+          "actions": 1
+        },
+        {
+          "index": 36,
+          "usage": {
+            "compute": 33162044,
+            "host_bytes": 49499,
+            "memory_pages": 256,
+            "wall_time_us": 155937
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 196690,
+            "quickjs_used_bytes": 142819
+          },
+          "output_sha256": "f75bbf54ee4fd3e194d64f9ecb619bcb906a222c0152fabd69c414dc4f85f4b6",
+          "state_hash": "16292ec668be33e26e1b7bfcbb2b58a9121071c68278a3bf1650161557860901",
+          "actions": 1
+        },
+        {
+          "index": 37,
+          "usage": {
+            "compute": 33684787,
+            "host_bytes": 51066,
+            "memory_pages": 256,
+            "wall_time_us": 153705
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 197202,
+            "quickjs_used_bytes": 143075
+          },
+          "output_sha256": "abf16259f6a78b7b0d3a0dbedd4f474575a8ee2fa9b53a9cad77bbec6aa98de6",
+          "state_hash": "6b9e8b96879f994555cc7a306b45af615e2f72bfa0ea4def6ca8c79300d4a1ea",
+          "actions": 1
+        },
+        {
+          "index": 38,
+          "usage": {
+            "compute": 33772095,
+            "host_bytes": 51991,
+            "memory_pages": 256,
+            "wall_time_us": 139687
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 196690,
+            "quickjs_used_bytes": 142819
+          },
+          "output_sha256": "a37890436f11d4f1484416d4d7e2ccff2338a46550168fdf0b760bf38882fb11",
+          "state_hash": "60ae7059f892429e28cf0e628629991c0358c0acea2423b6044c38081d0f4c7e",
+          "actions": 1
+        },
+        {
+          "index": 39,
+          "usage": {
+            "compute": 34252161,
+            "host_bytes": 53224,
+            "memory_pages": 256,
+            "wall_time_us": 149761
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 197330,
+            "quickjs_used_bytes": 143139
+          },
+          "output_sha256": "0639d8057da0b85ac09c347f3ba5ea89b6fbbf272e02e9a72d545d45d56809dc",
+          "state_hash": "ca7965d5408c5b744608eeb1f47605e4a71703a65e525e3269a4136554c7d883",
+          "actions": 1
+        },
+        {
+          "index": 40,
+          "usage": {
+            "compute": 34441514,
+            "host_bytes": 54372,
+            "memory_pages": 256,
+            "wall_time_us": 237772
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 196690,
+            "quickjs_used_bytes": 142819
+          },
+          "output_sha256": "cf9fa9ac16f3d582f34a490713921b8a983be706a24396d20d55ad2f1e69664f",
+          "state_hash": "2db06a7aee844ba356bc84ee2f14f0829199615010e61ec581319ea1b371123f",
+          "actions": 1
+        },
+        {
+          "index": 41,
+          "usage": {
+            "compute": 34967064,
+            "host_bytes": 55980,
+            "memory_pages": 256,
+            "wall_time_us": 168577
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 197202,
+            "quickjs_used_bytes": 143075
+          },
+          "output_sha256": "1f45be15a2c636b49e7714d30510a4b1c1d93aea8981434f95cc6de8ff54a153",
+          "state_hash": "0ab8bf67a57c1f5b1c650fd1b55b619b56b985569d89e952a256931c3d7729ec",
+          "actions": 1
+        },
+        {
+          "index": 42,
+          "usage": {
+            "compute": 34823816,
+            "host_bytes": 56539,
+            "memory_pages": 256,
+            "wall_time_us": 154987
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 196562,
+            "quickjs_used_bytes": 142755
+          },
+          "output_sha256": "3d5fc2519b8cc7d4e18e49ed02e005d154eea337e513f41da2dc3e2da73658c7",
+          "state_hash": "2f883694574077874fe9a5eccb881a8a81ce4f2e9f96c2f18f9c0ebfb9492017",
+          "actions": 1
+        },
+        {
+          "index": 43,
+          "usage": {
+            "compute": 32804216,
+            "host_bytes": 56048,
+            "memory_pages": 256,
+            "wall_time_us": 150853
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 194514,
+            "quickjs_used_bytes": 141731
+          },
+          "output_sha256": "64ef15f45c023dd6ffddbda15bc1b4b35bace1ca74b323e8f497106939f4521b",
+          "state_hash": "5fd8cb4d32669729e585dac7448e1a1a2e2b165abce6b321bbdd75a3bec87898",
+          "actions": 0
+        }
+      ],
+      "wasm_bytes": 1170105,
+      "wall_time_us": {
+        "n": 44,
+        "p50": 130134,
+        "p99": 237772,
+        "max": 237772
+      },
+      "compute": {
+        "n": 44,
+        "p50": 28348944,
+        "p99": 34967064,
+        "max": 34967064
+      },
+      "memory_pages": {
+        "n": 44,
+        "p50": 256,
+        "p99": 256,
+        "max": 256
+      },
+      "host_bytes": {
+        "n": 44,
+        "p50": 31391,
+        "p99": 56539,
+        "max": 56539
+      },
+      "linear_pages": {
+        "n": 44,
+        "p50": 64,
+        "p99": 64,
+        "max": 64
+      },
+      "quickjs_malloc_bytes": {
+        "n": 44,
+        "p50": 208490,
+        "p99": 210190,
+        "max": 210190
+      },
+      "quickjs_used_bytes": {
+        "n": 44,
+        "p50": 147835,
+        "p99": 148755,
+        "max": 148755
+      }
+    },
+    "snapshot": {
+      "steps": 44,
+      "actions": 43,
+      "segments": [
+        {
+          "offset": 0,
+          "steps": 8,
+          "final_hash": "385fa615132a42beef4dbb5b49ebd8ba8e13eb9f5face4b15aca85f4c9705ffa",
+          "replayed": true,
+          "trace_sha256": "246f0165b91a58d8ec1643f4455408f5fa02c2bd9a2f943ef06f540489e0ca27",
+          "trace_bytes": 54735386,
+          "cli_elapsed_ms": 1774.569144
+        },
+        {
+          "offset": 8,
+          "steps": 8,
+          "final_hash": "9bff670c4f4628a69bf1aac848d9a2538cd6cbcc3c14c1f92e3ea0954d658998",
+          "replayed": true,
+          "trace_sha256": "963bbb79cacc3562798575f8a43f9c6be9e47de63d1f542d8dda3a1dd1a6b997",
+          "trace_bytes": 55308062,
+          "cli_elapsed_ms": 1736.289158
+        },
+        {
+          "offset": 16,
+          "steps": 8,
+          "final_hash": "64c67f5cb26907896a356a291c544625760c84520474a39c9dc14f14d1556dcb",
+          "replayed": true,
+          "trace_sha256": "e9899ff36af1a9c30a275d22c262b60af6255c92fd8500bec61aab370f0dd059",
+          "trace_bytes": 55827299,
+          "cli_elapsed_ms": 1919.067929
+        },
+        {
+          "offset": 24,
+          "steps": 8,
+          "final_hash": "25f86efe8b6e927de3ab3f74fbe520a283ea00012fa4ef7525f74b4bc0e8f5ad",
+          "replayed": true,
+          "trace_sha256": "2c5e5201f033df48725fcdd739a684c3edd3ffc9ce28ccc0e792ba4426f5240e",
+          "trace_bytes": 56348310,
+          "cli_elapsed_ms": 2055.434985
+        },
+        {
+          "offset": 32,
+          "steps": 8,
+          "final_hash": "cb93f4434eba3df1cb16b463608423722f17c40b9b1bc9784913f45266d62a4d",
+          "replayed": true,
+          "trace_sha256": "065e6979d7b4c4eb52209c44a44acfdafca50cfb6c81309cdd8829e021c7b8cb",
+          "trace_bytes": 56870050,
+          "cli_elapsed_ms": 2381.488934
+        },
+        {
+          "offset": 40,
+          "steps": 4,
+          "final_hash": "6e9c7d68a5c2eba0b2bb828f77064e6f19c641855b79f12bbf47d11eeb98ca6c",
+          "replayed": true,
+          "trace_sha256": "294d545667b50a5fae6f45abddcd6c04dfc9817053f83e0a73f6b117efc9d2da",
+          "trace_bytes": 31061669,
+          "cli_elapsed_ms": 1507.414036
+        }
+      ],
+      "samples": [
+        {
+          "index": 0,
+          "usage": {
+            "compute": 2601190,
+            "host_bytes": 3286,
+            "memory_pages": 256,
+            "wall_time_us": 69811
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 206814,
+            "quickjs_used_bytes": 147491
+          },
+          "output_sha256": "d632a1c2875cd3c9895b91f756cd93e87ad22d2b10c9a85577381009aa7a1e52",
+          "state_hash": "98dd07f3cefe74b089b5a5b0c13d33a928d9fb1425bbb702db3289f4c0fbf5dc",
+          "actions": 1
+        },
+        {
+          "index": 1,
+          "usage": {
+            "compute": 2995623,
+            "host_bytes": 4919,
+            "memory_pages": 256,
+            "wall_time_us": 20208
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208618,
+            "quickjs_used_bytes": 147899
+          },
+          "output_sha256": "9158516d2ebaab43ab990bfa33ba6bac9a805b73f504705f43c68594b9d0c04d",
+          "state_hash": "57c67d77c5cdf85d648639a05666f83b7affa07f45036243975d71492cdf90ce",
+          "actions": 1
+        },
+        {
+          "index": 2,
+          "usage": {
+            "compute": 3299542,
+            "host_bytes": 6153,
+            "memory_pages": 256,
+            "wall_time_us": 21023
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208262,
+            "quickjs_used_bytes": 147931
+          },
+          "output_sha256": "917da147f6705a0d6a27dc292c63fd5f07e36033d67c2bb94bc03d18341ab3ab",
+          "state_hash": "0a8b5c3bc215bdd231819b98a74ad55e0467ee4090906d8d9c23d98f6d01093a",
+          "actions": 1
+        },
+        {
+          "index": 3,
+          "usage": {
+            "compute": 4709178,
+            "host_bytes": 9057,
+            "memory_pages": 256,
+            "wall_time_us": 25246
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 210190,
+            "quickjs_used_bytes": 148755
+          },
+          "output_sha256": "2824f15af45761aaf16accdf5ab2358604134a9bf06209181908ea137ecaff0c",
+          "state_hash": "d50aeb762de47540862dabb2c55fc7360cdcab23ba5939a98883531d40f36e3d",
+          "actions": 1
+        },
+        {
+          "index": 4,
+          "usage": {
+            "compute": 4483560,
+            "host_bytes": 10272,
+            "memory_pages": 256,
+            "wall_time_us": 27617
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "cf6f325b6569cc3dee7aa713f178f8b4ad8ec2bb1542ef7f1607cbdf4709d08a",
+          "state_hash": "2a41028c59264467ea4116f581fe523f30d9d20d02942060568c72de2f8bbcca",
+          "actions": 1
+        },
+        {
+          "index": 5,
+          "usage": {
+            "compute": 5011162,
+            "host_bytes": 11821,
+            "memory_pages": 256,
+            "wall_time_us": 28740
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209806,
+            "quickjs_used_bytes": 148571
+          },
+          "output_sha256": "7d30d53ba41038986d7aae71a62130ddd02ae8bee8cf22cc763b3c0c495bf8c2",
+          "state_hash": "cd74861de3fff38f91bb5fa8120f92dbc9c198d7cbf17265447bfaaddf7c0910",
+          "actions": 1
+        },
+        {
+          "index": 6,
+          "usage": {
+            "compute": 5064905,
+            "host_bytes": 12748,
+            "memory_pages": 256,
+            "wall_time_us": 26916
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "c245e0e3ea48ee03d6c6b546e21d1ba9238c6cd5f2a7e818468d7056c8ea0115",
+          "state_hash": "47ccb0a2e56cccba223e9052b602684c77370dbff2d234c6cecfd32f13213be3",
+          "actions": 1
+        },
+        {
+          "index": 7,
+          "usage": {
+            "compute": 5731978,
+            "host_bytes": 13973,
+            "memory_pages": 256,
+            "wall_time_us": 31854
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 197330,
+            "quickjs_used_bytes": 143139
+          },
+          "output_sha256": "b8e42c4f0d4a254ed11b3d086d9b09d5bfb31aefee47c8530fc9ee263fc2a2dd",
+          "state_hash": "385fa615132a42beef4dbb5b49ebd8ba8e13eb9f5face4b15aca85f4c9705ffa",
+          "actions": 1
+        },
+        {
+          "index": 8,
+          "usage": {
+            "compute": 5925025,
+            "host_bytes": 15115,
+            "memory_pages": 256,
+            "wall_time_us": 68685
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 196690,
+            "quickjs_used_bytes": 142819
+          },
+          "output_sha256": "2e0d494d5c0de32ce26fa532c2ddb59f5d1943f3d56aef959cab28430672be98",
+          "state_hash": "48a0557c55703b11f8da65f90262ce19b10cdfc30137a3e2b3a9c1372b87c4aa",
+          "actions": 1
+        },
+        {
+          "index": 9,
+          "usage": {
+            "compute": 6456569,
+            "host_bytes": 16712,
+            "memory_pages": 256,
+            "wall_time_us": 36165
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 201998,
+            "quickjs_used_bytes": 146083
+          },
+          "output_sha256": "0e842756bb8e4ea8b0802e0ea0e5e869b08e644637c4806c1ec43026961b197f",
+          "state_hash": "c136509280d251c7db021da335e9652d57b64fa9123a9a5796da11908f99b497",
+          "actions": 1
+        },
+        {
+          "index": 10,
+          "usage": {
+            "compute": 6502357,
+            "host_bytes": 17645,
+            "memory_pages": 256,
+            "wall_time_us": 36902
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 203674,
+            "quickjs_used_bytes": 146235
+          },
+          "output_sha256": "595b006f98aae11469e0233dbc17bf5e4f35e124932492f9401906b3645468f8",
+          "state_hash": "717021265e298e379601059f9e292cc36d6dacd2bfa308a787683774691e3828",
+          "actions": 1
+        },
+        {
+          "index": 11,
+          "usage": {
+            "compute": 6975460,
+            "host_bytes": 18873,
+            "memory_pages": 256,
+            "wall_time_us": 34461
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 206790,
+            "quickjs_used_bytes": 147619
+          },
+          "output_sha256": "0fd1fdb2110c0803fecf39576ce4376ffa35b28fcd28c1be6c09cb6907a668a7",
+          "state_hash": "79008c1c471f577dd2b72fa03165b3f9afc84f3dd10040d56a3e3ed2edcebccd",
+          "actions": 1
+        },
+        {
+          "index": 12,
+          "usage": {
+            "compute": 7157611,
+            "host_bytes": 20059,
+            "memory_pages": 256,
+            "wall_time_us": 33941
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 207742,
+            "quickjs_used_bytes": 147611
+          },
+          "output_sha256": "26c69ad4c5115e9ff3f686b14db1055e99d136afaaa2d56006772195ae4c4d28",
+          "state_hash": "16616b9fa803fda777510b7b550ef6a489731a9896a000988b1248db80b0c2a5",
+          "actions": 1
+        },
+        {
+          "index": 13,
+          "usage": {
+            "compute": 7673367,
+            "host_bytes": 21611,
+            "memory_pages": 256,
+            "wall_time_us": 40633
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209806,
+            "quickjs_used_bytes": 148571
+          },
+          "output_sha256": "a1ff9058f3354ed08da879e26ea9b0e0e128f9662a7d4fba8d2800adafeaa0b9",
+          "state_hash": "fe5f1193e725d1a1d65148d7d4a9e57092b894c1218d33add592f7954ef4ab26",
+          "actions": 1
+        },
+        {
+          "index": 14,
+          "usage": {
+            "compute": 7720175,
+            "host_bytes": 22539,
+            "memory_pages": 256,
+            "wall_time_us": 37848
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "42b8254d83689931fb61b6012e10b61bbbeebdcde2b2c655806901c4fcda24cb",
+          "state_hash": "b5bf89e82a55b2152824147b23828138e90041c73fe6f62f535999eb89b13ec0",
+          "actions": 1
+        },
+        {
+          "index": 15,
+          "usage": {
+            "compute": 8189594,
+            "host_bytes": 23766,
+            "memory_pages": 256,
+            "wall_time_us": 46907
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209934,
+            "quickjs_used_bytes": 148627
+          },
+          "output_sha256": "3dabf612b34a68e790d2ef57ff123e6001f69f6c115fd872e9e635e3bbab7468",
+          "state_hash": "9bff670c4f4628a69bf1aac848d9a2538cd6cbcc3c14c1f92e3ea0954d658998",
+          "actions": 1
+        },
+        {
+          "index": 16,
+          "usage": {
+            "compute": 8389849,
+            "host_bytes": 24909,
+            "memory_pages": 256,
+            "wall_time_us": 87556
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "9f6f3404c36090251517673efefafbca8b6c4829eb9a9ad3950d5a05a2834c94",
+          "state_hash": "3a5ad48270293c12139f22446806eaad6a1d8b8e77df8ba828a140cc0a2ffbd4",
+          "actions": 1
+        },
+        {
+          "index": 17,
+          "usage": {
+            "compute": 8915482,
+            "host_bytes": 26501,
+            "memory_pages": 256,
+            "wall_time_us": 36181
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209806,
+            "quickjs_used_bytes": 148571
+          },
+          "output_sha256": "6ffdd12bf0be44d2fb08fa0dde2ed3daad0c3c8810f75c09f8051fef52293687",
+          "state_hash": "e5d209aa57dec366d838d614e39ddd10f420427abae0dec95d1a00f3cc51ba25",
+          "actions": 1
+        },
+        {
+          "index": 18,
+          "usage": {
+            "compute": 8986837,
+            "host_bytes": 27429,
+            "memory_pages": 256,
+            "wall_time_us": 36829
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "7f49f564f16ea791001dab94528d2f92f6a21313c7daf1180d2f8adc9928549d",
+          "state_hash": "9abb0c19d7352763ec921babab1f98068251bf72741bd847fd2ca775c4038f81",
+          "actions": 1
+        },
+        {
+          "index": 19,
+          "usage": {
+            "compute": 9449259,
+            "host_bytes": 28656,
+            "memory_pages": 256,
+            "wall_time_us": 37195
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209934,
+            "quickjs_used_bytes": 148627
+          },
+          "output_sha256": "c42137432284e9234ac8a9cb301ccf34255bcc95a42d230f5a5df8f209a0fdc1",
+          "state_hash": "e9c77c090f86802498444a42b9fa96afdef5a17f00270b957197fea5ccd8a921",
+          "actions": 1
+        },
+        {
+          "index": 20,
+          "usage": {
+            "compute": 9648949,
+            "host_bytes": 29840,
+            "memory_pages": 256,
+            "wall_time_us": 47675
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "1f2b49677f528b4acb3891668fddca8c00876601c60ddae31df870f08c38dc63",
+          "state_hash": "be9c1afb6eb33c13ec01b9156a7299ce5415ac03d804c3116307047148a8d153",
+          "actions": 1
+        },
+        {
+          "index": 21,
+          "usage": {
+            "compute": 10157794,
+            "host_bytes": 31391,
+            "memory_pages": 256,
+            "wall_time_us": 53976
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209806,
+            "quickjs_used_bytes": 148571
+          },
+          "output_sha256": "a662f505bbaec92a9adfa3e309252c3bc10ca6a2bba1c7a465b149227cb5b398",
+          "state_hash": "30605d810e4fcaf3f520d292bb566ced4286a5e438c6b55e434453a200895b35",
+          "actions": 1
+        },
+        {
+          "index": 22,
+          "usage": {
+            "compute": 10226839,
+            "host_bytes": 32319,
+            "memory_pages": 256,
+            "wall_time_us": 56953
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "086c5bd1ffc8c481538c30af070996795d5c98e955cee4d86ce531b4af19a398",
+          "state_hash": "24c7b240602b28a0ddb8ff6965d1a8f631efa679f378440de7624a2eaf8dbb14",
+          "actions": 1
+        },
+        {
+          "index": 23,
+          "usage": {
+            "compute": 10690625,
+            "host_bytes": 33558,
+            "memory_pages": 256,
+            "wall_time_us": 58959
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209934,
+            "quickjs_used_bytes": 148635
+          },
+          "output_sha256": "9110242d17df29f49019ecd46c02c51d6ca0db3036697b8e386d624fb84f2410",
+          "state_hash": "64c67f5cb26907896a356a291c544625760c84520474a39c9dc14f14d1556dcb",
+          "actions": 1
+        },
+        {
+          "index": 24,
+          "usage": {
+            "compute": 10893401,
+            "host_bytes": 34709,
+            "memory_pages": 256,
+            "wall_time_us": 107306
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "13cd299f24d62ee13a4b6d6ea69b1d1895ba2abf361245555dd45407157f1670",
+          "state_hash": "7c45242413a3ad7931a277be0d8261db0586d6b9c60e9a3fc21f3cda0b31635f",
+          "actions": 1
+        },
+        {
+          "index": 25,
+          "usage": {
+            "compute": 11434776,
+            "host_bytes": 36318,
+            "memory_pages": 256,
+            "wall_time_us": 49409
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209806,
+            "quickjs_used_bytes": 148579
+          },
+          "output_sha256": "0600e2d0bbded36255c372271fd963236fe36a44e4bb95179655e19141b02724",
+          "state_hash": "7b0e922b4061efbddeccbd0c8184a58eac95a14b6fba14e2725eb663b6a00dbb",
+          "actions": 1
+        },
+        {
+          "index": 26,
+          "usage": {
+            "compute": 11508367,
+            "host_bytes": 37243,
+            "memory_pages": 256,
+            "wall_time_us": 62884
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "4fb250cabbcdd06d03c0026177d06d787e8bccbf5c913eb6e69660f1bdfe6116",
+          "state_hash": "6599c9fde1025e3eeebb08174cc99acdeb1d98c6b0c81cecb51cc096373867b7",
+          "actions": 1
+        },
+        {
+          "index": 27,
+          "usage": {
+            "compute": 11948006,
+            "host_bytes": 38476,
+            "memory_pages": 256,
+            "wall_time_us": 63593
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209934,
+            "quickjs_used_bytes": 148635
+          },
+          "output_sha256": "c8fcfef8a3b1147f12fcc1b9b6dbbac84dbe4dca2bc67af41acb59b8dfa32d4b",
+          "state_hash": "ea15285986ee1ef75eba2575e3b406ab6d74023c03e98516096a9834ca432cf3",
+          "actions": 1
+        },
+        {
+          "index": 28,
+          "usage": {
+            "compute": 12143217,
+            "host_bytes": 39667,
+            "memory_pages": 256,
+            "wall_time_us": 65316
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "162c932738f9dae2ba104087cf7652dcfc8bead9d58bb1560a30e62f1515965d",
+          "state_hash": "b4eddf1036aa9b68607505a3501ac898993354d391167b67b3f050086e209381",
+          "actions": 1
+        },
+        {
+          "index": 29,
+          "usage": {
+            "compute": 12685597,
+            "host_bytes": 41235,
+            "memory_pages": 256,
+            "wall_time_us": 68165
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209806,
+            "quickjs_used_bytes": 148579
+          },
+          "output_sha256": "cb52659a61b7f10934f60a67038154cf28f722318b5e8531e065ad222d3ab7dc",
+          "state_hash": "652d35079e7ba6d84e4e5fb0487148553d732b913c2ae555ce75013c0574a493",
+          "actions": 1
+        },
+        {
+          "index": 30,
+          "usage": {
+            "compute": 12761774,
+            "host_bytes": 42160,
+            "memory_pages": 256,
+            "wall_time_us": 67355
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "9d16e667e33bb9bc0a1eba0c700ccae1f475a8de5012d8f6afc96641698028b7",
+          "state_hash": "5e8e37196893a73a5e06d326078e90b13dc69fc44165cc53c0646b583bf7ace2",
+          "actions": 1
+        },
+        {
+          "index": 31,
+          "usage": {
+            "compute": 13221570,
+            "host_bytes": 43393,
+            "memory_pages": 256,
+            "wall_time_us": 70130
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209934,
+            "quickjs_used_bytes": 148635
+          },
+          "output_sha256": "1c5b82094bc7f4d0740da54cc2f8f7dd46baa49f5ff4a778e8fa323a175a1071",
+          "state_hash": "25f86efe8b6e927de3ab3f74fbe520a283ea00012fa4ef7525f74b4bc0e8f5ad",
+          "actions": 1
+        },
+        {
+          "index": 32,
+          "usage": {
+            "compute": 13396441,
+            "host_bytes": 44543,
+            "memory_pages": 256,
+            "wall_time_us": 129112
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "db508c537ab84da142727aaafec7bd62bff6ace1ec77c13a6dc4ed646644c8e8",
+          "state_hash": "f752190fb4fff44f653d051e37ccb4f7a3193f259d8ad57c25d304dbd91db5d5",
+          "actions": 1
+        },
+        {
+          "index": 33,
+          "usage": {
+            "compute": 13948907,
+            "host_bytes": 46152,
+            "memory_pages": 256,
+            "wall_time_us": 74543
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209806,
+            "quickjs_used_bytes": 148579
+          },
+          "output_sha256": "fb78922d9369bd5246bab5acdd57260d082aa76025f875e021cdc272a5be3b22",
+          "state_hash": "b7671890e07d78c46230d2764f7251db961f6adc40b9c02302501f786827e808",
+          "actions": 1
+        },
+        {
+          "index": 34,
+          "usage": {
+            "compute": 14006308,
+            "host_bytes": 47077,
+            "memory_pages": 256,
+            "wall_time_us": 93692
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 208490,
+            "quickjs_used_bytes": 147835
+          },
+          "output_sha256": "1b9a0f367f864217b56dd06db4e72e59b22c166564216341e529364964de8ece",
+          "state_hash": "9d9860ed6c836f3ec191df864268c2961e78cacbbb64f503b674aa2fdfb83d7e",
+          "actions": 1
+        },
+        {
+          "index": 35,
+          "usage": {
+            "compute": 14474886,
+            "host_bytes": 48310,
+            "memory_pages": 256,
+            "wall_time_us": 90580
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 209934,
+            "quickjs_used_bytes": 148635
+          },
+          "output_sha256": "bd5c79f29250f2a6bbd72bc168babd91a4331359797e0ef21f4519a5d81a5eef",
+          "state_hash": "838d2a5ac07a97602111ed90a16015015d433d8c435a3d96eae6aa223422ba74",
+          "actions": 1
+        },
+        {
+          "index": 36,
+          "usage": {
+            "compute": 14973990,
+            "host_bytes": 49499,
+            "memory_pages": 256,
+            "wall_time_us": 77015
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 196690,
+            "quickjs_used_bytes": 142819
+          },
+          "output_sha256": "f75bbf54ee4fd3e194d64f9ecb619bcb906a222c0152fabd69c414dc4f85f4b6",
+          "state_hash": "17f8a85b81302872da1247683489864d9da818047558aec73b00cf03c7cb9a8c",
+          "actions": 1
+        },
+        {
+          "index": 37,
+          "usage": {
+            "compute": 15532965,
+            "host_bytes": 51066,
+            "memory_pages": 256,
+            "wall_time_us": 89711
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 197202,
+            "quickjs_used_bytes": 143075
+          },
+          "output_sha256": "abf16259f6a78b7b0d3a0dbedd4f474575a8ee2fa9b53a9cad77bbec6aa98de6",
+          "state_hash": "3206f128d2c8074e159462c84d82c0cd4a7247429c452ed9fb753f5da690c4d2",
+          "actions": 1
+        },
+        {
+          "index": 38,
+          "usage": {
+            "compute": 15598462,
+            "host_bytes": 51991,
+            "memory_pages": 256,
+            "wall_time_us": 90144
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 196690,
+            "quickjs_used_bytes": 142819
+          },
+          "output_sha256": "a37890436f11d4f1484416d4d7e2ccff2338a46550168fdf0b760bf38882fb11",
+          "state_hash": "be66d9b3c218494d4778fcd98046d0058ebc6d5e1932e2837cf2a6adc15f30c4",
+          "actions": 1
+        },
+        {
+          "index": 39,
+          "usage": {
+            "compute": 16066335,
+            "host_bytes": 53224,
+            "memory_pages": 256,
+            "wall_time_us": 89913
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 197330,
+            "quickjs_used_bytes": 143139
+          },
+          "output_sha256": "0639d8057da0b85ac09c347f3ba5ea89b6fbbf272e02e9a72d545d45d56809dc",
+          "state_hash": "cb93f4434eba3df1cb16b463608423722f17c40b9b1bc9784913f45266d62a4d",
+          "actions": 1
+        },
+        {
+          "index": 40,
+          "usage": {
+            "compute": 16257655,
+            "host_bytes": 54372,
+            "memory_pages": 256,
+            "wall_time_us": 146182
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 196690,
+            "quickjs_used_bytes": 142819
+          },
+          "output_sha256": "cf9fa9ac16f3d582f34a490713921b8a983be706a24396d20d55ad2f1e69664f",
+          "state_hash": "062fd82aef9e7c08d8667024a61e5d03b2f4a3c250471a19d9f317bd971c620b",
+          "actions": 1
+        },
+        {
+          "index": 41,
+          "usage": {
+            "compute": 16786828,
+            "host_bytes": 55980,
+            "memory_pages": 256,
+            "wall_time_us": 99196
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 197202,
+            "quickjs_used_bytes": 143075
+          },
+          "output_sha256": "1f45be15a2c636b49e7714d30510a4b1c1d93aea8981434f95cc6de8ff54a153",
+          "state_hash": "a7bec0e74908d9dde48b074b65eae6d86f00433cacd2ffe4f4c54d6b1e7689e0",
+          "actions": 1
+        },
+        {
+          "index": 42,
+          "usage": {
+            "compute": 16642816,
+            "host_bytes": 56539,
+            "memory_pages": 256,
+            "wall_time_us": 91146
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 196562,
+            "quickjs_used_bytes": 142755
+          },
+          "output_sha256": "3d5fc2519b8cc7d4e18e49ed02e005d154eea337e513f41da2dc3e2da73658c7",
+          "state_hash": "556a40273455e30397aa81361effb78274f12aef9a4548ac3b5c97fc339e9141",
+          "actions": 1
+        },
+        {
+          "index": 43,
+          "usage": {
+            "compute": 14618497,
+            "host_bytes": 56048,
+            "memory_pages": 256,
+            "wall_time_us": 112140
+          },
+          "memory": {
+            "linear_pages": 64,
+            "quickjs_malloc_bytes": 194514,
+            "quickjs_used_bytes": 141731
+          },
+          "output_sha256": "64ef15f45c023dd6ffddbda15bc1b4b35bace1ca74b323e8f497106939f4521b",
+          "state_hash": "6e9c7d68a5c2eba0b2bb828f77064e6f19c641855b79f12bbf47d11eeb98ca6c",
+          "actions": 0
+        }
+      ],
+      "wasm_bytes": 1522359,
+      "wall_time_us": {
+        "n": 44,
+        "p50": 58959,
+        "p99": 146182,
+        "max": 146182
+      },
+      "compute": {
+        "n": 44,
+        "p50": 10157794,
+        "p99": 16786828,
+        "max": 16786828
+      },
+      "memory_pages": {
+        "n": 44,
+        "p50": 256,
+        "p99": 256,
+        "max": 256
+      },
+      "host_bytes": {
+        "n": 44,
+        "p50": 31391,
+        "p99": 56539,
+        "max": 56539
+      },
+      "linear_pages": {
+        "n": 44,
+        "p50": 64,
+        "p99": 64,
+        "max": 64
+      },
+      "quickjs_malloc_bytes": {
+        "n": 44,
+        "p50": 208490,
+        "p99": 210190,
+        "max": 210190
+      },
+      "quickjs_used_bytes": {
+        "n": 44,
+        "p50": 147835,
+        "p99": 148755,
+        "max": 148755
+      }
+    }
+  },
+  "exact_output_bytes_equal": true
+}

@@ -1,0 +1,165 @@
+TAP version 13
+# Subtest: durable Paper full matrix: wait
+    # Subtest: wait baseline trial1
+    ok 1 - wait baseline trial1
+      ---
+      duration_ms: 2062.244896
+      type: 'test'
+      ...
+    # {"kind":"wait","cuts":[{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"}]}
+    # {"kind":"wait","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":1,"signal":null,"proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial1
+    ok 2 - wait server-restart trial1
+      ---
+      duration_ms: 40590.293277
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":0,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial2
+    ok 3 - wait server-restart trial2
+      ---
+      duration_ms: 40097.969643
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":1,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial3
+    ok 4 - wait server-restart trial3
+      ---
+      duration_ms: 35800.925106
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":2,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial4
+    ok 5 - wait server-restart trial4
+      ---
+      duration_ms: 36500.267652
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":3,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial5
+    ok 6 - wait server-restart trial5
+      ---
+      duration_ms: 47508.597509
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":4,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial6
+    ok 7 - wait server-restart trial6
+      ---
+      duration_ms: 38536.914821
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":5,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial7
+    ok 8 - wait server-restart trial7
+      ---
+      duration_ms: 32049.499305
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":6,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial8
+    ok 9 - wait server-restart trial8
+      ---
+      duration_ms: 38267.371618
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":7,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial9
+    ok 10 - wait server-restart trial9
+      ---
+      duration_ms: 38833.103047
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":8,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial10
+    ok 11 - wait server-restart trial10
+      ---
+      duration_ms: 47556.005708
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":9,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial11
+    ok 12 - wait server-restart trial11
+      ---
+      duration_ms: 44501.782156
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":10,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial12
+    ok 13 - wait server-restart trial12
+      ---
+      duration_ms: 48583.356996
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":11,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial13
+    ok 14 - wait server-restart trial13
+      ---
+      duration_ms: 44222.717531
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":12,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial14
+    ok 15 - wait server-restart trial14
+      ---
+      duration_ms: 45574.578085
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":13,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial15
+    ok 16 - wait server-restart trial15
+      ---
+      duration_ms: 30623.885418
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":14,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial16
+    ok 17 - wait server-restart trial16
+      ---
+      duration_ms: 26588.613268
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":15,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial17
+    ok 18 - wait server-restart trial17
+      ---
+      duration_ms: 25430.203364
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":16,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial18
+    ok 19 - wait server-restart trial18
+      ---
+      duration_ms: 23378.01733
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":17,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial19
+    ok 20 - wait server-restart trial19
+      ---
+      duration_ms: 30143.66415
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":18,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial20
+    ok 21 - wait server-restart trial20
+      ---
+      duration_ms: 27846.888916
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":19,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    1..21
+ok 1 - durable Paper full matrix: wait
+  ---
+  duration_ms: 744717.72067
+  type: 'test'
+  ...
+1..1
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 745611.115252

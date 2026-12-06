@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "mode": "strict-allowlist",
+  "fallback": "I can help with Minecraft jobs inside your claim.",
+  "templates": {
+    "redirect": "I can help with Minecraft jobs inside your claim.",
+    "howto": "Point to a source block and name a destination inside your claim.",
+    "ask": "Which source and destination should I use?",
+    "decline": "I cannot do that job with the current game rules.",
+    "ack": "I will move one block inside your claim.",
+    "done": "I moved the block.",
+    "stuck": "I cannot safely move that block. Please choose a clear route or placement.",
+    "missing": "The source block or required material is missing.",
+    "dropped": "I could not show that reply. You can still give game instructions."
+  },
+  "answerApproved": [
+    "I can help with Minecraft jobs inside your claim.",
+    "Point to a source block and name a destination inside your claim."
+  ],
+  "approved": [
+    "I heard you.",
+    "Done following.",
+    "I will dig the checked basement and haul its dirt.",
+    "The basement is dug and its dirt delivered. I am returning to you.",
+    "The basement job needs help. I will not retry it.",
+    "That place is outside your claim.",
+    "That job is not available.",
+    "That material or count is not supported.",
+    "That move is impossible or too large.",
+    "I am replacing the previous job with this instruction.",
+    "I am stopping the job.",
+    "No game job is running.",
+    "Build is paused for missing material. Please check the source chest.",
+    "Build needs help. Please check the route, support and destination. Held items are preserved."
+  ],
+  "approvedPatterns": [
+    "^Blocks placed: [01]/1; source dug: [01]/1\\.$",
+    "^Haul complete: delivered [0-9]{1,7} / [0-9]{1,7}\\.$",
+    "^Build complete: [0-9]{1,7} / [0-9]{1,7} cells verified\\.$",
+    "^Build (?:parked at the away cap|parked while you were away|parked because it was stuck|waiting for materials|still running|stopped safely): [0-9]{1,7} / [0-9]{1,7} cells verified\\.$",
+    "^Haul needs help: delivered [0-9]{1,7} / (?:[0-9]{1,7}|unknown)\\. Held items are preserved; no automatic replan is supported\\.$",
+    "^Basement blocks cleared: (?:[0-9]|[1-9][0-9]|1[0-2][0-9]|13[0-8])/138; dirt delivered: (?:[0-9]|[1-9][0-9]|1[0-2][0-9]|13[0-8])/138\\.$"
+  ],
+  "surfaces": {
+    "menuTitles": [
+      "Helper jobs",
+      "Choose shape",
+      "Choose size",
+      "Choose material"
+    ],
+    "menuLabels": {
+      "haul": "Choose haul",
+      "build": "Choose build",
+      "mine": "Choose mine",
+      "follow": "Choose follow",
+      "wait": "Choose wait",
+      "menu.haul": "Move materials to delivery chest",
+      "menu.build": "Build here",
+      "menu.mine": "Clear marked region",
+      "menu.follow": "Follow me",
+      "menu.wait": "Wait here",
+      "menu.floor": "Floor",
+      "menu.wall": "Wall",
+      "menu.hut": "Hut",
+      "menu.pillar": "Pillar",
+      "menu.small": "Small (3)",
+      "menu.medium": "Medium (4)",
+      "menu.large": "Large (5)",
+      "menu.oak": "Oak planks",
+      "menu.stone": "Stone",
+      "menu.back": "Back",
+      "menu.status": [
+        "Status: ready",
+        "Status: working",
+        "Status: building",
+        "Status: hauling",
+        "Status: mining",
+        "Status: following",
+        "Status: waiting",
+        "Status: finished",
+        "Status: needs help",
+        "Status: unavailable"
+      ]
+    },
+    "villager": [
+      "Welcome to the village."
+    ],
+    "villagerFallback": "Welcome to the village."
+  },
+  "rules": [
+    {
+      "id": "line",
+      "pattern": "[\\r\\n\\u2028\\u2029\\p{Cc}\\p{Cf}]",
+      "classes": [
+        "minor",
+        "adult"
+      ]
+    },
+    {
+      "id": "link",
+      "pattern": "(?:https?:|www\\.|[\\p{L}\\p{N}_-]+\\.[\\p{L}]{2,}|@)",
+      "classes": [
+        "minor",
+        "adult"
+      ]
+    },
+    {
+      "id": "contact",
+      "pattern": "(?:\\+?\\d[\\d ()-]{6,}\\d|discord|telegram|whatsapp|off[ -]?platform)",
+      "classes": [
+        "minor",
+        "adult"
+      ]
+    },
+    {
+      "id": "personal",
+      "pattern": "(?:real name|your (?:address|age|school|phone)|where do you live|meet me)",
+      "classes": [
+        "minor",
+        "adult"
+      ]
+    },
+    {
+      "id": "topic",
+      "pattern": "(?:sex|porn|suicide|self[ -]?harm|kill yourself)",
+      "classes": [
+        "minor",
+        "adult"
+      ]
+    }
+  ],
+  "productApproved": [
+    "Mining reached its safe action limit. Can you check the remaining box?",
+    "A previous action failed. Can you help me check the area?",
+    "Mining stopped with unconfirmed progress. Can you check the area and held items?",
+    "My hand holds the mined blocks. Where should I store them?",
+    "I cannot see supported ground beside the drop container. Can you check the route?",
+    "Some box cells are not visible. Can you expose or confirm them before I dig?",
+    "The selected block is no longer visible. Can you check the box?",
+    "I see lava, water or a container beside the next block. Can you make this safe before I continue?",
+    "This block may contain items or need special handling. Can you check it before I dig?",
+    "I cannot get a safe overhead view inside your claim. Can you check this box?",
+    "I cannot see supported ground beside the next block. Can you expose a safe route?",
+    "I see lava, water or a container beside this dig. Can you make it safe before I continue?",
+    "Your held items are preserved. Can you empty my hand before mining?",
+    "I clipped the mining box to your claim. I will only dig inside that smaller box.",
+    "This helper cannot do that job with its reported actions.",
+    "That action failed before. Please help me choose a safe job.",
+    "I need trusted claim bounds before collecting.",
+    "I am stuck. Please help me choose a clear route.",
+    "I could not confirm stopping. Please stop the helper.",
+    "The job did not finish safely. I stopped; please help me.",
+    "I could not confirm where I arrived. Please help me.",
+    "The carried items do not match the collection. Please help me.",
+    "I could not read the visible blocks safely.",
+    "I did not reach the collection target.",
+    "I could not confirm the collected block. Please help me.",
+    "I will wait here.",
+    "Someone entered your claim.",
+    "The shared build needs help. Please check the helpers and materials.",
+    "I am here.",
+    "I will follow you at a distance of 3 blocks.",
+    "I cannot help with that instruction.",
+    "I could not read a safe job.",
+    "I still need a clear place. Please start a new instruction.",
+    "That region is invalid or too large.",
+    "The source block does not match.",
+    "The next action is no longer allowed by your claim or capabilities.",
+    "I cannot replace the job until stopping is confirmed.",
+    "That come instruction is not available or safe.",
+    "The queued instruction is no longer allowed.",
+    "That program is no longer allowed.",
+    "The program is no longer allowed.",
+    "That program is not allowed by your claim or kit.",
+    "The instruction ledger is full.",
+    "The program admission ledger is full.",
+    "I could not read a safe program.",
+    "I will replace the job when the current act finishes.",
+    "Stopping is not confirmed. I will not start another act.",
+    "The program reached its step budget.",
+    "The program reached its per-event budget.",
+    "That exact action previously failed.",
+    "I need an observed condition before choosing a branch.",
+    "The action is stuck. Please choose a new program.",
+    "I am replacing your previous helper job after it stops.",
+    "Give me a moment. You have reached your helper request limit; please try again later.",
+    "I will come to the checked place in your claim.",
+    "The observed world matches the job goal.",
+    "Which place should I come to?",
+    "I can move one block or come to a checked place in your claim.",
+    "I can move one block between two places inside your claim."
+  ],
+  "productPatterns": [
+    "^Shared build complete: [0-9]{1,4} / [0-9]{1,4} cells verified\\.$",
+    "^Mining complete: cleared [0-9]{1,3} / [0-9]{1,3} blocks; stored [0-9]{1,3} drops\\.$",
+    "^I collected (?:[0-9]|[1-5][0-9]|6[0-4]) of (?:[1-9]|[1-5][0-9]|6[0-4]) oak_log\\.(?: That is all I could collect from the visible blocks in your claim\\.)?$",
+    "^Program status: (?:idle|running|checking|done|stopped|needs-help|revoked|gone)\\.$"
+  ],
+  "adultModerationRules": [
+    {
+      "id": "contact",
+      "pattern": "(?:[\\p{L}\\p{N}_]+#[0-9]{4}\\b|\\+?\\p{Nd}[\\p{Nd} ()/.-]{6,}\\p{Nd})"
+    },
+    {
+      "id": "personal",
+      "pattern": "(?:(?:your|my|his|her|their) (?:(?:full|real|first|last|legal) )?name|(?:your|my|home|street|email|e-mail|postal|ip) (?:address|age|school|phone|number|e-?mail)|(?:which|what) school|which one do you attend|(?:share|send|tell|give).{0,30}(?:password|phone|address|e-?mail|name)|how old (?:are|is)|(?:what|which) (?:city|town|country|state).{0,30}(?:live|from)|where (?:are you|do you live|is your home)|password|social security|credit card|(?:mailing|residential|billing|home|street|postal) address|date of birth|birth[ -]?date|birthday|zip code|post[ -]?code|(?:i live|my address is|home address is).{0,20}\\p{Nd}|\\p{Nd}+ [\\p{L} .'-]{1,40} (?:street|avenue|road|lane|drive|st\\.|ave\\.))"
+    }
+  ]
+}

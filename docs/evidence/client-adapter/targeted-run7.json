@@ -1,0 +1,36 @@
+{
+  "log": "targeted-run7.log.gz",
+  "counts": {
+    "tests": 5,
+    "pass": 2,
+    "fail": 3,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "tests": [
+    {
+      "name": "declared inventory and container capacity gates; partial store and pickup conserve the remainder",
+      "pass": false
+    },
+    {
+      "name": "material stack limits and item components survive a take/store roundtrip",
+      "pass": true
+    },
+    {
+      "name": "sitting cat blocks single chest for view/take/store",
+      "pass": true
+    },
+    {
+      "name": "sitting cat blocks other half of double chest for view/take/store",
+      "pass": false
+    },
+    {
+      "name": "owner-attributed protection pickup-deny fences mc.pickup before transfer",
+      "pass": false
+    }
+  ],
+  "raw_sha256": "2bd13c35189f3a6b1cc95657080321c4e621c702f04a7e61f2d0840573ec0a8d",
+  "source_head": null,
+  "scope": "Intermediate run; see working-run-7.md for exact source timing, not final-head acceptance"
+}

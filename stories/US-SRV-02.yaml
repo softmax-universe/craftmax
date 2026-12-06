@@ -1,0 +1,2 @@
+id: US-SRV-02
+manual: "Not implemented end-to-end; tracked by [align-wire-names](ideas/align-wire-names.md), [tls-socket-transport](ideas/tls-socket-transport.md), [pathfinding-reference-worlds](ideas/pathfinding-reference-worlds.md). Existing unit/fake tests are not three-view story evidence."

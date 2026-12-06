@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "cases": [
+    {"id":"haul-stack","file":"tasks.json","skill":"haul","level":1,"difficulty":"Move the entire stack, not one item."},
+    {"id":"haul-mixed","file":"tasks.json","skill":"haul","level":2,"difficulty":"Two materials require separate trips with a one-stack hand."},
+    {"id":"haul-count","file":"tasks.json","skill":"haul","level":2,"difficulty":"The requested count differs from available stock."},
+    {"id":"haul-filter","file":"tasks.json","skill":"haul","level":2,"difficulty":"Ignore the first material; move only the requested one."},
+    {"id":"mine-column","file":"mine-tasks.json","skill":"mine","level":1,"difficulty":"Mine a three-cell column and deliver all drops."},
+    {"id":"mine-plate","file":"mine-tasks.json","skill":"mine","level":2,"difficulty":"Reach multiple cells and deliver all eight drops."},
+    {"id":"mine-cube","file":"mine-tasks.json","skill":"mine","level":3,"difficulty":"Upper layers obstruct lower targets; clear top-down and deliver all 27 drops."},
+    {"id":"build-floor","file":"build-tasks.json","skill":"build","level":1,"difficulty":"Fetch stock and place all four cells."},
+    {"id":"build-wall","file":"build-tasks.json","skill":"build","level":2,"difficulty":"An upper layer needs the lower layer as support."},
+    {"id":"build-pillar","file":"build-tasks.json","skill":"build","level":2,"difficulty":"Fetch stock and build successive supported layers."}
+  ]
+}

@@ -1,0 +1,325 @@
+TAP version 13
+# Subtest: durable Paper full matrix: build
+    # Subtest: build baseline trial1
+    ok 1 - build baseline trial1
+      ---
+      duration_ms: 10088.682847
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"baseline","trial":0,"cut":0,"actions":42,"signal":null,"proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build drop trial1
+    ok 2 - build drop trial1
+      ---
+      duration_ms: 12295.815128
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"drop","trial":0,"cut":18,"actions":60,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build sigkill trial1
+    ok 3 - build sigkill trial1
+      ---
+      duration_ms: 13402.567823
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"sigkill","trial":0,"cut":18,"actions":60,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    # Subtest: build server-restart trial1
+    ok 4 - build server-restart trial1
+      ---
+      duration_ms: 42862.40028
+      type: 'test'
+      ...
+    # {"kind":"build","fault":"server-restart","trial":0,"cut":18,"actions":60,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:dirt","1 78 0":"minecraft:dirt","2 78 0":"minecraft:dirt","3 78 0":"minecraft:dirt","0 78 1":"minecraft:dirt","1 78 1":"minecraft:dirt","2 78 1":"minecraft:dirt","3 78 1":"minecraft:dirt"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":4}]},"held":null}}
+    1..4
+ok 1 - durable Paper full matrix: build
+  ---
+  duration_ms: 78662.482684
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: haul
+    # Subtest: haul baseline trial1
+    ok 1 - haul baseline trial1
+      ---
+      duration_ms: 8664.113663
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"baseline","trial":0,"cut":0,"actions":34,"signal":null,"proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul drop trial1
+    ok 2 - haul drop trial1
+      ---
+      duration_ms: 8408.273485
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"drop","trial":0,"cut":2,"actions":37,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul sigkill trial1
+    ok 3 - haul sigkill trial1
+      ---
+      duration_ms: 8633.896224
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"sigkill","trial":0,"cut":2,"actions":37,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    # Subtest: haul server-restart trial1
+    ok 4 - haul server-restart trial1
+      ---
+      duration_ms: 23861.877151
+      type: 'test'
+      ...
+    # {"kind":"haul","fault":"server-restart","trial":0,"cut":2,"actions":37,"signal":"SIGKILL","proof":{"blocks":{},"chests":{"0 78 0":[{"slot":1,"item":"minecraft:dirt","count":1}],"6 78 0":[{"slot":0,"item":"minecraft:dirt","count":64},{"slot":1,"item":"minecraft:dirt","count":6}]},"held":null}}
+    1..4
+ok 2 - durable Paper full matrix: haul
+  ---
+  duration_ms: 49573.954648
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: mine
+    # Subtest: mine baseline trial1
+    ok 1 - mine baseline trial1
+      ---
+      duration_ms: 7941.42563
+      type: 'test'
+      ...
+    # {"kind":"mine","fault":"baseline","trial":0,"cut":0,"actions":20,"signal":null,"proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    # Subtest: mine drop trial1
+    ok 2 - mine drop trial1
+      ---
+      duration_ms: 9952.532008
+      type: 'test'
+      ...
+    # {"kind":"mine","fault":"drop","trial":0,"cut":4,"actions":25,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    # Subtest: mine sigkill trial1
+    ok 3 - mine sigkill trial1
+      ---
+      duration_ms: 9995.504428
+      type: 'test'
+      ...
+    # {"kind":"mine","fault":"sigkill","trial":0,"cut":4,"actions":25,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    # Subtest: mine server-restart trial1
+    ok 4 - mine server-restart trial1
+      ---
+      duration_ms: 24102.656863
+      type: 'test'
+      ...
+    # {"kind":"mine","fault":"server-restart","trial":0,"cut":4,"actions":25,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    1..4
+ok 3 - durable Paper full matrix: mine
+  ---
+  duration_ms: 51996.530199
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: move-block
+    # Subtest: move-block baseline trial1
+    ok 1 - move-block baseline trial1
+      ---
+      duration_ms: 3090.413671
+      type: 'test'
+      ...
+    # {"kind":"move-block","fault":"baseline","trial":0,"cut":0,"actions":11,"signal":null,"proof":{"blocks":{"0 78 0":"minecraft:air","6 78 0":"minecraft:dirt"},"chests":{},"held":null}}
+    # Subtest: move-block drop trial1
+    ok 2 - move-block drop trial1
+      ---
+      duration_ms: 3145.553091
+      type: 'test'
+      ...
+    # {"kind":"move-block","fault":"drop","trial":0,"cut":8,"actions":12,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air","6 78 0":"minecraft:dirt"},"chests":{},"held":null}}
+    # Subtest: move-block sigkill trial1
+    ok 3 - move-block sigkill trial1
+      ---
+      duration_ms: 3253.600564
+      type: 'test'
+      ...
+    # {"kind":"move-block","fault":"sigkill","trial":0,"cut":8,"actions":12,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air","6 78 0":"minecraft:dirt"},"chests":{},"held":null}}
+    # Subtest: move-block server-restart trial1
+    ok 4 - move-block server-restart trial1
+      ---
+      duration_ms: 17595.545618
+      type: 'test'
+      ...
+    # {"kind":"move-block","fault":"server-restart","trial":0,"cut":8,"actions":12,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air","6 78 0":"minecraft:dirt"},"chests":{},"held":null}}
+    1..4
+ok 4 - durable Paper full matrix: move-block
+  ---
+  duration_ms: 27089.76973
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: collect
+    # Subtest: collect baseline trial1
+    ok 1 - collect baseline trial1
+      ---
+      duration_ms: 3591.420985
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"baseline","trial":0,"cut":0,"actions":8,"signal":null,"proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect drop trial1
+    ok 2 - collect drop trial1
+      ---
+      duration_ms: 3396.261519
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"drop","trial":0,"cut":8,"actions":9,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect sigkill trial1
+    ok 3 - collect sigkill trial1
+      ---
+      duration_ms: 3297.033968
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"sigkill","trial":0,"cut":8,"actions":9,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: collect server-restart trial1
+    ok 4 - collect server-restart trial1
+      ---
+      duration_ms: 17292.562979
+      type: 'test'
+      ...
+    # {"kind":"collect","fault":"server-restart","trial":0,"cut":8,"actions":9,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    1..4
+ok 5 - durable Paper full matrix: collect
+  ---
+  duration_ms: 27580.625292
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: come
+    # Subtest: come baseline trial1
+    ok 1 - come baseline trial1
+      ---
+      duration_ms: 3290.444145
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"baseline","trial":0,"cut":0,"actions":2,"signal":null,"proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial1
+    ok 2 - come drop trial1
+      ---
+      duration_ms: 3395.45291
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":0,"cut":2,"actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come sigkill trial1
+    ok 3 - come sigkill trial1
+      ---
+      duration_ms: 3401.034986
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"sigkill","trial":0,"cut":2,"actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come server-restart trial1
+    ok 4 - come server-restart trial1
+      ---
+      duration_ms: 17401.115285
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"server-restart","trial":0,"cut":2,"actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    1..4
+ok 6 - durable Paper full matrix: come
+  ---
+  duration_ms: 27490.484812
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: follow
+    # Subtest: follow baseline trial1
+    ok 1 - follow baseline trial1
+      ---
+      duration_ms: 9293.66215
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"baseline","trial":0,"cut":0,"actions":2,"signal":null,"proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow drop trial1
+    ok 2 - follow drop trial1
+      ---
+      duration_ms: 17744.021726
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"drop","trial":0,"cut":2,"actions":5,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow sigkill trial1
+    ok 3 - follow sigkill trial1
+      ---
+      duration_ms: 17599.262166
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"sigkill","trial":0,"cut":2,"actions":5,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: follow server-restart trial1
+    ok 4 - follow server-restart trial1
+      ---
+      duration_ms: 31619.610497
+      type: 'test'
+      ...
+    # {"kind":"follow","fault":"server-restart","trial":0,"cut":2,"actions":5,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    1..4
+ok 7 - durable Paper full matrix: follow
+  ---
+  duration_ms: 76259.944462
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: wait
+    # Subtest: wait baseline trial1
+    ok 1 - wait baseline trial1
+      ---
+      duration_ms: 1045.190421
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"baseline","trial":0,"cut":0,"actions":1,"signal":null,"proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait drop trial1
+    ok 2 - wait drop trial1
+      ---
+      duration_ms: 1141.623346
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"drop","trial":0,"cut":1,"actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial1
+    ok 3 - wait sigkill trial1
+      ---
+      duration_ms: 1102.148648
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":0,"cut":1,"actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait server-restart trial1
+    ok 4 - wait server-restart trial1
+      ---
+      duration_ms: 14360.405159
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"server-restart","trial":0,"cut":1,"actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    1..4
+ok 8 - durable Paper full matrix: wait
+  ---
+  duration_ms: 17652.647036
+  type: 'test'
+  ...
+# Subtest: durable Paper full matrix: give
+    # Subtest: give baseline trial1
+    ok 1 - give baseline trial1
+      ---
+      duration_ms: 1038.940309
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"baseline","trial":0,"cut":0,"actions":1,"signal":null,"proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give drop trial1
+    ok 2 - give drop trial1
+      ---
+      duration_ms: 1149.557018
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"drop","trial":0,"cut":1,"actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give sigkill trial1
+    ok 3 - give sigkill trial1
+      ---
+      duration_ms: 1099.590219
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"sigkill","trial":0,"cut":1,"actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    # Subtest: give server-restart trial1
+    ok 4 - give server-restart trial1
+      ---
+      duration_ms: 14334.552046
+      type: 'test'
+      ...
+    # {"kind":"give","fault":"server-restart","trial":0,"cut":1,"actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":{"item":"minecraft:dirt","count":1}}}
+    1..4
+ok 9 - durable Paper full matrix: give
+  ---
+  duration_ms: 17624.940963
+  type: 'test'
+  ...
+1..9
+# tests 45
+# suites 0
+# pass 45
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 375210.197164

@@ -1,0 +1,87 @@
+{
+  "sourceCommit": "07c064ec3ea6d5d1d9391b31daf30fe448c5cc9a",
+  "command": "node evals/jobs/run.mjs --only owner-team",
+  "tests": 5,
+  "pass": 5,
+  "fail": 0,
+  "cancelled": 0,
+  "skipped": 0,
+  "duration_ms": 607918.700031,
+  "aggregate": {
+    "shared": {
+      "calls": 2,
+      "instructions": 2,
+      "calls_per_instruction": 1.0
+    },
+    "independent": {
+      "calls": 4,
+      "instructions": 2,
+      "calls_per_instruction": 2.0
+    }
+  },
+  "version": 1,
+  "scope": "authored recorded port; disposable reference, no live-model or production claim",
+  "passed": true,
+  "trials": [
+    {
+      "width": 1,
+      "mode": "shared",
+      "modelCalls": 1,
+      "instructions": 1,
+      "dug": 138,
+      "delivered": 138,
+      "placements": 6,
+      "highestPlacement": 83,
+      "worldCells": 3328,
+      "ownerCells": 144,
+      "actions": 489,
+      "refusals": 0,
+      "replaySteps": 969
+    },
+    {
+      "width": 1,
+      "mode": "independent",
+      "modelCalls": 2,
+      "instructions": 1,
+      "dug": 138,
+      "delivered": 138,
+      "placements": 6,
+      "highestPlacement": 83,
+      "worldCells": 3328,
+      "ownerCells": 144,
+      "actions": 489,
+      "refusals": 0,
+      "replaySteps": 964
+    },
+    {
+      "width": 3,
+      "mode": "independent",
+      "modelCalls": 2,
+      "instructions": 1,
+      "dug": 138,
+      "delivered": 138,
+      "placements": 18,
+      "highestPlacement": 83,
+      "worldCells": 3328,
+      "ownerCells": 156,
+      "actions": 537,
+      "refusals": 0,
+      "replaySteps": 1085
+    },
+    {
+      "width": 3,
+      "mode": "shared",
+      "modelCalls": 1,
+      "instructions": 1,
+      "dug": 138,
+      "delivered": 138,
+      "placements": 18,
+      "highestPlacement": 83,
+      "worldCells": 3328,
+      "ownerCells": 156,
+      "actions": 537,
+      "refusals": 0,
+      "replaySteps": 1084
+    }
+  ]
+}

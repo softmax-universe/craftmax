@@ -1,0 +1,822 @@
+package com.softmax.craftmax.adapter.paper;
+
+import com.softmax.craftmax.adapter.core.*;
+import com.softmax.craftmax.adapter.wire.Endpoint;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.util.*;
+import java.util.function.Consumer;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import net.kyori.adventure.text.Component;
+import org.bukkit.*;
+import org.bukkit.command.*;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.*;
+import org.bukkit.event.*;
+import org.bukkit.event.world.EntitiesLoadEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.AsyncPlayerChatEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
+
+/** Persistent demo bodies. Paper owns entities; core owns the ticked task lifecycle. */
+final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
+    private static final List<String> OPS = List.of("mc.goto", "mc.follow", "mc.stop", "mc.dig", "mc.place", "mc.query", "mc.reply", "mc.take", "mc.store", "mc.view_container", "mc.pickup", "menu.open");
+    private final AdapterPlugin plugin;
+    private final NamespacedKey idKey, ownerKey, nameKey;
+    private final Map<String, Body> bodies = new LinkedHashMap<>();
+    private final YamlConfiguration index;
+    private final java.io.File indexFile;
+    private final byte[] playerKey;
+    private final java.io.File safetyFile, classesFile;
+    private final YamlConfiguration safety, classes;
+    private final KillSwitch kills;
+    private StagedOpening opening;
+    private final Path openingFile;
+    private final DemoModerator moderator;
+    private final JobMenus menus;
+    private final AiVillagers villagers;
+    private final ActionAudit audit;
+    private String sessionId;
+    private Endpoint endpoint;
+    private Object connection;
+    private int ticks;
+    private final MeshRegistry mesh;
+    private final FixtureTerrain terrain;
+    private final FixtureTerrain.Port terrainPort;
+    private boolean terrainHealthy = true;
+    private final String serverName, meshPeer, meshSide;
+
+    HelperBodies(AdapterPlugin plugin) throws IOException {
+        this.plugin = plugin;
+        idKey = new NamespacedKey(plugin, "helper_id");
+        ownerKey = new NamespacedKey(plugin, "owner");
+        nameKey = new NamespacedKey(plugin, "helper_name");
+        indexFile = new java.io.File(plugin.getDataFolder(), "bodies.yml");
+        index = YamlConfiguration.loadConfiguration(indexFile);
+        openingFile = plugin.getDataFolder().toPath().resolve("opening.txt");
+        opening = StagedOpening.load(openingFile);
+        serverName = plugin.getConfig().getString("server-name", "demo-a");
+        meshPeer = plugin.getConfig().getString("mesh.peer", "");
+        meshSide = plugin.getConfig().getString("mesh.side", "");
+        String registry = plugin.getConfig().getString("mesh.registry", "");
+        mesh = registry.isBlank() ? null : new MeshRegistry(Path.of(registry));
+        String terrainFile = plugin.getConfig().getString("mesh.fixture-terrain", "");
+        if (!terrainFile.isBlank() && mesh == null) throw new IOException("fixture terrain requires disposable mesh");
+        terrain = terrainFile.isBlank() ? null : new FixtureTerrain(Path.of(terrainFile), serverName, meshPeer);
+        World fixtureWorld = terrain == null ? null : Bukkit.getWorlds().getFirst();
+        terrainPort = terrain == null ? null : new FixtureTerrain.Port() {
+            private org.bukkit.block.Block at(FixtureTerrain.Cell c) {
+                if (!fixtureWorld.isChunkLoaded(c.x() >> 4, c.z() >> 4)) throw new IllegalStateException("fixture terrain chunk unloaded");
+                return fixtureWorld.getBlockAt(c.x(), c.y(), c.z());
+            }
+            public String block(FixtureTerrain.Cell c) { return at(c).getType().getKey().toString(); }
+            public void clear(FixtureTerrain.Cell c) { at(c).setType(Material.AIR, false); }
+        };
+        if (mesh != null && (!Set.of("west", "east").contains(meshSide) || meshPeer.isBlank() || meshPeer.equals(serverName)))
+            throw new IOException("invalid mesh identity");
+        Path keyFile = mesh == null ? plugin.getDataFolder().toPath().resolve("player-key")
+            : Path.of(plugin.getConfig().getString("mesh.player-key", ""));
+        if (mesh != null && (!Files.isRegularFile(keyFile) || Files.size(keyFile) != 32)) throw new IOException("mesh requires shared player-key");
+        if (!Files.exists(keyFile)) {
+            byte[] key = new byte[32]; new SecureRandom().nextBytes(key);
+            Files.createFile(keyFile, java.nio.file.attribute.PosixFilePermissions.asFileAttribute(
+                java.nio.file.attribute.PosixFilePermissions.fromString("rw-------")));
+            Files.write(keyFile, key);
+        }
+        playerKey = Files.readAllBytes(keyFile);
+        safetyFile = new java.io.File(plugin.getDataFolder(), "safety.yml");
+        classesFile = new java.io.File(plugin.getDataFolder(), "classes.yml");
+        safety = new YamlConfiguration();
+        if (safetyFile.exists()) {
+            try { safety.load(safetyFile); }
+            catch (org.bukkit.configuration.InvalidConfigurationException e) { throw new IOException("invalid safety file", e); }
+            if (!(safety.get("global") instanceof Boolean) || !(safety.get("helpers") instanceof List<?> ids)
+                || ids.stream().anyMatch(id -> !(id instanceof String s) || !s.startsWith("h_")))
+                throw new IOException("invalid safety snapshot; refusing to start unlocked");
+        }
+        classes = YamlConfiguration.loadConfiguration(classesFile);
+        kills = new KillSwitch(safety.getBoolean("global"), new HashSet<>(safety.getStringList("helpers")));
+        java.io.File moderationFile = new java.io.File(plugin.getDataFolder(), "moderation.yml");
+        if (!moderationFile.exists()) plugin.saveResource("moderation.yml", false);
+        var moderation = YamlConfiguration.loadConfiguration(moderationFile);
+        moderator = new DemoModerator(moderation.getInt("reply-chars.minor", 120),
+            moderation.getInt("reply-chars.adult", 300), moderation.getStringList("blocked-words"));
+        menus = new JobMenus(plugin, moderator, new JobMenus.Port() {
+            public boolean valid(String id, UUID owner) {
+                Body b = bodies.get(id);
+                return b != null && b.owner.equals(owner) && b.entity.isValid() && !kills.killed(id)
+                    && opening.allows(b.owner) && auditHealthy() && connection != null && b.player() != null
+                    && b.player().getWorld().equals(b.entity.getWorld());
+            }
+            public String dataClass(UUID owner) { return HelperBodies.this.dataClass(owner); }
+            public void chosen(String id, String job, Map<String,Object> params) {
+                Body b = bodies.get(id);
+                if (b == null || !valid(id, b.owner)) return;
+                Map<String,Object> data = grounding(b); data.put("job", job); data.put("params", params);
+                if (b.region != null) { data.put("region", b.region.wire()); b.region = null; }
+                emit("menu.chosen", b, data);
+            }
+            public void stop(String id) {
+                Body b = bodies.get(id);
+                if (b != null) { b.clearSelection(); b.runner.cancel("stopped"); state(b); }
+            }
+        });
+        villagers = new AiVillagers(plugin, moderator, this::playerId, this::dataClass, id -> !kills.killed(id) && auditHealthy());
+        ActionLog log = new ActionLog(plugin.getDataFolder().toPath().resolve("actions.jsonl"));
+        audit = new ActionAudit((a, owner, session, result) -> log.record(System.currentTimeMillis(), session, a, owner, result),
+            e -> plugin.getLogger().log(java.util.logging.Level.SEVERE, "action audit failed; helpers locked until restart", e));
+    }
+    private boolean auditHealthy() { return audit.healthy(); }
+    private boolean terrainReady() {
+        if (!terrainHealthy) return false;
+        if (terrain == null) return true;
+        try { terrain.synchronize(terrainPort); return true; }
+        catch (RuntimeException e) { terrainFailed(e); return false; }
+    }
+    private void terrainFailed(RuntimeException e) {
+        if (!terrainHealthy) return;
+        terrainHealthy = false;
+        for (Body b : bodies.values()) { b.runner.cancel("killed"); b.stopNavigation(); }
+        plugin.getLogger().log(java.util.logging.Level.SEVERE, "disposable terrain fixture failed; discard this run", e);
+    }
+    void start(Endpoint endpoint) {
+        this.endpoint = endpoint;
+        villagers.start(endpoint);
+        plugin.getCommand("cmvillager").setExecutor(villagers);
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        plugin.getServer().getPluginManager().registerEvents(menus, plugin);
+        // Load known chunks so hello can announce all helpers, including ones far from spawn.
+        var section = index.getConfigurationSection("helpers");
+        if (section != null) for (String id : section.getKeys(false)) {
+            String path = "helpers." + id;
+            World w = Bukkit.getWorld(UUID.fromString(index.getString(path + ".world")));
+            if (w != null) w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
+        }
+        for (World w : Bukkit.getWorlds()) for (Entity e : w.getEntities()) adopt(e);
+    }
+    private void save() {
+        try { index.save(indexFile); } catch (IOException e) { throw new IllegalStateException("cannot save body index", e); }
+    }
+    int replyCharsMinor() { return moderator.limit("minor"); }
+    int replyCharsAdult() { return moderator.limit("adult"); }
+    private String dataClass(UUID uuid) { return "adult".equals(classes.getString(uuid.toString())) ? "adult" : "minor"; }
+    private void saveSafety() {
+        safety.set("global", kills.global()); safety.set("helpers", new ArrayList<>(kills.helpers()));
+        Path target = safetyFile.toPath(), temporary = target.resolveSibling("safety.yml.tmp");
+        try {
+            Files.writeString(temporary, safety.saveToString());
+            try (var channel = java.nio.channels.FileChannel.open(temporary, java.nio.file.StandardOpenOption.WRITE)) { channel.force(true); }
+            Files.move(temporary, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) { throw new IllegalStateException("cannot save kill switches", e); }
+    }
+    private String playerId(UUID uuid) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(playerKey, "HmacSHA256"));
+            return "p_" + HexFormat.of().formatHex(mac.doFinal(uuid.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.GeneralSecurityException e) { throw new IllegalStateException(e); }
+    }
+    @EventHandler public void loaded(EntitiesLoadEvent event) { for (Entity e : event.getEntities()) adopt(e); }
+    @EventHandler public void unloaded(org.bukkit.event.world.EntitiesUnloadEvent event) {
+        for (Entity e : event.getEntities()) {
+            String id = e.getPersistentDataContainer().get(idKey, PersistentDataType.STRING);
+            Body b = id == null ? null : bodies.get(id);
+            if (b == null || b.entity != e) continue;
+            menus.closeBody(id); b.runner.cancel("body_gone"); b.untrack(); bodies.remove(id);
+            // Entity and index remain persistent. The next chunk load adopts the same ID.
+            emit("body.gone", b, Map.of("reason", "removed"));
+        }
+    }
+    private void adopt(Entity e) {
+        if (!terrainReady()) return;
+        if (!(e instanceof Mob allay) || !(allay instanceof Allay || allay instanceof IronGolem)) return;
+        var data = e.getPersistentDataContainer();
+        String id = data.get(idKey, PersistentDataType.STRING);
+        if (id == null) return;
+        Body previous = bodies.get(id);
+        if (previous != null && previous.entity.isValid()) return;
+        if (previous != null) { previous.runner.cancel("body_gone"); previous.untrack(); bodies.remove(id); }
+        if (mesh != null) {
+            var custody = mesh.get(id);
+            if (custody == null || !serverName.equals(custody.path("server").asText())) { allay.remove(); return; }
+        }
+        UUID owner = UUID.fromString(data.get(ownerKey, PersistentDataType.STRING));
+        String name = data.get(nameKey, PersistentDataType.STRING);
+        configure(allay, name);
+        Body body = new Body(id, owner, name, allay);
+        bodies.put(id, body);
+        body.trackChunk();
+        appeared(body);
+    }
+    private Mob spawn(Location at,String kind,Consumer<Mob> configure) {
+        if(kind.equals("golem")) return at.getWorld().spawn(at,IronGolem.class,e -> configure.accept(e));
+        return at.getWorld().spawn(at,Allay.class,e -> configure.accept(e));
+    }
+    private void configure(Mob al, String name) {
+        al.customName(Component.text("[AI] " + name)); al.setCustomNameVisible(true);
+        al.setAware(false); al.setGravity(al instanceof IronGolem); al.setCanPickupItems(false);
+        if(al instanceof Allay allay) allay.setCanDuplicate(false);
+        al.setInvulnerable(al instanceof Allay); al.setPersistent(true); al.setRemoveWhenFarAway(false); al.setSilent(true);
+    }
+    private void emit(String op, Body b, Map<String, Object> data) {
+        if (connection != null && endpoint != null) endpoint.event(op, b.id, data);
+    }
+    private List<String> advertisedOps() {
+        List<String> ops = new ArrayList<>(OPS);
+        for (String op : List.of("mc.clear_area", "mc.fill_area", "mc.blueprint", "mc.collect"))
+            if (plugin.getConfig().getBoolean("optional-acts." + op.substring(3), false)) ops.add(op);
+        return List.copyOf(ops);
+    }
+    private void appeared(Body b) {
+        if (!terrainReady()) return;
+        if (kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy()) return;
+        emit("body.appeared", b, Map.of("kind", b.kind(), "name", "[AI] " + b.name,
+            "owner", Map.of("player", b.ownerId(), "data_class", dataClass(b.owner), "online", b.away.online(), "away_work", b.away.setting()), "pos", b.wirePos(),
+            "capabilities", Map.of("moves", b.walker()?"walk":"fly", "inventory_stacks", b.walker()?9:1, "ops", advertisedOps(), "handoff", mesh != null, "data_class", true)));
+    }
+    private void state(Body b) {
+        if (!terrainReady()) return;
+        if (kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy() || connection == null) return;
+        b.statePending = !b.stateCadence.publish(endpoint.statePerSMax(), () -> {
+            Map<String, Object> state = b.state(); emit("mc.state", b, state); b.lastState = state;
+        });
+    }
+    @Override public void opened(Object c) {
+        menus.closeAll();
+        if (connection != null && connection != c) for (Body b : bodies.values()) b.runner.cancel("disconnected");
+        for (Body b : bodies.values()) b.clearSelection();
+        connection = c; sessionId = UUID.randomUUID().toString();
+        CloseDiagnostic.record("paper-opened", c, "session=" + sessionId);
+        villagers.opened(c);
+        for (Body b : bodies.values()) { b.stateCadence.reset(); appeared(b); state(b); }
+    }
+    @Override public void closed(Object c) {
+        CloseDiagnostic.record("paper-close-entry", c, "session=" + sessionId + " current=" + (connection == c));
+        if (connection != c) return;
+        connection = null;
+        villagers.closed();
+        menus.disconnected();
+        for (Body b : bodies.values()) {
+            CloseDiagnostic.record("paper-cancel", c, "session=" + sessionId + " helper=" + b.id + " task=" + b.runner.activeId());
+            b.clearSelection(); b.runner.cancel("disconnected");
+            if (!kills.killed(b.id) && b.player() != null) b.player().sendMessage(Component.text("[AI] " + b.name + ": resting while disconnected."));
+        }
+    }
+    @Override public void handle(Action a, Consumer<Result> done) {
+        Body b = bodies.get(a.body());
+        String auditSession = sessionId;
+        Consumer<Result> audited = r -> audit.finish(a, b == null ? null : b.ownerId(), auditSession, r, done);
+        if (!terrainReady() && !a.op().equals("mc.stop")) { audited.accept(Result.rejected("killed", "disposable fixture unavailable")); return; }
+        if (terrain != null && (a.op().equals("mc.place") || AreaWork.supports(a.op()))) {
+            audited.accept(Result.rejected("unsupported", "terrain fixture supports ordinary dirt digs only")); return;
+        }
+        if (a.op().startsWith("villager.")) { villagers.act(a, r -> audit.finish(a, (String)a.args().get("player"), auditSession, r, done)); return; }
+        if (mesh != null) {
+            var custody = mesh.get(a.body());
+            if (custody != null && (!serverName.equals(custody.path("server").asText()) || custody.path("pending").asBoolean())) {
+                audited.accept(Result.rejected("not_here", "helper belongs to another server")); return;
+            }
+        }
+        if (b == null) {
+            String persistedOwner = index.getString("helpers." + a.body() + ".owner");
+            if (persistedOwner != null && (kills.killed(a.body()) || !audit.healthy())) {
+                audited.accept(Result.rejected("killed", "safety lock is latched"));
+            } else if (persistedOwner != null && !opening.allows(UUID.fromString(persistedOwner))) {
+                audited.accept(Result.rejected("switched_off", "owner outside staged opening"));
+            } else if (persistedOwner != null && a.op().equals("mc.stop")) {
+                audited.accept(new Result("done", "stopped", "", Collections.singletonMap("cancelled", null)));
+            } else if (persistedOwner != null && Bukkit.getPlayer(UUID.fromString(persistedOwner)) == null) {
+                if (Set.of("mc.reply", "menu.open").contains(a.op())) {
+                    audited.accept(Result.rejected("no_owner_online", "owner offline")); return;
+                }
+                String code = "on".equals(index.getString("owners." + persistedOwner + ".away-work", "off")) ? "away_cap" : "owner_away";
+                audited.accept(Result.rejected(code, "offline helper is unloaded"));
+            } else audited.accept(Result.rejected("unknown_body", "no such helper"));
+            return;
+        }
+        if (kills.killed(b.id) || !audit.healthy()) { audited.accept(Result.rejected("killed", "safety lock is latched")); return; }
+        if (!opening.allows(b.owner)) { audited.accept(Result.rejected("switched_off", "owner outside staged opening")); return; }
+        if (AreaWork.supports(a.op()) && !advertisedOps().contains(a.op())) { audited.accept(Result.rejected("unsupported", "operation disabled")); return; }
+        // Private delivery is unavailable even when physical away work is enabled.
+        if (b.player() == null && Set.of("mc.reply", "menu.open").contains(a.op())) {
+            audited.accept(Result.rejected("no_owner_online", "owner offline")); return;
+        }
+        if (!a.op().equals("mc.stop")) {
+            String gate = b.away.runningRefusal();
+            if (gate == null && b.runner.activeId() != null && !Set.of("mc.query", "mc.reply", "menu.open").contains(a.op())) gate = "busy";
+            if (gate == null) gate = b.away.admit();
+            if (gate != null) { audited.accept(Result.rejected(gate, "away work or task admission refused")); return; }
+        }
+        if (a.op().equals("menu.open")) { menus.open(a, b.player(), audited); return; }
+        if (a.op().equals("mc.reply")) {
+            Player owner = b.player();
+            if (owner == null) { audited.accept(Result.rejected("no_owner_online", "owner offline")); return; }
+            Moderator.Decision decision = moderator.moderate((String) a.args().get("text"), dataClass(b.owner));
+            if (decision.dropped()) { audited.accept(Result.rejected("moderation_dropped", "line refused")); return; }
+            owner.sendMessage(Component.text("[AI] " + b.name + ": " + decision.text()));
+            audited.accept(new Result("done", "shown", "", Map.of("shown", decision.text(), "moderation", decision.status())));
+            return;
+        }
+        b.runner.submit(a, audited);
+    }
+    @Override public void refused(Action action, Result refusal, Consumer<Result> done) {
+        Body b = bodies.get(action.body());
+        audit.finish(action, b == null ? null : b.ownerId(), sessionId, refusal, done);
+    }
+    @Override public void afterResult(Action action) {
+        Body b = bodies.get(action.body());
+        if (b != null) state(b);
+    }
+    void tick() {
+        if (!terrainReady()) return;
+        villagers.tick();
+        if (mesh != null) arrivals();
+        ticks++;
+        for (Body b : List.copyOf(bodies.values())) {
+            // Unloaded persistent entities are not dead. Never erase their index.
+            if (!b.entity.isValid() && !b.entity.isDead()) continue;
+            if (b.entity.isDead()) {
+                menus.closeBody(b.id); b.runner.cancel("body_gone"); emit("body.gone", b, Map.of("reason", "died"));
+                bodies.remove(b.id); index.set("helpers." + b.id, null); b.untrack(); if (mesh != null) mesh.remove(b.id, serverName); save(); continue;
+            }
+            if (b.walker()) b.ground.fall();
+            if (!audit.healthy()) b.runner.cancel("killed");
+            else if (!opening.allows(b.owner)) b.runner.cancel("switched_off");
+            else if (b.workRefusal() != null) b.runner.cancel(b.workRefusal());
+            else b.runner.tick();
+            if (!bodies.containsKey(b.id)) continue;
+            if (!b.walker() && b.runner.activeId() == null && b.entity.getLocation().distanceSquared(b.anchor) > 0.0001)
+                b.entity.teleport(b.anchor);
+            b.entity.setVelocity(new Vector());
+            b.trackChunk();
+            if (b.statePending || (ticks % 20 == 0 && !b.state().equals(b.lastState))) state(b);
+        }
+    }
+    private void cross(Body b, Vec3 to) {
+        if (!terrainReady()) return;
+        String claim = "claims." + b.owner;
+        Map<String,Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("owner", b.owner.toString()); snapshot.put("name", b.name);
+        if (terrain != null) {
+            try { snapshot.put("terrainFixture", terrain.fixture()); snapshot.put("terrainPrefix", terrain.watermark(terrainPort)); }
+            catch (RuntimeException e) { terrainFailed(e); return; }
+        }
+        snapshot.put("kind",b.kind()); snapshot.put("inventory",b.inventory.encoded());
+        snapshot.put("dataClass", dataClass(b.owner));
+        snapshot.put("awayWork", b.away.setting());
+        snapshot.put("claimX", index.getInt(claim + ".x")); snapshot.put("claimZ", index.getInt(claim + ".z"));
+        snapshot.put("x", to.x()); snapshot.put("y", to.y()); snapshot.put("z", to.z());
+        var hand = b.entity.getEquipment().getItemInMainHand();
+        // Paper deliberately refuses serializeAsBytes() on an empty stack.
+        snapshot.put("hand", hand.getType().isAir() ? "" : Base64.getEncoder().encodeToString(hand.serializeAsBytes()));
+        // Publish custody first. This thread cannot execute another action during the
+        // following cancellation/removal; the peer can act only on its own entity.
+        mesh.transfer(b.id, serverName, meshPeer, snapshot);
+        b.runner.cancel("crossing"); b.clearSelection(); menus.closeBody(b.id);
+        b.entity.remove(); bodies.remove(b.id); b.untrack();
+        index.set("helpers." + b.id, null); save();
+        emit("body.departed", b, Map.of("server", meshPeer));
+        mesh.release(b.id, serverName);
+    }
+    private void arrivals() {
+        for (var entry : mesh.pending(serverName).entrySet()) {
+            String id = entry.getKey(); var row = entry.getValue();
+            // Tick-start sync alone races a source commit + transfer arriving
+            // later in this pass. Reconcile the transfer's exact required prefix
+            // BEFORE any destination entity, claim, inventory or arrival exists.
+            if (terrain != null) {
+                try {
+                    if (!row.path("terrainPrefix").isInt()) throw new IllegalStateException("missing transfer terrain prefix");
+                    terrain.requirePrefix(row.path("terrainFixture").asText(), row.path("terrainPrefix").intValue(), terrainPort);
+                } catch (RuntimeException e) { terrainFailed(e); return; }
+            }
+            Body b = bodies.get(id);
+            if (b == null) {
+                World w = Bukkit.getWorlds().getFirst();
+                UUID owner = UUID.fromString(row.path("owner").asText());
+                String name = row.path("name").asText();
+                String claim = "claims." + owner;
+                index.set(claim + ".world", w.getUID().toString());
+                index.set(claim + ".x", row.path("claimX").asInt()); index.set(claim + ".z", row.path("claimZ").asInt());
+                index.set("owners." + owner + ".away-work", row.path("awayWork").asText("off"));
+                classes.set(owner.toString(), row.path("dataClass").asText());
+                try { classes.save(classesFile); } catch (IOException e) { throw new IllegalStateException(e); }
+                Location at = new Location(w, row.path("x").asDouble(), row.path("y").asDouble(), row.path("z").asDouble());
+                w.getChunkAt(at);
+                Mob entity = spawn(at, row.path("kind").asText("allay"), al -> {
+                    configure(al, name);
+                    al.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, id);
+                    al.getPersistentDataContainer().set(ownerKey, PersistentDataType.STRING, owner.toString());
+                    al.getPersistentDataContainer().set(nameKey, PersistentDataType.STRING, name);
+                    String hand = row.path("hand").asText();
+                    al.getEquipment().setItemInMainHand(hand.isEmpty() ? new org.bukkit.inventory.ItemStack(Material.AIR)
+                        : org.bukkit.inventory.ItemStack.deserializeBytes(Base64.getDecoder().decode(hand)));
+                });
+                // Do not publish appeared before arrived; the connector routes using
+                // arrived, and reconnect uses the normal appeared snapshot instead.
+                b = new Body(id, owner, name, entity);
+                if(row.path("inventory").isArray()) {
+                    var encoded=row.path("inventory");
+                    var slots=b.inventory.snapshot();
+                    if(encoded.size()!=slots.length) throw new IllegalStateException("mesh inventory capacity mismatch");
+                    for(int i=0;i<slots.length;i++) slots[i]=encoded.get(i).asText().isEmpty()?null:org.bukkit.inventory.ItemStack.deserializeBytes(Base64.getDecoder().decode(encoded.get(i).asText()));
+                    b.inventory.write(slots);
+                }
+                bodies.put(id, b); b.trackChunk(); save();
+            }
+            mesh.arrived(id, serverName, row.path("generation").asLong());
+            emit("body.arrived", b, Map.of("server", serverName));
+            appeared(b); state(b);
+        }
+    }
+    void shutdown() {
+        villagers.shutdown();
+        menus.closeAll();
+        connection = null;
+        for (Body b : bodies.values()) { b.runner.cancel("disconnected"); b.untrack(); }
+        save(); // Never remove persistent helper entities on shutdown.
+    }
+    @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
+        if (args.length == 0) return false;
+        if (Set.of("kill", "release", "class", "status", "open").contains(args[0])) return staffCommand(sender, args);
+        if (!(sender instanceof Player player)) { sender.sendMessage("helper: player command"); return true; }
+        Body existing = bodies.values().stream().filter(b -> b.owner.equals(player.getUniqueId())).findFirst().orElse(null);
+        switch (args[0]) {
+            case "away" -> {
+                if (args.length != 2 || !Set.of("on", "off").contains(args[1])) {
+                    player.sendMessage("helper: use away on|off"); break;
+                }
+                String path = "owners." + player.getUniqueId() + ".away-work";
+                Object before = index.get(path); index.set(path, args[1]);
+                try { save(); }
+                catch (RuntimeException e) { index.set(path, before); throw e; }
+                for (Body b : bodies.values()) if (b.owner.equals(player.getUniqueId())) { b.away.setting(args[1].equals("on")); state(b); }
+                player.sendMessage("helper: away " + args[1]);
+            }
+            case "claim" -> {
+                for (Body b : bodies.values()) if (b.owner.equals(player.getUniqueId())) { b.clearSelection(); menus.closeBody(b.id); }
+                Location l = player.getLocation(); String path = "claims." + player.getUniqueId();
+                index.set(path + ".world", l.getWorld().getUID().toString());
+                index.set(path + ".x", l.getBlockX()); index.set(path + ".z", l.getBlockZ()); save();
+                player.sendMessage("helper: claimed 16 x 16 plot");
+            }
+            case "spawn", "spawn-team" -> {
+                if (!opening.allows(player.getUniqueId())) { player.sendMessage("helper: switched_off"); break; }
+                var known = index.getConfigurationSection("helpers");
+                // Explicit reference-team provisioning; ordinary spawn remains one-helper.
+                Set<String> owned = new HashSet<>();
+                if (known != null) for (String id : known.getKeys(false))
+                    if (player.getUniqueId().toString().equals(index.getString("helpers." + id + ".owner"))) owned.add(id);
+                bodies.values().stream().filter(b -> b.owner.equals(player.getUniqueId())).forEach(b -> owned.add(b.id));
+                int limit = args[0].equals("spawn-team") ? 2 : 1;
+                if (owned.size() >= limit) { player.sendMessage("helper: already has a helper (limit " + limit + ")"); break; }
+                List<String> names = plugin.getConfig().getStringList("names");
+                String name = HelperCommand.approvedName(names, args.length > 1 ? args[1] : null);
+                if (name == null) { player.sendMessage("helper: name not approved"); break; }
+                String kind=args.length>2?args[2]:"allay";
+                if(args.length>3 || !Set.of("allay","golem").contains(kind)) { player.sendMessage("helper: spawn <name> [allay|golem]"); break; }
+                Location at = player.getLocation().add(2, kind.equals("golem")?0:1, 0);
+                String id = "h_" + UUID.randomUUID();
+                Mob al = spawn(at, kind, e -> {
+                    configure(e, name);
+                    var data = e.getPersistentDataContainer();
+                    data.set(idKey, PersistentDataType.STRING, id);
+                    data.set(ownerKey, PersistentDataType.STRING, player.getUniqueId().toString());
+                    data.set(nameKey, PersistentDataType.STRING, name);
+                });
+                if (mesh != null && !mesh.register(id, serverName)) throw new IllegalStateException("duplicate mesh id");
+                adopt(al); save(); player.sendMessage("helper: spawned " + name);
+            }
+            case "dismiss" -> {
+                if (existing == null) break;
+                menus.closeBody(existing.id); existing.runner.cancel("body_gone"); emit("body.gone", existing, Map.of("reason", "removed"));
+                existing.entity.remove(); existing.untrack(); bodies.remove(existing.id);
+                index.set("helpers." + existing.id, null); if (mesh != null) mesh.remove(existing.id, serverName); save(); player.sendMessage("helper: dismissed");
+            }
+            default -> { return false; }
+        }
+        return true;
+    }
+    private boolean staffCommand(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("craftmax.staff")) { sender.sendMessage("helper: operator only"); return true; }
+        if (args[0].equals("open")) return openingCommand(sender, args);
+        if (args[0].equals("status")) {
+            sender.sendMessage("helper: connected=" + (connection != null) + " helpers=" + bodies.size()
+                + " tasks=" + bodies.values().stream().filter(b -> b.runner.activeId() != null).count()
+                + " tickets=" + Bukkit.getWorlds().stream().mapToInt(w -> w.getPluginChunkTickets().getOrDefault(plugin, List.of()).size()).sum()); return true;
+        }
+        if (args[0].equals("class")) {
+            if (args.length != 3 || !Set.of("minor", "adult").contains(args[2])) return false;
+            Player player = Bukkit.getPlayerExact(args[1]);
+            if (player == null) { sender.sendMessage("helper: player must be online"); return true; }
+            classes.set(player.getUniqueId().toString(), args[2]);
+            try { classes.save(classesFile); } catch (IOException e) { throw new IllegalStateException("cannot save classes", e); }
+            sender.sendMessage("helper: class " + args[2]); return true;
+        }
+        if (args.length != 2) return false;
+        boolean kill = args[0].equals("kill"), all = args[1].equals("all");
+        Set<String> selectedIds = new HashSet<>();
+        for (Body b : bodies.values()) if (all || b.id.equals(args[1]) || b.name.equalsIgnoreCase(args[1])) selectedIds.add(b.id);
+        var known = index.getConfigurationSection("helpers");
+        if (known != null) for (String id : known.getKeys(false))
+            if (all || id.equals(args[1]) || args[1].equalsIgnoreCase(index.getString("helpers." + id + ".name"))) selectedIds.add(id);
+        if (!all && selectedIds.isEmpty()) { sender.sendMessage("helper: no such helper"); return true; }
+        // A released online body must be available immediately; an offline one
+        // may be loaded temporarily, but its away policy still grants no ticket/work.
+        if (!kill) for (String id : selectedIds) if (!bodies.containsKey(id)) {
+            String path = "helpers." + id;
+            World w = Bukkit.getWorld(UUID.fromString(index.getString(path + ".world")));
+            if (w != null) w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
+        }
+        List<Body> selected = bodies.values().stream().filter(b -> selectedIds.contains(b.id)).toList();
+        Map<String,Boolean> before = new HashMap<>();
+        for (Body b : selected) before.put(b.id, kills.killed(b.id));
+        if (all) kills.set("all", kill); else for (String id : selectedIds) kills.set(id, kill);
+        if (all && kill) villagers.killed();
+        try { saveSafety(); }
+        catch (RuntimeException e) {
+            if (!kill) {
+                if (all) kills.set("all", true); else for (String id : selectedIds) kills.set(id, true);
+            }
+            for (Body b : selected) if (kills.killed(b.id)) b.runner.cancel("killed");
+            throw e;
+        }
+        for (Body b : selected) {
+            boolean now = kills.killed(b.id);
+            if (now && !before.get(b.id)) {
+                menus.closeBody(b.id); b.clearSelection(); b.runner.cancel("killed"); if (opening.allows(b.owner)) emit("body.gone", b, Map.of("reason", "killed"));
+            } else if (!now && before.get(b.id)) { appeared(b); state(b); }
+        }
+        sender.sendMessage("helper: " + (kill ? "killed " : "released ") + args[1]); return true;
+    }
+    private boolean openingCommand(CommandSender sender, String[] args) {
+        StagedOpening next;
+        try {
+            if (args.length == 2 && Set.of("all", "none").contains(args[1]))
+                next = new StagedOpening(args[1], 0, Set.of());
+            else if (args.length == 3 && args[1].equals("share"))
+                next = new StagedOpening("share", Integer.parseInt(args[2]), Set.of());
+            else if (args.length >= 3 && args[1].equals("list")) {
+                Set<UUID> owners = new HashSet<>();
+                for (String name : Arrays.copyOfRange(args, 2, args.length)) {
+                    Player player = Bukkit.getPlayerExact(name);
+                    if (player != null) owners.add(player.getUniqueId());
+                    else {
+                        UUID id = UUID.fromString(name);
+                        if (!id.toString().equals(name)) throw new IllegalArgumentException();
+                        owners.add(id);
+                    }
+                }
+                next = new StagedOpening("list", 0, owners);
+            } else throw new IllegalArgumentException();
+        } catch (IllegalArgumentException e) {
+            sender.sendMessage("helper: invalid opening; use open all|none|share <0..100>|list <online names or UUIDs>"); return true;
+        }
+        try { next.save(openingFile); }
+        catch (IOException e) { sender.sendMessage("helper: opening not changed: save failed"); plugin.getLogger().log(java.util.logging.Level.SEVERE, "cannot save opening", e); return true; }
+        StagedOpening before = opening;
+        opening = next; // All transitions and cancellation run on the Paper server thread.
+        for (Body b : bodies.values()) {
+            if (before.allows(b.owner) && !next.allows(b.owner)) {
+                menus.closeBody(b.id); b.clearSelection(); b.runner.cancel("switched_off");
+                if (!kills.killed(b.id) && audit.healthy()) emit("body.gone", b, Map.of("reason", "switched_off"));
+            } else if (!before.allows(b.owner) && next.allows(b.owner)) { appeared(b); state(b); }
+        }
+        sender.sendMessage("helper: opening " + next.mode() + (next.mode().equals("share") ? " " + next.percent() : ""));
+        return true;
+    }
+    // Demo-only two-corner stick UI. the host server chooses its production selection UI.
+    @EventHandler public void select(org.bukkit.event.player.PlayerInteractEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND || event.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK
+            || event.getItem() == null || event.getItem().getType() != Material.STICK) return;
+        Player player = event.getPlayer();
+        Body b = bodies.values().stream().filter(body -> body.owner.equals(player.getUniqueId())).findFirst().orElse(null);
+        if (b == null) return;
+        event.setCancelled(true); // Never open a container/use a block as a side effect of selection.
+        if (kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy() || connection == null) { b.clearSelection(); return; }
+        Location at = event.getClickedBlock().getLocation();
+        if (!player.getWorld().equals(b.entity.getWorld()) || player.getEyeLocation().distanceSquared(at.clone().add(.5,.5,.5)) > 49) {
+            b.clearSelection(); return;
+        }
+        RegionSelection.Box claim = b.claimBox();
+        if (claim == null) { b.clearSelection(); player.sendMessage("helper: claim a plot first"); return; }
+        RegionSelection.Point p = point(at);
+        if (b.corner == null) {
+            b.region = null; b.corner = p; player.sendMessage("helper: first corner selected");
+        } else {
+            b.region = RegionSelection.clip(b.corner, p, claim); b.corner = null;
+            player.sendMessage(b.region == null ? "helper: region empty or exceeds 96 blocks" : "helper: region selected (clipped to claim)");
+        }
+    }
+    private static RegionSelection.Point point(Location l) { return new RegionSelection.Point(l.getBlockX(), l.getBlockY(), l.getBlockZ()); }
+    private Map<String, Object> grounding(Body b) {
+        Player p = b.player();
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("player", b.ownerId()); data.put("data_class", dataClass(b.owner));
+        data.put("owner_pos", point(p.getLocation()).wire());
+        var ray = p.rayTraceBlocks(6, FluidCollisionMode.NEVER);
+        var hit = ray == null ? null : ray.getHitBlock();
+        Map<String, Object> looking = hit == null ? null : new LinkedHashMap<>(point(hit.getLocation()).wire());
+        if (looking != null) looking.put("block", hit.getType().getKey().toString());
+        data.put("looking_at", looking); return data;
+    }
+    @EventHandler public void quit(org.bukkit.event.player.PlayerQuitEvent event) {
+        clearSelection(event.getPlayer());
+        for (Body b : bodies.values()) if (b.owner.equals(event.getPlayer().getUniqueId())) {
+            b.actor = event.getPlayer();
+            b.away.left(b.runner.activeId() != null);
+            String refusal = b.workRefusal();
+            if (refusal != null) b.runner.cancel(refusal);
+            b.trackChunk(); state(b);
+        }
+    }
+    @EventHandler public void joined(org.bukkit.event.player.PlayerJoinEvent event) {
+        UUID owner = event.getPlayer().getUniqueId();
+        var helpers = index.getConfigurationSection("helpers");
+        if (helpers != null) for (String id : helpers.getKeys(false)) {
+            String path = "helpers." + id;
+            if (!owner.toString().equals(index.getString(path + ".owner"))) continue;
+            World w = Bukkit.getWorld(UUID.fromString(index.getString(path + ".world")));
+            if (w != null) w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
+        }
+        for (Body b : bodies.values()) if (b.owner.equals(owner)) {
+            b.actor = event.getPlayer(); b.away.returned(); b.trackChunk(); state(b);
+        }
+    }
+    @EventHandler public void worldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) { clearSelection(event.getPlayer()); }
+    private void clearSelection(Player p) { menus.close(p.getUniqueId()); for (Body b : bodies.values()) if (b.owner.equals(p.getUniqueId())) b.clearSelection(); }
+    @EventHandler(ignoreCancelled = true) public void clicked(PlayerInteractEntityEvent event) {
+        for (Body b : bodies.values()) if (b.entity.equals(event.getRightClicked())) {
+            event.setCancelled(true); // Both hands: never give/take an item through vanilla interaction.
+            if (event.getHand() == EquipmentSlot.HAND && b.owner.equals(event.getPlayer().getUniqueId()) && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy())
+                emit("mc.clicked", b, grounding(b));
+            return;
+        }
+    }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void heard(AsyncPlayerChatEvent event) {
+        UUID owner = event.getPlayer().getUniqueId(); String text = event.getMessage();
+        // Capture immutable data on the async thread; lookup/class/kill/world access stays on the server thread.
+        plugin.getServer().getScheduler().runTask(plugin, () -> heard(owner, null, text));
+    }
+    @EventHandler(ignoreCancelled = true) public void whisper(PlayerCommandPreprocessEvent event) {
+        String[] words = event.getMessage().split("\\s+", 3);
+        if (words.length != 3 || !Set.of("/msg", "/tell", "/w").contains(words[0].toLowerCase(Locale.ROOT))) return;
+        UUID owner = event.getPlayer().getUniqueId();
+        boolean addressed = bodies.values().stream().anyMatch(b -> b.owner.equals(owner) && b.name.equalsIgnoreCase(words[1]));
+        if (addressed) { event.setCancelled(true); heard(owner, words[1], words[2]); }
+    }
+    private void heard(UUID owner, String whisper, String text) {
+        for (Body b : bodies.values()) {
+            if (!b.owner.equals(owner) || kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy() || b.player() == null) continue;
+            if (whisper == null && !text.matches("(?is)^" + java.util.regex.Pattern.quote(b.name) + "(?:[,:]\\s*|\\s+).+")) continue;
+            if (text.isBlank()) continue;
+            String bounded = text.substring(0, Math.min(text.length(), 256));
+            if (connection == null || !b.player().getWorld().equals(b.entity.getWorld())) continue;
+            Map<String, Object> data = grounding(b); data.put("text", bounded);
+            if (b.region != null) { data.put("region", b.region.wire()); b.region = null; }
+            emit("mc.heard", b, data);
+        }
+    }
+    private final class Body implements BodyPort {
+        final String id, name;
+        final UUID owner;
+        final Mob entity;
+        final HelperInventory inventory;
+        final GroundNavigation ground;
+        boolean walker() { return entity instanceof IronGolem; }
+        String kind() { return walker()?"golem":"allay"; }
+        final TaskRunner runner;
+        final AwayWork away;
+        Player actor; // attribution only: never use this retained offline reference for UI/presence.
+        final BlockWorld blockWorld;
+        Location anchor;
+        Chunk chunk;
+        Map<String, Object> lastState;
+        final StateCadence stateCadence = new StateCadence(System::nanoTime);
+        boolean statePending;
+        RegionSelection.Point corner;
+        RegionSelection.Box region;
+        void clearSelection() { corner = null; region = null; }
+        RegionSelection.Box claimBox() {
+            String path = "claims." + owner; World w = entity.getWorld();
+            if (!w.getUID().toString().equals(index.getString(path + ".world"))) return null;
+            int x = index.getInt(path + ".x"), z = index.getInt(path + ".z");
+            return new RegionSelection.Box(new RegionSelection.Point(x-8, w.getMinHeight(), z-8),
+                new RegionSelection.Point(x+7, w.getMaxHeight()-1, z+7));
+        }
+        Body(String id, UUID owner, String name, Mob entity) {
+            this.id = id; this.owner = owner; this.name = name; this.entity = entity; anchor = entity.getLocation();
+            inventory=new HelperInventory(plugin,entity);
+            ground=entity instanceof IronGolem?new GroundNavigation(entity,this::canRoam):null;
+            // Persist identity/location even when policy forbids a chunk ticket.
+            // This also migrates pre-away indexes before an offline helper unloads.
+            String path = "helpers." + id;
+            index.set(path + ".owner", owner.toString()); index.set(path + ".name", name); index.set(path + ".world", entity.getWorld().getUID().toString());
+            index.set(path + ".cx", anchor.getBlockX() >> 4); index.set(path + ".cz", anchor.getBlockZ() >> 4); save();
+            actor = Bukkit.getPlayer(owner);
+            away = new AwayWork("on".equals(index.getString("owners." + owner + ".away-work", "off")), actor != null,
+                Math.max(1, (long)(plugin.getConfig().getDouble("away-work.minutes", 15) * 60000)),
+                Math.max(1, plugin.getConfig().getInt("away-work.actions", 100)), () -> System.nanoTime() / 1_000_000L);
+            blockWorld = new BlockWorld(plugin, entity, inventory, this::protectionActor, this::claimed, HelperBodies.this::playerId, HelperBodies.this::dataClass,
+                terrain, terrainPort, HelperBodies.this::terrainFailed);
+            runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000L,
+                (task, pos) -> emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
+        }
+        public Vec3 position() { Location l = entity.getLocation(); return new Vec3(l.getX(), l.getY(), l.getZ()); }
+        public boolean walks() { return walker(); }
+        public void navigate(Vec3 target,double radius,long now,java.util.function.BooleanSupplier active) {
+            ground.tick(target,radius,now,active);
+            if(!active.getAsBoolean()) return;
+            Vec3 at=position();
+            if(mesh!=null && (meshSide.equals("west")?at.x()>=0:at.x()<0)) cross(this,at);
+            else anchor=entity.getLocation();
+        }
+        public void stopNavigation() { if(ground!=null) ground.stop(); }
+        public void move(Vec3 to) {
+            if (mesh != null && (meshSide.equals("west") ? to.x() >= 0 : to.x() < 0)) {
+                cross(this, to); return;
+            }
+            Location l = new Location(entity.getWorld(), to.x(), to.y(), to.z());
+            if (entity.teleport(l)) anchor = l;
+        }
+        public boolean blocked(Vec3 p) {
+            World w = entity.getWorld(); double hw = entity.getWidth() / 2, h = entity.getHeight();
+            return p.y() < w.getMinHeight() || p.y() + h >= w.getMaxHeight() || !canRoam(p)
+                || w.hasCollisionsIn(new BoundingBox(p.x()-hw, p.y(), p.z()-hw, p.x()+hw, p.y()+h, p.z()+hw));
+        }
+        public String ownerId() { return playerId(owner); }
+        Player player() { return away.online() ? Bukkit.getPlayer(owner) : null; }
+        Player protectionActor() { return workRefusal() == null ? (player() != null ? player() : actor) : null; }
+        public String workRefusal() { return terrainHealthy ? away.runningRefusal() : "killed"; }
+        public Vec3 ownerPosition() {
+            Player p = player();
+            if (p == null || !p.getWorld().equals(entity.getWorld())) return null;
+            Location l = p.getLocation(); return new Vec3(l.getX(), l.getY(), l.getZ());
+        }
+        public boolean canRoam(Vec3 to) {
+            String path = "claims." + owner;
+            if (!entity.getWorld().getUID().toString().equals(index.getString(path + ".world"))) return false;
+            int x = index.getInt(path + ".x"), z = index.getInt(path + ".z");
+            int margin = away.online() ? plugin.getConfig().getInt("roam-margin", 16) : 0;
+            return to.x() >= x-8-margin && to.x() < x+8+margin && to.z() >= z-8-margin && to.z() < z+8+margin
+                && to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight();
+        }
+        public boolean claimedBlock(AreaWork.Cell cell) {
+            World w = entity.getWorld();
+            return cell.y() >= w.getMinHeight() && cell.y() < w.getMaxHeight()
+                && claimed(new Location(w, cell.x(), cell.y(), cell.z()));
+        }
+        public BlockWork.Port blocks() { return blockWorld; }
+        public ContainerWork.Port containers() { return new ContainerWorld(entity, inventory, this::protectionActor, this::claimed); }
+        boolean claimed(Location l) {
+            String path = "claims." + owner;
+            if (!l.getWorld().getUID().toString().equals(index.getString(path + ".world"))) return false;
+            int x=index.getInt(path+".x"), z=index.getInt(path+".z");
+            return l.getBlockX()>=x-8 && l.getBlockX()<x+8 && l.getBlockZ()>=z-8 && l.getBlockZ()<z+8;
+        }
+        Map<String, Object> wirePos() { return TaskRunner.pos(position()); }
+        Map<String, Object> state() {
+            Map<String, Object> state = new LinkedHashMap<>(); state.put("pos", wirePos()); state.put("hp", entity.getHealth());
+            var hand = entity.getEquipment().getItemInMainHand();
+            state.put("inventory", inventory.wire());
+            Map<String, Object> ownerState = new LinkedHashMap<>(); ownerState.put("online", away.online()); ownerState.put("away_work", away.setting());
+            boolean observe = retainChunk();
+            Vec3 op = ownerPosition();
+            if (observe && op != null && blockWorld.visible(player())) ownerState.put("pos", TaskRunner.pos(op));
+            state.put("owner", ownerState);
+            // Read-only block scans can acquire temporary Paper chunk tickets.
+            // Once work is disallowed, even observations must stop refreshing chunks.
+            state.put("near", observe ? blockWorld.near() : List.of());
+            state.put("scan", observe ? blockWorld.stateScan() : List.of());
+            state.put("entities", observe ? blockWorld.entities() : List.of());
+            state.put("task", runner.activeId()); return state;
+        }
+        boolean retainChunk() {
+            return away.keepLoaded(runner.activeId() != null) && !kills.killed(id) && opening.allows(owner) && auditHealthy();
+        }
+        void trackChunk() {
+            if (!retainChunk()) { untrack(); return; }
+            Chunk next = entity.getLocation().getChunk();
+            if (chunk != null && chunk.equals(next)) return;
+            next.addPluginChunkTicket(plugin);
+            Chunk old = chunk; chunk = next;
+            // Tickets are per plugin, not per body; don't release a shared chunk.
+            if (old != null && bodies.values().stream().noneMatch(b -> old.equals(b.chunk))) old.removePluginChunkTicket(plugin);
+            String path = "helpers." + id;
+            index.set(path + ".owner", owner.toString());
+            index.set(path + ".world", next.getWorld().getUID().toString());
+            index.set(path + ".cx", next.getX()); index.set(path + ".cz", next.getZ()); save();
+        }
+        void untrack() {
+            Chunk old = chunk; chunk = null;
+            if (old != null && bodies.values().stream().noneMatch(b -> old.equals(b.chunk))) old.removePluginChunkTicket(plugin);
+        }
+    }
+}

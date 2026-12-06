@@ -1,0 +1,1 @@
+{"reply":{"kind":"stop"},"request":{"prompt":"Stop and wait for the owner.","purpose":"test-plan","schema":{"additionalProperties":false,"properties":{"kind":{"const":"stop"}},"required":["kind"],"type":"object"}},"version":1}

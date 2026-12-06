@@ -1,0 +1,14 @@
+{
+  "run": {
+    "conclusion": "success",
+    "databaseId": 47339432873,
+    "event": "push",
+    "headBranch": "main",
+    "headSha": "a9a1f31bda61bcf9602aeae132365c38727b76b2",
+    "status": "completed",
+    "url": "https://github.com/softmax-universe/craftmax/actions/runs/47339432873",
+    "workflowName": "demo"
+  },
+  "results": [],
+  "note": "The historical main run predates the server-story rename. Its old story IDs are not relabelled as new execution evidence; refresh after a main run with the current catalog."
+}

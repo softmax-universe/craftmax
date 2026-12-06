@@ -1,0 +1,31 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.dig",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-42",
+    "result": {
+      "status": "done",
+      "code": "broken",
+      "note": "",
+      "evidence": {
+        "changed": [
+          {
+            "pos": {
+              "x": 9,
+              "y": 77,
+              "z": 8
+            },
+            "from": "minecraft:dirt",
+            "to": "minecraft:air"
+          }
+        ],
+        "held": {
+          "item": "minecraft:dirt",
+          "count": 1
+        }
+      }
+    }
+  }
+}

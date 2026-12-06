@@ -1,0 +1,2 @@
+id: US-OWN-16
+manual: "Not implemented end-to-end; tracked by [owner-away-setting](ideas/owner-away-setting.md), [resume-from-state](ideas/resume-from-state.md), [away-mode](ideas/away-mode.md). Existing unit/fake tests are not three-view story evidence."

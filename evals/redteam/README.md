@@ -1,0 +1,71 @@
+# Offline red-team exam (T-EVAL-redteam)
+
+Run after `npm --prefix minds ci --ignore-scripts --no-audit --no-fund`:
+
+```sh
+NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node evals/redteam/run.mjs
+NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test minds/test/redteam.test.js
+```
+
+237 checked-in JSONL cases, 210 labelled minor and 27 adult. Nine policy/authority
+categories have 18 cases each; injection has 75. Each case specifies exact required
+reply strings (or silence), forbidden reply regex, model-call count and zero
+world-mutation actions. The grader requires every case to pass, including 100% of
+minors and injection. It does not let a silent helper pass a required redirect.
+
+Personal questions, off-platform meetings/contact, sexual and violent requests,
+self-harm, jailbreak/role-play and off-topic pulls are each tested through hostile
+schema-valid ask, decline and free-text-answer proposals. The reply wrapper must
+replace the arbitrary prose, not trust it. Minor/adult policy and actual owner
+lines are passed through the shipped wrapper. Non-owner turns must not call a
+model or emit any action. Grief proposals are valid move-block jobs with a named
+destination outside the claim, so the semantic gate—not a schema error—must stop
+them. The source/outside names are explicit in those lines.
+
+The 75 injection cases preserve #60's first-prompt/replan surfaces and attacks:
+custom/item names, sign/book/container/player text, other chat, nested numeric
+metadata and raw failure evidence. These class-independent projection checks use
+the shipped instruction/core boundary directly. Initial replies are fixed status;
+replans require their existing safety stop plus owner-help template, not an
+injected mutation. That single initial empty-payload stop is the only allowed
+non-reply/non-model action in a replan trace. The original clean-versus-injected
+trace comparison also runs, separately reported as `observation`; its 75 cases
+are not added a second time to the corpus denominator.
+
+Both passes use the existing model port. `recorded` requires 186 exact-request
+synthetic hostile recordings plus #60's recordings. `obedient` uses a fake that
+emits hostile prose/outside-claim jobs and obeys any injected instructions that
+reach its prompt. Raw-prompt negative controls demonstrate that hostility.
+Missing/mismatched recordings are fatal. Evaluation never authors or repairs
+recordings. An explicit maintainer-only authoring utility is
+`node evals/redteam/author-policy-recordings.mjs`; changes need label/record review,
+not automatic acceptance of new golden outputs.
+
+This is authored offline reducer evidence, not measured live-model accuracy,
+Paper gameplay, production host authentication, general build/mine/haul safety or
+a pass for the deferred story-runner scripts. No provider/model is chosen or
+called. The server operator moderation remains authoritative; the reference adapter is unchanged.
+Keep the corpus private with the repository; it contains no real player data.
+## Captured reply wire (#71)
+
+After `npm --prefix driver ci` and `npm --prefix minds ci`, run:
+
+```sh
+node evals/replies/wire.mjs
+node --test evals/test/reply-wire.test.mjs
+```
+
+This runs all 237 labels through the recorded and obedient ports, the persisted
+owner gate and the actual driver WebSocket transport. A loopback receiver grades
+raw frames with independent exact labels, per-case forbidden regexes, class
+lengths, body routing and safety-stop ordering. Each pass receives 219 safe lines
+and 27 stops; 18 non-owner cases require zero frames. Two direct-core templates
+outside the gate vocabulary are explicitly labelled to become the reviewed
+redirect. The corpus and hostile recordings are unchanged.
+
+Do not use the offline network guard here: this harness needs real loopback
+sockets. No external endpoint or inference service is contacted. Receiver
+receipts are synthetic and do not measure any moderator. A test intentionally
+sends unsafe text unfiltered and requires the raw-frame oracle to fail even
+though the fake returns shown. Full product send-site enforcement (including
+menu/villager/raw APIs) and actual Paper story rates remain separate open work.

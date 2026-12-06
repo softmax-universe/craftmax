@@ -1,0 +1,6 @@
+{
+  "actions_per_s_connection": 200,
+  "actions_per_s_body": 20,
+  "state_bytes_max": 65536,
+  "state_per_s_max": 20
+}

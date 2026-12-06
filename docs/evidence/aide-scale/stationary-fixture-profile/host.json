@@ -1,0 +1,36 @@
+{
+  "platform": "Linux-7.0.0-1014-aws-x86_64-with-glibc2.39",
+  "visibleCpuCount": 16,
+  "collectorAffinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "slot": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/hermes-slot-043f2c51-2c0b-4b03-ba0e-b7031d71e993.scope",
+  "cpu.max": "400000 100000",
+  "memory.max": "15032385536",
+  "note": "Slot quotas are CPU-time and memory limits, not physical-core or capacity acceptance; liveProfileProcess, when supplied, records the measured process affinity separately.",
+  "liveProfileProcess": {
+    "pid": 796827,
+    "affinity": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "cgroup": "0::/user.slice/user-1000.slice/user@1000.service/app.slice/hermes-slot-043f2c51-2c0b-4b03-ba0e-b7031d71e993.scope"
+  }
+}

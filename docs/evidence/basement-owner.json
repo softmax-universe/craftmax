@@ -1,0 +1,16 @@
+{
+  "scope": "recorded owner basement lifecycle; Part of #63 only; mesh not claimed",
+  "modelRequests": 1,
+  "privateReplies": 3,
+  "strangerReplies": 0,
+  "confirmedCleared": 138,
+  "delivered": 138,
+  "peakStacks": 3,
+  "checkedCells": 3328,
+  "returnFollow": true,
+  "ownerWalked": 3.4499906901427497,
+  "helperFollowed": 2,
+  "actions": 462,
+  "replaySteps": 958,
+  "recordedEvents": 2
+}

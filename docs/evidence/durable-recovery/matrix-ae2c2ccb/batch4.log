@@ -1,0 +1,14 @@
+up: paper 39965, rcon 39975, adapter 39980 on 127.0.0.1 (whitelist false); state in /tmp/hermes-work/e1e65273-2758-43af-8795-4c9342803432/work/paper-4
+2026-12-05T19:48:36Z START move-block:sigkill:18:2
+2026-12-05T19:49:02Z PASS move-block:sigkill:18:2
+2026-12-05T19:49:02Z START collect:sigkill:0:20
+2026-12-05T19:52:13Z PASS collect:sigkill:0:20
+2026-12-05T19:52:13Z START come:sigkill:0:20
+2026-12-05T19:53:54Z PASS come:sigkill:0:20
+2026-12-05T19:53:54Z START follow:sigkill:0:20
+2026-12-05T19:59:49Z PASS follow:sigkill:0:20
+2026-12-05T19:59:49Z START wait:sigkill:0:20
+2026-12-05T20:00:33Z PASS wait:sigkill:0:20
+2026-12-05T20:00:33Z START give:sigkill:0:20
+2026-12-05T20:01:15Z PASS give:sigkill:0:20
+stopped paper (2712510)

@@ -1,0 +1,426 @@
+// adapter endpoint transport only. Runtime surface protocol and host policy are separate.
+import { EventEmitter } from 'node:events';
+import { randomUUID } from 'node:crypto';
+import WebSocket from 'ws';
+import { decodeFrame, redactor, IngressBudget } from './security.mjs';
+import { validateMessage, VERSION } from '../driver/src/schema.mjs';
+import { OwnerTextGate } from '../minds/reply-filter/owner.js';
+import { WireLog } from './wire-log.mjs';
+
+const textOps = new Set(['mc.reply', 'menu.open', 'villager.say']);
+
+export function backoff(attempt, random = Math.random) {
+  // Equal jitter: 1..2 then 2..4 seconds. Leave room for the default 5s
+  // handshake inside the 10s recovery budget even after a long outage.
+  const cap = 2000 * 2 ** Math.min(attempt, 1);
+  return cap / 2 + random() * cap / 2;
+}
+const local = (code) => ({ status: 'cancelled', code, note: '', evidence: {} });
+
+/** Many authenticated adapter connections, no game logic, no offline action queue.
+ * `act` returns an adapter result or an explicitly local transport disposition.
+ * Local dispositions are NOT fabricated wire results (see README).
+ */
+export class Connector extends EventEmitter {
+  #textSafety;
+  #textBusy = new Set();
+  #actionObservations = new WeakMap();
+  /** Immutable admitted snapshot metadata, bound to the actual result object. */
+  actionObservation(result) { return this.#actionObservations.get(result); }
+  constructor({ servers, minIntervalMs = 100, maxPending = 1000,
+    maxRoutes = 10_000, ingressRate = 2000, ingressBurst = 4000,
+    handshakeMs = 5000, silenceMs = 30_000, pingMs = 10_000,
+    resultGraceMs = 5000, random = Math.random, log = () => {}, now = () => performance.now(), textSafety, wireLog }) {
+    super();
+    if (textSafety !== undefined && (typeof textSafety?.root !== 'string' ||
+        !textSafety.root.length || typeof textSafety.context !== 'function')) throw new Error('invalid textSafety');
+    if (wireLog !== undefined && !(wireLog instanceof WireLog)) throw Error('invalid wireLog');
+    this.wireLog = wireLog;
+    this.#textSafety = textSafety && { root: textSafety.root, context: textSafety.context };
+    if (!Array.isArray(servers)) throw new Error('servers required');
+    for (const [name, value] of Object.entries({ minIntervalMs, maxPending, maxRoutes, ingressRate, ingressBurst, handshakeMs, silenceMs, pingMs, resultGraceMs })) {
+      if (!Number.isSafeInteger(value) || value < 1) throw new Error(`invalid ${name}`);
+    }
+    if (typeof now !== 'function') throw new Error('invalid now');
+    this.routes = new Map();
+    this.servers = new Map();
+    this.options = { minIntervalMs, maxPending, maxRoutes, ingressRate, ingressBurst, handshakeMs, silenceMs, pingMs, resultGraceMs, random, log, now };
+    this.running = false;
+    this.credentials = new Set();
+    this.generations = new Map();
+    this.reconcileServers(servers);
+  }
+
+  /** Atomically validate membership, then drain removals/changes without cancelling receipts. */
+  reconcileServers(servers) {
+    if (!Array.isArray(servers)) throw new Error('invalid server config');
+    const wanted = new Map();
+    for (const { id, url, token } of servers) {
+      let u;
+      try { u = new URL(url); } catch { throw new Error('invalid server config'); }
+      if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || wanted.has(id) || typeof token !== 'string' || !token || /[\u0000-\u0020\u007f]/.test(token) || '[REDACTED]'.includes(token) ||
+          !['ws:', 'wss:'].includes(u.protocol) || u.username || u.password || u.search || u.hash) throw new Error('invalid server config');
+      if (u.protocol === 'ws:' && !['127.0.0.1', '[::1]', 'localhost'].includes(u.hostname)) {
+        throw new Error('non-loopback endpoints require wss');
+      }
+      wanted.set(id, { id, url, token });
+    }
+    this.wireLog?.bindConnector(this);
+    // Retain historical credentials for redaction after rotation/removal too.
+    for (const c of wanted.values()) this.credentials.add(c.token);
+    this.wireLog?.addCredentials(this.credentials);
+    for (const [id, s] of this.servers) {
+      const next = wanted.get(id);
+      if (next && next.url === s.url && next.token === s.token) {
+        const withdrawing = s.draining || s.rotating;
+        s.draining = false; s.rotating = false; s.replacement = null;
+        // A withdrawn removal may have cancelled the only pending retry.
+        if (withdrawing && this.running && !s.disabled && !s.ws) this.#dial(s);
+      } else if (next && next.url === s.url) {
+        // Credential-only rotation does not make a healthy helper unavailable
+        // while long-lived receipts finish. Keep OLD accepted until NEW is ready.
+        s.draining = false; s.rotating = true; s.replacement = next;
+        queueMicrotask(() => this.#completeDrain(s));
+      } else {
+        s.draining = true; s.rotating = false; s.replacement = next ?? null;
+        clearTimeout(s.retry); s.retry = null;
+        queueMicrotask(() => this.#completeDrain(s));
+      }
+      wanted.delete(id);
+    }
+    for (const config of wanted.values()) this.#addServer(config);
+  }
+
+  #addServer(config, generation = 0) {
+    const s = { ...config, generation, attempt: 0, pending: new Map(), ready: false, disabled: false, draining: false, rotating: false };
+    this.servers.set(s.id, s);
+    if (this.running) this.#dial(s);
+  }
+
+  #completeDrain(s) {
+    if ((!s.draining && !s.rotating) || s.pending.size || this.servers.get(s.id) !== s) return;
+    const replacement = s.replacement;
+    this.#disconnect(s, false);
+    this.servers.delete(s.id);
+    if (replacement) this.#addServer(replacement, s.generation);
+    this.emit('status', { server: s.id, state: replacement ? 'rotating' : 'drained' });
+  }
+
+  start() {
+    if (this.running) return;
+    this.running = true;
+    for (const s of this.servers.values()) if (!s.disabled) this.#dial(s);
+  }
+
+  stop() {
+    this.running = false;
+    for (const s of this.servers.values()) {
+      clearTimeout(s.retry);
+      this.#disconnect(s, false);
+    }
+  }
+
+  health() {
+    return [...this.servers.values()].map(({ id, ready, disabled, draining, rotating, generation, pending }) =>
+      ({ id, ready, disabled, draining, rotating, generation, pending: pending.size }));
+  }
+
+  #record(s, direction, message, trace) {
+    try {
+      // Endpoint IDs, like helper IDs, are causal scope. Never rewrite them or
+      // allow a current/removed credential to escape through envelope metadata.
+      const body = trace?.body ?? message.params?.body;
+      if (this.wireLog && [...this.credentials].some(token => s.id.includes(token) || body?.includes(token))) throw Error('credential in envelope identity');
+      return this.wireLog?.wire({ server: s.id, generation: s.generation, direction, message }, trace);
+    }
+    catch { s.disabled = true; this.#disconnect(s, false); throw Error('wire log failed'); }
+  }
+
+  #log(s, direction, message, trace) {
+    const transport = s.ws;
+    const context = direction === 'to_runtime' ? this.#record(s, direction, message, trace) : undefined;
+    const scrub = redactor([...this.credentials]);
+    try { this.options.log(scrub({ server: s.id, generation: s.generation, direction, message })); }
+    catch {
+      if (s.ws === transport) { s.disabled = true; this.#disconnect(s, false, transport); }
+      throw new Error('wire log failed');
+    }
+    return context;
+  }
+
+  #send(s, msg) {
+    const transport = s.ws;
+    this.#log(s, 'to_adapter', msg);
+    if (s.ws !== transport || transport?.readyState !== WebSocket.OPEN) throw new Error('transport changed');
+    this.#record(s, 'to_adapter', msg);
+    transport.send(JSON.stringify(msg));
+  }
+
+  #dial(s) {
+    if (!this.running || s.disabled || s.draining || s.ws) return;
+    s.generation = (this.generations.get(s.id) ?? 0) + 1;
+    this.generations.set(s.id, s.generation);
+    s.ready = false;
+    s.lastSend = -Infinity;
+    s.admission = null;
+    s.bodyNext = new Map();
+    s.lastReceive = performance.now();
+    s.ingress = new IngressBudget(this.options.ingressRate, this.options.ingressBurst);
+    s.helloId = `hello-${randomUUID()}`;
+    const ws = new WebSocket(s.url, { maxPayload: 65_536, perMessageDeflate: false, autoPong: false, handshakeTimeout: this.options.handshakeMs });
+    s.ws = ws;
+    const current = () => this.running && s.ws === ws;
+    s.handshake = setTimeout(() => { if (current()) this.#disconnect(s, true, ws); }, this.options.handshakeMs);
+    ws.on('open', () => {
+      if (!current()) return;
+      try { this.#send(s, { jsonrpc: '2.0', id: s.helloId, method: 'hello', params: { version: VERSION, token: s.token } }); }
+      catch { this.#disconnect(s, true, ws); }
+    });
+    ws.on('message', (data, binary) => {
+      if (!current()) return;
+      try {
+        if (binary) throw new Error('binary frame');
+        if (!s.ingress.accept()) throw Error('wire rate limit');
+        const msg = decodeFrame(data, binary, m => m?.id === s.helloId ? 'hello' : s.pending.get(m?.id)?.op);
+        const p = s.pending.get(msg?.id);
+        s.lastReceive = performance.now();
+        if (!s.ready) {
+          if (msg.id !== s.helloId) throw new Error('message before hello');
+          this.#log(s, 'to_runtime', msg);
+          if (!current()) return; // log hooks can synchronously replace the session
+          if (msg.error) {
+            s.disabled = true;
+            this.#disconnect(s, false, ws);
+            this.emit('status', { server: s.id, state: 'refused' });
+            return;
+          }
+          clearTimeout(s.handshake);
+          s.hello = msg.result;
+          // Smooth admission, not burst credit: use this session's advertised
+          // connection/body rates plus a small transport/timer safety margin.
+          s.connectionGap = Math.max(this.options.minIntervalMs, 1000 / s.hello.limits.actions_per_s_connection + 5);
+          s.bodyGap = 1000 / s.hello.limits.actions_per_s_body + 5;
+          s.ready = true;
+          // Reset only after successful auth, never on TCP open.
+          s.attempt = 0;
+          s.seq = 0;
+          s.ping = setInterval(() => {
+            if (!current()) return;
+            if (performance.now() - s.lastReceive >= this.options.silenceMs) this.#disconnect(s, true, ws);
+            else ws.ping();
+          }, this.options.pingMs);
+          this.emit('status', { server: s.id, state: 'ready' });
+          return;
+        }
+        if (msg.method) {
+          if (msg.params.seq !== s.seq + 1) throw new Error('event sequence gap or regression');
+          s.seq = msg.params.seq;
+          const body = msg.params.body;
+          if (msg.method === 'body.appeared') {
+            if (!this.routes.has(body) && this.routes.size >= this.options.maxRoutes) throw Error('route limit');
+            this.routes.set(body, { server: s.id, generation: s.generation, capabilities: msg.params.data.capabilities });
+          }
+          // Late events from a previous owner must not drive or kill a helper
+          // now routed elsewhere. A valid gone event is delivered once, then removed.
+          const ownsRoute = this.routes.get(body)?.server === s.id;
+          if (ownsRoute && msg.method === 'body.gone') this.routes.delete(body);
+          // Commit sequence/route fences before any reentrant host log callback.
+          const trace = this.#log(s, 'to_runtime', msg);
+          if (!current()) return;
+          if (ownsRoute) this.emit('notification', { server: s.id, message: msg, ...(trace ? { trace } : {}) });
+        } else {
+          const trace = this.#log(s, 'to_runtime', msg, p?.trace);
+          if (!current()) return;
+          if (p) {
+            const context = trace ? { trace } : {};
+            if (msg.error) {
+              this.#finish(s, msg.id, { source: 'protocol', error: msg.error, ...context });
+            } else {
+              this.#finish(s, msg.id, { source: 'adapter', result: msg.result, ...context });
+            }
+          } else {
+            // A duplicate completed response is harmless; never deliver a second outcome.
+            this.emit('status', { server: s.id, state: 'unmatched-response' });
+          }
+        }
+      } catch {
+        // Fence failed-session routes and sends before publishing any host callback.
+        // Cleanup remains bound to this socket, never a replacement from a log hook.
+        this.#disconnect(s, true, ws);
+        this.emit('status', { server: s.id, state: 'protocol-failure' });
+      }
+    });
+    const control = (data, ping) => {
+      if (!current()) return;
+      if (!s.ingress.accept()) return this.#disconnect(s, true, ws);
+      s.lastReceive = performance.now();
+      if (ping) ws.pong(data);
+    };
+    ws.on('pong', data => control(data, false));
+    ws.on('ping', data => control(data, true));
+    ws.on('error', () => { if (current()) this.#disconnect(s, true, ws); });
+    ws.on('close', (code) => {
+      if (!current()) return;
+      if ([4001, 4002, 4003].includes(code)) s.disabled = true;
+      this.#disconnect(s, !s.disabled, ws);
+    });
+  }
+
+  #finish(s, id, outcome) {
+    const p = s.pending.get(id);
+    if (!p) return;
+    s.pending.delete(id);
+    clearTimeout(p.timer);
+    const result = { id, ...outcome };
+    if (outcome.source === 'adapter') this.#actionObservations.set(result, p.observation);
+    p.resolve(result);
+    queueMicrotask(() => this.#completeDrain(s));
+  }
+
+  #disconnect(s, retry, expected = s.ws) {
+    if (s.ws !== expected) return;
+    clearTimeout(s.handshake);
+    clearInterval(s.ping);
+    const ws = s.ws;
+    s.ws = null; // fence all callbacks before disposing the transport
+    s.ready = false;
+    for (const [body, route] of this.routes) if (route.server === s.id) this.routes.delete(body);
+    for (const id of s.pending.keys()) this.#finish(s, id, { source: 'local', result: local('disconnected') });
+    if (ws) ws.terminate();
+    clearTimeout(s.retry);
+    if (retry && this.running && !s.disabled && !s.draining) {
+      const delayMs = backoff(s.attempt++, this.options.random);
+      const generation = s.generation;
+      const timer = setTimeout(() => {
+        if (s.retry !== timer || s.generation !== generation) return;
+        s.retry = null;
+        this.#dial(s);
+      }, delayMs);
+      s.retry = timer;
+      // Host callbacks may synchronously stop/start. Publish only after the
+      // cancellable retry exists; no lifecycle mutation follows the callback.
+      this.emit('status', { server: s.id, state: 'backoff', delayMs });
+    }
+  }
+
+  /** No hidden queue or replay. Pacing rejection means nothing was sent.
+   * Each call receives a fresh transport ID; caller correlations belong to the host.
+   */
+  async act(op, body, args = {}, { deadline_s = 10, trace } = {}) {
+    const route = this.routes.get(body);
+    const s = this.servers.get(route?.server);
+    const id = `action-${randomUUID()}`;
+    const refuse = (code) => ({ id, source: 'local', result: local(code) });
+    if (!this.running || !s?.ready || route.generation !== s.generation) return refuse('disconnected');
+    if (s.draining) return refuse('draining');
+    if (trace) {
+      try {
+        this.wireLog.check(trace, { server: s.id, body, generation: s.generation });
+        if (trace.kind === 'wire' && trace.direction !== 'to_runtime') throw Error('invalid action cause');
+      }
+      catch { return refuse('bad_trace'); }
+    }
+    const transport = s.ws;
+    let msg;
+    // Snapshot JSON before validation: caller getters/toJSON and the synchronous
+    // logger must not change the payload after its schema/limit checks.
+    try { msg = JSON.parse(JSON.stringify({ jsonrpc: '2.0', id, method: op, params: { body, deadline_s, args } })); }
+    catch { return refuse('bad_args'); }
+    if (s.ws !== transport || !s.ready || s.draining || this.routes.get(body) !== route) return refuse('disconnected');
+    op = msg.method;
+    ({ body, deadline_s, args } = msg.params);
+    if (!validateMessage('to_adapter', msg).ok || op === 'hello') return refuse('bad_args');
+    if (!route.capabilities.ops.includes(op)) return refuse('unsupported');
+    const limits = s.hello.limits;
+    // A safety-enabled route applies its authenticated class budget inside the
+    // owner gate. The outer size bound must not impose the minor budget on adults.
+    const replyLimit = this.#textSafety ? Math.max(limits.reply_chars.minor, limits.reply_chars.adult)
+      : Math.min(limits.reply_chars.minor, limits.reply_chars.adult);
+    if (deadline_s > limits.deadline_s_max ||
+        (op === 'mc.reply' && args.text.length > replyLimit)) {
+      return refuse('limit_exceeded');
+    }
+    const paced = () => {
+      const at = this.options.now();
+      // Expire absent helpers too; admission memory is bounded by recent sends,
+      // not every helper ever seen during a long-lived connection.
+      for (const [key, next] of s.bodyNext) if (at >= next) s.bodyNext.delete(key);
+      return s.pending.size >= this.options.maxPending ||
+        at - s.lastSend < s.connectionGap || at < (s.bodyNext.get(body) ?? -Infinity);
+    };
+    if (paced()) return refuse('paced');
+    const dispatch = (verify) => {
+      if (!this.running || !s.ready || s.draining || s.ws !== transport || this.routes.get(body) !== route) return Promise.resolve(refuse('disconnected'));
+      if (paced()) return Promise.resolve(refuse('paced'));
+      const ws = s.ws;
+      const admission = s.admission = Symbol();
+      // Both host hooks can reenter. No callbacks may follow final admission.
+      try {
+        this.#log(s, 'to_adapter', msg);
+        if (verify && !verify()) return Promise.resolve(refuse('text_suppressed'));
+      } catch {
+        this.#disconnect(s, true, ws);
+        return Promise.resolve(refuse('disconnected'));
+      }
+      if (!this.running || s.ws !== ws || !s.ready || s.draining || this.routes.get(body) !== route) return Promise.resolve(refuse('disconnected'));
+      if (s.admission !== admission || paced()) return Promise.resolve(refuse('paced'));
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => this.#disconnect(s, true, ws), deadline_s * 1000 + this.options.resultGraceMs);
+        s.pending.set(id, { op, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
+        try {
+          // No host callback follows final admission. This is a send attempt, not
+          // proof of delivery; only a received adapter result confirms it.
+          const actionTrace = this.#record(s, 'to_adapter', msg, trace);
+          s.pending.get(id).trace = actionTrace;
+          ws.send(JSON.stringify(msg));
+          s.lastSend = this.options.now();
+          s.bodyNext.set(body, s.lastSend + s.bodyGap);
+        } catch { this.#disconnect(s, true, ws); }
+      });
+    };
+    // Ambient broadcasts have no trusted owner/click provenance yet. Never let
+    // an advertised capability turn this new text surface into a raw send path.
+    if (op === 'villager.say_local') return refuse('text_suppressed');
+    if (!textOps.has(op)) return dispatch();
+    if (!this.#textSafety) return refuse('text_suppressed');
+    let reservedOwner;
+    try {
+      const readContext = (checkPacing = true) => {
+        if (!this.running || !s.ready || s.draining || s.ws !== transport || this.routes.get(body) !== route) return null;
+        // Host-owned authenticated lookup; never take owner/class/click from args.
+        const c = structuredClone(this.#textSafety.context(body, { server: s.id, generation: s.generation }));
+        if (!this.running || !s.ready || s.draining || s.ws !== transport || this.routes.get(body) !== route) return null;
+        // This check occurs inside the durable gate, before reserving any text.
+        // Reentrant lookups may have consumed admission with another action.
+        if (checkPacing && paced()) return null;
+        if (c?.policy) c.policy.reply_chars = structuredClone(s.hello.limits.reply_chars);
+        return c;
+      };
+      let admittedContext;
+      const context = () => (admittedContext = readContext());
+      const owner = context()?.owner;
+      if (typeof owner !== 'string' || !owner.length) return refuse('text_suppressed');
+      if (this.#textBusy.has(owner)) return refuse('text_busy');
+      this.#textBusy.add(owner);
+      reservedOwner = owner;
+      const gate = new OwnerTextGate(this.#textSafety.root, owner);
+      let outcome;
+      const checked = await gate.send({ kind: op, body, correlation_id: id, payload: args }, context, async action => {
+        msg.params.args = action.payload;
+        if (!validateMessage('to_adapter', msg).ok) throw new Error('invalid filtered frame');
+        const admitted = JSON.stringify(admittedContext);
+        outcome = await dispatch(() => JSON.stringify(readContext(false)) === admitted);
+        // Local/protocol dispositions cannot certify whether a send was shown or
+        // dropped. Keep every reservation on uncertainty, including disconnect.
+        if (outcome.source !== 'adapter') throw new Error('uncertain text delivery');
+        return { kind: 'mc.result', body, correlation_id: id, payload: outcome.result };
+      });
+      return checked.sent ? outcome : refuse('text_suppressed');
+    } catch {
+      return refuse('text_safety_error');
+    } finally {
+      if (reservedOwner !== undefined) this.#textBusy.delete(reservedOwner);
+    }
+
+  }
+}

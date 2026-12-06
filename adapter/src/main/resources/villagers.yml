@@ -1,0 +1,13 @@
+# Disposable reference NPC policy, not production configuration.
+window-ms: 3000
+names: [Pip, Dot, Zip, Mira, Oren, Tavi, Ada, Bram, Cora]
+scripted-line: Welcome to the village.
+# Inclusive block cells; routes and the whole body footprint remain inside.
+bounds:
+  min-x: -32
+  min-y: 76
+  min-z: -32
+  max-x: 32
+  max-y: 86
+  max-z: 32
+speech-radius: 16

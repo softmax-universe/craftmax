@@ -1,0 +1,17 @@
+// One exhaustive lazy registry for the CLI AND regression gate. Unknown fixture
+// names fail closed rather than silently executing an unrelated legacy collector.
+export const storyFixtures=Object.freeze(['paper-away','paper-connection','paper-claims','paper-menu','paper-villager','paper-product-job','paper-product-instruction','paper-product-follow','paper-product-observations','paper-product-progress']);
+export async function storyFactory(fixture){
+ switch(fixture){
+  case 'paper-away':return (await import('./away.mjs')).awaySession;
+  case 'paper-connection':case 'paper-claims':return (await import('./paper.mjs')).paperSession;
+  case 'paper-menu':return (await import('./menu.mjs')).menuSession;
+  case 'paper-villager':return (await import('./villager.mjs')).villagerSession;
+  case 'paper-product-job':return (await import('./product-job.mjs')).productJobSession;
+  case 'paper-product-instruction':return (await import('./product-instruction.mjs')).productInstructionSession;
+  case 'paper-product-follow':return (await import('./product-follow.mjs')).productFollowSession;
+  case 'paper-product-observations':return (await import('./product-observations.mjs')).productObservationsSession;
+  case 'paper-product-progress':return (await import('./product-progress.mjs')).productProgressSession;
+  default:throw Error(`unsupported story fixture: ${fixture}`);
+ }
+}

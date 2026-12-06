@@ -1,0 +1,20 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "deadline_s not an integer",
+  "expect_code": "bad_args",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-41",
+    "method": "mc.goto",
+    "params": {
+      "body": "h_7f3a9c2e",
+      "deadline_s": 1.5,
+      "args": {
+        "x": 1,
+        "y": 2,
+        "z": 3
+      }
+    }
+  }
+}

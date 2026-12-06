@@ -1,0 +1,23 @@
+TAP version 13
+# Subtest: durable Paper full matrix: mine
+    # Subtest: mine baseline trial1
+    ok 1 - mine baseline trial1
+      ---
+      duration_ms: 8097.793367
+      type: 'test'
+      ...
+    # {"kind":"mine","cuts":[{"index":7,"action":"mc.dig"},{"index":14,"action":"mc.store"},{"index":19,"action":"mc.view_container"},{"index":17,"action":"mc.query"},{"index":3,"action":"mc.query"},{"index":13,"action":"mc.goto"},{"index":10,"action":"mc.query"},{"index":15,"action":"mc.query"},{"index":11,"action":"mc.goto"},{"index":5,"action":"mc.view_container"},{"index":8,"action":"mc.query"},{"index":16,"action":"mc.goto"},{"index":9,"action":"mc.goto"},{"index":20,"action":"mc.reply"},{"index":2,"action":"mc.goto"},{"index":18,"action":"mc.goto"},{"index":6,"action":"mc.goto"},{"index":12,"action":"mc.view_container"},{"index":1,"action":"mc.query"},{"index":4,"action":"mc.goto"}]}
+    # {"kind":"mine","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":20,"signal":null,"proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    # Subtest: mine drop trial1
+    ok 2 - mine drop trial1
+      ---
+      duration_ms: 8200.366912
+      type: 'test'
+      ...
+    # {"kind":"mine","fault":"drop","trial":0,"cut":7,"cutKind":"mc.dig","actions":21,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air"},"chests":{"-6 78 7":[{"slot":0,"item":"minecraft:dirt","count":1}]},"held":null}}
+    1..2
+ok 1 - durable Paper full matrix: mine
+  ---
+  duration_ms: 16309.190398
+  type: 'test'
+  ...

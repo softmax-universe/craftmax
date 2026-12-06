@@ -1,0 +1,16 @@
+{
+  "direction": "to_runtime",
+  "kind": "error",
+  "why": "-32601 goes with unknown_op",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-41",
+    "error": {
+      "code": -32601,
+      "message": "x",
+      "data": {
+        "code": "bad_args"
+      }
+    }
+  }
+}

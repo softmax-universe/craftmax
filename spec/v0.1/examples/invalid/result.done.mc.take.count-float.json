@@ -1,0 +1,22 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.take",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "container-1",
+    "result": {
+      "status": "done",
+      "code": "taken",
+      "note": "",
+      "evidence": {
+        "item": "minecraft:dirt",
+        "count": 0.5,
+        "held": {
+          "item": "minecraft:dirt",
+          "count": 3
+        }
+      }
+    }
+  }
+}

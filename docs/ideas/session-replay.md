@@ -1,0 +1,104 @@
+---
+status: in-progress
+priority: high
+issue: 74
+source: docs/roadmap.md (M6); docs/launch.md
+created: 2026-12-04
+---
+
+# Replay a recorded session: into a mind offline, and against the reference adapter
+
+- **Tracking issue:** [#74](https://github.com/softmax-universe/craftmax/issues/74)
+- **Milestone:** M6, Safety, debugging, views and operations ([roadmap](../roadmap.md))
+- **Subsystem:** evals, connector
+- **Depends on:** [wire-log-trace-id](wire-log-trace-id.md), [mind-pure-step-loop](mind-pure-step-loop.md)
+- **Stories:** US-OPS-04, US-SRV-05 ([stories](../stories.md))
+- **Tests it must make pass:** `T-REPLAY-offline`, `T-REPLAY-adapter` ([tests](../tests.md))
+
+## Problem / Motivation
+
+AIDE gives no deterministic replay. Because the mind is a pure step and the wire log is complete, we can still reproduce any helper's decisions exactly, which is the main debugging tool until the Wasm transition.
+
+## Proposed Design
+
+- `replay mind <log> --body <id>`: feed the logged events (including `llm.reply`) to the mind and compare its actions with the logged ones; print the first divergence.
+- `replay world <log>`: load the session's starting world, replay the logged actions against the reference adapter, and compare results.
+- A failing story run saves its log and the exact replay command.
+
+## What Not to Take / Non-Goals
+
+- Replaying against the server operator's servers.
+
+## Acceptance Criteria
+
+- [ ] `T-REPLAY-offline`: every story's log replays with zero divergence.
+- [x] `T-REPLAY-adapter`: replayed actions give the same results and the same final world.
+- [x] A mind change that alters a decision shows up as a divergence at the right step.
+
+## Evidence & Outcome (partial)
+
+First slice: [private mind tape and offline CLI](../../evals/replay/README.md).
+`NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test evals/test/replay.test.mjs`: 20 tests, 20 passed, 0 failed/skipped.
+The unchanged 1,000-step synthetic core recording matches every action and full-memory
+hash. A deliberate reducer decision mutation first diverges at step 2 (`actions`);
+a memory-only mutation diverges at step 1 (`memory`). A seven-event blocked-placement
+tape includes an actual recorded-port `llm.reply` and replays with zero divergence.
+`node evals/replay/run.mjs mind TAPE --body helper-pure` exits 0 with
+`{"status":"passed","steps":7}` for the authored example, not a Paper session.
+
+The landed #44 wire format hashes private inputs and cannot be replayed losslessly.
+This separate opt-in 0600/fsynced host tape preserves inputs/actions plus memory
+hashes, explicit completion and a checksum; incomplete/corrupt/foreign tapes fail
+closed. Replay never dispatches a model or adapter action. No projected hashes
+are fabricated back into text.
+
+Second slice: opt-in US-OWN-08 menu host capture (`--replay-tape NEW_PRIVATE_PATH`)
+uses the real allowlisted `helper-menu` reducer. An owned isolated Paper run passed
+all three views (9 cells, five clicks, zero model requests), captured 55 inputs /
+50 actions, then replayed with `{"status":"passed","steps":55}` with networking
+disabled and Paper stopped. Failure/timeout teardown seals only the observed
+host-input prefix and returns an exact safely quoted replay command; poisoned or
+empty captures cannot pass. `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs
+node --test evals/test/replay.test.mjs evals/test/replay-story.test.mjs`:
+33 tests, 33 passed, 0 failed/skipped. Checkout/aliased artifact paths are refused
+before connection; overwritten/substituted captures fail digest-bound final validation and cannot issue
+replay commands. Private tapes are not committed or uploaded.
+
+Third slice: opt-in US-VIL-01–04 capture uses the fixed demo-town villager binding
+and the actual runtime's pre-effect observer. All four owned Paper three-view
+stories passed. After stopping Paper, replay under the no-network guard passed
+3/3/3/4 inputs respectively (2/1/2/1 actions), including each actual model-port
+reply and the slow story's deadline tick before its late reply. Binding parity,
+observer/timer write-failure fencing and exact decision/memory divergence have
+unit regressions (including teardown with model work outstanding); no server
+fallback is invented as a reducer event.
+
+Advancing-main integration retains #262's mandatory private product hosts and
+minor/adult selection. The separate fixed `demo-villager-product` binding uses
+the product's content-pinned policy (legacy tapes keep their original binding).
+Fresh owned Paper capture passed all four villagers in both classes (8/8 stories,
+three views each). After Paper stopped, all eight tapes replayed under the
+no-network guard: inputs3/3/3/4, actions2/1/2/1 per class. Six product-host
+regressions cover actual recorded replies, isolated observer values, pre-effect
+failure fencing, late success/rejection after close, and deadline/timer failures.
+
+Reference-world slice (leaf B): `node --test evals/replay/world-paper.test.mjs`
+passed 3/3 tests (two actual owned Paper scenes, no failures/skips). Content-pinned
+`build-floor` and `haul-single` starting scenes restore before dispatch; CLI replay
+matches all 12/6 complete results respectively. Independent equality covers all
+31,213 plot blocks, container/helper inventory, helper server/client pose and server
+health, no drops, and a TRUE authored final-clone comparison including tile NBT.
+Valid-checksum action/result/start/final-world mutants fail at the expected step.
+Real off-target block, chest-NBT-only and helper-health mutations also fail despite
+identical receipts; a final pristine replay passes after each case's negatives.
+Linux PID/cwd/socket ownership and a shared isolated-exam lease fence acquisition.
+`NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test
+evals/test/replay-world.test.mjs`: 9/9 passed, no failures/skips.
+See the [bounded reference profile and commands](../../evals/replay/README.md#owned-reference-world-replay-t-replay-adapter).
+This is not arbitrary/failed-world backup or production replay: unsupported cases
+and false/false final-clone comparisons fail closed. No live model/provider or
+runtime deployment is required; reference adapter remains a fixture.
+
+Remaining on #74: explicit handling of script-only/no-mind connection and claims
+stories and their diagnostic failure commands. `T-REPLAY-offline` stays open;
+neither a saved-world exam nor synthetic golden replay is every-story acceptance.

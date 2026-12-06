@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/villager.look.json",
+  "title": "villager.look params",
+  "description": "Turn toward a nearby villager, helper or online player opaque ID in the same world (configured speech radius). No tracking after the instant turn.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "properties": {
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "args": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target"
+      ],
+      "properties": {
+        "target": {
+          "oneOf": [
+            {
+              "$ref": "../defs.json#/$defs/body_id"
+            },
+            {
+              "$ref": "../defs.json#/$defs/player_id"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "done": {
+      "type": "object",
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "const": "done"
+        },
+        "code": {
+          "const": "looked"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    }
+  }
+}

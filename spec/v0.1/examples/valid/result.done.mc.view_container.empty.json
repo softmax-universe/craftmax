@@ -1,0 +1,17 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.view_container",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "container-1",
+    "result": {
+      "status": "done",
+      "code": "container_viewed",
+      "note": "",
+      "evidence": {
+        "items": []
+      }
+    }
+  }
+}

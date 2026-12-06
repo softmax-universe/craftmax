@@ -1,0 +1,20 @@
+{
+  "host": "127.0.0.1",
+  "url": "ws://127.0.0.1:25680",
+  "token_file": "/operator/adapter.token",
+  "minecraft": {"port": 25665},
+  "rcon": {"port": 25675, "password_file": "/operator/rcon.secret"},
+  "action_log": "/operator/actions.jsonl",
+  "moderation": {"reply_chars": {"minor": 120, "adult": 300}},
+  "fixtures": {
+    "container_protection": {"command": "cmprotect {mode}"},
+    "set_class": {"command": "helper class {player} {class}"},
+    "kill": {"command": "helper kill {name}"},
+    "release": {"command": "helper release {name}"},
+    "resting_line": "resting",
+    "spawn_helper": {"chat": "/helper spawn Pip"},
+    "dismiss_helper": {"chat": "/helper dismiss"},
+    "claim_here": {"chat": "/helper claim"}
+  },
+  "restart": {"stop": ["/operator/stop-test-server"], "start": ["/operator/start-test-server"]}
+}

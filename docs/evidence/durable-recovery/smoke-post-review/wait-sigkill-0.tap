@@ -1,0 +1,32 @@
+TAP version 13
+# Subtest: durable Paper full matrix: wait
+    # Subtest: wait baseline trial1
+    ok 1 - wait baseline trial1
+      ---
+      duration_ms: 1195.039413
+      type: 'test'
+      ...
+    # {"kind":"wait","cuts":[{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"}]}
+    # {"kind":"wait","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":1,"signal":null,"proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial1
+    ok 2 - wait sigkill trial1
+      ---
+      duration_ms: 1036.600332
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":0,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    1..2
+ok 1 - durable Paper full matrix: wait
+  ---
+  duration_ms: 2241.492608
+  type: 'test'
+  ...
+1..1
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2704.468291

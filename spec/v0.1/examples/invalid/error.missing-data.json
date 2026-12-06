@@ -1,0 +1,13 @@
+{
+  "direction": "to_runtime",
+  "kind": "error",
+  "why": "error.data.code is required",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-41",
+    "error": {
+      "code": -32602,
+      "message": "x"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "menu1",
+    "result": {
+      "status": "done",
+      "code": "menu_opened",
+      "note": "",
+      "evidence": {
+        "slots": 27
+      }
+    }
+  },
+  "op": "menu.open"
+}

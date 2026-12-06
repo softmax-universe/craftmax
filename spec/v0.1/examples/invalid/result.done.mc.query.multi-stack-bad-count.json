@@ -1,0 +1,28 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.query",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "q-inventory",
+    "result": {
+      "status": "done",
+      "code": "queried",
+      "note": "",
+      "evidence": {
+        "what": "inventory",
+        "inventory": [
+          {
+            "item": "minecraft:dirt",
+            "count": 1
+          },
+          {
+            "item": "minecraft:stone",
+            "count": 65
+          }
+        ]
+      }
+    }
+  },
+  "why": "Additive player support must not weaken existing field validation."
+}

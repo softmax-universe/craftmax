@@ -1,0 +1,82 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "mc.state",
+    "params": {
+      "seq": 7,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "pos": {
+          "x": 8,
+          "y": 78,
+          "z": 8
+        },
+        "hp": 20,
+        "inventory": [],
+        "owner": {
+          "online": true
+        },
+        "near": [
+          {
+            "pos": {
+              "x": 9,
+              "y": 77,
+              "z": 8
+            },
+            "block": "minecraft:dirt"
+          },
+          {
+            "pos": {
+              "x": 10,
+              "y": 80,
+              "z": 8
+            },
+            "block": "minecraft:cobblestone"
+          }
+        ],
+        "scan": [
+          {
+            "pos": {
+              "x": 9,
+              "y": 77,
+              "z": 8
+            },
+            "block": "minecraft:dirt"
+          },
+          {
+            "pos": {
+              "x": 10,
+              "y": 80,
+              "z": 8
+            },
+            "block": "minecraft:cobblestone"
+          }
+        ],
+        "entities": [
+          {
+            "kind": "minecraft:player",
+            "pos": {
+              "x": 6,
+              "y": 77,
+              "z": 8
+            },
+            "player": "p_19c2b04d",
+            "data_class": "adult"
+          },
+          {
+            "kind": "minecraft:cow",
+            "pos": {
+              "x": 2,
+              "y": 77,
+              "z": 3
+            }
+          }
+        ],
+        "task": null
+      }
+    }
+  }
+}

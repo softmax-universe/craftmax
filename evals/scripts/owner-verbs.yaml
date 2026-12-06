@@ -1,0 +1,32 @@
+# Same player-only script is run against FakeOwner and Paper PlayerOwner.
+# The harness supplies the identical cleared-plot, stick, dirt and chest fixtures.
+timeoutMs: 15000
+steps:
+  - do: logOn
+    expect: {online: true}
+  - do: lookAt
+    args: {x: 0, y: 76, z: 0}
+  - do: markRegion
+    args:
+      from: {x: 0, y: 76, z: 0}
+      to: {x: 1, y: 76, z: 0}
+    expect:
+      region:
+        from: {x: 0, y: 76, z: 0}
+        to: {x: 1, y: 76, z: 0}
+  - do: say
+    args: {text: 'Pip, build here.'}
+  - do: whisper
+    args: {to: Observer, text: 'Private owner line.'}
+  - do: stock
+    args: {at: {x: 1, y: 77, z: 1}, item: dirt, count: 8}
+    observe:
+      blocks: [{x: 1, y: 77, z: 1}]
+    expect:
+      blocks: {'1,77,1': chest}
+  - do: walkTo
+    args: {x: 0.5, y: 77, z: 4.5}
+  - do: logOff
+    expect: {online: false}
+  - do: logOn
+    expect: {online: true}

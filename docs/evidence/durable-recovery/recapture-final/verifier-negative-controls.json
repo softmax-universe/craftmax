@@ -1,0 +1,17 @@
+[
+  {
+    "probe": "duplicate diagnostic",
+    "rejected": true,
+    "returncode": 1
+  },
+  {
+    "probe": "missing local baseline",
+    "rejected": true,
+    "returncode": 1
+  },
+  {
+    "probe": "changed runtime hash",
+    "rejected": true,
+    "returncode": 1
+  }
+]

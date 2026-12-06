@@ -1,0 +1,42 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "body.appeared",
+    "params": {
+      "seq": 1,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "kind": "player",
+        "name": "[AI] Pip",
+        "owner": {
+          "player": "p_19c2b04d",
+          "data_class": "adult"
+        },
+        "pos": {
+          "x": 8,
+          "y": 78,
+          "z": 8
+        },
+        "capabilities": {
+          "moves": "walk",
+          "inventory_stacks": 36,
+          "ops": [
+            "mc.goto",
+            "mc.follow",
+            "mc.dig",
+            "mc.place",
+            "mc.query",
+            "mc.stop",
+            "mc.reply"
+          ],
+          "handoff": false,
+          "data_class": true,
+          "bare_hand_drops": "vanilla"
+        }
+      }
+    }
+  }
+}

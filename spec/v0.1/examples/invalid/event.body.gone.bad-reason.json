@@ -1,0 +1,17 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "why": "reason not in the enum",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "body.gone",
+    "params": {
+      "seq": 1,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "reason": "despawned"
+      }
+    }
+  }
+}

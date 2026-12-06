@@ -1,0 +1,2 @@
+id: US-DEV-06
+manual: "Not implemented end-to-end; tracked by [demo-viewer](ideas/demo-viewer.md). Existing unit/fake tests are not three-view story evidence."

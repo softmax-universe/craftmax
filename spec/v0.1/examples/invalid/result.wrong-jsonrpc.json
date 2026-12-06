@@ -1,0 +1,21 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "why": "jsonrpc must be 2.0",
+  "message": {
+    "jsonrpc": "2",
+    "id": "a-41",
+    "result": {
+      "status": "done",
+      "code": "arrived",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 1,
+          "y": 2,
+          "z": 3
+        }
+      }
+    }
+  }
+}

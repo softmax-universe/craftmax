@@ -1,0 +1,33 @@
+{
+  "name": "craftmax-driver",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Test driver for the craftmax helper interface: schemas, connector client, conformance suite.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "gen:types": "node bin/gen-types.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "spike": "node spike/allay-control.mjs",
+    "conformance": "node conformance/run.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "ajv": "8.20.0",
+    "minecraft-data": "3.119.0",
+    "mineflayer": "4.39.0",
+    "mineflayer-pathfinder": "2.4.5",
+    "prismarine-block": "1.23.0",
+    "vec3": "0.1.10",
+    "ws": "8.23.1",
+    "@softmax/craftmax-client": "file:../sdk/js"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/ws": "8.18.2",
+    "typescript": "7.0.2"
+  }
+}

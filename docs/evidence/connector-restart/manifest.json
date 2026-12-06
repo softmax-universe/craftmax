@@ -1,0 +1,79 @@
+{
+  "capture": {
+    "at": "2026-12-05T03:25:58.056Z",
+    "ms": 1796441158056.543,
+    "kind": "provenance",
+    "state": "/tmp/hermes-work/448a7d55-bd75-415e-908d-6350b78edbaa/tmp/connector-restart-Dejfpi",
+    "sourceRevision": "17a86095a42430338fda63acd7748cce71be1dce",
+    "node": "v22.23.5",
+    "sourceHashes": {
+      "connector/paper/restart.mjs": "4d1c43f8793c40ce912161cb13f4bccd31b3673066daceb7d81e4fcecce40e3e",
+      "connector/index.mjs": "2b518b3244cb8d428f691373b879ec3978c2f8be72a7f9218bd10891090e168b",
+      "driver/src/faultproxy.mjs": "dce02697fea7b1a20f086be780184fdecd3b8a8b8001923e2b18805e7ff57d86",
+      "demo/server.sh": "874a279a19f9a3f8f947a689988f5576247769b238371d11af398658dec7c5c7"
+    },
+    "adapterJarSha256": "3ed7625b66731dac91f6709aa158478b27491da3b3783a85465e382d7a386d73"
+  },
+  "files": {
+    "events.jsonl.gz": {
+      "sha256": "0a54222b20c573219fc3a879641611a415896859ba60ebc7726dec3f2a9dc6f1",
+      "uncompressedSha256": "b46c603dd68e1bc836d751ad379ff5f338d0ef5d43c10e4862537f7b73f47c21",
+      "uncompressedBytes": 3981724
+    },
+    "restart-1-paper.log.gz": {
+      "sha256": "794e13bd19e30f5c6e834471737951e63586ae9325540771831a97b6687cf460",
+      "uncompressedSha256": "8472386e2afa4bf23cad0a7c4a6453c078a98083a9274938025d389b059d7f15",
+      "uncompressedBytes": 47920
+    },
+    "restart-0-paper.log.gz": {
+      "sha256": "a8a4dec78b98bba70600e905848ec76dc23a5b1d73453c26759dfff76432aa30",
+      "uncompressedSha256": "54fd2b895e1bc948a44d857548a27589598cd34328ad630424feb7774f6c112a",
+      "uncompressedBytes": 23833
+    },
+    "restart-0-actions.jsonl.gz": {
+      "sha256": "3dc5cb4b96b60cf328b32834b7a337bae3a047ca86a80caa62295f84abacc9e5",
+      "uncompressedSha256": "11d9344fe66f7adf135222971d5d966218e3fe5d7e6295123d90ec425491de6e",
+      "uncompressedBytes": 112112
+    },
+    "restart-1-actions.jsonl.gz": {
+      "sha256": "1da19f57cc78729b3d221583a3aae359204c03e4a730be45c29f5a29a017792c",
+      "uncompressedSha256": "8d1ee57656e1447c5e042e08c9c762574e4ca59faf76ea985f44f537beb1a769",
+      "uncompressedBytes": 112540
+    },
+    "restart-0-before-paper.log.gz": {
+      "sha256": "637e214baf3bc5c27242a38e8ba7b7b88d1d4e9b517945325bdec4611ee3d576",
+      "uncompressedSha256": "235c93583afc0cb9080ac2ad7ce7ebe9e58ac6825479ed834892d963106b3c3e",
+      "uncompressedBytes": 28363
+    },
+    "restart-run-4.log.gz": {
+      "sha256": "dbe67d9fe5b6d73850d00d7802675ee1109016b38e2f742ab58e1fa7c0bae813",
+      "uncompressedSha256": "b49ac549377ae5b717f497d9bb8f7ceece784a42447db942bbaf5c0b202cc6c3",
+      "uncompressedBytes": 556
+    },
+    "driver-tests-final.log.gz": {
+      "sha256": "7c4acf1b9bf354168051af6909bf7fdbefb0afc2503a9d49163b66e827f1fdce",
+      "uncompressedSha256": "4d6a4dba073fb935bb3f5c3e279ae335683aa0af046eccb34a43893cf927a2d6",
+      "uncompressedBytes": 133531
+    },
+    "java-tests-final.log.gz": {
+      "sha256": "a95d7038f339d7b8f86b9cab1015b30ce43cd57232da40655ad70dc91a6c24af",
+      "uncompressedSha256": "03da53de29e5ea99eea0ef88c1310eab9111246640fa655cbf999bf8474ccdab",
+      "uncompressedBytes": 1195
+    },
+    "doctor-final.log.gz": {
+      "sha256": "63475f6d86a6b0d4364758cc5f9a6d58f496731cd864a4def6dac7825a3b5a14",
+      "uncompressedSha256": "f84aca552af27a338b115640e904bafc1eab8393285ad03895d2d0dd1d27e779",
+      "uncompressedBytes": 70
+    },
+    "connector-tests-final.log.gz": {
+      "sha256": "7f5669130f18c08cf9e3a720d23845e3989f9e4572f5fe5cf8b5b43c388dec6a",
+      "uncompressedSha256": "0de2faaada9855c4c14856e21ec6646098de756b5953e1ac82dca3b186a5971b",
+      "uncompressedBytes": 8224
+    },
+    "java-initial-execution.log.gz": {
+      "sha256": "381e88c912ed892f1988427134fd0c765fb3d7269c288a88499a41cd11462b0b",
+      "uncompressedSha256": "324c74bb044aac5bca3433ad54307b1294d3243fc3dc41e5f5bd8ab8042bdb8b",
+      "uncompressedBytes": 33828
+    }
+  }
+}

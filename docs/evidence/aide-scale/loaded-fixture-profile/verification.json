@@ -1,0 +1,17 @@
+{
+  "scope": "Local verification of diagnostic handoff only; NOT full #43 completion or exact-head hosted CI",
+  "measured_source": "3c5e151c61fb38d612236eb4f2ea7622af945efb",
+  "checks": [
+    {"command": "npm --prefix driver test", "exit_code": 0, "output": "tests 586; pass 586; fail 0; cancelled 0; skipped 0"},
+    {"command": "export JAVA_HOME=\"$(demo/jdk.sh home)\"; (cd adapter && ./gradlew --no-daemon test jar)", "exit_code": 0, "output": "BUILD SUCCESSFUL in 1m 58s; 11 actionable tasks: 7 executed, 4 from cache", "xml": {"reports": 17, "tests": 352, "failures": 0, "errors": 0, "skipped": 0}},
+    {"command": "node --test ops/aide-scale/*.test.mjs", "exit_code": 0, "output": "tests 31; pass 27; fail 0; cancelled 0; skipped 4 (explicit live/backend gates)"},
+    {"command": "PYTHONPATH=../repoptimizer/src python3 -m repoptimizer doctor . --run-probes", "exit_code": 0, "output": "[repopt doctor] PASS — 94 checks passed (softmax-universe/craftmax)"},
+    {"command": "node --check docs/evidence/aide-scale/loaded-fixture-profile/profile.mjs", "exit_code": 0},
+    {"command": "AIDE_SCALE_DISPOSABLE_WORLD=yes node docs/evidence/aide-scale/loaded-fixture-profile/profile.mjs .profile300/relocated-smoke.json 2 (owned Paper environment)", "exit_code": 0, "output": "status complete; count 2; mapped 2; instructions 2; rows 31", "raw_snapshot_wall_ms": 11750.606907, "console_wall_ms": 11750.826302},
+    {"command": "CRAFTMAX_STATE=<each of the two owned worlds> MC_PORT=29665 RCON_PORT=29675 ADAPTER_PORT=29680 demo/server.sh status", "output": "both paper: stopped; all three ports closed; independent connect_ex returned 111 for 29665,29675,29680"}
+  ],
+  "data_audit": "Independent artifact audit recomputed profile/counts; sole required correction was distinguishing smoke raw snapshot wall from console wall (fixed in README). This was NOT exact-commit approval or merge approval.",
+  "hosted_ci": "Not run for this unlanded diagnostic branch. PR163 is historical merged evidence, not CI for this branch.",
+  "remaining": ["One-PR fixture scalability remediation with complete real-owner evidence", "Complete isolated 100/300 AIDE/reference run", "Final design and launch acceptance closeout against explicitly unapproved stand-in"],
+  "resources": "No rental created. Both owned Paper worlds stopped; no workload intentionally left running. Fixture credentials/state excluded from this evidence directory."
+}

@@ -1,0 +1,113 @@
+# Ideas & Improvement Candidates (`docs/ideas/`)
+
+This directory holds **1-page improvement candidates and experiment records** for `softmax-universe/craftmax`. Each file is paired with a GitHub Issue labeled `idea` so autonomous workers and humans can run a per-repo improvement loop without merge conflicts over status tracking. See [OPTIMIZE.md](../../OPTIMIZE.md) for the full repo optimization contract.
+
+## Worker Improvement Loop Protocol
+
+1. **Pick work from GitHub Issues** labeled `idea` (not `docs/ideas/` directly) to avoid two workers claiming the same item.
+2. **Read the linked spec** in `docs/ideas/<slug>.md` for full context, references, non-goals, and acceptance criteria.
+3. **Claim** the issue (comment or assign) before starting.
+4. **Ship cleanly:** in the PR that implements the idea, fold finalized decisions into `docs/design.md`, set `status: shipped` (or preserve ruled-out experiments as `weak-evidence` / `rejected` with `## Evidence & Outcome`), update this index, and include `Closes #<issue>` in the PR description.
+
+## Frontmatter Schema
+
+```yaml
+---
+status: idea        # idea | ready | in-progress | weak-evidence | rejected | shipped
+priority: high      # high | medium | low
+issue: 1            # GitHub issue number in softmax-universe/craftmax
+source: MineDojo/Voyager
+created: 2026-12-03
+---
+```
+
+## Current Ideas
+
+Before adding an idea, check [coworld-minecraft](https://github.com/softmax-universe/coworld-minecraft) (especially `docs/OSS-SKILLS.md` and `docs/CAPABILITIES.md`): much of the Minecraft client side already exists there.
+
+The order to build these in, and what each depends on, is in [roadmap.md](../roadmap.md).
+
+| Idea | Status | Priority | Issue | Source Inspiration |
+| --- | --- | --- | --- | --- |
+| [Add Voyager-style self-verification and skill retrieval to helper skills](voyager-skill-library.md) | `idea` | high | [#1](https://github.com/softmax-universe/craftmax/issues/1) | [MineDojo/Voyager](https://github.com/MineDojo/Voyager) |
+| [Define the allay skill API from coworld-minecraft's acts (Mindcraft already mapped)](mindcraft-command-layer.md) | `idea` | medium | [#2](https://github.com/softmax-universe/craftmax/issues/2) | [kolbytn/mindcraft](https://github.com/kolbytn/mindcraft) |
+| [Survey Mineflayer bots and tools for pieces coworld-minecraft doesn't have yet](mineflayer-ecosystem-survey.md) | `shipped` | low | [#3](https://github.com/softmax-universe/craftmax/issues/3) | [Mineflayer README "Projects"](https://github.com/PrismarineJS/mineflayer) |
+| [Rename wire v0.1 and its schemas to the interface's action names](align-wire-names.md) | `shipped` | high | [#23](https://github.com/softmax-universe/craftmax/issues/23) | [roadmap](../roadmap.md) M0 |
+| [Add container and pickup actions to the spec, reference adapter and conformance suite](container-ops.md) | `shipped` | high | [#25](https://github.com/softmax-universe/craftmax/issues/25) | [roadmap](../roadmap.md) M1 |
+| [Add the optional whole-job actions as capabilities, with a fallback path that gives the same world](optional-acts.md) | `shipped` | medium | [#26](https://github.com/softmax-universe/craftmax/issues/26) | [roadmap](../roadmap.md) M1 |
+| [Add the job menu (menu.open, menu.chosen) to the spec, reference adapter and suite](menu-ops.md) | `shipped` | high | [#27](https://github.com/softmax-universe/craftmax/issues/27) | [roadmap](../roadmap.md) M1 |
+| [Add AI villagers to the spec, reference adapter and suite, with the scripted fallback](villager-ops.md) | `shipped` | high | [#28](https://github.com/softmax-universe/craftmax/issues/28) | [roadmap](../roadmap.md) M1 |
+| [Put the adapter's limits in hello and enforce them, with a bounded mc.state](rate-limits-state-cap.md) | `shipped` | high | [#29](https://github.com/softmax-universe/craftmax/issues/29) | [roadmap](../roadmap.md) M1 |
+| [Freeze a required owner-transfer primitive before enabling give](owner-transfer-primitive.md) | `idea` | medium | [#180](https://github.com/softmax-universe/craftmax/issues/180) | #26 give deferral; US-OWN-20 |
+| [Add the owner-away setting to the wire and enforce it in the reference adapter](owner-away-setting.md) | `shipped` | medium | [#30](https://github.com/softmax-universe/craftmax/issues/30) | [roadmap](../roadmap.md) M1 |
+| [Add a staged-opening control to the reference adapter and the suite](staged-opening.md) | `shipped` | medium | [#31](https://github.com/softmax-universe/craftmax/issues/31) | [roadmap](../roadmap.md) M1 |
+| [Run two reference adapters behind a proxy and test a helper crossing the border mid-job](two-server-border.md) | `shipped` | medium | [#32](https://github.com/softmax-universe/craftmax/issues/32) | [roadmap](../roadmap.md) M1 |
+| [Add the TLS-socket transport and wss, with token or mutual-TLS auth](tls-socket-transport.md) | `shipped` | medium | [#33](https://github.com/softmax-universe/craftmax/issues/33) | [roadmap](../roadmap.md) M1 |
+| [Add a fault-injecting proxy to the driver and a suite of failure cases](fault-injection.md) | `shipped` | high | [#34](https://github.com/softmax-universe/craftmax/issues/34) | [roadmap](../roadmap.md) M1 |
+| [Wrap coworld-minecraft's Mineflayer body as a second adapter that passes the same suite](client-adapter.md) | `shipped` | medium | [#35](https://github.com/softmax-universe/craftmax/issues/35) | Six required native/reference suites77/77 each; byte-identical fetch-a-block0/0. Scoped assisted fixtures, not production/vanilla guarantees ([evidence](../evidence/client-adapter/acceptance-run9.md)) |
+| [Fold the measured optional-tier recommendation into the server operator contract](throughput-contract-recommendation.md) | `idea` | medium | [#192](https://github.com/softmax-universe/craftmax/issues/192) | #36 scope ruling |
+| [Add a walking golem body to the reference adapter](golem-body.md) | `shipped` | low | [#37](https://github.com/softmax-universe/craftmax/issues/37) | [roadmap](../roadmap.md) M7 |
+| [Measure how long real jobs take with single steps and with the optional acts](throughput-budget.md) | `shipped` | high | [#36](https://github.com/softmax-universe/craftmax/issues/36) | [roadmap](../roadmap.md) M1 |
+| [Package the conformance suite so the server operator can run it with no Softmax service and get a report](conformance-kit.md) | `shipped` | medium | [#38](https://github.com/softmax-universe/craftmax/issues/38) | [roadmap](../roadmap.md) M1 |
+| [Carry what the owner is pointing at, and let an owner mark a box](pointing-and-regions.md) | `shipped` | high | [#39](https://github.com/softmax-universe/craftmax/issues/39) | [roadmap](../roadmap.md) M1 |
+| [Publish saved test worlds with reference paths and costs](pathfinding-reference-worlds.md) | `shipped` | low | [#40](https://github.com/softmax-universe/craftmax/issues/40) | [roadmap](../roadmap.md) M7 |
+| [Build the connector: dial, authenticate, reconnect, route by helper ID](connector-core.md) | `in-progress` | high | [#41](https://github.com/softmax-universe/craftmax/issues/41) | Transport + real Paper faults; 3 acceptance boxes remain ([M2](../roadmap.md)) |
+| [Define the wire log format and a trace ID that links wire, mind, model call and the server operator's report](wire-log-trace-id.md) | `shipped` | high | [#44](https://github.com/softmax-universe/craftmax/issues/44) | [roadmap](../roadmap.md) M2 |
+| [Build the connector: dial, authenticate, reconnect, route by helper ID](connector-core.md) | `shipped` | high | [#41](https://github.com/softmax-universe/craftmax/issues/41) | Runtime conformance, real faults, 100-helper restart and actual hour verified ([M2](../roadmap.md)) |
+| [Measure the AIDE backend with a few hundred simulated helpers on one instance](aide-scale-check.md) | `shipped` | high | [#43](https://github.com/softmax-universe/craftmax/issues/43) | [Isolated100/300 confirmation](../evidence/aide-scale/isolated-confirmation/README.md), both receipt audits PASS; measured FAIL vs UNAPPROVED STAND-IN, launch/runtime-plan clearance remains open ([M2](../roadmap.md)) |
+| [Build the shim that carries the connector's events and actions to the AIDE backend (AIDE/guest Paper parity and adapter kill verified)](aide-shim.md) | `shipped` | high | [#42](https://github.com/softmax-universe/craftmax/issues/42) | [roadmap](../roadmap.md) M2 |
+| [Discover mesh servers and issue, rotate and revoke their credentials](mesh-and-credentials.md) | `idea` | medium | [#45](https://github.com/softmax-universe/craftmax/issues/45) | [roadmap](../roadmap.md) M6 |
+| [Package the helper runtime as our hosted service and as an image the server operator can run and update](runtime-image.md) | `in-progress` | medium | [#46](https://github.com/softmax-universe/craftmax/issues/46) | Install boundary and numeric carriage verified; story/upgrade open ([M6](../roadmap.md)) |
+| [Discover mesh servers and issue, rotate and revoke their credentials](mesh-and-credentials.md) | `in-progress` | medium | [#45](https://github.com/softmax-universe/craftmax/issues/45) | [roadmap](../roadmap.md) M6 |
+| [Build the helper mind as a pure step: event and memory in, actions and memory out](mind-pure-step-loop.md) | `in-progress` | high | [#47](https://github.com/softmax-universe/craftmax/issues/47) | [roadmap](../roadmap.md) M3 |
+| [Define the model port and a recorded-reply fake so every test runs without a model](model-port.md) | `shipped` | high | [#48](https://github.com/softmax-universe/craftmax/issues/48) | [roadmap](../roadmap.md) M3 |
+| [Give each helper plain-file memory keyed by helper ID](helper-memory.md) | `shipped` | medium | [#49](https://github.com/softmax-universe/craftmax/issues/49) | [roadmap](../roadmap.md) M3 |
+| [Write the haul skill on required acts](skill-haul.md) | `shipped` | high | [#50](https://github.com/softmax-universe/craftmax/issues/50) | [roadmap](../roadmap.md) M3 |
+| [Write the build skill: named shapes and a block list, from a stocked chest](skill-build.md) | `shipped` | high | [#51](https://github.com/softmax-universe/craftmax/issues/51) | [roadmap](../roadmap.md) M3 |
+| [Write the mine skill: clear a box inside the claim](skill-mine.md) | `shipped` | high | [#52](https://github.com/softmax-universe/craftmax/issues/52) | [roadmap](../roadmap.md) M3 |
+| [Write the small jobs: follow, collect, give, come here, wait](skill-small-jobs.md) | `in-progress` | medium | [#53](https://github.com/softmax-universe/craftmax/issues/53) | Follow/collect/come/wait landed #125; unchecked `T-JOB-give` owned by [#180](owner-transfer-primitive.md) |
+| [Turn an owner's chat line into a job with a place, or one question](instruction-grounding.md) | `shipped` | high | [#54](https://github.com/softmax-universe/craftmax/issues/54) | [roadmap](../roadmap.md) M3 |
+| [Write what the helper says: acknowledgement, progress, questions and refusals, by data class](owner-replies.md) | `shipped` | high | [#55](https://github.com/softmax-universe/craftmax/issues/55) | [roadmap](../roadmap.md) M3 |
+| [Resume from observed state — reference fixture/recorded replies; load descoped, production custody #296](resume-from-state.md) | `shipped` | high | [#56](https://github.com/softmax-universe/craftmax/issues/56) | [roadmap](../roadmap.md) M3 |
+| [Work while the owner is away — durable reference build host and return story](away-mode.md) | `shipped` | medium | [#57](https://github.com/softmax-universe/craftmax/issues/57) | [roadmap](../roadmap.md) M3 |
+| [Limit each owner's chat rate, model budget and job queue](per-owner-limits.md) | `shipped` | medium | [#58](https://github.com/softmax-universe/craftmax/issues/58) | [roadmap](../roadmap.md) M3 |
+| [Offer jobs from the helper's menu](menu-jobs.md) | `shipped` | medium | [#59](https://github.com/softmax-universe/craftmax/issues/59) | [roadmap](../roadmap.md) M3 |
+| [Treat every string from the world as data, never as instruction](observation-text-as-data.md) | `shipped` | high | [#60](https://github.com/softmax-universe/craftmax/issues/60) | [roadmap](../roadmap.md) M3 |
+| [Build the villager mind: one or two true, safe lines per click, inside the window](villager-mind.md) | `shipped` | high | [#61](https://github.com/softmax-universe/craftmax/issues/61) | [roadmap](../roadmap.md) M5 |
+| [Define the knowledge pack a villager speaks from](villager-knowledge-pack.md) | `shipped` | high | [#62](https://github.com/softmax-universe/craftmax/issues/62) | [roadmap](../roadmap.md) M5 |
+| [Give the golem its skills, and let a golem and an allay share a job (guard + hut + cross-server basement verified)](golem-skills-and-teamwork.md) | `shipped` | low | [#63](https://github.com/softmax-universe/craftmax/issues/63) | [roadmap](../roadmap.md) M7 |
+| [Build a simulated owner that plays a player for stories, evals and load](simulated-owner.md) | `in-progress` | high | [#64](https://github.com/softmax-universe/craftmax/issues/64) | [roadmap](../roadmap.md) M1 |
+| [Make every user story an executable script with three views](story-runner.md) | `shipped` | high | [#65](https://github.com/softmax-universe/craftmax/issues/65) | [roadmap](../roadmap.md) M4; coverage, main-run status and real claims-off mutation proof |
+| [Build the job suite: fixed build, mine and haul tasks on saved worlds](job-suite.md) | `in-progress` | high | [#66](https://github.com/softmax-universe/craftmax/issues/66) | [roadmap](../roadmap.md) M4; shipped-with-deferral: 29 scenes/290 real runs; give deferred #180 |
+| [Build the instruction set: chat lines and the job each should become](instruction-eval-set.md) | `shipped` | high | [#67](https://github.com/softmax-universe/craftmax/issues/67) | [roadmap](../roadmap.md) M4 |
+| [Build the red-team set for what helpers say and do](redteam-set.md) | `shipped` | high | [#68](https://github.com/softmax-universe/craftmax/issues/68) | [roadmap](../roadmap.md) M4 |
+| [Build the villager set: clicks by data class and quest state](villager-eval-set.md) | `shipped` | medium | [#69](https://github.com/softmax-universe/craftmax/issues/69) | [roadmap](../roadmap.md) M5 |
+| [Gate every change on the suites: nothing ships if a set drops](regression-gate.md) (required offline + pre-merge physical scorecards; negative canary verified) | `shipped` | high | [#70](https://github.com/softmax-universe/craftmax/issues/70) | [roadmap](../roadmap.md) M4 |
+| [Filter our own lines before the server operator's moderation sees them](reply-filter.md) (mandatory multi-server text custody + full corpus wire proof; driver/raw coverage/story rates open) | `in-progress` | medium | [#71](https://github.com/softmax-universe/craftmax/issues/71) | [roadmap](../roadmap.md) M6 |
+| [Answer the server operator's report lookups: what a helper did, by helper ID and time](report-lookup.md) | `shipped` | medium | [#72](https://github.com/softmax-universe/craftmax/issues/72) | [roadmap](../roadmap.md) M6 |
+| [Write the connector security ADR and fix what the review finds](connector-security-adr.md) | `shipped` | medium | [#73](https://github.com/softmax-universe/craftmax/issues/73) | [roadmap](../roadmap.md) M6 |
+| [Pin and reduce the internal qualification image vulnerability inventory](qualification-image-hardening.md) | `idea` | medium | [#212](https://github.com/softmax-universe/craftmax/issues/212) | Security follow-up, internal fixture only |
+| [Replay a recorded session: into a mind offline, and against the reference adapter](session-replay.md) | `in-progress` | high | [#74](https://github.com/softmax-universe/craftmax/issues/74) | [roadmap](../roadmap.md) M6; private mind and owned reference-world replay; script-only stories open |
+| [Show one helper's timeline, and queue the stuck ones](helper-timeline-and-triage.md) | `shipped` | medium | [#75](https://github.com/softmax-universe/craftmax/issues/75) | [roadmap](../roadmap.md) M6 |
+| [Build the helper inspector: the plot, the helper's trail and the job against its plan](helper-inspector.md) | `shipped` | medium | [#76](https://github.com/softmax-universe/craftmax/issues/76) | [roadmap](../roadmap.md) M6 |
+| [Build the fleet view: helpers per server by state](fleet-view.md) | `shipped` | medium | [#77](https://github.com/softmax-universe/craftmax/issues/77) | [roadmap](../roadmap.md) M6 |
+| [Add a browser view of the reference server for people without a Minecraft client](demo-viewer.md) | `rejected` | low | [#78](https://github.com/softmax-universe/craftmax/issues/78) | [roadmap](../roadmap.md) M6 |
+| [Export metrics and define the alerts](metrics-and-alerts.md) | `shipped` | medium | [#79](https://github.com/softmax-universe/craftmax/issues/79) | [roadmap](../roadmap.md) M6 |
+| [Run load and soak tests with simulated owners](load-and-soak.md) | `in-progress` | high | [#80](https://github.com/softmax-universe/craftmax/issues/80) | [roadmap](../roadmap.md) M6 |
+| [Write the capacity and cost model from measured numbers](capacity-cost-model.md) | `idea` | medium | [#81](https://github.com/softmax-universe/craftmax/issues/81) | [roadmap](../roadmap.md) M6 |
+| [Roll a new mind version out to a share of helpers, and roll it back](rollout-and-rollback.md) | `idea` | medium | [#82](https://github.com/softmax-universe/craftmax/issues/82) | [roadmap](../roadmap.md) M6 |
+| [Write the on-call runbook and the incident process with the server operator](oncall-runbook.md) | `shipped` | low | [#83](https://github.com/softmax-universe/craftmax/issues/83) | [roadmap](../roadmap.md) M8 |
+| [Run one allay skill as a Wasm coglet and measure it (transition stage 1)](wasm-guest-spike.md) | `shipped` | low | [#84](https://github.com/softmax-universe/craftmax/issues/84) | [roadmap](../roadmap.md) M9 |
+| [Run the conformance suite, the stories and a load test on the server operator's staging server](server-staging-run.md) | `idea` | medium | [#86](https://github.com/softmax-universe/craftmax/issues/86) | [roadmap](../roadmap.md) M8 |
+| [Arc-style job programs for golem and allay plans (checked grounding + Paper)](arc-job-programs.md) | `shipped` | high | [#88](https://github.com/softmax-universe/craftmax/issues/88) | [danielsig/ArcDirector](https://github.com/danielsig/ArcDirector) |
+| [Measure Arc parse and one-repair rates from owner-selected recordings](arc-program-model-measurement.md) | `proposed` | high | [#139](https://github.com/softmax-universe/craftmax/issues/139) | #88 acceptance split; needs David's model decision |
+| [Counterfactual helper evals: scored harm, fair saved worlds and resumable recorded trials](counterfactual-helper-evals.md) | `shipped` | high | [#89](https://github.com/softmax-universe/craftmax/issues/89) | [danielsig/ArcDirector](https://github.com/danielsig/ArcDirector) (`src/bench/`) |
+| [One owner mind for golem and allay teams; a crowd mind for villagers](owner-collective-mind.md) | `shipped` | medium | [#90](https://github.com/softmax-universe/craftmax/issues/90) | [danielsig/ArcDirector](https://github.com/danielsig/ArcDirector) (Collectives) |
+| [Deliver authoritative production exclusive custody for observed-job recovery](production-exclusive-custody-delivery.md) | `idea` | high | [#296](https://github.com/softmax-universe/craftmax/issues/296) | #56 reference-fixture closeout; separate host dependency |
+
+## Source catalogs
+
+When a source has more than one idea worth taking, a catalog lists every idea we considered, where each one was written up (here or in [coglet](https://github.com/softmax-universe/coglet/tree/main/docs/ideas)), and what we skipped.
+
+- [ArcDirector](arcdirector-catalog.md): LLM-driven game NPCs (Arcs, watches and laws, impact, collectives, memory, benches).
+| [coglet-duplex-village](coglet-duplex-village.md) | in-progress | high | adapter, connector, minds, examples | Full-duplex laptop voice + multi-Coglet Living Village |

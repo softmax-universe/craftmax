@@ -1,0 +1,22 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "mc.stuck",
+    "params": {
+      "seq": 9,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "task": "a-41",
+        "pos": {
+          "x": 11,
+          "y": 80,
+          "z": 8
+        },
+        "reason": "blocked"
+      }
+    }
+  }
+}

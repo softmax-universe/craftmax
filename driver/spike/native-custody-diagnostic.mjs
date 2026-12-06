@@ -1,0 +1,51 @@
+// Hazard reproductions, NOT conformance passes. No repair or inventory writes
+// after action dispatch. The unchanged required suites remain the acceptance gate.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {setInventory} from '../conformance/blocks-fixture.mjs';
+import {storageSlots} from '../conformance/inventory-fixture.mjs';
+import {fixture,until,observeItemCount} from '../conformance/fixture.mjs';
+import {captureObservationPackets} from '../conformance/observation-fixture.mjs';
+for(const [name,mode] of [['cursor',0],['shift',1]]) test(`native ${name} replacement custody diagnostic (not acceptance)`,async t=>{
+ const f=await fixture(t);
+ await f.r.run('setblock 4 78 0 chest');
+ await f.r.run('item replace block 4 78 0 container.0 with dirt 32');
+ const V=f.actor.bot.entity.position.constructor;
+ await new Promise(r=>setTimeout(r,200));
+ const w=await f.actor.bot.openContainer(f.actor.bot.blockAt(new V(4,78,0)));
+ await f.r.run('cmprotect click-replace');
+ await f.actor.bot.clickWindow(0,0,mode);
+ const summary=()=>({cursor:w.selectedItem?{name:w.selectedItem.name,count:w.selectedItem.count}:null,menu:w.containerItems().map(s=>({slot:s.slot,name:s.name,count:s.count})),player:w.items().filter(s=>s.slot>=w.inventoryStart).map(s=>({slot:s.slot,name:s.name,count:s.count}))});
+ const beforeClose=summary();
+ const liveBefore=await f.r.run('data get block 4 78 0 Items[0]');
+ const attribution=await f.r.run('cmprotect status');
+ w.close();await new Promise(r=>setTimeout(r,250));
+ const inventory=await f.r.run(`data get entity ${f.e.uuid} Inventory`);
+ const liveAfter=await f.r.run('data get block 4 78 0 Items[0]');
+ assert.match(liveAfter,/count: 32/);assert.match(inventory,/count: 32/);
+ assert.match(attribution,new RegExp(`last=click:ClientProof:${mode?'MOVE_TO_OTHER_INVENTORY':'PICKUP_ALL'}`));
+ assert.equal(beforeClose.menu.length,0);
+ console.log('CUSTODY_DIAGNOSTIC '+JSON.stringify({click:name,mode,beforeClose,liveBefore,liveAfter,attribution,inventory}));
+});
+test('native partial pickup actual custody diagnostic (not acceptance)',async t=>{
+ const f=await fixture(t);
+ const actorRaw=captureObservationPackets(f.actor.bot);
+ t.after(()=>actorRaw.close());
+ const layout=storageSlots(f.data).map(()=>({item:'minecraft:stone',count:64}));layout[27]={item:'minecraft:dirt',count:63};
+ await setInventory(f,layout);
+ await f.r.run('summon item 6 79 3 {Tags:["partial-proof"],NoGravity:1b,Age:-32768s,PickupDelay:0s,Item:{id:"minecraft:dirt",count:3},Motion:[0d,0d,0d]}');
+ await until(()=>f.o.entities('item').length);
+ const before={player:await f.r.run(`data get entity ${f.e.uuid} Inventory[{Slot:0b}].count`),drop:await f.r.run('data get entity @e[type=item,tag=partial-proof,limit=1] Item.count')};
+ const drop=f.o.entities('item')[0],dropId=drop.id;
+ const response=await f.c.act('mc.pickup',f.body);
+ await new Promise(r=>setTimeout(r,500));
+ const after={player:await f.r.run(`data get entity ${f.e.uuid} Inventory[{Slot:0b}].count`),drop:await f.r.run('data get entity @e[type=item,tag=partial-proof,limit=1] Item.count'),actor:f.actor.bot.inventory.slots[36]?.count,drops:f.o.entities('item').map(e=>({count:e.getDroppedItem?.()?.count}))};
+ const raw={observer:f.observationPackets.forEntity(dropId),actor:actorRaw.forEntity(dropId)};
+ console.log('PARTIAL_RAW_BEFORE_RETRACK '+JSON.stringify({before,response,after,raw}));
+ assert.match(before.player,/: 63$/);assert.match(before.drop,/: 3$/);
+ assert.match(after.player,/: 64$/);assert.match(after.drop,/: 2$/);
+ const retracking=[];
+ await observeItemCount(f,{matches:e=>e.uuid===drop.uuid,count:2,itemId:f.o.bot.registry.itemsByName.dirt.id},{diagnostic:d=>retracking.push(d)});
+ assert.equal(f.o.entityByUuid(drop.uuid).getDroppedItem().count,2);
+ console.log('PARTIAL_DIAGNOSTIC '+JSON.stringify({before,response,after,raw,retracking,refreshed:f.o.entityByUuid(drop.uuid).getDroppedItem().count}));
+});

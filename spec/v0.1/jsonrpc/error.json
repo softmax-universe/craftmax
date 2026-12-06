@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/jsonrpc/error.json",
+  "title": "JSON-RPC 2.0 error response: a protocol error (adapter to runtime)",
+  "description": "id is null when the request's id could not be read (parse_error, bad_message).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "jsonrpc",
+    "id",
+    "error"
+  ],
+  "properties": {
+    "jsonrpc": {
+      "const": "2.0"
+    },
+    "id": {
+      "$ref": "../defs.json#/$defs/action_id_or_null"
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "data"
+      ],
+      "properties": {
+        "code": {
+          "type": "integer"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "const": -32700
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "const": "parse_error"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "const": -32600
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "const": "bad_message"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "const": -32601
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "const": "unknown_op"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "const": -32602
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "const": "bad_args"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "const": -32001
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "const": "unauthorized"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "const": -32002
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "const": "unsupported_version"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

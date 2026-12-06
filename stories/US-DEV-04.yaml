@@ -1,0 +1,2 @@
+id: US-DEV-04
+manual: "Not implemented end-to-end; tracked by [reference demo](demo/README.md). Existing unit/fake tests are not three-view story evidence."

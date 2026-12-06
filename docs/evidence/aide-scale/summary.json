@@ -1,0 +1,390 @@
+{
+  "schema": 1,
+  "scope": "Real AIDE surface.event on-policy backend; logical helper minds; recorded wire-level adapter, no Minecraft / Pi / provider / production connector",
+  "harness": "c0e0b2830e883209122df6639c81f1424459fea2",
+  "sourceHashes": {
+    "run.mjs": "a91a02bf0ecfdaa601a13caf1a9cbd8e8517c3c9499f7024041a2117fdf4456c",
+    "policy.mjs": "33d425a4c77f8673ebc3610bd2e39b9a0613bdffddd8caa26fe27374ce67084b",
+    "contract.mjs": "cfac12c5e858d0a469bba2b0a77506b5950aa2089d8423e8e904026510019998",
+    "replies.json": "0dcf9ed968ad298afeb7ea21e46bd07d6b87202a88bfcdf23cc2767d190e32f8",
+    "../../minds/core/index.js": "eacc8525c10433d11a26596cca302966bed583ffbaa4e7ede6276ce27e895467"
+  },
+  "cgroup": {
+    "path": "/sys/fs/cgroup/system.slice/craftmax-aide-scale-v2.service",
+    "limits": [
+      {
+        "path": "/sys/fs/cgroup/system.slice/craftmax-aide-scale-v2.service",
+        "cpuMax": "unconfigured",
+        "memoryMax": "max"
+      },
+      {
+        "path": "/sys/fs/cgroup/system.slice",
+        "cpuMax": "max 100000",
+        "memoryMax": "max"
+      },
+      {
+        "path": "/sys/fs/cgroup",
+        "cpuMax": "unconfigured",
+        "memoryMax": "unconfigured"
+      }
+    ]
+  },
+  "topology": {
+    "lscpu": [
+      {
+        "field": "Architecture:",
+        "data": "x86_64"
+      },
+      {
+        "field": "CPU op-mode(s):",
+        "data": "32-bit, 64-bit"
+      },
+      {
+        "field": "Address sizes:",
+        "data": "46 bits physical, 48 bits virtual"
+      },
+      {
+        "field": "Byte Order:",
+        "data": "Little Endian"
+      },
+      {
+        "field": "CPU(s):",
+        "data": "16"
+      },
+      {
+        "field": "On-line CPU(s) list:",
+        "data": "0-15"
+      },
+      {
+        "field": "Vendor ID:",
+        "data": "GenuineIntel"
+      },
+      {
+        "field": "Model name:",
+        "data": "Intel(R) Xeon(R) Platinum 8488C"
+      },
+      {
+        "field": "CPU family:",
+        "data": "6"
+      },
+      {
+        "field": "Model:",
+        "data": "143"
+      },
+      {
+        "field": "Thread(s) per core:",
+        "data": "1"
+      },
+      {
+        "field": "Core(s) per socket:",
+        "data": "16"
+      },
+      {
+        "field": "Socket(s):",
+        "data": "1"
+      },
+      {
+        "field": "Stepping:",
+        "data": "8"
+      },
+      {
+        "field": "BogoMIPS:",
+        "data": "4800.00"
+      },
+      {
+        "field": "Flags:",
+        "data": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq monitor ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd ida arat avx512vbmi umip pku ospke waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg tme avx512_vpopcntdq rdpid cldemote movdiri movdir64b md_clear serialize amx_bf16 avx512_fp16 amx_tile amx_int8 flush_l1d arch_capabilities"
+      },
+      {
+        "field": "Hypervisor vendor:",
+        "data": "KVM"
+      },
+      {
+        "field": "Virtualization type:",
+        "data": "full"
+      },
+      {
+        "field": "L1d cache:",
+        "data": "768 KiB (16 instances)"
+      },
+      {
+        "field": "L1i cache:",
+        "data": "512 KiB (16 instances)"
+      },
+      {
+        "field": "L2 cache:",
+        "data": "32 MiB (16 instances)"
+      },
+      {
+        "field": "L3 cache:",
+        "data": "105 MiB (1 instance)"
+      },
+      {
+        "field": "NUMA node(s):",
+        "data": "1"
+      },
+      {
+        "field": "NUMA node0 CPU(s):",
+        "data": "0-15"
+      },
+      {
+        "field": "Vulnerability Gather data sampling:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Ghostwrite:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Indirect target selection:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Itlb multihit:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability L1tf:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Mds:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Meltdown:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Mmio stale data:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Old microcode:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Reg file data sampling:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Retbleed:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Spec rstack overflow:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Spec store bypass:",
+        "data": "Mitigation; Speculative Store Bypass disabled via prctl"
+      },
+      {
+        "field": "Vulnerability Spectre v1:",
+        "data": "Mitigation; usercopy/swapgs barriers and __user pointer sanitization"
+      },
+      {
+        "field": "Vulnerability Spectre v2:",
+        "data": "Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS SW sequence; BHI BHI_DIS_S"
+      },
+      {
+        "field": "Vulnerability Srbds:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Tsa:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Tsx async abort:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Vmscape:",
+        "data": "Not affected"
+      }
+    ]
+  },
+  "command": [
+    "/usr/local/bin/node",
+    "/home/ubuntu/scale/craftmax/ops/aide-scale/run.mjs",
+    "--harness=../aide-harness",
+    "--populations=100,300,1000",
+    "--rounds=3",
+    "--period-ms=60000",
+    "--instance-type=c7i.8xlarge-SMT-off",
+    "--hourly-usd=1.428",
+    "--out=/home/ubuntu/scale/result-v2.json"
+  ],
+  "parameters": {
+    "populations": [
+      100,
+      300,
+      1000
+    ],
+    "rounds": 3,
+    "periodMs": 60000,
+    "concurrency": 32
+  },
+  "host": {
+    "node": "v22.23.5",
+    "logicalCpus": 16,
+    "availableParallelism": 16,
+    "totalMemoryBytes": 66326003712,
+    "cpu": "Intel(R) Xeon(R) Platinum 8488C",
+    "loadavg": [
+      0.64,
+      0.82,
+      0.39
+    ],
+    "instanceType": "c7i.8xlarge-SMT-off",
+    "hourlyUsd": 1.428
+  },
+  "root": "/home/ubuntu/scale/tmp/aide-scale-wn8CRn",
+  "runs": [
+    {
+      "helpers": 100,
+      "completed": 300,
+      "expected": 300,
+      "verifiedZeroExits": 300,
+      "actions": 1500,
+      "steps": 1800,
+      "wallMs": 179788.88134765625,
+      "backendWaitedCpuMs": 1880,
+      "cgroupCpuMs": 37175.37,
+      "cgroupCpuCores": 0.20677235278033854,
+      "cgroupCpuMsPerHelper": 371.75370000000004,
+      "peakCgroupMemoryBytes": 145047552,
+      "fixtureCpuMs": 1927.777,
+      "provisionedUsdPerHelperHour": 0.01428,
+      "stepEndToEndMs": {
+        "p50": 1.82421875,
+        "p99": 56.539794921875
+      },
+      "endToEndMs": {
+        "p50": 66.565673828125,
+        "p99": 70.28515625
+      },
+      "startMs": {
+        "p50": 26.258544921875,
+        "p99": 30.03564453125
+      },
+      "reducerMs": {
+        "p50": 0.08369599999999622,
+        "p99": 0.5157719999999983
+      },
+      "peakTreeRssBytes": 241782784,
+      "peakTreeRssBytesPerHelper": 2417827.84,
+      "idleBackendRssBytes": 160276480,
+      "peakTreeProcesses": 5,
+      "loadavgBefore": [
+        0.83,
+        0.86,
+        0.4
+      ],
+      "loadavgAfter": [
+        0.04,
+        0.46,
+        0.32
+      ]
+    },
+    {
+      "helpers": 300,
+      "completed": 900,
+      "expected": 900,
+      "verifiedZeroExits": 900,
+      "actions": 4500,
+      "steps": 5400,
+      "wallMs": 180194.29467773438,
+      "backendWaitedCpuMs": 3970,
+      "cgroupCpuMs": 104366.485,
+      "cgroupCpuCores": 0.5791886207421416,
+      "cgroupCpuMsPerHelper": 347.88828333333333,
+      "peakCgroupMemoryBytes": 168509440,
+      "fixtureCpuMs": 2139.547,
+      "provisionedUsdPerHelperHour": 0.0047599999999999995,
+      "stepEndToEndMs": {
+        "p50": 1.720703125,
+        "p99": 54.3486328125
+      },
+      "endToEndMs": {
+        "p50": 64.099365234375,
+        "p99": 68.17529296875
+      },
+      "startMs": {
+        "p50": 24.72705078125,
+        "p99": 28.83056640625
+      },
+      "reducerMs": {
+        "p50": 0.08386999999999745,
+        "p99": 0.502241999999999
+      },
+      "peakTreeRssBytes": 267157504,
+      "peakTreeRssBytesPerHelper": 890525.0133333333,
+      "idleBackendRssBytes": 129982464,
+      "peakTreeProcesses": 5,
+      "loadavgBefore": [
+        0.04,
+        0.46,
+        0.32
+      ],
+      "loadavgAfter": [
+        0.62,
+        0.42,
+        0.32
+      ]
+    },
+    {
+      "helpers": 1000,
+      "completed": 3000,
+      "expected": 3000,
+      "verifiedZeroExits": 3000,
+      "actions": 15000,
+      "steps": 18000,
+      "wallMs": 180355.30200195312,
+      "backendWaitedCpuMs": 11120,
+      "cgroupCpuMs": 345027.906,
+      "cgroupCpuCores": 1.9130455393890422,
+      "cgroupCpuMsPerHelper": 345.02790600000003,
+      "peakCgroupMemoryBytes": 241123328,
+      "fixtureCpuMs": 3528.78,
+      "provisionedUsdPerHelperHour": 0.001428,
+      "stepEndToEndMs": {
+        "p50": 1.876953125,
+        "p99": 53.94970703125
+      },
+      "endToEndMs": {
+        "p50": 65.341552734375,
+        "p99": 69.16943359375
+      },
+      "startMs": {
+        "p50": 24.7607421875,
+        "p99": 28.87890625
+      },
+      "reducerMs": {
+        "p50": 0.08476200000000489,
+        "p99": 0.5108800000000002
+      },
+      "peakTreeRssBytes": 351412224,
+      "peakTreeRssBytesPerHelper": 351412.224,
+      "idleBackendRssBytes": 145035264,
+      "peakTreeProcesses": 8,
+      "loadavgBefore": [
+        0.62,
+        0.42,
+        0.32
+      ],
+      "loadavgAfter": [
+        2.01,
+        1.15,
+        0.62
+      ]
+    }
+  ],
+  "backendStartMs": 701.4052734375,
+  "status": "complete",
+  "peakConcurrentJobs": 2,
+  "unfinished": [],
+  "rawSha256": "910ee25b2e584e25210e61ee2736f8907bc34eb5585b5e9e63dac610f4032c13",
+  "compressedSha256": "062e294d548bbc78880d5c54b91094045b2558915fe9fb91d146f29cd1ee0897"
+}

@@ -1,0 +1,2 @@
+id: US-NBR-05
+manual: "Not implemented end-to-end; tracked by [container-ops](ideas/container-ops.md). Existing unit/fake tests are not three-view story evidence."

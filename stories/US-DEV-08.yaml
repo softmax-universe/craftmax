@@ -1,0 +1,2 @@
+id: US-DEV-08
+manual: "Not implemented end-to-end; tracked by [align-wire-names](ideas/align-wire-names.md), [client-adapter](ideas/client-adapter.md). Existing unit/fake tests are not three-view story evidence."

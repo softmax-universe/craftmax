@@ -1,0 +1,27 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "Coordinate or size out of bounds.",
+  "expect_code": "bad_args",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "mc.blueprint-1",
+    "method": "mc.blueprint",
+    "params": {
+      "body": "h_1",
+      "deadline_s": 60,
+      "args": {
+        "shape": "hut",
+        "x": 0,
+        "y": 64,
+        "z": 0,
+        "size": {
+          "x": 0,
+          "y": 1,
+          "z": 1
+        },
+        "block": "minecraft:dirt"
+      }
+    }
+  }
+}

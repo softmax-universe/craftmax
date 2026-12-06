@@ -1,0 +1,2 @@
+id: US-OWN-05
+manual: "Not implemented end-to-end; tracked by [throughput-budget](ideas/throughput-budget.md), [skill-build](ideas/skill-build.md). Existing unit/fake tests are not three-view story evidence."

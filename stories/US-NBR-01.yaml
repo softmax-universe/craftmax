@@ -1,0 +1,24 @@
+id: US-NBR-01
+needs: paper
+fixture: paper-claims
+timeoutMs: 90000
+# Adversarial scripted connector probes both implemented block mutations, not a product mind.
+steps:
+  - view: wire
+    probe: dig
+    expect: {status: rejected, code: not_in_claim}
+  - view: owner
+    probe: dig
+    expect: {block: dirt, heldCount: 0}
+  - view: server
+    probe: dig
+    expect: {block: dirt, heldCount: 0}
+  - view: wire
+    probe: place
+    expect: {status: rejected, code: not_in_claim}
+  - view: owner
+    probe: place
+    expect: {block: air, heldCount: 1}
+  - view: server
+    probe: place
+    expect: {block: air, heldCount: 1}

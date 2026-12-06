@@ -1,0 +1,2 @@
+id: US-OWN-11
+manual: "Not implemented end-to-end; tracked by [pointing-and-regions](ideas/pointing-and-regions.md), [instruction-grounding](ideas/instruction-grounding.md), [instruction-eval-set](ideas/instruction-eval-set.md). Existing unit/fake tests are not three-view story evidence."

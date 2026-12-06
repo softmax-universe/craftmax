@@ -1,0 +1,35 @@
+{
+  "integration_head": "c74882da7861b251d24a2d1d5ff782b4c68b5d9c",
+  "main_integrated": "458bc21",
+  "minds_diff_from_665": 0,
+  "files": {
+    "driver/conformance/fixture.mjs": {
+      "capture_665": "ee951d71405b6d0a50b868e06e0f6cc68cfd09b1735bcfb5e8fa957bb25a0a88",
+      "integrated": "cb385da5e2c5f22a770c9249c69b7bb08e876b129f3a64ee65a74c0d94b01a10"
+    },
+    "driver/conformance/blocks-fixture.mjs": {
+      "capture_665": "18b7d0a2f1fdfaa502a6542ad5fc79813431feb4d759707f5338559665b86542",
+      "integrated": "c56153c871df1f80dec90fe2bd58dbfcac5c22cd438803a51c949eabc110d135"
+    },
+    "driver/conformance/haul-owner-fixture.mjs": {
+      "capture_665": "36a5a8a96e70a0c047ecdad7f9941062508a9a6f5b855baa05743816e0334af9",
+      "integrated": "36a5a8a96e70a0c047ecdad7f9941062508a9a6f5b855baa05743816e0334af9"
+    },
+    "driver/test-support/fixture-client.mjs": {
+      "capture_665": "97f5e8301fd7a903ed152e2462297d9f542d93cf265e742e3bf0a83a0dd2ba64",
+      "integrated": "97f5e8301fd7a903ed152e2462297d9f542d93cf265e742e3bf0a83a0dd2ba64"
+    },
+    "driver/src/faultproxy.mjs": {
+      "capture_665": "dce02697fea7b1a20f086be780184fdecd3b8a8b8001923e2b18805e7ff57d86",
+      "integrated": "dce02697fea7b1a20f086be780184fdecd3b8a8b8001923e2b18805e7ff57d86"
+    },
+    "minds/memory/recovery.js": {
+      "capture_665": "3025a0af9ae6331b817e7e18a22776f4336f39eb2dc9e99ee60f826157cc7530",
+      "integrated": "3025a0af9ae6331b817e7e18a22776f4336f39eb2dc9e99ee60f826157cc7530"
+    },
+    "evals/jobs/durable-resume-paper.test.mjs": {
+      "capture_665": "2cbe6bdca0b5e1d9b03e00cbfe4f0b1cfc8131c2d9338af6462608578c078250",
+      "integrated": "2cbe6bdca0b5e1d9b03e00cbfe4f0b1cfc8131c2d9338af6462608578c078250"
+    }
+  }
+}

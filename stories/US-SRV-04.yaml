@@ -1,0 +1,2 @@
+id: US-SRV-04
+manual: "Not implemented end-to-end; tracked by [rate-limits-state-cap](ideas/rate-limits-state-cap.md). Existing unit/fake tests are not three-view story evidence."

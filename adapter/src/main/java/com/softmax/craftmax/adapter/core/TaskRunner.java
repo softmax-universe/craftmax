@@ -1,0 +1,182 @@
+package com.softmax.craftmax.adapter.core;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.LongSupplier;
+
+/** One movement task per body. Clock is monotonic milliseconds, supplied by the host/tests. */
+public final class TaskRunner {
+    public interface Events { void stuck(String task, Map<String, Object> pos); }
+    private final BodyPort body;
+    private final LongSupplier clock;
+    private final Events events;
+    private Task task;
+
+    private static final class Task {
+        final Action action;
+        final Consumer<Result> done;
+        final long deadline, until;
+        FlightStepper flight;
+        BlockWork blocks;
+        AreaWork area;
+        boolean container;
+        boolean stuck;
+        Vec3 progressPos;
+        long lastProgress;
+        Task(Action action, Consumer<Result> done, long now) {
+            this.action = action; this.done = done;
+            deadline = now + action.deadlineS() * 1000L;
+            until = now + ((Number) action.args().getOrDefault("seconds", 0)).longValue() * 1000L;
+        }
+    }
+
+    public TaskRunner(BodyPort body, LongSupplier clock, Events events) {
+        this.body = body; this.clock = clock; this.events = events;
+    }
+    public String activeId() { return task == null ? null : task.action.id(); }
+    public static Map<String, Object> pos(Vec3 p) {
+        return Map.of("x", (int) Math.floor(p.x()), "y", (int) Math.floor(p.y()), "z", (int) Math.floor(p.z()));
+    }
+    public void submit(Action a, Consumer<Result> done) {
+        if (a.op().equals("mc.stop")) {
+            String id = activeId();
+            cancel("stopped");
+            Map<String, Object> evidence = new LinkedHashMap<>();
+            evidence.put("cancelled", id);
+            done.accept(new Result("done", "stopped", "", evidence));
+            return;
+        }
+        String policy = body.workRefusal();
+        if (policy != null) { done.accept(Result.rejected(policy, "host work policy refused")); return; }
+        if (a.op().equals("mc.query") && body.blocks() != null) {
+            done.accept(new Result("done", "queried", "", body.blocks().query((String)a.args().get("what")))); return;
+        }
+        boolean blockAction = a.op().equals("mc.dig") || a.op().equals("mc.place");
+        boolean areaAction = AreaWork.supports(a.op()) && body.blocks() != null;
+        boolean containerAction = ContainerWork.supports(a.op()) && body.containers() != null;
+        if (!a.op().equals("mc.goto") && !a.op().equals("mc.follow") && !(blockAction && body.blocks() != null) && !containerAction && !areaAction) {
+            done.accept(Result.rejected("unsupported", "operation not advertised")); return;
+        }
+        if (task != null) { done.accept(Result.rejected("busy", "one task per body")); return; }
+        if (areaAction) {
+            AreaWork area;
+            try { area = new AreaWork(body, a); }
+            catch (IllegalArgumentException e) { done.accept(Result.rejected("invalid_region", e.getMessage())); return; }
+            task = new Task(a, done, clock.getAsLong()); task.area = area; return;
+        }
+        if (containerAction) {
+            String gate = body.containers().check(a);
+            if (gate != null) { done.accept(Result.rejected(gate, "container rule refused")); return; }
+            task = new Task(a, done, clock.getAsLong()); task.container = true; return;
+        }
+        if (blockAction) {
+            String gate = body.blocks().check(a, null);
+            if (gate != null) { done.accept(Result.rejected(gate, "block rule refused")); return; }
+            BlockWork work = new BlockWork(body.blocks(), a, clock.getAsLong());
+            String code = work.check();
+            if (code != null) { done.accept(Result.rejected(code, "block rule refused")); return; }
+            task = new Task(a, done, clock.getAsLong()); task.blocks = work; return;
+        }
+        if (a.args().containsKey("player")) {
+            if (!a.args().get("player").equals(body.ownerId())) {
+                done.accept(Result.rejected("not_in_claim", "only the owner may be followed")); return;
+            }
+            if (body.ownerPosition() == null) {
+                done.accept(Result.rejected("no_owner_online", "owner unavailable")); return;
+            }
+        }
+        Vec3 target = target(a);
+        if (!body.canRoam(target)) { done.accept(Result.rejected("not_in_claim", "outside roam area")); return; }
+        task = new Task(a, done, clock.getAsLong());
+        task.progressPos = body.position(); task.lastProgress = clock.getAsLong();
+    }
+    private Vec3 target(Action a) {
+        if (a.args().containsKey("player")) return body.ownerPosition();
+        return new Vec3(number(a, "x"), number(a, "y"), number(a, "z"));
+    }
+    private static double number(Action a, String key) { return ((Number) a.args().get(key)).doubleValue(); }
+    public void tick() {
+        Task t = task;
+        if (t == null) return;
+        if (!permitted(t)) return;
+        long now = clock.getAsLong();
+        boolean follow = t.action.op().equals("mc.follow");
+        // Equal duration/deadline means a completed follow, not a spurious timeout.
+        if (follow && now >= t.until && t.until <= t.deadline) { finish("done", "deadline_reached"); return; }
+        if (now >= t.deadline) { finish("timed_out", "deadline"); return; }
+        if (t.area != null) {
+            Result result = t.area.tick(now, () -> permitted(t) && clock.getAsLong() < t.deadline);
+            if (result != null && task == t) {
+                if (clock.getAsLong() >= t.deadline && !result.status().equals("done")) finish("timed_out", "deadline");
+                else { task = null; t.done.accept(result); }
+            }
+            return;
+        }
+        if (t.container) {
+            Result result = body.containers().commit(t.action, () -> permitted(t) && clock.getAsLong() < t.deadline);
+            if (task == t) {
+                if (clock.getAsLong() >= t.deadline && !result.status().equals("done")) finish("timed_out", "deadline");
+                else { task = null; t.done.accept(result); }
+            }
+            return;
+        }
+        if (t.blocks != null) {
+            Result result = t.blocks.tick(now, () -> permitted(t) && clock.getAsLong() < t.deadline);
+            if (result != null && task == t) {
+                if (!result.status().equals("done") && clock.getAsLong() >= t.deadline) finish("timed_out", "deadline");
+                else { task = null; t.done.accept(result); }
+            }
+            return;
+        }
+        Vec3 target = target(t.action);
+        if (target == null) { finish("failed", "interrupted"); return; }
+        if (!body.canRoam(target)) { finish("failed", "no_path"); return; }
+        double radius = ((Number) t.action.args().getOrDefault(follow ? "dist" : "r", 1)).doubleValue();
+        if (body.position().distance(target) <= radius) {
+            if (!follow) finish("done", "arrived");
+            else { t.flight = null; t.lastProgress = now; t.progressPos = body.position(); }
+            return;
+        }
+        if(body.walks()) body.navigate(target,radius,now,() -> permitted(t) && clock.getAsLong()<t.deadline);
+        else {
+            if (t.flight == null || t.flight.target().distance(target) > 0.25)
+                t.flight = new FlightStepper(target, 0.4, radius, 60);
+            body.move(t.flight.step(body.position(), body::blocked));
+        }
+        if (task != t) return; // A host border handoff may synchronously cancel during move.
+        if (body.position().distance(t.progressPos) > 0.05) {
+            t.progressPos = body.position(); t.lastProgress = now;
+        }
+        if (now - t.lastProgress >= 3000 && !t.stuck) {
+            t.stuck = true; events.stuck(t.action.id(), pos(body.position()));
+        }
+        // Arrival must use the actual body position: a platform may refuse a move.
+        if (body.position().distance(target) <= radius) {
+            if (!follow) finish("done", "arrived");
+            else t.flight = null;
+        } else if (!body.walks() && t.flight.phase() == FlightStepper.Phase.NO_PATH) {
+            // FlightStepper's retry budget is ticks, not elapsed time. Catch-up ticks
+            // may exhaust it before three monotonic seconds; only the clock gate above
+            // may publish stuck. Retry navigation without inventing elapsed time.
+            // A stuck notification is not a result. Retry in case the obstruction is removed.
+            t.flight = null;
+        } else if (!body.walks() && t.flight.phase() == FlightStepper.Phase.ARRIVED) {
+            t.flight = null; // proposed arrival was refused by the platform; retry until the deadline
+        }
+    }
+    private boolean permitted(Task t) {
+        if (task != t) return false;
+        String refusal = body.workRefusal();
+        if (refusal != null) { cancel(refusal); return false; }
+        return true;
+    }
+    public void cancel(String code) { if (task != null) finish("cancelled", code); }
+    private void finish(String status, String code) {
+        Task t = task; task = null;
+        body.stopNavigation();
+        if (t.blocks != null) t.blocks.cancel();
+        if (t.area != null) t.area.cancel();
+        t.done.accept(new Result(status, code, "", t.area == null ? Map.of("pos", pos(body.position())) : t.area.evidence()));
+    }
+}

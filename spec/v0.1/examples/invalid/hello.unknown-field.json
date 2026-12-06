@@ -1,0 +1,16 @@
+{
+  "direction": "to_adapter",
+  "kind": "hello",
+  "why": "Unknown field in hello params",
+  "expect_code": "bad_args",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "hello-1",
+    "method": "hello",
+    "params": {
+      "version": "0.1",
+      "token": "t",
+      "client": "x"
+    }
+  }
+}

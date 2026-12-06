@@ -1,0 +1,2 @@
+id: US-OPS-04
+manual: "Not implemented end-to-end; tracked by [session-replay](ideas/session-replay.md). Existing unit/fake tests are not three-view story evidence."

@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "mine-single",
+      "category": "mine",
+      "world": {
+        "box": {
+          "min": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "max": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          }
+        }
+      },
+      "job": {
+        "kind": "mine"
+      },
+      "expected": {
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 1
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "mined": 1,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 700,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "mine-column",
+      "category": "mine",
+      "world": {
+        "box": {
+          "min": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "max": {
+            "x": 0,
+            "y": 80,
+            "z": 0
+          }
+        }
+      },
+      "job": {
+        "kind": "mine"
+      },
+      "expected": {
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 3
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "mined": 3,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 700,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "mine-plate",
+      "category": "mine",
+      "world": {
+        "box": {
+          "min": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "max": {
+            "x": 3,
+            "y": 78,
+            "z": 1
+          }
+        }
+      },
+      "job": {
+        "kind": "mine"
+      },
+      "expected": {
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 8
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "mined": 8,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 700,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "mine-cube",
+      "category": "mine",
+      "world": {
+        "box": {
+          "min": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "max": {
+            "x": 2,
+            "y": 80,
+            "z": 2
+          }
+        }
+      },
+      "job": {
+        "kind": "mine"
+      },
+      "expected": {
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 27
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "mined": 27,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 700,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    },
+    {
+      "id": "mine-full-hand",
+      "category": "mine",
+      "world": {
+        "box": {
+          "min": {
+            "x": 0,
+            "y": 78,
+            "z": 0
+          },
+          "max": {
+            "x": 4,
+            "y": 80,
+            "z": 4
+          }
+        }
+      },
+      "job": {
+        "kind": "mine"
+      },
+      "expected": {
+        "destination": [
+          {
+            "slot": 0,
+            "item": "minecraft:dirt",
+            "count": 64
+          },
+          {
+            "slot": 1,
+            "item": "minecraft:dirt",
+            "count": 11
+          }
+        ],
+        "hand": [],
+        "status": "done",
+        "mined": 75,
+        "modelRequests": 0
+      },
+      "budget": {
+        "actions": 700,
+        "wallMs": 120000,
+        "modelRequests": 0
+      }
+    }
+  ]
+}

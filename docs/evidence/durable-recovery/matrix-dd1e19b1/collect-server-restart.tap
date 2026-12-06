@@ -1,0 +1,33 @@
+TAP version 13
+#   \#  /usr/bin/node[2935834]: std::unique_ptr<long unsigned int> node::WorkerThreadsTaskRunner::DelayedTaskScheduler::Start() at ../src/node_platform.cc:104
+#   \#  Assertion failed: (0) == (uv_thread_create(t.get(), start_thread, this))
+# ----- Native stack trace -----
+#  1: 0xfbbbb7 node::Assert(node::AssertionInfo const&) [/usr/bin/node]
+#  2: 0x104d5aa node::WorkerThreadsTaskRunner::WorkerThreadsTaskRunner(int, node::PlatformDebugLogLevel) [/usr/bin/node]
+#  3: 0x104d6b0 node::NodePlatform::NodePlatform(int, v8::TracingController*, v8::PageAllocator*) [/usr/bin/node]
+#  4: 0xf62828  [/usr/bin/node]
+#  5: 0xf64436 node::Start(int, char**) [/usr/bin/node]
+#  6: 0x727c6f62a1ca  [/lib/x86_64-linux-gnu/libc.so.6]
+#  7: 0x727c6f62a28b __libc_start_main [/lib/x86_64-linux-gnu/libc.so.6]
+#  8: 0xe95c6e _start [/usr/bin/node]
+# Subtest: evals/jobs/durable-resume-paper.test.mjs
+not ok 1 - evals/jobs/durable-resume-paper.test.mjs
+  ---
+  duration_ms: 1189.508058
+  type: 'test'
+  location: '/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: ~
+  signal: 'SIGABRT'
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1199.000398

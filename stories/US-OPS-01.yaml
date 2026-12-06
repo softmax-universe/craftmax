@@ -1,0 +1,2 @@
+id: US-OPS-01
+manual: "Not implemented end-to-end; tracked by [fleet-view](ideas/fleet-view.md). Existing unit/fake tests are not three-view story evidence."

@@ -1,0 +1,144 @@
+package com.softmax.craftmax.adapter.core;
+
+import static org.junit.jupiter.api.Assertions.*;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+
+class TaskRunnerTest {
+    static class World implements BodyPort {
+        Vec3 pos = new Vec3(0,80,0), owner = new Vec3(10,80,0);
+        boolean blocked, refuse, allowed = true;
+        int moves;
+        public Vec3 position() { return pos; }
+        public void move(Vec3 p) { if (!refuse) pos = p; moves++; }
+        public boolean blocked(Vec3 p) { return blocked; }
+        public String ownerId() { return "p_owner"; }
+        public Vec3 ownerPosition() { return owner; }
+        public boolean canRoam(Vec3 p) { return allowed; }
+    }
+    final World world = new World();
+    long now;
+    final List<String> stuck = new ArrayList<>();
+    final List<Result> results = new ArrayList<>();
+    final TaskRunner runner = new TaskRunner(world, () -> now, (id, pos) -> stuck.add(id));
+    Action go(String id, int deadline) { return new Action(id,"mc.goto","h_1",deadline,Map.of("x",10,"y",80,"z",0)); }
+    void tick(int n) { for (int i=0;i<n;i++) { now += 50; runner.tick(); } }
+    @Test void synchronousBorderCancellationDuringMoveCannotFinishAgain() {
+        TaskRunner[] ref = new TaskRunner[1];
+        World border = new World() {
+            public void move(Vec3 p) { super.move(p); ref[0].cancel("crossing"); }
+        };
+        border.pos = new Vec3(8.9,80,0);
+        ref[0] = new TaskRunner(border, () -> now, (id,pos) -> fail("no stuck after departure"));
+        ref[0].submit(go("border",5), results::add);
+        ref[0].tick(); ref[0].tick();
+        assertEquals(1, results.size());
+        assertEquals("cancelled", results.getFirst().status());
+        assertEquals("crossing", results.getFirst().code());
+        assertNull(ref[0].activeId());
+    }
+    @Test void walkingNavigationUsesGenerationAndDeadlineFencesAndStopsHost() {
+        TaskRunner[] ref=new TaskRunner[1];
+        java.util.function.BooleanSupplier[] captured=new java.util.function.BooleanSupplier[1];
+        int[] stopped={0},steps={0};
+        World walker=new World() {
+            public boolean walks() { return true; }
+            public void navigate(Vec3 target,double radius,long at,java.util.function.BooleanSupplier active) {
+                assertTrue(active.getAsBoolean()); captured[0]=active; steps[0]++;
+            }
+            public void stopNavigation() { stopped[0]++; }
+        };
+        ref[0]=new TaskRunner(walker,()->now,(id,pos)->{});
+        ref[0].submit(go("walk",1),results::add); ref[0].tick();
+        assertEquals(0,walker.moves); assertEquals(1,steps[0]);
+        now=1000; assertFalse(captured[0].getAsBoolean()); ref[0].tick();
+        assertEquals("deadline",results.getLast().code()); assertEquals(1,stopped[0]);
+        now=1001; ref[0].submit(go("next",5),results::add); ref[0].tick();
+        var previous=captured[0]; ref[0].cancel("killed"); assertFalse(previous.getAsBoolean());
+        ref[0].tick(); assertEquals(2,steps[0]); assertEquals(2,stopped[0]);
+    }
+    @Test void arrivesOnceAndHolds() {
+        runner.submit(go("a",5),results::add); tick(100);
+        assertEquals(1,results.size()); assertEquals("arrived",results.getFirst().code());
+        assertTrue(world.pos.distance(new Vec3(10,80,0)) <= 1); assertNull(runner.activeId());
+    }
+    @Test void secondTaskIsBusyButStopIsInstantAndEachFinishesOnce() {
+        runner.submit(go("a",5),results::add); runner.submit(go("b",5),results::add);
+        assertEquals("busy",results.getFirst().code());
+        runner.submit(new Action("s","mc.stop","h_1",5,Map.of()),results::add); tick(100);
+        assertEquals(3,results.size()); assertEquals("cancelled",results.get(1).status());
+        assertEquals("a",results.get(2).evidence().get("cancelled"));
+    }
+    @Test void idleStopHasNullCancelledId() {
+        runner.submit(new Action("s","mc.stop","h_1",5,Map.of()),results::add);
+        assertTrue(results.getFirst().evidence().containsKey("cancelled"));
+        assertNull(results.getFirst().evidence().get("cancelled"));
+    }
+    @Test void deadlineUsesClockNotTicksAndCannotMoveAfterExpiry() {
+        runner.submit(go("a",1),results::add); now=1000; runner.tick(); tick(50);
+        assertEquals("timed_out",results.getFirst().status()); assertEquals(0,world.moves);
+    }
+    @Test void stuckIsANotificationNotAFinalResultAndCanRecover() {
+        world.blocked=true; runner.submit(go("a",10),results::add); tick(70);
+        assertEquals(List.of("a"),stuck); assertTrue(results.isEmpty());
+        world.blocked=false; tick(50);
+        assertEquals("arrived",results.getFirst().code());
+    }
+    @Test void followTracksAMovingOwnerAndCompletesAtEqualDeadline() {
+        runner.submit(new Action("f","mc.follow","h_1",3,Map.of("player","p_owner","dist",2,"seconds",3)),results::add);
+        tick(25); world.owner=new Vec3(15,80,0); tick(35);
+        assertTrue(world.pos.distance(world.owner)<=2);
+        assertEquals("done",results.getFirst().status()); assertEquals("deadline_reached",results.getFirst().code());
+    }
+    @Test void followShorterDeadlineTimesOut() {
+        runner.submit(new Action("f","mc.follow","h_1",1,Map.of("player","p_owner","dist",2,"seconds",3)),results::add);
+        tick(20); assertEquals("timed_out",results.getFirst().status());
+    }
+    @Test void missingOrWrongOwnerAndRoamAreGatedWithoutMovement() {
+        runner.submit(new Action("f","mc.follow","h_1",5,Map.of("player","p_other","dist",2,"seconds",3)),results::add);
+        assertEquals("rejected",results.getLast().status());
+        world.owner=null;
+        runner.submit(new Action("f","mc.goto","h_1",5,Map.of("player","p_owner")),results::add);
+        assertEquals("no_owner_online",results.getLast().code());
+        world.allowed=false; runner.submit(go("a",5),results::add);
+        assertEquals("not_in_claim",results.getLast().code()); assertEquals(0,world.moves);
+    }
+    @Test void ownerLossDuringFollowInterrupts() {
+        runner.submit(new Action("f","mc.follow","h_1",5,Map.of("player","p_owner","dist",2,"seconds",3)),results::add);
+        world.owner=null; tick(1); assertEquals("interrupted",results.getFirst().code());
+    }
+    @Test void duplicateInFlightAndStoredResultCannotRunWorldTwice() {
+        Session session = new Session(runner::submit);
+        Action a=go("a",5); session.submit(a,results::add); session.submit(a,results::add);
+        tick(100); int moves=world.moves; session.submit(a,results::add); tick(100);
+        assertEquals(2,results.size()); assertEquals(results.get(0),results.get(1)); assertEquals(moves,world.moves);
+    }
+    @Test void cancellationIsIdempotentAndFreesSlot() {
+        runner.submit(go("a",5),results::add); runner.cancel("disconnected"); runner.cancel("disconnected");
+        runner.submit(go("b",5),results::add); tick(100);
+        assertEquals(2,results.size()); assertEquals("disconnected",results.getFirst().code()); assertEquals("arrived",results.getLast().code());
+    }
+    @Test void movingTargetsCannotResetPhysicalStuckDetection() {
+        world.blocked=true;
+        runner.submit(new Action("f","mc.follow","h_1",10,Map.of("player","p_owner","dist",2,"seconds",8)),results::add);
+        for(int i=0;i<70;i++) { world.owner=new Vec3(10+i*.3,80,0); tick(1); }
+        assertEquals(List.of("f"),stuck); assertTrue(results.isEmpty()); assertEquals("f",runner.activeId());
+    }
+    @Test void refusedMovesCannotReportProposedArrival() {
+        world.pos=new Vec3(8.8,80,0); world.refuse=true;
+        runner.submit(go("a",1),results::add); tick(10);
+        assertTrue(results.isEmpty()); tick(10);
+        assertEquals("timed_out",results.getFirst().status());
+    }
+    @Test void catchUpTicksCannotReportStuckBeforeThreeMonotonicSeconds() {
+        world.blocked=true; runner.submit(go("a",10),results::add);
+        // A busy server may run many catch-up ticks in far less than three seconds.
+        for(int i=0;i<200;i++) runner.tick();
+        assertTrue(stuck.isEmpty()); assertTrue(results.isEmpty());
+        now=2999;runner.tick();assertTrue(stuck.isEmpty());
+        now=3000;runner.tick();assertEquals(List.of("a"),stuck);assertTrue(results.isEmpty());
+    }
+    @Test void negativeBlockCoordinatesUseFloor() {
+        assertEquals(Map.of("x",-1,"y",80,"z",-2),TaskRunner.pos(new Vec3(-.2,80,-1.1)));
+    }
+}

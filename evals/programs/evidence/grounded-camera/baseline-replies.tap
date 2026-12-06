@@ -1,0 +1,24 @@
+TAP version 13
+# T-EVAL-replies Paper {"progressChecks":4,"sent":15,"rewrites":0,"drops":0,"moderationFollowups":1,"jobCompleted":true}
+# Subtest: T-EVAL-replies Paper: confirmed counts, owner-visible replies and job survives an injected moderation drop
+ok 1 - T-EVAL-replies Paper: confirmed counts, owner-visible replies and job survives an injected moderation drop
+  ---
+  duration_ms: 4303.872192
+  type: 'test'
+  ...
+# T-EVAL-replies Paper surfaces [{"data_class":"minor","menuActions":1,"menuFields":2,"withheldMenus":1,"villagerActions":1,"drops":0,"rewrites":0},{"data_class":"adult","menuActions":1,"menuFields":2,"withheldMenus":1,"villagerActions":1,"drops":0,"rewrites":0}]
+# Subtest: T-EVAL-replies Paper surfaces: atomic menu and click-bound villager through durable gate, both classes
+ok 2 - T-EVAL-replies Paper surfaces: atomic menu and click-bound villager through durable gate, both classes
+  ---
+  duration_ms: 3238.522652
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8747.297596

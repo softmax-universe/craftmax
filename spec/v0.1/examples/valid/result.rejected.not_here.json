@@ -1,0 +1,14 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-60",
+    "result": {
+      "status": "rejected",
+      "code": "not_here",
+      "note": "refused",
+      "evidence": {}
+    }
+  }
+}

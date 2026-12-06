@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "session": "recorded-session",
+  "source": "connector",
+  "kind": "wire",
+  "seq": 1,
+  "logical_time": 1,
+  "at": 1796464800000,
+  "correlation_id": "action-example",
+  "server": "reference",
+  "body": "h_00000001",
+  "direction": "local",
+  "generation": 1,
+  "payload": {
+    "credential_redacted": false,
+    "cause_seq": null,
+    "message": {
+      "jsonrpc": "2.0",
+      "id": "action-example",
+      "method": "mc.stop",
+      "params": {
+        "body": "h_00000001",
+        "deadline_s": 10,
+        "args": {}
+      }
+    }
+  }
+}

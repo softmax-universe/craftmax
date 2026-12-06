@@ -1,0 +1,31 @@
+TAP version 13
+# Subtest: T-JOB-programs grounded Paper preemption: real owner chat, held place receipt, come then stop
+not ok 1 - T-JOB-programs grounded Paper preemption: real owner chat, held place receipt, come then stop
+  ---
+  duration_ms: 1847.076478
+  type: 'test'
+  location: '/tmp/hermes-work/70f424ca-486b-464c-b2d9-bc439a9f6443/work/craftmax/evals/programs/owner-paper.test.mjs:12:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Missing model recording 06c70dcbcdcce9d48b2493ff0dbc56ee961cf2c9a3cbbf1dbe9838e13842ff80
+    Prompt:
+    {"instruction":"Interpret the owner line as move-block, come, ask, decline, status/how-to, or stop. Use supplied place references only. Never write actions or claim completion.","input":{"claim":{"min":{"x":-16,"y":70,"z":-16},"max":{"x":16,"y":90,"z":16}},"capabilities":["move-block","come"],"allowed_blocks":["minecraft:stone"],"named_places":{"source":{"x":4,"y":78,"z":0},"target":{"x":4,"y":78,"z":2}},"line":"move source to target","owner_pos":{"x":0,"y":78,"z":0},"looking_at":{"x":4,"y":77,"z":4,"block":"minecraft:stone"},"region":null,"current_job":null,"clarification":null}}
+  code: 'MISSING_RECORDING'
+  stack: |-
+    Object.complete (file:///tmp/hermes-work/70f424ca-486b-464c-b2d9-bc439a9f6443/work/craftmax/minds/model-port/index.js:43:44)
+    async Object.dispatch (file:///tmp/hermes-work/70f424ca-486b-464c-b2d9-bc439a9f6443/work/craftmax/minds/model-port/index.js:106:17)
+    async chat (file:///tmp/hermes-work/70f424ca-486b-464c-b2d9-bc439a9f6443/work/craftmax/evals/programs/owner-paper.test.mjs:31:39)
+    async placing (file:///tmp/hermes-work/70f424ca-486b-464c-b2d9-bc439a9f6443/work/craftmax/evals/programs/owner-paper.test.mjs:36:15)
+    async TestContext.<anonymous> (file:///tmp/hermes-work/70f424ca-486b-464c-b2d9-bc439a9f6443/work/craftmax/evals/programs/owner-paper.test.mjs:50:16)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3624.664261

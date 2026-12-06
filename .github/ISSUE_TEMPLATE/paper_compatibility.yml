@@ -1,0 +1,17 @@
+name: Paper / Server Compatibility
+description: Report compatibility issues with a specific Paper build or third-party Minecraft plugin
+labels: ["compatibility"]
+body:
+  - type: input
+    id: server
+    attributes:
+      label: Server software & version
+      placeholder: "Paper 1.21.8 build XX"
+    validations:
+      required: true
+  - type: textarea
+    id: plugins
+    attributes:
+      label: Installed plugins & conflict details
+    validations:
+      required: true

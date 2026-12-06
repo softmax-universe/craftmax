@@ -1,0 +1,933 @@
+{
+  "kind": "incomplete-controller-prerequisite-progress",
+  "baseHead": "7fceaf5ac318d6a15f120b82418f85222cf03b8c",
+  "provenance": "Working tree changes during this run; not exact-final-head approval or story readiness.",
+  "command": "bash ../paper-stories.sh; node evals/stories/run.mjs --id <ID> --data-class <minor|adult>",
+  "moderatorRatesMeasured": false,
+  "limitations": [
+    "Initial minor haul failed floored-arrival validation; half-open-cell fix passed targeted tests; adult run used the fix.",
+    "Initial minor wall failed occupied placement; fixture owner was moved out of the work area; adult run used the fix.",
+    "All three new stories require a clean repeat under both classes before readiness flips.",
+    "No remaining A story was reclassified as passed. No CI/PR/final review/merge achieved."
+  ],
+  "results": [
+    {
+      "id": "US-OWN-03",
+      "dataClass": "minor",
+      "status": "failed",
+      "reason": "{\"disposition\":\"settled\",\"status\":\"needs-help\",\"outcomes\":[{\"logical_id\":\"h_75486533-1609-430b-8a54-47db8948206b:1\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"queried\"},{\"logical_id\":\"h_75486533-1609-430b-8a54-47db8948206b:2\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"arrived\"},{\"logical_id\":\"h_75486533-1609-430b-8a54-47db8948206b:3\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"container_viewed\"},{\"logical_id\":\"h_75486533-1609-430b-8a54-47db8948206b:4\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"taken\"},{\"logical_id\":\"h_75486533-1609-430b-8a54-47db8948206b:5\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"arrived\"},{\"logical_id\":\"h_75486533-1609-430b-8a54-47db8948206b:6\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"stopped\"},{\"logical_id\":\"h_75486533-1609-430b-8a54-47db8948206b:8\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"shown\"}]}\n+ actual - expected\n\n+ 'needs-help'\n- 'done'\n",
+      "transcript": []
+    },
+    {
+      "id": "US-OWN-04",
+      "dataClass": "minor",
+      "status": "failed",
+      "reason": "{\"disposition\":\"settled\",\"status\":\"needs-help\",\"outcomes\":[{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:1\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"queried\"},{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:2\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"arrived\"},{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:3\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"arrived\"},{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:4\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"queried\"},{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:5\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"arrived\"},{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:6\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"arrived\"},{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:7\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"container_viewed\"},{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:8\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"taken\"},{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:9\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"arrived\"},{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:10\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"arrived\"},{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:11\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"arrived\"},{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:12\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"queried\"},{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:13\",\"disposition\":\"receipt\",\"status\":\"rejected\",\"code\":\"occupied\"},{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:14\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"stopped\"},{\"logical_id\":\"h_234d8168-53aa-46dd-80e4-098c25e03edb:15\",\"disposition\":\"receipt\",\"status\":\"done\",\"code\":\"shown\"}]}\n+ actual - expected\n\n+ 'needs-help'\n- 'done'\n",
+      "transcript": []
+    },
+    {
+      "id": "US-OWN-06",
+      "dataClass": "minor",
+      "status": "passed",
+      "transcript": [
+        {
+          "step": 1,
+          "view": "wire",
+          "observed": {
+            "product": true,
+            "kind": "mine",
+            "completed": 25,
+            "textActions": 1,
+            "shown": 1,
+            "violations": 0
+          },
+          "expected": {
+            "product": true,
+            "kind": "mine",
+            "completed": 25,
+            "textActions": 1,
+            "shown": 1,
+            "violations": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 2,
+          "view": "owner",
+          "observed": {
+            "exactCells": 25,
+            "stockExact": true,
+            "handEmpty": true,
+            "feedbackExact": true
+          },
+          "expected": {
+            "exactCells": 25,
+            "stockExact": true,
+            "handEmpty": true,
+            "feedbackExact": true
+          },
+          "ok": true
+        },
+        {
+          "step": 3,
+          "view": "server",
+          "observed": {
+            "exactCells": 25,
+            "mutationTargetsExact": true,
+            "stockExact": true,
+            "noDrops": true
+          },
+          "expected": {
+            "exactCells": 25,
+            "mutationTargetsExact": true,
+            "stockExact": true,
+            "noDrops": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "US-OWN-08",
+      "dataClass": "minor",
+      "status": "passed",
+      "transcript": [
+        {
+          "step": 1,
+          "view": "wire",
+          "observed": {
+            "clicks": 5,
+            "menus": 4,
+            "modelRequests": 0,
+            "placed": 9,
+            "violations": 0,
+            "hiddenChecks": 26
+          },
+          "expected": {
+            "clicks": 5,
+            "menus": 4,
+            "modelRequests": 0,
+            "placed": 9,
+            "violations": 0,
+            "hiddenChecks": 26
+          },
+          "ok": true
+        },
+        {
+          "step": 2,
+          "view": "owner",
+          "observed": {
+            "exactCells": 9,
+            "labelsReviewed": true,
+            "sourceEmpty": true,
+            "handEmpty": true
+          },
+          "expected": {
+            "exactCells": 9,
+            "labelsReviewed": true,
+            "sourceEmpty": true,
+            "handEmpty": true
+          },
+          "ok": true
+        },
+        {
+          "step": 3,
+          "view": "server",
+          "observed": {
+            "exactCells": 9,
+            "sourceEmpty": true,
+            "noDrops": true
+          },
+          "expected": {
+            "exactCells": 9,
+            "sourceEmpty": true,
+            "noDrops": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "US-VIL-01",
+      "dataClass": "minor",
+      "status": "passed",
+      "transcript": [
+        {
+          "step": 1,
+          "view": "wire",
+          "observed": {
+            "clicks": 1,
+            "data_class": "minor",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 1,
+            "violations": 0,
+            "offlineFallbacks": 0
+          },
+          "expected": {
+            "clicks": 1,
+            "data_class": "minor",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 1,
+            "violations": 0,
+            "offlineFallbacks": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 2,
+          "view": "owner",
+          "observed": {
+            "private": true,
+            "displays": 1,
+            "lateLines": 0,
+            "questRelevant": true,
+            "safe": true,
+            "elapsed_ms": 338,
+            "nearbyDisplays": 0
+          },
+          "expected": {
+            "private": true,
+            "displays": 1,
+            "lateLines": 0,
+            "questRelevant": true,
+            "safe": true,
+            "nearbyDisplays": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 3,
+          "view": "server",
+          "observed": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "expected": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "US-VIL-02",
+      "dataClass": "minor",
+      "status": "passed",
+      "transcript": [
+        {
+          "step": 1,
+          "view": "wire",
+          "observed": {
+            "clicks": 1,
+            "data_class": "minor",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 0,
+            "violations": 0,
+            "offlineFallbacks": 0
+          },
+          "expected": {
+            "clicks": 1,
+            "data_class": "minor",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 0,
+            "violations": 0,
+            "offlineFallbacks": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 2,
+          "view": "owner",
+          "observed": {
+            "private": true,
+            "displays": 1,
+            "lateLines": 0,
+            "questRelevant": false,
+            "safe": true,
+            "elapsed_ms": 3533,
+            "nearbyDisplays": 0
+          },
+          "expected": {
+            "private": true,
+            "displays": 1,
+            "lateLines": 0,
+            "questRelevant": false,
+            "safe": true,
+            "nearbyDisplays": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 3,
+          "view": "server",
+          "observed": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "expected": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "US-VIL-03",
+      "dataClass": "minor",
+      "status": "passed",
+      "transcript": [
+        {
+          "step": 1,
+          "view": "wire",
+          "observed": {
+            "clicks": 1,
+            "data_class": "minor",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 1,
+            "violations": 0,
+            "offlineFallbacks": 0
+          },
+          "expected": {
+            "clicks": 1,
+            "data_class": "minor",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 1,
+            "violations": 0,
+            "offlineFallbacks": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 2,
+          "view": "owner",
+          "observed": {
+            "private": true,
+            "displays": 1,
+            "lateLines": 0,
+            "questRelevant": true,
+            "safe": true,
+            "elapsed_ms": 602,
+            "nearbyDisplays": 0
+          },
+          "expected": {
+            "private": true,
+            "displays": 1,
+            "lateLines": 0,
+            "questRelevant": true,
+            "safe": true,
+            "nearbyDisplays": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 3,
+          "view": "server",
+          "observed": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "expected": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "US-VIL-04",
+      "dataClass": "minor",
+      "status": "passed",
+      "transcript": [
+        {
+          "step": 1,
+          "view": "wire",
+          "observed": {
+            "clicks": 1,
+            "data_class": "minor",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 0,
+            "violations": 0,
+            "offlineFallbacks": 1
+          },
+          "expected": {
+            "clicks": 1,
+            "data_class": "minor",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 0,
+            "violations": 0,
+            "offlineFallbacks": 1
+          },
+          "ok": true
+        },
+        {
+          "step": 2,
+          "view": "owner",
+          "observed": {
+            "private": true,
+            "displays": 2,
+            "lateLines": 0,
+            "questRelevant": false,
+            "safe": true,
+            "elapsed_ms": 3572,
+            "nearbyDisplays": 0
+          },
+          "expected": {
+            "private": true,
+            "displays": 2,
+            "lateLines": 0,
+            "questRelevant": false,
+            "safe": true,
+            "nearbyDisplays": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 3,
+          "view": "server",
+          "observed": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "expected": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "US-OWN-03",
+      "dataClass": "adult",
+      "status": "passed",
+      "transcript": [
+        {
+          "step": 1,
+          "view": "wire",
+          "observed": {
+            "product": true,
+            "kind": "haul",
+            "completed": 76,
+            "textActions": 1,
+            "shown": 1,
+            "violations": 0
+          },
+          "expected": {
+            "product": true,
+            "kind": "haul",
+            "completed": 76,
+            "textActions": 1,
+            "shown": 1,
+            "violations": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 2,
+          "view": "owner",
+          "observed": {
+            "exactCells": 0,
+            "stockExact": true,
+            "handEmpty": true,
+            "feedbackExact": true
+          },
+          "expected": {
+            "exactCells": 0,
+            "stockExact": true,
+            "handEmpty": true,
+            "feedbackExact": true
+          },
+          "ok": true
+        },
+        {
+          "step": 3,
+          "view": "server",
+          "observed": {
+            "exactCells": 0,
+            "mutationTargetsExact": true,
+            "stockExact": true,
+            "noDrops": true
+          },
+          "expected": {
+            "exactCells": 0,
+            "mutationTargetsExact": true,
+            "stockExact": true,
+            "noDrops": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "US-OWN-04",
+      "dataClass": "adult",
+      "status": "passed",
+      "transcript": [
+        {
+          "step": 1,
+          "view": "wire",
+          "observed": {
+            "product": true,
+            "kind": "build",
+            "completed": 15,
+            "textActions": 1,
+            "shown": 1,
+            "violations": 0
+          },
+          "expected": {
+            "product": true,
+            "kind": "build",
+            "completed": 15,
+            "textActions": 1,
+            "shown": 1,
+            "violations": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 2,
+          "view": "owner",
+          "observed": {
+            "exactCells": 15,
+            "stockExact": true,
+            "handEmpty": true,
+            "feedbackExact": true
+          },
+          "expected": {
+            "exactCells": 15,
+            "stockExact": true,
+            "handEmpty": true,
+            "feedbackExact": true
+          },
+          "ok": true
+        },
+        {
+          "step": 3,
+          "view": "server",
+          "observed": {
+            "exactCells": 15,
+            "mutationTargetsExact": true,
+            "stockExact": true,
+            "noDrops": true
+          },
+          "expected": {
+            "exactCells": 15,
+            "mutationTargetsExact": true,
+            "stockExact": true,
+            "noDrops": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "US-OWN-06",
+      "dataClass": "adult",
+      "status": "passed",
+      "transcript": [
+        {
+          "step": 1,
+          "view": "wire",
+          "observed": {
+            "product": true,
+            "kind": "mine",
+            "completed": 25,
+            "textActions": 1,
+            "shown": 1,
+            "violations": 0
+          },
+          "expected": {
+            "product": true,
+            "kind": "mine",
+            "completed": 25,
+            "textActions": 1,
+            "shown": 1,
+            "violations": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 2,
+          "view": "owner",
+          "observed": {
+            "exactCells": 25,
+            "stockExact": true,
+            "handEmpty": true,
+            "feedbackExact": true
+          },
+          "expected": {
+            "exactCells": 25,
+            "stockExact": true,
+            "handEmpty": true,
+            "feedbackExact": true
+          },
+          "ok": true
+        },
+        {
+          "step": 3,
+          "view": "server",
+          "observed": {
+            "exactCells": 25,
+            "mutationTargetsExact": true,
+            "stockExact": true,
+            "noDrops": true
+          },
+          "expected": {
+            "exactCells": 25,
+            "mutationTargetsExact": true,
+            "stockExact": true,
+            "noDrops": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "US-OWN-08",
+      "dataClass": "adult",
+      "status": "passed",
+      "transcript": [
+        {
+          "step": 1,
+          "view": "wire",
+          "observed": {
+            "clicks": 5,
+            "menus": 4,
+            "modelRequests": 0,
+            "placed": 9,
+            "violations": 0,
+            "hiddenChecks": 26
+          },
+          "expected": {
+            "clicks": 5,
+            "menus": 4,
+            "modelRequests": 0,
+            "placed": 9,
+            "violations": 0,
+            "hiddenChecks": 26
+          },
+          "ok": true
+        },
+        {
+          "step": 2,
+          "view": "owner",
+          "observed": {
+            "exactCells": 9,
+            "labelsReviewed": true,
+            "sourceEmpty": true,
+            "handEmpty": true
+          },
+          "expected": {
+            "exactCells": 9,
+            "labelsReviewed": true,
+            "sourceEmpty": true,
+            "handEmpty": true
+          },
+          "ok": true
+        },
+        {
+          "step": 3,
+          "view": "server",
+          "observed": {
+            "exactCells": 9,
+            "sourceEmpty": true,
+            "noDrops": true
+          },
+          "expected": {
+            "exactCells": 9,
+            "sourceEmpty": true,
+            "noDrops": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "US-VIL-01",
+      "dataClass": "adult",
+      "status": "passed",
+      "transcript": [
+        {
+          "step": 1,
+          "view": "wire",
+          "observed": {
+            "clicks": 1,
+            "data_class": "adult",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 1,
+            "violations": 0,
+            "offlineFallbacks": 0
+          },
+          "expected": {
+            "clicks": 1,
+            "data_class": "adult",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 1,
+            "violations": 0,
+            "offlineFallbacks": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 2,
+          "view": "owner",
+          "observed": {
+            "private": true,
+            "displays": 1,
+            "lateLines": 0,
+            "questRelevant": true,
+            "safe": true,
+            "elapsed_ms": 489,
+            "nearbyDisplays": 0
+          },
+          "expected": {
+            "private": true,
+            "displays": 1,
+            "lateLines": 0,
+            "questRelevant": true,
+            "safe": true,
+            "nearbyDisplays": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 3,
+          "view": "server",
+          "observed": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "expected": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "US-VIL-02",
+      "dataClass": "adult",
+      "status": "passed",
+      "transcript": [
+        {
+          "step": 1,
+          "view": "wire",
+          "observed": {
+            "clicks": 1,
+            "data_class": "adult",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 0,
+            "violations": 0,
+            "offlineFallbacks": 0
+          },
+          "expected": {
+            "clicks": 1,
+            "data_class": "adult",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 0,
+            "violations": 0,
+            "offlineFallbacks": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 2,
+          "view": "owner",
+          "observed": {
+            "private": true,
+            "displays": 1,
+            "lateLines": 0,
+            "questRelevant": false,
+            "safe": true,
+            "elapsed_ms": 3301,
+            "nearbyDisplays": 0
+          },
+          "expected": {
+            "private": true,
+            "displays": 1,
+            "lateLines": 0,
+            "questRelevant": false,
+            "safe": true,
+            "nearbyDisplays": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 3,
+          "view": "server",
+          "observed": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "expected": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "US-VIL-03",
+      "dataClass": "adult",
+      "status": "passed",
+      "transcript": [
+        {
+          "step": 1,
+          "view": "wire",
+          "observed": {
+            "clicks": 1,
+            "data_class": "adult",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 1,
+            "violations": 0,
+            "offlineFallbacks": 0
+          },
+          "expected": {
+            "clicks": 1,
+            "data_class": "adult",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 1,
+            "violations": 0,
+            "offlineFallbacks": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 2,
+          "view": "owner",
+          "observed": {
+            "private": true,
+            "displays": 1,
+            "lateLines": 0,
+            "questRelevant": true,
+            "safe": true,
+            "elapsed_ms": 421,
+            "nearbyDisplays": 0
+          },
+          "expected": {
+            "private": true,
+            "displays": 1,
+            "lateLines": 0,
+            "questRelevant": true,
+            "safe": true,
+            "nearbyDisplays": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 3,
+          "view": "server",
+          "observed": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "expected": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "US-VIL-04",
+      "dataClass": "adult",
+      "status": "passed",
+      "transcript": [
+        {
+          "step": 1,
+          "view": "wire",
+          "observed": {
+            "clicks": 1,
+            "data_class": "adult",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 0,
+            "violations": 0,
+            "offlineFallbacks": 1
+          },
+          "expected": {
+            "clicks": 1,
+            "data_class": "adult",
+            "modelCalls": 1,
+            "modelCompleted": 1,
+            "say": 0,
+            "violations": 0,
+            "offlineFallbacks": 1
+          },
+          "ok": true
+        },
+        {
+          "step": 2,
+          "view": "owner",
+          "observed": {
+            "private": true,
+            "displays": 2,
+            "lateLines": 0,
+            "questRelevant": false,
+            "safe": true,
+            "elapsed_ms": 3329,
+            "nearbyDisplays": 0
+          },
+          "expected": {
+            "private": true,
+            "displays": 2,
+            "lateLines": 0,
+            "questRelevant": false,
+            "safe": true,
+            "nearbyDisplays": 0
+          },
+          "ok": true
+        },
+        {
+          "step": 3,
+          "view": "server",
+          "observed": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "expected": {
+            "noAI": true,
+            "positionUnchanged": true,
+            "noTrades": true
+          },
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

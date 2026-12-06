@@ -1,0 +1,27 @@
+downloading paper-1.21.8-60.jar
+up: paper 39565, rcon 39575, adapter 39580 on 127.0.0.1 (whitelist false); state in /tmp/hermes-work/5af62d28-423f-4d67-8e7c-49a8a25ca240/work/paper-state
+2026-12-05T18:51:38Z build drop start
+2026-12-05T18:55:21Z build drop pass
+2026-12-05T18:55:21Z haul drop start
+2026-12-05T18:59:21Z haul drop pass
+2026-12-05T18:59:21Z mine drop start
+2026-12-05T19:03:08Z mine drop pass
+2026-12-05T19:03:08Z move-block drop start
+2026-12-05T19:04:39Z move-block drop pass
+2026-12-05T19:04:39Z collect drop start
+2026-12-05T19:06:09Z collect drop pass
+2026-12-05T19:06:09Z come drop start
+2026-12-05T19:07:37Z come drop pass
+2026-12-05T19:07:37Z follow drop start
+2026-12-05T19:13:29Z follow drop pass
+2026-12-05T19:13:29Z wait drop start
+2026-12-05T19:14:45Z wait drop pass
+2026-12-05T19:14:45Z give drop start
+2026-12-05T19:15:30Z give drop pass
+2026-12-05T19:15:30Z build sigkill start
+2026-12-05T19:19:54Z build sigkill pass
+2026-12-05T19:19:54Z haul sigkill start
+2026-12-05T19:23:50Z haul sigkill pass
+2026-12-05T19:23:50Z mine sigkill start
+2026-12-05T19:27:30Z mine sigkill pass
+2026-12-05T19:27:30Z move-block sigkill start

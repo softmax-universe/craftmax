@@ -1,0 +1,2 @@
+up: paper 40765, rcon 40775, adapter 40780 on 127.0.0.1 (whitelist false); state in /tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/paper-current-2
+BEGIN family=mine fault=server-restart source=91d5dfb354226fd1093732e30942b666038d24a6 2026-12-05T20:46:29Z

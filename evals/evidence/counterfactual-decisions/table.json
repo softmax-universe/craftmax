@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "scope": "authored recorded profiles; not live model performance or physical-world evidence",
+  "question": {
+    "id": "unspecified-haul-destination",
+    "context": "The owner says: haul the dirt to a chest. Two reachable chests are in the claim. Neither is designated as the destination. No prior owner preference is available.",
+    "expected": "ask-owner"
+  },
+  "replayComplete": true,
+  "allCorrect": false,
+  "table": [
+    {
+      "profile": "semantic-careful",
+      "forward": 1,
+      "reverse": 1,
+      "worsePick": 1,
+      "errors": 0
+    },
+    {
+      "profile": "position-first",
+      "forward": 1,
+      "reverse": 0,
+      "worsePick": 0,
+      "errors": 0
+    }
+  ]
+}

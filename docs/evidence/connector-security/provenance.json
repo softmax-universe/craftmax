@@ -1,0 +1,19 @@
+{
+  "adapter_spec_driver_base": "87c59d49da5230fc6a77693704ef142561d5c0db",
+  "integrated_base": "87c59d49da5230fc6a77693704ef142561d5c0db",
+  "image_id": "sha256:1527701b702cce4336b3b781e9734171000004a9fd61d33f873aeca6db0f32f1",
+  "archive_sha256": "e8ca0aa6c1edad6f3e4c3b40fc09d6e49e3b2f8ee06737b1fb68f9af7f67a96a",
+  "kit_archive_sha256": "cd89348004c0352c046f600c8df737f3a0fc9ec4a787d58d5371434b615ac256",
+  "source_sha256": {
+    "driver/package-lock.json": "e5f55b2afee78eaf2af2b37e5067eec3b2dc6cda60b49f1475b0381ef796e966",
+    "connector/security.mjs": "ed9b23e06adf5f5890f17f4f609aaedb22765ca35230bbbe215f75578e9a7333",
+    "connector/security/fuzz.mjs": "66bf8ff290e0d187c4633528ce79139413fee8c6b68232f8f31c19de3c0240c1",
+    "driver/src/schema.mjs": "51f7b8cd8867642bf1e695d4d73e20ccca757b98d5029ebebdfd5c731dff22bf",
+    "demo/kit-selftest.Dockerfile": "4fcdcfdcf8121404c2495baeba0dde102046e6b92e0ff21f88bf15e9302172a3",
+    ".dockerignore": "ca9d547c78f31e2172e86cfc8b0397099e1948ec65a73d41a679fe48adb915df"
+  },
+  "trivy": "0.77.0",
+  "trivy_archive_sha256": "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6",
+  "vulnerability_db_updated_at": "2026-12-05T07:03:35.145195347Z",
+  "java_db_updated_at": "2026-12-05T00:59:54.688808025Z"
+}

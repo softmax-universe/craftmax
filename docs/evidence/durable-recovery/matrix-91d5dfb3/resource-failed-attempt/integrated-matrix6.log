@@ -1,0 +1,21 @@
+paper exited early; tail of /tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/paper-current-6/paper.log:
+[20:45:53 INFO]: [STDERR]: 	at net.minecraft.TracingExecutor.execute(TracingExecutor.java:34)
+[20:45:53 INFO]: [STDERR]: 	at java.base/java.util.concurrent.CompletableFuture.asyncSupplyStage(CompletableFuture.java:1782)
+[20:45:53 INFO]: [STDERR]: 	at java.base/java.util.concurrent.CompletableFuture.supplyAsync(CompletableFuture.java:2005)
+[20:45:53 INFO]: [STDERR]: 	at net.minecraft.server.ReloadableServerRegistries.scheduleRegistryLoad(ReloadableServerRegistries.java:62)
+[20:45:53 INFO]: [STDERR]: 	at net.minecraft.server.ReloadableServerRegistries.lambda$reload$0(ReloadableServerRegistries.java:51)
+[20:45:53 INFO]: [STDERR]: 	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+[20:45:53 INFO]: [STDERR]: 	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+[20:45:53 INFO]: [STDERR]: 	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+[20:45:53 INFO]: [STDERR]: 	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+[20:45:53 INFO]: [STDERR]: 	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:575)
+[20:45:53 INFO]: [STDERR]: 	at java.base/java.util.stream.AbstractPipeline.evaluateToArrayNode(AbstractPipeline.java:260)
+[20:45:53 INFO]: [STDERR]: 	at java.base/java.util.stream.ReferencePipeline.toArray(ReferencePipeline.java:616)
+[20:45:53 INFO]: [STDERR]: 	at java.base/java.util.stream.ReferencePipeline.toArray(ReferencePipeline.java:622)
+[20:45:53 INFO]: [STDERR]: 	at java.base/java.util.stream.ReferencePipeline.toList(ReferencePipeline.java:627)
+[20:45:53 INFO]: [STDERR]: 	at net.minecraft.server.ReloadableServerRegistries.reload(ReloadableServerRegistries.java:52)
+[20:45:53 INFO]: [STDERR]: 	at net.minecraft.server.ReloadableServerResources.loadResources(ReloadableServerResources.java:82)
+[52.907s][warning][os,thread] Failed to start thread "Unknown thread" - pthread_create failed (EAGAIN) for attributes: stacksize: 1024k, guardsize: 0k, detached.
+[52.908s][warning][os,thread] Failed to start the native thread for java.lang.Thread "Log4j2 Shutdown Thread"
+[20:45:53 INFO]: [STDERR]: 	at net.minecraft.server.WorldLoader.load(WorldLoader.java:55)
+[20:45:53 INFO]: [STDERR]: 	at net.minecraft.server.Main.lambda$main$1(Main.java:260)

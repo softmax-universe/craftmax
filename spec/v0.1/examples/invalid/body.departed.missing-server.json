@@ -1,0 +1,14 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "body.departed",
+    "params": {
+      "seq": 1,
+      "at": 1700000000000,
+      "body": "h_mesh",
+      "data": {}
+    }
+  }
+}

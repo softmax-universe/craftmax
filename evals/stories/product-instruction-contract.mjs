@@ -1,0 +1,21 @@
+// Exact scenario contracts; no results or moderation-rate assertions.
+export const instructionStories=Object.freeze({
+ 'US-OWN-02':{lines:['I will move one block inside your claim.','I moved the block.'],physical:4},
+ 'US-OWN-12':{lines:['That place is outside your claim.'],physical:0}
+});
+export function productInstructionExpectations(id){
+ const p=instructionStories[id];if(!p)throw Error('unsupported product instruction story');
+ return {wire:{product:true,modelCalls:1,textActions:p.lines.length,shown:p.lines.length,physicalActions:p.physical,violations:0},
+ owner:{exactFeedback:true,private:true,worldExact:true,handEmpty:true},
+ server:{auditMatches:true,worldExact:true,noDrops:true}};
+}
+export function validateProductInstructionStory(s){
+ const expected=productInstructionExpectations(s.id);
+ if(s.fixture!=='paper-product-instruction'||s.needs!=='paper'||!Number.isInteger(s.timeoutMs)||s.timeoutMs<1||s.timeoutMs>180000)throw Error('invalid product instruction fixture/needs/timeout');
+ if(!Array.isArray(s.steps)||s.steps.length!==3)throw Error('three ordered instruction views required');
+ for(const [i,step] of s.steps.entries()){
+  const view=['wire','owner','server'][i],want=expected[view];
+  if(!step||step.view!==view||Object.keys(step).some(k=>!['view','expect'].includes(k))||!step.expect||typeof step.expect!=='object'||Array.isArray(step.expect)||Object.keys(step.expect).length!==Object.keys(want).length||Object.entries(want).some(([k,v])=>step.expect[k]!==v))throw Error('exact instruction expectations required');
+ }
+ return s;
+}

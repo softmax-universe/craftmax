@@ -1,0 +1,23 @@
+# Only qualification build inputs enter Docker's context. Credentials and local
+# state are not sent to the daemon, even if a later Dockerfile broadens COPY.
+**
+!adapter/
+!adapter/**
+adapter/build/
+adapter/.gradle/
+!spec/
+!spec/**
+!demo/
+!demo/jdk.sh
+!demo/server.sh
+!demo/mesh.sh
+!demo/validate-bind.py
+!demo/kit-selftest.Dockerfile
+!demo/kit-selftest-run.sh
+!demo/kit-selftest-verify.mjs
+!dist/
+!dist/craftmax-conformance-0.1.0.tar.gz
+**/adapter.token
+**/rcon.secret
+**/.env
+**/*.key

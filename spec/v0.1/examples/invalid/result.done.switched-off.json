@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.stop",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "opening-test",
+    "result": {
+      "status": "done",
+      "code": "switched_off",
+      "note": "owner outside opening",
+      "evidence": {}
+    }
+  }
+}

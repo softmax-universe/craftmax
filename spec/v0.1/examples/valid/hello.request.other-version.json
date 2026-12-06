@@ -1,0 +1,14 @@
+{
+  "direction": "to_adapter",
+  "kind": "hello",
+  "why": "Schema-valid; the adapter answers unsupported_version, not bad_args.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "hello-1",
+    "method": "hello",
+    "params": {
+      "version": "0.2",
+      "token": "s3cr3t-token"
+    }
+  }
+}

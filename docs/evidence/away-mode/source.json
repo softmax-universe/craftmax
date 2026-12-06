@@ -1,0 +1,13 @@
+{
+  "base": "08b5a40dfc43ee4b27dde10b68b57cfd25c2245b",
+  "scope": "owned reference-adapter fixture; typed builds; no production custody/routing or live models",
+  "fixture": {"paper": "1.21.8-60", "ownerClasses": ["minor", "adult"], "awayMinutes": 15, "awayActions": 20},
+  "sha256": {
+    "minds/away/index.js": "a2658747f3f758e851418835df9f9461278d644502ac7a305ea60718699a6b5f",
+    "minds/away/runtime.js": "a0aa1c36cccef7cdf72d57bc5473c6c3108e4273a8e74b90af68bdce1dbb567d",
+    "minds/memory/recovery.js": "66bc155964bc8dfdf3ec35319479bdd6e11457ffc358e7a8fcc53ce34d9258bc",
+    "minds/reply-filter/rules.json": "0e884b3c64be19079b1b58d444e894bf88574f3ffbc0fa7691ebc2d59090a640",
+    "evals/stories/away.mjs": "63f1633b4826698d256893f09a29733daa43de43d902cd9759a14c63cdff9131",
+    "stories/US-OWN-17.yaml": "677aab331f11c92a2113fba8c8e29e68bc6b0f79b44659868a48e8f8d196243c"
+  }
+}

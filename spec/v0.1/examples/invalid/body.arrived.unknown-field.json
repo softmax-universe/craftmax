@@ -1,0 +1,17 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "body.arrived",
+    "params": {
+      "seq": 1,
+      "at": 1700000000000,
+      "body": "h_mesh",
+      "data": {
+        "server": "demo-b",
+        "extra": true
+      }
+    }
+  }
+}

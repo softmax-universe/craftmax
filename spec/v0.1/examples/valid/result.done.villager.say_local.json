@@ -1,0 +1,19 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "villager.say_local",
+  "why": "Physical reference operation receipt.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "living-1",
+    "result": {
+      "status": "done",
+      "code": "shown",
+      "note": "",
+      "evidence": {
+        "shown": "Welcome.",
+        "moderation": "passed"
+      }
+    }
+  }
+}

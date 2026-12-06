@@ -1,0 +1,2 @@
+id: US-GOL-03
+manual: "Not implemented end-to-end; tracked by [golem-skills-and-teamwork](ideas/golem-skills-and-teamwork.md). Existing unit/fake tests are not three-view story evidence."

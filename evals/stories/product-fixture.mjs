@@ -1,0 +1,43 @@
+// Operator scaffolding is shared, but every helper action uses the SHIPPED
+// AgentSession and mandatory product Connector/OwnerTextGate. Never fixture-client.
+import assert from 'node:assert/strict';
+import {rcon,owner,command,until,sleep} from '../../driver/conformance/fixture.mjs';
+import {AgentSession} from '../../driver/src/agent-session.mjs';
+
+export async function productFixture(t,{dataClass='minor'}={}) {
+  assert.ok(['minor','adult'].includes(dataClass));
+  const f={};let session,cursor=0;
+  t.after(async()=>{
+    try {
+      if(f.r) {await f.r.run('cmvillager clear');await f.r.run('helper class Owner minor');}
+      if(f.o&&!f.o.bot._client.ended){f.o.bot.chat('/helper dismiss');await sleep(250);}
+    }finally{session?.close();f.o?.quit();f.r?.close();}
+  });
+  f.r=await rcon();f.o=await owner();
+  await f.r.run('gamemode creative Owner');await f.r.run('tp Owner 0 78 0');
+  await f.r.run('fill -24 77 -24 24 77 24 stone');await f.r.run('fill -24 78 -24 24 89 24 air');
+  f.o.bot.chat('/helper dismiss');await sleep(300);
+  await f.r.run(`helper class Owner ${dataClass}`);
+  await command(f.o,'/helper claim','claimed');
+  session=await new AgentSession().connect();f.session=session;
+  f.c={
+    get hello(){return session.connector.hello;},get violations(){return session.connector.violations;},
+    act:(op,body,args,options={})=>session.request(op,body,args,options.deadline_s??10),
+    close:()=>session.close(),whenClosed:()=>session.connector.whenClosed(),
+    async next(predicate,{timeoutMs=10000}={}) {
+      const end=Date.now()+timeoutMs;
+      while(Date.now()<end) {
+        const out=await session.events({cursor,wait_s:Math.min(1,(end-Date.now())/1000)});
+        assert.equal(out.truncated,false,'product observation history gap');
+        for(const e of out.events){cursor=e.cursor;if(predicate(e))return e;}
+      }
+      throw Error('product observation did not arrive');
+    }
+  };
+  await command(f.o,'/helper spawn Pip','spawned');
+  const appeared=await f.c.next(m=>m.method==='body.appeared');f.body=appeared.params.body;f.data=appeared.params.data;
+  assert.equal(f.data.owner.data_class,dataClass);
+  f.initialState=(await f.c.next(m=>m.method==='mc.state'&&m.params.body===f.body)).params.data;
+  f.e=await until(()=>f.o.entities('allay').find(e=>f.o.customName(e)===f.data.name));
+  return f;
+}

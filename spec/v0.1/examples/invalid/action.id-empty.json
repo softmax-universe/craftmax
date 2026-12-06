@@ -1,0 +1,20 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "Empty id",
+  "expect_code": "bad_message",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "",
+    "method": "mc.goto",
+    "params": {
+      "body": "h_7f3a9c2e",
+      "deadline_s": 20,
+      "args": {
+        "x": 12,
+        "y": 80,
+        "z": 8
+      }
+    }
+  }
+}

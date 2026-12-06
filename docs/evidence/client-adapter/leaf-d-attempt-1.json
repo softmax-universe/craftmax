@@ -1,0 +1,312 @@
+{
+  "acceptance_passed": false,
+  "command": "COWORLD_DIR=../coworld-minecraft bash driver/spike/client-conformance.sh",
+  "inner_command": "npm --prefix driver run conformance -- --config conformance/config.client.json",
+  "upstream": "5effc0c6668f554775ab3b50255d4ef414305e9a",
+  "base": "b7cb5d3ee0e6d850219df77252ca1bd7412dd7b5",
+  "exit": 1,
+  "counts": {
+    "tests": 77,
+    "pass": 25,
+    "fail": 52,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "per_suite": {
+    "blocks": {
+      "pass": 12,
+      "fail": 9
+    },
+    "connection": {
+      "pass": 9,
+      "fail": 0
+    },
+    "containers": {
+      "pass": 0,
+      "fail": 38
+    },
+    "movement": {
+      "pass": 3,
+      "fail": 2
+    },
+    "reconnect": {
+      "pass": 0,
+      "fail": 1
+    },
+    "results": {
+      "pass": 1,
+      "fail": 2
+    }
+  },
+  "failed_tests": [
+    {
+      "number": 1,
+      "name": "dig then place conserves exactly one dirt in wire, owner and server views; duplicate IDs cannot consume twice",
+      "passed": false
+    },
+    {
+      "number": 2,
+      "name": "dig outside owner claim rejects without changing blocks, inventory or position",
+      "passed": false
+    },
+    {
+      "number": 3,
+      "name": "place outside owner claim rejects without changing blocks, inventory or position",
+      "passed": false
+    },
+    {
+      "number": 6,
+      "name": "dig through an opaque wall rejects without changing blocks, inventory or position",
+      "passed": false
+    },
+    {
+      "number": 14,
+      "name": "place into an entity rejects without changing blocks, inventory or position",
+      "passed": false
+    },
+    {
+      "number": 15,
+      "name": "place without solid support rejects without changing blocks, inventory or position",
+      "passed": false
+    },
+    {
+      "number": 16,
+      "name": "matching partial stack increments once and explicit face requires that support",
+      "passed": false
+    },
+    {
+      "number": 18,
+      "name": "bare-hand stone takes at least five dirt break times and both drops are conserved",
+      "passed": false
+    },
+    {
+      "number": 21,
+      "name": "mid-dig target replacement interrupts rather than destroying the replacement or minting a drop",
+      "passed": false
+    },
+    {
+      "number": 31,
+      "name": "chest: partial take/store, view and duplicate IDs agree in three views",
+      "passed": false
+    },
+    {
+      "number": 32,
+      "name": "barrel: partial take/store, view and duplicate IDs agree in three views",
+      "passed": false
+    },
+    {
+      "number": 33,
+      "name": "shulker_box: partial take/store, view and duplicate IDs agree in three views",
+      "passed": false
+    },
+    {
+      "number": 34,
+      "name": "mc.take: stranger's chest outside claim is opaque and unchanged",
+      "passed": false
+    },
+    {
+      "number": 35,
+      "name": "mc.store: stranger's chest outside claim is opaque and unchanged",
+      "passed": false
+    },
+    {
+      "number": 36,
+      "name": "mc.view_container: stranger's chest outside claim is opaque and unchanged",
+      "passed": false
+    },
+    {
+      "number": 37,
+      "name": "reach, line of sight, excluded containers, locked and covered chests reject without disclosure",
+      "passed": false
+    },
+    {
+      "number": 38,
+      "name": "one-stack and container capacity gates; partial store and partial pickup conserve the remainder",
+      "passed": false
+    },
+    {
+      "number": 39,
+      "name": "pickup respects radius eight and claim; duplicate pickup never consumes twice",
+      "passed": false
+    },
+    {
+      "number": 40,
+      "name": "all four operations respect the task slot while query and stop remain instant",
+      "passed": false
+    },
+    {
+      "number": 41,
+      "name": "100 seeded random take/store/pickup steps conserve counts in wire, owner and RCON views",
+      "passed": false
+    },
+    {
+      "number": 42,
+      "name": "double chest cannot disclose the half across a claim boundary",
+      "passed": false
+    },
+    {
+      "number": 43,
+      "name": "material stack limits and item components survive a take/store roundtrip",
+      "passed": false
+    },
+    {
+      "number": 44,
+      "name": "sitting cat blocks single chest for view/take/store",
+      "passed": false
+    },
+    {
+      "number": 45,
+      "name": "sitting cat blocks other half of double chest for view/take/store",
+      "passed": false
+    },
+    {
+      "number": 46,
+      "name": "chest: mc.take conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 47,
+      "name": "chest: mc.store conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 48,
+      "name": "chest: mc.take conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 49,
+      "name": "chest: mc.store conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 50,
+      "name": "barrel: mc.take conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 51,
+      "name": "barrel: mc.store conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 52,
+      "name": "barrel: mc.take conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 53,
+      "name": "barrel: mc.store conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 54,
+      "name": "shulker_box: mc.take conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 55,
+      "name": "shulker_box: mc.store conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 56,
+      "name": "shulker_box: mc.take conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 57,
+      "name": "shulker_box: mc.store conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 58,
+      "name": "double-other: mc.take conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 59,
+      "name": "double-other: mc.store conserves items after identical replacement in open callback",
+      "passed": false
+    },
+    {
+      "number": 60,
+      "name": "double-other: mc.take conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 61,
+      "name": "double-other: mc.store conserves items after identical replacement in click callback",
+      "passed": false
+    },
+    {
+      "number": 62,
+      "name": "owner-attributed protection open-deny fences mc.view_container before transfer",
+      "passed": false
+    },
+    {
+      "number": 63,
+      "name": "owner-attributed protection click-deny fences mc.take before transfer",
+      "passed": false
+    },
+    {
+      "number": 64,
+      "name": "owner-attributed protection click-deny fences mc.store before transfer",
+      "passed": false
+    },
+    {
+      "number": 65,
+      "name": "owner-attributed protection pickup-deny fences mc.pickup before transfer",
+      "passed": false
+    },
+    {
+      "number": 66,
+      "name": "owner-attributed protection mutate fences mc.take before transfer",
+      "passed": false
+    },
+    {
+      "number": 67,
+      "name": "owner-attributed protection kill fences mc.take before transfer",
+      "passed": false
+    },
+    {
+      "number": 68,
+      "name": "owner-attributed protection slow fences mc.take before transfer",
+      "passed": false
+    },
+    {
+      "number": 70,
+      "name": "goto player and follow track only the moving owner for the requested duration",
+      "passed": false
+    },
+    {
+      "number": 72,
+      "name": "an enclosed body reports stuck after three seconds, stays running and expires at deadline",
+      "passed": false
+    },
+    {
+      "number": 74,
+      "name": "disconnect logs one cancellation, stops the allay and reconnect starts a fresh session",
+      "passed": false
+    },
+    {
+      "number": 75,
+      "name": "a duplicate in-flight ID and a replayed completed ID move the body only once",
+      "passed": false
+    },
+    {
+      "number": 77,
+      "name": "short deadline times out once, holds position and frees the task slot",
+      "passed": false
+    }
+  ],
+  "example": {
+    "command": "COWORLD_DIR=../coworld-minecraft bash driver/spike/client-conformance.sh --example",
+    "script": "driver/examples/move-block.mjs",
+    "sha256": "e5940be013bf7b68b4be316855c01ec43b3c2e64a944ac4c03b85e04dd3b20f5",
+    "reference_exit": 0,
+    "client_exit": 1,
+    "client_first_failure": "mc.goto: failed/no_path"
+  }
+}

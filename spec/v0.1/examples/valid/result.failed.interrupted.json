@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.dig",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-42",
+    "result": {
+      "status": "failed",
+      "code": "interrupted",
+      "note": "",
+      "evidence": {}
+    }
+  }
+}

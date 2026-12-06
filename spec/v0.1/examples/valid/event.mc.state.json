@@ -1,0 +1,35 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "mc.state",
+    "params": {
+      "seq": 3,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "pos": {
+          "x": 12,
+          "y": 80,
+          "z": 8
+        },
+        "task": "a-41",
+        "hp": 20,
+        "inventory": [
+          {
+            "item": "minecraft:dirt",
+            "count": 1
+          }
+        ],
+        "owner": {
+          "online": true,
+          "away_work": "off"
+        },
+        "near": [],
+        "scan": [],
+        "entities": []
+      }
+    }
+  }
+}

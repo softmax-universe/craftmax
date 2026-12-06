@@ -1,0 +1,2 @@
+id: US-SRV-05
+manual: "Not implemented end-to-end; tracked by [wire-log-trace-id](ideas/wire-log-trace-id.md), [session-replay](ideas/session-replay.md). Existing unit/fake tests are not three-view story evidence."

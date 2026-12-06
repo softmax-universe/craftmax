@@ -1,0 +1,1090 @@
+{
+  "source_provenance": {
+    "matrix-f24cac16": "f24cac1647d3476f2e292b5c099710f7a0c2869b",
+    "matrix-ae2c2ccb": "ae2c2ccb6d09fb3517a6f056702fed4fd446f5ef"
+  },
+  "files": [
+    {
+      "file": "matrix-f24cac16/build-drop.tap",
+      "sha256": "536b419a4923d9006a5e4e3a0152eccce084b41c5bfc201adbefac2916b70c32",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/build-server-restart.tap",
+      "sha256": "41044e2917247ecf3419c89748e91149599a682e4edeb4f5b4da0aae6ba4ab84",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/build-sigkill.tap",
+      "sha256": "5755f5d7942986134e88d5acdbe7996106b33fa4726baeb11276be097332e53e",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/collect-drop.tap",
+      "sha256": "2e6f863b87b3f7fb16b7095ceb643f47790d249ca5e81dac7596f17078759f35",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/collect-server-restart.tap",
+      "sha256": "150dd04cc6c8f4b563ed75d436104346109f3bb83b698505bbef08b76a29680f",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/come-drop.tap",
+      "sha256": "a78f3b58eb2376f43edb45819f87dcd5a5dd2c5c2f4490e518b2dd15c307079b",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/follow-drop.tap",
+      "sha256": "2a36af6f288c01d2663fbdb504daee7b178f4d8a2fc67dbac432ab565d30d316",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/follow-server-restart.tap",
+      "sha256": "b7b32b0338299920c0f959023dc03c6087a2fdf7250f567a459028633f4fff41",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/give-drop.tap",
+      "sha256": "9e236de9a62b01022baa96828c38f11f13c0c5e70685c92d222a13c8b2f28439",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/haul-drop.tap",
+      "sha256": "9b9fe7684553fda62172620635a02450659f09a1aa3835f95f8162431ac3173b",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/haul-server-restart.tap.gz",
+      "sha256": "f440bcd5563babd861bb133e9d081a31fac6d2f928ef9ecf39cc0e4a724eeef3",
+      "summary": {
+        "tests": 22,
+        "pass": 9,
+        "fail": 13,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 8
+    },
+    {
+      "file": "matrix-f24cac16/haul-sigkill.tap",
+      "sha256": "ff82af49877a524b106b8e5827ba2b04cf4e993a58ef8ce364bd9343ea3dba8b",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/mine-drop.tap",
+      "sha256": "8d995dfb63880a6b16d5a88db11b1eb0e276a702df230224ca82fe8df2c1cc02",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/mine-server-restart.tap",
+      "sha256": "19f475bca08e246a49e082d432bea8fe0589f1d98493725cf0f856fc2b55927d",
+      "summary": {},
+      "successful_fault_diagnostics": 7
+    },
+    {
+      "file": "matrix-f24cac16/mine-sigkill.tap",
+      "sha256": "374253b9b6eb74f78744ce41fd51eb3b25851b755ffe0b1da3f0c9e52d2343b4",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/move-block-drop.tap",
+      "sha256": "4c5d65bf621fd82c7f1c2e2591288deb2c8b56556d8897341d051640050427c1",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/move-block-server-restart.tap",
+      "sha256": "04dbf9f23061d1ad880b43ad9ba2c859c2608aafd9481f332a7c302dd215ce93",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/move-block-sigkill.tap",
+      "sha256": "33a47ec7f703f9bea71add2ad93b83c993a96ab86c14cc2db437c0b7449e5f4e",
+      "summary": {},
+      "successful_fault_diagnostics": 18
+    },
+    {
+      "file": "matrix-f24cac16/wait-drop.tap",
+      "sha256": "d59019c472ebd74a0e4f9da2ad5f2a1bbe845f48c8fe2c7c52b5f159a009658d",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-f24cac16/wait-server-restart.tap",
+      "sha256": "a7248c536c9adea9b27ce6a9298ee0d14d9bad117922432149c99080586ae656",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-ae2c2ccb/collect-sigkill-0.tap",
+      "sha256": "ae83b0b8d34b621ed27c82d93a6441973858cedb43d2c0c82827e93e4df83f36",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-ae2c2ccb/come-server-restart-0.tap",
+      "sha256": "e3e9d08fc1a299efc33b617a04dd1795558729fba514595fea7692400437033a",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-ae2c2ccb/come-sigkill-0.tap",
+      "sha256": "ff339b83b1c0671195c3220d77d236c8f74c315fa3a0b38fcc41ae1043b3a4bc",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-ae2c2ccb/follow-sigkill-0.tap",
+      "sha256": "0fb3ef2b28b2b8d95debf741083914fd9a76fe844dc1e815fc996b4f7c7745d2",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-ae2c2ccb/give-server-restart-0.tap",
+      "sha256": "fb85aa38ed905424be14c506b9501f1e7ce89395ab82dec60d5d0804a5ae9055",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-ae2c2ccb/give-sigkill-0.tap",
+      "sha256": "28134c0bc6be6959b7da9ab6cd4382e1c4c83a77cc1c0b2674b8c42d3c42686f",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    },
+    {
+      "file": "matrix-ae2c2ccb/haul-server-restart-8.tap",
+      "sha256": "db0071be957f55ff23f9e19d7f2105e654a8532599004883aa78e8289845b321",
+      "summary": {
+        "tests": 14,
+        "pass": 14,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 12
+    },
+    {
+      "file": "matrix-ae2c2ccb/mine-server-restart-7.tap",
+      "sha256": "b3e4c6970d878ebf8d5685249cd2b271a63fd2748675819e884206dadda1c647",
+      "summary": {
+        "tests": 15,
+        "pass": 15,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 13
+    },
+    {
+      "file": "matrix-ae2c2ccb/move-block-sigkill-18.tap",
+      "sha256": "42a33d0128257bf0c54acf6964ab204caf05cdb5a5ee9453718d2f38c63149e6",
+      "summary": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 2
+    },
+    {
+      "file": "matrix-ae2c2ccb/wait-sigkill-0.tap",
+      "sha256": "9bb5f09b680ff16b09bbedc6c39a30f3b86cb30c985b8cc0d4e8301bc56d8c99",
+      "summary": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "successful_fault_diagnostics": 20
+    }
+  ],
+  "coverage": [
+    {
+      "family": "build",
+      "fault": "drop",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "build",
+      "fault": "sigkill",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "build",
+      "fault": "server-restart",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "haul",
+      "fault": "drop",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "haul",
+      "fault": "sigkill",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "haul",
+      "fault": "server-restart",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "mine",
+      "fault": "drop",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "mine",
+      "fault": "sigkill",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "mine",
+      "fault": "server-restart",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "move-block",
+      "fault": "drop",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "move-block",
+      "fault": "sigkill",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "move-block",
+      "fault": "server-restart",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "collect",
+      "fault": "drop",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "collect",
+      "fault": "sigkill",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "collect",
+      "fault": "server-restart",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "come",
+      "fault": "drop",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "come",
+      "fault": "sigkill",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "come",
+      "fault": "server-restart",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "follow",
+      "fault": "drop",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "follow",
+      "fault": "sigkill",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "follow",
+      "fault": "server-restart",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "wait",
+      "fault": "drop",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "wait",
+      "fault": "sigkill",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "wait",
+      "fault": "server-restart",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "give",
+      "fault": "drop",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "give",
+      "fault": "sigkill",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    },
+    {
+      "family": "give",
+      "fault": "server-restart",
+      "successful_trials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "missing_trials": []
+    }
+  ],
+  "successful_fault_trials": 540,
+  "required_fault_trials": 540,
+  "complete_matrix": true
+}

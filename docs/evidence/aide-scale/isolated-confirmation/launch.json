@@ -1,0 +1,21 @@
+{
+  "provider": "ec2",
+  "region": "us-west-2",
+  "instanceId": "i-093e1589863e3b074",
+  "launchTime": "2026-12-05T09:54:13+00:00",
+  "instanceType": "c7i.8xlarge",
+  "cpuOptions": {"CoreCount": 16, "ThreadsPerCore": 1},
+  "securityGroupId": "sg-03b3fab03a1d699aa",
+  "keyName": null,
+  "instanceProfile": null,
+  "httpTokens": "required",
+  "rootVolumeId": "vol-0cb6521d2217ef8fe",
+  "rootVolumeGiB": 60,
+  "rootVolumeType": "gp3",
+  "deleteOnTermination": true,
+  "name": "daveey-craftmax-aide-scale",
+  "ownerCard": "t_41577d3380c54b6e",
+  "shutdown": "userdata shutdown -h +120; instance-initiated behavior terminate",
+  "verification": "EC2 describe-instances read-back and guest /run/systemd/shutdown/scheduled; host-preflight.txt",
+  "rentalAttachment": "Deferred compute-rentals source absent; tags/card receipt substituted under binding vetter ruling. No registry attachment claimed."
+}

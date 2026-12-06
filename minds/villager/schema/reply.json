@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/minds/villager/schema/reply.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "villager_id",
+    "lines"
+  ],
+  "properties": {
+    "villager_id": {
+      "$ref": "defs.json#/$defs/id"
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "text",
+              "role",
+              "fact_ids"
+            ],
+            "properties": {
+              "kind": {
+                "const": "small_talk"
+              },
+              "text": {
+                "$ref": "defs.json#/$defs/text"
+              },
+              "role": {
+                "$ref": "defs.json#/$defs/text"
+              },
+              "fact_ids": {
+                "type": "array",
+                "maxItems": 0,
+                "items": {
+                  "$ref": "defs.json#/$defs/id"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "text",
+              "fact_ids"
+            ],
+            "properties": {
+              "kind": {
+                "const": "grounded"
+              },
+              "text": {
+                "$ref": "defs.json#/$defs/text"
+              },
+              "fact_ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "defs.json#/$defs/id"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "maxItems": 2
+    }
+  }
+}

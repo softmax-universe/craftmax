@@ -1,0 +1,16 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "radius below 1",
+  "expect_code": "bad_args",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-41",
+    "method": "mc.query",
+    "params": {
+      "body": "h_7f3a9c2e",
+      "deadline_s": 20,
+      "args": {}
+    }
+  }
+}

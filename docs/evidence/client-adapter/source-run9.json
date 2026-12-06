@@ -1,0 +1,700 @@
+{
+  "source_commit": "866d1f390622342b73cb3a341c590035c2c7fdee",
+  "base_commit": "df297e352393ea595ee3ecac53935c279ac42ff7",
+  "upstream_commit": "5effc0c6668f554775ab3b50255d4ef414305e9a",
+  "runs": {
+    "native": {
+      "counts": {
+        "tests": 77,
+        "pass": 77,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "identities": 77,
+      "log": "native-run9.log.gz"
+    },
+    "reference": {
+      "counts": {
+        "tests": 77,
+        "pass": 77,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "identities": 77,
+      "log": "reference-run9.log.gz"
+    },
+    "driver": {
+      "counts": {
+        "tests": 965,
+        "pass": 965,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "identities": 965,
+      "log": "driver-run9.log.gz"
+    }
+  },
+  "java": {
+    "xml_files": 26,
+    "tests": 454,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "source_sha256": [
+    {
+      "path": "adapter/build.gradle",
+      "sha256": "c6f75ce350d4122e666c3ecd55047a8cb6b64aefdc0fa6de791e6fab903a4947"
+    },
+    {
+      "path": "adapter/gradle.properties",
+      "sha256": "2f408fe6b2bd3915b349c2747f5893169950a7c0ea56f4ad8014c2f7c0909c96"
+    },
+    {
+      "path": "adapter/gradle/wrapper/gradle-wrapper.jar",
+      "sha256": "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172"
+    },
+    {
+      "path": "adapter/gradle/wrapper/gradle-wrapper.properties",
+      "sha256": "7e0821d895908883350587c74476b717016ab416320c44dc82a10def916c6fb5"
+    },
+    {
+      "path": "adapter/gradlew",
+      "sha256": "b187b4c52e749f5760afdd6fadc31b2a98ad35fb249bf0dff03b72650f320409"
+    },
+    {
+      "path": "adapter/gradlew.bat",
+      "sha256": "1d297e00bd21de3ace22b4d7f2de1f9dfa858883d66bbf7c1ccbecccec8f4f3b"
+    },
+    {
+      "path": "adapter/settings.gradle",
+      "sha256": "0d6ffa554b4ba6f1f2eea52e7e90aaeddbed432a4281e0fcf7867479cff8e115"
+    },
+    {
+      "path": "adapter/src/conformance/java/com/softmax/craftmax/fixture/ProtectionFixture.java",
+      "sha256": "39ce865fee489945cfa9009cad44e4d61f2fac37190d9016dfbf11c7f21eb9da"
+    },
+    {
+      "path": "adapter/src/conformance/resources/plugin.yml",
+      "sha256": "b4e474391f4cf9116bc7a800dcaf685bfb6094eb6d26aa12f902da4dae53f1bc"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/Action.java",
+      "sha256": "efa2d5056514641a979490961aa041991f5df750b4f7843af562bb540fcb5daf"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionAudit.java",
+      "sha256": "cc70564b83b38a248bc921d41414d3050511975a484cf867af88b3029777fb8b"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionHandler.java",
+      "sha256": "bb169c9daec131e93257deac391bc40570206c6657882962e88cdb995b63d4a7"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionLimits.java",
+      "sha256": "3073a0902b8700c7d4af7341cb5f19b728f3f31251d677047a95a575ae2416f0"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/ActionLog.java",
+      "sha256": "141284e19dc4329eb5caf669eab41705a784a688118ce5d60833d3d8f5104c7d"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/AreaWork.java",
+      "sha256": "a951a27211df5c56d0f844c694fb1ae2c9bc9c085ee9c498ecfa98b4e7fc1e1c"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/AwayWork.java",
+      "sha256": "0409f65ccb0bfc4fc2fa29af70c960ac5ce5328b643d08f699bc30aa67fe363e"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/BlockWork.java",
+      "sha256": "01ce8204087ff9d477c20cec029f3b272b9e34b17040496f0382eb35dedba762"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/BodyPort.java",
+      "sha256": "4fb960cd92881616ddd449a2a30575737ac100f6db5215ddca8bf4fc671a1921"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/CloseDiagnostic.java",
+      "sha256": "35b6beca5642690f59181d016e23c264f7bc68640a2474fec146d80c0899cfae"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/ContainerWork.java",
+      "sha256": "e4b3a031e88dd83f7582dceca3afa14a923cb0bd5a551d6aeff0e951c633830a"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/DemoModerator.java",
+      "sha256": "71f83edcd022c17263ec9c0665fe02155379aa749fe62642296b0827f9990967"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/FlightStepper.java",
+      "sha256": "cdcd71b6e0ab5ae2ed1884f7908f13a32f864546221f341d3aad28a977d18027"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/GroundRoute.java",
+      "sha256": "4d16639f9b429096e7b083675e46567dbfc72687375f81ce778a2e54160c322d"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/KillSwitch.java",
+      "sha256": "84b0c26d98fad5f7c19247857cd26c759452776a82552be8045a9213e359d1c0"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/MeshRegistry.java",
+      "sha256": "baf48834b69b0cd10abc21272eb6ba65ac1fb41453956a70f2d11a59502f1bc8"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/Moderator.java",
+      "sha256": "9b9e2a452c08ef03f2b5d2f210600e64539fc848a23ee373e9f84f67e2944df9"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/RegionSelection.java",
+      "sha256": "9a4bbf00cadc9d192345f5a1e8fbee8f4390a51d6d1476a3c99a2f4240b40886"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/Result.java",
+      "sha256": "acbfa9a4f1c4f627024a04f301b371d96e1ec0bdde45ee8c5a7461f59591b30c"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/Session.java",
+      "sha256": "6f3ab8b55e56624db77c3921c3470d37f7e96212656bd3d707850ac346c2b22d"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/StackSlots.java",
+      "sha256": "a466f463caeaa5826c3332c3176561972297efa723a0315027266dc808fb3fa6"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/StagedOpening.java",
+      "sha256": "8fc5d3e0b32287c5b5946cbf537a18bab46bf12fccb189c634238c5b2db85cce"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/StateCadence.java",
+      "sha256": "0d65f4ffbc916ea9431c7fe70a95eed66e0bfef381117877a2836f6d01fc7ae7"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/TaskRunner.java",
+      "sha256": "12622369e693a356966af730cee4a3e968d432a9cbf47a1725666c32c858a652"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/Vec3.java",
+      "sha256": "6d7c6fd004bf3069749dd3fac9fc31ea69d8dc842795539626026d3deaad0373"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/core/VillagerWindows.java",
+      "sha256": "d98dfdd53f585deda71fb4c26fd4a91172c934cbc6a0e8bd44036346658b5127"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/paper/AdapterPlugin.java",
+      "sha256": "0fac9977e51aed344a3124423c9207b3f705f6871a8de670d730a19e0b841763"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/paper/AiVillagers.java",
+      "sha256": "842e79e560802c44ac526cf0c6c377cf365eb49f956573bc2e44a48c756dd319"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/paper/AllaySpike.java",
+      "sha256": "48324a0c5642cc38110bd6c9d887d3f8f5a72818792ea168e0388aa754fa240c"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/paper/BlockWorld.java",
+      "sha256": "69c3afb9610f8600d0ddbd1affc346c09d9d0b493b61cf1ce01d04096635e36a"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerView.java",
+      "sha256": "95225222a5894dbf86c27aa3b85e6c694eeb90ca1cc62d19d8f4874947a47fde"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerWorld.java",
+      "sha256": "eaf844b9ebe9eec1c95a5ac36dc72bc958fa3f546219d39e8589bbbeb730064b"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/paper/GroundNavigation.java",
+      "sha256": "bcbe39db3af4dc4b07e853059ad997798135877829bb39e59003378de4d9e7a6"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperBodies.java",
+      "sha256": "fad6379cfe05d2306ff80d987d63039f2761f4aa85fd3515d76e867129dedade"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperInventory.java",
+      "sha256": "95d39e6840e5fe85e7e4ee33f95c555395c5440694a527a3e1ba163abd5496dd"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/paper/JobMenus.java",
+      "sha256": "b623f39a6e1945c9f92f5e1e9a497f016721516ffd48a18814d2fffbbe6b64d9"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/wire/Codec.java",
+      "sha256": "2c41815c887870fac139699fbd616c9d924d9c393b60268d6b9849a92807fd8d"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/wire/Endpoint.java",
+      "sha256": "9437c5cbfecf471c05969df2615d29791b4207ac94acad1d64bd7ec8e8b1ee4c"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/wire/EndpointConfig.java",
+      "sha256": "edd1c4baa421ebb79f0b261ae5ce007cf0e88518452af1120537b2c58cf1e3d6"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/wire/ErrorCode.java",
+      "sha256": "267ca8e1a65f32e333734ab01c151bbeffa73a65facf93bd3dcd285c016b82cf"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/wire/Inbound.java",
+      "sha256": "1391971b02e270f740fc8c9c2ab577cd37090a9c9df999a89909a5655fa276fe"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/wire/Outbox.java",
+      "sha256": "1108469b6378c9e57766e2ad2148be83fdb67df271d411e1cb1a46b740bd1a58"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/wire/Peer.java",
+      "sha256": "232c906619d7b5bdf9daddf44da6725bcf6a5547f700d7979048825428fbf032"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/wire/Schemas.java",
+      "sha256": "f14e7e1c260fed031a8f9573ca68470f91b8b486c7b15feb1e57ded10d590c21"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/wire/TlsConfig.java",
+      "sha256": "843b1f010925f7629c0576f985500ab35297d3b06bb12ab1080960ecd7d8d5e8"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/wire/TlsListener.java",
+      "sha256": "2bf0b493513e2a40d9b5d7d0248ca8f8519c3ef8152741688180ec06872a4e7c"
+    },
+    {
+      "path": "adapter/src/main/java/com/softmax/craftmax/adapter/wire/TokenFile.java",
+      "sha256": "fe641b7dfda211db9459e74b89d7887250207d1617854714f90ed6be6e46b84d"
+    },
+    {
+      "path": "adapter/src/main/resources/config.yml",
+      "sha256": "494d9966cb11aff52fda7bbb02acd27b6982a641d85582cdaa29bb1f444d3cf7"
+    },
+    {
+      "path": "adapter/src/main/resources/moderation.yml",
+      "sha256": "1f9c6015480f07faa8dfdbdba376c85c9739769b5eea00e0720dbab1750e0129"
+    },
+    {
+      "path": "adapter/src/main/resources/plugin.yml",
+      "sha256": "cfd0343c4d09ea122036201a31eb1be07b7b55851a5b97f38865ab2decac3ea8"
+    },
+    {
+      "path": "adapter/src/main/resources/villagers.yml",
+      "sha256": "6b9bf377df14af4a2552accd55732093a6d4374867364328ce9c3c70e2760955"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/ActionLimitsTest.java",
+      "sha256": "09c4c242ee660f5d69b297bd5df277dadfa48d1d7345a2ddfd6ffa9b683ad6ff"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/AreaWorkTest.java",
+      "sha256": "1f2fafa71c61fcfb78b1dd4121c7f413993ea5630cff8167b43e4c2260a5029c"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/AwayWorkTest.java",
+      "sha256": "a3f98f438c7b73e4c55cbd513282ad183e685e7297f6426294afd0839eaf7153"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/BlockWorkTest.java",
+      "sha256": "1f8c63f42859e7b33d1b98d251c20889a5ac874272cf13c809a04439391fdb2d"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/CloseDiagnosticTest.java",
+      "sha256": "7819e598b032e818df1783db8bd3430959f4d9c2e2128b0d4e5467286af736cf"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/CollectWorkTest.java",
+      "sha256": "9853137e680cb1d49a69652b5e43b59ba59f5430c345ddd72dd70d8d8a28cc67"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/ContainerWorkTest.java",
+      "sha256": "0e4731bfb81230e04b7a49b9d325add9965b92d67ed426eae2db425de58fcd03"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/FlightStepperTest.java",
+      "sha256": "0c7dfcee7418f58fa3565e64d681cd1ca02323241838b74a2f9350fa55f2e9fd"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/GroundRouteTest.java",
+      "sha256": "8bfc61ddf4b6f6685255b26bb426697812a25b49506aacd9379b008900aa287c"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/MeshRegistryTest.java",
+      "sha256": "3e40c1dfca293db0197d519c3e5ec9e847355539a5be9bd452924ac6d9029039"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/RegionSelectionTest.java",
+      "sha256": "73a70f6ec69845474e1eff1417b1d248c8edfa6d4c77dfe6fcff12fb6c50105a"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/SafetyTest.java",
+      "sha256": "6edcec600f2f2e5c7b455eb51b9fbe1b6933b0e9232f94b87e9d036b7716ac86"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/SessionTest.java",
+      "sha256": "adaf286ed568bd813b15e179cea472d58f022609e69a3335275a4a4fbd75c6a1"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/StackSlotsTest.java",
+      "sha256": "528e56b078c70744782b0d3666ac23bcd77f0838c1b5c437290fb7124dec8b2e"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/StagedOpeningTest.java",
+      "sha256": "d70af5c1edce137fe1241c2d6a839fa9b0d12e37c9db6f631034ec44aa7e6c92"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/StateCadenceTest.java",
+      "sha256": "2dbbe00aecd223aa678ab4f46d64d4295949aae4acb60d86d24bd0ea38c640f5"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/TaskRunnerTest.java",
+      "sha256": "7060ebbb50563ebf05051ee0e6f71f16b1b66f0cc97c0fd30344bbd9baec2cc9"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/core/VillagerWindowsTest.java",
+      "sha256": "f8b8b5f8c8fc0580892bddea1258ae8d709b2a62b746fe3b6fd8cb72231f09e9"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/wire/CodecTest.java",
+      "sha256": "5ca7375a416eca6e756ca05bd57afd10a8e150bb23206524e4395a8f2122b2dc"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/wire/EndpointLifecycleTest.java",
+      "sha256": "a3cb80f5e38cd6a36e31bfafd62680480c4813cb0b3772c28e93b356f45760f2"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/wire/EndpointTest.java",
+      "sha256": "448a2be13fe892d9e7d0048fe3da179346c834e995386162d481924d375b8f0e"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/wire/PacedEndpointTest.java",
+      "sha256": "d3ee018640b75919a2075feba265426792768c070d3e1b781658ea3ec2d64185"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/wire/SecureEndpointTest.java",
+      "sha256": "bd3015d7867bdfce8774409f8df51796b45167c2065c8b24b4c6a5e0587e88a4"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/wire/SpecExamplesTest.java",
+      "sha256": "67a180bdeebb6e1115d0d3ff011cf4875ad3310ea8c32e4fba52339c5d7c1f41"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/wire/StateCapTest.java",
+      "sha256": "78dd25a154bf1eb89e5e8436f103cc208f33dd1215aee6ae0f83fcca748db4c7"
+    },
+    {
+      "path": "adapter/src/test/java/com/softmax/craftmax/adapter/wire/TokenFileTest.java",
+      "sha256": "c633782c32e5630cbbfe9559fab7bca06ae55e4c92683ed27db209199fdf7d04"
+    },
+    {
+      "path": "client-adapter/README.md",
+      "sha256": "706f3a8ae704455d16569681ff130270ea8f01ba0198653dc2004c2fb4742c60"
+    },
+    {
+      "path": "client-adapter/body-bridge.mjs",
+      "sha256": "675a32d555abb818bdd549d13644751c9995025f0c3528880a9c375ffdac854d"
+    },
+    {
+      "path": "client-adapter/components.mjs",
+      "sha256": "80fea4e54414f0cdb34d7a2be660389b162e9f7ea56868a6556fe19dad8c9491"
+    },
+    {
+      "path": "client-adapter/composite-body.mjs",
+      "sha256": "6cd775f9bb577d51541aef79840c5a2407a324d89d9217d2ad06bc1a760fe5a4"
+    },
+    {
+      "path": "client-adapter/container-open.mjs",
+      "sha256": "dcd7109eb11922797b0e2bfa745644534a39cde250d69c13923452178142c623"
+    },
+    {
+      "path": "client-adapter/endpoint.mjs",
+      "sha256": "208d09e239f82b661baa8aad35560e040f50f7c7a178ea944944e503d6025ebc"
+    },
+    {
+      "path": "client-adapter/guard.mjs",
+      "sha256": "4be506478a5c47c0def208f4c967eb5bd7bd089da89d2e809aab538f52bc5583"
+    },
+    {
+      "path": "client-adapter/items.mjs",
+      "sha256": "db9a1d1b986392e94c82ccbf7a60989be96745f2e4121321ea19770517fdc61a"
+    },
+    {
+      "path": "client-adapter/native-owner.mjs",
+      "sha256": "abcce207d123120aa07ee71b69088330608c707e77b2ce7bfc548dd98a80a71d"
+    },
+    {
+      "path": "client-adapter/partial-pickup.mjs",
+      "sha256": "6e209b7503af8647a60cfe13c994f179dfe32fc148447fe818124630d4098dbb"
+    },
+    {
+      "path": "client-adapter/player.mjs",
+      "sha256": "522ee61178e0a7b856e1bf5de7f8d3c8747314032fa6fcf4128de919a857f27c"
+    },
+    {
+      "path": "client-adapter/session.mjs",
+      "sha256": "b4414f3aff3397840e1e789d076f17c8d6f39e7b6a645401c48d1dce6d68209c"
+    },
+    {
+      "path": "client-adapter/task-port.mjs",
+      "sha256": "32ad05f87f2458addb9d0f07e71fbd197e480d862b0b054c8434e6891bfb54e5"
+    },
+    {
+      "path": "client-adapter/upstream.mjs",
+      "sha256": "5bbf98d5a942938b03de7fd7ae644104e60f03683f950f130375855123ef615f"
+    },
+    {
+      "path": "client-adapter/window-reconciliation.mjs",
+      "sha256": "8c4bd6b30792d3d5397f235108fbc4e2f554b1054fdb772b8cfc3c621bd740e0"
+    },
+    {
+      "path": "driver/conformance/away.test.mjs",
+      "sha256": "518be823d28ea7761541a202a9f2e17049af1c1fecabbe12d9b4a45207373cf9"
+    },
+    {
+      "path": "driver/conformance/blocks-fixture.mjs",
+      "sha256": "c56153c871df1f80dec90fe2bd58dbfcac5c22cd438803a51c949eabc110d135"
+    },
+    {
+      "path": "driver/conformance/blocks.test.mjs",
+      "sha256": "048a3277543f1f9d8aaaf612286b883d39e9a13e111450431a6d82ea7c1e7f8c"
+    },
+    {
+      "path": "driver/conformance/bodies.test.mjs",
+      "sha256": "fe7d051f1d47d799f27f47b3c4a4aac4457d0931b30152536f2591fe5c476aa8"
+    },
+    {
+      "path": "driver/conformance/border.test.mjs",
+      "sha256": "2bfa78ee80dacec7066e56a96979e5a1041c1a11ac6d49459715fb8f4d25b1f5"
+    },
+    {
+      "path": "driver/conformance/build-budget.mjs",
+      "sha256": "9a6ee451497be1dd31a2c3d93882c584ef7d6c87fe6e90dae423fb0b788e1f3a"
+    },
+    {
+      "path": "driver/conformance/build.test.mjs",
+      "sha256": "a9331f79db5043c92f2ef59c12b0ea0f437406645aefdfb2cfdaa93720230590"
+    },
+    {
+      "path": "driver/conformance/capabilities.mjs",
+      "sha256": "ae4823f81063bae808461b4045d4052fe0e8ec6c27c46903df52b25c3ed24382"
+    },
+    {
+      "path": "driver/conformance/client-bootstrap.mjs",
+      "sha256": "6be3246bb5aa71362cac3b44cd854ee3cd400b9b665e3d68027abe983275d1c1"
+    },
+    {
+      "path": "driver/conformance/client-fixture.mjs",
+      "sha256": "b5f6d817581aedef89a7cb22d93d3d74c4012587bb5458071da256c8e7a3db9e"
+    },
+    {
+      "path": "driver/conformance/client-skips.json",
+      "sha256": "f70dda9b7e5365fdf079d9da4687f62021810199bb794f6423ecfaba94f0130a"
+    },
+    {
+      "path": "driver/conformance/config.client.json",
+      "sha256": "4a789176a76091834cdaccb130a39dec8e392974115768c9dcd5e317701c39b3"
+    },
+    {
+      "path": "driver/conformance/config.demo.json",
+      "sha256": "771aca4fa020fb19f1dae2f50688a21ced4d81878c8310d44377da9e3ada7b74"
+    },
+    {
+      "path": "driver/conformance/connection.test.mjs",
+      "sha256": "a6ce6cdeabc6f4bb7dc79bd0ceb7b46076680407dc721b99c7a177646fff464c"
+    },
+    {
+      "path": "driver/conformance/containers.test.mjs",
+      "sha256": "effbc34f6f9eee00ddad52327c06121689647fc98e4d4d445e071125b6909da8"
+    },
+    {
+      "path": "driver/conformance/drops-fixture.mjs",
+      "sha256": "8bd26b064e0cc884a24cd7665e1d964595751123b89fa314243d7b39b4216eb8"
+    },
+    {
+      "path": "driver/conformance/examples.test.mjs",
+      "sha256": "2e96e26ad042290052587fe97a0c54c4c1346b96e3aee9633a356a8ca80c1033"
+    },
+    {
+      "path": "driver/conformance/faults.test.mjs",
+      "sha256": "ffeb8669fd725948d2cc99629cbb17ee71ce4c2a1aad570fa13fefc6282572fe"
+    },
+    {
+      "path": "driver/conformance/fixture.mjs",
+      "sha256": "cb385da5e2c5f22a770c9249c69b7bb08e876b129f3a64ee65a74c0d94b01a10"
+    },
+    {
+      "path": "driver/conformance/golem.test.mjs",
+      "sha256": "c3e43d8b8de5b1ac8047beb074980f24031ec3c3980491a9a8327bfbdbafed2d"
+    },
+    {
+      "path": "driver/conformance/haul-owner-fixture.mjs",
+      "sha256": "36a5a8a96e70a0c047ecdad7f9941062508a9a6f5b855baa05743816e0334af9"
+    },
+    {
+      "path": "driver/conformance/haul.test.mjs",
+      "sha256": "78c1e90e0bd18dff3cdabd3d5fb27eedffc6a545311db9b2559efdd7fa744e70"
+    },
+    {
+      "path": "driver/conformance/inventory-fixture.mjs",
+      "sha256": "8489bd2802dafd761fc23b4cd902cf562404e2be05cac51ee198914bee7c7ea9"
+    },
+    {
+      "path": "driver/conformance/kill.test.mjs",
+      "sha256": "1d37669fc79d170a1c7b73f74f5f666703f7f039aa7da5a3ed6b33987fb97aa6"
+    },
+    {
+      "path": "driver/conformance/limits.test.mjs",
+      "sha256": "97259f122855e839adb7bd66ba8f7f98504a4a45362ac216a7995dbb95898751"
+    },
+    {
+      "path": "driver/conformance/mcp.test.mjs",
+      "sha256": "3729b327542209defb5f236ed3c29695ea4fbeb03fa9fb35a88fa194b0210ede"
+    },
+    {
+      "path": "driver/conformance/menu.test.mjs",
+      "sha256": "ad531bc667990c8fba27bf2497b7eb676db97028a74ec29e0e3c291df242508f"
+    },
+    {
+      "path": "driver/conformance/mine-fixture.mjs",
+      "sha256": "f5885291ede74136c1c9ee2f01db33be843b73c4363615666704fb6bbba0bbb1"
+    },
+    {
+      "path": "driver/conformance/mine.test.mjs",
+      "sha256": "6ce629b89ea4bb478a6b5000c92752258b3144de6eb4e76da4c1a7ba3b555138"
+    },
+    {
+      "path": "driver/conformance/movement.test.mjs",
+      "sha256": "0fa27a2f929343f04adb24bc2b25bc7d332bfe74f22918555f2fce069392d6d7"
+    },
+    {
+      "path": "driver/conformance/observation-fixture.mjs",
+      "sha256": "274fd1c63799b7e629cfb1a29619dc1e1a243a03d7694468e52488ab27ec6fef"
+    },
+    {
+      "path": "driver/conformance/opening.test.mjs",
+      "sha256": "3e2037ba15c51b8d60ecbc25729df8b1c854c7a8461000f0889afa69f1c1b9f8"
+    },
+    {
+      "path": "driver/conformance/optional.test.mjs",
+      "sha256": "e252238b113a86c47739fe4ebb4cc07a1cb4104645d6a489d1a1a9820156da4d"
+    },
+    {
+      "path": "driver/conformance/paced-endpoint.mjs",
+      "sha256": "285301fe52560ba92c77608c3a94d29f6b53d7b2588fe8cb446ac4a2f725f56d"
+    },
+    {
+      "path": "driver/conformance/player-fixture.mjs",
+      "sha256": "8d6058b57f153444622f76d5ab1503e1196edf381536b732fee2fdeaddfd772a"
+    },
+    {
+      "path": "driver/conformance/pointing.test.mjs",
+      "sha256": "7a3aeb5357c4f5512335c474eefda8b95a4e92c9b9daceab61ad961da57fecfa"
+    },
+    {
+      "path": "driver/conformance/reconnect.test.mjs",
+      "sha256": "9c9e871f9f24a9956120764c00087cd4532998e20d00a6b3ba42c248c48ba9e5"
+    },
+    {
+      "path": "driver/conformance/repeat-faults.mjs",
+      "sha256": "6ef1132d0c4928c8855d6ecdbf109f64e335c1636c36c9a552a3e3be07d3173b"
+    },
+    {
+      "path": "driver/conformance/results.test.mjs",
+      "sha256": "3d265b139c6a6dd6c96981d3ba8a35c0de908f140e2cb5fc4080557b05e6c3ec"
+    },
+    {
+      "path": "driver/conformance/run.mjs",
+      "sha256": "957de0a9cdd1c378ad5fcde83877eab90c1aaa703627f47cc4bef60f4eb08318"
+    },
+    {
+      "path": "driver/conformance/sight.test.mjs",
+      "sha256": "deb4209b4e14c7e9c2081cd270939d8e71aadcedd7417bffb5f550def9582ac0"
+    },
+    {
+      "path": "driver/conformance/suite-policy.mjs",
+      "sha256": "c34c12d41fd750ceac90c9f1a809e22e33e8042eadf5edd854ab5c24ae87022e"
+    },
+    {
+      "path": "driver/conformance/talk.test.mjs",
+      "sha256": "e6e28347a3c2669b17f2f5a595ea48ffdd950c8f95124d3d67112ba9bd896410"
+    },
+    {
+      "path": "driver/conformance/villager.test.mjs",
+      "sha256": "410a808f995fabff7e6296a68b43129ff56b3588d3bb79315b4bad4387db9560"
+    },
+    {
+      "path": "driver/conformance/wire-log.test.mjs",
+      "sha256": "922cbf066d4e8eb9fd047de3d56fa5b1f05c6eda5c5c44aa9050d5911e4cfd86"
+    },
+    {
+      "path": "driver/examples/fetch-a-block.mjs",
+      "sha256": "5fa8403adf46e6d1590df4e7ac1d5e7499de932b0630042d12f88076ed27d2f0"
+    },
+    {
+      "path": "driver/spike/allay-control.mjs",
+      "sha256": "5c1bf6f20c3b1ba5e5500acad53fe3ede965e166aa44f66db234a65b66e9deca"
+    },
+    {
+      "path": "driver/spike/client-body.mjs",
+      "sha256": "17bd5f604e3353d89c967cb8a00364c5bd3059b7f077864e29cfb8b55502df2c"
+    },
+    {
+      "path": "driver/spike/client-conformance.sh",
+      "sha256": "21f81e19a73b7b4f9d1e4a9b930dae1a6e56a9f5e49af7b23fca065027c247ba"
+    },
+    {
+      "path": "driver/spike/client-example.mjs",
+      "sha256": "22cf5d0d988cceb1371a247e74a0afac646e9d772ca11d1c6c2b8f3cf7bc04f4"
+    },
+    {
+      "path": "driver/spike/client-guard.mjs",
+      "sha256": "fa19146cbc511ff2d99035b2897ad110267541527a2aacb9b48eb2a2de7a51c8"
+    },
+    {
+      "path": "driver/spike/client-guard.sh",
+      "sha256": "95b8b432edb184e1d9557d8dbeb112fd8e40f7e356e690b604cbb5c2c626c893"
+    },
+    {
+      "path": "driver/spike/client-inventory.mjs",
+      "sha256": "1cf7436e7f05f7722fdfb667194b48d58e5ba6223af5cd6ed58ceb815b42961a"
+    },
+    {
+      "path": "driver/spike/client-items.mjs",
+      "sha256": "1895de16a13bcbcb8e371c5a07cacbf08954410f55682847685d97d71b17dda8"
+    },
+    {
+      "path": "driver/spike/client-items.sh",
+      "sha256": "6ffe6d17fe20486fb5585e49b6b423accbae2f6e39f2db4adcfcbb770dac049f"
+    },
+    {
+      "path": "driver/spike/client-player.mjs",
+      "sha256": "af1348a2f976fe7f775a2bd382096e9c8bf2cc5ae11c4a090f3ca1f5ef1a1a3f"
+    },
+    {
+      "path": "driver/spike/client-player.sh",
+      "sha256": "89e86204fd221e9c5824ea807f61284a15d7d4ea326735e873de2a8617dc2ba0"
+    },
+    {
+      "path": "driver/spike/client-wire.mjs",
+      "sha256": "6d00a036c2229f76366c3bb78fb4d11be3d797a04b1b8f7bc54944fcbfd65ee6"
+    },
+    {
+      "path": "driver/spike/native-custody-diagnostic.mjs",
+      "sha256": "598091827e62516caeda865dd98e5029842ce79cc4fb178c3bfcdc82d7206486"
+    },
+    {
+      "path": "driver/spike/native-follow-diagnostic.mjs",
+      "sha256": "289fc838c1ca0f953a44064d849a6e9a5046bc43eccf94077dffc903c8da4f4f"
+    },
+    {
+      "path": "driver/spike/viewer-support.mjs",
+      "sha256": "14672564d2b3836d0ce34db13cb7210e1dbb592638a552d7e961d47ba843f93f"
+    }
+  ]
+}

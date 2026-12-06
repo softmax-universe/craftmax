@@ -1,0 +1,256 @@
+{
+  "uid": "craftmax-ops",
+  "title": "Craftmax gates (reference fixtures; no launch clearance)",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": [
+    "craftmax"
+  ],
+  "timezone": "utc",
+  "refresh": "15s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Jobs finish",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(craftmax_jobs_total{outcome=\"done\"}[5m])) / sum(rate(craftmax_jobs_total[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Helpers don't get stuck",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((3600 * sum(rate(craftmax_escalations_total[5m])) / sum(rate(craftmax_helper_seconds_total[5m]))) unless (count(max_over_time(craftmax_scope_info[5m]) unless on(server,kind) (rate(craftmax_escalations_total[5m]) and on(server,kind) rate(craftmax_helper_seconds_total[5m]))) > 0)) and on() (min(up{job=\"craftmax\"}) == 1)"
+        },
+        {
+          "refId": "B",
+          "expr": "(sum(craftmax_idle_unfinished_helpers) unless (count(max_over_time(craftmax_scope_info[5m]) unless on(server,kind) craftmax_idle_unfinished_helpers) > 0)) and on() (min(up{job=\"craftmax\"}) == 1)",
+          "legendFormat": "idle with unfinished job"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Stop is fast",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(craftmax_stop_latency_seconds_bucket[5m])))"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Replies are fast",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(craftmax_reply_latency_seconds_bucket{surface=\"owner\"}[5m])))"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Villagers answer",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(craftmax_villager_answers_total{outcome=\"fallback\"}[5m])) / sum(rate(craftmax_villager_answers_total[5m]))"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(craftmax_reply_latency_seconds_bucket{surface=\"villager\"}[5m])))"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Work rate",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((60 * sum by(mode) (sum by(server,kind,mode) (rate(craftmax_blocks_total[5m]))) / sum by(mode) (sum by(server,kind,mode) (rate(craftmax_work_helper_seconds_total[5m])))) unless on(mode) (count by(mode) (((label_replace(max by(server,kind) (max_over_time(craftmax_scope_info[5m])), \"mode\", \"required\", \"\", \"\") or label_replace(max by(server,kind) (max_over_time(craftmax_scope_info[5m])), \"mode\", \"optional\", \"\", \"\")) unless on(server,kind,mode) sum by(server,kind,mode) (rate(craftmax_blocks_total[5m]))) or ((label_replace(max by(server,kind) (max_over_time(craftmax_scope_info[5m])), \"mode\", \"required\", \"\", \"\") or label_replace(max by(server,kind) (max_over_time(craftmax_scope_info[5m])), \"mode\", \"optional\", \"\", \"\")) unless on(server,kind,mode) sum by(server,kind,mode) (rate(craftmax_work_helper_seconds_total[5m]))) or (sum by(server,kind,mode) (rate(craftmax_blocks_total[5m])) unless on(server,kind,mode) sum by(server,kind,mode) (rate(craftmax_work_helper_seconds_total[5m]))) or (sum by(server,kind,mode) (rate(craftmax_work_helper_seconds_total[5m])) unless on(server,kind,mode) sum by(server,kind,mode) (rate(craftmax_blocks_total[5m])))) > 0)) and on() (min(up{job=\"craftmax\"}) == 1)"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Lines are safe",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * sum(rate(craftmax_moderation_lines_total{outcome=~\"rewritten|dropped\"}[5m])) / sum(rate(craftmax_moderation_lines_total[5m]))"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(craftmax_redteam_cases_total{class=\"minor\",outcome=\"pass\"}) / sum(craftmax_redteam_cases_total{class=\"minor\"})"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Cost",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((3600 * sum(rate(craftmax_model_spend_usd_total[5m])) / sum(rate(craftmax_helper_seconds_total[5m]))) unless (count(max_over_time(craftmax_scope_info[5m]) unless on(server,kind) ((count_over_time(craftmax_cost_helper_coverage[5m]) == on(server,kind) count_over_time(craftmax_scope_info[5m])) and on(server,kind) rate(craftmax_model_spend_usd_total[5m]) and on(server,kind) rate(craftmax_helper_seconds_total[5m]))) > 0) and on() (count(max_over_time(craftmax_scope_info[5m])) > 0)) and on() (min(up{job=\"craftmax\"}) == 1)"
+        },
+        {
+          "refId": "B",
+          "expr": "((sum(increase(craftmax_model_spend_usd_total[1d])) / sum(increase(craftmax_active_owner_day_observations_total[1d]))) unless (count(max_over_time(craftmax_scope_info[1d]) unless on(server,kind) ((count_over_time(craftmax_cost_owner_coverage[1d]) == on(server,kind) count_over_time(craftmax_scope_info[1d])) and on(server,kind) increase(craftmax_model_spend_usd_total[1d]) and on(server,kind) increase(craftmax_active_owner_day_observations_total[1d]))) > 0) and on() (count(max_over_time(craftmax_scope_info[1d])) > 0)) and on() (min(up{job=\"craftmax\"}) == 1)"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Scale",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(server,kind,state) (craftmax_helpers)"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Recovery",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(craftmax_recovery_seconds_bucket[5m])))"
+        }
+      ]
+    }
+  ],
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ]
+}

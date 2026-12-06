@@ -1,0 +1,128 @@
+{
+  "format": 1,
+  "id": "ladder",
+  "description": "Four-block vertical ladder: player reference climbs; wide golem has no climb primitive.",
+  "bounds": {
+    "min": [
+      -6,
+      74,
+      -6
+    ],
+    "max": [
+      6,
+      87,
+      6
+    ]
+  },
+  "start": [
+    -2,
+    78,
+    0
+  ],
+  "goal": [
+    2,
+    82,
+    0
+  ],
+  "policy": {
+    "dig": false,
+    "scaffolding": 0
+  },
+  "fills": [
+    {
+      "from": [
+        -6,
+        74,
+        -6
+      ],
+      "to": [
+        6,
+        77,
+        6
+      ],
+      "block": "stone"
+    },
+    {
+      "from": [
+        -6,
+        78,
+        -6
+      ],
+      "to": [
+        6,
+        87,
+        6
+      ],
+      "block": "air"
+    },
+    {
+      "from": [
+        1,
+        78,
+        -1
+      ],
+      "to": [
+        3,
+        81,
+        1
+      ],
+      "block": "stone"
+    },
+    {
+      "from": [
+        0,
+        78,
+        0
+      ],
+      "to": [
+        0,
+        78,
+        0
+      ],
+      "block": "ladder[facing=west]"
+    },
+    {
+      "from": [
+        0,
+        79,
+        0
+      ],
+      "to": [
+        0,
+        79,
+        0
+      ],
+      "block": "ladder[facing=west]"
+    },
+    {
+      "from": [
+        0,
+        80,
+        0
+      ],
+      "to": [
+        0,
+        80,
+        0
+      ],
+      "block": "ladder[facing=west]"
+    },
+    {
+      "from": [
+        0,
+        81,
+        0
+      ],
+      "to": [
+        0,
+        81,
+        0
+      ],
+      "block": "ladder[facing=west]"
+    }
+  ],
+  "golem": {
+    "expectedReach": false,
+    "prelude": []
+  }
+}

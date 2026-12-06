@@ -1,0 +1,223 @@
+// Reviewed static capability fence, NOT a sandbox for adversarial JavaScript.
+// Every invocation (including callbacks/aliases), constructor, tagged template,
+// and import/re-export is AST-discovered. Exact identities are review snapshots;
+// names such as `send` are only labels, never the enforcement boundary.
+// Scope: repository JS under driver/connector/minds plus local import closure.
+// Dependencies, package export/import maps, embedded source strings, native code
+// and runtime object identity are outside this static review fence. Dynamic
+// imports in product closure must resolve statically; arbitrary hostile JS,
+// monkeypatching or an attacker editing this test/snapshot are not sandboxed.
+import fs from 'node:fs';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
+import vm from 'node:vm';
+
+const require = createRequire(import.meta.url);
+function parser() {
+  try { return require('acorn'); } catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND') throw error;
+  }
+  // Node 22+ ships Acorn. No dependency installation, network, regex parser,
+  // or permissive fallback. A Node release removing it fails explicitly.
+  const source = process.binding('natives')['internal/deps/acorn/acorn/dist/acorn'];
+  if (!source) throw new Error('send census needs installed or Node-bundled Acorn');
+  const exports = {};
+  vm.runInNewContext(source, {exports, module: {exports}}, {filename: 'node-bundled-acorn.js'});
+  return exports;
+}
+const acorn = parser();
+export const parserVersion = acorn.version;
+const extensions = /\.(?:mjs|cjs|js)$/;
+const ignored = new Set(['node_modules', '.git', 'coverage', 'dist', 'build']);
+const fixtureTools = new Set([
+  'driver/src/owner.mjs', 'driver/src/rcon.mjs',
+  'driver/src/rawws.mjs', 'driver/src/faultproxy.mjs',
+  'packs/demo-town/build-village.mjs',
+  // Explicit opt-in disposable village host/provider, not a product mind host.
+  'examples/demo-village.mjs', 'examples/village-model.mjs',
+  'connector/runtime/paper_echo.mjs', 'connector/runtime/kill_echo.mjs',
+]);
+const legacy = new Set(['minds/memory/index.js', 'minds/memory/recovery.js', 'minds/away/runtime.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']);
+const pureDirs = ['minds/core/', 'minds/programs/', 'minds/instructions/', 'minds/replies/', 'minds/menu/', 'minds/basement-owner/', 'minds/basement-mesh/'];
+const pureExceptions = new Set(['minds/programs/measure.js']);
+export function classification(file) {
+  if (/(?:^|\/)(?:test|test-support|conformance|spike|bench|demo|paper)(?:\/|$)/.test(file)
+      || /\.test\.[cm]?js$/.test(file)
+      || /(?:^|\/)[^/]*fixture[^/]*\.[cm]?js$/.test(file)
+      || /^(?:evals|ops|docs)\//.test(file) || fixtureTools.has(file)
+      || ['minds/wasm/aide-policy.mjs', 'minds/wasm/record-aide.mjs'].includes(file)) return 'fixture-only';
+  if (legacy.has(file)) return 'legacy-callback';
+  if (['minds/villager/crowd.js', 'minds/away/index.js'].includes(file)) return 'pure-reducer';
+  if (pureDirs.some(dir => file.startsWith(dir)) && !pureExceptions.has(file)) return 'pure-reducer';
+  if (file.startsWith('driver/kit/')) return 'reviewed-tooling';
+  return 'reviewed-runtime';
+}
+function entry(file) {
+  return classification(file) !== 'fixture-only' && (
+    /^driver\/(?:src|bin|examples)\//.test(file) || /^examples\//.test(file)
+    || /^connector\/[^/]+\.[cm]?js$/.test(file)
+    || /^connector\/runtime\//.test(file));
+}
+export function collectSources(root) {
+  const sources = new Map();
+  function visit(directory) {
+    for (const item of fs.readdirSync(path.join(root, directory), {withFileTypes: true})) {
+      if (ignored.has(item.name)) continue;
+      const file = path.posix.join(directory, item.name);
+      if (item.isSymbolicLink()) throw new Error(`census refuses symlink: ${file}`);
+      if (item.isDirectory()) visit(file);
+      else if (extensions.test(file)) sources.set(file, fs.readFileSync(path.join(root, file), 'utf8'));
+    }
+  }
+  for (const directory of ['driver', 'connector', 'minds', 'evals', 'ops', 'examples', 'sdk/js']) visit(directory);
+  return sources;
+}
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (!value || typeof value !== 'object') return typeof value === 'bigint' ? String(value) : value;
+  return Object.fromEntries(Object.keys(value).sort()
+    .filter(key => !['start', 'end', 'loc', 'raw'].includes(key))
+    .map(key => [key, canonical(value[key])]));
+}
+function hash(node) { return createHash('sha256').update(JSON.stringify(canonical(node))).digest('hex'); }
+function label(node) {
+  if (!node) return '?';
+  if (node.type === 'Identifier') return node.name;
+  if (node.type === 'PrivateIdentifier') return '#' + node.name;
+  if (node.type === 'ThisExpression') return 'this';
+  if (node.type === 'Super') return 'super';
+  if (node.type === 'MetaProperty') return label(node.meta) + '.' + label(node.property);
+  if (node.type === 'MemberExpression') return label(node.object) + (node.computed ? '[' + (node.property.value ?? '?') + ']' : '.' + label(node.property));
+  return node.type;
+}
+function literal(node) {
+  if (node?.type === 'Literal' && typeof node.value === 'string') return node.value;
+  if (node?.type === 'TemplateLiteral' && !node.expressions.length) return node.quasis[0].value.cooked;
+  if (node?.type === 'BinaryExpression' && node.operator === '+') {
+    const a = literal(node.left), b = literal(node.right);
+    if (a !== undefined && b !== undefined) return a + b;
+  }
+}
+export function buildCensus(root, suppliedSources = collectSources(root)) {
+  const sources = new Map(suppliedSources), modules = new Map(), errors = [];
+  const pending = [...sources.keys()].sort();
+  function resolve(from, specifier) {
+    if (specifier === '@softmax/craftmax-client' || specifier.startsWith('@softmax/craftmax-client/')) {
+      const prefix = fs.existsSync(path.join(root,'sdk/js/src')) ? 'sdk/js/src/' : 'driver/vendor/client/src/';
+      const name = specifier === '@softmax/craftmax-client' ? 'index' : specifier.slice('@softmax/craftmax-client/'.length);
+      // Exact owned exports, not an exemption for arbitrary package paths.
+      if (!['index','schema','transport','trace','close-diagnostic'].includes(name)) {
+        errors.push(`${from}: unknown SDK export: ${specifier}`); return null;
+      }
+      specifier = path.posix.relative(path.posix.dirname(from), prefix + name + '.mjs');
+      if (!specifier.startsWith('.')) specifier = './' + specifier;
+    }
+    if (!specifier.startsWith('.') && !specifier.startsWith('/')) return null; // package/builtin boundary
+    // record-aide copies this fixture beside a published core/ directory.
+    const file = ['minds/wasm/aide-policy.mjs','ops/aide-scale/policy.mjs'].includes(from) && specifier === './core/index.js'
+      ? 'minds/core/index.js'
+      : path.posix.normalize(path.posix.join(path.posix.dirname(from), specifier.split(/[?#]/)[0]));
+    if (specifier.startsWith('/') || file.startsWith('../')) { errors.push(`${from}: import escapes repository: ${specifier}`); return null; }
+    if (file.split('/').includes('node_modules')) return null;
+    if (!extensions.test(file)) {
+      if (!file.endsWith('.json')) errors.push(`${from}: unresolved local module kind: ${specifier}`);
+      return null;
+    }
+    if (!sources.has(file)) {
+      const full = path.join(root, file);
+      if (!fs.existsSync(full)) { errors.push(`${from}: missing local import: ${specifier}`); return null; }
+      if (fs.lstatSync(full).isSymbolicLink()) { errors.push(`${from}: symlink import: ${specifier}`); return null; }
+      sources.set(file, fs.readFileSync(full, 'utf8')); pending.push(file);
+    }
+    return file;
+  }
+  for (let index = 0; index < pending.length; index++) {
+    const file = pending[index];
+    if (modules.has(file)) continue;
+    let ast;
+    try { ast = acorn.parse(sources.get(file), {ecmaVersion: 'latest', sourceType: 'module', locations: true, allowHashBang: true}); }
+    catch (error) { errors.push(`${file}: AST parse failed: ${error.message}`); continue; }
+    const record = {file, classification: classification(file), entry: entry(file), executableSignature: hash(ast), calls: [], imports: []};
+    modules.set(file, record);
+    function walk(node, context = '<module>') {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) { for (const child of node) walk(child, context); return; }
+      if (['FunctionDeclaration', 'ClassDeclaration'].includes(node.type) && node.id) context += '/' + node.id.name;
+      if (['MethodDefinition', 'PropertyDefinition'].includes(node.type)) context += '/' + label(node.key);
+      if (node.type === 'VariableDeclarator' && node.id?.type === 'Identifier') context += '/' + node.id.name;
+      if (['CallExpression', 'NewExpression', 'TaggedTemplateExpression'].includes(node.type)) {
+        record.calls.push({context, callee: label(node.callee ?? node.tag), type: node.type, signature: hash(node), line: node.loc.start.line});
+      }
+      let source, kind;
+      if (['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration'].includes(node.type) && node.source) {
+        source = node.source; kind = node.type;
+      } else if (node.type === 'ImportExpression') { source = node.source; kind = node.type; }
+      else if (node.type === 'CallExpression' && ['require', 'require.resolve', 'import.meta.resolve'].includes(label(node.callee))) {
+        source = node.arguments[0]; kind = 'require';
+      }
+      if (kind) {
+        const specifier = literal(source);
+        record.imports.push({kind, specifier: specifier ?? '<unresolved-dynamic>', target: specifier === undefined ? null : resolve(file, specifier), signature: hash(node), line: node.loc.start.line});
+      }
+      for (const [key, child] of Object.entries(node)) if (!['loc', 'start', 'end'].includes(key) && child && typeof child === 'object') walk(child, context);
+    }
+    walk(ast);
+  }
+  // Conservative module-level reachability: imports inside dead branches count;
+  // both export-from forms and dynamic literal imports are ordinary graph edges.
+  const reachable = new Map();
+  const queue = [...modules.values()].filter(m => m.entry).map(m => [m.file, [m.file]]);
+  for (let index = 0; index < queue.length; index++) {
+    const [file, route] = queue[index];
+    if (reachable.has(file)) continue;
+    reachable.set(file, route);
+    const module = modules.get(file);
+    if (!module) continue;
+    if (['fixture-only', 'legacy-callback'].includes(module.classification)) errors.push(`product reaches ${module.classification}: ${route.join(' -> ')}`);
+    for (const edge of module.imports) {
+      if (edge.specifier === '<unresolved-dynamic>') errors.push(`product unresolved dynamic import: ${file}:${edge.line}`);
+      if (edge.target) queue.push([edge.target, [...route, edge.target]]);
+    }
+  }
+  return {modules, reachable, errors, parserVersion};
+}
+// All non-test invocations are a conservative superset of send capabilities.
+// This intentionally makes benign edits request review too. Never auto-update in
+// tests: regenerating the snapshot requires reviewing changed identities/classes.
+export function snapshot(census) {
+  return Object.fromEntries([...census.modules.values()].filter(m => !/(?:^|\/)test(?:\/|$)|\.test\.[cm]?js$/.test(m.file)
+    && !m.file.startsWith('driver/test-support/send-site-census'))
+    .sort((a, b) => a.file.localeCompare(b.file)).map(m => [m.file, {
+      classification: m.classification,
+      executableSignature: m.executableSignature,
+      // Digest EVERY invocation identity, not just the human-facing send labels.
+      // Keep the latter individually readable without a multi-megabyte snapshot.
+      callsSignature: hash(m.calls.map(({line, ...identity}) => identity)),
+      callCount: m.calls.length,
+      sendSites: m.calls.filter(call => /send|deliver|dispatch|\.act$|fetch|\.chat$|\.write$|\.request$/.test(call.callee))
+        .map(({line, ...identity}) => identity),
+      imports: m.imports.map(({line, ...identity}) => identity),
+    }]));
+}
+export function audit(census, reviewed) {
+  const errors = [...census.errors], actual = snapshot(census);
+  for (const file of new Set([...Object.keys(reviewed), ...Object.keys(actual)])) {
+    const before = reviewed[file], after = actual[file];
+    if (!before) { errors.push(`unreviewed module/capabilities: ${file}`); continue; }
+    if (!after) { errors.push(`reviewed module removed: ${file}`); continue; }
+    if (before.classification !== after.classification) errors.push(`unreviewed classification: ${file}`);
+    // Also fence alias rebinding, callback exports/getters and changes outside
+    // invocation subtrees. Whitespace/comments do not affect this AST identity.
+    if (before.executableSignature !== after.executableSignature) errors.push(`unreviewed executable AST: ${file}`);
+    if (before.callsSignature !== after.callsSignature || before.callCount !== after.callCount) errors.push(`unreviewed calls: ${file}`);
+    for (const key of ['sendSites', 'imports']) {
+      if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) {
+        const prior = new Set(before[key].map(x => JSON.stringify(x)));
+        const changed = after[key].filter(x => !prior.has(JSON.stringify(x)));
+        errors.push(`unreviewed ${key}: ${file}${changed.length ? ' (' + changed.map(x => x.callee ?? x.specifier).join(', ') + ')' : ' (removed/reordered/duplicated identity)'}`);
+      }
+    }
+  }
+  return errors;
+}

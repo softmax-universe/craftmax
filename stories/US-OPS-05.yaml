@@ -1,0 +1,2 @@
+id: US-OPS-05
+manual: "Not implemented end-to-end; tracked by [runtime-image](ideas/runtime-image.md), [rollout-and-rollback](ideas/rollout-and-rollback.md). Existing unit/fake tests are not three-view story evidence."

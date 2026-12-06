@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {isAbsolute} from 'node:path';
+import {readFile} from 'node:fs/promises';
+import {fixture,serverPos,until} from '../../driver/conformance/fixture.mjs';
+import {driveMine,cells,dirt,dropsTo,chestSlots,noDrops,assertCells} from '../../driver/conformance/mine-fixture.mjs';
+import {xyz} from '../../driver/conformance/blocks-fixture.mjs';
+const box={min:{x:2,y:78,z:2},max:{x:3,y:80,z:3}};
+test('walking typed mine: exposed 2x2x3 quarry, ground-only approaches, all drops stored and exterior unchanged (not basement/mesh acceptance)',{skip:process.env.CRAFTMAX_WALK_MINE_PAPER!=='1',timeout:180000},async t=>{
+ assert.ok(['127.0.0.1','localhost','::1'].includes(process.env.MC_HOST??'127.0.0.1'));
+ assert.ok(isAbsolute(process.env.CRAFTMAX_STATE??''));
+ const f=await fixture(t,{kind:'golem'});
+ f.claim={min:{x:-8,y:-64,z:-8},max:{x:7,y:319,z:7}};
+ assert.equal(f.data.capabilities.moves,'walk');assert.equal(f.data.capabilities.inventory_stacks,9);
+ await f.r.run('gamerule doMobSpawning false');await f.r.run('kill @e[type=item,x=-24,y=77,z=-24,dx=48,dy=16,dz=48]');
+ await f.r.run('tp Owner -5 78 -5');
+ await f.r.run(`fill ${xyz(box.min)} ${xyz(box.max)} dirt`);await f.r.run(`setblock ${xyz(dropsTo)} chest`);
+ const moved=(await f.c.act('mc.goto',f.body,{x:0,y:78,z:0,r:1},{deadline_s:15})).result;assert.equal(moved.status,'done');
+ f.startState={...f.initialState,pos:moved.evidence.pos};
+ await until(()=>f.o.blockAt(2,80,2)==='dirt');
+ // Full copied fixture scene includes floor, air and container contents.
+ assert.match(await f.r.run('clone -8 77 -8 7 85 7 -8 110 -8 replace force'),/cloned/);
+ await f.r.run('fill 2 111 2 3 113 3 air');
+ await f.r.run(`data merge block ${dropsTo.x} 111 ${dropsTo.z} {Items:[{Slot:0b,id:"minecraft:dirt",count:12}]}`);
+ const audit=`${process.env.CRAFTMAX_STATE}/paper/plugins/CraftmaxAdapter/actions.jsonl`;
+ const baseline=(await readFile(audit,'utf8')).trim().split('\n').length;
+ const out=await driveMine(f,{box,id:'walk-mine',capabilities:{moves:f.data.capabilities.moves,inventory_stacks:f.data.capabilities.inventory_stacks,reach:4},before:async a=>{
+  if(a.kind==='mc.dig')t.diagnostic(JSON.stringify({target:a.payload,pos:await serverPos(f)}));
+  if(a.kind==='mc.goto')assert.ok(a.payload.y<=78,'never emit aerial waypoint');
+ }});
+ assert.equal(out.memory.job.status,'done',JSON.stringify(out.memory.job));assert.equal(out.memory.job.cleared,12);assert.equal(out.memory.job.stored,12);
+ assert.equal(out.results.filter(r=>r.status!=='done').length,0);
+ assert.equal(out.actions.filter(a=>a.kind==='mc.dig').length,12);
+ await assertCells(f,cells(box),'minecraft:air');assert.deepEqual(await chestSlots(f),[{slot:0,item:dirt,count:12}]);await noDrops(f);
+ assert.deepEqual((await f.c.act('mc.query',f.body,{what:'inventory'})).result.evidence.inventory,[]);
+ assert.match(await f.r.run('execute if blocks -8 77 -8 7 85 7 -8 110 -8 all'),/Test passed/);
+ const rows=(await readFile(audit,'utf8')).trim().split('\n').slice(baseline).map(JSON.parse).filter(r=>r.result);
+ assert.equal(rows.filter(r=>r.op==='mc.dig'&&out.actions.some(a=>a.correlation_id===r.id)).length,12,'operator dig count');
+ assert.ok(rows.filter(r=>out.actions.some(a=>a.correlation_id===r.id)).every(r=>r.result.status==='done'));
+ const p=await serverPos(f);assert.ok(Math.abs(p.y-78)<.1);assert.deepEqual(f.c.violations,[]);
+ t.diagnostic(JSON.stringify({scope:'walking exposed quarry only; not T-JOB-golem',cleared:12,stored:12,checkedCells:2304,actions:out.actions.length,replaySteps:out.tape.length,refusals:0}));
+});

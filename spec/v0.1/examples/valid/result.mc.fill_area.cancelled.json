@@ -1,0 +1,29 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.fill_area",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "partial",
+    "result": {
+      "status": "cancelled",
+      "code": "stopped",
+      "note": "Partial work retained.",
+      "evidence": {
+        "changed": [
+          {
+            "pos": {
+              "x": 0,
+              "y": 64,
+              "z": 0
+            },
+            "from": "minecraft:air",
+            "to": "minecraft:dirt"
+          }
+        ],
+        "skipped": [],
+        "completed": 1
+      }
+    }
+  }
+}

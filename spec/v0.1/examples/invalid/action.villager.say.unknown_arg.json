@@ -1,0 +1,22 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "No public or unsolicited chat argument.",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "v-1",
+    "method": "villager.say",
+    "params": {
+      "body": "h_villager",
+      "deadline_s": 3,
+      "args": {
+        "villager": "h_villager",
+        "player": "p_clicker",
+        "click": "click-1",
+        "text": "Welcome to town.",
+        "broadcast": true
+      }
+    }
+  },
+  "expect_code": "bad_args"
+}

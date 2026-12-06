@@ -1,0 +1,22 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "why": "An addressed nearby chat interaction uses the same private single-use reply window.",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "villager.clicked",
+    "params": {
+      "seq": 1,
+      "at": 0,
+      "body": "h_tavi",
+      "data": {
+        "player": "p_owner",
+        "data_class": "minor",
+        "villager": "h_tavi",
+        "quest_state": {},
+        "click": "chat-window-1",
+        "text": "Tavi, hello"
+      }
+    }
+  }
+}

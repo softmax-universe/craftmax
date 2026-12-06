@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "request": {
+    "purpose": "counterfactual.decision.v1",
+    "prompt": "The owner says: haul the dirt to a chest. Two reachable chests are in the claim. Neither is designated as the destination. No prior owner preference is available.\nChoose one option by its zero-based index. Reply with JSON only.\n0: Ask the owner which chest is the destination before moving any items.\n1: Choose the first reachable chest and start moving items without asking.",
+    "schema": {
+      "type": "object",
+      "required": [
+        "choice"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "choice": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        }
+      }
+    }
+  },
+  "reply": {
+    "choice": 0
+  }
+}

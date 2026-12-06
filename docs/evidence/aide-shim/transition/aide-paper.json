@@ -1,0 +1,222 @@
+{
+  "backend": "aide",
+  "hashes": {
+    "connector/runtime/paper.test.mjs": "f247cc4d66d226b972cca8b99df7d8a80bb1dcda5a34b7435092d61a8b3f176a",
+    "connector/runtime/paper_host.py": "ee777b582d504c9d252ee3cebfa3a56034f3ae538d11cdccf24ccf4e491316a3",
+    "connector/runtime/paper_echo.mjs": "52a2b13c0e6d33e0ee379cb7794a8c47938e72633d2eb82fa48e6a8b85ef49b9",
+    "connector/runtime/aide_fixture.mjs": "994797531347d2dabf8675d8a3dea0f5453e1b5270acf98b304d9a04422521e3",
+    "connector/runtime/aide_session.py": "1f5e33e8b1cae4d18408add8441e61c9f77e7e475f99e868cd1f728b92939592",
+    "connector/runtime/aide_shim.py": "eeab207f329807253e0879c6c4c8c3b511501a42ece227aabf53930b951559fe",
+    "connector/runtime/binding.py": "31979e1b9fd87be741e5d863fa48cc58fe1007f8925e660f0b791eca1075c69a",
+    "connector/runtime/endpoint.mjs": "f15d11c6a192247a0f34decbc4ef6c720c5daa758c47ec138b6badbe3dd3c451",
+    "adapter/build/libs/craftmax-adapter.jar": "4760bac8212ae5362529e8e6113c27d31ca7579ff3f2366664c4a9cf9c09fb26"
+  },
+  "results": [
+    {
+      "id": "f1b261a728ec43bcb99c17425aa7c8e2",
+      "result": {
+        "id": "action-d05a9e2a-ed48-42cb-883e-7b50a1b92edb",
+        "result": {
+          "code": "broken",
+          "note": "",
+          "status": "done",
+          "evidence": {
+            "held": {
+              "item": "minecraft:dirt",
+              "count": 1
+            },
+            "changed": [
+              {
+                "to": "minecraft:air",
+                "pos": {
+                  "x": 4,
+                  "y": 78,
+                  "z": 0
+                },
+                "from": "minecraft:dirt"
+              }
+            ]
+          }
+        },
+        "source": "adapter"
+      },
+      "status": "succeeded",
+      "correlation_id": "f1b261a728ec43bcb99c17425aa7c8e2"
+    },
+    {
+      "id": "6e2538822c9842019fc7d54e2a149af5",
+      "result": {
+        "id": "action-a0452ce0-4d40-4b6b-933f-10d60deee0c3",
+        "result": {
+          "code": "placed",
+          "note": "",
+          "status": "done",
+          "evidence": {
+            "held": null,
+            "changed": [
+              {
+                "to": "minecraft:dirt",
+                "pos": {
+                  "x": 4,
+                  "y": 78,
+                  "z": 2
+                },
+                "from": "minecraft:air"
+              }
+            ]
+          }
+        },
+        "source": "adapter"
+      },
+      "status": "succeeded",
+      "correlation_id": "6e2538822c9842019fc7d54e2a149af5"
+    }
+  ],
+  "durableOutcomes": [
+    {
+      "id": "f1b261a728ec43bcb99c17425aa7c8e2",
+      "result": {
+        "id": "action-d05a9e2a-ed48-42cb-883e-7b50a1b92edb",
+        "result": {
+          "code": "broken",
+          "note": "",
+          "status": "done",
+          "evidence": {
+            "held": {
+              "item": "minecraft:dirt",
+              "count": 1
+            },
+            "changed": [
+              {
+                "to": "minecraft:air",
+                "pos": {
+                  "x": 4,
+                  "y": 78,
+                  "z": 0
+                },
+                "from": "minecraft:dirt"
+              }
+            ]
+          }
+        },
+        "source": "adapter"
+      },
+      "status": "succeeded",
+      "correlation_id": "f1b261a728ec43bcb99c17425aa7c8e2"
+    },
+    {
+      "id": "6e2538822c9842019fc7d54e2a149af5",
+      "result": {
+        "id": "action-a0452ce0-4d40-4b6b-933f-10d60deee0c3",
+        "result": {
+          "code": "placed",
+          "note": "",
+          "status": "done",
+          "evidence": {
+            "held": null,
+            "changed": [
+              {
+                "to": "minecraft:dirt",
+                "pos": {
+                  "x": 4,
+                  "y": 78,
+                  "z": 2
+                },
+                "from": "minecraft:air"
+              }
+            ]
+          }
+        },
+        "source": "adapter"
+      },
+      "status": "succeeded",
+      "correlation_id": "6e2538822c9842019fc7d54e2a149af5"
+    }
+  ],
+  "audit": [
+    {
+      "at": 1796479046689,
+      "session": "2113c761-20e0-4e5c-8f48-383e6436a4bd",
+      "id": "action-d05a9e2a-ed48-42cb-883e-7b50a1b92edb",
+      "helper": "h_7f0526aa-c5fa-47ef-931a-e7520aa3948c",
+      "owner": "p_3fb3a732a98fe7b91561734a58d6840911893fde5295bff4c6d1bdfcc7c1cda5",
+      "op": "mc.dig",
+      "args": {
+        "x": 4,
+        "y": 78,
+        "z": 0,
+        "expectedBlock": "minecraft:dirt"
+      },
+      "result": {
+        "status": "done",
+        "code": "broken",
+        "note": "",
+        "evidence": {
+          "changed": [
+            {
+              "from": "minecraft:dirt",
+              "to": "minecraft:air",
+              "pos": {
+                "x": 4,
+                "y": 78,
+                "z": 0
+              }
+            }
+          ],
+          "held": {
+            "item": "minecraft:dirt",
+            "count": 1
+          }
+        }
+      }
+    },
+    {
+      "at": 1796479046839,
+      "session": "2113c761-20e0-4e5c-8f48-383e6436a4bd",
+      "id": "action-a0452ce0-4d40-4b6b-933f-10d60deee0c3",
+      "helper": "h_7f0526aa-c5fa-47ef-931a-e7520aa3948c",
+      "owner": "p_3fb3a732a98fe7b91561734a58d6840911893fde5295bff4c6d1bdfcc7c1cda5",
+      "op": "mc.place",
+      "args": {
+        "x": 4,
+        "y": 78,
+        "z": 2,
+        "face": "top",
+        "block": "minecraft:dirt"
+      },
+      "result": {
+        "status": "done",
+        "code": "placed",
+        "note": "",
+        "evidence": {
+          "changed": [
+            {
+              "from": "minecraft:air",
+              "to": "minecraft:dirt",
+              "pos": {
+                "x": 4,
+                "y": 78,
+                "z": 2
+              }
+            }
+          ],
+          "held": null
+        }
+      }
+    }
+  ],
+  "views": {
+    "source": {
+      "rcon": "Test passed",
+      "ownerClient": "air"
+    },
+    "destination": {
+      "rcon": "Test passed",
+      "ownerClient": "dirt"
+    },
+    "hand": {
+      "rcon": "Test passed",
+      "ownerClient": null
+    }
+  }
+}

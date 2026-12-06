@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: durable Paper full matrix: haul
+    # Subtest: haul baseline trial1
+    not ok 1 - haul baseline trial1
+      ---
+      duration_ms: 7486.883831
+      type: 'test'
+      location: '/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:129:13'
+      failureType: 'uncaughtException'
+      error: 'write EPIPE'
+      code: 'EPIPE'
+      stack: |-
+        target._send (node:internal/child_process:877:20)
+        target.send (node:internal/child_process:751:19)
+        file:///tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:45:11
+        new Promise (<anonymous>)
+        processRun (file:///tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:31:10)
+        TestContext.<anonymous> (file:///tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:160:24)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async TestContext.<anonymous> (file:///tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:129:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+      ...
+    1..1
+not ok 1 - durable Paper full matrix: haul
+  ---
+  duration_ms: 7508.156244
+  type: 'test'
+  location: '/tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:123:48'
+  failureType: 'testCodeFailure'
+  error: 'baseline failed; do not count fault trials against an unproved reference'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/hermes-work/3ba4955d-f629-4080-86d6-8d576d35de84/work/craftmax/evals/jobs/durable-resume-paper.test.mjs:194:43)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...

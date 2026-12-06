@@ -1,0 +1,5 @@
+up: paper 39765, rcon 39775, adapter 39780 on 127.0.0.1 (whitelist false); state in /tmp/hermes-work/5af62d28-423f-4d67-8e7c-49a8a25ca240/work/paper-restart-2
+2026-12-05T18:56:53Z move-block restart start
+2026-12-05T19:11:26Z move-block restart pass
+2026-12-05T19:11:26Z collect restart start
+stopped paper (2595442)

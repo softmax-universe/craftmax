@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/minds/villager/schema/quests.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "quests"
+  ],
+  "properties": {
+    "version": {
+      "const": "0.1"
+    },
+    "quests": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "giver",
+          "initial_state",
+          "states"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/id"
+          },
+          "name": {
+            "$ref": "defs.json#/$defs/text"
+          },
+          "giver": {
+            "$ref": "defs.json#/$defs/id"
+          },
+          "initial_state": {
+            "$ref": "defs.json#/$defs/id"
+          },
+          "states": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "next",
+                "hint"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "defs.json#/$defs/id"
+                },
+                "next": {
+                  "type": "array",
+                  "minItems": 0,
+                  "items": {
+                    "$ref": "defs.json#/$defs/id"
+                  }
+                },
+                "hint": {
+                  "$ref": "defs.json#/$defs/line"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

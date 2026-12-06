@@ -1,0 +1,901 @@
+name: demo
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      driver: ${{ steps.filter.outputs.driver }}
+      connector: ${{ steps.filter.outputs.connector }}
+      minds: ${{ steps.filter.outputs.minds }}
+      adapter: ${{ steps.filter.outputs.adapter }}
+      evals: ${{ steps.filter.outputs.evals }}
+      server: ${{ steps.filter.outputs.server }}
+      full_suite: ${{ steps.filter.outputs.full_suite }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+      - id: filter
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "driver=true" >> "$GITHUB_OUTPUT"
+            echo "connector=true" >> "$GITHUB_OUTPUT"
+            echo "minds=true" >> "$GITHUB_OUTPUT"
+            echo "adapter=true" >> "$GITHUB_OUTPUT"
+            echo "evals=true" >> "$GITHUB_OUTPUT"
+            echo "server=true" >> "$GITHUB_OUTPUT"
+            echo "full_suite=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          CHANGED=$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}" || true)
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          has_match() {
+            echo "$CHANGED" | grep -qE "$1" && echo "true" || echo "false"
+          }
+
+          # Driver census traverses connector; connector imports driver/src schemas and transport.
+          echo "driver=$(has_match '^(sdk/js/|driver/|connector/|client-adapter/|spec/|minds/reply-filter/rules\.json$|ops/|docs/evidence/aide-scale/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "connector=$(has_match '^(sdk/js/|connector/|driver/src/|spec/|scripts/check\.sh|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "minds=$(has_match '^(minds/|packs/|evals/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "adapter=$(has_match '^(adapter/|spec/|demo/jdk\.sh|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "evals=$(has_match '^(evals/|stories/|docs/stories\.md|minds/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "server=$(has_match '^(sdk/js/|adapter/|driver/|client-adapter/|minds/|evals/|ops/aide-scale/|stories/|docs/stories\.md|demo/|spec/|conformance/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "full_suite=false" >> "$GITHUB_OUTPUT"
+
+  # Always-on recorded scores, including documentation-only PRs. No Paper here.
+  regression-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install gate dependencies (models remain recorded-only)
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
+      - name: Gate adversarial tests and actual recorded scores
+        run: node --test evals/test/regression-gate.test.mjs evals/test/physical-paths.test.mjs && bash scripts/check.sh fast
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-scorecard-fast
+          path: evals/out/scorecard.json
+          if-no-files-found: error
+
+  # One owned fresh Paper measurement per head. Known prose-only changes report
+  # success without booting Paper; unknown paths run the gate (fail closed).
+  regression-gate-physical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Select physical measurement (diff errors fail, never skip)
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          echo "CRAFTMAX_STATE=$RUNNER_TEMP/regression-paper" >> "$GITHUB_ENV"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            node evals/gate/physical-paths.mjs "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo "physical=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Prose-only pass (offline gate still required)
+        if: steps.scope.outputs.physical == 'false'
+        run: echo "Known prose-only diff; physical score inputs unchanged."
+      - uses: actions/cache@v4
+        if: steps.scope.outputs.physical == 'true'
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-physical-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Install recorded gate dependencies
+        if: steps.scope.outputs.physical == 'true'
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
+      - name: Build reference adapter
+        if: steps.scope.outputs.physical == 'true'
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          (cd adapter && ./gradlew --no-daemon jar -x test)
+      - name: Start fresh owned Paper
+        if: steps.scope.outputs.physical == 'true'
+        run: demo/server.sh up
+      - name: Gate all 384 scores against exact base and candidate baseline
+        if: steps.scope.outputs.physical == 'true'
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full
+      - name: Stop owned Paper
+        if: always() && steps.scope.outputs.physical == 'true'
+        run: demo/server.sh down
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.physical == 'true'
+        with:
+          name: regression-scorecard-physical
+          path: |
+            evals/out/scorecard.json
+            evals/out/jobs.json
+            evals/out/stories.json
+            ${{ runner.temp }}/regression-paper/paper.log
+          if-no-files-found: error
+
+  driver-unit:
+    needs: changes
+    if: needs.changes.outputs.driver == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: driver/package-lock.json
+      - name: Test standalone client SDK and TypeScript API
+        run: npm --prefix sdk/js ci --no-audit --no-fund && npm --prefix sdk/js test && npm --prefix sdk/js run typecheck
+      - name: Install connector dependencies for driver census and offline ops fixtures
+        run: npm --prefix connector ci --no-audit --no-fund
+      - name: Driver unit tests (including protocol freshness and tsc --noEmit)
+        # Product villager hosts reuse the minds pack/schema validator.
+        run: npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix driver ci --no-audit --no-fund && npm --prefix driver test
+      - name: Offline helper timeline and reducer stuck-story/privacy checks
+        run: node --test ops/timeline/*.test.mjs
+      - name: Offline spatial inspector trace and plan checks
+        run: node --test ops/inspector/*.test.mjs
+      - name: AIDE scale fixture contract and committed evidence
+        run: node --test ops/aide-scale/*.test.mjs
+      - name: Metrics and scripted alert load fixture (virtual time, no Paper/model)
+        if: github.event_name != 'pull_request'
+        run: npm --prefix minds ci --ignore-scripts --no-audit --no-fund && ops/load/run.sh --scenario alerts
+      - name: Bounded wire load harness checks (no physical capacity claim)
+        if: github.event_name != 'pull_request'
+        run: node --test ops/load/*.test.mjs
+      - name: Report lookup scope, credential, audit and one-hour-window latency (offline)
+        run: node --test ops/report/report.test.mjs
+      - name: On-call alert links and operator proposal boundary (offline)
+        run: node --test ops/oncall/docs.test.mjs
+      - name: Fleet view 1000-helper socket and read-only page checks (no Paper/model)
+        if: github.event_name != 'pull_request'
+        run: node --test ops/fleet/*.test.mjs
+
+  connector-unit:
+    needs: changes
+    if: needs.changes.outputs.connector == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            driver/package-lock.json
+            connector/package-lock.json
+      - name: Connector transport tests (fake endpoints, not runtime conformance)
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix connector test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Authenticated runtime binding and pinned actual coglet conformance
+        run: |
+          python3 -m pip install --require-hashes -r connector/runtime/requirements.txt
+          python3 -m unittest discover -s connector/runtime -p 'test_*.py' -v
+          python3 connector/runtime/run_conformance.py
+      - name: Connector dependency audit, bounded fuzz and secret boundary
+        run: |
+          npm --prefix connector audit --omit=dev
+          python3 -m pip install pip-audit==2.10.1
+          python3 -m pip_audit -r connector/runtime/requirements.txt --no-deps --disable-pip
+          bash scripts/check.sh secrets
+          node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs
+          export TRIVY="$(bash connector/security/install-trivy.sh)"
+          python3 connector/security/scan.py
+
+  minds-unit:
+    needs: changes
+    if: needs.changes.outputs.minds == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: minds/package-lock.json
+      - name: Minds install and tests (network disabled after dependency download)
+        run: |
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          export NODE_OPTIONS="--require=$PWD/minds/test-support/no-network.cjs"
+          npm --prefix minds ci --offline --ignore-scripts --no-audit --no-fund
+          npm --prefix minds test
+
+  evals-unit:
+    needs: changes
+    if: needs.changes.outputs.evals == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            driver/package-lock.json
+            evals/package-lock.json
+      - name: Simulated owner fake, YAML runner and story coverage check
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund && npm --prefix evals test && node evals/stories/run.mjs --check-coverage
+
+  adapter-unit:
+    needs: changes
+    if: needs.changes.outputs.adapter == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-adapter-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-adapter-${{ runner.os }}-
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: driver/package-lock.json
+      - name: Install driver and mesh Connector for Java endpoint integration
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
+      - name: Adapter tests
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter && ./gradlew --no-daemon test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: adapter-test-reports
+          path: adapter/build/reports/tests/
+          if-no-files-found: ignore
+
+  # Fast PR Paper smoke (~90s): verifies real Paper boot + core wire contract on PRs.
+  # Full sharded conformance, proxy faults, stories, scale bridge, and 60s soak run on main/schedule/dispatch.
+  paper-smoke:
+    needs: changes
+    if: needs.changes.outputs.full_suite != 'true' && needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: driver/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Install driver dependencies
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+      - name: Build adapter jar
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter && ./gradlew --no-daemon jar -x test
+      - name: Start Paper with the adapter
+        run: demo/server.sh up
+      - name: Owner replies against Paper (fixed model-port replies, no live model)
+        run: |
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_REPLY_PAPER=1 node --test evals/replies/paper.test.mjs
+      - name: Core wire and menu smoke suites (connection, bodies, kill, menu)
+        run: |
+          eval "$(demo/server.sh env)"
+          npm --prefix driver run conformance -- --config conformance/config.demo.json \
+            --suite connection --suite bodies --suite kill --suite menu --suite villager
+      - name: Extracted conformance kit preview (not isolated self-test)
+        run: |
+          demo/kit.sh
+          mkdir "$RUNNER_TEMP/conformance-kit"
+          tar -xzf dist/craftmax-conformance-0.1.0.tar.gz -C "$RUNNER_TEMP/conformance-kit"
+          KIT="$RUNNER_TEMP/conformance-kit/craftmax-conformance-0.1.0"
+          npm --prefix "$KIT/driver" ci --ignore-scripts --no-audit --no-fund
+          node "$KIT/driver/kit/run.mjs" --list > "$RUNNER_TEMP/kit-checks.jsonl"
+          eval "$(demo/server.sh env)"
+          node "$KIT/driver/kit/run.mjs" --config "$PWD/driver/conformance/config.demo.json" --suite connection --out "$RUNNER_TEMP/kit-report"
+      - name: Stop Paper
+        if: always()
+        run: demo/server.sh down
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-smoke-logs
+          path: |
+            ~/.cache/craftmax/server/paper.log
+            dist/craftmax-conformance-0.1.0.tar.gz
+            ${{ runner.temp }}/kit-report/
+            ${{ runner.temp }}/kit-checks.jsonl
+          if-no-files-found: ignore
+
+  # Parallel full conformance on main, scheduled runs, and manual dispatch.
+  paper-conformance-shard:
+    env:
+      CRAFTMAX_TRANSPORT: ${{ matrix.transport }}
+    needs: changes
+    if: needs.changes.outputs.full_suite == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        transport: [ws, wss, tls]
+        shard: [core, interaction, build, advanced]
+        include:
+          - shard: core
+            suites: "--suite connection --suite bodies --suite results --suite movement --suite blocks --suite sight"
+            extra: ""
+          - shard: interaction
+            suites: "--suite talk --suite kill --suite reconnect --suite containers --suite pointing --suite menu --suite villager --suite limits --suite opening --suite away"
+            extra: ""
+          - shard: build
+            suites: "--suite build --suite golem"
+            extra: ""
+          - shard: advanced
+            suites: "--suite optional --suite haul --suite mine --suite faults --suite mcp --suite examples"
+            extra: "node driver/demo/allay-demo.mjs"
+          - shard: owner-team
+            transport: ws
+            suites: ""
+            extra: ""
+            owner_team: "node evals/jobs/run.mjs --only owner-team"
+          - shard: world-replay
+            transport: ws
+            suites: ""
+            extra: ""
+            world_replay: "node --test evals/replay/world-paper.test.mjs"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: driver/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Install driver dependencies
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+      - name: Build adapter jar
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter && ./gradlew --no-daemon jar -x test
+      - name: Enable observation-only WSS interaction capture
+        if: matrix.transport == 'wss' && matrix.shard == 'interaction'
+        run: |
+          mkdir -p "$RUNNER_TEMP/wss-close"
+          echo "CRAFTMAX_CLOSE_EVIDENCE=$RUNNER_TEMP/wss-close" >> "$GITHUB_ENV"
+          echo "CRAFTMAX_CLOSE_DIAGNOSTIC=$RUNNER_TEMP/wss-close/client.jsonl" >> "$GITHUB_ENV"
+          echo "JAVA_TOOL_OPTIONS=-Dcraftmax.closeDiagnostic=true" >> "$GITHUB_ENV"
+      - name: Start Paper with the adapter
+        run: demo/server.sh up
+      - name: Run conformance shard (${{ matrix.shard }})
+        if: matrix.suites != ''
+        run: |
+          eval "$(demo/server.sh env)"
+          npm --prefix driver run conformance -- --config conformance/config.demo.json --transport ${{ matrix.transport }} ${{ matrix.suites }}
+      - name: Owned reference starting-world replay and physical negative controls
+        if: matrix.world_replay != ''
+        run: |
+          npm --prefix evals ci --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_JOBS_DISPOSABLE=yes ${{ matrix.world_replay }}
+      - name: Recorded owner-team same-suite shared versus independent calls
+        if: matrix.owner_team != ''
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" ${{ matrix.owner_team }}
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.owner_team != ''
+        with:
+          name: owner-team-trials
+          path: evals/out/owner-team.json
+          if-no-files-found: error
+      - name: Build reconciliation after lost receipts and owned server restart
+        if: matrix.shard == 'build' && matrix.transport == 'ws'
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_BUILD_RESUME_PAPER=1 node --test evals/jobs/build-resume-paper.test.mjs
+      - name: Haul reconciliation after lost receipts and owned server restart
+        if: matrix.shard == 'build' && matrix.transport == 'ws'
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_HAUL_RESUME_PAPER=1 node --test evals/jobs/haul-resume-paper.test.mjs
+      - name: Saved path reference worlds (walking golem, ten cases)
+        if: matrix.shard == 'build' && matrix.transport == 'ws'
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_PATH_DISPOSABLE=yes CRAFTMAX_PATH_REPORT="$RUNNER_TEMP/path-worlds.json" node --test driver/bench/golem.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.shard == 'build' && matrix.transport == 'ws'
+        with:
+          name: path-reference-worlds
+          path: ${{ runner.temp }}/path-worlds.json
+          if-no-files-found: error
+      - name: Two-server border and four-crossing haul (Velocity reference fixture)
+        if: matrix.shard == 'advanced' && matrix.transport == 'ws'
+        env:
+          JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+          PAPER_XMX: 1G
+        run: npm --prefix driver run conformance -- --suite border
+      - name: Storage memory across runtime sessions (recorded replies)
+        if: matrix.shard == 'advanced'
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STORAGE_PAPER=1 node --test evals/jobs/storage-paper.test.mjs
+      - name: Run extra shard check (${{ matrix.shard }})
+        if: matrix.extra != ''
+        run: |
+          eval "$(demo/server.sh env)"
+          ${{ matrix.extra }}
+      - name: Saved haul, mine and build job scorecard (advanced shard)
+        if: matrix.shard == 'advanced'
+        run: |
+          npm --prefix evals ci --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_JOBS_DISPOSABLE=yes timeout 5m bash scripts/check.sh jobs
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.shard == 'advanced'
+        with:
+          name: saved-haul-jobs-${{ matrix.transport }}
+          path: |
+            evals/out/jobs.json
+            evals/out/scorecard-jobs.json
+          if-no-files-found: error
+      - name: Stop Paper
+        if: always()
+        run: demo/server.sh down
+      - name: Preserve final WSS interaction lifecycle
+        if: failure() && matrix.transport == 'wss' && matrix.shard == 'interaction'
+        run: python3 demo/capture-close.py "${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" "$CRAFTMAX_CLOSE_EVIDENCE" failure
+      - uses: actions/upload-artifact@v4
+        if: failure() && matrix.transport == 'wss' && matrix.shard == 'interaction'
+        with:
+          name: wss-interaction-close-evidence
+          path: ${{ runner.temp }}/wss-close/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: paper-shard-${{ matrix.transport }}-${{ matrix.shard }}-logs
+          path: ~/.cache/craftmax/server/paper.log
+          if-no-files-found: ignore
+
+  # Two-Paper basement proof owns fresh mesh servers; never extend PR smoke.
+  paper-golem:
+    needs: changes
+    if: needs.changes.outputs.full_suite == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+      PAPER_XMX: 1G
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: driver/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Install offline dependencies
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
+      - name: Build reference adapter
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter && ./gradlew --no-daemon --max-workers=2 jar -x test
+      - name: Recorded underground cross-server job, custody, native fault and replay
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          node evals/jobs/run.mjs --only golem
+      - name: Preserve actual golem summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golem-trials
+          path: evals/out/golem-candidate.json
+          if-no-files-found: ignore
+
+  # Full proxy faults, real-owner stories, scale bridge, and 60s Allay soak on main/schedule/dispatch.
+  # Separate heavy job: never add multi-minute team timing to PR smoke.
+  paper-team:
+    needs: changes
+    if: needs.changes.outputs.full_suite == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+      PAPER_XMX: 1G
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: driver/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Install offline mind and driver dependencies
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --no-audit --no-fund
+      - name: Build reference adapter
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter && ./gradlew --no-daemon --max-workers=2 jar -x test
+      - name: Start owned Paper
+        run: demo/server.sh up
+      - name: Same-owner team construction and fair paired timing
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" node evals/jobs/run.mjs --only team
+      - name: Walking typed mine precursor (not full basement acceptance)
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" node evals/jobs/run.mjs --only walk-mine
+      - name: Level-ground walking haul and nine-slot cargo (not basement acceptance)
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" node evals/jobs/run.mjs --only walk-haul
+      - name: Underground basement excavation, escape, haul and fail-stop (Part of 63 only)
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" node evals/jobs/run.mjs --only basement
+      - name: Recorded owner basement chat, private replies, return-follow and stop (Part of 63 only)
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" node evals/jobs/run.mjs --only basement-owner
+      - name: Preserve actual trial summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: team-trials
+          path: |
+            evals/out/team.json
+            evals/out/basement.json
+            evals/out/basement-owner.json
+          if-no-files-found: ignore
+      - name: Stop owned Paper
+        if: always()
+        run: demo/server.sh down
+
+  paper-stories-and-soak:
+    needs: changes
+    if: needs.changes.outputs.full_suite == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            driver/package-lock.json
+            evals/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle.properties', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Install driver and evals dependencies
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
+      - name: Build adapter jar
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter && ./gradlew --no-daemon jar -x test
+      - name: Start Paper with the adapter
+        run: demo/server.sh up
+      - name: Owner replies against Paper (fixed model-port replies, no live model)
+        run: |
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_REPLY_PAPER=1 node --test evals/replies/paper.test.mjs
+      - name: Faults suite through transparent proxy
+        run: |
+          eval "$(demo/server.sh env)"
+          npm --prefix driver run conformance -- --config conformance/config.demo.json --proxy --suite faults
+      - name: Connector fault recovery against real Paper (seven three-view checks)
+        run: |
+          npm --prefix connector ci --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          npm --prefix connector run paper:faults
+      - name: Connector wire log completeness and trace lookup (recorded model only)
+        run: |
+          eval "$(demo/server.sh env)"
+          npm --prefix driver run conformance -- --suite wire-log
+      - name: Report lookup against recorded Paper actions and owner line
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs
+      - name: Reference on-call kill-all rehearsal (two moving helpers, no model)
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" CRAFTMAX_ONCALL_PAPER=1 node --test ops/oncall/kill-all.test.mjs
+      - name: Simulated owner real Paper verbs
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_REAL_OWNER=1 node --test evals/test/player.test.mjs
+      - name: Real Paper scale bridge smoke (no AIDE backend in this CI step)
+        run: |
+          eval "$(demo/server.sh env)"
+          AIDE_SCALE_DISPOSABLE_WORLD=yes CRAFTMAX_REAL_REFERENCE_BRIDGE=1 node --test ops/aide-scale/reference.test.mjs
+      - name: Twenty hand-written programs against Paper (no model)
+        run: |
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_PROGRAM_PAPER=1 node --test evals/programs/paper.test.mjs
+      - name: Grounded owner program preemption (recorded replies, held real place receipt)
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_PROGRAM_PAPER=1 node --test evals/programs/owner-paper.test.mjs
+      - name: Small-job pure minds against real Paper (follow and collect; give pending)
+        run: |
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          node evals/jobs/run.mjs --only small-jobs
+      - name: Three-view stories
+        run: |
+          eval "$(demo/server.sh env)"
+          bash scripts/check.sh stories
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-scorecard-stories
+          path: |
+            evals/out/scorecard-stories.json
+            evals/out/stories.json
+          if-no-files-found: error
+      - name: Passive golem guard (Partial 63, not team construction)
+        run: |
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_STATE="${CRAFTMAX_STATE:-$HOME/.cache/craftmax/server}" node evals/jobs/run.mjs --only guard
+      - name: Claims-off story mutation (disposable baseline, mutant, restored adapter)
+        run: node evals/stories/claims-mutation.mjs
+      - name: Allay-control spike (method A, 60s soak)
+        run: |
+          eval "$(demo/server.sh env)"
+          node driver/spike/allay-control.mjs --method A --hold-s 60 --out spike-A.json
+      - name: Stop Paper
+        if: always()
+        run: demo/server.sh down
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-evidence
+          path: |
+            spike-A.json
+            ~/.cache/craftmax/server/paper.log
+          if-no-files-found: ignore
+
+  # Offline archive + reference and one-rule mutant; kept out of fast PR smoke.
+  kit-qualification:
+    needs: changes
+    if: needs.changes.outputs.full_suite == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Loopback-only extracted-kit reference and mutant qualification
+        run: |
+          export TRIVY="$(bash connector/security/install-trivy.sh)"
+          CRAFTMAX_SCAN_IMAGE=1 bash demo/kit-selftest.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kit-qualification
+          path: dist/kit-qualification/
+          if-no-files-found: error
+
+  # Actual100-body dual-Paper restart is deliberately outside PR smoke.
+  paper-connector-restart:
+    needs: changes
+    if: needs.changes.outputs.full_suite == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-restart-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Build and exercise100 actual helpers across two disposable Paper servers
+        env:
+          CRAFTMAX_RESTART_OUT: ${{ runner.temp }}/connector-restart
+        run: |
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          (cd adapter && ./gradlew --no-daemon jar -x test)
+          npm --prefix connector run paper:restart
+          node connector/paper/verify-restart.mjs "$CRAFTMAX_RESTART_OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: connector-restart-evidence
+          path: ${{ runner.temp }}/connector-restart/
+          if-no-files-found: error
+
+  # Credential/membership proof owns one disposable server, never PR smoke.
+  paper-connector-mesh:
+    needs: changes
+    if: needs.changes.outputs.full_suite == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and exercise mesh discovery and token rotation
+        env:
+          CRAFTMAX_MESH_OUT: ${{ runner.temp }}/connector-mesh
+        run: |
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          (cd adapter && ./gradlew --no-daemon jar -x test)
+          npm --prefix connector run paper:mesh
+          node connector/paper/verify-mesh.mjs "$CRAFTMAX_MESH_OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: connector-mesh-evidence
+          path: ${{ runner.temp }}/connector-mesh/
+          if-no-files-found: error
+
+  demo:
+    needs:
+      - changes
+      - regression-gate
+      - regression-gate-physical
+      - driver-unit
+      - connector-unit
+      - minds-unit
+      - evals-unit
+      - adapter-unit
+      - paper-smoke
+      - paper-conformance-shard
+      - paper-stories-and-soak
+      - paper-team
+      - paper-golem
+      - kit-qualification
+      - paper-connector-restart
+      - paper-connector-mesh
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check aggregated job results
+        shell: bash
+        run: |
+          # This gate must report success, including prose-only PRs. A skipped
+          # or cancelled physical gate is never a landing waiver.
+          if [ "${{ needs.regression-gate-physical.result }}" != "success" ]; then
+            echo "Required physical regression gate did not pass"
+            exit 1
+          fi
+          for res in \
+            "${{ needs.regression-gate.result }}" \
+            "${{ needs.changes.result }}" \
+            "${{ needs.driver-unit.result }}" \
+            "${{ needs.connector-unit.result }}" \
+            "${{ needs.minds-unit.result }}" \
+            "${{ needs.evals-unit.result }}" \
+            "${{ needs.adapter-unit.result }}" \
+            "${{ needs.paper-smoke.result }}" \
+            "${{ needs.paper-conformance-shard.result }}" \
+            "${{ needs.paper-stories-and-soak.result }}" \
+            "${{ needs.paper-team.result }}" \
+            "${{ needs.paper-golem.result }}" \
+            "${{ needs.paper-connector-restart.result }}" \
+            "${{ needs.paper-connector-mesh.result }}" \
+            "${{ needs.kit-qualification.result }}"; do
+            if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
+              echo "Upstream job failed or cancelled: $res"
+              exit 1
+            fi
+          done
+          echo "All applicable demo checks passed."

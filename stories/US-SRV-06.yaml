@@ -1,0 +1,2 @@
+id: US-SRV-06
+manual: "Not implemented end-to-end; tracked by [runtime-image](ideas/runtime-image.md), [connector-security-adr](ideas/connector-security-adr.md). Existing unit/fake tests are not three-view story evidence."

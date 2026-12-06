@@ -1,0 +1,165 @@
+TAP version 13
+# Subtest: durable Paper full matrix: wait
+    # Subtest: wait baseline trial1
+    ok 1 - wait baseline trial1
+      ---
+      duration_ms: 1182.201074
+      type: 'test'
+      ...
+    # {"kind":"wait","cuts":[{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"},{"index":1,"action":"mc.reply"}]}
+    # {"kind":"wait","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":1,"signal":null,"proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial1
+    ok 2 - wait sigkill trial1
+      ---
+      duration_ms: 1033.269832
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":0,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial2
+    ok 3 - wait sigkill trial2
+      ---
+      duration_ms: 1047.653828
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":1,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial3
+    ok 4 - wait sigkill trial3
+      ---
+      duration_ms: 1050.593048
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":2,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial4
+    ok 5 - wait sigkill trial4
+      ---
+      duration_ms: 1048.79545
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":3,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial5
+    ok 6 - wait sigkill trial5
+      ---
+      duration_ms: 1051.844419
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":4,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial6
+    ok 7 - wait sigkill trial6
+      ---
+      duration_ms: 1049.177524
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":5,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial7
+    ok 8 - wait sigkill trial7
+      ---
+      duration_ms: 1052.940123
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":6,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial8
+    ok 9 - wait sigkill trial8
+      ---
+      duration_ms: 1046.440348
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":7,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial9
+    ok 10 - wait sigkill trial9
+      ---
+      duration_ms: 1055.546596
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":8,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial10
+    ok 11 - wait sigkill trial10
+      ---
+      duration_ms: 1042.468611
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":9,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial11
+    ok 12 - wait sigkill trial11
+      ---
+      duration_ms: 1098.722575
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":10,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial12
+    ok 13 - wait sigkill trial12
+      ---
+      duration_ms: 999.013213
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":11,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial13
+    ok 14 - wait sigkill trial13
+      ---
+      duration_ms: 1002.124929
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":12,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial14
+    ok 15 - wait sigkill trial14
+      ---
+      duration_ms: 1048.124818
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":13,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial15
+    ok 16 - wait sigkill trial15
+      ---
+      duration_ms: 1050.718576
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":14,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial16
+    ok 17 - wait sigkill trial16
+      ---
+      duration_ms: 1049.830515
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":15,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial17
+    ok 18 - wait sigkill trial17
+      ---
+      duration_ms: 1050.396856
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":16,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial18
+    ok 19 - wait sigkill trial18
+      ---
+      duration_ms: 1047.801329
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":17,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial19
+    ok 20 - wait sigkill trial19
+      ---
+      duration_ms: 1049.972554
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":18,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: wait sigkill trial20
+    ok 21 - wait sigkill trial20
+      ---
+      duration_ms: 1050.02905
+      type: 'test'
+      ...
+    # {"kind":"wait","fault":"sigkill","trial":19,"cut":1,"cutKind":"mc.reply","actions":2,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    1..21
+ok 1 - durable Paper full matrix: wait
+  ---
+  duration_ms: 22120.133094
+  type: 'test'
+  ...
+1..1
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22614.937124

@@ -1,0 +1,3 @@
+id: US-MOD-04
+needs: server
+manual: "Needs server staging/configuration and [reply-filter](ideas/reply-filter.md), [server-staging-run](ideas/server-staging-run.md). Existing unit/fake tests are not three-view story evidence."

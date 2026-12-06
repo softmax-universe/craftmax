@@ -1,0 +1,165 @@
+TAP version 13
+# Subtest: durable Paper full matrix: come
+    # Subtest: come baseline trial1
+    ok 1 - come baseline trial1
+      ---
+      duration_ms: 3471.195733
+      type: 'test'
+      ...
+    # {"kind":"come","cuts":[{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"},{"index":1,"action":"mc.goto"},{"index":2,"action":"mc.reply"}]}
+    # {"kind":"come","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":2,"signal":null,"proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial1
+    ok 2 - come drop trial1
+      ---
+      duration_ms: 3395.214686
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":0,"cut":1,"cutKind":"mc.goto","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial2
+    ok 3 - come drop trial2
+      ---
+      duration_ms: 3345.851375
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":1,"cut":2,"cutKind":"mc.reply","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial3
+    ok 4 - come drop trial3
+      ---
+      duration_ms: 3356.215834
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":2,"cut":1,"cutKind":"mc.goto","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial4
+    ok 5 - come drop trial4
+      ---
+      duration_ms: 4925.625415
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":3,"cut":2,"cutKind":"mc.reply","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial5
+    ok 6 - come drop trial5
+      ---
+      duration_ms: 4392.318013
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":4,"cut":1,"cutKind":"mc.goto","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial6
+    ok 7 - come drop trial6
+      ---
+      duration_ms: 4450.29324
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":5,"cut":2,"cutKind":"mc.reply","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial7
+    ok 8 - come drop trial7
+      ---
+      duration_ms: 5238.878184
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":6,"cut":1,"cutKind":"mc.goto","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial8
+    ok 9 - come drop trial8
+      ---
+      duration_ms: 3796.375512
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":7,"cut":2,"cutKind":"mc.reply","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial9
+    ok 10 - come drop trial9
+      ---
+      duration_ms: 3541.466681
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":8,"cut":1,"cutKind":"mc.goto","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial10
+    ok 11 - come drop trial10
+      ---
+      duration_ms: 3557.825199
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":9,"cut":2,"cutKind":"mc.reply","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial11
+    ok 12 - come drop trial11
+      ---
+      duration_ms: 3541.097642
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":10,"cut":1,"cutKind":"mc.goto","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial12
+    ok 13 - come drop trial12
+      ---
+      duration_ms: 3448.665517
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":11,"cut":2,"cutKind":"mc.reply","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial13
+    ok 14 - come drop trial13
+      ---
+      duration_ms: 4702.773353
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":12,"cut":1,"cutKind":"mc.goto","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial14
+    ok 15 - come drop trial14
+      ---
+      duration_ms: 4144.351911
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":13,"cut":2,"cutKind":"mc.reply","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial15
+    ok 16 - come drop trial15
+      ---
+      duration_ms: 3431.200971
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":14,"cut":1,"cutKind":"mc.goto","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial16
+    ok 17 - come drop trial16
+      ---
+      duration_ms: 3470.244003
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":15,"cut":2,"cutKind":"mc.reply","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial17
+    ok 18 - come drop trial17
+      ---
+      duration_ms: 3492.654695
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":16,"cut":1,"cutKind":"mc.goto","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial18
+    ok 19 - come drop trial18
+      ---
+      duration_ms: 3562.954123
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":17,"cut":2,"cutKind":"mc.reply","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial19
+    ok 20 - come drop trial19
+      ---
+      duration_ms: 3443.985288
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":18,"cut":1,"cutKind":"mc.goto","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    # Subtest: come drop trial20
+    ok 21 - come drop trial20
+      ---
+      duration_ms: 3475.761095
+      type: 'test'
+      ...
+    # {"kind":"come","fault":"drop","trial":19,"cut":2,"cutKind":"mc.reply","actions":3,"signal":"SIGKILL","proof":{"blocks":{},"chests":{},"held":null}}
+    1..21
+ok 1 - durable Paper full matrix: come
+  ---
+  duration_ms: 80197.666497
+  type: 'test'
+  ...
+1..1
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 80802.63043

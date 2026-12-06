@@ -1,0 +1,33 @@
+test_foreign_malformed_or_nonkill_notification_cannot_set_latch (test_adapter_kill.AdapterKillTests.test_foreign_malformed_or_nonkill_notification_cannot_set_latch) ... ok
+test_kill_precedes_earlier_private_event_in_same_poll (test_adapter_kill.AdapterKillTests.test_kill_precedes_earlier_private_event_in_same_poll) ... ERROR
+test_kill_without_subscription_persists_and_drops_buffered_results (test_adapter_kill.AdapterKillTests.test_kill_without_subscription_persists_and_drops_buffered_results) ... ERROR
+
+======================================================================
+ERROR: test_kill_precedes_earlier_private_event_in_same_poll (test_adapter_kill.AdapterKillTests.test_kill_precedes_earlier_private_event_in_same_poll)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/hermes-work/89fb5401-0175-40bf-8a17-bf5ab8e01ed0/work/craftmax/connector/runtime/test_adapter_kill.py", line 45, in test_kill_precedes_earlier_private_event_in_same_poll
+    b.poll()
+    ~~~~~~^^
+  File "/tmp/hermes-work/89fb5401-0175-40bf-8a17-bf5ab8e01ed0/work/craftmax/connector/runtime/binding.py", line 332, in poll
+    notification = message['message']
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: invalid selected event schema
+
+======================================================================
+ERROR: test_kill_without_subscription_persists_and_drops_buffered_results (test_adapter_kill.AdapterKillTests.test_kill_without_subscription_persists_and_drops_buffered_results)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/hermes-work/89fb5401-0175-40bf-8a17-bf5ab8e01ed0/work/craftmax/connector/runtime/test_adapter_kill.py", line 34, in test_kill_without_subscription_persists_and_drops_buffered_results
+    b.poll()
+    ~~~~~~^^
+  File "/tmp/hermes-work/89fb5401-0175-40bf-8a17-bf5ab8e01ed0/work/craftmax/connector/runtime/binding.py", line 340, in poll
+    name, params = notification['method'], notification['params']
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: unknown endpoint custody token
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.237s
+
+FAILED (errors=2)
+OLD-SOURCE CONTROL: exactly two kill regressions reject original binding; foreign/nonkill stays passing

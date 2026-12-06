@@ -1,0 +1,44 @@
+{
+  "scope": "bounded first-reply smoke only; NOT actual-hour acceptance",
+  "captureExit": 0,
+  "sourceRevision": "20e6043d380a0b002bb9ffc119cf372d01ec7521",
+  "sourceHashes": {
+    "connector/paper/hour-smoke.mjs": "24d4487e038aaf8ae5a9e530fbfb0a74eba12fe972b2746927cd3921cfa8f283",
+    "connector/paper/hour.mjs": "5a71d9ecb419b0e46310559e829751b353e27626c979039fc363b4332a2e143d",
+    "connector/paper/hour-connector.mjs": "d9aa61171cd25c43020ec61129cac6a50dfdb74320c57592664d68ee34c74767",
+    "connector/paper/hour-replies.json": "fda04a711d89d621ab8a2bdc70833faa5c004ab8172545e1e240fe25ad97797c",
+    "connector/index.mjs": "6588c415df8c7ac4c7831ab007c30efb9eecdf1b184d7f405910f3e2b69c920b",
+    "minds/reply-filter/owner.js": "7fab9d56643c06fb135eaff1265d116cf10afbc2db2b82766e37d63f2f1ed799",
+    "minds/reply-filter/rules.json": "5c3ad2d5980b28d4d2cc4064ff3e15d18fca76f610ae85f402f430025658fe3a",
+    "demo/server.sh": "f952e1b278de5ac5f4fd8cf3bdbd888821d0ee5d9f37db314d7cfcd3acb3da97",
+    "spec/v0.1/reference-limits.json": "61af0129ab5beebbf26ce5c90de7b861235404e8a893c3b3a8a3d9d5e638d042"
+  },
+  "adapterJarSha256": "e08fb68dda2e7370f429a08ebca1222571c64af7c87085a48e600036b8ce064d",
+  "counts": {
+    "events": 31,
+    "audit": 3,
+    "recordedReplies": 2,
+    "ownerConfirmed": 3,
+    "unsafeRedirects": 1,
+    "rateLimited": 0
+  },
+  "tests": {
+    "connector": {
+      "passed": 100,
+      "failed": 0
+    },
+    "repoptDoctorChecks": 97,
+    "workerNoteEstimatedTokens": 3756
+  },
+  "sha256": {
+    "actions.jsonl": "46b08c7df62380afd96ab99fc110ff4a9736f5197d4451e62fa91048c3ce80c9",
+    "capture.log": "3cc94a1dda7f0ce2438d6e121eef11dd4118c50f23ff4fda4f2518caa1c0c128",
+    "connector-tests-initial-stale-fixture.tap": "76d5f2e2df63ba3005ee9d753da0da504df7324df00f3fa037591dedc4978d0d",
+    "connector-tests.tap": "029776a4241e78f4964c1045f0e8a3460f18a47b6fc64632dc0f79e4f6807c1f",
+    "doctor.log": "9d11898a37e6d804978579497e7f8c07854391aba8db3d7b40c382c2259cc12a",
+    "events.jsonl": "eb91dcf9db38e7a834867a854cf1fe6c15e5927ea8511faef370ea16067d0189",
+    "location.json": "eac7b2cb2746ed35f3045a6c3a77634edbfb16f84edf3b96df6f76ab3789ef7a",
+    "paper.log": "2a3cdccd500aeff1b3aa5c98ab40fba1a1ca2dc16510943474b1041cb3007a7c",
+    "summary.json": "8997ae5898b141de622a0ff01a1fa0cb04543a309e058b80e59de4adb1220ed5"
+  }
+}

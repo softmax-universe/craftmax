@@ -1,0 +1,11 @@
+{
+  "comment": "Real disposable Mineflayer player fixture; launch with driver/spike/client-conformance.sh. LAB authorization is not server claims. All six unchanged required suites run; failures remain failures.",
+  "fixture": "player",
+  "suite_policy": "client-skips.json",
+  "host": "127.0.0.1",
+  "port": 37681,
+  "token_file": "~/.cache/craftmax/client/adapter.token",
+  "minecraft": {"port": 37665},
+  "rcon": {"port": 37675, "password_file": "~/.cache/craftmax/server/rcon.secret"},
+  "fixtures": {"container_protection": {"command": "cmprotect {mode}"}}
+}

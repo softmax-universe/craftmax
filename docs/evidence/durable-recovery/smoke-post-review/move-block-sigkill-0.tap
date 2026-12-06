@@ -1,0 +1,32 @@
+TAP version 13
+# Subtest: durable Paper full matrix: move-block
+    # Subtest: move-block baseline trial1
+    ok 1 - move-block baseline trial1
+      ---
+      duration_ms: 3430.051115
+      type: 'test'
+      ...
+    # {"kind":"move-block","cuts":[{"index":4,"action":"mc.dig"},{"index":8,"action":"mc.place"},{"index":2,"action":"mc.query"},{"index":6,"action":"mc.query"},{"index":1,"action":"mc.query"},{"index":9,"action":"mc.query"},{"index":7,"action":"mc.goto"},{"index":11,"action":"mc.reply"},{"index":5,"action":"mc.query"},{"index":10,"action":"mc.query"},{"index":3,"action":"mc.goto"},{"index":4,"action":"mc.dig"},{"index":8,"action":"mc.place"},{"index":2,"action":"mc.query"},{"index":6,"action":"mc.query"},{"index":1,"action":"mc.query"},{"index":9,"action":"mc.query"},{"index":7,"action":"mc.goto"},{"index":11,"action":"mc.reply"},{"index":5,"action":"mc.query"}]}
+    # {"kind":"move-block","fault":"baseline","trial":0,"cut":0,"cutKind":null,"actions":11,"signal":null,"proof":{"blocks":{"0 78 0":"minecraft:air","6 78 0":"minecraft:dirt"},"chests":{},"held":null}}
+    # Subtest: move-block sigkill trial1
+    ok 2 - move-block sigkill trial1
+      ---
+      duration_ms: 3213.398865
+      type: 'test'
+      ...
+    # {"kind":"move-block","fault":"sigkill","trial":0,"cut":4,"cutKind":"mc.dig","actions":12,"signal":"SIGKILL","proof":{"blocks":{"0 78 0":"minecraft:air","6 78 0":"minecraft:dirt"},"chests":{},"held":null}}
+    1..2
+ok 1 - durable Paper full matrix: move-block
+  ---
+  duration_ms: 6656.005831
+  type: 'test'
+  ...
+1..1
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7313.369541

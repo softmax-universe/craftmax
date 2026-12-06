@@ -1,0 +1,19 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.blueprint",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "invalid-size",
+    "result": {
+      "status": "rejected",
+      "code": "invalid_region",
+      "note": "Envelope exceeds 96 blocks or shape dimensions invalid.",
+      "evidence": {
+        "changed": [],
+        "skipped": [],
+        "completed": 0
+      }
+    }
+  }
+}

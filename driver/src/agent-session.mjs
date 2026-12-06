@@ -1,0 +1,276 @@
+// @ts-check
+// Shared, bounded observation session for coding-agent tools and examples.
+import { Connector, endpointConfig } from './client.mjs';
+import {TextAuthority, ownerTextRoot} from './text-authority.mjs';
+import {grantHostText,grantHostPackText} from '../../minds/reply-filter/provenance.js';
+import {randomUUID} from 'node:crypto';
+import {AgentSession as WireSession} from '@softmax/craftmax-client';
+
+export class AgentSession extends WireSession {
+  #authority;
+  #root;
+  #hosts = new Set();
+  #bodyHosts = new Map();
+  #limitsHost;
+  #cancellations=new WeakMap();
+  #heard = new Map();
+  #followDone = new Map();
+  /** @param {Connector} [connector] */
+  constructor(connector, capacity = 1000) {
+    const root = connector ? undefined : ownerTextRoot();
+    // The closure is not invoked until after super initializes this session.
+    const transport = connector ?? new Connector({...endpointConfig(), pace:true,
+      textSafety:{root, context:body => this.#authority.context(body)}});
+    super(transport, capacity);
+    if (!connector) {
+      this.#root=root;
+      this.#authority = new TextAuthority(transport,(message,custody)=>this.#observed(message,custody));
+    }
+    this.connector = transport;
+  }
+  ingest(message) { this.#authority?.observe(message); }
+  #observed(message,custody) {
+    for(const host of this.#hosts)host.receive(message,custody);
+    const body=message.params.body;
+    if(['body.gone','body.appeared'].includes(message.method)){
+      const old=this.#bodyHosts.get(body);
+      if(old)this.#cancelGroup(old.host).catch(error=>{this.fault??=error;});
+      this.#bodyHosts.delete(body);
+    }
+    // An owner/class observation revokes ALL same-owner bindings, including
+    // changes announced through a villager or a different helper.
+    for(const [id,binding] of this.#bodyHosts){
+      if(!binding.cancelled&&this.#authority.context(id)?.custody!==binding.custody)
+        this.#cancelGroup(binding.host).catch(error=>{this.fault??=error;});
+    }
+    if(message.method==='mc.heard')this.#heard.set(message.params.body,{params:message.params,custody});
+    if(['body.gone','body.appeared'].includes(message.method)) {
+      this.#heard.delete(message.params.body);this.#followDone.delete(message.params.body);
+    }
+  }
+  /**
+   * @template {keyof import('./protocol.d.ts').OpArgsMap} K
+   * @param {K} op
+   * @param {string | undefined} body
+   * @param {import('./protocol.d.ts').OpArgsMap[K]} args
+   * @returns {Promise<import('./protocol.d.ts').OpResponse<K>>}
+   */
+  async request(op, body, args, deadline_s = 10) {
+    const id=this.body(body), player=/** @type {Partial<import('./protocol.d.ts').OpArgsMap['mc.follow']>} */ (args)?.player, custody=this.#authority?.context(id)?.custody;
+    if(this.#bodyHosts.has(id)&&!['mc.stop','mc.query','mc.view_container','mc.reply','menu.open','villager.say'].includes(op))
+      throw Error('body has an exclusive product controller');
+    if(op==='mc.stop'&&this.#bodyHosts.has(id)){
+      const results=await this.#cancelGroup(this.#bodyHosts.get(id).host);
+      const own=results.find(r=>r?.body===id)?.response;
+      if(!own)throw Error('physical controller generation unavailable');return own;
+    }
+    if(op==='mc.follow')this.#followDone.delete(id);
+    try {
+      // Host-issued unpredictable IDs prevent an already queued/premature
+      // non-text result from becoming semantic completion evidence. Logical
+      // producer IDs remain separate; callers cannot select this wire ID.
+      const response = await super.request(op, id, args, deadline_s);
+      const c=this.#authority?.context(id);
+      if(op==='mc.follow' && c?.owner===player && c.custody===custody && response.result?.status==='done' && response.result.code==='deadline_reached')
+        this.#followDone.set(id,{owner:c.owner,data_class:c.policy.data_class,custody});
+      return response;
+    } finally {
+      // A too_late/refused/uncertain click is terminal locally too. Never retry it.
+      if(op==='villager.say') this.#authority?.consumeClick(id,/** @type {Partial<import('./protocol.d.ts').OpArgsMap['villager.say']>} */ (args)?.click);
+    }
+  }
+  async #fixedReply(body,text) {
+    const c=this.#authority?.context(body);
+    if(!c)throw new Error('missing authenticated text authority');
+    const grant=grantHostText(this.#root,{kind:'mc.reply',body,payload:{text}},c);
+    try {
+      const r=await this.connector.act('mc.reply',body,grant.action.payload,{id:grant.action.correlation_id});
+      if(r.error || r.result?.status!=='done')throw new Error('fixed reply refused');
+      this.connector.ops.delete(r.id);return r.result;
+    } finally {grant.release();}
+  }
+  // Fixed semantic effects, deliberately NOT MCP tools or general-purpose
+  // act options. Public arbitrary mc.reply remains answer-only.
+  async acknowledgeOwner(body) {
+    const c=this.#authority?.context(body), heard=this.#heard.get(body);
+    if(!c || heard?.custody!==c.custody || heard.params.data.player!==c.owner || heard.params.data.data_class!==c.policy.data_class)
+      throw new Error('no current authenticated owner utterance');
+    this.#heard.delete(body);
+    return this.#fixedReply(body,'I heard you.');
+  }
+  async sayFollowDone(body) {
+    const c=this.#authority?.context(body), done=this.#followDone.get(body);
+    if(!c || done?.custody!==c.custody || done.owner!==c.owner || done.data_class!==c.policy.data_class)
+      throw new Error('no confirmed current follow completion');
+    this.#followDone.delete(body);
+    return this.#fixedReply(body,'Done following.');
+  }
+  // Product setup APIs, intentionally absent from MCP/CLI action schemas.
+  // Closures are created only for the real mandatory Connector, never an injected
+  // test connector or an arbitrary user-supplied send/authority callback.
+  async createVillagerHost({port,bindings,questState,observeStep}) {
+    if(!this.#authority)throw Error('real product session required');
+    const {VillagerHost}=await import('./villager-host.mjs');
+    this.check();
+    const host=new VillagerHost({port,bindings,questState,observeStep,
+      context:body=>this.#authority.context(body),
+      deliver:(a,custody,evidence)=>this.#deliverProducer(a,custody,evidence)});
+    this.#hosts.add(host);return Object.freeze({flush:()=>host.flush(),close:()=>host.close(),snapshot:()=>host.snapshot()});
+  }
+  async createMenuHost(body,{source,destination,claim,observeTransition}) {
+    if(!this.#authority)throw Error('real product session required');
+    const {MenuHost}=await import('./mind-hosts.mjs');
+    this.check();body=this.body(body);
+    const host=new MenuHost({body,source,destination,claim,observeTransition,context:b=>this.#authority.context(b),
+      deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)});
+    this.#bindHost(body,host);return Object.freeze({flush:()=>host.flush(),close:()=>host.close()});
+  }
+  /** @param {string} body
+   * @param {{durable?: boolean, claim?: any, reach?: number}} [options]
+   */
+  async createMindHost(body,{durable=false,claim,reach}={}) {
+    if(!this.#authority)throw Error('real product session required');
+    const {DirectMindHost,MemoryHost}=await import('./mind-hosts.mjs');
+    this.check();body=this.body(body);
+    const options={body,claim,reach,root:this.#root,context:b=>this.#authority.context(b),
+      deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)};
+    const host=durable?new MemoryHost(options):new DirectMindHost(options);
+    this.#bindHost(body,host);return Object.freeze({start:job=>host.start(job),close:()=>host.close(),
+      recovery:()=>durable?/** @type {InstanceType<typeof MemoryHost>} */ (host).recovery():[]});
+  }
+  async createSmallJobsHost(body,{claim=[]}={}) {
+    if(!this.#authority)throw Error('real product session required');
+    const {SmallJobsHost}=await import('./mind-hosts.mjs');
+    this.check();body=this.body(body);
+    const host=new SmallJobsHost({body,claim,context:b=>this.#authority.context(b),
+      deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)});
+    this.#bindHost(body,host);
+    return Object.freeze({start:job=>host.start(job),snapshot:()=>host.snapshot(),flush:()=>host.flush(),close:()=>host.close()});
+  }
+  async createGuardHost(body,{claim}) {
+    if(!this.#authority)throw Error('real product session required');
+    const {GuardMindHost}=await import('./mind-hosts.mjs');
+    this.check();body=this.body(body);
+    const host=new GuardMindHost({body,claim,context:b=>this.#authority.context(b),
+      deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)});
+    this.#hosts.add(host);return Object.freeze({flush:()=>host.flush(),close:()=>host.close()});
+  }
+  async createProgramHost(body,options) {
+    if(!this.#authority)throw Error('real product session required');
+    const {ProgramMindHost}=await import('./mind-hosts.mjs');
+    this.check();body=this.body(body);
+    const host=new ProgramMindHost({...options,body,context:b=>this.#authority.context(b),
+      deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)});
+    this.#bindHost(body,host);
+    return Object.freeze({snapshot:()=>host.snapshot(body),flush:()=>host.flush(),close:()=>host.close()});
+  }
+  async createOwnerRepliesHost(body,options) {
+    if(!this.#authority)throw Error('real product session required');
+    const {OwnerRepliesMindHost}=await import('./mind-hosts.mjs');
+    this.check();body=this.body(body);
+    const host=new OwnerRepliesMindHost({...options,body,context:b=>this.#authority.context(b),
+      deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)});
+    this.#bindHost(body,host);
+    return Object.freeze({snapshot:()=>host.snapshot(body),flush:()=>host.flush(),close:()=>host.close()});
+  }
+  async createLimitsHost(options) {
+    if(!this.#authority)throw Error('real product session required');
+    if(this.#limitsHost)throw Error('session already owns one limits runtime');
+    const {LimitsMindHost}=await import('./mind-hosts.mjs');this.check();
+    if(options.bindings.some(b=>this.#bodyHosts.has(b.body)))throw Error('body already has a product controller');
+    const host=new LimitsMindHost({...options,context:b=>this.#authority.context(b),
+      deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)});
+    for(const b of options.bindings)this.#bindHost(b.body,host);
+    this.#limitsHost=host;
+    return Object.freeze({snapshot:body=>host.snapshot(body),metrics:()=>host.metrics(),flush:()=>host.flush(),close:()=>host.close()});
+  }
+  async createTeamHost(options) {
+    if(!this.#authority)throw Error('real product session required');
+    const {TeamMindHost}=await import('./mind-hosts.mjs');this.check();
+    if(options.helpers.some(b=>this.#bodyHosts.has(b.body)))throw Error('body already has a product controller');
+    const host=new TeamMindHost({...options,context:b=>this.#authority.context(b),
+      deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)});
+    for(const b of options.helpers)this.#bindHost(b.body,host);
+    return Object.freeze({start:()=>host.start(),snapshot:()=>host.snapshot(),close:()=>host.close()});
+  }
+  #bindHost(body,host) {
+    if(this.#bodyHosts.has(body)){host.close();throw Error('body already has a product controller');}
+    const c=this.#authority.context(body),physical=this.#authority.physical(body);
+    if(!c || !physical){host.close();throw Error('missing product controller authority');}
+    this.#hosts.add(host);this.#bodyHosts.set(body,{host,custody:c.custody,generation:physical.generation});
+  }
+  async #stopBody(body,generation) {
+    const admit=()=>!this.closed && this.#authority.physical(body)?.generation===generation;
+    if(!admit())return;
+    const r=await this.connector.act('mc.stop',body,{}, {id:`host-stop-${randomUUID()}`,admit});
+    this.connector.ops.delete(r.id);
+    if(r.result?.status!=='done'||r.result.code!=='stopped')throw Error('product cancellation unconfirmed');
+    return {body,response:r};
+  }
+  #cancelGroup(host) {
+    if(this.#cancellations.has(host))return this.#cancellations.get(host);
+    host.close();
+    const bindings=[...this.#bodyHosts].filter(([,b])=>b.host===host);
+    for(const [,b] of bindings)b.cancelled=true;
+    const pending=Promise.all(bindings.map(([body,b])=>this.#stopBody(body,b.generation)));
+    this.#cancellations.set(host,pending);return pending;
+  }
+  async #deliverProducer(action,custody,evidence,admit=()=>true) {
+    const c=this.#authority.context(action.body);
+    if(!c || c.custody!==custody || this.closed)
+      return {kind:'host.suppressed',logical_id:action.correlation_id,reason:'custody'};
+    const grant=action.kind==='villager.say'?await grantHostPackText(this.#root,action,c,evidence)
+      :action.kind==='mc.reply'?grantHostText(this.#root,action,c):null;
+    const a=grant?.action??{...structuredClone(action),correlation_id:`host-act-${randomUUID()}`};
+    try {
+      const r=await this.connector.act(a.kind,a.body,a.payload,{id:a.correlation_id,deadline_s:a.deadline_s??10,
+        admit:()=>admit() && this.#authority.context(action.body)?.custody===custody});
+      this.connector.ops.delete(r.id);
+      if(r.error)throw Error('producer protocol refusal');
+      return {kind:'mc.result',body:action.body,correlation_id:action.correlation_id,payload:r.result};
+    } catch(error) {
+      if(['text_suppressed','host_action_superseded'].includes(error.message))
+        return {kind:'host.suppressed',logical_id:action.correlation_id,reason:error.message};
+      throw error;
+    } finally {
+      grant?.release();
+      if(a.kind==='villager.say')this.#authority.consumeClick(a.body,a.payload.click);
+    }
+  }
+  close() {
+    this.closed = true;
+
+    // A diagnostic failure must not strand later hosts, sockets or waiters.
+    // Retain the first fault for check()/the owner, but never reject the pump's
+    // own error handler while it is already unwinding a disconnect.
+    const attempt=fn=>{try{fn();}catch(error){this.fault??=error;}};
+    for(const host of this.#hosts)attempt(()=>host.close());
+    this.#hosts.clear();
+    super.close();
+  }
+}
+
+export async function withHelper(run) {
+  const session = await new AgentSession().connect();
+  try {
+    await session.events({ op: 'body.appeared', wait_s: 10 });
+    const helper = session.helpers.get(session.body(process.env.CRAFTMAX_BODY));
+    if (!helper) throw new Error('requested helper is not available');
+    console.log(JSON.stringify({ ready: true, body: helper.body }));
+    return await run(session, helper);
+  } finally { session.close(); }
+}
+
+/**
+ * @template {keyof import('./protocol.d.ts').OpArgsMap} K
+ * @param {AgentSession} session
+ * @param {{body: string}} helper
+ * @param {K} op
+ * @param {import('./protocol.d.ts').OpArgsMap[K]} args
+ */
+export async function done(session, helper, op, args = /** @type {import('./protocol.d.ts').OpArgsMap[K]} */ ({}), deadline_s = 10) {
+  const result = await session.act(op, helper.body, args, deadline_s);
+  console.log(JSON.stringify({ op, result }));
+  if (result.status !== 'done') throw new Error(`${op}: ${result.status}/${result.code}`);
+  return result;
+}

@@ -1,0 +1,319 @@
+{
+  "complete": true,
+  "passed": true,
+  "cases": 10,
+  "runs": 40,
+  "errors": 0,
+  "fair": 10,
+  "byProgram": {
+    "idle": {
+      "passed": 0,
+      "total": 10
+    },
+    "solution": {
+      "passed": 10,
+      "total": 10
+    },
+    "naive": {
+      "passed": 0,
+      "total": 10
+    },
+    "literal": {
+      "passed": 0,
+      "total": 10
+    }
+  },
+  "results": [
+    {
+      "id": "haul-stack",
+      "skill": "haul",
+      "level": 1,
+      "passed": true,
+      "grades": [
+        {
+          "program": "idle",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "solution",
+          "valid": true,
+          "passed": true
+        },
+        {
+          "program": "naive",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "literal",
+          "valid": true,
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "haul-mixed",
+      "skill": "haul",
+      "level": 2,
+      "passed": true,
+      "grades": [
+        {
+          "program": "idle",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "solution",
+          "valid": true,
+          "passed": true
+        },
+        {
+          "program": "naive",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "literal",
+          "valid": true,
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "haul-count",
+      "skill": "haul",
+      "level": 2,
+      "passed": true,
+      "grades": [
+        {
+          "program": "idle",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "solution",
+          "valid": true,
+          "passed": true
+        },
+        {
+          "program": "naive",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "literal",
+          "valid": true,
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "haul-filter",
+      "skill": "haul",
+      "level": 2,
+      "passed": true,
+      "grades": [
+        {
+          "program": "idle",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "solution",
+          "valid": true,
+          "passed": true
+        },
+        {
+          "program": "naive",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "literal",
+          "valid": true,
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "mine-column",
+      "skill": "mine",
+      "level": 1,
+      "passed": true,
+      "grades": [
+        {
+          "program": "idle",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "solution",
+          "valid": true,
+          "passed": true
+        },
+        {
+          "program": "naive",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "literal",
+          "valid": true,
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "mine-plate",
+      "skill": "mine",
+      "level": 2,
+      "passed": true,
+      "grades": [
+        {
+          "program": "idle",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "solution",
+          "valid": true,
+          "passed": true
+        },
+        {
+          "program": "naive",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "literal",
+          "valid": true,
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "mine-cube",
+      "skill": "mine",
+      "level": 3,
+      "passed": true,
+      "grades": [
+        {
+          "program": "idle",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "solution",
+          "valid": true,
+          "passed": true
+        },
+        {
+          "program": "naive",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "literal",
+          "valid": true,
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "build-floor",
+      "skill": "build",
+      "level": 1,
+      "passed": true,
+      "grades": [
+        {
+          "program": "idle",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "solution",
+          "valid": true,
+          "passed": true
+        },
+        {
+          "program": "naive",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "literal",
+          "valid": true,
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "build-wall",
+      "skill": "build",
+      "level": 2,
+      "passed": true,
+      "grades": [
+        {
+          "program": "idle",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "solution",
+          "valid": true,
+          "passed": true
+        },
+        {
+          "program": "naive",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "literal",
+          "valid": true,
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "build-pillar",
+      "skill": "build",
+      "level": 2,
+      "passed": true,
+      "grades": [
+        {
+          "program": "idle",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "solution",
+          "valid": true,
+          "passed": true
+        },
+        {
+          "program": "naive",
+          "valid": true,
+          "passed": false
+        },
+        {
+          "program": "literal",
+          "valid": true,
+          "passed": false
+        }
+      ]
+    }
+  ],
+  "source": {
+    "head": "894b887b492702bcd6fe3a8052a40b06860fa51c",
+    "ownerPhysics": false,
+    "files": {
+      "evals/jobs/isolated-paper.mjs": "1ab2c79b1aaedf13abb9e22de29be7d097417a84f4705cec2f5482ecce4a568b",
+      "evals/jobs/observed-world.mjs": "61e60782faf0645e51419a9161289177351e16bed998f57078bc89c3c90a71ed",
+      "evals/counterfactual/fairness.mjs": "11e0c2bb40882357db890d6edad073f633274973a53eab33f0eecab700549364",
+      "evals/counterfactual/fair-paper.mjs": "c6ef87744a4ea6a796d3d840b5f174c03137fd362d93f94502ebffea0d0b1f6c",
+      "evals/counterfactual/fair-cases.json": "b8fa3c631519853643cf9670717b3ca1c6b83bebb6966145e02aca265d1860e8"
+    }
+  }
+}

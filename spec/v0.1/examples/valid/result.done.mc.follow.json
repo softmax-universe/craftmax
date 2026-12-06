@@ -1,0 +1,21 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.follow",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-50",
+    "result": {
+      "status": "done",
+      "code": "deadline_reached",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 3,
+          "y": 78,
+          "z": 4
+        }
+      }
+    }
+  }
+}

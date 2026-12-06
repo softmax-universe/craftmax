@@ -1,0 +1,28 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "menu1",
+    "method": "menu.open",
+    "params": {
+      "body": "h_pip",
+      "deadline_s": 10,
+      "args": {
+        "title": "Jobs",
+        "items": [
+          {
+            "slot": 0,
+            "icon": "minecraft:chest",
+            "label": "Haul supplies",
+            "job": "haul.supplies",
+            "params": {
+              "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "expect_code": "bad_args"
+}

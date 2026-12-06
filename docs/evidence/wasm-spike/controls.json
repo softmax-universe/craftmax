@@ -1,0 +1,13 @@
+{
+  "corrupt_archive": {
+    "exit": 1,
+    "stderr": "coglet: trace final hash mismatch"
+  },
+  "compute_exhaustion": {
+    "status": "aborted",
+    "compute": 1000,
+    "actions": 0,
+    "memory_written": false
+  },
+  "controls_passed": 2
+}

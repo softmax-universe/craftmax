@@ -1,0 +1,37 @@
+# Optimizable Repository & Specification Guide (`craftmax`)
+
+This repository is structured for **autonomous, spec-driven development and continuous optimization** (`lane = craftmax`), with executable specs, idea ledgers, and compounding operational memory stored directly in **Git** under `.repopt/`, `OPTIMIZE.md`, `docs/ideas/`, and `docs/specs/`.
+
+---
+
+## 1. Two Complementary Work Streams
+
+1. **Continuous Optimization Candidates (`docs/ideas/<slug>.md` + GitHub Issue `idea`):**
+   - Bite-sized (1-PR) improvements, refactors, performance wins, and cross-repo borrows governed by [OPTIMIZE.md](../OPTIMIZE.md).
+   - Preserves `weak-evidence` and `rejected` outcomes in Git so agents never repeat dead ends.
+2. **Multi-Slice Executable Specifications (`docs/specs/`):**
+   - `docs/specs/proposed/YYYY-MM-DD-<slug>.md` — Unapproved proposals awaiting human sign-off.
+   - `docs/specs/active/<slug>.md` — Approved specs decomposed into orthogonal cards/PRs.
+   - `docs/specs/implemented/<slug>.md` — Landed specs verified on `main` by a Blind-First Judge.
+
+---
+
+## 2. Required 5-Section Executable Spec Contract
+
+Every spec in `docs/specs/{proposed,active}/` must contain:
+
+1. **`## 1. Problem & Measurable Target`** — Concrete defect, latency/quality metric, or capability and its measurable before/after bar.
+2. **`## 2. Black-Box Behavioral Contract & Edge Cases`** — Exact CLI/API/UI inputs, outputs, invariants, refusal paths, and explicit **Non-Goals**.
+3. **`## 3. Executable Acceptance / Blind-Check Command`** — Exact shell command(s) runnable on a clean checkout that exit `0` iff the contract holds.
+4. **`## 4. Subsystem Touch-Set`** — Named subsystem(s) from `.repopt/repo-loop.yaml`.
+5. **`## 5. Decomposition Slices`** — 1 to $N$ independently verifiable PR slices with shallow dependencies.
+
+---
+
+## 3. Three-Altitude Git Memory (`.repopt/notes/`)
+
+- **`.repopt/notes/project.md`** — Verified build/test commands, architecture boundaries, and cross-module invariants.
+- **`.repopt/notes/worker.md`** — Implementation craft, fixture setup, and common pitfalls to avoid.
+- **`.repopt/notes/judge.md`** — Blind-first verification checklist and fake-win traps to reject.
+
+Keep each file under `4,000` tokens (`repopt doctor` enforces this cap). Update the matching notes file in the **same commit** whenever invariants or test commands change.

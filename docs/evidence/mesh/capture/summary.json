@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-05T10:33:17.250Z",
+  "ms": 1796466797250.687,
+  "status": "passed",
+  "helpers": 1,
+  "servers": 1,
+  "addMs": 407.36696499999744,
+  "rotateMs": 213.94990400000097,
+  "adapterResults": 24,
+  "uniqueActionIds": 24,
+  "cancelled": 0,
+  "mutations": 2,
+  "oldTokenRefused": true,
+  "logTokenMatches": 0,
+  "imageScan": "not-run: runtime image not built by this item"
+}

@@ -1,0 +1,114 @@
+package com.softmax.craftmax.adapter.core;
+
+import java.util.*;
+import java.util.function.BooleanSupplier;
+
+/** Bounded composite of the same protected BlockWork used by single-step actions. */
+public final class AreaWork {
+    public record Cell(int x, int y, int z) {
+        public Map<String,Object> wire() { return Map.of("x",x,"y",y,"z",z); }
+    }
+    public static boolean supports(String op) {
+        return Set.of("mc.clear_area","mc.fill_area","mc.blueprint","mc.collect").contains(op);
+    }
+    private static int n(Map<String,Object> a,String k) { return ((Number)a.get(k)).intValue(); }
+    public static List<Cell> plan(Action action) {
+        Map<String,Object> a=action.args();
+        long x=n(a,"x"),y=n(a,"y"),z=n(a,"z"),xx,yy,zz;
+        boolean hollow=Boolean.TRUE.equals(a.get("hollow"));
+        if(action.op().equals("mc.blueprint")) {
+            @SuppressWarnings("unchecked") Map<String,Object> s=(Map<String,Object>)a.get("size");
+            int sx=n(s,"x"),sy=n(s,"y"),sz=n(s,"z"); String shape=(String)a.get("shape");
+            if(sx<1 || sy<1 || sz<1 || (shape.equals("floor") && sy!=1)
+                || (shape.equals("wall") && sz!=1) || (shape.equals("pillar") && (sx!=1 || sz!=1)))
+                throw new IllegalArgumentException("invalid shape dimensions");
+            xx=x+sx-1L; yy=y+sy-1L; zz=z+sz-1L; hollow=shape.equals("hut");
+        } else { xx=n(a,"x2"); yy=n(a,"y2"); zz=n(a,"z2"); }
+        long minX=Math.min(x,xx),minY=Math.min(y,yy),minZ=Math.min(z,zz);
+        long maxX=Math.max(x,xx),maxY=Math.max(y,yy),maxZ=Math.max(z,zz);
+        // Check each extent before multiplying; hostile coordinates cannot overflow volume.
+        long dx=maxX-minX+1,dy=maxY-minY+1,dz=maxZ-minZ+1;
+        if(dx>96 || dy>96 || dz>96 || dx*dy*dz>96 || maxX>30000000 || maxZ>30000000 || maxY>2047)
+            throw new IllegalArgumentException("invalid 96-cell envelope");
+        List<Cell> cells=new ArrayList<>();
+        for(long cy=minY;cy<=maxY;cy++) for(long cx=minX;cx<=maxX;cx++) for(long cz=minZ;cz<=maxZ;cz++)
+            if(!hollow || cx==minX || cx==maxX || cy==minY || cy==maxY || cz==minZ || cz==maxZ)
+                cells.add(new Cell((int)cx,(int)cy,(int)cz));
+        cells.sort(Comparator.<Cell>comparingInt(c->action.op().equals("mc.clear_area")?-c.y():c.y())
+            .thenComparingInt(Cell::x).thenComparingInt(Cell::z));
+        return List.copyOf(cells);
+    }
+    private final BodyPort body;
+    private final Action action;
+    private List<Cell> cells;
+    private final List<Object> changed=new ArrayList<>(),skipped=new ArrayList<>();
+    private int cursor;
+    private BlockWork block;
+    private Object held;
+    private boolean hasHeld;
+    public AreaWork(BodyPort body,Action action) {
+        this.body=body;this.action=action;
+        cells=action.op().equals("mc.collect")?null:plan(action);
+    }
+    /** Same visible, bounded snapshot as required mc.query; no hidden search/navigation. */
+    @SuppressWarnings("unchecked")
+    private void collectSnapshot() {
+        List<Map<String,Object>> blocks=(List<Map<String,Object>>)body.blocks().query("nearest_blocks").get("blocks");
+        cells=blocks.stream().filter(b->action.args().get("block").equals(b.get("block")))
+            .map(b->{var p=(Map<String,Object>)b.get("pos");return new Cell(n(p,"x"),n(p,"y"),n(p,"z"));})
+            .distinct().sorted(Comparator.comparingInt(Cell::y).reversed().thenComparingInt(Cell::x).thenComparingInt(Cell::z))
+            .limit(96).toList();
+    }
+    public Map<String,Object> evidence() {
+        Map<String,Object> e=new LinkedHashMap<>();
+        e.put("changed",List.copyOf(changed)); e.put("skipped",List.copyOf(skipped));e.put("completed",changed.size());
+        if(hasHeld) e.put("held",held);
+        return e;
+    }
+    public void cancel() { if(block!=null) block.cancel(); }
+    private Result completion() {
+        boolean collect=action.op().equals("mc.collect");
+        int requested=collect?n(action.args(),"count"):Integer.MAX_VALUE;
+        return cursor==cells.size() || changed.size()>=requested ? new Result("done",switch(action.op()) {
+            case "mc.collect" -> "collected";
+            case "mc.clear_area" -> "area_cleared";case "mc.fill_area" -> "area_filled";default -> "blueprint_built";
+        },collect && changed.size()<requested?"Collected "+changed.size()+" of "+requested+" visible blocks; snapshot exhausted.":"",evidence()) : null;
+    }
+    private Result skip(Cell c,String code,BooleanSupplier active) {
+        if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
+        skipped.add(Map.of("pos",c.wire(),"code",code));cursor++;
+        return completion();
+    }
+    public Result tick(long now,BooleanSupplier active) {
+        if(cells==null) collectSnapshot();
+        if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
+        if(completion()!=null) return completion();
+        Cell cell=cells.get(cursor);
+        // Recheck authorization on every tick, before any block read (including skip decisions).
+        if(!body.claimedBlock(cell)) { if(block!=null) {block.cancel();block=null;} return skip(cell,"not_in_claim",active); }
+        if(block==null) {
+            boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
+            Map<String,Object> args=new LinkedHashMap<>(cell.wire());
+            Action primitive=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
+            String observationGate=body.blocks().observeCheck(primitive);
+            if(observationGate!=null) return new Result("failed","interrupted",observationGate,evidence());
+            String current=body.blocks().block(primitive);
+            if(action.op().equals("mc.collect") && !action.args().get("block").equals(current))
+                return new Result("failed","interrupted","target_changed",evidence());
+            boolean air=Set.of("minecraft:air","minecraft:cave_air","minecraft:void_air").contains(current);
+            if(dig && air) {return skip(cell,"already_air",active);}
+            if(!dig && !air) {return skip(cell,"occupied",active);}
+            args.put(dig?"expectedBlock":"block",dig?current:action.args().get("block"));
+            primitive=new Action(action.id(),primitive.op(),action.body(),action.deadlineS(),args);
+            String gate=body.blocks().check(primitive,null);
+            if(gate!=null) return new Result("failed","interrupted",gate,evidence());
+            block=new BlockWork(body.blocks(),primitive,now);
+        }
+        Result result=block.tick(now,active);
+        if(result==null) return null;
+        if(!result.status().equals("done")) return new Result("failed","interrupted",result.note(),evidence());
+        changed.addAll((List<?>)result.evidence().get("changed"));
+        if(result.evidence().containsKey("held")) {held=result.evidence().get("held");hasHeld=true;}
+        block=null;cursor++;return completion();
+    }
+}

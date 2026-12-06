@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/log/record.json",
+  "title": "Version 1 private NDJSON trace record (not an endpoint message)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "session", "source", "kind", "seq", "logical_time", "at", "correlation_id", "server", "body", "direction", "generation", "payload"],
+  "properties": {
+    "version": {"const": 1},
+    "session": {"type": "string", "minLength": 1, "maxLength": 128},
+    "source": {"enum": ["connector", "mind", "model"]},
+    "kind": {"enum": ["wire", "decision", "model_call"]},
+    "seq": {"type": "integer", "minimum": 1},
+    "logical_time": {"type": "integer", "minimum": 1},
+    "at": {"type": "integer", "minimum": 0},
+    "correlation_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "server": {"type": ["string", "null"], "maxLength": 128},
+    "body": {"type": ["string", "null"], "maxLength": 128},
+    "direction": {"enum": ["to_adapter", "to_runtime", "local"]},
+    "generation": {"type": "integer", "minimum": 0},
+    "payload": {"type": "object"}
+  },
+  "$defs": {
+    "message": {
+      "type": "object", "additionalProperties": false, "required": ["jsonrpc"],
+      "properties": {
+        "jsonrpc": {"const": "2.0"},
+        "id": {"type": ["string", "null"]},
+        "method": {"type": "string", "minLength": 1},
+        "params": {"type": "object"},
+        "result": {"type": "object"},
+        "error": {"type": "object"}
+      },
+      "oneOf": [
+        {"required": ["method", "params"], "properties": {"method": true, "params": true, "result": false, "error": false}},
+        {"required": ["id", "result"], "properties": {"id": true, "result": true, "method": false, "params": false, "error": false}},
+        {"required": ["id", "error"], "properties": {"id": true, "error": true, "method": false, "params": false, "result": false}}
+      ]
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"kind": {"const": "wire"}, "direction": {"const": "to_runtime"}}}, "then": {
+      "properties": {"payload": {"type": "object", "properties": {"message": {
+        "type": "object", "oneOf": [
+          {"required": ["method", "params"], "properties": {"method": true, "params": true, "id": false}},
+          {"required": ["id"], "properties": {"id": true, "method": false, "params": false}}
+        ]
+      }}}}
+    }},
+    {"if": {"properties": {"kind": {"const": "wire"}, "direction": {"const": "to_adapter"}}}, "then": {
+      "properties": {"payload": {"type": "object", "properties": {"message": {
+        "type": "object", "required": ["id", "method", "params"],
+        "properties": {"id": {"type": "string"}, "method": true, "params": true}
+      }}}}
+    }},
+    {"if": {"properties": {"kind": {"const": "wire"}}}, "then": {
+      "properties": {"source": {"const": "connector"}, "direction": {"enum": ["to_adapter", "to_runtime"]}, "payload": {
+        "type": "object", "required": ["message", "cause_seq", "credential_redacted"], "additionalProperties": false,
+        "properties": {"message": {"$ref": "#/$defs/message"}, "cause_seq": {"type": ["integer", "null"], "minimum": 1}, "credential_redacted": {"type": "boolean"}}
+      }}
+    }},
+    {"if": {"properties": {"kind": {"enum": ["decision", "model_call"]}}}, "then": {
+      "properties": {"direction": {"const": "local"}, "payload": {
+        "type": "object", "required": ["cause_seq", "data"], "additionalProperties": false,
+        "properties": {"cause_seq": {"type": "integer", "minimum": 1}, "data": {
+          "type": "object", "required": ["sha256"], "additionalProperties": false,
+          "properties": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+        }}
+      }}
+    }},
+    {"if": {"properties": {"kind": {"const": "decision"}}}, "then": {"properties": {"source": {"const": "mind"}}}},
+    {"if": {"properties": {"kind": {"const": "model_call"}}}, "then": {"properties": {"source": {"const": "model"}}}}
+  ]
+}

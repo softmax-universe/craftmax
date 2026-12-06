@@ -1,0 +1,2 @@
+id: US-OPS-07
+manual: "Not implemented end-to-end; tracked by [aide-scale-check](ideas/aide-scale-check.md), [per-owner-limits](ideas/per-owner-limits.md), [metrics-and-alerts](ideas/metrics-and-alerts.md), [capacity-cost-model](ideas/capacity-cost-model.md). Existing unit/fake tests are not three-view story evidence."

@@ -1,0 +1,138 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { validateParams, validateEvent, validateResult } from '../src/schema.mjs';
+
+const point = { x: 1, y: 64, z: 2 };
+const params = (args) => ({ body: 'h_pip', deadline_s: 20, args });
+const accepts = (op, args) => assert.equal(validateParams(op, params(args)).ok, true, JSON.stringify(args));
+const refuses = (op, args) => assert.equal(validateParams(op, params(args)).ok, false, JSON.stringify(args));
+
+test('goto accepts exactly one complete coordinate or player target', () => {
+  accepts('mc.goto', point);
+  accepts('mc.goto', { player: 'p_owner', r: 2 });
+  for (const args of [{}, { x: 1, y: 64 }, { ...point, player: 'p_owner' },
+    { player: 'p_owner', x: 1 }, { player: 'owner' }, { pos: point },
+    { ...point, y: 64.5 }, { ...point, r: 0 }, { ...point, r: 9 }]) refuses('mc.goto', args);
+});
+
+test('dig uses flat coordinates and optional expectedBlock, rejecting old shapes', () => {
+  accepts('mc.dig', point);
+  accepts('mc.dig', { ...point, expectedBlock: 'minecraft:dirt' });
+  for (const args of [{ pos: point }, { ...point, expect: 'minecraft:dirt' },
+    { ...point, expectedBlock: 1 }, { x: 1, z: 2 }]) refuses('mc.dig', args);
+});
+
+test('place uses flat coordinates, block and optional named face', () => {
+  const args = { ...point, block: 'minecraft:dirt' };
+  accepts('mc.place', args);
+  for (const face of ['top', 'bottom', 'north', 'south', 'east', 'west', 'side']) accepts('mc.place', { ...args, face });
+  for (const face of ['up', 1, null]) refuses('mc.place', { ...args, face });
+  refuses('mc.place', point);
+  refuses('mc.place', { pos: point, block: 'minecraft:dirt' });
+});
+
+test('follow uses owner player, dist and seconds, not an implicit owner or radius', () => {
+  const args = { player: 'p_owner', dist: 3, seconds: 10 };
+  accepts('mc.follow', args);
+  for (const field of ['player', 'dist', 'seconds']) {
+    const missing = { ...args }; delete missing[field]; refuses('mc.follow', missing);
+  }
+  for (const bad of [{ r: 3 }, { ...args, r: 3 }, { ...args, dist: 1 }, { ...args, seconds: 0 },
+    { ...args, seconds: 61 }, { ...args, player: 'owner' }]) refuses('mc.follow', bad);
+});
+
+for (const [op, code] of [['mc.take', 'taken'], ['mc.store', 'stored'], ['mc.pickup', 'picked_up']]) {
+  test(`${op} transfers report positive actual movement with strict held evidence`, () => {
+    const evidence = { item: 'minecraft:dirt', count: 1, held: { item: 'minecraft:dirt', count: 64 } };
+    const done = (e) => ({ status: 'done', code, note: '', evidence: e });
+    assert.equal(validateResult(op, done(evidence)).ok, true);
+    assert.equal(validateResult(op, done({ ...evidence, held: null })).ok, true);
+    for (const field of Object.keys(evidence)) {
+      const missing = { ...evidence }; delete missing[field];
+      assert.equal(validateResult(op, done(missing)).ok, false, field);
+    }
+    for (const bad of [{ count: 0 }, { count: -1 }, { count: 1.5 }, { count: '1' },
+      { item: 'dirt' }, { held: { item: 'minecraft:dirt', count: 0 } },
+      { held: { item: 'minecraft:dirt', count: 65 } }, { items: [] }, { extra: true }]) {
+      assert.equal(validateResult(op, done({ ...evidence, ...bad })).ok, false, JSON.stringify(bad));
+    }
+    assert.equal(validateResult(op, { ...done(evidence), code: 'placed' }).ok, false);
+    assert.equal(validateResult(op, { status: 'rejected', code: 'no_item', note: '', evidence: {} }).ok, true);
+  });
+}
+
+for (const op of ['mc.take', 'mc.store']) {
+  test(`${op} requires flat coordinates, item and a positive requested count`, () => {
+    const args = { ...point, item: 'minecraft:dirt', count: 100 };
+    accepts(op, args); // Requests may exceed the hand; results report the partial count moved.
+    for (const field of Object.keys(args)) {
+      const missing = { ...args }; delete missing[field]; refuses(op, missing);
+    }
+    for (const bad of [{ count: 0 }, { count: -1 }, { count: 0.5 }, { count: '1' },
+      { item: 'dirt' }, { x: 0.5 }, { y: 2048 }, { slot: 1 }]) refuses(op, { ...args, ...bad });
+    refuses(op, { pos: point, item: 'minecraft:dirt', count: 1 });
+  });
+}
+
+test('view_container returns only strict bounded slot entries; pickup takes no arguments', () => {
+  accepts('mc.view_container', point);
+  accepts('mc.pickup', {});
+  for (const field of Object.keys(point)) {
+    const missing = { ...point }; delete missing[field]; refuses('mc.view_container', missing);
+  }
+  for (const args of [{ pos: point }, { ...point, item: 'minecraft:dirt' }, { ...point, x: 1.5 }]) refuses('mc.view_container', args);
+  for (const args of [point, { item: 'minecraft:dirt' }, { count: 1 }, { radius: 8 }]) refuses('mc.pickup', args);
+  const entry = { slot: 0, item: 'minecraft:dirt', count: 64 };
+  const done = (items) => ({ status: 'done', code: 'container_viewed', note: '', evidence: { items } });
+  for (const items of [[], [entry], [{ ...entry, slot: 53 }]]) {
+    assert.equal(validateResult('mc.view_container', done(items)).ok, true);
+  }
+  for (const bad of [{ slot: -1 }, { slot: 54 }, { slot: 0.5 }, { count: 0 }, { count: 65 },
+    { item: 'dirt' }, { player: 'p_other' }]) {
+    assert.equal(validateResult('mc.view_container', done([{ ...entry, ...bad }])).ok, false);
+  }
+  for (const field of Object.keys(entry)) {
+    const missing = { ...entry }; delete missing[field];
+    assert.equal(validateResult('mc.view_container', done([missing])).ok, false);
+  }
+  assert.equal(validateResult('mc.view_container', done(Array(55).fill(entry))).ok, false);
+  assert.equal(validateResult('mc.view_container', done(null)).ok, false);
+  assert.equal(validateResult('mc.view_container', { status: 'rejected', code: 'not_in_claim', note: '', evidence: {} }).ok, true);
+});
+
+const answers = {
+  nearest_blocks: { blocks: [{ pos: point, block: 'minecraft:dirt' }] },
+  inventory: { inventory: [{ item: 'minecraft:dirt', count: 1 }] },
+  entities: { entities: [{ kind: 'minecraft:player', pos: point, player: 'p_owner', data_class: 'adult' }] },
+  clear_path: { clear: true },
+};
+const result = (evidence) => ({ status: 'done', code: 'queried', note: '', evidence });
+test('query requires a supported question and returns its typed answer, not an event cursor', () => {
+  for (const [what, answer] of Object.entries(answers)) {
+    accepts('mc.query', { what });
+    assert.equal(validateResult('mc.query', result({ what, ...answer })).ok, true);
+    assert.equal(validateResult('mc.query', result({ what })).ok, false);
+    assert.equal(validateResult('mc.query', result({ what, ...answer, extra: true })).ok, false);
+  }
+  for (const args of [{}, { radius: 8 }, { what: 'other' }, { what: 'inventory', radius: 8 }]) refuses('mc.query', args);
+  for (const evidence of [{ scene_seq: 1 }, { what: 'inventory', blocks: [] },
+    { what: 'inventory', inventory: [], entities: [] }, { what: 'clear_path', clear: 'yes' }]) {
+    assert.equal(validateResult('mc.query', result(evidence)).ok, false);
+  }
+});
+
+test('state requires the complete pushed observation with strict nested shapes', () => {
+  const data = { pos: point, hp: 20, inventory: [], owner: { online: true, pos: point },
+    near: answers.nearest_blocks.blocks, scan: [], entities: answers.entities.entities, task: null };
+  const event = (d) => ({ seq: 1, at: 1, body: 'h_pip', data: d });
+  assert.equal(validateEvent('mc.state', event(data)).ok, true);
+  for (const field of Object.keys(data)) {
+    const missing = { ...data }; delete missing[field];
+    assert.equal(validateEvent('mc.state', event(missing)).ok, false, field);
+  }
+  for (const bad of [{ ...data, hp: -1 }, { ...data, held: null }, { ...data, owner: { online: true, extra: true } },
+    { ...data, inventory: [{ item: 'minecraft:dirt', count: 0 }] },
+    { ...data, near: [{ pos: { ...point, x: 0.5 }, block: 'minecraft:dirt' }] }]) {
+    assert.equal(validateEvent('mc.state', event(bad)).ok, false);
+  }
+});

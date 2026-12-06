@@ -1,0 +1,36 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "why": "Helper names carry the [AI] tag",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "body.appeared",
+    "params": {
+      "seq": 1,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "kind": "allay",
+        "name": "Pip",
+        "owner": {
+          "player": "p_19c2b04d",
+          "data_class": "adult"
+        },
+        "pos": {
+          "x": 8,
+          "y": 78,
+          "z": 8
+        },
+        "capabilities": {
+          "moves": "fly",
+          "inventory_stacks": 1,
+          "ops": [
+            "mc.goto"
+          ],
+          "handoff": false,
+          "data_class": true
+        }
+      }
+    }
+  }
+}

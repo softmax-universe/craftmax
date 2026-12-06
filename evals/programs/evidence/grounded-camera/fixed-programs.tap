@@ -1,0 +1,37 @@
+TAP version 13
+# T-JOB-program {"id":"plain-01","line":"Move one stone from source to target.","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"plain-02","line":"Please carry the stone from source to target.","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"plain-03","line":"Put the block at source onto target.","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"plain-04","line":"Take one stone at source and set it at target.","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"plain-05","line":"Shift the stone from source to target.","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"typos-01","line":"Mvoe stone from source to target.","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"typos-02","line":"plese move stone source to target","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"typos-03","line":"put teh stone from source at target","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"typos-04","line":"mov stone frm source to target","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"typos-05","line":"carry stnoe from source to target","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"slang-01","line":"yo move source stone to target","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"slang-02","line":"source stone to target pls","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"slang-03","line":"can u shift source stone to target","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"slang-04","line":"bro put source stone at target","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"slang-05","line":"source stone -> target thx","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"children-01","line":"pip can u put source rock on target please","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"children-02","line":"i want source stone at target","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"children-03","line":"can my stone at source go to target","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"children-04","line":"please put the source rock at target for me","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-program {"id":"children-05","line":"move source stone to target pretty please","acts":4,"worldGoal":"done","threeViews":true}
+# T-JOB-programs Paper {"programs":20,"actions":80,"completed":["plain-01","plain-02","plain-03","plain-04","plain-05","typos-01","typos-02","typos-03","typos-04","typos-05","slang-01","slang-02","slang-03","slang-04","slang-05","children-01","children-02","children-03","children-04","children-05"],"failed":0,"modelCalls":0}
+# Subtest: T-JOB-programs Paper: twenty authored corpus instructions execute checked programs
+ok 1 - T-JOB-programs Paper: twenty authored corpus instructions execute checked programs
+  ---
+  duration_ms: 248470.534154
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 250003.80582

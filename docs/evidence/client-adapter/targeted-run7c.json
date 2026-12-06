@@ -1,0 +1,28 @@
+{
+  "log": "targeted-run7c.log.gz",
+  "counts": {
+    "tests": 3,
+    "pass": 3,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "tests": [
+    {
+      "name": "declared inventory and container capacity gates; partial store and pickup conserve the remainder",
+      "pass": true
+    },
+    {
+      "name": "sitting cat blocks single chest for view/take/store",
+      "pass": true
+    },
+    {
+      "name": "sitting cat blocks other half of double chest for view/take/store",
+      "pass": true
+    }
+  ],
+  "raw_sha256": "44a657007add45a8c0e1a96027ae195bef4eea008f335222c95f6671910d6a7c",
+  "source_head": null,
+  "scope": "Intermediate run; see working-run-7.md for exact source timing, not final-head acceptance"
+}

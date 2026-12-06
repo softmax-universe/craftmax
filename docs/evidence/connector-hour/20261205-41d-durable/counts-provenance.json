@@ -1,0 +1,82 @@
+{
+  "sourceRevision": "a2d3876e14268411772a5dc94f1a4dccf5223ceb",
+  "wrapperStartedAt": "2026-12-05T10:43:48.169408+00:00",
+  "instanceId": "i-0a9afe8bff966503f",
+  "host": "172.31.53.138",
+  "shape": "m7i.large",
+  "recordedRepliesOnly": true,
+  "command": [
+    "node",
+    "connector/paper/hour.mjs"
+  ],
+  "clockOverride": false,
+  "nodeOptions": null,
+  "hardTimeoutSeconds": 4500,
+  "selfTerminateAfterBootMinutes": 150,
+  "requiredInvariant": "One unaccelerated 3600s actual Paper capture; preserve raw evidence on every exit.",
+  "suggestedMechanism": "Detached setsid/nohup Python supervisor, timeout foreground node, gzip and git finalizer.",
+  "wrapperEndedAt": "2026-12-05T10:44:24.772548+00:00",
+  "wrapperElapsedSeconds": 36.60314310399997,
+  "captureExitCode": 1,
+  "exception": null,
+  "missingRawFiles": [],
+  "eventCounts": {
+    "provenance": 1,
+    "server": 2,
+    "owner-message": 2,
+    "wire": 4,
+    "status": 1,
+    "begin": 1,
+    "outcome": 1,
+    "failure": 1
+  },
+  "outcomeCounts": {
+    "local:text_suppressed": 1
+  },
+  "auditResultCounts": {},
+  "records": {
+    "provenance": {
+      "at": "2026-12-05T10:43:48.632Z",
+      "ms": 460.699031,
+      "kind": "provenance",
+      "sourceRevision": "a2d3876e14268411772a5dc94f1a4dccf5223ceb",
+      "dirty": "",
+      "node": "v22.21.1",
+      "clock": "performance.now(), no override",
+      "durationSeconds": 3600,
+      "sourceHashes": {
+        "connector/paper/hour.mjs": "74955a2160d9687409da0ef9c2585793078bdf4eb152ea8c18ac8948661697db",
+        "connector/paper/hour-replies.json": "2ef8ccd124dc5979f37b7f7f1447631758cd628eea0eae22506ac6847d5059cd",
+        "connector/index.mjs": "6588c415df8c7ac4c7831ab007c30efb9eecdf1b184d7f405910f3e2b69c920b",
+        "demo/server.sh": "f952e1b278de5ac5f4fd8cf3bdbd888821d0ee5d9f37db314d7cfcd3acb3da97",
+        "spec/v0.1/reference-limits.json": "61af0129ab5beebbf26ce5c90de7b861235404e8a893c3b3a8a3d9d5e638d042"
+      },
+      "adapterJarSha256": "e08fb68dda2e7370f429a08ebca1222571c64af7c87085a48e600036b8ce064d"
+    },
+    "begin": {
+      "at": "2026-12-05T10:44:21.962Z",
+      "ms": 33790.839282,
+      "kind": "begin",
+      "body": "h_a7c9e61e-d4b5-45dc-b7d1-f7f55ca10859",
+      "generation": 1,
+      "limits": {
+        "deadline_s_max": 60,
+        "scan_radius_max": 16,
+        "actions_per_s_connection": 200,
+        "actions_per_s_body": 20,
+        "state_bytes_max": 65536,
+        "state_per_s_max": 20,
+        "reply_chars": {
+          "minor": 120,
+          "adult": 300
+        }
+      }
+    },
+    "failure": {
+      "at": "2026-12-05T10:44:21.966Z",
+      "ms": 33794.118051,
+      "kind": "failure",
+      "error": "AssertionError [ERR_ASSERTION]: {\"id\":\"action-fbd7ff14-5f00-4455-b69a-0dd3076b73c3\",\"source\":\"local\",\"result\":{\"status\":\"cancelled\",\"code\":\"text_suppressed\",\"note\":\"\",\"evidence\":{}}}\n\n'local' !== 'adapter'\n\n    at act (file:///home/ubuntu/craftmax-hour-41d/connector/paper/hour.mjs:67:14)\n    at async file:///home/ubuntu/craftmax-hour-41d/connector/paper/hour.mjs:81:24"
+    }
+  }
+}

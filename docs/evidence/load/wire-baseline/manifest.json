@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-05T14:40:32.756Z",
+  "baseCommit": "709501d5ca5b680f4eb23625d768202dc0e828be",
+  "dirtyPaths": [
+    "M ops/load/run.sh",
+    "?? ops/load/capture.mjs",
+    "?? ops/load/fleet.mjs",
+    "?? ops/load/fleet.test.mjs"
+  ],
+  "sources": {
+    "ops/load/fleet.mjs": "f0a6c5264de991c7d6983817ea7452d37f772311802149105475033fd9fc3f43",
+    "ops/load/capture.mjs": "717808d5178f63a40ad36b22639e156a71fd7c04f656a51c3c0404c50f1d79c5",
+    "ops/load/run.sh": "a6c497ae8953c8e2d4a549d89b9a1a233dd7a6537c64e0e97734471a0091be75",
+    "connector/index.mjs": "81b704eaa070ad2f83fa318ab23d087d9d53115df3a528efc146fa9c90267a5d",
+    "connector/test/endpoint.mjs": "584c870ada0f9aa8a831a59a0879c6d7ca3f3da9951869f47ea315fd49b13b3a",
+    "ops/metrics/metrics.mjs": "36b883dcca1c55d0a0d090c7b0a32f5dd8c8cb41104797eead8751f3da4817a3",
+    "evals/owner/fake.mjs": "eab27fe7980b7a5959eccdbce6fd0bacc48d707fc0f05086c0dca59c0e86ab07",
+    "evals/personas.mjs": "6f82b905c9048311d6c1bcd80d4f8728c71c2f1e01d7cec4797859cf564d75f2"
+  },
+  "runs": [
+    {
+      "command": "node ops/load/fleet.mjs --size 300 --rounds 5 --interval-ms 1000 --adapters 3",
+      "file": "fleet-300.json",
+      "sha256": "6da47f81cc08fe2d6c017bc41f670553a2f7ddf7de27dac9760238371f224498",
+      "exitCode": 0,
+      "status": "passed-fixture-only",
+      "expected": 1500,
+      "completed": 1500,
+      "wallMs": 10346.400425
+    },
+    {
+      "command": "node ops/load/fleet.mjs --size 1000 --rounds 5 --interval-ms 1000 --adapters 3",
+      "file": "fleet-1000.json",
+      "sha256": "5aece95279c0b6c136f7df748475dbe1d00851b07e0c9862badb70f750fde1d1",
+      "exitCode": 0,
+      "status": "passed-fixture-only",
+      "expected": 5000,
+      "completed": 5000,
+      "wallMs": 24034.397674
+    },
+    {
+      "command": "node ops/load/fleet.mjs --size 3000 --rounds 5 --interval-ms 1000 --adapters 3",
+      "file": "fleet-3000.json",
+      "sha256": "1f0afa8b252366af7cb3e53e7cfead22eaff2d3ad23e7e186b1508fc3ca60f9e",
+      "exitCode": 0,
+      "status": "passed-fixture-only",
+      "expected": 15000,
+      "completed": 15000,
+      "wallMs": 63315.70218
+    }
+  ]
+}

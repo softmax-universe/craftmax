@@ -1,0 +1,30 @@
+{
+  "elapsedMs": 3600256.744192,
+  "wallElapsedMs": 3600257,
+  "actions": 25011,
+  "authoritativeRows": 25011,
+  "queries": 24969,
+  "replies": 42,
+  "localPaced": 24968,
+  "rateLimited": 0,
+  "connectionPeak": 9,
+  "bodyPeak": 9,
+  "states": 25010,
+  "statePeak": 9,
+  "stateBytesMax": 1448,
+  "maxActionGapMs": 251.26606300000276,
+  "sourceRevision": "6fed2541e5ebe57844cbd86fb257896c97f97628",
+  "adapterJarSha256": "de257cf33f52fd76b8cdd357185198f268ecc0e7b96bf201f611292a312933a3",
+  "limits": {
+    "deadline_s_max": 60,
+    "scan_radius_max": 16,
+    "actions_per_s_connection": 200,
+    "actions_per_s_body": 20,
+    "state_bytes_max": 65536,
+    "state_per_s_max": 20,
+    "reply_chars": {
+      "minor": 120,
+      "adult": 300
+    }
+  }
+}

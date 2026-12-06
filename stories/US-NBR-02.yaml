@@ -1,0 +1,11 @@
+id: US-NBR-02
+needs: paper
+fixture: paper-product-observations
+timeoutMs: 90000
+steps:
+  - view: wire
+    expect: {"product": true, "foreignClicks": 0, "foreignHeard": 0, "ownerClicks": 1, "ownerHeard": 1, "textActions": 1, "shown": 1, "violations": 0}
+  - view: owner
+    expect: {"privateReply": true, "bystanderHelperLines": 0}
+  - view: server
+    expect: {"auditMatches": true, "bodyPresent": true}

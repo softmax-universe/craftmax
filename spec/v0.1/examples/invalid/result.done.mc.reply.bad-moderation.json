@@ -1,0 +1,19 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.reply",
+  "why": "moderation is passed or rewritten",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "a-48",
+    "result": {
+      "status": "done",
+      "code": "shown",
+      "note": "",
+      "evidence": {
+        "shown": "hi",
+        "moderation": "blocked"
+      }
+    }
+  }
+}

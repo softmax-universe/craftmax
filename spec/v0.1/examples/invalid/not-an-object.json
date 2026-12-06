@@ -1,0 +1,7 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "why": "A JSON string, not an object",
+  "expect_code": "bad_message",
+  "message": "mc.goto"
+}

@@ -1,0 +1,184 @@
+[
+  {
+    "helpers": 100,
+    "status": "complete",
+    "mapping": 100,
+    "instructions": 300,
+    "receipts": 1500,
+    "views": 300,
+    "logons": 100,
+    "logoffs": 100,
+    "paperWarnings": 0,
+    "stages": [
+      {
+        "stage": "setup-0",
+        "started": 1796446006771.1255,
+        "timeoutMs": 1200000,
+        "status": "complete",
+        "ended": 1796446050830.6643,
+        "wallMs": 44059.538818359375
+      },
+      {
+        "stage": "verify-0",
+        "started": 1796446243561.5645,
+        "timeoutMs": 1200000,
+        "status": "complete",
+        "ended": 1796446252226.7703,
+        "wallMs": 8665.205810546875
+      },
+      {
+        "stage": "teardown-0",
+        "started": 1796446252226.7996,
+        "timeoutMs": 30000,
+        "status": "complete",
+        "ended": 1796446255353.9563,
+        "wallMs": 3127.15673828125
+      }
+    ],
+    "metrics": {
+      "helpers": 100,
+      "completed": 300,
+      "expected": 300,
+      "verifiedZeroExits": 300,
+      "actions": 1500,
+      "steps": 1800,
+      "wallMs": 192721.69848632812,
+      "started": 1796446050835.275,
+      "baselineSample": 219,
+      "finalSample": 1166,
+      "backendWaitedCpuMs": 3630,
+      "cgroupCpuMs": 358221.823,
+      "cgroupCpuCores": 1.8587518987926137,
+      "cgroupCpuMsPerHelper": 3582.21823,
+      "peakCgroupMemoryBytes": 6026600448,
+      "fixtureCpuMs": 85019.562,
+      "provisionedUsdPerHelperHour": null,
+      "stepEndToEndMs": {
+        "p50": 357.515869140625,
+        "p99": 11579.485595703125
+      },
+      "endToEndMs": {
+        "p50": 13129.039306640625,
+        "p99": 14370.052001953125
+      },
+      "startMs": {
+        "p50": 37.661376953125,
+        "p99": 75.94775390625
+      },
+      "reducerMs": {
+        "p50": 0.15542599999935192,
+        "p99": 0.9786639999999949
+      },
+      "runtimeStepMs": {
+        "p50": 8.795654296875,
+        "p99": 1326.7265625
+      },
+      "peakTreeRssBytes": 1753096192,
+      "peakTreeRssBytesPerHelper": 17530961.92,
+      "idleBackendRssBytes": 130351104,
+      "peakTreeProcesses": 74,
+      "loadavgBefore": [
+        11.34,
+        10.62,
+        6.87
+      ],
+      "loadavgAfter": [
+        10.12,
+        9.69,
+        7.14
+      ]
+    },
+    "rawSha256": "60e3a51243f2f3a9a185caa9cbae365deb594e6b1116f6cdcb727df38ddbc7ae"
+  },
+  {
+    "helpers": 300,
+    "status": "complete",
+    "mapping": 300,
+    "instructions": 900,
+    "receipts": 4500,
+    "views": 900,
+    "logons": 300,
+    "logoffs": 300,
+    "paperWarnings": 57,
+    "stages": [
+      {
+        "stage": "setup-0",
+        "started": 1796446287960.7837,
+        "timeoutMs": 1200000,
+        "status": "complete",
+        "ended": 1796446679807.2056,
+        "wallMs": 391846.421875
+      },
+      {
+        "stage": "verify-0",
+        "started": 1796447535581.4905,
+        "timeoutMs": 1200000,
+        "status": "complete",
+        "ended": 1796447702882.7214,
+        "wallMs": 167301.23095703125
+      },
+      {
+        "stage": "teardown-0",
+        "started": 1796447702882.761,
+        "timeoutMs": 30000,
+        "status": "complete",
+        "ended": 1796447725870.5276,
+        "wallMs": 22987.7666015625
+      }
+    ],
+    "metrics": {
+      "helpers": 300,
+      "completed": 900,
+      "expected": 900,
+      "verifiedZeroExits": 900,
+      "actions": 4500,
+      "steps": 5400,
+      "wallMs": 855751.009765625,
+      "started": 1796446679812.9673,
+      "baselineSample": 1740,
+      "finalSample": 5208,
+      "backendWaitedCpuMs": 9080,
+      "cgroupCpuMs": 2145486.742,
+      "cgroupCpuCores": 2.507139013002872,
+      "cgroupCpuMsPerHelper": 7151.622473333334,
+      "peakCgroupMemoryBytes": 9509224448,
+      "fixtureCpuMs": 590377.26,
+      "provisionedUsdPerHelperHour": null,
+      "stepEndToEndMs": {
+        "p50": 1097.37939453125,
+        "p99": 625834.4975585938
+      },
+      "endToEndMs": {
+        "p50": 349385.63134765625,
+        "p99": 670209.5715332031
+      },
+      "startMs": {
+        "p50": 39.3525390625,
+        "p99": 101.74365234375
+      },
+      "reducerMs": {
+        "p50": 0.14333299999998417,
+        "p99": 0.9603740000000016
+      },
+      "runtimeStepMs": {
+        "p50": 80.69970703125,
+        "p99": 625834.4975585938
+      },
+      "peakTreeRssBytes": 1786040320,
+      "peakTreeRssBytesPerHelper": 5953467.733333333,
+      "idleBackendRssBytes": 129118208,
+      "peakTreeProcesses": 77,
+      "loadavgBefore": [
+        15.68,
+        12.05,
+        9.07
+      ],
+      "loadavgAfter": [
+        4.59,
+        5.95,
+        7.66
+      ]
+    },
+    "rawSha256": "62cf84c3621b75247f8f8b26def553efda3d2227ce73b683a9a83901b79b5448"
+  }
+]

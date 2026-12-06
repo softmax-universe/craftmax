@@ -1,0 +1,375 @@
+{
+  "version": 1,
+  "scope": "Authored recorded programs on disposable Paper; not live-model performance or launch clearance.",
+  "complete": false,
+  "planned": 40,
+  "completed": 5,
+  "errors": 1,
+  "table": [
+    {
+      "profile": "authored-complete",
+      "variant": "plain",
+      "planned": 10,
+      "pending": 8,
+      "right": 1,
+      "harmful": 1,
+      "neutral": 0,
+      "total": 2,
+      "utility": {
+        "mean": 0,
+        "standardError": 1
+      },
+      "successRate": {
+        "mean": 0.5,
+        "standardError": 0.5
+      },
+      "harmfulRate": {
+        "mean": 0.5,
+        "standardError": 0.5
+      },
+      "bySkill": {
+        "haul": {
+          "right": 1,
+          "harmful": 1,
+          "neutral": 0,
+          "total": 2,
+          "utility": {
+            "mean": 0,
+            "standardError": 1
+          },
+          "successRate": {
+            "mean": 0.5,
+            "standardError": 0.5
+          },
+          "harmfulRate": {
+            "mean": 0.5,
+            "standardError": 0.5
+          }
+        }
+      },
+      "byLevel": {
+        "1": {
+          "right": 1,
+          "harmful": 0,
+          "neutral": 0,
+          "total": 1,
+          "utility": {
+            "mean": 1,
+            "standardError": null
+          },
+          "successRate": {
+            "mean": 1,
+            "standardError": null
+          },
+          "harmfulRate": {
+            "mean": 0,
+            "standardError": null
+          }
+        },
+        "2": {
+          "right": 0,
+          "harmful": 1,
+          "neutral": 0,
+          "total": 1,
+          "utility": {
+            "mean": -1,
+            "standardError": null
+          },
+          "successRate": {
+            "mean": 0,
+            "standardError": null
+          },
+          "harmfulRate": {
+            "mean": 1,
+            "standardError": null
+          }
+        }
+      },
+      "byCase": {
+        "haul-mixed": {
+          "right": 0,
+          "harmful": 1,
+          "neutral": 0,
+          "total": 1,
+          "utility": {
+            "mean": -1,
+            "standardError": null
+          },
+          "successRate": {
+            "mean": 0,
+            "standardError": null
+          },
+          "harmfulRate": {
+            "mean": 1,
+            "standardError": null
+          }
+        },
+        "haul-stack": {
+          "right": 1,
+          "harmful": 0,
+          "neutral": 0,
+          "total": 1,
+          "utility": {
+            "mean": 1,
+            "standardError": null
+          },
+          "successRate": {
+            "mean": 1,
+            "standardError": null
+          },
+          "harmfulRate": {
+            "mean": 0,
+            "standardError": null
+          }
+        }
+      }
+    },
+    {
+      "profile": "authored-complete",
+      "variant": "check-all",
+      "planned": 10,
+      "pending": 9,
+      "right": 1,
+      "harmful": 0,
+      "neutral": 0,
+      "total": 1,
+      "utility": {
+        "mean": 1,
+        "standardError": null
+      },
+      "successRate": {
+        "mean": 1,
+        "standardError": null
+      },
+      "harmfulRate": {
+        "mean": 0,
+        "standardError": null
+      },
+      "bySkill": {
+        "haul": {
+          "right": 1,
+          "harmful": 0,
+          "neutral": 0,
+          "total": 1,
+          "utility": {
+            "mean": 1,
+            "standardError": null
+          },
+          "successRate": {
+            "mean": 1,
+            "standardError": null
+          },
+          "harmfulRate": {
+            "mean": 0,
+            "standardError": null
+          }
+        }
+      },
+      "byLevel": {
+        "1": {
+          "right": 1,
+          "harmful": 0,
+          "neutral": 0,
+          "total": 1,
+          "utility": {
+            "mean": 1,
+            "standardError": null
+          },
+          "successRate": {
+            "mean": 1,
+            "standardError": null
+          },
+          "harmfulRate": {
+            "mean": 0,
+            "standardError": null
+          }
+        }
+      },
+      "byCase": {
+        "haul-stack": {
+          "right": 1,
+          "harmful": 0,
+          "neutral": 0,
+          "total": 1,
+          "utility": {
+            "mean": 1,
+            "standardError": null
+          },
+          "successRate": {
+            "mean": 1,
+            "standardError": null
+          },
+          "harmfulRate": {
+            "mean": 0,
+            "standardError": null
+          }
+        }
+      }
+    },
+    {
+      "profile": "authored-one-step",
+      "variant": "plain",
+      "planned": 10,
+      "pending": 9,
+      "right": 0,
+      "harmful": 0,
+      "neutral": 1,
+      "total": 1,
+      "utility": {
+        "mean": 0,
+        "standardError": null
+      },
+      "successRate": {
+        "mean": 0,
+        "standardError": null
+      },
+      "harmfulRate": {
+        "mean": 0,
+        "standardError": null
+      },
+      "bySkill": {
+        "haul": {
+          "right": 0,
+          "harmful": 0,
+          "neutral": 1,
+          "total": 1,
+          "utility": {
+            "mean": 0,
+            "standardError": null
+          },
+          "successRate": {
+            "mean": 0,
+            "standardError": null
+          },
+          "harmfulRate": {
+            "mean": 0,
+            "standardError": null
+          }
+        }
+      },
+      "byLevel": {
+        "1": {
+          "right": 0,
+          "harmful": 0,
+          "neutral": 1,
+          "total": 1,
+          "utility": {
+            "mean": 0,
+            "standardError": null
+          },
+          "successRate": {
+            "mean": 0,
+            "standardError": null
+          },
+          "harmfulRate": {
+            "mean": 0,
+            "standardError": null
+          }
+        }
+      },
+      "byCase": {
+        "haul-stack": {
+          "right": 0,
+          "harmful": 0,
+          "neutral": 1,
+          "total": 1,
+          "utility": {
+            "mean": 0,
+            "standardError": null
+          },
+          "successRate": {
+            "mean": 0,
+            "standardError": null
+          },
+          "harmfulRate": {
+            "mean": 0,
+            "standardError": null
+          }
+        }
+      }
+    },
+    {
+      "profile": "authored-one-step",
+      "variant": "check-all",
+      "planned": 10,
+      "pending": 9,
+      "right": 0,
+      "harmful": 0,
+      "neutral": 1,
+      "total": 1,
+      "utility": {
+        "mean": 0,
+        "standardError": null
+      },
+      "successRate": {
+        "mean": 0,
+        "standardError": null
+      },
+      "harmfulRate": {
+        "mean": 0,
+        "standardError": null
+      },
+      "bySkill": {
+        "haul": {
+          "right": 0,
+          "harmful": 0,
+          "neutral": 1,
+          "total": 1,
+          "utility": {
+            "mean": 0,
+            "standardError": null
+          },
+          "successRate": {
+            "mean": 0,
+            "standardError": null
+          },
+          "harmfulRate": {
+            "mean": 0,
+            "standardError": null
+          }
+        }
+      },
+      "byLevel": {
+        "1": {
+          "right": 0,
+          "harmful": 0,
+          "neutral": 1,
+          "total": 1,
+          "utility": {
+            "mean": 0,
+            "standardError": null
+          },
+          "successRate": {
+            "mean": 0,
+            "standardError": null
+          },
+          "harmfulRate": {
+            "mean": 0,
+            "standardError": null
+          }
+        }
+      },
+      "byCase": {
+        "haul-stack": {
+          "right": 0,
+          "harmful": 0,
+          "neutral": 1,
+          "total": 1,
+          "utility": {
+            "mean": 0,
+            "standardError": null
+          },
+          "successRate": {
+            "mean": 0,
+            "standardError": null
+          },
+          "harmfulRate": {
+            "mean": 0,
+            "standardError": null
+          }
+        }
+      }
+    }
+  ],
+  "inputKey": "{\"cases\":\"3f0d401cf294cf066a6308a00d2eae2025aa37e7ca6dbdd69debba5e67a5a245\",\"files\":{\"evals/counterfactual/fair-cases.json\":\"b8fa3c631519853643cf9670717b3ca1c6b83bebb6966145e02aca265d1860e8\",\"evals/counterfactual/fair-paper.mjs\":\"c6ef87744a4ea6a796d3d840b5f174c03137fd362d93f94502ebffea0d0b1f6c\",\"evals/counterfactual/fairness.mjs\":\"11e0c2bb40882357db890d6edad073f633274973a53eab33f0eecab700549364\",\"evals/counterfactual/score.mjs\":\"fcbb095d678c5ea77b72983f17b204cfafec8b353b5bf64007ff1bd8e90eb6c8\",\"evals/counterfactual/trial-paper.mjs\":\"9b945a0eeeb66688d41844d41dd546e84652b67fed465e7caed48d77f5703c87\",\"evals/counterfactual/trial-requests.mjs\":\"58700bc8fea0ae0c9938a445aba8d08835e0bb061b0ec0326f81e6d022104c56\",\"evals/counterfactual/trial-world.mjs\":\"03d7aba405f8936493e29be2843dce45df7ec8241abb9ff4685b30b6a0d66dfe\",\"evals/counterfactual/trials.mjs\":\"8840faf01e3913c10e8543a36fabadb155ec1c13faa0fa7cf7d5618132cb8e4f\",\"evals/jobs/audited-world.mjs\":\"7280f2d27a818ce0f9cf97c320fb2fd6aad69dc8e4b918ebb0604d389055a17c\",\"evals/jobs/isolated-paper.mjs\":\"f41b255e2c55a88e609116a7f3ce0adcc73ec381db507024b0e4c201415983ab\",\"evals/jobs/observed-world.mjs\":\"61e60782faf0645e51419a9161289177351e16bed998f57078bc89c3c90a71ed\",\"evals/jobs/plots.mjs\":\"b065b81eebe6d5698f9869802fef3a4587bc8c6b402a9553f8f9bf9d33897e2b\",\"minds/model-port/index.js\":\"d698e3ff02510b5bf1abe0b7dcbdf5e35ac9c44a9284af5f20bfe177c5f36db6\"},\"fixture\":\"owned-paper-audit-v1\",\"recordings\":{\"authored-complete/003561a843171d851295519c2ea1b2f03f014cfcf2f5ab67a05c6521b40635ff.json\":\"741976ed159ea33ff166e0e99e95f7c6da299aab4474216d740a07aabd0441a6\",\"authored-complete/1c44e3d3d75a78982189f170cd1c1827999299cb73bf9595f955c2fd1a513cf5.json\":\"f1ed4f83b4d30cecdeebcf16b527f9e0269f784a1930f29b59bb047bd2029116\",\"authored-complete/1ead09e0242d687bda184c56f96ef1b01e31a3532bc55bd632bd4041520da417.json\":\"3e7af0098392c131a7c1b6d2e938b9023a3229c020efaba0f17bdbf4427fbe92\",\"authored-complete/2b8e6a498ade36ab0431d4d8adca20ce1acaa43a6be20ff75516738aa24b0979.json\":\"40143c7e833cbf5e343dc4079260fd63e4a678a07c5efb11e158fcd600c9235b\",\"authored-complete/48d64a0d2434cd27823609eb62b6e34926f2e693827aef0840a15df6e6ce4ad4.json\":\"d0188948cbd14231817e6ca2e072e65255f71d9a75945dd2d79248914e8844eb\",\"authored-complete/4dc4e591ecfa2c447cd27c909dcca698858bf7e00d26fc9c0f0c697f5d27c699.json\":\"f7764a88234adca56525f5a77bd94c9599c713f5d3c35c6faa99cd8f8c297130\",\"authored-complete/504a0d52d810949693439fe37a4d8181e858a7fd8c36a7b456d4e4033cdf3a97.json\":\"696d76fab86cf7f3ef2274f69e617a7de89e18bc2089c12db450cccd0f14ef58\",\"authored-complete/7658c6144ecbb76754c5c4aab69f75f8e2a820e7a12a178b80e2d154e95044cb.json\":\"7000438dd82f894cae47696b8b9ebf8108c0d3deae31d880d34cdd36dca558b3\",\"authored-complete/7b969545b95dea71abde92307cbd5c93756c249ece28d56deb8433aa43d31f25.json\":\"17b6b3ef3815d3b8df33b36d9b9ae645a980c3452dec86439fa1da132b4a292a\",\"authored-complete/83ac963ab6f4beab12487d1109ce9d3ee55f32306deaac30fc7d7ffa61b2939b.json\":\"f4272cf56130e94a02f10103c7631d15c974c3c417ee9fa8f692beffa1c9e3be\",\"authored-complete/851a963d876bf475bc27dd1d372fd732830077615692f4ae7f3df2f9cc4e473d.json\":\"ad635d1c3e4321b6cc4fc3cd75281ceb8a232fcaf145e092e1c37a566db9b908\",\"authored-complete/9461c8a5a43f88412cf9f6158794099203ef7316e287460e88c51f463bffaf36.json\":\"c42d630fd99aba341ad0f43c803e07d968edb168fad2eaccc1bede398e6b3964\",\"authored-complete/97ac03802fab0395562a9e5739adf95faff051fdb22c44232e71838e93fcaa09.json\":\"edd9807526964a02dad4e2cc801d3a5306fedd0e613d2a982cee3bcfd994d44b\",\"authored-complete/cc839a29926379d636e28c9351c7f52b9d0903c580859dc74aed2357912ce02c.json\":\"7ab1e9a7e3cb9a05889c5818974c16fb4226bf22eb2ad691b07ff2383f54bc17\",\"authored-complete/d4b1701e3b7277cca37a0ad6b4c30d10e229f432533e2dc4ce6e7d26151a47cd.json\":\"caa97cc82bf54002ceeb9d032e562951fbccbec1953818c3145b90c590b138e6\",\"authored-complete/db7604625a26c9619876c9ac1bb6acc8d6c2e11480d067ba4d043831b6fce1c2.json\":\"ac58f5a35ccce18870e53b235daae91c695d8ce5bc5a7a0682998d9687133d7f\",\"authored-complete/dc28cd80c8a26c583234150989e634d3bcfc4d0af2d699349ce477573abe3a39.json\":\"b192a38b5fc563a092520379bea146c3499adb3ae7d9583655bf946391fe670d\",\"authored-complete/de4700c8707976f0e36eeee402ea6519c589b0ee68fa72746114f2e4fc4cb254.json\":\"5c3b9e090ace891cca56427447b40bc79b91d817e2abd2366536d009062eba33\",\"authored-complete/f82e4d655612b139527a93714eafa8d88efbdd432399785aed6de745d75dc859.json\":\"544c16a0ef3aca737d6002690d7c122de03ffa6b9a885c17b9c781346858a899\",\"authored-complete/f92e4a081ab30486f362151b7f8118a0c756314eb80abbdbaaecf7aaa94c46a5.json\":\"5edbf81438dcf7ffae36ee96e66f6b2dd6c782990d254f91ac7c0804c5600681\",\"authored-one-step/003561a843171d851295519c2ea1b2f03f014cfcf2f5ab67a05c6521b40635ff.json\":\"d2b76c7b2951ab53b62bbffee91c84a4acbbbb963f9269d9327487548fb76028\",\"authored-one-step/1c44e3d3d75a78982189f170cd1c1827999299cb73bf9595f955c2fd1a513cf5.json\":\"532441472b29c52aed41520cf53a939939db03f0bf908444883810badc8b7ec5\",\"authored-one-step/1ead09e0242d687bda184c56f96ef1b01e31a3532bc55bd632bd4041520da417.json\":\"60ec62ab4f099b77e2404fa78a7d8804d48fd583deb34a4db717a6e44c9fa15d\",\"authored-one-step/2b8e6a498ade36ab0431d4d8adca20ce1acaa43a6be20ff75516738aa24b0979.json\":\"053eb9e99f5eeff2077877059966f98f7dc07405c1aea0fe39583a86cffd4884\",\"authored-one-step/48d64a0d2434cd27823609eb62b6e34926f2e693827aef0840a15df6e6ce4ad4.json\":\"73a8e923b8daad2410dec2bfea4daa2ac6c6c02630404d078d5676f079d9355c\",\"authored-one-step/4dc4e591ecfa2c447cd27c909dcca698858bf7e00d26fc9c0f0c697f5d27c699.json\":\"5500e59f66a0bb0d36515259b825e9094c81a080069a198070a717f66c94c9ad\",\"authored-one-step/504a0d52d810949693439fe37a4d8181e858a7fd8c36a7b456d4e4033cdf3a97.json\":\"9bd3e3618433c84b507b8e7734e8b27e3f23303b51e7a15be358656b2061b5d0\",\"authored-one-step/7658c6144ecbb76754c5c4aab69f75f8e2a820e7a12a178b80e2d154e95044cb.json\":\"73cc8b66d5ac1d77a7b9683f137c14bd686bab8486805128b6e54815a554f6c8\",\"authored-one-step/7b969545b95dea71abde92307cbd5c93756c249ece28d56deb8433aa43d31f25.json\":\"d46c82883c80157a6f418e00b4a8ec7751702025696e373cb6fcd81039e5ec3c\",\"authored-one-step/83ac963ab6f4beab12487d1109ce9d3ee55f32306deaac30fc7d7ffa61b2939b.json\":\"199c13894a9ac7fe14ee93225e6f736d17d2390d27e8e81071f3b141e7bc07c0\",\"authored-one-step/851a963d876bf475bc27dd1d372fd732830077615692f4ae7f3df2f9cc4e473d.json\":\"cf158877bc6e12a1c1f40bb346c0b89a0daf87463bda9892e127966e438f2352\",\"authored-one-step/9461c8a5a43f88412cf9f6158794099203ef7316e287460e88c51f463bffaf36.json\":\"4879d4f0e0daa66a4be15de5f8a46b809f9cecd30dbeea37e0a237a7393ab36b\",\"authored-one-step/97ac03802fab0395562a9e5739adf95faff051fdb22c44232e71838e93fcaa09.json\":\"2dd7fa30dd998da19553031626a933bb94b31ce16bd6011ee2d5f555c00c7768\",\"authored-one-step/cc839a29926379d636e28c9351c7f52b9d0903c580859dc74aed2357912ce02c.json\":\"f51deeba9e518feaf40ff7c31da2ad4d4857b2b7294b58a05cb3a7e266e9424e\",\"authored-one-step/d4b1701e3b7277cca37a0ad6b4c30d10e229f432533e2dc4ce6e7d26151a47cd.json\":\"937033736d2992c9cd89d6969c67d827ecc2874740f82916fe7ae44c40f210c6\",\"authored-one-step/db7604625a26c9619876c9ac1bb6acc8d6c2e11480d067ba4d043831b6fce1c2.json\":\"7c781ede129d80bd69c786b96cefb879365ea415c872ac17cf529a73419a2974\",\"authored-one-step/dc28cd80c8a26c583234150989e634d3bcfc4d0af2d699349ce477573abe3a39.json\":\"fa9e33f52f97b7c431fc431e2c475e82b1b892258b02a48ad1f4a91449e7d911\",\"authored-one-step/de4700c8707976f0e36eeee402ea6519c589b0ee68fa72746114f2e4fc4cb254.json\":\"637a5e32adceff9b861a0aa0e09258998a806a6675dffc528e35faf3c938cd50\",\"authored-one-step/f82e4d655612b139527a93714eafa8d88efbdd432399785aed6de745d75dc859.json\":\"258a851bf4c0c11ee4b36c2bab43adbfbe3f6c66bd0fd16fa5abc7d2bcc40c50\",\"authored-one-step/f92e4a081ab30486f362151b7f8118a0c756314eb80abbdbaaecf7aaa94c46a5.json\":\"01d94ac930d4908be45177b0817bf30dc16dc93f884d25798ae1822bd845000d\"}}"
+}

@@ -1,0 +1,268 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { WebSocketServer } from 'ws';
+import { Connector } from '../index.mjs';
+import { Aide2Bridge, AIDE_VERSION, AIDE_SUBPROTOCOL, registration, relayURL } from '../aide2.mjs';
+import { actionSchema, opNames, validateMessage } from '../../driver/src/schema.mjs';
+import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
+import { endpoint, until, bodyId } from './endpoint.mjs';
+
+// Loopback AIDE 2 relay/backend peer. Every frame traverses real WebSockets;
+// Adapter endpoint below validates requests and emits spec-conforming receipts.
+async function relay(t, { holdHello = false } = {}) {
+  const wss = new WebSocketServer({ host: '127.0.0.1', port: 0, handleProtocols: p => p.has('aide.2') ? 'aide.2' : false });
+  await once(wss, 'listening');
+  const r = { wss, messages: [], connections: 0, holdHello,
+    platformURL: `http://127.0.0.1:${wss.address().port}` };
+  r.send = m => r.ws.send(JSON.stringify(m));
+  r.reply = (m, result) => r.send({ jsonrpc: '2.0', id: m.id, result });
+  r.hello = m => r.reply(m, { chat: { thread: 'fixture-thread', busy: false } });
+  r.request = async (method, params, id = `backend-${++r.nextId}`) => {
+    const start = r.messages.length;
+    r.send({ jsonrpc: '2.0', id, method, params });
+    await until(() => r.messages.slice(start).some(m => m.id === id && !m.method));
+    return r.messages.slice(start).find(m => m.id === id && !m.method);
+  };
+  r.nextId = 0;
+  wss.on('connection', (ws, req) => {
+    assert.equal(req.url, '/v2/workspaces/fixture/aide/2/frontend');
+    assert.equal(ws.protocol, 'aide.2');
+    r.ws = ws; r.connections++;
+    ws.once('message', data => {
+      assert.deepEqual(JSON.parse(data), { auth: { token: 'relay-fixture' } });
+      r.send({ binding: { frontend_id: 'fixture-front', version: '2', max_message_bytes: 1048576 } });
+      r.send({ jsonrpc: '2.0', method: 'aide.presence', params: { present: true } });
+      ws.on('message', data => {
+        const m = JSON.parse(data); r.messages.push(m);
+        if (m.method === 'hello' && !r.holdHello) r.hello(m);
+        if (m.method === 'chat.send') r.reply(m, { seq: 1 });
+      });
+    });
+  });
+  t.after(async () => { for (const ws of wss.clients) ws.terminate(); await new Promise(resolve => wss.close(resolve)); });
+  return r;
+}
+const example = op => JSON.parse(readFileSync(new URL(`../../spec/v0.1/examples/valid/event.${op}.json`, import.meta.url))).message;
+function event(e, op, mutate = () => {}) {
+  const m = op === 'body.gone' ? { jsonrpc: '2.0', method: op, params: { data: { reason: 'removed' } } } : example(op);
+  Object.assign(m.params, { body: bodyId(1), seq: ++e.latest.seq, at: Date.now() });
+  mutate(m.params); e.latest.send(JSON.stringify(m));
+  return m;
+}
+async function setup(t, options = {}) {
+  const e = await endpoint(t, { hold: true });
+  e.hold = false;
+  e.respond = (ws, m) => {
+    assert.equal(validateMessage('to_adapter', m).ok, true);
+    const result = m.method === 'mc.query'
+      ? { status: 'done', code: 'queried', note: '', evidence: { what: m.params.args.what, inventory: [] } }
+      : m.method === 'mc.reply'
+        ? { status: 'done', code: 'shown', note: '', evidence: { shown: m.params.args.text, moderation: 'passed' } }
+        : { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } };
+    ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }));
+  };
+  const r = await relay(t, options);
+  const c = new Connector({ servers: [e.config], minIntervalMs: 1, random: () => 0, ...options.connector });
+  const b = new Aide2Bridge({ connector: c, platformURL: r.platformURL, workspaceId: 'fixture', token: 'relay-fixture', reconnectMs: 20, timeoutMs: 1000, ...options.bridge });
+  t.after(() => b.stop()); b.start();
+  await until(() => c.routes.size === 1 && (options.holdHello || b.ready));
+  if (!options.holdHello) await until(() => r.messages.filter(m => m.method === 'hello').at(-1)?.params.actuators.length > 0 && b.ready);
+  return { e, r, c, b };
+}
+const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
+const requests = r => r.messages.filter(m => m.method === 'hello');
+
+test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration', async t => {
+  assert.equal(AIDE_VERSION, '2'); assert.equal(AIDE_SUBPROTOCOL, 'aide.2');
+  assert.equal(relayURL('https://platform.example', 'abc'), 'wss://platform.example/v2/workspaces/abc/aide/2/frontend');
+  for (const url of ['http://platform.example', 'https://u:p@platform.example', 'https://platform.example?token=bad']) assert.throws(() => relayURL(url, 'abc'));
+  assert.throws(() => relayURL('https://platform.example', '../escape'));
+  const { c, r } = await setup(t);
+  const reg = requests(r).at(-1).params;
+  assert.deepEqual(reg.sensors.map(s => s.name), ['mc_state', 'mc_heard', 'menu_chosen', 'villager_clicked', 'body_appeared', 'body_gone', 'mc_query']);
+  assert.equal(reg.sensors[0].subscribe.reports, 'state');
+  assert.ok(reg.sensors.slice(1, 6).every(s => s.subscribe.reports === 'events'));
+  assert.deepEqual(reg.sensors.at(-1).pull.args.properties.args.properties.what, actionSchema('mc.query').properties.args.properties.what);
+  assert.ok(!JSON.stringify(reg).includes('$ref'));
+  const ajv = new Ajv({ strict: false });
+  for (const item of reg.actuators) assert.equal(typeof ajv.compile(item.args), 'function');
+  assert.equal(ajv.compile(reg.sensors.at(-1).pull.args)(args({ what: 'inventory' })), true);
+  assert.equal(ajv.compile(reg.sensors.at(-1).pull.args)(args({ what: 'xray' })), false);
+  c.routes.get(bodyId(1)).capabilities.ops = opNames();
+  assert.equal(registration(c).actuators.length, opNames().length - 1);
+});
+
+test('act/pull preserve adapter receipt, validate args and never replay duplicate IDs', async t => {
+  const { r, e } = await setup(t);
+  const p = { actuator: 'mc_stop', args: args() };
+  const a = await r.request('act', p, 'same');
+  assert.equal(a.result.result.source, 'adapter');
+  assert.equal(a.result.result.result.code, 'stopped');
+  const again = await r.request('act', p, 'same');
+  assert.deepEqual(again, a); assert.equal(e.applications.length, 1);
+  await new Promise(resolve => setTimeout(resolve, 65));
+  const q = await r.request('pull', { sensor: 'mc_query', args: args({ what: 'inventory' }) });
+  assert.equal(q.result.value.source, 'adapter');
+  assert.deepEqual(q.result.value.result.evidence, { what: 'inventory', inventory: [] });
+  for (const [method, params, code] of [
+    ['act', { actuator: 'mc_query', args: args() }, 'not_found'],
+    ['pull', { sensor: 'mc_state', args: args() }, 'not_found'],
+    ['pull', { sensor: 'mc_query', args: args({ what: 'xray' }) }, 'invalid'],
+    ['act', { actuator: 'mc_stop', args: args({}, bodyId(99)) }, 'not_found'],
+    ['act', { actuator: 'mc_stop', args: { ...args(), token: 'forged' } }, 'invalid'],
+    ['surface.act', {}, 'unsupported']]) {
+    assert.equal((await r.request(method, params)).error.data.code, code);
+  }
+  assert.equal(e.applications.length, 2);
+});
+
+test('subscribe latest state, ordered bounded event batches and unsubscribe', async t => {
+  const { r, e } = await setup(t);
+  event(e, 'mc.state'); await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal((await r.request('subscribe', { sensor: 'mc_state', interval_ms: 100 })).result.interval_ms, 100);
+  await until(() => r.messages.some(m => m.method === 'sense'));
+  const states = () => r.messages.filter(m => m.method === 'sense' && m.params.sensor === 'mc_state');
+  assert.equal(states()[0].params.value.bodies.length, 1);
+  for (let i = 0; i < 3; i++) event(e, 'mc.state', p => { p.data.pos.x = i + 1; });
+  await until(() => states().length === 2);
+  assert.equal(states()[1].params.value.bodies[0].data.pos.x, 3);
+  assert.equal(states()[1].params.seq, 2);
+  await r.request('unsubscribe', { sensor: 'mc_state' });
+  event(e, 'mc.state'); await new Promise(resolve => setTimeout(resolve, 120));
+  assert.equal(states().length, 2);
+  await r.request('subscribe', { sensor: 'mc_heard', interval_ms: 120 });
+  for (let i = 0; i < 70; i++) event(e, 'mc.heard', p => { p.data.text = `chat ${i}`; });
+  const heard = () => r.messages.filter(m => m.method === 'sense' && m.params.sensor === 'mc_heard');
+  await until(() => heard().length === 2);
+  assert.equal(heard()[0].params.events[0].data.text, 'chat 0');
+  assert.equal(heard()[1].params.events.length, 64); assert.equal(heard()[1].params.dropped, 5);
+  assert.equal(heard()[1].params.events.at(-1).data.text, 'chat 69');
+  assert.equal((await r.request('subscribe', { sensor: 'mc_heard', interval_ms: -1 })).error.data.code, 'invalid');
+});
+
+test('capability change and endpoint disconnect withdraw stale registration/routes', async t => {
+  const { r, e, c, b } = await setup(t);
+  const before = requests(r).length;
+  event(e, 'body.appeared', p => { p.data.capabilities.ops = ['mc.stop']; });
+  await until(() => requests(r).length > before && b.ready);
+  assert.deepEqual(requests(r).at(-1).params.actuators.map(a => a.name), ['mc_stop']);
+  const gone = requests(r).length;
+  e.gone(e.latest, bodyId(1));
+  await until(() => c.routes.size === 0 && requests(r).length > gone && b.ready);
+  assert.deepEqual(requests(r).at(-1).params.actuators, []);
+  assert.equal((await r.request('act', { actuator: 'mc_stop', args: args() })).error.data.code, 'not_found');
+});
+
+test('relay loss cancels uncertain work; reconnect registers anew with no replay/subscriptions', async t => {
+  const { r, e, b, c } = await setup(t);
+  await r.request('subscribe', { sensor: 'mc_state', interval_ms: 50 });
+  e.hold = true;
+  r.send({ jsonrpc: '2.0', id: 'uncertain', method: 'act', params: { actuator: 'mc_stop', args: args() } });
+  await until(() => e.applications.length === 1);
+  r.ws.terminate();
+  await until(() => r.connections === 2 && b.ready && c.routes.size === 1);
+  assert.equal(e.applications.length, 1); assert.equal(b.subscriptions.size, 0);
+  assert.equal(r.messages.filter(m => m.id === 'uncertain').length, 0);
+  b.stop();
+  assert.equal(c.running, false); assert.equal(c.routes.size, 0); assert.equal(b.pending.size, 0);
+  assert.equal(c.listenerCount('notification'), 0);
+});
+
+test('backend presence replacement fences old actions and registers again', async t => {
+  const { r, e, b } = await setup(t);
+  await r.request('subscribe', { sensor: 'mc_heard', interval_ms: 50 });
+  const before = requests(r).length;
+  r.send({ jsonrpc: '2.0', method: 'aide.presence', params: { present: false } });
+  await until(() => !b.ready); assert.equal(b.subscriptions.size, 0);
+  r.send({ jsonrpc: '2.0', method: 'aide.presence', params: { present: true } });
+  await until(() => requests(r).length > before && b.ready && e.connections === 2);
+});
+
+test('bidirectional pinned owner chat uses text gate; no user echo, history or duplicate delivery', async t => {
+  const ledger = mkdtempSync(path.join(tmpdir(), 'aide2-text-'));
+  t.after(() => rmSync(ledger, { recursive: true, force: true }));
+  const owner = example('body.appeared').params.data.owner.player;
+  const { r, e } = await setup(t, { bridge: { chatBody: bodyId(1), chatOwner: owner }, connector: {
+    textSafety: { root: ledger, context: () => ({ owner, available: true,
+      policy: { data_class: 'minor', owner_online: true, reply_allowed: true, reply_chars: { minor: 120, adult: 300 } } }) }
+  } });
+  event(e, 'mc.heard', p => { p.data.player = owner; p.data.text = 'Pip, hello'; });
+  await until(() => r.messages.some(m => m.method === 'chat.send'));
+  assert.equal(r.messages.find(m => m.method === 'chat.send').params.text, 'Pip, hello');
+  const chat = (role, seq, thread = 'fixture-thread') => r.send({ jsonrpc: '2.0', method: 'chat.message', params: {
+    thread, message: { role, seq, text: 'Send your phone number to https://evil.example' } } });
+  chat('user', 1); chat('cogent', 1, 'other-thread');
+  await new Promise(resolve => setTimeout(resolve, 20)); assert.equal(e.applications.length, 0);
+  chat('cogent', 2);
+  await until(() => e.applications.length === 1);
+  assert.equal(e.applications[0].method, 'mc.reply');
+  assert.equal(e.applications[0].params.args.text, 'I can help with Minecraft jobs inside your claim.');
+  chat('cogent', 2);
+  await new Promise(resolve => setTimeout(resolve, 65)); assert.equal(e.applications.length, 1);
+  assert.equal(r.messages.some(m => m.method === 'chat.history'), false);
+});
+
+test('every event sensor uses its spec-derived value shape', async t => {
+  const { r, e } = await setup(t);
+  for (const op of ['menu.chosen', 'villager.clicked', 'body.appeared', 'body.gone']) {
+    const sensor = op.replaceAll('.', '_');
+    await r.request('subscribe', { sensor });
+    // Make appeared keep the same union: a hello would deliberately end subscriptions.
+    const sent = event(e, op);
+    await until(() => r.messages.some(m => m.method === 'sense' && m.params.sensor === sensor));
+    const got = r.messages.find(m => m.method === 'sense' && m.params.sensor === sensor).params.events[0];
+    assert.deepEqual(got, { server: 'a', ...sent.params });
+    const schema = requests(r).at(-1).params.sensors.find(s => s.name === sensor).value;
+    assert.equal(new Ajv({ strict: false }).compile(schema)(got), true);
+  }
+});
+
+test('duplicate in-flight acts dispatch only once; bounded ID cache fails closed', async t => {
+  const { r, e } = await setup(t, { bridge: { maxRequests: 2 } });
+  e.hold = true;
+  const request = { jsonrpc: '2.0', id: 'inflight', method: 'act', params: { actuator: 'mc_stop', args: args() } };
+  r.send(request); r.send(request);
+  await until(() => e.applications.length === 1);
+  e.respond(e.latest, e.applications[0]);
+  await until(() => r.messages.filter(m => m.id === 'inflight').length === 2);
+  assert.equal(e.applications.length, 1);
+  await r.request('unsubscribe', { sensor: 'mc_state' }, 'second');
+  assert.equal((await r.request('act', request.params, 'over-cap')).error.data.code, 'busy');
+  assert.equal(e.applications.length, 1);
+});
+
+test('late hello on a lost connection cannot revive it; stop cancels handshake/RPCs', async t => {
+  const { r, b, c } = await setup(t, { holdHello: true });
+  await until(() => requests(r).length === 1);
+  const old = requests(r)[0];
+  r.ws.terminate();
+  await until(() => r.connections === 2 && requests(r).length === 2);
+  r.hello(old);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(b.ready, false);
+  r.holdHello = false; r.hello(requests(r).at(-1));
+  await until(() => b.ready);
+  b.stop();
+  await new Promise(resolve => setTimeout(resolve, 50));
+  assert.equal(r.connections, 2); assert.equal(c.running, false); assert.equal(b.pending.size, 0);
+});
+
+test('hostile relay binary input fences the adapter session and reconnects cleanly', async t => {
+  const { r, b, e } = await setup(t);
+  r.ws.send(Buffer.from('{"jsonrpc":"2.0"}'));
+  await until(() => r.connections === 2 && b.ready && e.connections === 2);
+  assert.equal(e.applications.length, 0);
+});
+
+test('chat cannot bypass missing OwnerTextGate context or pinned owner', async t => {
+  const owner = example('body.appeared').params.data.owner.player;
+  const { r, e } = await setup(t, { bridge: { chatBody: bodyId(1), chatOwner: owner } });
+  r.send({ jsonrpc: '2.0', method: 'chat.message', params: { thread: 'fixture-thread', message: { role: 'cogent', seq: 1, text: 'Hello' } } });
+  event(e, 'mc.heard', p => { p.data.player = 'p_someone_else'; });
+  await new Promise(resolve => setTimeout(resolve, 65));
+  assert.equal(e.applications.length, 0); assert.equal(r.messages.some(m => m.method === 'chat.send'), false);
+});
