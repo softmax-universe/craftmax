@@ -1,10 +1,6 @@
 # Worker notes
 
-- `coglets/minecraft-villager/README.md`, `connector/runtime/minecraft-surface.md`.
-- Compose: getting-started.md.
-
-- Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper tests: `driver/test/village-paper.test.mjs` (`CRAFTMAX_VILLAGE_PAPER=1`).
-- Survival: `docs/survival-body-ops.md`. Kit shards: `CRAFTMAX_KIT_GROUP=core CRAFTMAX_KIT_VARIANT=reference bash demo/kit-selftest.sh`; fresh output. Story status accepts only `(stories)` owner.
+- `coglets/minecraft-villager/README.md`.
 - Compose: getting-started.md; duplex: `connector/runtime/minecraft-surface.md`; village: `minds/village-director/README.md`.
 - Survival: `docs/survival-body-ops.md`. Kit: `demo/kit-selftest.md`; fresh output. Story status accepts only `(stories)` owner.
 - Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
