@@ -6,6 +6,8 @@ port: 25680
 token-file: adapter.token
 server-name: demo-a
 names: [Pip, Dot, Zip]
+# Shared cap across Allays and Golems, including persistent unloaded helpers. Restart to apply.
+max-helpers-per-owner: 1
 # Reference placeholders, not host policy. Per-helper offline episode, no connector-reset refill.
 away-work:
   minutes: 15

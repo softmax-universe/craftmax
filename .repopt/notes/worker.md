@@ -1,5 +1,7 @@
 # Worker notes
 
+- Duplex surface: `connector/runtime/minecraft-surface.md`; Node surface tests plus `cargo test --offline --locked --manifest-path connector/runtime/minecraft-native/Cargo.toml`. Provision one immutable native WorkLink/identity per body at both routers; install the same reviewed runtime catalog separately. One shared Paper product connection, original-ID at-most-once custody, no private-speech fan-out. Paper helper cap defaults1; village3; legacy two-helper rehearsals must explicitly start with `CRAFTMAX_MAX_HELPERS_PER_OWNER=2`.
+
 - Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper: `CRAFTMAX_VILLAGE_PAPER=1 node --test driver/test/village-paper.test.mjs`.
 - Survival qualification: `docs/survival-body-ops.md`.
 - Away: `minds/away/README.md`, `node --test minds/test/away.test.js`; discard stale work/drop queued text. Fresh return admission≠route appearance. Offline intent≠delivery/latency proof.
