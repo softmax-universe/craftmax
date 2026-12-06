@@ -16,6 +16,9 @@ const bindings = new Map([
 ]);
 const unsupported = new Map([
   ['US-GOL-03','paper-product-guard'],
+
+  ...['US-OWN-11','US-OWN-15','US-OWN-17','US-OWN-18','US-OWN-22','US-NBR-04'].map(id=>[id,'paper-product-instruction']),
+  ['US-OWN-19','paper-product-observations']
 ]);
 const reason='no lossless normalized pre-effect capture binding yet';
 export function storyBinding(story) {

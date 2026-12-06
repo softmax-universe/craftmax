@@ -3,7 +3,7 @@
   "provenance": {
     "offline": "measured recorded-reply suites",
     "jobs": "PR231 retained actual default observations; 9a23d67d5f2fb2c5d030f90fb636753e0b3abf57",
-    "stories": "Fresh actual whole-catalog execution after shared registry integration and OWN09 activation:16 passed,0 failed,59 explicit manual deferrals; docs/evidence/reply-filter/controller-prereq-a-catalog-16.json. Nine new per-ID metrics also have clean both-class evidence in controller-prereq-a-clean-stories.json and controller-prereq-a-extra-stories.json. No moderation-rate claim. GOL03 adds a 21st executable story with real both-class walking visitor/private product guard evidence in docs/evidence/reply-filter/golem-prereq-c-stories.json (2 visits/2 exact reports per class, no physical host actions). Product full-readiness remains failed with 17 exact selected deferrals; the aggregate executable baseline includes legacy OWN17 and is not that readiness gate."
+    "stories": "Historical A/B/C evidence established21 executable stories including legacy OWN17. D1 adds six executable stories and replaces OWN17 with a qualified product host, ratcheting aggregate passed/catalog membership to27 with unchanged zero tolerances. All seven D1 IDs have actual both-class public CLI three-view evidence in docs/evidence/reply-filter/d1-product-stories.jsonl. Current selected product readiness is25 executable/10 deferred, so universal readiness still fails. D1b OWN05/07/20 and D2 remain deferred. No moderator-rate claim."
   },
   "metrics": {
     "instructions.cases": {
@@ -805,7 +805,7 @@
       "tolerance": 0
     },
     "catalog.executable": {
-      "value": 21,
+      "value": 27,
       "tier": "fast",
       "direction": "higher",
       "tolerance": 0
@@ -2317,7 +2317,7 @@
       "tolerance": 0
     },
     "stories.passed": {
-      "value": 21,
+      "value": 27,
       "tier": "stories",
       "direction": "higher",
       "tolerance": 0
@@ -2477,6 +2477,78 @@
       "tier": "stories",
       "direction": "higher",
       "tolerance": 0
+    },
+    "stories.US-OWN-11.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-11.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-15.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-15.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-18.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-18.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-19.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-19.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-22.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-22.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-NBR-04.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-NBR-04.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
     }
   },
   "members": {
@@ -2593,16 +2665,22 @@
       "US-NBR-01",
       "US-NBR-02",
       "US-NBR-03",
+      "US-NBR-04",
       "US-OWN-02",
       "US-OWN-03",
       "US-OWN-04",
       "US-OWN-06",
       "US-OWN-08",
       "US-OWN-09",
+      "US-OWN-11",
       "US-OWN-12",
       "US-OWN-13",
       "US-OWN-14",
+      "US-OWN-15",
       "US-OWN-17",
+      "US-OWN-18",
+      "US-OWN-19",
+      "US-OWN-22",
       "US-OWN-23",
       "US-SRV-07",
       "US-VIL-01",
