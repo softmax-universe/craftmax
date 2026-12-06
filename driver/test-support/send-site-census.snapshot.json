@@ -11853,6 +11853,154 @@
       }
     ]
   },
+  "examples/quickstart-sidecar.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "c927c0d524da262a8e25eff48e0fbcf0cb70e924aa2f464d28bcb907aeb1e164",
+    "callsSignature": "832ba9e35e50e2135226cb8f2a0e57e4b443dc13a3def04186918f5329e5ecda",
+    "callCount": 157,
+    "sendSites": [
+      {
+        "context": "<module>/createChat/r",
+        "callee": "fetch",
+        "type": "CallExpression",
+        "signature": "61f644d3c05bcf414518d01bfa5c9cc0128bd70cc686be9b0a3d06bb168cb974"
+      },
+      {
+        "context": "<module>/QuickstartSession/send/r",
+        "callee": "this.connector.act",
+        "type": "CallExpression",
+        "signature": "64455a1c0418eb5861b0e45aca18d00d49125a835df06b281e3e1c35e66c0fd0"
+      },
+      {
+        "context": "<module>/QuickstartSession/handle/send",
+        "callee": "this.send",
+        "type": "CallExpression",
+        "signature": "18d93816e4456bc79716770f306f865c586cc1051f29bcd15780e1431b760fe4"
+      },
+      {
+        "context": "<module>/QuickstartSession/handle",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "dc08d74045fcb02b70de6ddd86482d895d2db5c158809aada91d6484e3418d36"
+      },
+      {
+        "context": "<module>/QuickstartSession/handle",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "27643ea88159dda7660388821021e436fc80997cdea4b517b2ead47092918c7b"
+      },
+      {
+        "context": "<module>/QuickstartSession/handle/result",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "2c04def6e4f08cdc466b14ee0b25b92d6adb1460e88e8a84ddbc74853adb3ec7"
+      },
+      {
+        "context": "<module>/QuickstartSession/handle",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "dc08d74045fcb02b70de6ddd86482d895d2db5c158809aada91d6484e3418d36"
+      },
+      {
+        "context": "<module>/QuickstartSession/handle/text",
+        "callee": "this.chat",
+        "type": "CallExpression",
+        "signature": "49e97f4a3022ef5fe7a1c7e5829dce5b4393ecc0ed822cc4aaa0033db64f8e79"
+      },
+      {
+        "context": "<module>/QuickstartSession/handle",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "59de1349d6fd56bc4fe9d3fa6496238e9217f64584d4f7ae9577c45c8a5f2d63"
+      },
+      {
+        "context": "<module>/QuickstartSession/runCommand/send",
+        "callee": "this.send",
+        "type": "CallExpression",
+        "signature": "8edb2aad30f2de10a8e98637ca1d375d7b3712f32719c1d485db2541a6fc41b1"
+      },
+      {
+        "context": "<module>/QuickstartSession/runCommand",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "539009c37cea6e180caec6c35d47b5089c1d188887c0c215f2b6706b8091335e"
+      },
+      {
+        "context": "<module>/QuickstartSession/runCommand",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "3fc3ec68cf059b0b587b9e06c9d0f31b9b0fe155489832d86ddddce5a319d3da"
+      },
+      {
+        "context": "<module>/QuickstartSession/runCommand",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "456201f85d3008f0b7ecc4cbdf71b88a0333070e2a1022891b93ac0733d68f35"
+      },
+      {
+        "context": "<module>/QuickstartSession/build/inventory",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "2c04def6e4f08cdc466b14ee0b25b92d6adb1460e88e8a84ddbc74853adb3ec7"
+      },
+      {
+        "context": "<module>/QuickstartSession/build/blocks",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "48aa08161d338b71749b56fd8f5dddbc553a0ee272fdbb2b5eaa08e4e8d727c7"
+      },
+      {
+        "context": "<module>/QuickstartSession/build",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "4d6c09bf806b5f85553ade38ce0792ca3e445d3c6ef8d6f293fdc34b8514106e"
+      },
+      {
+        "context": "<module>/QuickstartSession/build",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "0008cd4d57399bfd2bb63c236858240fa2fe40508e7d42a0f7e12866cd1fd56a"
+      },
+      {
+        "context": "<module>/QuickstartSession/build",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "67ec5778e39060df7e612f6ace9981d7d8db0f5b840bfec5652dc19da775b126"
+      },
+      {
+        "context": "<module>/QuickstartSession/build",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "19432bd26265eece9ad8de07588eeba2ef42abaad010f359febf99716e865886"
+      },
+      {
+        "context": "<module>/QuickstartSession/build",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "fe2baa0c67cb99944e4eb8195e74871428b438f4980ecf3023b59ca32ac17b7c"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../driver/src/agent-session.mjs",
+        "target": "driver/src/agent-session.mjs",
+        "signature": "0db29df2954f221c67fa31c6643cc676d7361b44055d297c3d43777e5568ee70"
+      }
+    ]
+  },
   "examples/village-model.mjs": {
     "classification": "fixture-only",
     "executableSignature": "711e251894b38191922553673f0d349ece27d529bc58bbc0dd19b770686307d8",

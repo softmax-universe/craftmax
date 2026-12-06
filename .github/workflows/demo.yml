@@ -57,12 +57,12 @@ jobs:
           }
 
           # Driver census traverses connector; connector imports driver/src schemas and transport.
-          echo "driver=$(has_match '^(sdk/js/|driver/|connector/|client-adapter/|spec/|minds/reply-filter/rules\.json$|ops/|docs/evidence/aide-scale/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "driver=$(has_match '^(examples/|docker-compose\.yml$|sdk/js/|driver/|connector/|client-adapter/|spec/|minds/reply-filter/rules\.json$|ops/|docs/evidence/aide-scale/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "connector=$(has_match '^(sdk/js/|connector/|driver/src/|spec/|scripts/check\.sh|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "minds=$(has_match '^(minds/|packs/|evals/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "adapter=$(has_match '^(adapter/|spec/|demo/jdk\.sh|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "evals=$(has_match '^(evals/|stories/|docs/stories\.md|minds/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
-          echo "server=$(has_match '^(sdk/js/|adapter/|driver/|client-adapter/|minds/|evals/|ops/aide-scale/|stories/|docs/stories\.md|demo/|spec/|conformance/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
+          echo "server=$(has_match '^(examples/|docker-compose\.yml$|sdk/js/|adapter/|driver/|client-adapter/|minds/|evals/|ops/aide-scale/|stories/|docs/stories\.md|demo/|spec/|conformance/|\.github/workflows/demo\.yml)')" >> "$GITHUB_OUTPUT"
           echo "full_suite=false" >> "$GITHUB_OUTPUT"
 
   # Always-on recorded scores, including documentation-only PRs. No Paper here.

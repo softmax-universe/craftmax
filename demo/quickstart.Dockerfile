@@ -1,0 +1,25 @@
+FROM eclipse-temurin:21-jdk AS adapter-build
+WORKDIR /src
+COPY adapter/ adapter/
+COPY spec/v0.1/ spec/v0.1/
+RUN cd adapter && chmod +x gradlew && ./gradlew --no-daemon --max-workers=2 jar -x test
+
+FROM node:22-bookworm-slim AS sidecar
+WORKDIR /app
+COPY LICENSE ./LICENSE
+COPY spec/v0.1/ spec/v0.1/
+COPY sdk/js/ sdk/js/
+COPY driver/package.json driver/package-lock.json driver/.npmrc driver/
+COPY driver/bin/gen-types.mjs driver/bin/gen-types.mjs
+COPY driver/src/ driver/src/
+COPY minds/ minds/
+COPY examples/quickstart-sidecar.mjs examples/quickstart-sidecar.mjs
+RUN npm --prefix driver ci --omit=dev --no-audit --no-fund
+RUN mkdir /home/node/.craftmax-text-safety && chown node:node /home/node/.craftmax-text-safety
+ENV HOME=/home/node
+USER node
+CMD ["node", "examples/quickstart-sidecar.mjs"]
+
+FROM itzg/minecraft-server:java21 AS paper
+COPY --from=adapter-build /src/adapter/build/libs/craftmax-adapter.jar /plugins/craftmax-adapter.jar
+COPY demo/quickstart-config.yml /plugins/CraftmaxAdapter/config.yml

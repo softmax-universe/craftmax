@@ -14,6 +14,113 @@ This guide walks through building `craftmax-adapter.jar` for an **owned disposab
 
 > **For the managed disposable fixture:** Skip straight to [Quickest Try: One-Command Disposable Demo](#quickest-try-one-command-disposable-demo).
 
+## Docker Compose Playable Quickstart
+
+For a disposable local world with a runnable example sidecar, install Docker
+Engine **28+** (older engines can expose loopback publications to L2 peers),
+Compose v2, and a vanilla Minecraft Java **1.21.8** client. Allow about 4 GB RAM
+for Docker. From the checkout:
+
+```sh
+EULA=TRUE docker compose up --build
+```
+
+`EULA=TRUE` explicitly accepts <https://aka.ms/MinecraftEULA>. The setup takes one
+command; cold image/Paper downloads and Java compilation depend on your network
+and can exceed two minutes. Wait for `Quickstart ready`, then join
+`localhost:25565`. No local Node, Java, Gradle or custom WebSocket client is needed.
+The reference server is creative, peaceful, flat, daylight/clear-weather locked,
+and open to local joins without a whitelist. Offline names are **not authentication**:
+keep the loopback publication; do not add public port forwarding. Adapter and
+RCON ports are never published. Paper and the sidecar read a generated token
+from a shared volume, not from arguments or committed configuration.
+
+In Minecraft:
+
+```text
+/helper claim
+/helper spawn Pip
+Pip, follow
+Pip, menu
+Pip, stop
+```
+
+Right-clicking Pip also opens the jobs menu. `menu` first confirms Stop and
+cancels any ongoing job; choosing a job closes the menu before starting it.
+Runtime `mc.stop` closes any old helper menu so a stale Stop button cannot cancel
+only one step of a new multi-step build. The adapter-owned slot-26 Stop works
+without the sidecar. `follow` lasts at most 30 seconds. `status` checks inventory,
+acknowledges in game, and prints the detailed inventory/working state in
+`docker compose logs quickstart-sidecar`; `/helper status` gives server status.
+Owner departure, body replacement or disconnect revokes local continuations.
+Nothing is automatically resumed or retried after a refusal or restart.
+
+### Build a cozy house
+
+Use an **Allay** and an empty flat area inside your claim. The tiny house has a
+4-by-4 floor, two-high hollow walls with an open doorway, and a flat roof:
+**54 oak planks**. The floor starts three blocks east (+X) of your feet and extends
+four blocks in +X/+Z. Stand at ground level and leave that entire volume clear.
+Place a stocked chest/barrel nearby, look at it, then say `Pip, build` (or select
+Build while looking at the chest). If only one chest is visible it can be chosen
+automatically; with multiple chests you must point at the intended one. No other
+chest is tried if withdrawal fails. If no source container is visible, deliberately
+drop 54 oak planks nearby; `mc.pickup` is unfiltered and may pick up unrelated
+drops, so remove them first. No pickup occurs during a chest-backed build.
+Wrong/insufficient carried materials halt the job without discarding items.
+Every move/place is awaited and the server enforces claim, support and reach.
+An interrupted shell stays in the world; clear it yourself before starting again.
+
+### Optional OpenAI-compatible chat
+
+Without a key, replies are deterministic and no provider is called. To opt in:
+
+```sh
+cp .env.example .env
+# Edit .env locally: OPENAI_API_KEY, OPENAI_BASE_URL, LLM_MODEL
+EULA=TRUE docker compose up --build
+```
+
+Never commit `.env`, use a production key in shared fixtures, or print Compose's
+resolved configuration with a live key. Docker administrators can inspect
+container environment variables. Provider examples:
+
+| Provider | OPENAI_BASE_URL | LLM_MODEL example |
+| --- | --- | --- |
+| OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` |
+| OpenRouter | `https://openrouter.ai/api/v1` | Your provider/model ID |
+| Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash` |
+| Ollama | `http://host.docker.internal:11434/v1` | An already pulled model, e.g. `llama3.2` |
+
+For Ollama set a nonempty placeholder `OPENAI_API_KEY=ollama`; its listener must
+be reachable from the Docker bridge (firewall it; do not publish it publicly).
+The provider receives up to 512 characters of the addressed chat, not world
+history, owner IDs or credentials. Do not send personal information. Requests
+time out after five seconds, reject redirects, and fall back offline on failure.
+The model never chooses actions. The unchanged mandatory text gate restricts
+both age classes to reviewed vocabulary; arbitrary prose is replaced/suppressed.
+Villager clicks use an immediate reviewed welcome, not model inference, with a
+1.8-second local admission bound inside Paper's three-second click window.
+Villagers must first be configured in the fixture; they are not spawned by this
+minimal quickstart.
+
+Stop/clean up with `docker compose down`; `docker compose down -v` also erases
+this project's world, adapter token and text ledger. After an adapter fault,
+inspect the audit and explicitly restart the sidecar (`docker compose restart
+quickstart-sidecar`); it deliberately never reconnects or replays work. Do not
+run MCP, another example or another sidecar against the same adapter concurrently.
+For a non-Docker disposable fixture, install `npm --prefix driver ci`, configure
+`MC_HOST`, `ADAPTER_PORT`, `ADAPTER_TOKEN_FILE` as below, and run
+`node examples/quickstart-sidecar.mjs`.
+
+Verification (no live model):
+
+```sh
+node --test driver/test/quickstart-sidecar.test.mjs
+# Docker access required. Builds, joins, verifies the house and cleans fresh volumes:
+CRAFTMAX_QUICKSTART_SMOKE=1 EULA=TRUE node driver/test/quickstart-compose-smoke.mjs
+```
+
 ---
 
 ## Living Village LLM Director
@@ -161,7 +268,8 @@ starts an autonomous helper mind.
 
 `connector/` is an endpoint-facing library with mesh discovery and a separate
 authenticated Coglet runtime binding. Neither component runs helper minds.
-There is no generic “start sidecar” command or production recommendation here.
+The optional [quickstart example](#docker-compose-playable-quickstart) is a
+disposable demo, not a generic production sidecar or deployment recommendation.
 To install dependencies and run its transport tests from the repository root:
 
 ```sh
