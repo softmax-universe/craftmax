@@ -55,5 +55,7 @@ CODE="$(docker inspect --format '{{.State.ExitCode}}' "$CONTAINER")"
 [ "$START_CODE" -eq 0 ] || CODE="$START_CODE"
 
 [ "$CODE" -eq 0 ] || { echo "selftest failed ($CODE); reports: $OUT" >&2; exit "$CODE"; }
+# Regrade on the host too; replace the container-owned verdict, not its evidence.
+rm -f "$OUT/qualification.json"
 node "$ROOT/demo/kit-selftest-verify.mjs" "$OUT" "${CRAFTMAX_KIT_GROUP:-all}" "${CRAFTMAX_KIT_VARIANT:-all}"
 printf 'Qualification reports: %s\n' "$OUT"

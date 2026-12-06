@@ -19,6 +19,7 @@ finally:
 print('isolation PASS: interfaces=lo; external connection refused', flush=True)
 PY
 mkdir -p /reports
+export CRAFTMAX_KIT_PUBLIC_REPORTS=1
 cp /kit/MANIFEST.json /reports/MANIFEST.json
 sha256sum /fixture/jars/craftmax-adapter.jar /fixture/jars/version-check-disabled.jar > /reports/adapter-builds.sha256
 node driver/kit/run.mjs --list > /reports/checks.jsonl

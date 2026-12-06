@@ -811,6 +811,8 @@ jobs:
         with:
           node-version: 22
       - name: Loopback-only extracted-kit reference and mutant qualification
+        # Reserve time for teardown and always-upload before the job deadline.
+        timeout-minutes: 18
         run: |
           export TRIVY="$(bash connector/security/install-trivy.sh)"
           CRAFTMAX_SCAN_IMAGE=1 bash demo/kit-selftest.sh

@@ -63,7 +63,8 @@ async function main() {
   const testEnv=childEnvironment(cfg);
   if(new URL(testEnv.CRAFTMAX_PROXY_URL).protocol!=='ws:') throw new Error('config URL must use the selected ws transport');
   out=out ?? resolve(`kit-report-${Date.now()}`);
-  mkdirSync(out,{recursive:false,mode:0o700});
+  const reportOptions={publicOutput:process.env.CRAFTMAX_KIT_PUBLIC_REPORTS==='1'};
+  mkdirSync(out,{recursive:false,mode:reportOptions.publicOutput?0o755:0o700});
   const temp=mkdtempSync(join(tmpdir(),'kit-evidence-'));
   const report={version,status:'pass',suites:[]};
   try {
@@ -87,10 +88,10 @@ async function main() {
       if(suite.status==='fail') {report.status='fail';suite.wire=existsSync(trace)?clean(readFileSync(trace,'utf8')):'';}
       console.log(`${s}: ${suite.status}; ${suite.checks.filter(c=>c.status==='pass').length} passed, ${suite.checks.filter(c=>c.status==='fail').length} failed, ${suite.checks.filter(c=>c.status==='skipped').length} skipped`);
       // Keep completed suite evidence even if a later suite or job is terminated.
-      writeReports(out,{...report,status:'incomplete'});
+      writeReports(out,{...report,status:'incomplete'},reportOptions);
     }
     if(report.status!=='fail' && report.suites.filter(s=>want.includes(s.name)).some(s=>s.checks.some(c=>c.status==='skipped') || s.status==='skipped')) report.status='incomplete';
-    writeReports(out,report);
+    writeReports(out,report,reportOptions);
     console.log(`Reports: ${out}`);
     process.exitCode=report.status==='pass'?0:1;
   } finally {rmSync(temp,{recursive:true,force:true});}
