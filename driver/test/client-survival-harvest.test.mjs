@@ -151,3 +151,77 @@ test('harvest wire capability absence has no observation/policy/executor side ef
   const s=createWireSession({bridge,bodyId:'h_farm',name:'[AI] Farmer',owner:{player:'p_owner',data_class:'adult'},authorize(){throw new Error('no policy');}});
   assert.equal((await s.act({jsonrpc:'2.0',id:'missing',method:'mc.harvest',params:{body:'h_farm',deadline_s:10,args:{crop:'wheat',count:1}}})).code,'unsupported');await s.close();
 });
+function replantFixture({crop=true,seed=true,throws=false,beforeSend=()=>{},afterSend=()=>{}}={}) {
+  const f=fixture();let clock=0,planted=false;
+  const originalBlockAt=f.bot.blockAt;
+  f.bot.blockAt=p=>p.y===64&&planted?{name:'wheat',stateId:3,getProperties:()=>({age:0})}:originalBlockAt(p);
+  f.bot.registry.blocksByStateId[3]={name:'wheat'};f.bot.registry.items={4:{name:'wheat_seeds'}};
+  f.bot.quickBarSlot=0;f.bot.inventory.slots[37]={name:'wheat_seeds',slot:37,count:3};
+  Object.defineProperty(f.bot,'heldItem',{get:()=>f.bot.inventory.slots[36+f.bot.quickBarSlot]});
+  f.bot.setQuickBarSlot=slot=>{f.client.write('held_item_slot',{slotId:slot});f.bot.quickBarSlot=slot;};
+  f.bot.placeBlock=async()=>{
+    await beforeSend(f);
+    f.client.write('block_place',{location:f.crop.position.offset(0,-1,0),direction:1,hand:0});
+    if(crop){planted=true;f.client.emit('block_change',{location:f.crop.position,type:3});}
+    if(seed){f.bot.inventory.slots[37].count=2;f.client.emit('set_slot',{windowId:0,slot:37,item:{itemId:4,itemCount:2}});}
+    await afterSend(f);
+    if(throws)throw new Error('native placement timeout');
+  };
+  f.run=()=>runNativeHarvest({...f,args:{crop:'wheat',count:4,replant:true},survivalProfiles:['harvest-replant-v2'],nearOthers:()=>false,now:()=>clock,poll:async()=>{clock+=100;}});
+  return f;
+}
+test('sent replant requires both native crop and seed reconciliation before actor reuse',async()=>{
+  for(const crop of [false,true])for(const seed of [false,true])for(const throws of [false,true]) {
+    const f=replantFixture({crop,seed,throws});
+    if(crop&&seed){
+      const r=await f.run();assert.equal(r.evidence.changed,1);assert.equal(r.evidence.replanted,1);
+      assert.equal(r.receipt.status,throws?'failed':'done');assert.equal(f.kernel.harvestExecution,null);assert.notEqual(f.kernel.fenced,true);
+    }else{
+      await assert.rejects(f.run(),e=>e.code==='cleanup_failed'&&/unconfirmed native replant outcome/.test(e.message));
+      assert.equal(f.kernel.fenced,true);const n=f.sent.length;
+      for(const [name,packet] of [['block_place',{}],['held_item_slot',{slotId:0}],['block_dig',{location:f.crop.position,status:0}]])assert.throws(()=>f.client.write(name,packet));
+      assert.equal(f.sent.length,n);await assert.rejects(f.run(),e=>e.code==='busy');
+    }
+    for(const name of ['block_change','multi_block_change','set_slot','window_items','set_player_inventory'])assert.equal(f.client.listenerCount(name),0);
+  }
+});
+test('sent unresolved replant stays fenced on Stop, deadline and policy loss',async()=>{
+  for(const mode of ['stop','deadline','policy']) {
+    const f=replantFixture({crop:false,seed:false,afterSend:f=>{
+      if(mode==='stop')f.bot.interrupt_code='stopped';
+      if(mode==='deadline')f.options.expiresAt=0;
+      if(mode==='policy')f.options.validateEffect=()=>false;
+    }});
+    await assert.rejects(f.run(),e=>e.code==='cleanup_failed');assert.equal(f.kernel.fenced,true);
+  }
+});
+test('pre-send planting denial preserves confirmed harvest and safely releases actor',async()=>{
+  for(const mode of ['stop','deadline','policy']) {
+    const f=replantFixture({beforeSend:f=>{
+      if(mode==='stop')f.bot.interrupt_code='stopped';
+      if(mode==='deadline')f.options.expiresAt=0;
+      if(mode==='policy')f.options.validateEffect=()=>false;
+    }});
+    const r=await f.run();assert.deepEqual(r.evidence,{changed:1,replanted:0});assert.notEqual(r.receipt.status,'done');
+    assert.equal(f.kernel.harvestExecution,null);assert.notEqual(f.kernel.fenced,true);assert.equal(f.sent.filter(x=>x.name==='block_place').length,0);
+  }
+});
+test('installed native placement timeout without server replies permanently fences replant',async()=>{
+  const f=replantFixture({crop:false,seed:false});
+  f.floor.position=f.crop.position.offset(0,-1,0);
+  f.bot._genericPlace=async block=>f.client.write('block_place',{location:block.position,direction:1,hand:0});
+  require('mineflayer/lib/plugins/place_block.js')(f.bot);
+  await assert.rejects(f.run(),e=>e.code==='cleanup_failed'&&/unconfirmed native replant outcome/.test(e.message));
+  assert.equal(f.kernel.fenced,true);assert.equal(f.sent.filter(x=>x.name==='block_place').length,1);
+  assert.equal(f.bot.listenerCount(`blockUpdate:${f.crop.position}`),0);
+  assert.equal(f.bot.listenerCount(`blockUpdate:${f.floor.position}`),0);
+  assert.throws(()=>f.client.write('block_place',{location:f.floor.position,direction:1,hand:0}),/unreconciled/);
+});
+test('whole native placement promise remains owned until settled',async()=>{
+  let resolve,entered=false;
+  const f=replantFixture({afterSend:()=>{entered=true;return new Promise(r=>resolve=r);}});
+  let settled=false;const pending=f.run().finally(()=>settled=true);
+  while(!entered)await new Promise(r=>setTimeout(r,1));
+  assert.equal(settled,false);assert(f.kernel.harvestExecution);await assert.rejects(f.run(),e=>e.code==='busy');
+  resolve();const r=await pending;assert.equal(r.evidence.replanted,1);assert.equal(f.kernel.harvestExecution,null);
+});

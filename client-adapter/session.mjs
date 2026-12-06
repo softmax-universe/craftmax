@@ -7,6 +7,7 @@ import { uniformComponents, componentDelta } from './components.mjs';
 import { validateMessage, validateResult, validateEvent, schemas } from '../driver/src/schema.mjs';
 import { performance } from 'node:perf_hooks';
 import { PortError } from './task-port.mjs';
+import { smeltOutput } from './survival-profiles.mjs';
 
 const clone = x => structuredClone(x);
 const rejected = new Set(schemas.get('result.schema.json').oneOf[1].properties.code.enum);
@@ -254,11 +255,22 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
         if(performance.now()>=record.expiresAt)return result(op,'timed_out','deadline');
         if(receipt.status!=='done')return rejected.has(receipt.code)&&receipt.status==='rejected'?result(op,'rejected',receipt.code):result(op,...failure(receipt));
         if(op==='mc.smelt') {
-          const output={ 'minecraft:raw_iron':'minecraft:iron_ingot','minecraft:raw_gold':'minecraft:gold_ingot','minecraft:raw_copper':'minecraft:copper_ingot' }[args.item];
+          const output=smeltOutput(args.item,bridge.survivalProfiles);
           return output && evidence?.item===output && evidence.count===args.count ? result(op,'done','smelted',evidence) : result(op,'failed','interrupted');
         }
         return evidence?.item===args.item && Number.isInteger(evidence.count) && evidence.count>=args.count && evidence.count<=4096 ? result(op,'done','crafted',evidence) : result(op,'failed','interrupted');
       }
+      const validateMovement = cells => {
+        const reachProfile=op==='mc.harvest'?'harvest-reach-v2':op==='mc.till_sow'?'till-sow-reach-v2':op==='mc.attack'?'attack-mobile-v2':null;
+        if(!reachProfile || !bridge.survivalProfiles?.includes(reachProfile))return false;
+        if(closed || record.reason || performance.now()>=record.expiresAt)return false;
+        const current=observe();
+        if(!live(current)||current.sessionId!==before.sessionId||permit(request,current)!==true)return false;
+        for(const p of cells) {
+          if(closed||record.reason||performance.now()>=record.expiresAt||permit({...request,method:'mc.goto',params:{...request.params,args:{...pos(p),r:1}}},current)!==true)return false;
+        }
+        return !closed&&!record.reason&&performance.now()<record.expiresAt;
+      };
       if (op === 'mc.till_sow') {
         const validateEffect = p => {
           if(closed || record.reason || performance.now()>=record.expiresAt) return false;
@@ -267,7 +279,7 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
           const permitted=permit(request,current)===true && permit({...request,method:'mc.place',params:{...request.params,args:{...pos(p),block:args.seed}}},current)===true;
           return permitted && !closed && !record.reason && performance.now()<record.expiresAt;
         };
-        const {receipt,evidence}=await bridge.runTillSow(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        const {receipt,evidence}=await bridge.runTillSow(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect,validateMovement});
         cancelled=interrupted(op,record);if(cancelled)return cancelled;
         if(bridge.port.quarantined || receipt?.cleanup!=='released')throw new PortError('cleanup_failed','farming executor not released');
         if(performance.now()>=record.expiresAt)return result(op,'timed_out','deadline');
@@ -282,9 +294,19 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
           const allowed=permit(request,current)===true && permit({...request,method:'mc.dig',params:{...request.params,args:pos(p)}},current)===true;
           return allowed && !closed && !record.reason && performance.now()<record.expiresAt;
         };
-        const {receipt,evidence}=await bridge.runHarvest(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        const replant=args.replant===true && bridge.survivalProfiles?.includes('harvest-replant-v2');
+        if(args.replant===true && !replant)return result(op,'rejected','unsupported',{changed:0,replanted:0});
+        const validatePlant = p => {
+          if(!replant || closed || record.reason || performance.now()>=record.expiresAt)return false;
+          const current=observe();
+          if(!live(current) || current.sessionId!==before.sessionId)return false;
+          const seed={wheat:'wheat_seeds',carrots:'carrot',potatoes:'potato',beetroots:'beetroot_seeds'}[args.crop];
+          const allowed=permit(request,current)===true && permit({...request,method:'mc.place',params:{...request.params,args:{...pos(p),block:`minecraft:${seed}`}}},current)===true;
+          return allowed && !closed && !record.reason && performance.now()<record.expiresAt;
+        };
+        const {receipt,evidence}=await bridge.runHarvest(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect,validateMovement,validatePlant});
         if(bridge.port.quarantined || receipt?.cleanup!=='released') throw new PortError('cleanup_failed','harvest executor not released');
-        const progress=evidence && Number.isInteger(evidence.changed) && evidence.changed>=0 && evidence.changed<=args.count && evidence.replanted===0 ? evidence : {changed:0,replanted:0};
+        const progress=evidence && Number.isInteger(evidence.changed) && evidence.changed>=0 && evidence.changed<=args.count && Number.isInteger(evidence.replanted) && evidence.replanted>=0 && evidence.replanted<=Math.min(evidence.changed,replant?1:0) ? evidence : {changed:0,replanted:0};
         cancelled=interrupted(op,record); if(cancelled) return {...cancelled,evidence:progress};
         if(performance.now()>=record.expiresAt) return result(op,'timed_out','deadline',progress);
         if(receipt.status!=='done') return receipt.code==='none_found' ? result(op,'failed','none_found',progress) : rejected.has(receipt.code) && receipt.status==='rejected' ? result(op,'rejected',receipt.code,progress) : result(op,...failure(receipt),progress);
@@ -298,7 +320,7 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
           const allowed=permit(request,current)===true && permit({...request,method:'mc.goto',params:{...request.params,args:{...pos(p),r:1}}},current)===true;
           return allowed && !closed && !record.reason && performance.now()<record.expiresAt;
         };
-        const {receipt,evidence}=await bridge.runAttack(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        const {receipt,evidence}=await bridge.runAttack(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect,validateMovement});
         cancelled=interrupted(op,record); if(cancelled) return cancelled;
         if(bridge.port.quarantined || receipt?.cleanup!=='released') throw new PortError('cleanup_failed','combat executor not released');
         if(performance.now()>=record.expiresAt) return result(op,'timed_out','deadline');
@@ -523,7 +545,7 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
       return result(op, 'failed', 'interrupted');
     } catch (error) {
       if (bridge.port.quarantined) throw new PortError('cleanup_failed', 'port quarantined after task rejection');
-      if(['mc.explore','mc.attack','mc.till_sow','mc.craft','mc.smelt'].includes(op) && error?.code!=='cleanup_failed') { const stop=interrupted(op,record); if(stop) return stop; }
+      if(['mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt'].includes(op) && error?.code!=='cleanup_failed') { const stop=interrupted(op,record); if(stop) return stop; }
       if (error instanceof PortError && error.code === 'protection_refused') return result(op, 'failed', 'interrupted');
       if (['mc.eat','mc.torch','mc.sleep','mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt'].includes(op) && error instanceof PortError && rejected.has(error.code)) return interrupted(op, record) ?? result(op, 'rejected', error.code);
       if (error instanceof PortError && error.code === 'not_in_claim') return interrupted(op, record) ?? result(op, 'rejected', 'not_in_claim');
