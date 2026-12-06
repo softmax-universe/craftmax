@@ -2006,9 +2006,9 @@
   },
   "demo/kit-selftest-verify.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f610966e5ed31846960591b1d69386990146175244c162f30014b794b8dee179",
-    "callsSignature": "e407e87163aa28e399b039ae6200266ca77c5118213ca64112746004b9995fd4",
-    "callCount": 55,
+    "executableSignature": "a208177a99c897d3fcae5a5705c4ae21009241fe399fb4ec3543c265e728b0bd",
+    "callsSignature": "7b4579288509e2499e8090c5976339b343cb2e0c78eea90b0ac8c5a650c4cbeb",
+    "callCount": 129,
     "sendSites": [],
     "imports": [
       {
@@ -2029,6 +2029,27 @@
         "target": null,
         "signature": "d8d7599739025cce7c268d174f2fcdc42a190f1391b3b883a64ecff7f787f6a8"
       },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./kit-shards.mjs",
+        "target": "demo/kit-shards.mjs",
+        "signature": "e7166ffb8a9a69ef7f5fc1ac6a519849e0ed3e6bc62dbc5b09ed392f27c08223"
+      }
+    ]
+  },
+  "demo/kit-shards.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "436302b50c3b96a6300c37a78004d3cf8234baa438219cad37b1b999573e2683",
+    "callsSignature": "4db07b8e01e9406dd40cbbe672680c1911b16ef8936bca36844ff90c90a90ce6",
+    "callCount": 7,
+    "sendSites": [],
+    "imports": [
       {
         "kind": "ImportDeclaration",
         "specifier": "node:url",
@@ -3357,16 +3378,16 @@
   },
   "driver/kit/reports.mjs": {
     "classification": "reviewed-tooling",
-    "executableSignature": "68aae6c7952ee596b7744917e0c8102fe445106fe0d187d3b359a6f0d8e79f0e",
-    "callsSignature": "a9611bdb0cff0318bf5715eeec066302843d6cb99cf36636d58c245d78e7221a",
-    "callCount": 39,
+    "executableSignature": "e6188e7dde9b22322dba0b06ed2907fe4adf2e2755e5d14c50da94b1e5f8dfb3",
+    "callsSignature": "77e3e1b31eaf1a2a1d97cc171fe4d7d7b33924e0dde50ec9db4aea161ef459bf",
+    "callCount": 40,
     "sendSites": [],
     "imports": [
       {
         "kind": "ImportDeclaration",
         "specifier": "node:fs",
         "target": null,
-        "signature": "a858c28945d18cbef9181723213e9a330a38ed332868b553d65a4220f0829d05"
+        "signature": "95ce42998285c5cbebc47a228a94ac29b7cfe20af961359f922dbbccd0547564"
       },
       {
         "kind": "ImportDeclaration",
@@ -3378,9 +3399,9 @@
   },
   "driver/kit/run.mjs": {
     "classification": "reviewed-tooling",
-    "executableSignature": "34abad6fbafd61cb5384b32c166f30a0fcb05cb1e20774090f8cb50621cd25aa",
-    "callsSignature": "9be185140fe1b0d094d591dc85eff82e3345032434d551076a966e4be821809d",
-    "callCount": 112,
+    "executableSignature": "68e4a8945a131fce876d24c618016e3e244e363c5eb26ec10f8667d467cd9403",
+    "callsSignature": "479d7ffce41cd86d1151b553041cd4e24f40bd779dc3bbb1aaea045bcc480aa5",
+    "callCount": 113,
     "sendSites": [],
     "imports": [
       {
@@ -6887,9 +6908,9 @@
   },
   "evals/gate/measure.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "426a0f78f050f12247078ec439cbe2682b41c493bfbb4934d1d0e02b3f66ea23",
-    "callsSignature": "f7cc0f56d89e59ae6c6437168afaf6f9e44492bfbc651a0b1b2773fa6e88b934",
-    "callCount": 97,
+    "executableSignature": "cb75cf91ab568efbb010d67268a6c7e7f3b6e3773102b8d0c94e4346ca77b302",
+    "callsSignature": "577fe91fa02c2479d4608f90af54a87b763ec31e7bcd15c8baee67f8d100812a",
+    "callCount": 106,
     "sendSites": [],
     "imports": [
       {
@@ -10574,8 +10595,8 @@
   },
   "evals/stories/status.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "cd415fbc2b92b67aa849de38dfc63e0372b36c59a551bcfb2f58556c81952d33",
-    "callsSignature": "fe5a1f294bcc1b087f6fc8944e11a6af47c924411194bac27a217eb108d96915",
+    "executableSignature": "9b1ea59703ee0b90bb604ce8b93fd7ff8cdf8a57f40269ec08fd24651ada09d6",
+    "callsSignature": "4ba102aceabd39c04a5947122ed58e76cde2379eb1159efe75d6071900428bb9",
     "callCount": 64,
     "sendSites": [],
     "imports": [
