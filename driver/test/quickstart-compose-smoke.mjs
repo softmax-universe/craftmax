@@ -44,6 +44,8 @@ try {
   assert.match(rcon('gamerule doWeatherCycle'),/false/);
   rcon('setblock -2 78 0 chest');
   rcon('data merge block -2 78 0 {Items:[{Slot:0b,id:"minecraft:oak_planks",count:64}]}');
+  const V=owner.bot.entity.position.constructor;
+  await owner.bot.lookAt(new V(-1.5,78.5,0.5),true);
   await sleep(1500);owner.bot.chat('Pip, build');
   await until(()=>compose('logs','--no-color','quickstart-sidecar').includes('54 placement receipts confirmed'),120000);
   const cells=cozyHouse({x:3,y:78,z:0}),keys=new Set(cells.map(p=>`${p.x},${p.y},${p.z}`));

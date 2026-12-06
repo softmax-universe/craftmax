@@ -168,6 +168,14 @@ test('build drops never withdraws from a visible chest',async t=>{
   assert.equal(f.frames.filter(m=>m.method==='mc.take').length,0);
 });
 
+test('a capped scan cannot establish an unpointed unique chest',async t=>{
+  const blocks=[{pos:{x:-2,y:78,z:0},block:'minecraft:chest'},
+    ...Array.from({length:255},(_,x)=>({pos:{x,y:78,z:1},block:'minecraft:stone'}))];
+  const f=await setup(t,{blocks});f.heard('build',{looking_at:null});
+  await until(()=>f.output.includes('request ended'));
+  assert.equal(f.frames.filter(m=>m.method==='mc.take').length,0);
+});
+
 test('remote plaintext endpoints are rejected before request; local Docker Ollama requires placeholder key',()=>{
   for(const OPENAI_BASE_URL of ['http://example.com/v1','http://192.168.1.5/v1'])
     assert.throws(()=>createChat({OPENAI_BASE_URL,OPENAI_API_KEY:'test-only'}),/require HTTPS/);

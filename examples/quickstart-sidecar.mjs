@@ -255,7 +255,7 @@ export class QuickstartSession extends AgentSession {
         const selected=chests.find(v=>data.looking_at && same(v.pos,data.looking_at) && v.block===data.looking_at.block);
         if(['minecraft:chest','minecraft:barrel'].includes(data.looking_at?.block) && !selected)
           throw Error('selected container is not currently visible; no fallback transfer');
-        const source=selected??(chests.length===1?chests[0]:null);
+        const source=selected??(blocks.length<256 && chests.length===1?chests[0]:null);
         if(chests.length && !source)throw Error('look at the intended source chest');
         if(source) {
           await send('mc.goto',{...source.pos,y:source.pos.y+1,r:1});

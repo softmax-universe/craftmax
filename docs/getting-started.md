@@ -63,7 +63,7 @@ Use an **Allay** and an empty flat area inside your claim. The tiny house has a
 four blocks in +X/+Z. Stand at ground level and leave that entire volume clear.
 Place a stocked chest/barrel nearby, look at it, then say `Pip, build` (or select
 Build while looking at the chest). If only one chest is visible it can be chosen
-automatically; with multiple chests you must point at the intended one. No other
+automatically; with multiple chests or a capped 256-block scan, point at the intended one. No other
 chest is tried if withdrawal fails. The build binds the source position and block
 type and rechecks visibility/type after
 navigation; a changed or hidden source requires a fresh command. This is not an

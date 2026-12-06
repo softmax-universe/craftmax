@@ -12699,7 +12699,7 @@
   },
   "examples/quickstart-sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "154ddde4f887c9205f7aec74b28b07a1b532afd486caa5905c3a27685e0b8ca2",
+    "executableSignature": "a272c09aae70c07715a851cc6e2dfe134770873227da6e3250107fab6620c79e",
     "callsSignature": "e90507d3a54bae53e9ec08947dbd5eaf73ec0c44b24b09922c0e3d556e6a1545",
     "callCount": 186,
     "sendSites": [
