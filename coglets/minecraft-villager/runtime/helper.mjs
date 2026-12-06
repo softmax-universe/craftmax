@@ -62,7 +62,7 @@ export class OwnerHelper {
   }
   run(){
     const tick=async()=>{
-      try{const r=await this.exchange({op:'tick'});if(r.idle!==true)throw Error('not idle');}
+      try{const r=await this.exchange({op:'heartbeat'});if(r.idle!==true)throw Error('not idle');}
       catch{this.#fail();return;}
       if(!this.#closed&&!this.#closing)this.#timer=setTimeout(tick,500);
     };

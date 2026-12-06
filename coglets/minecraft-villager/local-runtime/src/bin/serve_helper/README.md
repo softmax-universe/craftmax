@@ -21,12 +21,15 @@ capability, NOT proof that a physical effect already happened.
 Operations:
 
 - `{op:"clock"}` -> `{logical_time_us}`. Use this clock for parent deadlines.
-- `{op:"tick"}` -> `{idle:true,physical_actuation:false,record_hash}`. Call every
-  second, including while physical work is outstanding. OwnerHelper.run() uses
-  500ms. The original three-second authenticated Surface liveness and 3600-wake
-  bound remain unchanged. The host sends authenticated health between native
-  effects from the same wake (not extra guest wakes); a dead session is never
-  revived. Pending work whose deadline elapsed fences the whole
+- `{op:"heartbeat"}` -> `{idle:true,physical_actuation:false}`. Call every
+  second, including while physical work is outstanding. The original
+  three-second authenticated Surface liveness and 3600-wake
+  bound remain unchanged. `OwnerHelper.run()` sends an authenticated, bounded
+  health-only `heartbeat` every 500ms, not a fresh WASM wake; idle health never
+  renews native request deadlines and stops on parent input loss. Explicit `tick`
+  still runs a guest wake. The host also services health during each bounded
+  admitted native wait and at its return (not extra guest wakes); a dead session
+  is never revived. Pending work whose deadline elapsed fences the whole
   installation on the next operation; it is never retried or resumed.
 - `{op:"command",intent:<native command-seat request>,correlation_id:<32 hex>}`.
   Request owner/executor must match ready config, body/target h_helper/owner-seat,

@@ -283,12 +283,18 @@ export class VillageSupervisor {
     if(this.#shutdown)return this.#shutdown;
     this.#shutdown=(async()=>{
       try {this.#detach?.();}catch(error){this.#fault??=error;}
-      // A pending native exchange cannot accept shutdown; abort it only AFTER
-      // the global socket/last-hop fence above. Other idle children stop cleanly.
-      const busy=!!this.#inflight;
+      // The physical fence is already latched. Drain an existing IPC reply (it
+      // cannot dispatch new work after #live=false), then request guest shutdown.
+      // A hung future still has a finite bound and is aborted, never called clean.
+      let timer;
+      const busy=this.#inflight?await Promise.race([
+        this.#inflight.then(()=>false,()=>false),
+        new Promise(resolve=>{timer=setTimeout(()=>resolve(true),30_000);})
+      ]):false;
+      clearTimeout(timer);
       const results=await Promise.allSettled([...this.#entries.values()].filter(e=>e.native)
         .map(e=>busy?e.native.abort():e.native.close()));
-      await this.#inflight?.catch(()=>{});
+      if(!busy)await this.#inflight?.catch(()=>{});
       for(const r of results)if(r.status==='rejected')this.#fault??=r.reason;
       for(const e of this.#entries.values()){e.pending?.controller.abort();e.pending=null;e.heard=[];}
     })();

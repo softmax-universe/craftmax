@@ -176,7 +176,7 @@ impl HelperGuest {
                 biased;
                 _ = &mut expires => anyhow::bail!("native request deadline expired"),
                 result = &mut operation => {
-                    now()?;
+                    self.health(now()?)?;
                     return result;
                 }
                 _ = heartbeat.tick() => self.health(now()?)?,

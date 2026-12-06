@@ -272,3 +272,20 @@ test('actual SIGKILL of one owned native body fences the connection and reaps al
   assert.equal(h.wire().closing,true);assert.match(s.fault.message,/native body/);
   for(const pid of pids)assert.throws(()=>process.kill(pid,0),{code:'ESRCH'});
 });
+// Closing fences physical admission immediately but can drain a native reply.
+test('shutdown drains a held native reply after physical fence without dispatch or false clean exit',async t=>{
+  const h=await setup(t,()=>new Promise(()=>{}));const s=await launch(t,h);
+  const original=NativeBody.prototype.exchange;let release,entered=false;
+  const held=new Promise(resolve=>{release=resolve;});
+  NativeBody.prototype.exchange=async function(value){
+    if(value.op==='tick'&&this.config.body==='h_tavi'){entered=true;await held;}
+    return original.call(this,value);
+  };
+  t.after(()=>{NativeBody.prototype.exchange=original;release();});
+  const tick=s.tick();await until(()=>entered);
+  const closing=s.close();
+  assert.equal(h.wire().closing,true);assert.equal(h.events[0],'connection-fence');
+  release();await tick;await closing;
+  assert.equal(s.fault,null);assert.equal(s.active,false);
+  assert.equal(h.e.applications.length,0);
+});

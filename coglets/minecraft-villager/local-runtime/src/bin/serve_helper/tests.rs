@@ -445,3 +445,18 @@ async fn real_owner_helper_native_wait_keeps_original_deadline_and_drop_fence() 
         "no detached heartbeat survives cancellation"
     );
 }
+#[tokio::test]
+#[ignore = "requires built HELPER_WASM; run explicitly --ignored"]
+async fn real_owner_helper_idle_health_does_not_schedule_guest_wakes() {
+    let (_temp, mut guest, mut router, mut links, _config) = real_helper().await;
+    guest.tick(router.logical_time(), "helper.tick", &"00".repeat(16), json!({})).unwrap();
+    let wakes = guest.wake_count();
+    for _ in 0..8 {
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        guest.health(router.logical_time()).unwrap();
+        assert_eq!(guest.wake_count(), wakes, "health is not a new guest decision");
+    }
+    guest.shutdown(router.logical_time()).unwrap();
+    links.close().await.unwrap();
+    router.close().await.unwrap();
+}

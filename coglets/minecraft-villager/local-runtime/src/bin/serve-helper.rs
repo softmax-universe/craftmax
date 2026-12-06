@@ -33,6 +33,7 @@ struct Input {
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Operation {
     Clock,
+    Heartbeat,
     Tick,
     Complete {
         report: Value,
@@ -51,7 +52,7 @@ fn authenticated(input: &[u8], token: &str) -> Result<Operation> {
     let expected: &[&str] = match request.get("op").and_then(Value::as_str) {
         Some("complete") => &["op", "report"],
         Some("command") => &["op", "intent", "correlation_id"],
-        Some("clock" | "tick" | "shutdown") => &["op"],
+        Some("clock" | "heartbeat" | "tick" | "shutdown") => &["op"],
         _ => bail!("unknown private operation"),
     };
     ensure!(
@@ -215,6 +216,7 @@ async fn run_guest(
         &json!({"ready":true,"config":config,"supported_commands":["menu","follow","stop","status","come here"],"physical_actuation":true,"record_hash":idle["record_hash"]}),
     )?;
     let mut input = io::stdin().lock();
+    let mut heartbeats = 0u64;
     loop {
         let mut line = Vec::new();
         let size = input.by_ref().take(32769).read_until(b'\n', &mut line)?;
@@ -230,21 +232,27 @@ async fn run_guest(
         );
         let operation = authenticated(&line, token)?;
         ensure!(
-            router.current() && links.current(),
+            router.current() && !router.pending_expired() && links.current(),
             "owner-helper authority expired"
         );
         match operation {
             Operation::Complete { report } => {
-                send(&links.complete(&mut guest, router, &config, report).await?)?
+                send(&links.complete(&mut guest, router, &config, report).await.context("private receipt")?)?
             }
             Operation::Clock => send(&json!({"logical_time_us":router.logical_time()}))?,
+            Operation::Heartbeat => {
+                ensure!(heartbeats < 3600, "helper heartbeat lifetime exhausted");
+                guest.health(router.logical_time()).context("private liveness")?;
+                heartbeats += 1;
+                send(&json!({"idle":true,"physical_actuation":false}))?;
+            }
             Operation::Tick => {
                 let output = guest.tick(
                     router.logical_time(),
                     "helper.tick",
                     &"00".repeat(16),
                     json!({}),
-                )?;
+                ).context("private heartbeat")?;
                 ensure!(output["actions"] == json!([]), "idle emitted work");
                 send(
                     &json!({"record_hash":output["record_hash"],"idle":true,"physical_actuation":false}),
@@ -254,13 +262,13 @@ async fn run_guest(
                 intent,
                 correlation_id,
             } => {
-                send(&command(&mut guest, router, links, &config, intent, &correlation_id).await?)?
+                send(&command(&mut guest, router, links, &config, intent, &correlation_id).await.context("private command")?)?
             }
             Operation::Shutdown => {
                 router.fence();
                 links.close().await?;
                 router.close().await?;
-                send(&guest.shutdown(router.logical_time() + 1)?)?;
+                send(&guest.shutdown(router.logical_time() + 1).context("private shutdown")?)?;
                 return Ok(());
             }
         }
