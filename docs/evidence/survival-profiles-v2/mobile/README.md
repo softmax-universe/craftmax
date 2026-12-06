@@ -39,6 +39,23 @@ Mineflayer placement plugin's real five-second timeout. Physical successes do
 not qualify an arbitrary armed/flying combat profile, hidden crop discovery,
 server respawn identity replacement, or production protection integration.
 
+Independent cold whole-feature review at `88b8769` requested changes for two
+inherited stationary-helper gaps exposed by the widenings: support/corner claim
+coverage inside the .05-block tolerance, and uncertain sent till/sow actor reuse.
+The follow-up fix in `3ec073d` adds swept actor/support checks on stationary
+physics and final packets, owned-unsent prediction rollback, effect-footprint
+checks, and permanent retirement for unconfirmed sent till/sow. Boundary tests
+cover support-only, diagonal corner and policy loss between apply/send; sow tests
+cover absent/partial/wrong seed evidence and late updates. Original independent
+probes now deny movement/planting and retire uncertain sow. A fresh independent
+exact-final-head approval is still required; this is not self-approval.
+
+Post-fix actual Paper runs of mobile, farm and default till/sow all exited0;
+their raw logs and the original independent REQUEST_CHANGES report are retained
+in `review-followup.tar.gz`. Intermediate test logs inside that archive are
+explicitly named: tests that overlapped main integration are not final-head
+qualification. The merged-head gates/CI must be checked separately before merge.
+
 Reproduce with the explicit owned server environment and
 `CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=<clean-pin>`:
 

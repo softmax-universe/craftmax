@@ -3,8 +3,7 @@
 - Duplex: `connector/runtime/minecraft-surface.md` (native custody/tests, shared endpoint, cap configuration).
 
 - Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper: `CRAFTMAX_VILLAGE_PAPER=1 node --test driver/test/village-paper.test.mjs`.
-- Survival profiles/qualification: `docs/survival-body-ops.md`.
-- Survival: `docs/survival-body-ops.md`. Kit shards: `CRAFTMAX_KIT_GROUP=core CRAFTMAX_KIT_VARIANT=reference bash demo/kit-selftest.sh`; fresh output. Story status accepts only the `(stories)` owner.
+- Survival: `docs/survival-body-ops.md`. Kit shards: `CRAFTMAX_KIT_GROUP=core CRAFTMAX_KIT_VARIANT=reference bash demo/kit-selftest.sh`; fresh output. Story status accepts only `(stories)` owner.
 - Away: `minds/away/README.md`, `node --test minds/test/away.test.js`; discard stale work/drop queued text. Fresh return admission≠route appearance. Offline intent≠delivery/latency proof.
 
 
@@ -50,7 +49,7 @@
   - Stories: `node evals/stories/run.mjs --check-coverage` checks membership only; `status.mjs` imports latest completed `main` demo push only (never PR/local logs). `claims-mutation.mjs` proves only `US-NBR-01` fails on claim-gate removal.
   - Counterfactuals: `evals/counterfactual/README.md` owns trial/stock/rescue/late-receipt invariants. Bad trials harmful; trusted errors invalidate/abort; never repair recordings.
   - Saved jobs: explicit disposable loopback only, no endpoint overrides/retries. ONE connector, 1..4 claimed owner/body slots for all families. Force-load first; scoped reset/drop/comparison and body-ID kill/release (never shared name). Follow views use leased plot. Drain before close; serialize JSON. `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation; legacy fixtures stay serial. Give deferred #180.
-- Operator: README≠delivery. Release dry-run defaults; tags/private assets≠certification. Java tests need driver+connector deps. Landing/setup traps: `session-gotchas.md` beside this note.
+- Operator: README≠delivery; dry-run release default; tags/private assets≠certification. Java tests: driver+connector deps. Setup/landing: `session-gotchas.md`.
 - **AIDE & MCP:**
   - Scale (`ops/aide-scale/README.md`, `node --test ops/aide-scale/*.test.mjs`): `surface.event` acks start≠completion; dedicated-cgroup CPU includes bwrap descendants; retain failures/stops. Historical pre-pointing audit uses wire rev `a9a1f31bda61bcf9602aeae132365c38727b76b2`.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
@@ -65,14 +64,14 @@
 - Reports: `ops/report/README.md`; `node --test ops/report/report.test.mjs`; Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs`. Private credentials/audit; full-scope/digest joins, never unhash. Require in-window dispatch/receipt/owner confirmation + valid projected results. Bulk HTML escaping; full36k-action latency gate.
 - Haul recovery: `minds/core/haul-resume.README.md`; fixed goals before take, exclusive custody across disconnect. JSON rollback≠SIGKILL.
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
-- Wire logs: `connector/README.md`; Paper `--suite wire-log` checks audit equality. Final attempts only; uncertainty is not a receipt. Log/endpoint examples stay separate.
+- Wire logs: `connector/README.md`; Paper `--suite wire-log`: audit equality, final attempts only, uncertainty≠receipt; separate log/endpoint examples.
 - Fleet: `ops/fleet/README.md`; bounded last-known roster, exact route/generation fencing and watchdog<=10s/1s; `node --test ops/fleet/*.test.mjs` (1,000 simulated helpers, no Paper/model).
 - Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.
 - Metrics: `ops/metrics/README.md`; `ops/load/run.sh --scenario alerts` (synthetic/virtual, no live model).
 - On-call (#83 reference-side shipped): `ops/oncall/README.md`; offline `node --test ops/oncall/docs.test.mjs`, owned Paper `CRAFTMAX_ONCALL_PAPER=1 node --test ops/oncall/kill-all.test.mjs`. Two moving helpers, not production acceptance. David descoped operator agreement/staging from #83; proposal remains unagreed. Never auto-release real incidents.
 
 - Shim: `connector/runtime/aide-shim.md`; same `paper.test.mjs` selects AIDE or `AIDE_SHIM_BACKEND=coglet-runtime` real WAMR guest (pinned sibling checkout; build guest-fixture first). `kill.test.mjs` measures actual adapter-origin kill through group reap; no local-signal substitute. Binding safety kill is independent of event subscriptions.
-- Numeric events: `connector/runtime/README.md`.
+
 - Guard/team/mine/recovery: `minds/core/{guard,team,mine,build-resume}.README.md`; walking reconnect needs fresh confirmation. `--only walk-mine` is quarry-only, not basement/mesh; retain whole-cell reach after radius-one arrival.
 
 
