@@ -1,0 +1,14 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "survival-torch",
+    "method": "mc.torch",
+    "params": {
+      "body": "h_pip",
+      "deadline_s": 20,
+      "args": {}
+    }
+  }
+}

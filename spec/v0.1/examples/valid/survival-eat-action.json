@@ -1,0 +1,16 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "survival-eat",
+    "method": "mc.eat",
+    "params": {
+      "body": "h_pip",
+      "deadline_s": 20,
+      "args": {
+        "item": "minecraft:bread"
+      }
+    }
+  }
+}

@@ -114,6 +114,51 @@
       "file": "ops/mc.collect.json",
       "kind": "task",
       "done_code": "collected"
+    },
+    "mc.craft": {
+      "file": "ops/mc.craft.json",
+      "kind": "task",
+      "done_code": "crafted"
+    },
+    "mc.smelt": {
+      "file": "ops/mc.smelt.json",
+      "kind": "task",
+      "done_code": "smelted"
+    },
+    "mc.torch": {
+      "file": "ops/mc.torch.json",
+      "kind": "task",
+      "done_code": "lit"
+    },
+    "mc.harvest": {
+      "file": "ops/mc.harvest.json",
+      "kind": "task",
+      "done_code": "harvested"
+    },
+    "mc.till_sow": {
+      "file": "ops/mc.till_sow.json",
+      "kind": "task",
+      "done_code": "sown"
+    },
+    "mc.explore": {
+      "file": "ops/mc.explore.json",
+      "kind": "task",
+      "done_code": "explored"
+    },
+    "mc.attack": {
+      "file": "ops/mc.attack.json",
+      "kind": "task",
+      "done_code": "attacked"
+    },
+    "mc.eat": {
+      "file": "ops/mc.eat.json",
+      "kind": "task",
+      "done_code": "eaten"
+    },
+    "mc.sleep": {
+      "file": "ops/mc.sleep.json",
+      "kind": "task",
+      "done_code": "slept"
     }
   },
   "events": {

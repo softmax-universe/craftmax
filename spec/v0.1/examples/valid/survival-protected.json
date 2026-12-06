@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.sleep",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "refusal-protected",
+    "result": {
+      "status": "rejected",
+      "code": "protected",
+      "note": "",
+      "evidence": {}
+    }
+  }
+}

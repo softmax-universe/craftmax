@@ -1,8 +1,11 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
 
+- Smelt tests must exercise actual native transfer with deferred replies and actual release-use; synchronous fake frames hide native continuation failure. Physical proof includes output/material RCON and mid-source Stop/deadline/revocation actor retirement.
 - Village: require recorded alternation/memory and late-reply interruption, actual product gate/drop custody, plus graph rejection of disposable example-host imports even after snapshot refresh. Finite LLM selection is not unconstrained prose; synthetic WebSocket receipts are not Paper proof.
 
 - **Blind-first & exact-head verification:** Read the acceptance criteria in `docs/ideas/<slug>.md` or `docs/specs/active/<slug>.md`, run affected subsystem `fast_check`s (`.repopt/repo-loop.yaml`) via `repopt review-bundle` **before** reading the author's PR summary, and score `AXIS_1_FAITHFUL`, `AXIS_2_IMPACT`, and `AXIS_3_REPO` on the exact final HEAD SHA (any post-review fix or base merge requires fresh exact-head approval).
+- Optional combat: require native LOS even when upstream close-entity `visible` skips occlusion, final post-policy target/packet validation, and installed native attachment semantics; mocks alone can miss leash projections. `docs/survival-body-ops.md` distinguishes the narrow profiles from full survival support.
+- Optional harvest: test the installed native digging timer/prediction path, raw single/section updates and final upstream no-grief custody after look. Denied finish must not crash Node or leave reusable predicted air; exact native evidence and whole-composite unwind remain required.
 - **Partner & boundary audit:**
   1. Reject any change that leaks internal architecture into `docs/integration.md`, `docs/interface.md`, or `docs/demo/wire.md`, re-adds the host server-facing duplicates to `docs/design.md`, or copies partner-confidential text without authorization.
   2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.

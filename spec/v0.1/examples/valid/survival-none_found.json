@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.sleep",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "refusal-none_found",
+    "result": {
+      "status": "rejected",
+      "code": "none_found",
+      "note": "",
+      "evidence": {}
+    }
+  }
+}

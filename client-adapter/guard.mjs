@@ -1,5 +1,6 @@
 // The pinned guard sends plain system messages directly to the restricted player.
 // This is a refusal-only signal: silence NEVER grants permission or proves effects.
+import { watchNativeBlocks } from './native-block-changes.mjs';
 const rules = new Set(['frozen', 'human-block', 'human-container', 'rate-limit',
   'hazard-near-human', 'trap', 'no-harm', 'command', 'owner-only']);
 
@@ -51,11 +52,11 @@ export function attachGuard(bot, onRefusal, act) {
   };
   bot._client?.on('action_bar',locked);
   bot.on('messagestr', message);
-  bot._client?.on('block_change', blockChange);
+  const unwatch=watchNativeBlocks(bot,blockChange);
   return {
     // Mineflayer dig mutates its own world to air BEFORE server acceptance.
     // Only an actual inbound target update can confirm guarded block effects.
     confirmed: () => confirmed,
-    close() { closed = true; bot.off('messagestr', message); bot._client?.off('action_bar',locked); bot._client?.off('block_change', blockChange); },
+    close() { closed = true; bot.off('messagestr', message); bot._client?.off('action_bar',locked); unwatch(); },
   };
 }

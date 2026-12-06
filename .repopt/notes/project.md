@@ -1,5 +1,7 @@
 # craftmax Project Notes (`.repopt/notes/project.md`)
 
+- Survival: `docs/survival-body-ops.md`.
+
 - Living Village: `minds/village-director/README.md`; five-persona disposable `demo/village.sh up`, external model selects finite reviewed lines through one-use village provenance + ordinary text ledger/minor moderation. Raw player data never enters model memory; no production host.
 - Away builds (#57): `minds/away/README.md`; atomic reference host, independent stuck Stop/return summary, no old-outbox replay. Paper off/on/cap and both-class US-OWN-17; explicit return admission/stop/reinspection. Product custody/routing remain #296/#71.
 
@@ -28,7 +30,7 @@
 
 - Image foundation (partial #46): `ops/image/README.md`; stage new inputs, then `bash ops/image/check.sh`. Tracked-source tar context supports classic/BuildKit without widening qualification ignore rules. Non-root/read-only/tmpfs service preserves UID/PID, ledger and kill fences; container fake-endpoint checks are NOT Paper stories or job-resume acceptance. `manifest.py create/verify` pins a real docker-save archive before load (not publisher signing or a registry digest); `IMAGE_EVIDENCE_DIR` retains a new private artifact directory. Install boundary is independently qualified; registry/hosted cutover is separate release work.
 - Report snapshots: `ops/report/README.md`; `node --test ops/report/report.test.mjs`, owned Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs` (driver/Connector/minds deps). Private report credential/audit; join existing owner lines by full scope and received shown digest, never unhash text. Select in-window dispatch/receipt/owner confirmation; validate observable projected result schemas before completeness. HTML escapes text-node metacharacters in bulk; retain the full 36k-action rendering latency gate.
-- **Mission:** Softmax helpers for Minecraft Paper servers: vanilla allay first, then AI villagers, silicon golems and the 18+ zone. Internal design: `docs/design.md`; partner docs: `docs/{integration,interface}.md`.
+- Mission: Paper helpers (allays, villagers, golems, 18+ zone). Design: `docs/design.md`; partner: `docs/{integration,interface}.md`.
 - **Partner & repository boundary invariants:**
   - **Keep private:** Never make `softmax-universe/craftmax` public or copy the host server's proprietary documents without permission.
   - **Partner boundary:** the host server owns the Minecraft server, server mod adapter, Java pathfinding, economy, moderation, kill switches, and minor-contact rules, serving the interface over WebSocket or TLS socket. Softmax owns the coglet runtime (helper minds), connector, JSON Schema spec, conformance suite, and test worlds. **the host server chooses where the runtime runs** (Softmax-hosted or the host server's machines); it connects the same way in both, never via a co-located Unix socket, never inside the host server's server process, and no Java SDK.

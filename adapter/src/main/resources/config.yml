@@ -19,6 +19,10 @@ optional-acts:
   fill_area: false
   blueprint: false
   collect: false
+  torch: false
+  harvest: false
+  till_sow: false
+  explore: false
 # Reference placeholders only; the host server chooses its own production limits. Restart to apply.
 limits:
   actions-per-s-connection: 200

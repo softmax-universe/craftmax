@@ -136,3 +136,147 @@ test('state requires the complete pushed observation with strict nested shapes',
     assert.equal(validateEvent('mc.state', event(bad)).ok, false);
   }
 });
+// Optional survival contracts remain strict even on adapters that do not implement them.
+const survival = {
+  "craft": {
+    "args": {
+      "item": "minecraft:oak_planks",
+      "count": 1
+    },
+    "evidence": {
+      "item": "minecraft:oak_planks",
+      "count": 4
+    },
+    "code": "crafted"
+  },
+  "smelt": {
+    "args": {
+      "item": "minecraft:raw_iron",
+      "count": 1
+    },
+    "evidence": {
+      "item": "minecraft:iron_ingot",
+      "count": 1
+    },
+    "code": "smelted"
+  },
+  "torch": {
+    "args": {},
+    "evidence": {
+      "placed": true,
+      "pos": {
+        "x": 1,
+        "y": 64,
+        "z": 2
+      }
+    },
+    "code": "lit"
+  },
+  "harvest": {
+    "args": {
+      "crop": "wheat",
+      "count": 1
+    },
+    "evidence": {
+      "changed": 1,
+      "replanted": 1
+    },
+    "code": "harvested"
+  },
+  "till_sow": {
+    "args": {
+      "x": 1,
+      "y": 64,
+      "z": 2,
+      "seed": "minecraft:wheat_seeds"
+    },
+    "evidence": {
+      "pos": {
+        "x": 1,
+        "y": 64,
+        "z": 2
+      },
+      "seed": "minecraft:wheat_seeds"
+    },
+    "code": "sown"
+  },
+  "explore": {
+    "args": {
+      "dir": "north",
+      "seconds": 10,
+      "distance": 16
+    },
+    "evidence": {
+      "pos": {
+        "x": 1,
+        "y": 64,
+        "z": 2
+      },
+      "found": false
+    },
+    "code": "explored"
+  },
+  "attack": {
+    "args": {
+      "mob": "minecraft:zombie"
+    },
+    "evidence": {
+      "mob": "minecraft:zombie",
+      "killed": true
+    },
+    "code": "attacked"
+  },
+  "eat": {
+    "args": {
+      "item": "minecraft:bread"
+    },
+    "evidence": {
+      "item": "minecraft:bread",
+      "count": 1
+    },
+    "code": "eaten"
+  },
+  "sleep": {
+    "args": {},
+    "evidence": {
+      "slept": true
+    },
+    "code": "slept"
+  }
+};
+for (const [name, {args, evidence, code}] of Object.entries(survival)) {
+  const op = `mc.${name}`;
+  test(`${op}: strict arguments, evidence, and ordinary unsupported refusal`, () => {
+    accepts(op, args);
+    refuses(op, {...args, administrative: true});
+    const done = e => ({status:'done',code,note:'',evidence:e});
+    assert.equal(validateResult(op,done(evidence)).ok,true);
+    assert.equal(validateResult(op,done({...evidence, extra:true})).ok,false);
+    for(const key of Object.keys(evidence)) {
+      if(name==='torch' && key==='pos') continue; // conditionally required only when placed
+      const missing={...evidence};delete missing[key];
+      assert.equal(validateResult(op,done(missing)).ok,false, key);
+    }
+    assert.equal(validateResult(op,{status:'rejected',code:'unsupported',note:'',evidence:{}}).ok,true);
+    assert.equal(validateResult(op,{...done(evidence),code:'arrived'}).ok,false);
+  });
+}
+test('survival ranges and aliases fail closed', () => {
+  for(const op of ['mc.craft','mc.smelt']) {
+    for(const count of [0,65,1.5,'1']) refuses(op,{item:'minecraft:stick',count});
+    refuses(op,{item:'stick',count:1});
+  }
+  refuses('mc.harvest',{crop:'nether_wart',count:1});
+  refuses('mc.harvest',{crop:'wheat',count:65});
+  refuses('mc.torch',{force:1});
+  refuses('mc.explore',{seconds:61});
+  refuses('mc.explore',{seconds:1,dir:'down'});
+  refuses('mc.explore',{seconds:1,distance:1000000});
+  refuses('mc.attack',{mob:'player'});
+  refuses('mc.sleep',{x:1});
+  accepts('mc.sleep',point);
+  assert.equal(validateResult('mc.torch',{status:'done',code:'lit',note:'',evidence:{placed:true}}).ok,false);
+  assert.equal(validateResult('mc.torch',{status:'done',code:'lit',note:'',evidence:{placed:false}}).ok,true);
+  assert.equal(validateResult('mc.harvest',{status:'done',code:'harvested',note:'',evidence:{changed:0,replanted:0}}).ok,false);
+  assert.equal(validateResult('mc.sleep',{status:'done',code:'slept',note:'',evidence:{slept:false}}).ok,false);
+});

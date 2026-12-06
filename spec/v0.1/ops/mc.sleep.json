@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.sleep.json",
+  "title": "mc.sleep params",
+  "description": "Optional capability: advertise in body.capabilities.ops only when implemented and enabled; otherwise reject unsupported. Sleep in a perceived owned bed until waking. Refuse not_night, hostile_near or occupied; entering a bed alone is not completion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "properties": {
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "args": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": -2048,
+          "maximum": 2047
+        },
+        "z": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "properties": {
+            "x": {},
+            "y": {},
+            "z": {}
+          }
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "x"
+                ],
+                "properties": {
+                  "x": {}
+                }
+              },
+              {
+                "required": [
+                  "y"
+                ],
+                "properties": {
+                  "y": {}
+                }
+              },
+              {
+                "required": [
+                  "z"
+                ],
+                "properties": {
+                  "z": {}
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "done": {
+      "type": "object",
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "const": "done"
+        },
+        "code": {
+          "const": "slept"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "slept"
+          ],
+          "properties": {
+            "slept": {
+              "const": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

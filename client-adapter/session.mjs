@@ -89,7 +89,10 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
   // Snapshot supplied pseudonym metadata; neither callers nor policy may rewrite it.
   owner = clone(owner);
   let active = null, closed = false, closing, emit;
-  const sessionOps = [...ops, ...(typeof reply === 'function' ? ['mc.reply'] : [])];
+  const sessionOps = [...ops, ...(bridge.survivalOps?.includes('mc.eat') && typeof bridge.runEat === 'function' ? ['mc.eat'] : []), ...(bridge.survivalOps?.includes('mc.torch') && typeof bridge.runTorch === 'function' ? ['mc.torch'] : []), ...(bridge.survivalOps?.includes('mc.sleep') && typeof bridge.runSleep === 'function' ? ['mc.sleep'] : []), ...(bridge.survivalOps?.includes('mc.explore') && typeof bridge.runExplore === 'function' ? ['mc.explore'] : []), ...(bridge.survivalOps?.includes('mc.attack') && typeof bridge.runAttack === 'function' ? ['mc.attack'] : []), ...(bridge.survivalOps?.includes('mc.harvest') && typeof bridge.runHarvest === 'function' ? ['mc.harvest'] : []), ...(typeof reply === 'function' ? ['mc.reply'] : [])];
+  if (bridge.survivalOps?.includes('mc.smelt') && typeof bridge.runSmelt==='function') sessionOps.push('mc.smelt');
+  if (bridge.survivalOps?.includes('mc.craft') && typeof bridge.runCraft==='function') sessionOps.push('mc.craft');
+  if (bridge.survivalOps?.includes('mc.till_sow') && typeof bridge.runTillSow==='function') sessionOps.push('mc.till_sow');
   const replies = new Map();
   function observe() { return clone(bridge.observe()); }
   function live(o) { return o.connected === true && o.own && !o.own.dead; }
@@ -237,6 +240,153 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
       cancelled = interrupted(op, record); if (cancelled) return cancelled;
       if (allowed !== true) return result(op, 'rejected', allowed);
       if (performance.now() >= record.expiresAt) return result(op, 'timed_out', 'deadline');
+      if (op === 'mc.craft' || op === 'mc.smelt') {
+        const validateEffect = p => {
+          if(closed || record.reason || performance.now()>=record.expiresAt) return false;
+          const current=observe();
+          if(!live(current)||current.sessionId!==before.sessionId)return false;
+          const permitted=permit(request,current)===true && permit({...request,method:'mc.goto',params:{...request.params,args:{...pos(p),r:1}}},current)===true;
+          return permitted && !closed && !record.reason && performance.now()<record.expiresAt;
+        };
+        const {receipt,evidence}=await bridge[op==='mc.craft'?'runCraft':'runSmelt'](request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        cancelled=interrupted(op,record);if(cancelled)return cancelled;
+        if(bridge.port.quarantined || receipt?.cleanup!=='released')throw new PortError('cleanup_failed','craft executor not released');
+        if(performance.now()>=record.expiresAt)return result(op,'timed_out','deadline');
+        if(receipt.status!=='done')return rejected.has(receipt.code)&&receipt.status==='rejected'?result(op,'rejected',receipt.code):result(op,...failure(receipt));
+        if(op==='mc.smelt') {
+          const output={ 'minecraft:raw_iron':'minecraft:iron_ingot','minecraft:raw_gold':'minecraft:gold_ingot','minecraft:raw_copper':'minecraft:copper_ingot' }[args.item];
+          return output && evidence?.item===output && evidence.count===args.count ? result(op,'done','smelted',evidence) : result(op,'failed','interrupted');
+        }
+        return evidence?.item===args.item && Number.isInteger(evidence.count) && evidence.count>=args.count && evidence.count<=4096 ? result(op,'done','crafted',evidence) : result(op,'failed','interrupted');
+      }
+      if (op === 'mc.till_sow') {
+        const validateEffect = p => {
+          if(closed || record.reason || performance.now()>=record.expiresAt) return false;
+          const current=observe();
+          if(!live(current) || current.sessionId!==before.sessionId) return false;
+          const permitted=permit(request,current)===true && permit({...request,method:'mc.place',params:{...request.params,args:{...pos(p),block:args.seed}}},current)===true;
+          return permitted && !closed && !record.reason && performance.now()<record.expiresAt;
+        };
+        const {receipt,evidence}=await bridge.runTillSow(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        cancelled=interrupted(op,record);if(cancelled)return cancelled;
+        if(bridge.port.quarantined || receipt?.cleanup!=='released')throw new PortError('cleanup_failed','farming executor not released');
+        if(performance.now()>=record.expiresAt)return result(op,'timed_out','deadline');
+        if(receipt.status!=='done')return rejected.has(receipt.code)&&receipt.status==='rejected'?result(op,'rejected',receipt.code):result(op,...failure(receipt));
+        return evidence?.seed===args.seed && evidence.pos && ['x','y','z'].every(k=>evidence.pos[k]===args[k]) ? result(op,'done','sown',evidence) : result(op,'failed','interrupted');
+      }
+      if (op === 'mc.harvest') {
+        const validateEffect = p => {
+          if(closed || record.reason || performance.now()>=record.expiresAt) return false;
+          const current=observe();
+          if(!live(current) || current.sessionId!==before.sessionId) return false;
+          const allowed=permit(request,current)===true && permit({...request,method:'mc.dig',params:{...request.params,args:pos(p)}},current)===true;
+          return allowed && !closed && !record.reason && performance.now()<record.expiresAt;
+        };
+        const {receipt,evidence}=await bridge.runHarvest(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        if(bridge.port.quarantined || receipt?.cleanup!=='released') throw new PortError('cleanup_failed','harvest executor not released');
+        const progress=evidence && Number.isInteger(evidence.changed) && evidence.changed>=0 && evidence.changed<=args.count && evidence.replanted===0 ? evidence : {changed:0,replanted:0};
+        cancelled=interrupted(op,record); if(cancelled) return {...cancelled,evidence:progress};
+        if(performance.now()>=record.expiresAt) return result(op,'timed_out','deadline',progress);
+        if(receipt.status!=='done') return receipt.code==='none_found' ? result(op,'failed','none_found',progress) : rejected.has(receipt.code) && receipt.status==='rejected' ? result(op,'rejected',receipt.code,progress) : result(op,...failure(receipt),progress);
+        return progress.changed>0 ? result(op,'done','harvested',progress) : result(op,'failed','interrupted',progress);
+      }
+      if (op === 'mc.attack') {
+        const validateEffect = p => {
+          if(closed || record.reason || performance.now()>=record.expiresAt) return false;
+          const current=observe();
+          if(!live(current) || current.sessionId!==before.sessionId) return false;
+          const allowed=permit(request,current)===true && permit({...request,method:'mc.goto',params:{...request.params,args:{...pos(p),r:1}}},current)===true;
+          return allowed && !closed && !record.reason && performance.now()<record.expiresAt;
+        };
+        const {receipt,evidence}=await bridge.runAttack(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        cancelled=interrupted(op,record); if(cancelled) return cancelled;
+        if(bridge.port.quarantined || receipt?.cleanup!=='released') throw new PortError('cleanup_failed','combat executor not released');
+        if(performance.now()>=record.expiresAt) return result(op,'timed_out','deadline');
+        if(receipt.status!=='done') return rejected.has(receipt.code) && receipt.status==='rejected' ? result(op,'rejected',receipt.code) : result(op,...failure(receipt));
+        return evidence?.mob===args.mob && typeof evidence.killed==='boolean' && (args.kill===false || evidence.killed) ? result(op,'done','attacked',evidence) : result(op,'failed','interrupted');
+      }
+      if (op === 'mc.explore') {
+        const validateEffect = cells => {
+          if (closed || record.reason || performance.now() >= record.expiresAt) return false;
+          const current=observe();
+          if (!live(current) || current.sessionId!==before.sessionId) return false;
+          if(permit(request,current)!==true) return false;
+          for(const p of cells) {
+            if(closed || record.reason || performance.now()>=record.expiresAt || permit({...request,method:'mc.goto',params:{...request.params,args:{...pos(p),r:1}}},current)!==true) return false;
+          }
+          return !closed && !record.reason && performance.now()<record.expiresAt;
+        };
+        const {receipt,evidence}=await bridge.runExplore(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        cancelled=interrupted(op,record); if(cancelled) return cancelled;
+        if(bridge.port.quarantined || receipt?.cleanup!=='released') throw new PortError('cleanup_failed','explore executor not released');
+        if(performance.now()>=record.expiresAt) return result(op,'timed_out','deadline');
+        if(receipt.status!=='done') return ['none_found','stuck'].includes(receipt.code) ? result(op,'failed',receipt.code) : result(op,...failure(receipt));
+        const after=observe();
+        cancelled=interrupted(op,record); if(cancelled) return cancelled;
+        if(!live(after) || after.sessionId!==before.sessionId || after.sequence<=before.sequence || !evidence || Math.hypot(...['x','y','z'].map(k=>after.own.pos[k]-evidence.pos[k]))>.1) return result(op,'failed','interrupted');
+        if(performance.now()>=record.expiresAt) return result(op,'timed_out','deadline');
+        return result(op,'done','explored',{pos:pos(evidence.pos),found:evidence.found});
+      }
+      if (op === 'mc.sleep') {
+        const bed = args.x !== undefined ? pos(args) : [...blocks(before.near,before), ...blocks(before.view,before)].find(b => /_bed$/.test(b.block))?.pos;
+        if (!bed) return result(op,'rejected','none_found');
+        const validateEffect = p => {
+          if (closed || record.reason || performance.now() >= record.expiresAt) return false;
+          const current = observe();
+          if (!live(current) || current.sessionId !== before.sessionId) return false;
+          const allowed = permit(request,current) === true && permit({...request,params:{...request.params,args:pos(p)}},current) === true;
+          return allowed && !closed && !record.reason && performance.now() < record.expiresAt;
+        };
+        const {receipt,evidence} = await bridge.runSleep(request.id,bed,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        cancelled = interrupted(op,record); if (cancelled) return cancelled;
+        if (bridge.port.quarantined || receipt?.cleanup !== 'released') throw new PortError('cleanup_failed','sleep executor not released');
+        if (performance.now() >= record.expiresAt) return result(op,'timed_out','deadline');
+        if (receipt?.status !== 'done') {
+          if (['not_night','hostile_near','occupied','none_found'].includes(receipt?.code)) return result(op,'rejected',receipt.code);
+          return result(op,...failure(receipt));
+        }
+        return evidence?.slept === true && evidence?.woke === true ? result(op,'done','slept',{slept:true}) : result(op,'failed','interrupted');
+      }
+      if (op === 'mc.torch') {
+        const validateEffect = p => {
+          if (closed || record.reason || performance.now() >= record.expiresAt) return false;
+          const current = observe();
+          if (!live(current) || current.sessionId !== before.sessionId) return false;
+          const allowed = permit(request, current) === true && permit({ ...request, method: 'mc.place', params: { ...request.params, args: { ...pos(p), block: 'minecraft:torch' } } }, current) === true;
+          return allowed && !closed && !record.reason && performance.now() < record.expiresAt;
+        };
+        const existing = [...blocks(before.near, before), ...blocks(before.view, before)].find(b => ['minecraft:torch', 'minecraft:wall_torch'].includes(b.block))?.pos;
+        const { receipt, evidence } = await bridge.runTorch(request.id, args, { deadline_s: request.params.deadline_s, expiresAt: record.expiresAt, validateEffect, existing });
+        cancelled = interrupted(op, record); if (cancelled) return cancelled;
+        if (performance.now() >= record.expiresAt) return result(op, 'timed_out', 'deadline');
+        if (bridge.port.quarantined || receipt?.cleanup !== 'released') throw new PortError('cleanup_failed', 'torch executor not released');
+        if (receipt?.status !== 'done') {
+          if (['unsupported', 'blocked'].includes(receipt?.code)) return result(op, 'rejected', receipt.code);
+          return result(op, ...failure(receipt));
+        }
+        return evidence ? result(op, 'done', 'lit', evidence) : result(op, 'failed', 'interrupted');
+      }
+      if (op === 'mc.eat') {
+        const validateEffect = () => {
+          if (closed || record.reason || performance.now() >= record.expiresAt) return false;
+          const current = observe();
+          if (!live(current) || current.sessionId !== before.sessionId) return false;
+          const allowed = permit(request, current);
+          return allowed === true && !closed && !record.reason && performance.now() < record.expiresAt;
+        };
+        const { receipt, evidence } = await bridge.runEat(request.id, args, {
+          deadline_s: request.params.deadline_s, expiresAt: record.expiresAt, validateEffect,
+        });
+        cancelled = interrupted(op, record); if (cancelled) return cancelled;
+        if (performance.now() >= record.expiresAt) return result(op, 'timed_out', 'deadline');
+        if (bridge.port.quarantined || receipt?.cleanup !== 'released') throw new PortError('cleanup_failed', 'eat executor not released');
+        if (receipt?.status !== 'done') {
+          if (['no_item', 'already_satisfied', 'unsupported'].includes(receipt?.code)) return result(op, 'rejected', receipt.code);
+          return result(op, ...failure(receipt));
+        }
+        if (!evidence) return result(op, 'failed', 'interrupted');
+        return result(op, 'done', 'eaten', evidence);
+      }
       let previous, targetOwner, expectedDrop, groundBefore;
       if (['mc.take','mc.store','mc.view_container','mc.pickup'].includes(op)) return await itemTask(request, record, before);
       if (args.player) {
@@ -373,7 +523,10 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
       return result(op, 'failed', 'interrupted');
     } catch (error) {
       if (bridge.port.quarantined) throw new PortError('cleanup_failed', 'port quarantined after task rejection');
+      if(['mc.explore','mc.attack','mc.till_sow','mc.craft','mc.smelt'].includes(op) && error?.code!=='cleanup_failed') { const stop=interrupted(op,record); if(stop) return stop; }
       if (error instanceof PortError && error.code === 'protection_refused') return result(op, 'failed', 'interrupted');
+      if (['mc.eat','mc.torch','mc.sleep','mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt'].includes(op) && error instanceof PortError && rejected.has(error.code)) return interrupted(op, record) ?? result(op, 'rejected', error.code);
+      if (error instanceof PortError && error.code === 'not_in_claim') return interrupted(op, record) ?? result(op, 'rejected', 'not_in_claim');
       if (error instanceof PortError && error.code === 'not_here') return result(op, 'rejected', 'not_here');
       if (error instanceof PortError && error.code === 'deadline') return result(op, 'timed_out', 'deadline');
       if (error instanceof PortError && cancellations.has(error.code)) return result(op, 'cancelled', error.code);

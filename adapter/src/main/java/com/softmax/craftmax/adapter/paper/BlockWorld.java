@@ -15,7 +15,7 @@ import org.bukkit.inventory.*;
 import org.bukkit.util.*;
 
 /** Server-thread world port. Only this platform layer knows blocks, rays or equipment. */
-final class BlockWorld implements BlockWork.Port {
+final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     private final AdapterPlugin plugin;
     private final Mob entity;
     private final HelperInventory inventory;
@@ -210,4 +210,190 @@ final class BlockWorld implements BlockWork.Port {
             default -> throw new IllegalArgumentException("schema allowed unknown question");
         };
     }
-}
+
+    // Optional helpers: all coordinates are claim-checked before their first world read.
+    private Block survivalBlock(int x,int y,int z,BooleanSupplier active) {
+        World w=entity.getWorld();
+        if(!active.getAsBoolean() || y<w.getMinHeight() || y>=w.getMaxHeight() ||
+           !claimed.test(new Location(w,x,y,z)) || !active.getAsBoolean() || !w.isChunkLoaded(x>>4,z>>4)) return null;
+        return w.getBlockAt(x,y,z);
+    }
+    private boolean survivalVisible(Block b,double radius) {
+        return b!=null && visible(b.getLocation().add(.5,.5,.5),b,radius);
+    }
+    private List<Block> survivalNearby(BooleanSupplier active) {
+        Location at=entity.getLocation(); List<Block> out=new ArrayList<>(); int radius=(int)Math.ceil(reach());
+        for(int x=at.getBlockX()-radius;x<=at.getBlockX()+radius;x++)
+            for(int y=at.getBlockY()-radius;y<=at.getBlockY()+radius;y++)
+                for(int z=at.getBlockZ()-radius;z<=at.getBlockZ()+radius;z++) {
+                    Block b=survivalBlock(x,y,z,active);
+                    if(survivalVisible(b,reach())) out.add(b);
+                }
+        out.sort(Comparator.comparingDouble((Block b)->b.getLocation().distanceSquared(at))
+            .thenComparingInt(Block::getY).thenComparingInt(Block::getX).thenComparingInt(Block::getZ));
+        return out;
+    }
+    private Result survivalRefusal(String code) { return code.equals("interrupted") ? new Result("failed","interrupted","optional work interrupted",Map.of()) : Result.rejected(code,"optional body precondition refused"); }
+    private Material cropFor(Material seed) {
+        if(seed==null) return null;
+        return switch(seed) { case WHEAT_SEEDS -> Material.WHEAT; case CARROT -> Material.CARROTS;
+            case POTATO -> Material.POTATOES; case BEETROOT_SEEDS -> Material.BEETROOTS; default -> null; };
+    }
+    private Material seedFor(Material crop) {
+        return switch(crop) { case WHEAT -> Material.WHEAT_SEEDS; case CARROTS -> Material.CARROT;
+            case POTATOES -> Material.POTATO; case BEETROOTS -> Material.BEETROOT_SEEDS; default -> null; };
+    }
+    /** Standard protection events see the proposed block, then exact snapshots are rechecked. */
+    private String survivalChange(Block b, org.bukkit.block.data.BlockData desired, ItemStack used,
+                                  ItemStack[] before, ItemStack[] after, boolean dig, BooleanSupplier active) {
+        if(!active.getAsBoolean()) return "interrupted";
+        Block current=survivalBlock(b.getX(),b.getY(),b.getZ(),active);
+        Player p=owner.get();
+        if(current==null) return "not_in_claim";
+        if(p==null || !p.isOnline() || p.getWorld()!=entity.getWorld()) return "no_owner_online";
+        if(!survivalVisible(b,reach())) return "out_of_reach";
+        BlockState old=b.getState(); var original=b.getBlockData();
+        if(dig) {
+            BlockBreakEvent event=new BlockBreakEvent(b,p); event.setDropItems(false); event.setExpToDrop(0);
+            Bukkit.getPluginManager().callEvent(event);
+            if(event.isCancelled()) return "protected";
+        } else {
+            Block support=survivalBlock(b.getX(),b.getY()-1,b.getZ(),active);
+            if(support==null) return "not_in_claim";
+            b.setBlockData(desired,false);
+            BlockPlaceEvent event=new BlockPlaceEvent(b,old,support,used,p,true,EquipmentSlot.HAND);
+            try { Bukkit.getPluginManager().callEvent(event); }
+            finally { if(b.getBlockData().equals(desired)) old.update(true,false); }
+            if(event.isCancelled() || !event.canBuild()) return "protected";
+        }
+        // Callbacks can stop/kill, edit either cell, revoke the claim or change inventory.
+        if(!active.getAsBoolean() || !entity.isValid()) return "interrupted";
+        current=survivalBlock(b.getX(),b.getY(),b.getZ(),active);
+        if(current==null) return "not_in_claim";
+        if(owner.get()!=p || !p.isOnline() || p.getWorld()!=entity.getWorld() ||
+           !b.getBlockData().equals(original) || !survivalVisible(b,reach()) ||
+           !Arrays.equals(before,inventory.snapshot())) return "target_changed";
+        if(!active.getAsBoolean()) return "interrupted";
+        b.setBlockData(desired,false); inventory.write(after);
+        return null;
+    }
+    private Action survivalAction;
+    private int survivalHarvested, survivalReplanted;
+    public Map<String,Object> evidence(Action a) {
+        return a==survivalAction && a.op().equals("mc.harvest") ? Map.of("changed",survivalHarvested,"replanted",survivalReplanted) : Map.of();
+    }
+    public Result commit(Action a,BooleanSupplier active) {
+        survivalAction=a; survivalHarvested=0; survivalReplanted=0;
+        if(!active.getAsBoolean()) return null;
+        if(a.op().equals("mc.torch")) {
+            List<Block> nearby=survivalNearby(active);
+            if(!active.getAsBoolean()) return null;
+            ItemStack[] before=inventory.snapshot(); int slot=HelperInventory.find(before,Material.TORCH,true);
+            if(slot<0) return survivalRefusal("missing_materials");
+            if(!Boolean.TRUE.equals(a.args().get("force")) && nearby.stream().anyMatch(b->b.getType()==Material.TORCH || b.getType()==Material.WALL_TORCH))
+                return new Result("done","lit","visible torch already nearby",Map.of("placed",false));
+            Location feet=entity.getLocation();
+            for(int[] offset:List.of(new int[]{1,0},new int[]{-1,0},new int[]{0,1},new int[]{0,-1},new int[]{1,1},new int[]{-1,-1})) {
+                Block b=survivalBlock(feet.getBlockX()+offset[0],feet.getBlockY(),feet.getBlockZ()+offset[1],active);
+                Block floor=survivalBlock(feet.getBlockX()+offset[0],feet.getBlockY()-1,feet.getBlockZ()+offset[1],active);
+                if(b==null || floor==null || !b.getType().isAir() || !floor.getType().isSolid() || !survivalVisible(b,reach())) continue;
+                BoundingBox box=new BoundingBox(b.getX(),b.getY(),b.getZ(),b.getX()+1,b.getY()+1,b.getZ()+1);
+                if(!entity.getWorld().getNearbyEntities(box,e->e.getBoundingBox().overlaps(box)).isEmpty()) continue;
+                var floorData=floor.getBlockData();
+                ItemStack[] after=HelperInventory.cloneSlots(before); HelperInventory.remove(after,new ItemStack(Material.TORCH),1);
+                String refusal=survivalChange(b,Material.TORCH.createBlockData(),new ItemStack(Material.TORCH),before,after,false,
+                    ()->active.getAsBoolean() && survivalBlock(floor.getX(),floor.getY(),floor.getZ(),active)!=null && floor.getBlockData().equals(floorData));
+                if(refusal!=null) return survivalRefusal(refusal);
+                return new Result("done","lit","",Map.of("placed",true,"pos",Map.of("x",b.getX(),"y",b.getY(),"z",b.getZ())));
+            }
+            return active.getAsBoolean()?survivalRefusal("blocked"):null;
+        }
+        if(a.op().equals("mc.till_sow")) {
+            int x=((Number)a.args().get("x")).intValue(), y=((Number)a.args().get("y")).intValue(), z=((Number)a.args().get("z")).intValue();
+            Block soil=survivalBlock(x,y,z,active), plant=survivalBlock(x,y+1,z,active);
+            if(soil==null || plant==null) return survivalRefusal("not_in_claim");
+            if(!survivalVisible(soil,reach()) || !survivalVisible(plant,reach())) return survivalRefusal("out_of_reach");
+            if(!Set.of(Material.DIRT,Material.GRASS_BLOCK,Material.FARMLAND).contains(soil.getType()) || !plant.getType().isAir()) return survivalRefusal("blocked");
+            Material seed=Material.matchMaterial((String)a.args().get("seed")), crop=cropFor(seed);
+            ItemStack[] before=inventory.snapshot(); int slot=seed==null?-1:HelperInventory.find(before,seed,true);
+            int hoe=-1;
+            for(int i=0;i<before.length;i++) if(!HelperInventory.empty(before[i]) && before[i].getType().name().endsWith("_HOE") &&
+                !before[i].getItemMeta().hasEnchants()) { hoe=i; break; }
+            if(crop==null || slot<0 || hoe<0) return survivalRefusal("missing_materials");
+            if(soil.getType()!=Material.FARMLAND) {
+                var soilBefore=soil.getBlockData(); var plantBefore=plant.getBlockData();
+                Player actor=owner.get();
+                if(actor==null) return survivalRefusal("no_owner_online");
+                var interact=new org.bukkit.event.player.PlayerInteractEvent(actor,org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK,
+                    before[hoe].clone(),soil,BlockFace.UP,EquipmentSlot.HAND);
+                Bukkit.getPluginManager().callEvent(interact);
+                if(interact.useInteractedBlock()==org.bukkit.event.Event.Result.DENY || interact.useItemInHand()==org.bukkit.event.Event.Result.DENY)
+                    return survivalRefusal("protected");
+                if(!active.getAsBoolean()) return null;
+                if(survivalBlock(x,y,z,active)==null || survivalBlock(x,y+1,z,active)==null || owner.get()!=actor ||
+                   !soil.getBlockData().equals(soilBefore) || !plant.getBlockData().equals(plantBefore) || !Arrays.equals(before,inventory.snapshot()))
+                    return survivalRefusal("target_changed");
+                ItemStack[] worn=HelperInventory.cloneSlots(before);
+                var meta=worn[hoe].getItemMeta();
+                if(meta instanceof org.bukkit.inventory.meta.Damageable damage) {
+                    int next=damage.getDamage()+1;
+                    if(next>=worn[hoe].getType().getMaxDurability()) worn[hoe]=null;
+                    else { damage.setDamage(next); worn[hoe].setItemMeta(damage); }
+                }
+                String refusal=survivalChange(soil,Material.FARMLAND.createBlockData(),before[hoe],before,worn,false,active);
+                if(refusal!=null) return survivalRefusal(refusal);
+                before=inventory.snapshot();
+            }
+            ItemStack[] after=HelperInventory.cloneSlots(before); HelperInventory.remove(after,new ItemStack(seed),1);
+            String refusal=survivalChange(plant,crop.createBlockData(),new ItemStack(seed),before,after,false,
+                ()->active.getAsBoolean() && survivalBlock(x,y,z,active)!=null && soil.getType()==Material.FARMLAND);
+            if(refusal!=null) return new Result("failed","interrupted",refusal,Map.of());
+            return new Result("done","sown","",Map.of("pos",Map.of("x",x,"y",y,"z",z),"seed",seed.getKey().toString()));
+        }
+        if(a.op().equals("mc.harvest")) {
+            Material crop=Material.matchMaterial((String)a.args().get("crop")),seed=crop==null?null:seedFor(crop);
+            if(seed==null) return survivalRefusal("unsupported");
+            int changed=0,replanted=0, count=((Number)a.args().get("count")).intValue();
+            for(Block b:survivalNearby(active)) {
+                if(!active.getAsBoolean()) return null;
+                if(changed>=count) break;
+                Block current=survivalBlock(b.getX(),b.getY(),b.getZ(),active);
+                if(current==null || b.getType()!=crop || !(b.getBlockData() instanceof org.bukkit.block.data.Ageable age) || age.getAge()!=age.getMaximumAge()) continue;
+                Block soil=survivalBlock(b.getX(),b.getY()-1,b.getZ(),active);
+                if(soil==null || soil.getType()!=Material.FARMLAND) continue;
+                ItemStack[] before=inventory.snapshot(), after=HelperInventory.cloneSlots(before);
+                // Use vanilla's actual loot table, not a guessed crop/drop count.
+                for(ItemStack drop:b.getDrops(new ItemStack(Material.AIR),entity)) {
+                    if(HelperInventory.receive(after,drop,drop.getAmount())!=drop.getAmount())
+                        return new Result(changed==0?"rejected":"failed",changed==0?"inventory_full":"interrupted","crop drops do not fit",Map.of("changed",changed,"replanted",replanted));
+                }
+                String refusal=survivalChange(b,Material.AIR.createBlockData(),new ItemStack(Material.AIR),before,after,true,active);
+                if(refusal!=null) return new Result(changed==0?"rejected":"failed",changed==0?refusal:"interrupted","harvest refused",Map.of("changed",changed,"replanted",replanted));
+                changed++; survivalHarvested=changed;
+                if(!active.getAsBoolean()) return null;
+                before=inventory.snapshot(); after=HelperInventory.cloneSlots(before);
+                if(HelperInventory.remove(after,new ItemStack(seed),1)!=1)
+                    return new Result("failed","interrupted","harvested but missing seed for replant",Map.of("changed",changed,"replanted",replanted));
+                refusal=survivalChange(b,crop.createBlockData(),new ItemStack(seed),before,after,false,
+                    ()->active.getAsBoolean() && survivalBlock(soil.getX(),soil.getY(),soil.getZ(),active)!=null && soil.getType()==Material.FARMLAND);
+                if(refusal!=null) return new Result("failed","interrupted","harvested but replant refused",Map.of("changed",changed,"replanted",replanted));
+                replanted++; survivalReplanted=replanted;
+            }
+            if(changed==0) return survivalRefusal("none_found");
+            return new Result("done","harvested","",Map.of("changed",changed,"replanted",replanted));
+        }
+        return survivalRefusal("unsupported");
+    }
+    public boolean found(Action a,BooleanSupplier active) {
+        if(a.args().containsKey("block")) {
+            String wanted=(String)a.args().get("block");
+            for(Block b:survivalNearby(active)) if(active.getAsBoolean() && b.getType().getKey().toString().equals(wanted)) return true;
+        }
+        if(a.args().containsKey("entity")) {
+            for(Entity e:entity.getNearbyEntities(16,16,16)) {
+                Location p=e.getLocation();
+                if(active.getAsBoolean() && claimed.test(p) && active.getAsBoolean() && visible(e) && e.getType().getKey().toString().equals(a.args().get("entity"))) return true;
+            }
+        }
+        return false;
+    }}

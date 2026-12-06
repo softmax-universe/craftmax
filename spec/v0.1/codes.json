@@ -19,7 +19,16 @@
       "area_cleared",
       "area_filled",
       "blueprint_built",
-      "collected"
+      "collected",
+      "crafted",
+      "smelted",
+      "lit",
+      "harvested",
+      "sown",
+      "explored",
+      "attacked",
+      "eaten",
+      "slept"
     ],
     "rejected": [
       "unknown_body",
@@ -44,11 +53,20 @@
       "invalid_region",
       "switched_off",
       "owner_away",
-      "away_cap"
+      "away_cap",
+      "missing_materials",
+      "none_found",
+      "protected",
+      "blocked",
+      "not_night",
+      "hostile_near",
+      "already_satisfied"
     ],
     "failed": [
       "no_path",
-      "interrupted"
+      "interrupted",
+      "stuck",
+      "none_found"
     ],
     "cancelled": [
       "stopped",
@@ -84,7 +102,16 @@
     "mc.clear_area": "area_cleared",
     "mc.fill_area": "area_filled",
     "mc.blueprint": "blueprint_built",
-    "mc.collect": "collected"
+    "mc.collect": "collected",
+    "mc.craft": "crafted",
+    "mc.smelt": "smelted",
+    "mc.torch": "lit",
+    "mc.harvest": "harvested",
+    "mc.till_sow": "sown",
+    "mc.explore": "explored",
+    "mc.attack": "attacked",
+    "mc.eat": "eaten",
+    "mc.sleep": "slept"
   },
   "jsonrpc_errors": [
     {

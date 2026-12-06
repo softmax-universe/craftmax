@@ -94,7 +94,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 
 | Group | Events (the host server → Softmax) | Actions (Softmax → the host server) |
 | --- | --- | --- |
-| `mc` (helpers) | `mc.clicked`, `mc.heard` (its owner's chat addressed to it), `mc.state`, `mc.stuck` | Every helper: `mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.query`, `mc.stop`, `mc.reply`. Optional: `mc.collect`, `mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.give` |
+| `mc` (helpers) | `mc.clicked`, `mc.heard` (its owner's chat addressed to it), `mc.state`, `mc.stuck` | Every helper: `mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.query`, `mc.stop`, `mc.reply`. Optional: `mc.collect`, `mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.give`, `mc.craft`, `mc.smelt`, `mc.torch`, `mc.harvest`, `mc.till_sow`, `mc.explore`, `mc.attack`, `mc.eat`, `mc.sleep` |
 | `villager` | `villager.clicked` (player, data class, villager, quest state) | `villager.say` (to the clicking player only); optional reference extensions: `villager.move`, `villager.look`, `villager.say_local` |
 | `menu` | `menu.chosen` (player, helper, job, parameters) | `menu.open` (a vanilla chest menu of jobs) |
 | `body` | `body.appeared` (helper, kind, owner, claim, capabilities); `body.gone` (helper, reason, such as killed or switched off); optional `body.arrived` and `body.departed` (helper, server) | none |
@@ -114,7 +114,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.stop` | none | Cancel the current task | none |
 | `mc.reply` | `text` | A line of chat to the helper's owner only: an answer, an explanation of what it's doing, or a report that a job is done or stuck | Moderation; the owner is the only recipient; length and topic limits for the owner's data class |
 
-**Optional actions.** These are whole jobs done on the server in one task. A helper that reports one saves a network round trip per block; for a helper that doesn't, Softmax does the same job with the small steps above. An adapter can start without any of them and add them later for speed.
+**Optional actions.** These are composites or survival mechanics done by the body in one task. A helper that reports one saves a network round trip per block; for a helper that doesn't, Softmax does the same job with the small steps above. An adapter can start without any of them and add them later for speed.
 
 | Action | Arguments | Meaning |
 | --- | --- | --- |
@@ -123,10 +123,18 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.fill_area` | a box, `block`, optional `hollow` | Fill the empty cells of the box with a block the helper carries |
 | `mc.blueprint` | a named shape (`floor`, `wall`, `hut`, `pillar`), a corner, a size | Place a small standard shape. Designs saved by players come later (see the open points) |
 | `mc.give` | `item`, `count` | Hand items to its owner |
+| `mc.craft`, `mc.smelt` | `item`, `count` | Optional survival recipe or furnace work with carried materials; actual output evidence |
+| `mc.torch` | optional `force` | Place a carried torch, or report a nearby visible torch |
+| `mc.harvest` | `crop`, `count` | Harvest only ripe authorized crops, report harvest and replant separately |
+| `mc.till_sow` | `x,y,z`, `seed` | Till authorized soil with a carried hoe and plant carried seed |
+| `mc.explore` | `seconds`, optional `dir`, `distance`, `block`, `entity` | Bounded surface outing, no digging/scaffolding and no hidden search |
+| `mc.attack` | `mob`, optional `kill` | Hostile-only combat; never players, pets, named mobs, passive animals, villagers or golems |
+| `mc.eat` | optional `item` | Consume safe carried food |
+| `mc.sleep` | none or complete `x,y,z` | Sleep in an owned perceived bed until waking; explicit alias for upstream `bed` |
 
 The same claim, reach and inventory checks apply to every block an optional action touches.
 
-**Not at launch.** Softmax's own bots also have actions for fighting, crafting, smelting, trading, farming and exploring. Helpers don't report them, so Softmax never sends them. Guarding (a golem watching its plot and telling its owner) needs a new action and comes with the golem.
+**Optional survival profile.** Survival/farming operations are never baseline helper requirements. Each adapter explicitly opts in and advertises only operations it actually implements in `body.capabilities.ops`; absent capabilities return `unsupported`. Trading remains outside this profile. Guarding (a golem watching its plot and telling its owner) needs a new action and comes with the golem.
 
 `mc.say` (speaking to anyone nearby) is part of the interface for Softmax's own bots, but the host server's helpers never report it as a capability, so Softmax never sends it to the host server. A helper only ever talks to its owner.
 

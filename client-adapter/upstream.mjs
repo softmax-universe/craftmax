@@ -19,9 +19,11 @@ export async function loadUpstream(directory) {
   const body = await import(pathToFileURL(resolve(root, 'bot/body.js')).href);
   const obs = await import(pathToFileURL(resolve(root, 'bot/obs.js')).href);
   const placement = await import(pathToFileURL(resolve(root, 'bot/placement-support.js')).href);
+  const { mayBreak } = await import(pathToFileURL(resolve(root, 'bot/rails.js')).href);
+  const { isHostileTarget, nearOthers } = await import(pathToFileURL(resolve(root, 'bot/skills/rails-shim.js')).href);
   // The body relies on its pinned Mineflayer postinstall protocol fixes too;
   // creating the actor from the observer driver's independent dependency silently
   // loses authoritative same-click window reconciliation.
   const { createBot } = createRequire(resolve(root, 'bot/package.json'))('mineflayer');
-  return { ...body, createBot, observe: obs.observe, placementSupport: placement.placementSupport, root, commit: COWORLD_COMMIT };
+  return { ...body, createBot, isHostileTarget, mayBreak, nearOthers, observe: obs.observe, placementSupport: placement.placementSupport, root, commit: COWORLD_COMMIT };
 }
