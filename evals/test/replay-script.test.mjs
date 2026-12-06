@@ -15,14 +15,14 @@ const story=catalog.find(s=>s.id==='US-NBR-01');
 function path(t){const dir=mkdtempSync(join(tmpdir(),"script ' $(false) -"));t.after(()=>rmSync(dir,{recursive:true,force:true}));return join(dir,'tape.jsonl');}
 function rewrite(file,edit){const rows=readFileSync(file,'utf8').trim().split('\n').map(JSON.parse);edit(rows);const raw=rows.slice(0,-1).map(canonical).join('\n')+'\n';rows.at(-1).sha256=createHash('sha256').update(raw).digest('hex');writeFileSync(file,raw+canonical(rows.at(-1))+'\n');}
 
-test('census classifies 75 stories: 17 supported, 4 named unsupported, 54 manual',()=>{
+test('census classifies 75 stories: 18 supported, 3 named unsupported, 54 manual',()=>{
  const rows=replayCensus(catalog);
  assert.equal(rows.length,75);assert.equal(rows.filter(r=>r.mode==='manual').length,54);
  assert.deepEqual(rows.filter(r=>r.mode==='script').map(r=>r.id),['US-NBR-01','US-NBR-02','US-NBR-03','US-SRV-07']);
- assert.equal(rows.filter(r=>r.mode==='mind').length,13);
+ assert.equal(rows.filter(r=>r.mode==='mind').length,14);
  assert.throws(()=>storyBinding({...story,id:'US-NEW-01'}),/not inventoried/);
  assert.deepEqual(rows.filter(r=>r.mode==='unsupported').map(r=>r.id),[
-  'US-GOL-03','US-OWN-12','US-OWN-14','US-OWN-17'
+  'US-GOL-03','US-OWN-12','US-OWN-14'
  ]);
  assert.equal(rows.filter(r=>r.mode!=='manual').length,21);
  for(const row of rows.filter(r=>r.mode==='unsupported')) {
