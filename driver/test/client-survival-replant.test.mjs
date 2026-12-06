@@ -77,9 +77,9 @@ test('installed native generic/place plugins own the actual placement and awaite
 });
 test('replant never substitutes receipt, local crop prediction or a seed-only update for both native witnesses',async()=>{
   for(const [cropEffect,seedEffect] of [[false,false],[true,false],[false,true]]) {
-    const f=fixture({cropEffect,seedEffect}),r=await f.run();assert.notEqual(r.receipt.status,'done');assert.deepEqual(r.evidence,{changed:1,replanted:0});
+    const f=fixture({cropEffect,seedEffect});await assert.rejects(f.run(),e=>e.code==='cleanup_failed');assert.equal(f.kernel.fenced,true);
   }
-  const f=fixture({seedEffect:false,afterPlace:f=>{f.nativeSeed(1);}});assert.equal((await f.run()).evidence.replanted,0,'two seeds lost is not one plant');
+  const f=fixture({seedEffect:false,afterPlace:f=>{f.nativeSeed(1);}});await assert.rejects(f.run(),e=>e.code==='cleanup_failed');assert.equal(f.kernel.fenced,true,'two seeds lost is not one reconciled plant');
 });
 test('replant refuses hidden inventory, decorated seeds, occupied selected slot, offhand and crafting grid before digging',async()=>{
   for(const mode of ['main','components','selected','offhand','grid','noSeed']) {
@@ -106,7 +106,8 @@ test('replant final native look/send fences policy, Stop, deadline, soil identit
 test('confirmed harvest and replant progress survives final Stop/deadline/policy loss independently',async()=>{
   for(const mode of ['stop','deadline','policy'])for(const seedEffect of [false,true]) {
     const f=fixture({seedEffect,afterPlace:f=>{if(mode==='stop')f.bot.interrupt_code='stop';if(mode==='deadline')f.ctx.options.expiresAt=0;if(mode==='policy')f.deny();}});
-    const r=await f.run();assert.notEqual(r.receipt.status,'done');assert.deepEqual(r.evidence,{changed:1,replanted:seedEffect?1:0});
+    if(!seedEffect) {await assert.rejects(f.run(),e=>e.code==='cleanup_failed');assert.equal(f.kernel.fenced,true);}
+    else {const r=await f.run();assert.notEqual(r.receipt.status,'done');assert.deepEqual(r.evidence,{changed:1,replanted:1});assert.equal(f.kernel.harvestExecution,null);}
   }
 });
 test('late harvest custody loss, identical replacement and passively filled hand prevent planting',async()=>{
@@ -150,7 +151,7 @@ test('local predicted crop and raw ripe replacement cannot establish a new plant
     const f=fixture({cropEffect:false,afterPlace:f=>{
       Object.assign(f.top,{name:'wheat',stateId:3,getProperties:()=>({age:mode==='ripe'?7:0})});
       if(mode==='ripe')f.client.emit('block_change',{location:f.top.position,type:3});
-    }}),r=await f.run();assert.deepEqual(r.evidence,{changed:1,replanted:0});assert.notEqual(r.receipt.status,'done');
+    }});await assert.rejects(f.run(),e=>e.code==='cleanup_failed');assert.equal(f.kernel.fenced,true);
   }
 });
 test('denied native hotbar prediction restores only its unsent selected-slot projection',async()=>{
