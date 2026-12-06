@@ -132,6 +132,64 @@ Trusted `survivalProfiles:['smelt-inputs-v2']` together with `survivalOps:['mc.s
 
 Run the smelt fixture with `--expanded --all-supported` to qualify all additional inputs; `--expanded --input=sand --fault=policy|stop|deadline` exercises the wider profile's interrupted native transfers. No profile enables another operation.
 
+Opt-in farming reach widenings
+
+Trusted `survivalProfiles:['harvest-reach-v2']` with `survivalOps:['mc.harvest']`,
+or `['till-sow-reach-v2']` with `['mc.till_sow']`, independently permits one
+navigation-to-target leg before that operation. No wire argument selects a
+profile, no profile grants another operation, and `mc.explore` is not required or
+implicitly advertised. Defaults remain reached-only. Existing effect, inventory,
+hoe/seed, custody and native confirmation requirements remain in force.
+
+Select at most one visible ordinary `near`/`view` candidate within16 blocks of
+admission (bounded8192 observation entries, at most64 distance/coordinate-sorted
+candidates). Tilling must match its exact supplied soil coordinate; harvest
+selects a ripe matching crop on farmland. Harvest's stationary observer is
+restricted to that same selected crop, so `count` remains an upper bound and a
+reach operation never walks onward to another crop or substitutes a nearer crop
+after arrival. A crop absent from ordinary view cannot be found by scanning the
+native world. Initial admission and arrival must be grounded; arrival additionally
+requires actual current target distance<=4, eye distance<=4.5 and native LOS, not
+a settled goto receipt. A bounded750ms settle permits fresh grounded physics;
+failure never invokes the stationary operation.
+
+The real pinned `mc.goto` is gentle. The existing native physics/final-packet
+exploration gate constrains the whole movement to the original16-block radius
+and authorizes the conservative swept AABB, support and corner cells with
+synthetic `mc.goto` policy requests. Digging, scaffolding, equipment/inventory
+clicks and other world/entity effects remain denied during transit. A separate
+movement policy does not reuse dig/place authorization for traversed cells.
+Raw inbound target/soil updates (even identical replacement states) invalidate the
+frozen target during transit. Recheck target/soil state IDs, current visibility, crop placement/no-grief custody
+or pinned near-foreign-build protection before/during/after movement and after
+policy callbacks. Stop, deadline and explicit native protection failures precede
+arrival; uncertain movement cleanup retains the permanent deny fence. The
+existing harvest/till composite promise owns navigation and stationary execution
+across bridge close. Stationary final-send and native-effect evidence remain the
+final authority after the movement gate releases.
+
+Focused offline qualification:
+
+```sh
+node --test driver/test/client-survival-reach.test.mjs driver/test/client-survival-explore.test.mjs driver/test/client-survival-harvest.test.mjs driver/test/client-survival-till-sow.test.mjs
+```
+
+These unit and
+installed-native exploration tests are **not** physical reach qualification.
+Independent owned Paper arrival, farming effects, interruption, claim crossing
+and reuse checks are still required before claiming the widening physically
+qualified. Continuous target visibility is deliberately conservative: a detour
+that temporarily occludes the admitted crop/soil refuses rather than searching
+for a replacement target.
+
+Opt-in player replant widening
+
+Trusted `survivalProfiles:['harvest-replant-v2']` together with `mc.harvest` permits explicit `args.replant:true`. A matching safe carried hotbar seed and an empty selected slot are required. Each replant call handles at most one crop even if `count` is larger. Digging remains barehanded: the profile suppresses the upstream tool selector's attempt to equip a seed as a nominal best tool only after checking an empty hand and a natively hand-harvestable admitted crop. Native digging and placement still own all world effects; there is no inventory transfer, hoe or gathering authority.
+
+Native seed selection and final placement revalidate soil/crop/claim/foreign-build rails. Ordinary center-of-air perception plus the actual native planting-face ray witnesses visibility: a neighboring full block may hide the recessed soil center without hiding its top face. Raw inbound air, age-zero crop and exact native selected-seed decrement establish distinct harvest/replant counts. Stop/deadline/policy loss during the awaited planting look retain confirmed harvest progress without claiming replanting. Duplicate native age-zero updates do not count twice. The existing upstream placement tracker owns crop custody; no ownership record is synthesized.
+
+Owned qualification: `CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=<clean-pin> node driver/spike/client-farm-v2.mjs` under the explicit disposable server environment. It exercises four crop approaches and four replant types, combined reach/replant, raised visible-soil till/sow, RCON crop/material/position checks and replay, replant final-look policy/Stop/deadline, and reach policy/Stop after real sent movement. Reach is not a search guarantee: upstream near/view snapshots can omit crops (passable crops are usually not view-ray hits, and near has a forty-entry cap). Missing ordinary candidates refuse rather than scanning hidden world cells. The physical approach fixture uses an exposed platform with an uncapped crop witness and proves a roughly four-block starting distance, not a sixteen-block crop discovery claim.
+
 Implementation scope
 
-The schemas define all nine operations. Paper implements four helper operations and rejects the other five. Player profiles independently opt in to all nine methods, with the per-profile restrictions above. `mc.sleep` aliases the pinned upstream `bed` act. The explicit table/tool and smelt-input widenings do not imply arbitrary recipes/fuels, navigation-to-target, player replant or mobile combat; those remain unsupported here.
+The schemas define all nine operations. Paper implements four helper operations and rejects the other five. Player profiles independently opt in to all nine methods, with the per-profile restrictions above. `mc.sleep` aliases the pinned upstream `bed` act. The explicit table/tool and smelt-input widenings do not imply arbitrary recipes/fuels or travel. Farming navigation requires the separate reach profiles above; player replant and mobile combat are not granted by reach profiles.

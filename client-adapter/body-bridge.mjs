@@ -14,6 +14,7 @@ import { installHarvestFence, runNativeHarvest } from './survival-harvest.mjs';
 import { installTillSowFence, runNativeTillSow } from './survival-till-sow.mjs';
 import { installCraftFence, runNativeCraft } from './survival-craft.mjs';
 import { installSmeltFence, runNativeSmelt } from './survival-smelt.mjs';
+import { runWithTargetReach } from './survival-reach.mjs';
 import { checkedSurvivalProfiles } from './survival-profiles.mjs';
 
 // One pinned body/toolkit per Minecraft actor: createBody decorates bot methods.
@@ -70,7 +71,7 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
   if (survivalOps.includes('mc.eat') && !kernel.eatFence) { installEatFence(bot, kernel); kernel.eatFence = true; }
   if (survivalOps.includes('mc.torch') && !kernel.torchFence) { installTorchFence(bot, kernel); kernel.torchFence = true; }
   if (survivalOps.includes('mc.sleep')) installSleepFence(bot, kernel);
-  if (survivalOps.includes('mc.explore')) installExploreFence(bot, kernel);
+  if (survivalOps.includes('mc.explore') || survivalProfiles.some(p=>['harvest-reach-v2','till-sow-reach-v2'].includes(p))) installExploreFence(bot, kernel);
   if (survivalOps.includes('mc.attack')) installAttackFence(bot, kernel);
   if (survivalOps.includes('mc.harvest')) installHarvestFence(bot, kernel);
   if (survivalOps.includes('mc.till_sow')) installTillSowFence(bot,kernel);
@@ -132,14 +133,14 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
     runTillSow(id,args,options) {
       if (!survivalOps.includes('mc.till_sow')) throw new PortError('unsupported','farming not enabled');
       if(kernel.tillSowPromise) throw new PortError('busy','farming owns native actor');
-      const pending=Promise.resolve().then(()=>runNativeTillSow({bot,kernel,port,id,args,options,inspect:p=>this.inspectBlock(p),nearOthers:upstream.nearOthers}));
+      const pending=Promise.resolve().then(()=>runWithTargetReach({op:'mc.till_sow',survivalProfiles,bot,kernel,port,args,options,observe:frame,inspect:p=>this.inspectBlock(p),nearOthers:upstream.nearOthers,run:()=>runNativeTillSow({bot,kernel,port,id,args,options,inspect:p=>this.inspectBlock(p),nearOthers:upstream.nearOthers})}));
       kernel.tillSowPromise=pending;
       return pending.finally(()=>{if(kernel.tillSowPromise===pending)kernel.tillSowPromise=null;});
     },
     runHarvest(id,args,options) {
       if (!survivalOps.includes('mc.harvest')) throw new PortError('unsupported','harvest not enabled');
       if(kernel.harvestPromise) throw new PortError('busy','harvest owns native actor');
-      const pending=Promise.resolve().then(()=>runNativeHarvest({bot,kernel,port,args,options,observe:frame,inspect:p=>this.inspectBlock(p),mayBreak:upstream.mayBreak}));
+      const pending=Promise.resolve().then(()=>runWithTargetReach({op:'mc.harvest',survivalProfiles,bot,kernel,port,args,options,observe:frame,inspect:p=>this.inspectBlock(p),mayBreak:upstream.mayBreak,run:({observe})=>runNativeHarvest({bot,kernel,port,args,options,observe,survivalProfiles,nearOthers:upstream.nearOthers,inspect:p=>this.inspectBlock(p),mayBreak:upstream.mayBreak})}));
       kernel.harvestPromise=pending;
       return pending.finally(()=>{if(kernel.harvestPromise===pending)kernel.harvestPromise=null;});
     },

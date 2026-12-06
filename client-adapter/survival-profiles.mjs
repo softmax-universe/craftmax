@@ -1,6 +1,6 @@
 // Trusted operator configuration, never wire args or upstream solver authority.
 // Operation opt-in remains mandatory even when a wider profile is selected.
-const profiles = Object.freeze({ 'smelt-inputs-v2': 'mc.smelt', 'craft-table-v2': 'mc.craft' });
+const profiles = Object.freeze({ 'smelt-inputs-v2': 'mc.smelt', 'craft-table-v2': 'mc.craft', 'harvest-reach-v2': 'mc.harvest', 'till-sow-reach-v2': 'mc.till_sow', 'harvest-replant-v2': 'mc.harvest' });
 export function checkedSurvivalProfiles(value = [], ops = []) {
   if (!Array.isArray(value) || value.some(p => typeof p !== 'string' || !Object.hasOwn(profiles, p) || !ops.includes(profiles[p]))) {
     throw new Error('unknown survival profile or missing operation opt-in');
