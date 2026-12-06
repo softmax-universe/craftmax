@@ -288,7 +288,10 @@ fn golem_shelter_uses_collision_free_external_stances_in_reach() {
             let d2 = (stance.0 - p.0).powi(2)
                 + (stance.1 + 2.3 - (p.1 + 0.5)).powi(2)
                 + (stance.2 - p.2).powi(2);
-            !overlap && d2 <= 16.0
+            let feet_d2 = (stance.0 - p.0).powi(2)
+                + (stance.1 - (p.1 + 0.5)).powi(2)
+                + (stance.2 - p.2).powi(2);
+            !overlap && d2 <= 16.0 && feet_d2 <= 16.0
         };
         // A collision-aware offline actuator refuses unsafe steps, rather than
         // blindly approving a geometrically impossible Golem build.

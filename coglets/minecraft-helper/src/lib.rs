@@ -277,23 +277,42 @@ fn plan(payload: &Value, c: &Config) -> Option<Vec<Value>> {
                     ));
                 }
             }
-            // Explicit exterior corners keep the route out of the new left wall.
-            for (sx, sz) in [(x - 2, z - 2), (x + 4, z - 2), (x + 4, z + 1)] {
+            // Centre roof is placed before the right roof can occlude it.
+            for (sx, sz) in [(x - 2, z - 2), (x + 1, z - 2)] {
                 out.push(act("mc.goto", json!({"x":sx,"y":y,"z":sz})));
             }
+            out.push(act(
+                "mc.place",
+                json!({"block":payload["block"],"x":x+1,"y":y+2,"z":z}),
+            ));
+            for (sx, sz) in [(x + 4, z - 2), (x + 4, z + 1)] {
+                out.push(act("mc.goto", json!({"x":sx,"y":y,"z":sz})));
+            }
+            out.push(act(
+                "mc.place",
+                json!({"block":payload["block"],"x":x+1,"y":y+2,"z":z+1}),
+            ));
+            for dy in 0..2 {
+                out.push(act(
+                    "mc.place",
+                    json!({"block":payload["block"],"x":x+1,"y":y+dy,"z":z+2}),
+                ));
+            }
             for dy in 0..3 {
-                for dx in 1..3 {
-                    for dz in 0..3 {
-                        if dy < 2 && (dx == 1 && dz == 1 || dx == 1 && dz == 0) {
-                            continue;
-                        }
-                        out.push(act(
-                            "mc.place",
-                            json!({"block":payload["block"],"x":x+dx,"y":y+dy,"z":z+dz}),
-                        ));
-                    }
+                for dz in 0..3 {
+                    out.push(act(
+                        "mc.place",
+                        json!({"block":payload["block"],"x":x+2,"y":y+dy,"z":z+dz}),
+                    ));
                 }
             }
+            for (sx, sz) in [(x + 4, z + 4), (x + 1, z + 4)] {
+                out.push(act("mc.goto", json!({"x":sx,"y":y,"z":sz})));
+            }
+            out.push(act(
+                "mc.place",
+                json!({"block":payload["block"],"x":x+1,"y":y+2,"z":z+2}),
+            ));
         }
         _ => return None,
     }
