@@ -81,6 +81,14 @@ OwnerHelper.exchange serializes up to 32 bounded native exchanges, including
 heartbeats, with one stdout consumer. It does not automatically execute Surface
 work and cannot invent receipts. Do not hold this lane waiting on Paper.
 
+Normal native admission is capped at eight pending requests per route. The
+command seat reserves one extra Stop slot per selected body (three maximum);
+each physical route reserves its own Stop slot, and the bridge reserves three
+beyond its normal 24-child bound. A pending Stop cannot consume another slot for
+the same body. These slots do not grant work or rewrite any deadline; native
+catalog admission and guest replay/lifetime bounds still apply. A saturated
+normal queue must not prevent Stop from reaching the guest's cancellation path.
+
 Verification: Rust tests exercise actual signed native Stores/peering and WASM.
 `runtime/helper.test.mjs` exercises the real process and MinecraftSurface with an
 explicit synthetic test adapter, including Stop cancellation and foreign receipt

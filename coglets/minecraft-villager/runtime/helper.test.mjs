@@ -12,7 +12,7 @@ import {OwnerHelper} from './helper.mjs';
 import {MinecraftSurface} from '../../../connector/runtime/minecraft-surface.mjs';
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const id=()=>randomBytes(16).toString('hex');
-async function setup(t, heartbeat=true) {
+async function setup(t, heartbeat=true, budget=30_000_000) {
   const dir=await mkdtemp(join(tmpdir(),'helper-ipc-'));t.after(()=>rm(dir,{recursive:true,force:true}));
   const roster=join(dir,'roster');
   await writeFile(roster,JSON.stringify({player:'p_owner',bodies:[
@@ -28,7 +28,7 @@ async function setup(t, heartbeat=true) {
   const pin=(await readFile(join(root,'coglets/minecraft-helper/helper.catalog.v1.sha256'),'utf8')).trim();
   async function command(command,body='h_allay',extra={}) {
     const clock=await h.exchange({op:'clock'});
-    const intent={request:id(),owner:h.config.owner,executor:h.config.executor,turn:id(),call:id(),epoch:1,deadline:clock.logical_time_us+30000000,
+    const intent={request:id(),owner:h.config.owner,executor:h.config.executor,turn:id(),call:id(),epoch:1,deadline:clock.logical_time_us+budget,
       catalog:pin,kind:'minecraft.helper.command',body:'h_helper',target:'owner-seat',payload:{command,body,...extra}};
     const correlation=id();
     return {intent,correlation,result:await h.exchange({op:'command',intent,correlation_id:correlation})};
@@ -106,6 +106,31 @@ test('three-second Surface liveness remains fail closed', {timeout:60000},async 
   await new Promise(resolve=>setTimeout(resolve,3100));
   await assert.rejects(h.exchange({op:'tick'}));
   assert.deepEqual(events,['fence']);
+});
+test('saturated native command seat reserves Stop and preserves sibling custody', {timeout:120000},async t=>{
+  // Long finite parents only keep held test jobs current; Surface liveness
+  // remains three seconds and no physical operation is retried.
+  const {h,events,command}=await setup(t,true,120_000_000);
+  const held=[];
+  for(let i=0;i<8;i++)held.push(await command('follow',i%2?'h_golem':'h_allay'));
+  const stop=await command('stop','h_allay');
+  assert.equal(stop.result.cancelled.length,4);
+  assert.equal(stop.result.completions.length,4);
+  assert.equal(stop.result.assigned.length,1);
+  const allay=new Set(held.filter((_,i)=>i%2===0).map(x=>x.result.assigned[0].request));
+  assert.deepEqual(new Set(stop.result.cancelled.map(x=>x.request)),allay);
+  assert.ok(stop.result.completions.every(x=>x.report.status==='failed'));
+  const clock=await h.exchange({op:'clock'}),sent=performance.now(),c=h.config;
+  const client={act:async()=>({source:'adapter',result:{status:'done',code:'test-confirmed',evidence:{test_adapter:true}}})};
+  const surfaces=new Map(c.bodies.map(b=>[b.body,new MinecraftSurface({binding:{type:'helper',owner:c.executor,executor:b.actuator,body:b.body,target:b.target},client,
+    now:()=>clock.logical_time_us+Math.ceil((performance.now()-sent)*1000)+1000,current:()=>events.length===0,locate:()=>null,helperCommands:true})]));
+  const stopped=await surfaces.get('h_allay').executeAssigned(stop.result.assigned[0]);
+  assert.equal((await h.exchange({op:'complete',report:stopped.report})).report.status,'succeeded');
+  const sibling=held[1];
+  const receipt=await surfaces.get('h_golem').executeAssigned(sibling.result.assigned[0]);
+  const done=await h.exchange({op:'complete',report:receipt.report});
+  assert.equal(done.report.request,sibling.intent.request);assert.equal(done.report.status,'succeeded');
+  assert.deepEqual(events,[]);
 });
 test('unsupported skills fail closed before physical admission', {timeout:60000},async t=>{
   const {events,command}=await setup(t);

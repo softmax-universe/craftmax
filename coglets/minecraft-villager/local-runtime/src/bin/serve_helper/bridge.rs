@@ -91,8 +91,11 @@ impl PhysicalLinks {
                         "foreign child executor"
                     );
                     let id = args["request"].as_str().context("child id")?.to_owned();
+                    let emergency = args["kind"] == "minecraft.helper.act"
+                        && args["payload"]["op"] == "mc.stop";
                     ensure!(
-                        self.pending.len() < 24 && !self.pending.contains_key(&id),
+                        self.pending.len() < if emergency { 27 } else { 24 }
+                            && !self.pending.contains_key(&id),
                         "child capacity/replay"
                     );
                     // ONLY this native admission/delivery/assignment result is
