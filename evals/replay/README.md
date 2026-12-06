@@ -162,8 +162,8 @@ and memory divergence, nested foreign bodies and fixed-binding mismatch.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 21 executable (twelve supported bindings and nine explicitly unsupported) and
-54 `mode: manual` deferrals. The supported set has ten `mode: mind` hosts and
+entries: 21 executable (fifteen supported bindings and six explicitly unsupported) and
+54 `mode: manual` deferrals. The supported set has thirteen `mode: mind` hosts and
 two `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -178,12 +178,9 @@ including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original
 | US-GOL-03 | paper-product-guard |
 | US-NBR-02 | paper-product-observations |
 | US-NBR-03 | paper-product-observations |
-| US-OWN-02 | paper-product-instruction |
-| US-OWN-09 | paper-product-progress |
 | US-OWN-12 | paper-product-instruction |
 | US-OWN-14 | paper-product-follow |
 | US-OWN-17 | paper-away |
-| US-OWN-23 | paper-product-instruction |
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
 model inputs. Do not fabricate empty reducer steps for them. The same opt-in flag
@@ -289,9 +286,48 @@ Private 0600 tapes in a 0700 local directory remain outside Git and artifacts.
 passed 80/80 tests, including twelve new product-job binding, full-output parity,
 first-action/memory divergence, observer mutation/write-failure and late receipt
 success/rejection tests. Unit transports are synthetic negatives, not Paper proof.
-Four more real story tapes are not a 21/21 story proof; the nine unsupported IDs
+Four more real story tapes are not a 21/21 story proof; the remaining unsupported IDs
 above and the every-story acceptance box remain open. No world or production
 custody replay is added by this slice.
+
+## Product instruction/progress/replacement capture (bounded follow-up)
+
+US-OWN-02, US-OWN-09 and US-OWN-23 accept `--replay-tape NEW_PRIVATE_PATH`
+through the actual AgentSession/OwnerRepliesMindHost, not a script surrogate.
+`product-owner-replies` is a fixed strict-allowlist, reviewed-product binding with
+reference limits (minor 120/adult 300) and the authenticated class/name/checkpoint.
+It captures every normalized owner instruction, state and recorded model/adapter
+reply before memory commit/effects, including product acknowledgement ordering.
+Unsent text retirement is an explicit host transition, not an invisible mutation
+or a forged shown receipt. Full action/memory parity is required; detached observer
+values cannot change dispatch. Capture errors close the host; late completions
+cannot touch a sealed tape. No live model/provider is selected.
+
+```sh
+node evals/stories/run.mjs --id US-OWN-09 --data-class minor --replay-tape NEW_PRIVATE_PATH
+# Likewise US-OWN-02 / US-OWN-23 and --data-class adult, unique private paths.
+# Stop the owned Paper fixture and run each result's exact quoted command under
+# the absolute minds/test-support/no-network.cjs guard, even outside checkout.
+```
+
+Owned isolated Paper qualification passed all three views for all three IDs under
+both classes. Six actual captures (not synthetic tapes) retain these counts:
+
+| Story | Minor inputs/actions | Adult inputs/actions | Recorded model replies |
+| --- | --- | --- | --- |
+| US-OWN-02 | 15 / 7 | 15 / 7 | 1 per class |
+| US-OWN-09 | 24 / 10 | 23 / 10 | 1 per class |
+| US-OWN-23 | 23 / 12 | 23 / 12 | 2 per class |
+
+US-OWN-09's real proxy held dig/place receipts while independent world views
+confirmed the mutations. Both tapes retain each corresponding status answer
+BEFORE the delayed receipt; status makes no new model call. Counts vary with real
+state timing. Private tapes are 0600 under a 0700 directory outside Git/artifacts. After stopping
+Paper and verifying all three ports closed, all six exact saved commands ran
+from `/` under the absolute no-network guard: exit 0, zero action/memory divergence.
+US-OWN-12 remains unsupported: its limits runtime has owner accounts, reservations
+and receipt sets, not just a grounding reducer. Every-story acceptance remains
+open; this slice adds neither limits-runtime nor world replay proof.
 
 ## Owned reference-world replay (T-REPLAY-adapter)
 
