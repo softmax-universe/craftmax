@@ -8,10 +8,17 @@ import {until,sleep,distance,serverPos} from '../../driver/conformance/fixture.m
 import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs';
 import {productFollowExpectations} from './product-follow-contract.mjs';
 import {entityPosition} from '../../driver/conformance/entity-position.mjs';
+import {StoryCapture,capturePath} from '../replay/story-capture.mjs';
+import {isDeepStrictEqual} from 'node:util';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 async function ownerPosition(r){return entityPosition(await r.run('data get entity Owner Pos'));}
-export function productFollowSession(story,{dataClass='minor'}={}){
- productFollowExpectations(story.id);const cleanup=[];let preparation,closed=false;
+export function productFollowSession(story,{dataClass='minor',replayPath}={}){
+ if(replayPath)replayPath=capturePath(replayPath);
+ productFollowExpectations(story.id);const cleanup=[];let preparation,closed=false,capture;
+ const observeTransition=replayPath?(event,before,actual)=>{
+  capture??=new StoryCapture(replayPath,{body:event.body,initialMemory:before,mind:'small-jobs-product'});
+  if(!isDeepStrictEqual(capture.advance(event),actual)){capture.invalidate();throw Error('product follow capture binding mismatch');}
+ }:undefined;
  const run=async signal=>{
   const dir=fs.mkdtempSync(path.join(tmpdir(),'product-follow-')),trace=path.join(dir,'wire.jsonl'),previous=process.env.CRAFTMAX_KIT_TRACE;
   cleanup.push(()=>{if(previous===undefined)delete process.env.CRAFTMAX_KIT_TRACE;else process.env.CRAFTMAX_KIT_TRACE=previous;fs.rmSync(dir,{recursive:true,force:true});});process.env.CRAFTMAX_KIT_TRACE=trace;
@@ -21,7 +28,7 @@ export function productFollowSession(story,{dataClass='minor'}={}){
   // Setup teleport has already completed before acquiring these witnesses.
   await until(async()=>distance(f.o.bot.entity.position,await ownerPosition(f.r))<.2);
   const moved=()=>teleports.push(true);f.o.bot.on('forcedMove',moved);cleanup.push(()=>f.o.bot.off('forcedMove',moved));
-  const h=await f.session.createSmallJobsHost(f.body,{claim:[{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}}]});assert.equal(h.start({kind:'follow',params:{}}).disposition,'admitted');
+  const h=await f.session.createSmallJobsHost(f.body,{observeTransition,claim:[{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}}]});assert.equal(h.start({kind:'follow',params:{}}).disposition,'admitted');
   const text='I will follow you at a distance of 3 blocks.';await until(()=>messages.includes(`${f.data.name}: ${text}`));
   const corners=[{x:5,z:0},{x:5,z:5},{x:-5,z:5},{x:-5,z:-5},{x:5,z:-5}];let corner=0;
   let clientPrevious=f.o.bot.entity.position.clone(),serverPrevious=await ownerPosition(f.r),clientTravel=0,serverTravel=0,samples=0;
@@ -52,5 +59,9 @@ export function productFollowSession(story,{dataClass='minor'}={}){
   await handViews(f,null);assert.deepEqual(f.c.violations,[]);assert.equal(f.o.lastError,null);
   const views=productFollowExpectations(story.id);views.owner.walkedBlocks=clientTravel;views.server.walkedBlocks=serverTravel;views.wire.followActions=follows.length;views.wire.samples=samples;return views;
  };
- return {async collect(step,{signal}){if(closed)throw Error('follow story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}for(const fn of cleanup.reverse())await fn();}};
+ return {async collect(step,{signal}){if(closed)throw Error('follow story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}
+  const errors=[];for(const fn of cleanup.reverse()){try{await fn();}catch(error){errors.push(error);}}
+  try{capture?.finish();}catch(error){errors.push(error);}
+  if(errors.length)throw new AggregateError(errors,'product follow cleanup/capture failed');
+ },replay:()=>capture?.info()??(replayPath?{status:'incomplete'}:undefined)};
 }

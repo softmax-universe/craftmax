@@ -6,6 +6,7 @@ const bindings = new Map([
   ['US-SRV-07',{fixture:'paper-connection',mode:'script',mind:null}],
   ...['US-NBR-02','US-NBR-03'].map(id=>[id,{fixture:'paper-product-observations',mode:'script',mind:null}]),
   ['US-NBR-01',{fixture:'paper-claims',mode:'script',mind:null}],
+  ['US-OWN-14',{fixture:'paper-product-follow',mode:'mind',mind:'small-jobs-product'}],
   ['US-OWN-08',{fixture:'paper-menu',mode:'mind',mind:'helper-menu'}],
   ['US-OWN-17',{fixture:'paper-away',mode:'mind',mind:'reference-away'}],
   ...['US-OWN-03','US-OWN-04','US-OWN-06','US-OWN-13'].map(id=>
@@ -16,7 +17,6 @@ const bindings = new Map([
 const unsupported = new Map([
   ['US-GOL-03','paper-product-guard'],
 
-  ['US-OWN-14','paper-product-follow'],
   ...['US-OWN-11','US-OWN-15','US-OWN-17','US-OWN-18','US-OWN-22','US-NBR-04'].map(id=>[id,'paper-product-instruction']),
   ['US-OWN-19','paper-product-observations']
 ]);

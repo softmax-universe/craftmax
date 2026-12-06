@@ -2,6 +2,7 @@
 // Product-only typed small-job controller. No raw events/results/template grants
 // escape AgentSession; no model is needed for these deterministic jobs.
 import {randomUUID} from 'node:crypto';
+import {smallJobsTransition} from './small-jobs-transition.mjs';
 import {initialSmallJobsMemory,smallJobsStep} from '../../minds/core/small-jobs.js';
 import {filterLine} from '../../minds/reply-filter/index.js';
 const clone=structuredClone;
@@ -35,7 +36,9 @@ function reviewed(a,m) {
 }
 export class SmallJobsHost {
   #body;#context;#deliver;#custody;#memory;#closed=false;#tasks=new Set();#fault;#bounded=false;#initialStop=null;
-  constructor({body,context,deliver,claim=[]}) {
+  #observeTransition;#observing=false;
+  constructor({body,context,deliver,claim=[],observeTransition}) {
+    this.#observeTransition=observeTransition;
     const c=context(body);if(!c?.custody||c.villager)throw Error('missing small-job authority');
     this.#body=body;this.#context=context;this.#deliver=deliver;this.#custody=c.custody;
     this.#memory=initialSmallJobsMemory(body,{owner:c.owner,ops:c.ops,claim:clone(claim),deadline_s_max:c.deadline_s_max});
@@ -54,6 +57,7 @@ export class SmallJobsHost {
   start(job) {
     this.#check();
     if(this.#memory.seenJobs.length>=128)throw Error('small-job admission capacity exhausted');
+    if(this.#observeTransition&&job?.kind!=='follow')throw Error('small-job capture supports follow only');
     if(!['follow','collect','come','wait'].includes(job?.kind))throw Error('unsupported small job');
     if(job.kind==='collect'&&job.params?.block!=='minecraft:oak_log')throw Error('no reviewed collection material');
     const input=clone(job);input.id??=randomUUID();
@@ -73,12 +77,24 @@ export class SmallJobsHost {
     this.#feed({kind:'job.start',body:this.#body,payload:input},input.kind==='follow');
     return {disposition:this.#memory.seenJobs.length>before?'admitted':'suppressed'};
   }
-  #check(){if(this.#fault)throw this.#fault;if(this.#closed)throw Error('small-job controller unavailable');}
+  #check(){if(this.#observing){this.#fault=Error('reentrant small-job observation');this.close();}if(this.#fault)throw this.#fault;if(this.#closed)throw Error('small-job controller unavailable');}
   #feed(event,ack=false) {
+    if(this.#observing)this.#check();
     if(this.#closed)return;
-    const out=smallJobsStep(event,this.#memory);this.#memory=out.memory;
-    if(ack&&this.#memory.job?.kind==='follow'&&this.#memory.job.status==='running'&&!this.#memory.stop)
-      out.actions.unshift({kind:'mc.reply',body:this.#body,correlation_id:`small-ack-${randomUUID()}`,payload:{text:'I will follow you at a distance of 3 blocks.'}});
+    const input={kind:'small-jobs.input',body:this.#body,payload:{event,ack:ack?`small-ack-${randomUUID()}`:null}};
+    const out=smallJobsTransition(input,this.#memory);
+    try{
+      this.#observing=true;
+      const observed=this.#observeTransition?.(clone(input),clone(this.#memory),clone(out));
+      if(observed&&typeof observed.then==='function'){
+        Promise.resolve(observed).catch(()=>{});
+        throw Error('small-job observer must be synchronous');
+      }
+      if(this.#fault)throw this.#fault;
+    }catch(error){this.#fault=error;this.close();throw error;}
+    finally{this.#observing=false;}
+    if(this.#closed||this.#context(this.#body)?.custody!==this.#custody){this.close();return;}
+    this.#memory=out.memory;
     if(out.actions.length){
       const task=this.#effects(out.actions,this.#memory.job?.id).catch(e=>{this.#fault=e;this.close();})
         .finally(()=>this.#tasks.delete(task));this.#tasks.add(task);
