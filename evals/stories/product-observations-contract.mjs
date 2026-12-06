@@ -1,7 +1,7 @@
 // Contracts describe checks, never substitute for measured execution results.
 export const productObservationIds=Object.freeze(['US-NBR-02','US-NBR-03','US-OWN-19']);
 export const productObservationLimitations=Object.freeze({
- 'US-OWN-19':'Reference-adapter fixed offline text, not model speech or CK acceptance. No offline input is retained; reconnect is observed for a bounded 1500ms with a fresh positive control.',
+ 'US-OWN-19':'Reference-adapter fixed offline text, not model speech or production acceptance. No offline input is retained; reconnect is observed for a bounded 1500ms with a fresh positive control.',
  'US-NBR-02':'Negative observations cover a bounded 1000ms window plus authenticated positive controls, not an unbounded future.',
  'US-NBR-03':'Checks vanilla protocol metadata throughout a bounded tracked lifecycle including reconnect; does not prove graphical rendering, every helper kind, or an unbounded lifetime.'
 });
