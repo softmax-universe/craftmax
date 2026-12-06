@@ -1,0 +1,369 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/product/job-v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "job",
+    "goalHash",
+    "memory",
+    "actions",
+    "status",
+    "authorization",
+    "audit",
+    "resumeAuthority"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "job": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "params"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "kind": {
+          "const": "move-block"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to",
+            "block"
+          ],
+          "properties": {
+            "from": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": -30000000,
+                  "maximum": 30000000
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -30000000,
+                  "maximum": 30000000
+                },
+                "z": {
+                  "type": "integer",
+                  "minimum": -30000000,
+                  "maximum": 30000000
+                }
+              }
+            },
+            "to": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": -30000000,
+                  "maximum": 30000000
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -30000000,
+                  "maximum": 30000000
+                },
+                "z": {
+                  "type": "integer",
+                  "minimum": -30000000,
+                  "maximum": 30000000
+                }
+              }
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]+:[a-z0-9_]+$"
+            }
+          }
+        }
+      }
+    },
+    "goalHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "memory": {
+      "type": "object"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "logicalId",
+          "wire",
+          "status",
+          "outcome"
+        ],
+        "properties": {
+          "logicalId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "wire": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "grant_epoch",
+              "action"
+            ],
+            "properties": {
+              "grant_epoch": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "action": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "coglet",
+                  "capability",
+                  "args",
+                  "deadline",
+                  "correlation_id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{32}$"
+                  },
+                  "coglet": {
+                    "type": "string",
+                    "pattern": "^coglet:[0-9a-f]{64}$"
+                  },
+                  "capability": {
+                    "enum": [
+                      "mc.stop",
+                      "mc.goto",
+                      "mc.dig",
+                      "mc.place",
+                      "mc.query",
+                      "mc.reply"
+                    ]
+                  },
+                  "args": {
+                    "type": "object"
+                  },
+                  "deadline": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "correlation_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{32}$"
+                  }
+                }
+              }
+            }
+          },
+          "status": {
+            "enum": [
+              "prepared",
+              "succeeded",
+              "failed",
+              "uncertain"
+            ]
+          },
+          "outcome": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        }
+      },
+      "minItems": 0,
+      "maxItems": 256
+    },
+    "status": {
+      "enum": [
+        "admitted",
+        "running",
+        "done",
+        "failed",
+        "uncertain",
+        "resume_refused"
+      ]
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "body",
+        "coglet",
+        "surface",
+        "session",
+        "grantEpoch",
+        "backendRevision",
+        "routeEpoch"
+      ],
+      "properties": {
+        "owner": {
+          "type": "string",
+          "pattern": "^p_[0-9A-Za-z_-]+$",
+          "maxLength": 72
+        },
+        "body": {
+          "type": "string",
+          "pattern": "^h_[0-9A-Za-z_-]+$",
+          "maxLength": 72
+        },
+        "coglet": {
+          "type": "string",
+          "pattern": "^coglet:[0-9a-f]{64}$"
+        },
+        "surface": {
+          "type": "string",
+          "pattern": "^surface:[0-9a-f]{64}$"
+        },
+        "session": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "grantEpoch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "backendRevision": {
+          "const": "c0e0b2830e883209122df6639c81f1424459fea2"
+        },
+        "routeEpoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceHash",
+        "configHash"
+      ],
+      "properties": {
+        "sourceHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "configHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "resumeAuthority": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "producer",
+            "claimRevision",
+            "custodyRevision",
+            "resources",
+            "authenticated",
+            "observedAtUs",
+            "expiresAtUs"
+          ],
+          "properties": {
+            "producer": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "claimRevision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "custodyRevision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "resources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "identity",
+                  "aliases"
+                ],
+                "properties": {
+                  "identity": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "aliases": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    },
+                    "minItems": 0,
+                    "maxItems": 128,
+                    "uniqueItems": true
+                  }
+                }
+              },
+              "minItems": 1,
+              "maxItems": 128
+            },
+            "authenticated": {
+              "type": "boolean"
+            },
+            "observedAtUs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "expiresAtUs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        }
+      ]
+    }
+  }
+}

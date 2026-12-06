@@ -39,3 +39,20 @@ COPY connector/runtime/test_*.py connector/runtime/fixture.mjs /app/connector/ru
 COPY connector/runtime/numbers_ws_fixture.mjs /app/connector/runtime/
 COPY ops/image/test_service.py /app/ops/image/
 ENTRYPOINT ["python3", "-m", "unittest", "discover", "-s", "ops/image", "-p", "test_*.py", "-v"]
+
+# Complete live recorded-job product; the v1 foundation target above is unchanged.
+FROM runtime AS product
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends bubblewrap git ca-certificates \
+    && rm -rf /var/lib/apt/lists/* && mkdir -p /opt/node-compile-cache
+COPY product-backend/ /opt/aide/
+RUN cd /opt/aide && npm ci --ignore-scripts --no-audit --no-fund && npm cache clean --force
+COPY connector/runtime/product/ /app/connector/runtime/product/
+COPY ops/image/launch.py ops/image/product-version.json /app/ops/image/
+LABEL org.opencontainers.image.title="Private recorded helper job service" \
+      org.opencontainers.image.version="0.2.0" \
+      io.craftmax.scope="recorded-live-product"
+USER 10001:10001
+HEALTHCHECK --interval=10s --timeout=2s --retries=3 CMD ["python3", "/app/ops/image/launch.py", "health"]
+ENTRYPOINT ["python3", "/app/ops/image/launch.py"]
+CMD ["version"]
