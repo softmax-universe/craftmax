@@ -1,9 +1,7 @@
 # Worker notes
 
-- Duplex: `coglets/minecraft-villager/README.md`.
+- `coglets/minecraft-villager/README.md`, `connector/runtime/minecraft-surface.md`.
 - Compose: getting-started.md.
-
-- Duplex: `connector/runtime/minecraft-surface.md` (native custody/tests, shared endpoint, cap configuration).
 
 - Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper tests: `driver/test/village-paper.test.mjs` (`CRAFTMAX_VILLAGE_PAPER=1`).
 - Survival: `docs/survival-body-ops.md`. Kit shards: `CRAFTMAX_KIT_GROUP=core CRAFTMAX_KIT_VARIANT=reference bash demo/kit-selftest.sh`; fresh output. Story status accepts only `(stories)` owner.
