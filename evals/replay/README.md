@@ -184,8 +184,8 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 21 executable (eighteen supported bindings and three explicitly unsupported) and
-54 `mode: manual` deferrals. The supported set has fourteen `mode: mind` hosts and
+entries: 21 executable (nineteen supported bindings and two explicitly unsupported) and
+54 `mode: manual` deferrals. The supported set has fifteen `mode: mind` hosts and
 four `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
