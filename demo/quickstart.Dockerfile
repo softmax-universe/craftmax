@@ -15,7 +15,7 @@ COPY driver/src/ driver/src/
 COPY minds/ minds/
 COPY examples/quickstart-sidecar.mjs examples/quickstart-sidecar.mjs
 RUN npm --prefix driver ci --omit=dev --no-audit --no-fund
-RUN mkdir /home/node/.craftmax-text-safety && chown node:node /home/node/.craftmax-text-safety
+RUN mkdir -m 700 /home/node/.craftmax-text-safety && chown node:node /home/node/.craftmax-text-safety
 ENV HOME=/home/node
 USER node
 CMD ["node", "examples/quickstart-sidecar.mjs"]

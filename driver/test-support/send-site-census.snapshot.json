@@ -11855,8 +11855,8 @@
   },
   "examples/quickstart-sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c927c0d524da262a8e25eff48e0fbcf0cb70e924aa2f464d28bcb907aeb1e164",
-    "callsSignature": "832ba9e35e50e2135226cb8f2a0e57e4b443dc13a3def04186918f5329e5ecda",
+    "executableSignature": "80ba616dfea8ffe7b618d8d3a8ee9b1c553c37c09517f7a4ba62a30aaa9dabda",
+    "callsSignature": "de88855643ba51fd36c0693b92287c8a3349e77715327f669ca3f17d73c3765f",
     "callCount": 157,
     "sendSites": [
       {
@@ -11935,7 +11935,7 @@
         "context": "<module>/QuickstartSession/runCommand",
         "callee": "send",
         "type": "CallExpression",
-        "signature": "456201f85d3008f0b7ecc4cbdf71b88a0333070e2a1022891b93ac0733d68f35"
+        "signature": "4a26d3a794b3cd2a41f878b47d91092896724f756e94663bf0b34d967aaa8851"
       },
       {
         "context": "<module>/QuickstartSession/build/inventory",

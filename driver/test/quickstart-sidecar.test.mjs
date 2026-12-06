@@ -9,6 +9,7 @@ import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createServer} from 'node:http';
+import {validateMessage} from '../src/schema.mjs';
 import {cozyHouse,command,createChat,FALLBACK} from '../../examples/quickstart-sidecar.mjs';
 const fixture=name=>JSON.parse(readFileSync(new URL(`../../spec/v0.1/examples/valid/${name}.json`,import.meta.url))).message;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -40,6 +41,7 @@ async function setup(t,{holdPlace=false}={}) {
   };
   wss.on('connection',ws=>{f.ws=ws;ws.on('message',raw=>{
     const m=JSON.parse(String(raw));
+    assert.equal(validateMessage('to_adapter',m).ok,true,`invalid outbound ${m.method}`);
     if(m.method==='hello') {
       assert.equal(m.params.token,'loopback-only');
       ws.send(JSON.stringify({...fixture('hello.result'),id:m.id}));

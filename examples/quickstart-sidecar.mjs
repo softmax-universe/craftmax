@@ -181,7 +181,7 @@ export class QuickstartSession extends AgentSession {
           {slot:1,icon:block,label:'Choose build',job:'build',params:{}},
           {slot:2,icon:'minecraft:barrier',label:'Choose wait',job:'wait',params:{}}]});
         if(this.current(body,record))b.menu=true;
-      } else if(c==='follow')await send('mc.follow',{player:b.owner.player,r:2},{deadline_s:30});
+      } else if(c==='follow')await send('mc.follow',{player:b.owner.player,dist:2,seconds:30},{deadline_s:30});
       else if(c==='build')await this.build(body,data,record,send);
     } finally {if(b.job===job)b.job=null;}
   }

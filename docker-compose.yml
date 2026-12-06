@@ -16,8 +16,11 @@ services:
           fs.writeFileSync('/shared/adapter.token',require('node:crypto').randomBytes(32).toString('hex'),{mode:0o600,flag:'wx'});
         fs.chownSync('/shared/adapter.token',1000,1000);
         fs.chmodSync('/shared/adapter.token',0o600);
+        fs.chownSync('/text-safety',1000,1000);
+        fs.chmodSync('/text-safety',0o700);
     volumes:
       - adapter-token:/shared
+      - text-safety:/text-safety
     network_mode: none
     restart: "no"
   paper:
@@ -26,7 +29,8 @@ services:
       dockerfile: demo/quickstart.Dockerfile
       target: paper
     environment:
-      EULA: ${EULA:?Set EULA=TRUE to accept the Minecraft EULA}
+      # FALSE refuses server startup, without preventing down/logs/restart parsing.
+      EULA: ${EULA:-FALSE}
       TYPE: PAPER
       VERSION: "1.21.8"
       PAPER_BUILD: "60"
