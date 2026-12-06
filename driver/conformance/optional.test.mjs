@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {fixture} from './fixture.mjs';
+import {fixture,serverPos,until} from './fixture.mjs';
 import {setBlock,setHand,blockViews,handViews,inventory,result,running} from './blocks-fixture.mjs';
 import {executeOptional,planOptional} from '../src/optional-acts.mjs';
 
@@ -100,11 +100,22 @@ test('T-CONF-optional: none, each executable operation, all; T-JOB-equivalence e
         assert.equal(r.status,'done',JSON.stringify(r));assert.equal(r.evidence.completed,2);assert.match(r.note,/2 of 3/);
         for(const p of positions)await blockViews(f,p,'minecraft:air');
         await inventory(f,[{item:'minecraft:oak_log',count:2}]);receipts.push(r.evidence);
-        assert.ok(!f.data.capabilities.ops.includes('mc.give'));
-        const give=await executeOptional(f.c,{body:f.body,capabilities:f.data.capabilities},'mc.give',{item:'minecraft:oak_log',count:1});
-        assert.equal(give.code,'unsupported');await inventory(f,[{item:'minecraft:oak_log',count:2}]);
       }
       assert.deepEqual(receipts[0],receipts[1],'collect native/fallback confirmed inventory and mutation mismatch');
+      // Give is required, not optional sugar. Keep its mutation outside the
+      // collect equivalence loop so both collect runs start from the same stock.
+      assert.ok(f.data.capabilities.ops.includes('mc.give'));
+      await f.r.run('clear Owner');
+      const ownerCount=()=>f.o.bot.inventory.items().filter(i=>i.name==='oak_log').reduce((n,i)=>n+i.count,0);
+      await until(()=>ownerCount()===0);
+      const at=await serverPos(f);
+      await f.r.run(`tp Owner ${at.x} ${at.y} ${at.z}`);
+      await until(()=>f.o.bot.entity.position.distanceTo(at)<0.2);
+      const given=result(await f.c.act('mc.give',f.body,{item:'minecraft:oak_log',count:1}),'done','given');
+      assert.equal(given.given,1);
+      await inventory(f,[{item:'minecraft:oak_log',count:1}]);
+      await until(()=>ownerCount()===1);
+      assert.match(await f.r.run('execute if data entity Owner Inventory[{id:"minecraft:oak_log",count:1}]'),/Test passed/);
       assert.deepEqual(f.c.violations,[]);
     });
   }
