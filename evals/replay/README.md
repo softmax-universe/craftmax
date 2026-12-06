@@ -97,7 +97,7 @@ The menu host replaces its actual `menuStep` call with `MindTape.advance` before
 queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
-build/core state), not the bare core. The flag is explicit and accepts any one of the sixteen supported executable stories (the two
+build/core state), not the bare core. The flag is explicit and accepts any one of the eighteen supported executable stories (the four
 no-mind probes use the separate script format below). Manual stories, batch and
 coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
@@ -184,9 +184,9 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 21 executable (sixteen supported bindings and five explicitly unsupported) and
+entries: 21 executable (eighteen supported bindings and three explicitly unsupported) and
 54 `mode: manual` deferrals. The supported set has fourteen `mode: mind` hosts and
-two `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
+four `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
 before connecting, naming the ID and missing binding. A new executable ID or
@@ -198,8 +198,6 @@ including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original
 | Unsupported ID | Executable fixture (no capture binding yet) |
 | --- | --- |
 | US-GOL-03 | paper-product-guard |
-| US-NBR-02 | paper-product-observations |
-| US-NBR-03 | paper-product-observations |
 | US-OWN-12 | paper-product-instruction |
 | US-OWN-14 | paper-product-follow |
 
@@ -426,3 +424,37 @@ invalid/unsupported tape or unavailable/unauthorized fixture. CI runs this exam 
 its own full `paper-conformance-shard` entry, not the fast PR smoke lane; private tapes
 are deleted by the exam and excluded from artifacts. Offline format/lifecycle
 regressions are `node --test evals/test/replay-world.test.mjs` under the no-network guard.
+## Product observation probes (US-NBR-02/03)
+
+These two fixtures create no reducer host. US-NBR-02 uses the shipped
+`AgentSession.acknowledgeOwner`: current authenticated heard/custody validation,
+then a fixed-text provenance grant and ordinary mandatory product text dispatch.
+US-NBR-03 only reconnects and observes body announcements and vanilla name
+metadata. Neither invokes a mind or model; neither is disguised as helper-core.
+
+Both accept `--replay-tape NEW_PRIVATE_PATH`. Their version-2 script tape records
+ordered, detached, fsynced checkpoints before assertions/next probes, followed
+by the three actual collector views. Checkpoints preserve initial body/owner/state,
+foreign-input observations, actual owner click/heard inputs, semantic request,
+full acknowledgement receipt, private dispatch/received frames and audit result;
+reconnect checkpoints preserve actual body announcements and name/visibility
+observations. No authenticated hello or RCON request is retained. The bound
+current assertion code is re-evaluated offline. Version 1 remains unchanged for
+the two older probes; version 2 additionally binds current fixture/checker/script,
+contract and AgentSession source hashes, so source changes require fresh capture.
+
+Replay remains explicitly `scope: script-observations`, `mind: null` with
+`complete` and `assertions` fields. A matching failed assertion or interrupted
+prefix is diagnostic only, never a successful story. No reducer checkpoint,
+action or model reply is fabricated. Private tapes stay 0600 under an owned
+0700 directory outside Git/artifacts. These two IDs do not close every-story
+or world acceptance; the four remaining unsupported IDs above remain open.
+
+Owned Paper qualification passed all three views for both IDs under minor and
+adult. After stopping the owned server and verifying all three ports closed,
+each exact saved command ran from `/` with the absolute no-network guard:
+US-NBR-02 recorded/replayed 14 observations per class (11 checkpoints + 3 views),
+US-NBR-03 recorded/replayed 9 per class (6 checkpoints + 3 views). All four
+returned exit 0, zero divergence, `complete: true`, `assertions: passed`,
+`mind: null`. These are real captures, not unit-authored tapes. No private
+observation values or tapes are published.
