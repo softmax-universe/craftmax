@@ -1,5 +1,6 @@
 // Explicit executable-host inventory: a new story cannot silently inherit proof.
 const bindings = new Map([
+  ['US-OWN-15',{fixture:'paper-product-instruction',mode:'mind',mind:'helper-core'}],
   ['US-OWN-12',{fixture:'paper-product-instruction',mode:'mind',mind:'product-limits'}],
   ...['US-OWN-02','US-OWN-23'].map(id=>[id,{fixture:'paper-product-instruction',mode:'mind',mind:'product-owner-replies'}]),
   ['US-OWN-09',{fixture:'paper-product-progress',mode:'mind',mind:'product-owner-replies'}],
@@ -18,7 +19,7 @@ const bindings = new Map([
 const unsupported = new Map([
   ['US-OWN-05','paper-product-roof'],
   ...['US-OWN-07','US-OWN-20'].map(id=>[id,'paper-product-transfer']),
-  ...['US-OWN-11','US-OWN-15','US-OWN-17','US-OWN-18','US-OWN-22','US-NBR-04'].map(id=>[id,'paper-product-instruction']),
+  ...['US-OWN-11','US-OWN-17','US-OWN-18','US-OWN-22','US-NBR-04'].map(id=>[id,'paper-product-instruction']),
   ['US-OWN-19','paper-product-observations']
 ]);
 const reason='no lossless normalized pre-effect capture binding yet';

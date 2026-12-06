@@ -6,6 +6,8 @@
 
 - Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper tests: `driver/test/village-paper.test.mjs` (`CRAFTMAX_VILLAGE_PAPER=1`).
 - Survival/kit: `docs/survival-body-ops.md`; real disposable physical runs, story status imports main only.
+- Compose: getting-started.md; duplex: `connector/runtime/minecraft-surface.md`; village: `minds/village-director/README.md`.
+- Survival: `docs/survival-body-ops.md`. Kit: `demo/kit-selftest.md`; fresh output. Story status accepts only `(stories)` owner.
 - Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
 
 
@@ -90,3 +92,4 @@
 - NBR02/03: no reducer. Private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
 
 - Give: pure StackSlots.transfer; ContainerWorld rechecks both inventories after protection callbacks. TransferInteraction skips only our helper-click UI, not protection. Full owner storage never writes/drops. Admit product collection only with delivery capabilities; close controller before grading Stop to prevent follow renewal.
+- OWN15: DirectMindHost/core captures both failed routes, Stops and actual replan reply before effects; product text rendering remains mandatory. No fixture assertion changes.

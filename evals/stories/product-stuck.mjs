@@ -7,9 +7,11 @@ import {productFixture} from './product-fixture.mjs';
 import {joinOwner} from '../../driver/src/owner.mjs';
 import {until,sleep} from '../../driver/conformance/fixture.mjs';
 import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs';
+import {stuckCapture} from '../replay/stuck-capture.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 export const stuckLine='I cannot safely move that block. Please choose a clear route or placement.';
-export function productStuckSession(story,{dataClass='minor'}={}){
+export function productStuckSession(story,{dataClass='minor',replayPath}={}){
+ const capture=stuckCapture(replayPath);
  const cleanup=[];let preparation,closed=false;
  const run=async signal=>{
   assert.equal(story.id,'US-OWN-15');signal.throwIfAborted();
@@ -29,7 +31,7 @@ export function productStuckSession(story,{dataClass='minor'}={}){
   await f.r.run('forceload add 64 64 80 80');cleanup.push(()=>f.r.run('forceload remove 64 64 80 80'));
   await sleep(500);assert.match(await f.r.run('clone -4 77 -4 7 80 4 64 77 64 replace force'),/cloned/);
   let calls=0;
-  const host=await f.session.createMindHost(f.body,{replan:async request=>{
+  const host=await f.session.createMindHost(f.body,{observeTransition:capture.observeTransition,replan:async request=>{
    calls++;assert.equal(request.purpose,'move-block-replan');
    const p=JSON.parse(request.prompt);assert.equal(p.failure.reason.code,'not_in_claim');assert.equal(p.banned.length,1);
    return {plan:[{kind:'mc.goto',payload:{x:33,y:78,z:0,r:1}},
@@ -56,5 +58,9 @@ export function productStuckSession(story,{dataClass='minor'}={}){
   signal.throwIfAborted();
   return {wire:{product:true,failedPredictions:2,replans:calls,stops:2,shown:1,triage:1,violations:0},owner:{namedHelp:true,private:true,worldExact:true,handEmpty:true},server:{auditMatches:true,worldUnchanged:true,noDrops:true}};
  };
- return {async collect(step,{signal}){if(closed)throw Error('stuck story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}for(const fn of cleanup.reverse())await fn();}};
+ return {async collect(step,{signal}){if(closed)throw Error('stuck story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}
+  const errors=[];for(const fn of cleanup.reverse()){try{await fn();}catch(error){errors.push(error);}}
+  try{capture.finish();}catch(error){errors.push(error);}
+  if(errors.length)throw new AggregateError(errors,'stuck story cleanup/capture failed');
+ },replay:()=>capture.info()};
 }
