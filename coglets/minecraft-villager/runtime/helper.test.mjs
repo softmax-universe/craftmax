@@ -29,4 +29,14 @@ test('real owner-helper private process admits native menu, heartbeats and shuts
   for(const key of ['request','owner','executor','turn','call','epoch','deadline'])assert.equal(r.report[key],intent[key]);
   h.run();await new Promise(resolve=>setTimeout(resolve,1500));
   assert.deepEqual(await h.close(),{code:0,signal:null});assert.equal(lost,false);
+  // A fresh installation rejects physical commands before native admission and
+  // reports loss synchronously before the pending exchange rejects.
+  const events=[];
+  const forbidden=await OwnerHelper.start({binary:resolve(process.env.CRAFTMAX_NATIVE_HELPER??join(root,'coglets/minecraft-villager/host/target/debug/serve-helper')),
+    args:[join(root,'coglets/minecraft-helper/target/wasm32-wasip1/release/minecraft_helper.wasm'),roster,source,policy,policy,join(dir,'refusal')],onLoss:()=>events.push('fence')});
+  t.after(()=>forbidden.close());
+  const fresh=await forbidden.exchange({op:'clock'});
+  const denied={...intent,owner:forbidden.config.owner,executor:forbidden.config.executor,deadline:fresh.logical_time_us+30000000,payload:{command:'follow',body:'h_allay'}};
+  await assert.rejects(forbidden.exchange({op:'command',intent:denied,correlation_id:randomBytes(16).toString('hex')}));
+  events.push('rejected');assert.deepEqual(events,['fence','rejected']);
 });

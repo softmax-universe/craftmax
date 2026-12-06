@@ -37,7 +37,7 @@ def main():
     run(["cargo", "test", "--offline", "--locked", "--manifest-path", "local-runtime/Cargo.toml", "--", "--nocapture", "--include-ignored"], env=env)
     run(["cargo", "build", "--offline", "--locked", "--manifest-path", "local-runtime/Cargo.toml", "--bins"], env=env)
     ipc_env = dict(env, CRAFTMAX_NATIVE_BODY=str(ROOT / "host/target/debug/serve-body"))
-    run(["node", "--test", "runtime/body.test.mjs", "runtime/helper.test.mjs", "runtime/paper-observations.test.mjs"], env=ipc_env)
+    run(["node", "--test", "--test-concurrency=1", "runtime/body.test.mjs", "runtime/helper.test.mjs", "runtime/paper-observations.test.mjs"], env=ipc_env)
     run(["cargo", "run", "--offline", "--locked", "-p", "coglet-runtime", "--no-default-features", "--features", "native-engine", "--example", "qualify_apple_guest", "--", str(wasm)], cwd=coglet, env=env)
     # Public canonical test fixture, deliberately NOT production build provenance.
     cases = json.loads((coglet / "conformance/abi/cases.json").read_text())
