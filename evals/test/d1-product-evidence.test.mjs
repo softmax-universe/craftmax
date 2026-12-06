@@ -2,10 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
+import {parse} from 'yaml';
 import {loadStoryMap,validateStoryMap,checkStoryExecution} from '../replies/story-map.mjs';
 import {historicalC,historicalMap} from '../test-support/historical-story-evidence.mjs';
 const root=new URL('../../',import.meta.url);
 const ids=['US-OWN-11','US-OWN-15','US-OWN-17','US-OWN-18','US-OWN-19','US-OWN-22','US-NBR-04'];
+test('CI evals checkout retains original objects for historical evidence, without adding Paper triggers',()=>{
+ const workflow=parse(fs.readFileSync(new URL('.github/workflows/demo.yml',root),'utf8'));
+ const checkout=workflow.jobs['evals-unit'].steps.find(s=>s.uses?.startsWith('actions/checkout@'));
+ assert.equal(checkout.with['fetch-depth'],0);
+ assert.equal(workflow.jobs.changes.steps.find(s=>s.id==='filter').run.includes('echo "full_suite=false"'),true);
+});
 test('D1 retains all seven exact both-class positive product story executions at current source',()=>{
  const map=loadStoryMap();validateStoryMap(map);
  const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
