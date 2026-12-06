@@ -37,6 +37,10 @@ function readJSON(file, cap) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
+// Same privacy projection used by persistent hosts and offline transition replay.
+export function durableCoreMemory(core) {
+  const saved=clone(core);saved.history=[];delete saved.observation;return saved;
+}
 export class HelperMemory {
   constructor(root, helperId) {
     if (typeof helperId !== 'string' || !helperId || Buffer.byteLength(helperId) > 128) throw new TypeError('invalid helper ID');
@@ -65,8 +69,7 @@ export class HelperMemory {
     const s = clone(snapshot);
     if (s.helperId !== this.helperId || s.core?.body !== this.helperId || s.version !== 1) throw new Error('wrong helper checkpoint');
     // History is diagnostic, not controller state. Never retain observation/player text.
-    s.core.history = [];
-    delete s.core.observation;
+    s.core = durableCoreMemory(s.core);
     const { places, notes, ...job } = s;
     const files = { job, places, notes };
     for (const [key, value] of Object.entries(files)) if (bytes(value) > CAPS[key]) throw new Error(`${key} memory cap exceeded`);

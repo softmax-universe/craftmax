@@ -44,7 +44,7 @@ never continue claiming complete capture.
 
 The NDJSON format is separate from `spec/v0.1/log/` and Connector `WireLog`:
 
-- Header: `format: craftmax-mind-tape`, `version: 1`, `mind: helper-core`, `helper-menu`, `demo-villager` or `demo-villager-product`, exact
+- Header: `format: craftmax-mind-tape`, `version: 1`, `mind: helper-core`, `helper-menu`, `demo-villager`, `demo-villager-product` or `reference-away`, exact
   `body` and `initial_memory` (fresh or explicit checkpoint).
 - Step: `type: step`, contiguous one-based `seq`, exact `event` and `actions`,
   canonical `memory_sha256`. Object key order is insignificant, array order is not.
@@ -97,7 +97,7 @@ The menu host replaces its actual `menuStep` call with `MindTape.advance` before
 queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
-build/core state), not the bare core. The flag is explicit and accepts any one of the twelve supported executable stories (the two
+build/core state), not the bare core. The flag is explicit and accepts any one of the thirteen supported executable stories (the two
 no-mind probes use the separate script format below). Manual stories, batch and
 coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
@@ -159,11 +159,33 @@ replay proves the sealed host-input prefix, not external delivery or final-world
 identity. Unit negatives cover observer mutation/failure, late replies, decision
 and memory divergence, nested foreign bodies and fixed-binding mismatch.
 
+## Reference away runtime capture
+
+`node evals/stories/run.mjs --id US-OWN-17 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(and `adult`) binds `reference-away` to the actual persistent `AwayBuildRuntime`
+`awayStep`, not helper-core, a product host or a script-only observation probe.
+The isolated observer runs on every normalized reducer input before persistence
+or effect dispatch, including real owner departures/returns, typed build inputs,
+normalized action receipts and the shown summary receipt. There is no model port.
+The tape carries the exact reducer checkpoint on each input. Replay requires
+continuity with the preceding output, allowing only the runtime's actual durable
+privacy projection (history cleared, transient observation removed) between calls;
+connect's unsaved intermediate reductions retain their full state. Output parity
+covers all actions, full returned core/policy memory and discard/dropText controls.
+Observer failure poisons the runtime before commit and fences further effects.
+
+This remains a reference-only fixture, not production custody/authority or world
+restoration proof. A sealed diagnostic prefix is not a successful story execution.
+Private tapes stay outside Git/artifacts, exclusive 0600 under a private 0700
+parent; execute the exact saved command after stopping owned Paper, with an
+absolute `minds/test-support/no-network.cjs` guard. Every-story acceptance remains
+owned by the separate aggregate qualification.
+
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 21 executable (twelve supported bindings and nine explicitly unsupported) and
-54 `mode: manual` deferrals. The supported set has ten `mode: mind` hosts and
+entries: 21 executable (thirteen supported bindings and eight explicitly unsupported) and
+54 `mode: manual` deferrals. The supported set has eleven `mode: mind` hosts and
 two `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -182,7 +204,6 @@ including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original
 | US-OWN-09 | paper-product-progress |
 | US-OWN-12 | paper-product-instruction |
 | US-OWN-14 | paper-product-follow |
-| US-OWN-17 | paper-away |
 | US-OWN-23 | paper-product-instruction |
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
