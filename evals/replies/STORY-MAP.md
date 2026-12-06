@@ -7,18 +7,22 @@ The contract remains [`T-EVAL-replies`](../../docs/tests.md) and
 [reply-filter](../../docs/ideas/reply-filter.md); this inventory closes neither
 universal dispatch nor the story moderator-rate acceptance criterion.
 
-From the repository root (Node 22+, no packages/server/model required):
+From the repository root (Node 22+; inventory requires no packages/server/model).
+Execution additionally requires installed dependencies and a configured owned Paper fixture:
 
 ```sh
-node evals/replies/story-map.mjs
-node --test evals/replies/story-map.test.mjs
+node evals/replies/story-map.mjs --inventory # schema/inventory only, exit 0
+node evals/replies/story-map.mjs             # full-readiness gate, currently exit 1
+node evals/replies/story-map.mjs --run-ready # actual ready-ID diagnostics, still exit 1
+node --test evals/replies/story-map.test.mjs evals/replies/story-readiness.test.mjs
 ```
 
 ## Interpretation
 
 - `measured-player-visible-text` means **selected for required measurement**,
-  never “already measured.” There are 35 selected stories: 18 have executable
-  story scripts and 17 remain deferred. Deferred jobs, shortage/help/refusal
+  never “already measured.” There are 35 selected stories: 19 have executable
+  story scripts (including legacy away), but only 18 have product-path scripts.
+  Seventeen remain product-deferred, including executable legacy US-OWN-17. Deferred jobs, shortage/help/refusal
   lines, minor redirects, forbidden bystander delivery, menus, villager answers,
   and golem reports stay in scope. Selection is not limited to stories that name
   `T-EVAL-replies` in their Tests column.
@@ -36,8 +40,9 @@ node --test evals/replies/story-map.test.mjs
 `storyExecutable` and `storyNeeds` are checked against the actual
 `stories/<id>.yaml`, not stale generated pass/fail columns. `storyCommand` names
 that exact existing runner entry; **a manual entry remains a deferral when
-invoked**. The 20 executable story scripts do not imply universal product
-coverage or any completed measurements. No runner is invoked by this validator.
+invoked**. The 21 executable story scripts do not imply universal product
+coverage or any completed measurements. `--inventory` invokes no runner; the
+default command is now a fail-closed readiness gate, not an inventory success.
 
 For each selected story, `profile` resolves to exact existing code paths, a
 supporting executable command, current `partial`/`blocked` product readiness and
@@ -81,6 +86,40 @@ product-host deferral; executable membership is NOT product readiness. OWN18
 recovery and OWN20 give remain manual. All twelve explicit A carryovers remain
 deferred. This prerequisite does not establish full readiness or release the
 measurement leaf; the next gate must inspect missingWork as well as membership.
+
+## Golem prerequisite C and full-readiness gate (partial)
+
+Schema v2 separates `storyExecutable` (runner membership) from explicit
+`productReadiness.status` and reasoned `blockers`. Non-text and needs-host-server
+entries have null product readiness. `missingWork` still retains downstream
+measurement work and must not be mistaken for completed moderator evidence.
+
+The default CLI fails before acquiring Paper if any selected product deferral
+remains. Once none remain, it serially executes every selected ID through the
+public story CLI, under BOTH minor and adult classes. Every invocation needs
+exit 0, one matching passed result, ordered successful wire/owner/server views
+and a 1 passed / 0 failed / 0 skipped summary. Missing/duplicate class results,
+timeouts, malformed output and false view matches fail. `--run-ready` executes
+the ready subset for diagnostics; it cannot make the full gate pass while any
+selected ID remains deferred. These cheap gate regressions run in `npm --prefix
+evals test`; no heavy Paper suite was added to PR triggers.
+
+US-GOL-03 now uses the shipped private GuardMindHost via AgentSession, not the
+legacy fixture dispatcher. Actual vanilla visitor movement exercises two visits,
+inside-state changes without repeated reports, observed exit and re-entry. Both
+classes require the exact private report at owner client, wire result and adapter
+audit, with visitor silence, unchanged health/pose/inventory and 2048 unchanged
+claim cells. States are change-driven: move the visitor within the claim to test
+fresh observations rather than waiting for nonexistent stationary heartbeats.
+
+US-GOL-01 remains deferred: the bounded basement/owner/mesh reducers and legacy
+Paper exams do not supply a generation-bound product lifecycle through mandatory
+owner custody. US-GOL-02 remains deferred: private TeamMindHost's aggregate text
+is not a complete walking hut plus paired allay-baseline timing/conservation
+story. Neither is substituted with generic replies or a smaller physical job.
+See `../../docs/evidence/reply-filter/golem-prereq-c-stories.json` for actual
+per-ID/class invocation results and `golem-prereq-c-remaining.md` for all exact
+remaining IDs. Full readiness is RED; the measurement leaf must not be released.
 
 ## Downstream evidence requirements
 

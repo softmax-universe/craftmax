@@ -59,3 +59,4 @@
 - **Storage (#49):** `minds/memory/README.md`: recorded storage chat, atomic IDs, authorization; host fencing/replay/dedupe/cancellation. Paper: `evals/jobs/storage-paper.test.mjs`. Not production/server reconciliation.
 
 - SDK: ws/ajv only; `sdk/js/README.md`.
+- #71: `story-map.mjs` requires explicit product readiness + both-class passes; `--inventory` is schema-only. Legacy away/basement/team remain deferred; GOL03 uses the private guard.
