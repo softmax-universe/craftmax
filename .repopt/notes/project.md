@@ -1,6 +1,6 @@
 # craftmax Project Notes (`.repopt/notes/project.md`)
 
-- Survival: `docs/survival-body-ops.md`.
+- Survival: `docs/survival-body-ops.md`. Explicit trusted `survivalProfiles` widenings require the corresponding operation; defaults stay PR1-narrow. Table interruption retires the actor because native lexical window custody cannot be reset by closing the real menu.
 
 - Living Village: `minds/village-director/README.md`; five-persona disposable `demo/village.sh up`, external model selects finite reviewed lines through one-use village provenance + ordinary text ledger/minor moderation. Raw player data never enters model memory; no production host.
 - Away builds (#57): `minds/away/README.md`; atomic reference host, independent stuck Stop/return summary, no old-outbox replay. Paper off/on/cap and both-class US-OWN-17; explicit return admission/stop/reinspection. Product custody/routing remain #296/#71.

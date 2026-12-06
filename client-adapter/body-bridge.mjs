@@ -14,15 +14,17 @@ import { installHarvestFence, runNativeHarvest } from './survival-harvest.mjs';
 import { installTillSowFence, runNativeTillSow } from './survival-till-sow.mjs';
 import { installCraftFence, runNativeCraft } from './survival-craft.mjs';
 import { installSmeltFence, runNativeSmelt } from './survival-smelt.mjs';
+import { checkedSurvivalProfiles } from './survival-profiles.mjs';
 
 // One pinned body/toolkit per Minecraft actor: createBody decorates bot methods.
 // Re-wrapping on every wire reconnect leaks wrappers and stale scheduler contexts.
 const kernels = new WeakMap();
 
 // Each bridge owns a fresh wire-session port/cache over one released player body.
-export async function createBodyBridge(bot, upstream, observationContext, { sessionId = randomUUID(), log = console, protection = null, survivalOps = [] } = {}) {
+export async function createBodyBridge(bot, upstream, observationContext, { sessionId = randomUUID(), log = console, protection = null, survivalOps = [], survivalProfiles = [] } = {}) {
   if (!Array.isArray(survivalOps) || survivalOps.some(op => !['mc.eat', 'mc.torch', 'mc.sleep', 'mc.explore', 'mc.attack', 'mc.harvest', 'mc.till_sow', 'mc.craft', 'mc.smelt'].includes(op))) throw new Error('unknown survival operation');
   survivalOps = [...new Set(survivalOps)];
+  survivalProfiles = checkedSurvivalProfiles(survivalProfiles, survivalOps);
   if (!bot.entity || !observationContext?.events) throw new Error('spawned bot and observation event log required');
   if (protection !== null && protection !== 'cogent-guard') throw new Error('unknown server protection integration');
   let kernel = kernels.get(bot);
@@ -104,6 +106,7 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
   return {
     port, body, observe: frame,
     survivalOps: Object.freeze(survivalOps),
+    survivalProfiles,
     runEat(id, args, options) {
       if (!survivalOps.includes('mc.eat')) throw new PortError('unsupported', 'eat not enabled');
       return runNativeEat({ bot, kernel, port, id, args, options, validateEffect: options.validateEffect });
@@ -115,14 +118,14 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
     runSmelt(id,args,options) {
       if (!survivalOps.includes('mc.smelt')) throw new PortError('unsupported','smelt not enabled');
       if(kernel.smeltPromise) throw new PortError('busy','smelt owns native actor');
-      const pending=Promise.resolve().then(()=>runNativeSmelt({bot,kernel,port,id,args,options,inspect:p=>this.inspectBlock(p),mayBreak:upstream.mayBreak}));
+      const pending=Promise.resolve().then(()=>runNativeSmelt({bot,kernel,port,id,args,options,survivalProfiles,inspect:p=>this.inspectBlock(p),mayBreak:upstream.mayBreak}));
       kernel.smeltPromise=pending;
       return pending.finally(()=>{if(kernel.smeltPromise===pending)kernel.smeltPromise=null;});
     },
     runCraft(id,args,options) {
       if (!survivalOps.includes('mc.craft')) throw new PortError('unsupported','craft not enabled');
       if(kernel.craftPromise) throw new PortError('busy','craft owns native actor');
-      const pending=Promise.resolve().then(()=>runNativeCraft({bot,kernel,port,id,args,options}));
+      const pending=Promise.resolve().then(()=>runNativeCraft({bot,kernel,port,id,args,options,survivalProfiles,inspect:p=>this.inspectBlock(p),mayBreak:upstream.mayBreak}));
       kernel.craftPromise=pending;
       return pending.finally(()=>{if(kernel.craftPromise===pending)kernel.craftPromise=null;});
     },

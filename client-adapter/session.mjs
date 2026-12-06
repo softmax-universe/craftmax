@@ -7,6 +7,7 @@ import { uniformComponents, componentDelta } from './components.mjs';
 import { validateMessage, validateResult, validateEvent, schemas } from '../driver/src/schema.mjs';
 import { performance } from 'node:perf_hooks';
 import { PortError } from './task-port.mjs';
+import { smeltOutput } from './survival-profiles.mjs';
 
 const clone = x => structuredClone(x);
 const rejected = new Set(schemas.get('result.schema.json').oneOf[1].properties.code.enum);
@@ -254,7 +255,7 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
         if(performance.now()>=record.expiresAt)return result(op,'timed_out','deadline');
         if(receipt.status!=='done')return rejected.has(receipt.code)&&receipt.status==='rejected'?result(op,'rejected',receipt.code):result(op,...failure(receipt));
         if(op==='mc.smelt') {
-          const output={ 'minecraft:raw_iron':'minecraft:iron_ingot','minecraft:raw_gold':'minecraft:gold_ingot','minecraft:raw_copper':'minecraft:copper_ingot' }[args.item];
+          const output=smeltOutput(args.item,bridge.survivalProfiles);
           return output && evidence?.item===output && evidence.count===args.count ? result(op,'done','smelted',evidence) : result(op,'failed','interrupted');
         }
         return evidence?.item===args.item && Number.isInteger(evidence.count) && evidence.count>=args.count && evidence.count<=4096 ? result(op,'done','crafted',evidence) : result(op,'failed','interrupted');

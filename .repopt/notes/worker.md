@@ -1,7 +1,7 @@
 # Worker notes
 
 - Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper: `CRAFTMAX_VILLAGE_PAPER=1 node --test driver/test/village-paper.test.mjs`.
-- Survival qualification: `docs/survival-body-ops.md`.
+- Survival profiles/qualification: `docs/survival-body-ops.md`.
 - Away: `minds/away/README.md`, `node --test minds/test/away.test.js`; discard stale work/drop queued text. Fresh return admission≠route appearance. Offline intent≠delivery/latency proof.
 
 
