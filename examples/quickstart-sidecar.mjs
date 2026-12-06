@@ -83,7 +83,7 @@ export class QuickstartSession extends AgentSession {
     let b=this.bodies.get(p.body);
     const owner=method==='body.appeared'?p.data.owner:
       method==='mc.state' && b?{player:b.owner.player,online:p.data.owner.online}:
-      (method==='mc.heard' && b?.owner.player===p.data.player) || method==='villager.clicked'?
+      (['mc.heard','mc.clicked','menu.chosen'].includes(method) && b?.owner.player===p.data.player) || method==='villager.clicked'?
         {player:p.data.player,data_class:p.data.data_class}:null;
     const stops=[];
     if(owner)for(const [id,other] of this.bodies) {
@@ -141,10 +141,20 @@ export class QuickstartSession extends AgentSession {
     const admit=()=> (safetyStop || !signal?.aborted) && performance.now()<until && this.current(body,record,safetyStop);
     if(!admit())throw Error('quickstart superseded');
     if(!record.b.capabilities.ops.includes(op))throw Error(`unsupported ${op}`);
-    const r=await this.connector.act(op,body,args,{id:`quickstart-${randomUUID()}`,deadline_s,admit});
-    this.connector.ops.delete(r.id);
-    if(r.error || r.result?.status!=='done')throw Error(`quickstart action refused: ${r.result?.code??'protocol'}`);
-    return r.result;
+    try {
+      const r=await this.connector.act(op,body,args,{id:`quickstart-${randomUUID()}`,deadline_s,admit});
+      this.connector.ops.delete(r.id);
+      if(r.error || r.result?.status!=='done')throw Error(`quickstart action refused: ${r.result?.code??'protocol'}`);
+      return r.result;
+    } catch(error) {
+      // A local AbortController does not cancel an accepted server action.
+      // Unconfirmed Stop must disconnect, never leave a live follow behind.
+      if(op==='mc.stop' && !this.closed && this.bodies.get(body)===record.b &&
+        (safetyStop || (record.b.epoch===record.epoch && !signal?.aborted))) {
+        this.fault=Error('Stop unconfirmed');this.close();
+      }
+      throw error;
+    }
   }
   observe(m) {
     super.observe(m);

@@ -25,7 +25,10 @@ async function setup(t,{holdPlace=false,holdMenu=false,holdFollow=false,holdGoto
   f.heard=(text,{data_class='adult',looking_at={x:-2,y:78,z:0,block:'minecraft:chest'}}={})=>f.event('mc.heard',{player:f.player,data_class,text,owner_pos:{x:0,y:78,z:0},looking_at});
   f.respond=(m)=>{
     const args=m.params.args;let code,evidence;
-    if(m.method==='mc.stop'){code='stopped';evidence={cancelled:null};}
+    if(m.method==='mc.stop'){
+      if(f.refuseStop){f.ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'rate_limited',note:'',evidence:{retry_after_ms:1000}}}));return;}
+      code='stopped';evidence={cancelled:null};
+    }
     else if(m.method==='mc.follow'){
       if(f.holdFollow){f.follow=m;return;}
       code='deadline_reached';evidence={pos:{x:0,y:78,z:0}};
@@ -127,6 +130,21 @@ for(const via of ['heard','villager'])test(`owner-wide class revocation sends ph
   await until(()=>f.frames.filter(m=>m.method==='mc.stop').length===2);
   f.holdFollow=false;f.respond(f.follow);await sleep(100);
   assert.equal(f.frames.filter(m=>m.method==='mc.follow').length,1);
+});
+
+test('unconfirmed explicit Stop disconnects rather than leaving a held follow alive',async t=>{
+  const f=await setup(t,{holdFollow:true});f.heard('follow');await until(()=>f.follow);
+  f.refuseStop=true;f.heard('stop');
+  await until(()=>f.child.exitCode!==null);
+  assert.equal(f.child.exitCode,1);
+});
+
+test('a class change on an old menu choice revokes that choice before physical work',async t=>{
+  const f=await setup(t);f.heard('menu');await until(()=>f.frames.some(m=>m.method==='menu.open'));
+  await sleep(50);
+  f.event('menu.chosen',{player:f.player,data_class:'minor',job:'build',params:{},owner_pos:{x:0,y:78,z:0},looking_at:null});
+  await sleep(200);
+  assert.equal(f.frames.filter(m=>['mc.goto','mc.take','mc.place','mc.pickup'].includes(m.method)).length,0);
 });
 
 test('source chest replaced by a barrel during navigation requires fresh owner selection',async t=>{
