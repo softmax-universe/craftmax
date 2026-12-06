@@ -1,3 +1,4 @@
+// @ts-check
 // Bounded authenticated owner vocabulary. No model/world prose chooses effects.
 // Alias memory contains only owner-bound positions; no speech or action outbox.
 import {randomUUID} from 'node:crypto';
@@ -24,7 +25,7 @@ export function checkedWall(line,claim,blocks){
 }
 export class OwnerJobsHost {
  #body;#context;#deliver;#custody;#owner;#claim;#blocks;#mode;#memory;#direct;
- #closed=false;#tail=Promise.resolve();#fault;#state={status:'idle',questions:0,jobs:0};#seen=new Set();#epoch=randomUUID();
+ #closed=false;#tail=Promise.resolve();#fault;#state={status:'idle',questions:0,jobs:0};#seen=new Set();
  constructor({body,context,deliver,root,claim,allowed_blocks=['minecraft:stone'],mode}){
   const c=context(body);
   if(!c?.custody||!c.owner||c.villager||!['wall','storage'].includes(mode)||!point(claim?.min)||!point(claim?.max)
@@ -87,7 +88,7 @@ export class OwnerJobsHost {
    if(!Object.hasOwn(aliases,name)&&Object.keys(aliases).length>=32)throw Error('alias capacity exhausted');
    // No await between current-authority check and the atomic fsynced update.
    if(!this.#current())return;
-   this.#memory.rememberInstruction(name,source,`${this.#epoch}:${p.seq}`);
+   this.#memory.rememberInstruction(name,source);
    this.#state.status='remembered';await this.#say(aliasSaved);return;
   }
   if(haul){

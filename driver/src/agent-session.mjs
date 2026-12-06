@@ -40,7 +40,8 @@ export class AgentSession extends WireSession {
     // An owner/class observation revokes ALL same-owner bindings, including
     // changes announced through a villager or a different helper.
     for(const [id,binding] of this.#bodyHosts){
-      if(!binding.cancelled&&this.#authority.context(id)?.custody!==binding.custody)
+      const current=binding.away?this.#authority.awayContext(id):this.#authority.context(id);
+      if(!binding.cancelled&&current?.custody!==binding.custody)
         this.#cancelGroup(binding.host).catch(error=>{this.fault??=error;});
     }
     if(message.method==='mc.heard')this.#heard.set(message.params.body,{params:message.params,custody});
@@ -126,17 +127,23 @@ export class AgentSession extends WireSession {
     this.#bindHost(body,host);return Object.freeze({flush:()=>host.flush(),close:()=>host.close()});
   }
   /** @param {string} body
-   * @param {{durable?: boolean, claim?: any, reach?: number}} [options]
+   * @param {{durable?: boolean, claim?: any, reach?: number, replan?: (request: any) => any}} [options]
    */
-  async createMindHost(body,{durable=false,claim,reach}={}) {
+  async createMindHost(body,{durable=false,claim,reach,replan}={}) {
     if(!this.#authority)throw Error('real product session required');
     const {DirectMindHost,MemoryHost}=await import('./mind-hosts.mjs');
     this.check();body=this.body(body);
-    const options={body,claim,reach,root:this.#root,context:b=>this.#authority.context(b),
+    if(durable&&replan)throw Error('durable scripted replans are not supported');
+    const options={body,claim,reach,replan,root:this.#root,context:b=>this.#authority.context(b),
       deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)};
     const host=durable?new MemoryHost(options):new DirectMindHost(options);
     this.#bindHost(body,host);return Object.freeze({start:job=>host.start(job),close:()=>host.close(),
-      recovery:()=>durable?/** @type {InstanceType<typeof MemoryHost>} */ (host).recovery():[]});
+      recovery:()=>durable?/** @type {InstanceType<typeof MemoryHost>} */ (host).recovery():[],
+      diagnostics:()=>host.diagnostics(),triage:()=>host.triage()});
+  }
+  triage() {
+    return [...this.#bodyHosts].filter(([body,b])=>!b.cancelled&&this.#authority?.context(body)?.custody===b.custody)
+      .flatMap(([body,b])=>{const item=b.host.triage?.();return item?[{body,...item}]:[];});
   }
   async createOwnerJobsHost(body,options) {
     if(!this.#authority)throw Error('real product session required');
@@ -202,11 +209,39 @@ export class AgentSession extends WireSession {
     for(const b of options.helpers)this.#bindHost(b.body,host);
     return Object.freeze({start:()=>host.start(),snapshot:()=>host.snapshot(),close:()=>host.close()});
   }
-  #bindHost(body,host) {
+  async createAwayBuildHost(body) {
+    if(!this.#authority)throw Error('real product session required');
+    const {AwayBuildHost}=await import('./away-build-host.mjs');this.check();body=this.body(body);
+    const host=new AwayBuildHost({body,context:b=>this.#authority.awayContext(b),
+      deliver:(a,custody,admit)=>this.#deliverAwayProducer(a,custody,admit)});
+    this.#bindHost(body,host,true);
+    return Object.freeze({start:job=>host.start(job),snapshot:()=>host.snapshot(),flush:()=>host.flush(),close:()=>host.close()});
+  }
+  async #deliverAwayProducer(a,custody,admit) {
+    const current=()=>{
+      const c=this.#authority.awayContext(a.body);
+      return !this.closed&&c?.custody===custody&&c.ops.includes(a.kind)&&admit()
+        &&(c.online||c.away_work==='on'&&a.kind!=='mc.reply');
+    };
+    if(!current())return {kind:'host.suppressed',reason:'away-custody'};
+    if(a.kind==='mc.reply'){
+      const c=this.#authority.context(a.body);
+      if(!c)return {kind:'host.suppressed',reason:'owner-offline'};
+      return this.#deliverProducer(a,c.custody,undefined,current);
+    }
+    const id=`away-act-${randomUUID()}`;
+    try{
+      const r=await this.connector.act(a.kind,a.body,a.payload,{id,deadline_s:10,admit:current});
+      if(r.error)throw Error('away protocol refusal');
+      return {kind:'mc.result',body:a.body,correlation_id:a.correlation_id,payload:r.result};
+    }catch(e){if(e.message==='host_action_superseded')return {kind:'host.suppressed',reason:e.message};throw e;}
+    finally{this.connector.ops.delete(id);}
+  }
+  #bindHost(body,host,away=false) {
     if(this.#bodyHosts.has(body)){host.close();throw Error('body already has a product controller');}
-    const c=this.#authority.context(body),physical=this.#authority.physical(body);
+    const c=away?this.#authority.awayContext(body):this.#authority.context(body),physical=this.#authority.physical(body);
     if(!c || !physical){host.close();throw Error('missing product controller authority');}
-    this.#hosts.add(host);this.#bodyHosts.set(body,{host,custody:c.custody,generation:physical.generation});
+    this.#hosts.add(host);this.#bodyHosts.set(body,{host,custody:c.custody,generation:physical.generation,away});
   }
   async #stopBody(body,generation) {
     const admit=()=>!this.closed && this.#authority.physical(body)?.generation===generation;

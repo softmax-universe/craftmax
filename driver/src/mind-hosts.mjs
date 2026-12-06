@@ -29,6 +29,9 @@ const textFacts=(a,memory)=>{
   if(a.payload?.text===rules.templates.done && memory.job?.kind==='move-block'
     && memory.job.status==='done' && memory.job.dug===true && memory.job.cursor===memory.job.plan.length)
     return {template:'move-block.done'};
+  if(j?.kind==='move-block' && j.status==='needs-help' && j.escalated && j.failure && !memory.model
+    && a.payload?.text==='I cannot safely move that block. Please help me choose a clear route or placement.')
+    return {template:'move-block.help',reason:'failed-prediction'};
   if(j?.kind==='haul' && j.status==='done' && j.phase==='done' && !j.held
     && count(j.moved) && count(j.total) && j.moved===j.total
     && a.payload?.text===`Haul complete: delivered ${j.moved} / ${j.total}.`)
@@ -59,6 +62,7 @@ const textFacts=(a,memory)=>{
 const render=facts=>{
   switch(facts?.template) {
     case 'move-block.done':return rules.templates.done;
+    case 'move-block.help':return rules.templates.stuck;
     case 'mine.done':return `Mining complete: cleared ${facts.cleared} / ${facts.total} blocks; stored ${facts.stored} drops.`;
     case 'mine.help':return mineHelp[facts.reason];
     case 'mine.clip':return 'I clipped the mining box to your claim. I will only dig inside that smaller box.';
@@ -93,12 +97,36 @@ export class DirectMindHost {
   #body; #context; #deliver; #memory; #busy=false; #closed=false;
   #custody; #save; #outcomes=[];
   #claim; #reach; #background=new Set(); #fault; #wake;
-  /** @param {{body: string, context: (body: string) => any, deliver: (...args: any[]) => any, persist?: (entry: any, id?: string) => void, claim?: any, reach?: number}} options */
-  constructor({body,context,deliver,persist=()=>{},claim,reach}) {
+  #replan; #replanCalls=0; #failures=[];
+  /** @param {{body: string, context: (body: string) => any, deliver: (...args: any[]) => any, persist?: (entry: any, id?: string) => void, claim?: any, reach?: number, replan?: (request: any) => any}} options */
+  constructor({body,context,deliver,persist=()=>{},claim,reach,replan}) {
+    if(replan!==undefined && typeof replan!=='function')throw TypeError('replan must be a scripted model port');
     this.#body=body;this.#context=context;this.#deliver=deliver;this.#save=persist;
+    this.#replan=replan;
     this.#claim=claim?clone(claim):null;
     this.#reach=reach;
     this.#memory=initialMemory(body);
+  }
+  #advance(event) {
+    const out=step(event,this.#memory);
+    this.#memory=out.memory;
+    const f=this.#memory.job?.kind==='move-block'?this.#memory.job.failure:null;
+    if(f && !this.#failures.some(old=>old.action.correlation_id===f.action.correlation_id))
+      this.#failures.push(clone(f));
+    return out;
+  }
+  // Detached, read-only reducer facts. Neither API accepts events, templates or
+  // arbitrary text; mutating a returned record cannot affect producer authority.
+  diagnostics() {
+    const j=this.#memory.job;
+    return clone({job:j?{id:j.id,kind:j.kind,status:j.status}:null,
+      replan_attempts:this.#replanCalls,failures:this.#failures});
+  }
+  triage() {
+    const j=this.#memory.job;
+    if(j?.kind!=='move-block'||j.status!=='needs-help'||!j.failure)return null;
+    return clone({job_id:j.id,kind:j.kind,reason:'failed-prediction',
+      named_help:'move-block.help',replan_attempts:this.#replanCalls,failure:j.failure});
   }
   receive(message) {
     // Receipts never enter through this notification path. Only the private
@@ -119,7 +147,6 @@ export class DirectMindHost {
   async start(job) {
     if(this.#closed || this.#busy)throw Error('product controller unavailable');
     if(this.#memory.seenJobs.length>=128)throw Error('product job admission capacity exhausted');
-    this.#outcomes=[];
     const c=this.#context(this.#body);
     if(!c || c.villager || !c.custody)throw Error('missing authenticated helper authority');
     if(!['move-block','haul','build','mine'].includes(job?.kind))return {disposition:'suppressed',reason:'no-reviewed-product-job',kind:job?.kind??null};
@@ -133,6 +160,7 @@ export class DirectMindHost {
     const input=clone(job);input.id??=randomUUID();
     const r=step({kind:'job.start',body:this.#body,payload:input},this.#memory);
     if(!r.actions.length)return {disposition:'suppressed',reason:'invalid-or-occupied-job'};
+    this.#outcomes=[];this.#replanCalls=0;this.#failures=[];
     this.#memory=r.memory;this.#custody=c.custody;this.#busy=true;
     try {await this.#effects(r.actions);
       // The reducer's job.tick is read-only admission: it reinspects the source,
@@ -167,6 +195,28 @@ export class DirectMindHost {
             payload:{reply:{plan:[]}}},this.#memory);
           this.#memory=r.memory;await this.#effects(r.actions);continue;
         }
+        if(action.payload?.purpose==='move-block-replan' && this.#replan) {
+          // The private reducer alone selects the request/correlation and bounds
+          // escalation. The port returns schema data, never actions or receipts.
+          const current=()=>!this.#closed && this.#context(this.#body)?.custody===this.#custody
+            && this.#memory.job?.kind==='move-block' && this.#memory.job.status==='stopped'
+            && !this.#memory.stop && this.#memory.model?.correlation_id===action.correlation_id;
+          if(!current() || this.#replanCalls!==0) {
+            this.#outcomes.push({logical_id:action.correlation_id,disposition:'suppressed',reason:'superseded'});continue;
+          }
+          this.#replanCalls++;
+          let reply=null;
+          try {
+            const value=await this.#replan(clone(action.payload));
+            // Bound the model seam before giving data to the portable validator.
+            if(JSON.stringify(value)?.length<=16384)reply=clone(value);
+          } catch { /* Invalid/failed scripted response takes the reducer's help path. */ }
+          if(!current()) {
+            this.#outcomes.push({logical_id:action.correlation_id,disposition:'suppressed',reason:'superseded'});continue;
+          }
+          const r=this.#advance({kind:'llm.reply',body:this.#body,correlation_id:action.correlation_id,payload:{reply}});
+          await this.#effects(r.actions);continue;
+        }
         // No backend chosen. Preserve stop/needs-help; never fabricate a replan.
         this.#outcomes.push({logical_id:action.correlation_id,disposition:'suppressed',reason:'no-product-replan-port'});continue;
       }
@@ -193,7 +243,7 @@ export class DirectMindHost {
       this.#outcomes.push({logical_id:a.correlation_id,disposition:event.kind==='mc.result'?'receipt':'suppressed',
         ...(event.kind==='mc.result'?{status:event.payload.status,code:event.payload.code}:{reason:event.reason})});
       if(event.kind==='mc.result') {
-        const r=step(event,this.#memory);this.#memory=r.memory;await this.#effects(r.actions);
+        const r=this.#advance(event);await this.#effects(r.actions);
       }
     }
   }
@@ -242,6 +292,8 @@ export class MemoryHost {
   receive(...args){this.#host.receive(...args);}
   start(job){return this.#host.start(job);}
   recovery(){return clone(this.#recovery);}
+  diagnostics(){return this.#host.diagnostics();}
+  triage(){return this.#host.triage();}
   close(){this.#host.close();}
 }
 

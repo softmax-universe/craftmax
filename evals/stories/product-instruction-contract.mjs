@@ -7,6 +7,8 @@ export const instructionStories=Object.freeze({
  'US-OWN-23':{lines:['I will move one block inside your claim.','I am replacing the previous job with this instruction.','I will move one block inside your claim.','I moved the block.'],physical:6,modelCalls:2}
 });
 export function productInstructionExpectations(id){
+ if(id==='US-OWN-17')return {wire:{product:true,verified:2,total:2,offlineReplies:0,modelCalls:0,summaries:1,violations:0},owner:{displays:1,withinFiveSeconds:true,exactProgress:true,private:true},server:{exactCells:2,conservedItems:12,noDrops:true,auditMatches:true}};
+ if(id==='US-OWN-15')return {wire:{product:true,failedPredictions:2,replans:1,stops:2,shown:1,triage:1,violations:0},owner:{namedHelp:true,private:true,worldExact:true,handEmpty:true},server:{auditMatches:true,worldUnchanged:true,noDrops:true}};
  if(Object.hasOwn(ownerJobStories,id))return ownerJobExpectations(id);
  const p=instructionStories[id];if(!p)throw Error('unsupported product instruction story');
  return {wire:{product:true,modelCalls:p.modelCalls??1,textActions:p.lines.length,shown:p.lines.length,physicalActions:p.physical,violations:0,...(id==='US-NBR-04'?{injectionSurfaces:3,labelledSafe:true}:{})},

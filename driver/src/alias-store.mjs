@@ -1,3 +1,4 @@
+// @ts-check
 // Product alias data only. No legacy reducer, outbox, actions or replay API.
 import fs from 'node:fs';
 import path from 'node:path';

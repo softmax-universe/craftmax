@@ -1,11 +1,11 @@
 id: US-OWN-17
 needs: paper
-fixture: paper-away
+fixture: paper-product-instruction
 timeoutMs: 120000
 steps:
   - view: wire
-    expect: {verified: 2, total: 2, offlineReplies: 0, modelCalls: 0, summaries: 1, violations: 0}
+    expect: {product: true, verified: 2, total: 2, offlineReplies: 0, modelCalls: 0, summaries: 1, violations: 0}
   - view: owner
-    expect: {displays: 1, withinFiveSeconds: true, exactProgress: true}
+    expect: {displays: 1, withinFiveSeconds: true, exactProgress: true, private: true}
   - view: server
-    expect: {exactCells: 2, conservedItems: 12, noDrops: true}
+    expect: {exactCells: 2, conservedItems: 12, noDrops: true, auditMatches: true}

@@ -95,3 +95,137 @@ test(`reviewed ${kind} positive completion through owner custody (${dataClass})`
     async a=>{assert.equal(a.payload.text,'I can help with Minecraft jobs inside your claim.');return {kind:'mc.result',body:a.body,correlation_id:a.correlation_id,payload:{status:'done',code:'shown'}};});
   assert.equal(out.decision,'replace');
 });
+
+const remainingPlan=()=>({plan:[
+  {kind:'mc.goto',payload:{x:0,y:64,z:1,r:1}},
+  {kind:'mc.dig',payload:{x:1,y:64,z:1,expectedBlock:'minecraft:dirt'}},
+  {kind:'mc.goto',payload:{x:2,y:64,z:1,r:1}},
+  {kind:'mc.place',payload:{x:2,y:64,z:1,block:'minecraft:dirt'}}
+]});
+const receipt=(a,status,code,evidence={})=>({kind:'mc.result',body:a.body,
+  correlation_id:a.correlation_id,payload:{status,code,evidence}});
+
+for(const dataClass of ['minor','adult'])
+test(`failed prediction, one scripted replan, named reviewed help and triage (${dataClass})`,async t=>{
+  const f=fixture(t);f.c.policy.data_class=dataClass;f.c.policy.reply_chars={minor:512,adult:512};
+  const gate=new OwnerTextGate(f.root,f.c.owner),lines=[],saved=[],requests=[];
+  const h=new DirectMindHost({...f.options,persist:e=>{if(e)saved.push(structuredClone(e));},
+    replan:async request=>{
+      requests.push(structuredClone(request));
+      assert.equal(f.sent.at(-1).kind,'mc.stop','stop receipt precedes the model turn');
+      assert.equal(request.purpose,'move-block-replan');
+      const prompt=JSON.parse(request.prompt);
+      assert.equal(prompt.failure.reason.status,'done');
+      assert.equal(prompt.failure.reason.code,'unknown'); // arrived is not a failure-code enum
+      assert.equal(prompt.banned.length,1);
+      assert.deepEqual(h.diagnostics().failures[0].expected.goal,{x:1,y:64,z:1});
+      request.purpose='forged'; // detached; cannot modify pending reducer request
+      return remainingPlan();
+    },deliver:async a=>{
+      f.sent.push(structuredClone(a));
+      if(a.kind==='mc.goto')return a.payload.x===1
+        ?receipt(a,'done','arrived',{pos:{x:40,y:64,z:40}}) // successful code, false prediction
+        :receipt(a,'failed','blocked');
+      if(a.kind==='mc.stop')return receipt(a,'done','stopped');
+      assert.equal(a.kind,'mc.reply');
+      const grant=grantHostText(f.root,a,f.c);
+      try {
+        const out=await gate.send(grant.action,()=>f.c,async wire=>{
+          lines.push(wire.payload.text);return receipt(wire,'done','shown',{shown:wire.payload.text,moderation:'passed'});
+        });
+        assert.equal(out.sent,true);assert.equal(out.decision,'allow');
+        return receipt(a,'done','shown',out.receipt.payload.evidence);
+      }finally{grant.release();}
+    }});
+  assert.equal(h.triage(),null);
+  const result=await h.start(job());assert.equal(result.status,'needs-help');
+  assert.deepEqual(f.sent.map(a=>a.kind),['mc.goto','mc.stop','mc.goto','mc.stop','mc.reply']);
+  assert.equal(requests.length,1);
+  assert.deepEqual(lines,['I cannot safely move that block. Please choose a clear route or placement.']);
+  assert.deepEqual(saved.find(e=>e.kind==='mc.reply').structured_facts,
+    {template:'move-block.help',reason:'failed-prediction'});
+  const d=h.diagnostics(),triage=h.triage();
+  assert.equal(d.replan_attempts,1);assert.equal(d.failures.length,2);
+  assert.equal(d.failures[0].reason.code,'arrived');assert.equal(d.failures[1].reason.code,'blocked');
+  assert.equal(triage.job_id,'job-1');assert.equal(triage.named_help,'move-block.help');
+  assert.equal(triage.replan_attempts,1);assert.deepEqual(triage.failure,d.failures[1]);
+  d.failures.length=0;triage.failure.action.kind='mc.reply';
+  assert.equal(h.diagnostics().failures.length,2);assert.equal(h.triage().failure.action.kind,'mc.goto');
+  h.receive({method:'llm.reply',params:{body:'h_body',data:{reply:remainingPlan()}}});
+  h.receive({method:'mc.result',params:{body:'h_body',data:{status:'done',code:'placed'}}});
+  assert.equal((await h.start(job())).reason,'invalid-or-occupied-job');
+  assert.equal(h.diagnostics().replan_attempts,1);assert.equal(f.sent.length,5);
+  const forged=await gate.send({kind:'mc.reply',body:'h_body',correlation_id:'forged-help',payload:{text:lines[0]}},()=>f.c,
+    async a=>receipt(a,'done','shown'));
+  assert.equal(forged.decision,'replace');
+});
+
+test('without a scripted replan port the existing suppression remains explicit',async t=>{
+  const f=fixture(t),h=new DirectMindHost({...f.options,deliver:async a=>{
+    f.sent.push(a);return a.kind==='mc.stop'?receipt(a,'done','stopped'):receipt(a,'failed','blocked');
+  }});
+  const result=await h.start(job());
+  assert.equal(result.status,'stopped');assert.equal(h.diagnostics().replan_attempts,0);
+  assert.ok(result.outcomes.some(o=>o.reason==='no-product-replan-port'));
+  assert.deepEqual(f.sent.map(a=>a.kind),['mc.goto','mc.stop']);assert.equal(h.triage(),null);
+});
+
+for(const [name,port] of [
+  ['empty',()=>({plan:[]})],
+  ['text',()=>({plan:[],text:'I moved the block.'})],
+  ['reply action',()=>({plan:[{kind:'mc.reply',payload:{text:'I moved the block.'}}]})],
+  ['receipt',()=>({kind:'mc.result',payload:{status:'done',code:'placed'}})],
+  ['banned replay',()=>{const r=remainingPlan();r.plan[0].payload.x=1;return r;}],
+  ['changed destination',()=>{const r=remainingPlan();r.plan.at(-1).payload.x=9;return r;}],
+  ['oversized',()=>({plan:[],extra:'x'.repeat(17000)})],
+  ['throw',()=>{throw Error('script failed');}]
+])test(`scripted ${name} reply cannot bypass the reducer or mint owner text`,async t=>{
+  const f=fixture(t);let calls=0;
+  const h=new DirectMindHost({...f.options,replan:request=>{calls++;return port(request);},deliver:async a=>{
+    f.sent.push(a);return receipt(a,a.kind==='mc.goto'?'failed':'done',
+      a.kind==='mc.goto'?'blocked':a.kind==='mc.stop'?'stopped':'shown');
+  }});
+  assert.equal((await h.start(job())).status,'needs-help');assert.equal(calls,1);
+  assert.deepEqual(f.sent.map(a=>a.kind),['mc.goto','mc.stop','mc.reply']);
+  assert.equal(f.sent.at(-1).payload.text,'I cannot safely move that block. Please choose a clear route or placement.');
+});
+
+test('failed stop confirmation cannot authorize a replan',async t=>{
+  const f=fixture(t);let calls=0;
+  const h=new DirectMindHost({...f.options,replan:()=>{calls++;return remainingPlan();},deliver:async a=>{
+    f.sent.push(a);return receipt(a,'failed','blocked');
+  }});
+  assert.equal((await h.start(job())).status,'needs-help');assert.equal(calls,0);
+  assert.deepEqual(f.sent.map(a=>a.kind),['mc.goto','mc.stop']);
+});
+
+for(const fence of ['close','custody'])
+test(`pending scripted replan cannot revive after ${fence}`,async t=>{
+  const f=fixture(t);let resolve,entered;
+  const pending=new Promise(r=>{resolve=r;}),ready=new Promise(r=>{entered=r;});
+  const h=new DirectMindHost({...f.options,replan:()=>{entered();return pending;},deliver:async a=>{
+    f.sent.push(a);return a.kind==='mc.stop'?receipt(a,'done','stopped'):receipt(a,'failed','blocked');
+  }});
+  const run=h.start(job());await ready;
+  if(fence==='close')h.close();else f.c.custody='new-custody';
+  resolve(remainingPlan());const result=await run;
+  assert.deepEqual(f.sent.map(a=>a.kind),['mc.goto','mc.stop']);
+  assert.ok(result.outcomes.some(o=>o.reason==='superseded'));assert.equal(h.triage(),null);
+});
+
+test('a valid supplied remaining plan can finish without a second escalation',async t=>{
+  const f=fixture(t);let first=true,calls=0;
+  const h=new DirectMindHost({...f.options,replan:()=>{calls++;return remainingPlan();},deliver:async a=>{
+    f.sent.push(a);
+    if(a.kind==='mc.goto'){
+      if(first){first=false;return receipt(a,'failed','blocked');}
+      return receipt(a,'done','arrived',{pos:{x:a.payload.x,y:a.payload.y,z:a.payload.z}});
+    }
+    if(a.kind==='mc.dig'||a.kind==='mc.place')return receipt(a,'done',a.kind==='mc.dig'?'broken':'placed',
+      {changed:[{pos:{x:a.payload.x,y:a.payload.y,z:a.payload.z},
+        from:a.kind==='mc.dig'?'minecraft:dirt':'minecraft:air',to:a.kind==='mc.dig'?'minecraft:air':'minecraft:dirt'}]});
+    return receipt(a,'done',a.kind==='mc.stop'?'stopped':'shown');
+  }});
+  assert.equal((await h.start(job())).status,'done');assert.equal(calls,1);
+  assert.equal(h.triage(),null);assert.equal(f.sent.at(-1).payload.text,'I moved the block.');
+});
