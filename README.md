@@ -17,7 +17,7 @@
 
 ---
 
-**CraftMax** develops helpers and NPCs for **Minecraft Paper**, with a disposable reference adapter, connector libraries, pure-step minds, and conformance tests. In the reference fixture, vanilla Java players can claim a plot, summon helpers, and generate chat or chest-menu events; scripted drivers exercise actions within server-enforced rules. This is not a production installation or a bundled intelligence service.
+**CraftMax** develops helpers and NPCs for **Minecraft Paper**, with a disposable reference adapter, connector libraries, pure-step minds, and conformance tests. In the reference fixture, vanilla Java players can claim a plot, summon helpers, and generate chat or chest-menu events; drivers exercise actions within server-enforced rules. An optional quickstart example connects an external LLM for the disposable demo. This is not a production installation or hosted intelligence service.
 
 > **New here?** Start with the **[Reference Fixture Getting Started Guide](docs/getting-started.md)**. The host server owns its production adapter and rules; `adapter/` is a test fixture, never a host-server deliverable. The connector has no helper-mind host.
 
@@ -65,6 +65,32 @@ flowchart LR
 ---
 
 ## Quick Start
+
+### Two-minute setup — Docker Compose + optional LLM
+
+With Docker Engine 28+ (or current Docker Desktop), Compose v2+, Buildx/BuildKit,
+and vanilla Java Minecraft 1.21.8:
+
+```sh
+EULA=TRUE docker compose up --build
+```
+
+This accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA). Join
+`localhost:25565`, run `/helper claim` and `/helper spawn Pip`, then say
+`Pip, follow`, `Pip, menu`, or `Pip, stop`. First-time image/JDK/Paper downloads
+and compilation can take longer than two minutes. Creative mode, daytime and
+clear weather are configured automatically. Only the game port is published,
+on loopback; this offline-identity fixture must not be exposed to a network.
+
+No API key is required for jobs or deterministic replies. To opt into real
+OpenAI-compatible chat, copy `.env.example` to `.env` and set `OPENAI_API_KEY`,
+`OPENAI_BASE_URL` and `LLM_MODEL` before starting. OpenAI, OpenRouter, Gemini's
+OpenAI endpoint and local Ollama are supported. Replies still pass the existing
+closed-vocabulary gate (both ages); this is not unrestricted role-play or a
+production intelligence service. See [setup, house materials and provider examples](docs/getting-started.md#docker-compose-playable-quickstart).
+
+Stop with Ctrl-C and `docker compose down`; add `-v` to erase the owned demo world
+and its token/text-safety volumes. Never erase these volumes on a shared server.
 
 ### Option A — Build and Drive a Disposable Reference Fixture
 

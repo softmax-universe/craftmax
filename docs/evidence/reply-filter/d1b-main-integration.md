@@ -1,0 +1,7 @@
+# D1b integration of main da67cbd (Part of #71)
+
+The only textual conflict was d1-product-stories.jsonl. Both sides held fourteen real executions, but they described different source trees. The original D1 evidence remains verbatim at its original path, pinned to 5430c4d464c932a9690e9299892fe05344af940e. Main's newer fourteen actual quickstart requalification records are retained verbatim in d1-main-3458af5-product-stories.jsonl, pinned to 3458af524ca02af5d07e52ed2c0ab9628483375d. The main quickstart requalification log remains intact. A test validates both record sets against their own Git source objects and both-class story assertions. Neither set is relabeled as current assembled-source execution.
+
+Main's replay qualification in docs/evidence/replay-aggregate-b6.md, evals/replay/README.md and docs/tests.md is preserved unchanged. Its bounded historical twenty-ID/forty-tape result is not upgraded to a current every-story pass. No raw private replay tape is reconstructed or published here.
+
+Main also adds the mc.stop menu replacement barrier in HelperBodies.java. It changes executable bytes in the D1b source manifest, so all six D1b product stories require actual fresh execution on the assembled source; changing old hashes alone is forbidden. The source manifest verifier must pass against those fresh records before final review. Final physical and CI results will be recorded below after execution, not inferred from the clean textual merge.

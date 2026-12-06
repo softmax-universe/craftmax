@@ -64,6 +64,7 @@
 - Roof200 product: private `RoofHost` shares the bounded throughput executor, validated optional receipts, and mandatory AgentSession custody/cancellation. `US-OWN-05` pairs required>=120/optional>=150 blocks/min at150ms added RTT; physical evidence pending, separate typed-build130 bar unchanged.
 
 - SDK: ws/ajv only; `sdk/js/README.md`.
+- Quickstart: `EULA=TRUE docker compose up --build`; disposable, loopback, mandatory text gate.
 - #71: `story-map.mjs` requires explicit product readiness + both-class passes; `--inventory` is schema-only. Legacy away/basement/team remain deferred; GOL03 uses the private guard.
 
 - Required `mc.give` supersedes #180 unsupported-only deferral: owner implicit, count1..64, done/given evidence.item+given. David authorized public contract; Softmax owns it. Physical qualification remains separate.

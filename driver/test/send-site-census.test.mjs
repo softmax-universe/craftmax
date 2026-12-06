@@ -66,7 +66,7 @@ test('staff village builder remains fixture-only and product-unreachable',()=>{
   assert(!census.reachable.has(file));
 });
 
-for(const file of ['examples/demo-village.mjs','examples/village-model.mjs'])
+for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','examples/quickstart-sidecar.mjs'])
   test(`disposable village host is graph-fenced even after snapshot refresh: ${file}`,()=>{
     assert.equal(census.modules.get(file).classification,'fixture-only');
     assert(!census.reachable.has(file));

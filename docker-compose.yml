@@ -1,0 +1,100 @@
+# Owned disposable local demo, not a production installation.
+services:
+  token-init:
+    build:
+      context: .
+      dockerfile: demo/quickstart.Dockerfile
+      target: sidecar
+    user: "0:0"
+    command:
+      - node
+      - -e
+      - |
+        const fs=require('node:fs');
+        fs.mkdirSync('/shared',{recursive:true});
+        if(!fs.existsSync('/shared/adapter.token'))
+          fs.writeFileSync('/shared/adapter.token',require('node:crypto').randomBytes(32).toString('hex'),{mode:0o600,flag:'wx'});
+        fs.chownSync('/shared/adapter.token',1000,1000);
+        fs.chmodSync('/shared/adapter.token',0o600);
+        fs.chownSync('/text-safety',1000,1000);
+        fs.chmodSync('/text-safety',0o700);
+    volumes:
+      - adapter-token:/shared
+      - text-safety:/text-safety
+    network_mode: none
+    restart: "no"
+  paper:
+    build:
+      context: .
+      dockerfile: demo/quickstart.Dockerfile
+      target: paper
+    environment:
+      # FALSE refuses server startup, without preventing down/logs/restart parsing.
+      EULA: ${EULA:-FALSE}
+      TYPE: PAPER
+      VERSION: "1.21.8"
+      PAPER_BUILD: "60"
+      MEMORY: 1G
+      JVM_OPTS: -XX:ActiveProcessorCount=2
+      ONLINE_MODE: "FALSE"
+      ENABLE_WHITELIST: "FALSE"
+      ENFORCE_WHITELIST: "FALSE"
+      MODE: creative
+      DIFFICULTY: peaceful
+      LEVEL_TYPE: FLAT
+      GENERATE_STRUCTURES: "FALSE"
+      SPAWN_PROTECTION: "0"
+      VIEW_DISTANCE: "6"
+      RCON_CMDS_STARTUP: |-
+        gamerule doDaylightCycle false
+        gamerule doWeatherCycle false
+        gamerule doMobSpawning false
+        time set day
+        weather clear
+    ports:
+      - "127.0.0.1:${MC_PORT:-25565}:25565"
+    volumes:
+      - paper-data:/data
+      - adapter-token:/shared:ro
+    depends_on:
+      token-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "mc-health"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 30s
+  quickstart-sidecar:
+    build:
+      context: .
+      dockerfile: demo/quickstart.Dockerfile
+      target: sidecar
+    environment:
+      MC_HOST: paper
+      ADAPTER_PORT: "25680"
+      ADAPTER_TOKEN_FILE: /shared/adapter.token
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+    volumes:
+      - adapter-token:/shared:ro
+      - text-safety:/home/node/.craftmax-text-safety
+    depends_on:
+      paper:
+        condition: service_healthy
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Do not silently reconnect/replay uncertain physical work.
+    restart: "no"
+volumes:
+  adapter-token:
+  paper-data:
+  text-safety:

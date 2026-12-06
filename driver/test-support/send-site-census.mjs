@@ -36,6 +36,7 @@ const fixtureTools = new Set([
   'packs/demo-town/build-village.mjs',
   // Explicit opt-in disposable village host/provider, not a product mind host.
   'examples/demo-village.mjs', 'examples/village-model.mjs',
+  'examples/quickstart-sidecar.mjs',
   'connector/runtime/paper_echo.mjs', 'connector/runtime/kill_echo.mjs',
 ]);
 const legacy = new Set(['minds/memory/index.js', 'minds/memory/recovery.js', 'minds/away/runtime.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']);

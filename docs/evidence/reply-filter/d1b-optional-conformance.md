@@ -20,6 +20,6 @@ Additional checks:
 - `node --test driver/test/optional-acts.test.mjs`: 22 passed.
 - `node --test evals/test/d1b-product-evidence.test.mjs`: passed; all six original product executions still match current source bytes.
 - `cd adapter && ./gradlew test`: 551 tests, zero failures/errors/skips, independently counted from JUnit XML. Initial local run failed because connector/node_modules lacked ws; `npm --prefix connector ci --no-audit --no-fund` installed the declared dependency, then the complete suite passed. This was setup, not a code fix.
-- Adapter jar and protection fixture jar built successfully; git diff --check passed.
+- Adapter jar and protection fixture jar built successfully. The source-change `git diff --check` passed before adding retained TAP artifacts; this was not a clean check of the complete commit. The verbatim initial-failure TAP contains trailing whitespace from the assertion diff. It is deliberately preserved, not represented as whitespace-clean source.
 
 Independent final-head review, exact-head CI and squash-merge/readback remain landing requirements, not claims of this addendum.

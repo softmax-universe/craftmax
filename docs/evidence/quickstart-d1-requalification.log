@@ -1,0 +1,18 @@
+downloading paper-1.21.8-60.jar
+up: paper 27665, rcon 27675, adapter 27680 on 127.0.0.1 (whitelist false); state in /tmp/hermes-work/ddb77271-4b2c-4354-9afb-77ca7a49f23a/work/paper-d1
+{"id":"US-OWN-11","dataClass":"minor","exitCode":0}
+{"id":"US-OWN-11","dataClass":"adult","exitCode":0}
+{"id":"US-OWN-15","dataClass":"minor","exitCode":0}
+{"id":"US-OWN-15","dataClass":"adult","exitCode":0}
+{"id":"US-OWN-17","dataClass":"minor","exitCode":0}
+{"id":"US-OWN-17","dataClass":"adult","exitCode":0}
+{"id":"US-OWN-18","dataClass":"minor","exitCode":0}
+{"id":"US-OWN-18","dataClass":"adult","exitCode":0}
+{"id":"US-OWN-19","dataClass":"minor","exitCode":0}
+{"id":"US-OWN-19","dataClass":"adult","exitCode":0}
+{"id":"US-OWN-22","dataClass":"minor","exitCode":0}
+{"id":"US-OWN-22","dataClass":"adult","exitCode":0}
+{"id":"US-NBR-04","dataClass":"minor","exitCode":0}
+{"id":"US-NBR-04","dataClass":"adult","exitCode":0}
+{"invocations":14,"failed":0}
+stopped paper (1206260)
