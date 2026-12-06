@@ -3,11 +3,11 @@
 Implementation checkpoint for Duplex Village Slice 3. Five independent villagers,
 [current-provenance native runtime](local-runtime/README.md), shared Surface and
 session-bound Paper observations are implemented. `demo/coglet-village.sh` now
-starts six real WASM guests in a fresh owned Paper world. The owner helper is
-explicitly MENU ONLY at the launcher boundary: physical helper Surface/current-
-authority observation wiring remains unfinished (native links are implemented),
-so this is not whole-slice acceptance. `host/` is TEST ONLY, not enrollment.
-Never deploy its fixture provenance or test grants.
+starts six real WASM guests in a fresh owned Paper world. The owner helper now
+has independently enrolled physical links and shared-connection Surfaces for
+`menu`, `follow`, `stop`, `status`, and `come here`. Work skills and the separate
+voice companion are not installed by this launcher. `host/` is TEST ONLY, not
+enrollment. Never deploy its fixture provenance or test grants.
 
 ## Owned six-guest demonstration (partial)
 
@@ -28,16 +28,20 @@ one shared action connection after provisioning. Run state is a new private
 subdirectory under `CRAFTMAX_VILLAGE_ROOT`; occupied ports fail. Logs/state can
 contain private world data and local credentials: do not commit them.
 
-The helper performs an actual native command-seat `menu` assignment/completion
-and bounded idle heartbeats. The native host now enrolls independent physical
-body links and supports `follow`, `stop`, `status` and `come here`; see its
-[private protocol](local-runtime/src/bin/serve_helper/README.md). The launcher
-still exercises MENU ONLY: it does not attach helper Surfaces/current-authority
-observations or expose a voice/Face command route. Unsupported work skills fail
-closed. The shared physical connection is fenced before child cleanup; an
-in-flight body is aborted rather than inventing an unobserved stop receipt.
-Physical movement, dialogue, six-guest startup and graceful-idle shutdown are
-separate evidence claims; the startup smoke does not prove all of them.
+The helper performs genuine command-seat assignment/completion and independently
+bound physical work through the SAME action connection. The sole authenticated
+event consumer tracks current helper owner/body state and routes finite addressed
+owner chat (for example `Pip, follow`) or whispers. Native cancellations invalidate
+exact old last-hop admission before new work; actual adapter receipts alone close
+physical work. Cancelled child tuples remain replay tombstones, not active deadline
+or capacity entries. Queued receipts recheck cancellation at serialized IPC send.
+See the [private protocol](local-runtime/src/bin/serve_helper/README.md).
+Unsupported work skills fail closed; no voice/Face network API is exposed here.
+The shared physical connection is fenced before child cleanup; an in-flight body
+is aborted rather than inventing an unobserved stop receipt. The smoke also waits
+for an actual helper follow task before issuing Stop and requiring its native
+physical completion. Movement, dialogue, startup and graceful-idle shutdown remain
+separate evidence claims; the movement-only model fixture does not prove dialogue.
 
 ## Guest
 

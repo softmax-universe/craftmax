@@ -71,7 +71,11 @@ Parent orchestration:
 4. Forward every `completions` entry to the Face using its correlation. Stop may
    complete an older same-body parent as failed while staging its own mc.stop;
    the Stop parent completes only after its own physical receipt. Sibling work
-   is unchanged. Late cancelled-child success cannot bypass native report fences.
+   is unchanged. Delivered cancellations retire active deadline/capacity entries,
+   retaining native ledger rows and bounded exact-tuple tombstones. Late matching
+   terminal receipts are discarded without guest/native success or a record_hash;
+   foreign tuples still fail closed. Parent queued receipts recheck the actuator
+   fence at serialized pipe send, not merely when the physical future resolves.
 5. On EOF, timeout, process death, expired parent, authentication failure or
    onLoss, synchronously invalidate ALL parent actuator sessions before reaping
    the helper. Never reuse an old config/data generation or replay assignments.

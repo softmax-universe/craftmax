@@ -9,6 +9,9 @@ pub struct PhysicalLinks {
     routes: BTreeMap<String, LocalRouter>,
     // Native request -> (body route, original guest correlation).
     pending: BTreeMap<String, (String, String)>,
+    // Cancel delivery retires active custody, not the signed native ledger.
+    // Retain exact tuples so a late receipt can only be discarded, never reused.
+    retired: BTreeMap<String, Value>,
 }
 impl PhysicalLinks {
     pub async fn provision(
@@ -108,7 +111,11 @@ impl PhysicalLinks {
                     let id = args["request"].as_str().context("cancel id")?;
                     let (body, corr) = self.pending.get(id).context("unknown cancelled child")?;
                     ensure!(corr == correlation, "cancel correlation mismatch");
-                    cancelled.push(self.routes.get_mut(body).unwrap().cancel(args).await?);
+                    ensure!(self.retired.len() < 4096, "cancel history capacity");
+                    let delivered = self.routes.get_mut(body).unwrap().cancel(args).await?;
+                    self.retired.insert(id.to_owned(), delivered.clone());
+                    self.pending.remove(id);
+                    cancelled.push(delivered);
                 }
                 Some("intent.complete") => {
                     let report = router.complete(args).await?;
@@ -136,6 +143,26 @@ impl PhysicalLinks {
             .as_str()
             .context("receipt request")?
             .to_owned();
+        if let Some(cancelled) = self.retired.get(&id) {
+            ensure!(
+                report["status"]
+                    .as_str()
+                    .is_some_and(|s| ["succeeded", "failed", "cancelled"].contains(&s)),
+                "nonterminal retired receipt"
+            );
+            for field in [
+                "request", "owner", "executor", "turn", "call", "epoch", "deadline",
+            ] {
+                ensure!(
+                    report[field] == cancelled[field],
+                    "retired report tuple mismatch"
+                );
+            }
+            // No receipt disclosure or guest success after a cancellation fence.
+            return Ok(
+                json!({"assigned":[],"cancelled":[],"completions":[],"physical_actuation":false}),
+            );
+        }
         let (body, correlation) = self
             .pending
             .get(&id)

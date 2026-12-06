@@ -44,7 +44,7 @@ export class OwnerHelper {
     if(this.#pending){clearTimeout(this.#pending.timer);this.#pending.reject(Error('owner helper lost'));this.#pending=null;}
     this.#child.kill('SIGKILL');
   }
-  exchange(request){
+  exchange(request,{admit=()=>true}={}){
     if(this.#closed||(this.#closing&&request.op!=='shutdown')||this.#queued>=32)
       return Promise.reject(Error('owner helper unavailable'));
     const bytes=JSON.stringify({auth:this.#auth,request})+'\n';
@@ -54,6 +54,7 @@ export class OwnerHelper {
     // request/reply lane. Never race stdout consumers or delay on physical work.
     const result=this.#queue.then(()=>{
       if(this.#closed||this.#pending)throw Error('owner helper unavailable');
+      if(!admit())return null; // recheck custody at the actual serialized send
       const pending=this.#wait();this.#child.stdin.write(bytes);return pending;
     }).finally(()=>{this.#queued--;});
     this.#queue=result.catch(()=>{});

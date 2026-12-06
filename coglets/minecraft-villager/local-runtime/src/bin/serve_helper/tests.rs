@@ -51,6 +51,8 @@ async fn physical_links_are_independent_native_principals_and_exact_scopes() {
     let mut cancelled = intent.clone();
     cancelled["request"] = json!("61".repeat(16));
     cancelled["call"] = json!("62".repeat(16));
+    cancelled["deadline"] = json!(seat.logical_time() + 5_000_000);
+    let retired_deadline = cancelled["deadline"].as_u64().unwrap();
     let assigned = allay.assign(&cancelled).await.unwrap();
     let cancel: Value = [
         "request", "owner", "executor", "turn", "call", "epoch", "deadline",
@@ -68,9 +70,22 @@ async fn physical_links_are_independent_native_principals_and_exact_scopes() {
         "cancelled child cannot publish success"
     );
     assert!(
-        !allay.current(),
-        "uncertain native completion permanently fences route"
+        allay.current() && !allay.pending_expired(),
+        "delivered cancellation retired active custody; rejected late receipt cannot revive it"
     );
+    tokio::time::sleep(std::time::Duration::from_micros(
+        retired_deadline.saturating_sub(seat.logical_time()) + 10_000,
+    ))
+    .await;
+    assert!(allay.current() && !allay.pending_expired());
+    // All eight active slots can be reused; cancelled IDs remain in the native
+    // ledger and must never be accepted as fresh work.
+    for n in 0..8 {
+        let mut fresh = intent.clone();
+        fresh["request"] = json!(format!("{:032x}", 1000 + n));
+        fresh["deadline"] = json!(seat.logical_time() + 30_000_000);
+        allay.assign(&fresh).await.unwrap();
+    }
     allay.close().await.unwrap();
     seat.close().await.unwrap();
 }

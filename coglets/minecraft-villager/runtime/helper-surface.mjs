@@ -99,8 +99,8 @@ export class HelperSurface {
       void surface.executeAssigned(assigned).then(async({report})=>{
         // Cancelled/retired futures cannot re-enter the native report lane.
         if(!this.#live||!w.live)return;
-        const response=await this.#helper.exchange({op:'complete',report});
-        if(!this.#live)return;
+        const response=await this.#helper.exchange({op:'complete',report},{admit:()=>this.#live&&w.live&&this.current(b.body)});
+        if(!this.#live||response===null)return;
         this.#work.delete(assigned.request);this.#process(response);
       }).catch(error=>this.#fail(error));
     }

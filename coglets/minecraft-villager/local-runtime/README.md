@@ -153,8 +153,10 @@ round trips. The former 10-second budget demonstrably left <1 second at the
 Surface during repeated real native segments. Neither the host nor model may
 rewrite issued deadlines; observation freshness, private-click eligibility,
 three-turn/60-second speech bounds and 5-second speech pacing are unchanged.
-Live model routing, owner-helper integration and the six-Coglet launcher remain
-unfinished. This is not a live demo.
+The owned `../../../demo/coglet-village.sh` launcher composes this component with
+shared helper Surfaces and authenticated Paper observations. It requires either
+an explicit movement-only recorded fixture or an installed trusted model module;
+no provider is selected here. See the parent README for evidence boundaries.
 
 After building `serve-body` and the guest from the directories above, run:
 

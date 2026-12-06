@@ -480,15 +480,20 @@ impl LocalRouter {
                 r["payload"]["body"].as_str().map(str::to_owned)
             } else if r["kind"] == "minecraft.helper.act" && r["payload"]["op"] == "mc.stop" {
                 r["body"].as_str().map(str::to_owned)
-            } else { None }
+            } else {
+                None
+            }
         };
         let emergency = stop_body(request);
         let reserved = emergency.as_ref().is_some_and(|body| {
-            !self.pending.values().any(|r| stop_body(r).as_ref() == Some(body))
+            !self
+                .pending
+                .values()
+                .any(|r| stop_body(r).as_ref() == Some(body))
                 && self.pending.len() < 11
         });
         ensure!(
-            (self.used < 4096 && self.pending.len() < 8) || reserved,
+            self.used < 4096 && (self.pending.len() < 8 || reserved),
             "router capacity exhausted"
         );
         let now = self.clock();
@@ -581,6 +586,7 @@ impl LocalRouter {
             )? == Ingested::Cancel(id.into()),
             "wrong cancel inbox"
         );
+        self.pending.remove(id);
         guard.commit();
         Ok(cancel.clone())
     }

@@ -87,8 +87,24 @@ try {
   if(menu.report.status!=='succeeded')throw Error('native helper menu did not succeed');
   const status=await helperSurface.command('status',appeared.body);
   if(status.report.status!=='succeeded')throw Error('native helper status did not confirm');
+  let smokeStop=null;
+  if(process.argv.includes('--smoke')) {
+    // Observe actual adapter task admission before barge-in; no timer or guest
+    // proposal is treated as proof that physical follow was dispatched.
+    let seen,detach;const taskSeen=new Promise(resolve=>{seen=resolve;});
+    detach=source.subscribe(event=>{if(event.method==='mc.state'&&event.params.body===appeared.body&&typeof event.params.data.task==='string')seen();});
+    const follow=helperSurface.command('follow',appeared.body);follow.catch(()=>{});
+    let timeout;
+    try {
+      await Promise.race([taskSeen,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('helper follow task not observed')),15000);})]);
+      const stopped=await helperSurface.command('stop',appeared.body);
+      const interrupted=await follow;
+      if(stopped.report.status!=='succeeded'||interrupted.report.status!=='failed')throw Error('physical Stop did not confirm cancellation');
+      smokeStop=stopped.report.status;
+    } finally {clearTimeout(timeout);detach();}
+  }
   const result={ready:true,guests:6,villagers:supervisor.identities,owner_helper:{physical_actuation:true,
-    supported_commands:['menu','follow','stop','status','come here'],menu_report:menu.report.status,status_report:status.report.status},
+    supported_commands:['menu','follow','stop','status','come here'],menu_report:menu.report.status,status_report:status.report.status,smoke_stop_report:smokeStop},
     model:recorded?'recorded-fixture':'installed-module',paper:'1.21.8',max_helpers_per_owner:3};
   await writeFile(join(state,'ready.json'),JSON.stringify(result),{mode:0o600});
   console.log('Six real WASM guests ready. Pip: follow, stop, status, come here, menu (addressed owner chat or whisper). Model: '+result.model);

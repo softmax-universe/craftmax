@@ -36,7 +36,7 @@ async function setup(t, heartbeat=true, budget=30_000_000) {
   if(heartbeat)h.run();
   return {h,events,command};
 }
-test('native helper releases physical assignments and actual Surface reports advance real guest', {timeout:60000},async t=>{
+test('native helper releases physical assignments and actual Surface reports advance real guest', {timeout:90000},async t=>{
   const {h,events,command}=await setup(t);
   const c=h.config;
   assert.notEqual(c.bodies[0].actuator,c.bodies[1].actuator);
@@ -89,7 +89,13 @@ test('native helper releases physical assignments and actual Surface reports adv
   assert.equal(late.report.status,'failed');
   const ignored=await h.exchange({op:'complete',report:late.report});
   assert.deepEqual(ignored.completions,[]);assert.deepEqual(ignored.assigned,[]);
-  await new Promise(resolve=>setTimeout(resolve,1500));
+  const afterCancel=await h.exchange({op:'clock'});
+  await new Promise(resolve=>setTimeout(resolve,Math.max(0,Math.ceil((old.intent.deadline-afterCancel.logical_time_us)/1000))+100));
+  // Retired cancellation cannot expire the shared installation on a later tick.
+  assert.equal((await h.exchange({op:'tick'})).idle,true);
+  const reused=await command('status','h_allay');
+  const reusedReceipt=await surfaces.get('h_allay').executeAssigned(reused.result.assigned[0]);
+  assert.equal((await h.exchange({op:'complete',report:reusedReceipt.report})).report.status,'succeeded');
   assert.deepEqual(await h.close(),{code:0,signal:null});assert.deepEqual(events,[]);
 });
 test('foreign native receipt loses authority before pending exchange rejects', {timeout:60000},async t=>{

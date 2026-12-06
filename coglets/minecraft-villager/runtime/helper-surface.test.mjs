@@ -6,8 +6,9 @@ import {setImmediate as turn} from 'node:timers/promises';
 import {HelperSurface} from './helper-surface.mjs';
 import {HELPER_PIN} from '../../../connector/runtime/minecraft-surface.mjs';
 const tuple=['request','owner','executor','turn','call','epoch','deadline'];
-function fixture(t,{foreignCancel=false,held=false,local=false}={}) {
-  let receive,online=true,n=0,release;
+function fixture(t,{foreignCancel=false,held=false,local=false,queuedStop=false}={}) {
+  let receive,online=true,n=0,release,releaseStop;
+  const stopGate=new Promise(r=>{releaseStop=r;});
   const config={owner:'coglet:face',executor:'coglet:seat',player:'p_owner',bodies:[
     {body:'h_pip',class:'allay',target:'paper',actuator:'coglet:actuator'},
     {body:'h_dot',class:'golem',target:'paper',actuator:'coglet:second'}]};
@@ -41,6 +42,17 @@ function fixture(t,{foreignCancel=false,held=false,local=false}={}) {
       payload:intent.payload.command==='status'?{what:'inventory'}:{op:intent.payload.command==='stop'?'mc.stop':'mc.follow',args:intent.payload.command==='stop'?{}:{player:config.player,dist:2,seconds:10}}};
     children.set(assigned.request,{assigned,parent:correlation_id});out.assigned.push(assigned);return out;
   }};
+  if(queuedStop) {
+    const send=helper.exchange;let queue=Promise.resolve();
+    helper.exchange=(request,{admit=()=>true}={})=>{
+      const result=queue.then(async()=>{
+        if(!admit())return null;
+        if(request.op==='command'&&request.intent.payload.command==='stop')await stopGate;
+        return send(request);
+      }).finally(()=>{});
+      queue=result.catch(()=>{});return result;
+    };
+  }
   const observations={helperSnapshot:body=>online?{body,owner:'p_owner',class:body==='h_pip'?'allay':'golem',online:true,name:body==='h_pip'?'[AI] Pip':'[AI] Dot'}:null,
     subscribe:fn=>{receive=fn;return ()=>{receive=null;};}};
   const client={act:async(op,body,args,options)=>{
@@ -50,7 +62,7 @@ function fixture(t,{foreignCancel=false,held=false,local=false}={}) {
   }};
   const surface=new HelperSurface({helper,client,observations,onLoss:e=>loss.push(e),onCompletion:c=>completions.push(c)});
   t.after(()=>surface.fence());
-  return {surface,calls,reports,completions,loss,release:()=>release({source:'adapter',result:{status:'done',code:'late'}}),
+  return {surface,calls,reports,completions,loss,releaseStop,release:()=>release({source:'adapter',result:{status:'done',code:'late'}}),
     emit:(method,body,data)=>receive?.({method,params:{body,data}}),offline:()=>{online=false;}};
 }
 test('actual Surface receipt closes parent, menu is local, and unsupported commands do not enter bridge',async t=>{
@@ -72,6 +84,19 @@ test('Stop invalidates exact held work before new acts, leaves sibling live and 
   assert.equal((await stop).report.status,'succeeded');assert.equal((await sibling).report.status,'succeeded');
   assert.equal(f.calls[0].admit(),false);assert.equal(f.calls.at(-1).op,'mc.stop');
   f.release();await turn();assert.equal(f.reports.length,2);assert.equal(f.loss.length,0);
+});
+test('receipt queued behind pending Stop rechecks custody at serialized send',async t=>{
+  const f=fixture(t,{held:true,queuedStop:true});
+  const follow=f.surface.command('follow','h_pip');await turn();
+  const stop=f.surface.command('stop','h_pip');await turn();
+  // Old physical success arrives while Stop owns the native lane, before the
+  // cancellation response. Its complete is now queued, not yet transmitted.
+  f.release();await turn();assert.equal(f.reports.length,0);
+  f.releaseStop();
+  assert.equal((await follow).report.status,'failed');
+  assert.equal((await stop).report.status,'succeeded');await turn();
+  assert.equal(f.reports.length,1);assert.equal(f.loss.length,0);
+  assert.equal((await f.surface.command('status','h_dot')).report.status,'succeeded');
 });
 test('foreign cancellation fails closed and never starts Stop',async t=>{
   const f=fixture(t,{held:true,foreignCancel:true});
