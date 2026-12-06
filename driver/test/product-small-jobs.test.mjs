@@ -68,15 +68,13 @@ for(const dataClass of ['minor','adult'])test(`follow renewal and wait preemptio
  assert.deepEqual(f.lines,['I will follow you at a distance of 3 blocks.','I will wait here.']);
  assert.equal(h.snapshot().pending,null);h.close();
 });
-test('closing completed collection fences a late follow receipt before grading stop',async t=>{
- const f=fixture(t,'minor');f.c.ops.push('mc.follow');let release;
- const h=new SmallJobsHost({...f.options,deliver:async(a,c,admit)=>{
-   if(a.kind==='mc.follow') { assert.equal(admit(),true);f.sent.push(a);return new Promise(r=>{release=()=>r(f.receipt(a,'deadline_reached',{pos:{x:0,y:80,z:0}}));}); }
-   return f.deliver(a,c,admit);
- }});
+test('completed product collection is terminal even with follow advertised and later online states',async t=>{
+ const f=fixture(t,'minor');f.c.ops.push('mc.follow');const h=new SmallJobsHost(f.options);
  h.start({kind:'collect',params:{block:'minecraft:oak_log',count:2}});
- await until(()=>!!release);assert.equal(h.snapshot().job.status,'done');h.close();release();await sleep();await sleep();
- assert.equal(f.sent.filter(a=>a.kind==='mc.follow').length,1);
+ await until(()=>f.lines.length===1);assert.equal(h.snapshot().job.status,'done');
+ for(let seq=1;seq<4;seq++)h.receive({method:'mc.state',params:{body:'h_small',seq,data:{owner:{online:true}}}},f.c.custody);
+ await sleep();assert.equal(h.snapshot().idle,false);assert.equal(h.snapshot().pending,null);
+ assert.equal(f.sent.some(a=>a.kind==='mc.follow'),false);h.close();
 });
 for(const dataClass of ['minor','adult'])for(const op of ['mc.query','mc.goto','mc.dig','mc.give','mc.reply','mc.stop'])test(`collection rejects missing ${op} before mutation ${dataClass}`,async t=>{
  const f=fixture(t,dataClass);f.c.ops=f.c.ops.filter(x=>x!==op);

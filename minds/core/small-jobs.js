@@ -213,7 +213,8 @@ export function smallJobsStep(event, memory) {
       if (job.kind === 'give') return {actions, memory:m};
       say(`I collected ${job.collected} of ${job.params.count} ${job.params.block.replace(/^minecraft:/, '')}.`
         + (job.collected < job.params.count ? ' That is all I could collect from the visible blocks in your claim.' : ''));
-      m.idle = true; follow();
+      // Product delivery is terminal; only explicit follow admission enables
+      // following. The legacy held-inventory path above retains idle follow.
     }
   }
   return { actions, memory: m };

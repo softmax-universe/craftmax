@@ -26,3 +26,22 @@ for(const dataClass of ['minor','adult'])test(`required owner transfer full/part
  assert.match(await f.r.run('execute if data entity Owner Inventory[{Slot:0b,id:"minecraft:cobblestone",count:64}]'),/Test passed/);
  assert.deepEqual(f.c.violations,[]);
 });
+for(const dataClass of ['minor','adult'])test(`required owner transfer protection/deadline/reach denial ${dataClass}`,{skip:!enabled,timeout:120000},async t=>{
+ let f;t.after(()=>f?.r.run('cmprotect off'));f=await productFixture(t,{dataClass});
+ const item='minecraft:cobblestone',args={item,count:16};
+ await f.r.run('clear Owner');await until(()=>f.o.bot.inventory.items().length===0);await setHand(f,item,16);
+ for(const mode of ['open-deny','click-deny']){
+  assert.match(await f.r.run(`cmprotect ${mode}`),new RegExp(`mode=${mode}`));
+  const r=await f.session.act('mc.give',f.body,args);assert.equal(r.status,'failed');assert.equal(r.code,'interrupted');
+  await handViews(f,{item,count:16});assert.equal(f.o.bot.inventory.items().length,0);
+  assert.match(await f.r.run('cmprotect status'),new RegExp(`${mode==='open-deny'?'open':'click'}:Owner`));
+ }
+ await f.r.run('cmprotect slow');
+ const late=await f.session.act('mc.give',f.body,args,1);assert.equal(late.status,'timed_out');assert.equal(late.code,'deadline');
+ await handViews(f,{item,count:16});assert.equal(f.o.bot.inventory.items().length,0);
+ await f.r.run('tp Owner 6 78 0');await until(()=>f.o.bot.entity.position.x>5);
+ const far=await f.session.act('mc.give',f.body,args);assert.equal(far.status,'rejected');assert.equal(far.code,'out_of_reach');
+ await handViews(f,{item,count:16});assert.equal(f.o.bot.inventory.items().length,0);
+ assert.deepEqual(f.c.violations,[]);
+});
+
