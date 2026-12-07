@@ -37,14 +37,20 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
     value.required = [...value.required, 'server'];
     return { name: aideName(op), description: `${op}: ${schema.description}`,
       subscribe: { reports: op === 'mc.state' ? 'state' : 'events', min_interval_ms: 50 },
+      ...(op === 'mc.state' ? { pull: { args: { type: 'object', additionalProperties: false, properties: { body: { type: 'string', pattern: '^h_[0-9A-Za-z_-]+$', maxLength: 72 } } } } } : {}),
       value: op === 'mc.state' ? { type: 'object', required: ['bodies'], additionalProperties: false,
         properties: { bodies: { type: 'array', maxItems: 256, items: value } } } : value };
+  });
+  sensors.push({
+    name: 'mc_bodies',
+    description: 'List live CraftMax helper bodies with their stable body ID (h_...), display name, kind, owner, and capabilities.',
+    pull: { args: { type: 'object', additionalProperties: false, properties: {} } },
   });
   const query = actionSchema('mc.query');
   // Keep the read-only query registered even while disconnected; dispatch fails closed.
   sensors.push({ name: 'mc_query', description: query.description, pull: { args: inline(query, query.$id) } });
   return { app: structuredClone(app),
-    guide: 'Names replace wire dots with underscores (mc_goto = mc.goto). Act/pull args are {body, deadline_s, args}, exactly the CraftMax spec. mc_state reports the latest event params per live helper in {bodies:[...]}; events carry {server,...eventParams}. Only live advertised actuators exist. Inspect source/status/code: local dispositions are not adapter receipts, and uncertain actions must not be replayed. Chat is pinned by the host to one body and owner, never inferred from model text.',
+    guide: 'Names replace wire dots with underscores (mc_goto = mc.goto). Pull mc_bodies first to discover live helper body IDs (h_...) and names; pull or subscribe to mc_state for live positions/inventory. Act/pull args for mc_* ops are {body, deadline_s, args}, exactly the CraftMax spec. Only live advertised actuators exist. Inspect source/status/code: local dispositions are not adapter receipts, and uncertain actions must not be replayed. Chat is pinned by the host to one body and owner, never inferred from model text.',
     sensors, actuators: opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = actionSchema(op);
       return { name: aideName(op), description: `${op}: ${s.description}`, args: inline(s, s.$id) };
@@ -80,7 +86,7 @@ export class Aide2Bridge extends EventEmitter {
     this.running = false; this.epoch = 0; this.bound = false; this.present = null;
     this.registered = null; this.registering = false;
     this.pending = new Map(); this.answered = new Map();
-    this.subscriptions = new Map(); this.states = new Map(); this.owners = new Map();
+    this.subscriptions = new Map(); this.states = new Map(); this.owners = new Map(); this.bodies = new Map();
     this.onNotification = e => this.#event(e);
     this.onStatus = () => { this.#prune(); this.#register(); };
   }
@@ -245,6 +251,21 @@ export class Aide2Bridge extends EventEmitter {
       clearTimeout(this.subscriptions.get(params.sensor)?.timer); this.subscriptions.delete(params.sensor); return {};
     }
     if (!['act', 'pull'].includes(method)) throw refusal('unsupported');
+    if (method === 'pull' && params.sensor === 'mc_bodies') {
+      const p = params.args ?? {};
+      if (!object(p) || Object.keys(p).length > 0) throw refusal('invalid');
+      return { value: { bodies: [...this.bodies.values()] } };
+    }
+    if (method === 'pull' && params.sensor === 'mc_state') {
+      const p = params.args ?? {};
+      if (!object(p) || Object.keys(p).some(k => k !== 'body')) throw refusal('invalid');
+      if (p.body !== undefined) {
+        if (typeof p.body !== 'string' || !/^h_[0-9A-Za-z_-]{1,70}$/.test(p.body)) throw refusal('invalid');
+        const st = this.states.get(p.body);
+        return { value: { bodies: st ? [st] : [] } };
+      }
+      return { value: { bodies: [...this.states.values()] } };
+    }
     const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);
     if (!op) throw refusal('not_found');
     const p = params.args;
@@ -257,6 +278,7 @@ export class Aide2Bridge extends EventEmitter {
     let changed = false;
     for (const body of this.states.keys()) if (!this.connector.routes.has(body)) { this.states.delete(body); changed = true; }
     for (const body of this.owners.keys()) if (!this.connector.routes.has(body)) this.owners.delete(body);
+    for (const body of this.bodies.keys()) if (!this.connector.routes.has(body)) this.bodies.delete(body);
     const held = this.subscriptions.get('mc_state'); if (held && changed) { held.changed = true; this.#push('mc_state'); }
   }
   #event({ server, message }) {
@@ -264,6 +286,14 @@ export class Aide2Bridge extends EventEmitter {
     if (method === 'body.appeared') {
       this.states.delete(params.body);
       this.owners.set(params.body, params.data.owner.player);
+      this.bodies.set(params.body, {
+        server,
+        body: params.body,
+        name: params.data.name,
+        kind: params.data.kind,
+        owner: structuredClone(params.data.owner),
+        capabilities: structuredClone(params.data.capabilities),
+      });
     }
     if (method === 'body.appeared' || method === 'body.gone') this.#prune();
     if (method === 'mc.state') {

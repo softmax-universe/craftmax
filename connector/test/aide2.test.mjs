@@ -83,9 +83,11 @@ test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration
   assert.throws(() => relayURL('https://platform.example', '../escape'));
   const { c, r } = await setup(t);
   const reg = requests(r).at(-1).params;
-  assert.deepEqual(reg.sensors.map(s => s.name), ['mc_state', 'mc_heard', 'menu_chosen', 'villager_clicked', 'body_appeared', 'body_gone', 'mc_query']);
+  assert.deepEqual(reg.sensors.map(s => s.name), ['mc_state', 'mc_heard', 'menu_chosen', 'villager_clicked', 'body_appeared', 'body_gone', 'mc_bodies', 'mc_query']);
   assert.equal(reg.sensors[0].subscribe.reports, 'state');
+  assert.deepEqual(Object.keys(reg.sensors[0].pull.args.properties), ['body']);
   assert.ok(reg.sensors.slice(1, 6).every(s => s.subscribe.reports === 'events'));
+  assert.deepEqual(reg.sensors[6].pull.args.properties, {});
   assert.deepEqual(reg.sensors.at(-1).pull.args.properties.args.properties.what, actionSchema('mc.query').properties.args.properties.what);
   assert.ok(!JSON.stringify(reg).includes('$ref'));
   const ajv = new Ajv({ strict: false });
@@ -108,9 +110,17 @@ test('act/pull preserve adapter receipt, validate args and never replay duplicat
   const q = await r.request('pull', { sensor: 'mc_query', args: args({ what: 'inventory' }) });
   assert.equal(q.result.value.source, 'adapter');
   assert.deepEqual(q.result.value.result.evidence, { what: 'inventory', inventory: [] });
+  const bodies = await r.request('pull', { sensor: 'mc_bodies', args: {} });
+  assert.equal(bodies.result.value.bodies.length, 1);
+  assert.equal(bodies.result.value.bodies[0].body, bodyId(1));
+  assert.equal(bodies.result.value.bodies[0].name, '[AI] Pip');
+  const stEmpty = await r.request('pull', { sensor: 'mc_state', args: {} });
+  assert.deepEqual(stEmpty.result.value.bodies, []);
   for (const [method, params, code] of [
     ['act', { actuator: 'mc_query', args: args() }, 'not_found'],
-    ['pull', { sensor: 'mc_state', args: args() }, 'not_found'],
+    ['pull', { sensor: 'mc_heard', args: {} }, 'not_found'],
+    ['pull', { sensor: 'mc_state', args: { body: 'bad' } }, 'invalid'],
+    ['pull', { sensor: 'mc_bodies', args: { extra: 1 } }, 'invalid'],
     ['pull', { sensor: 'mc_query', args: args({ what: 'xray' }) }, 'invalid'],
     ['act', { actuator: 'mc_stop', args: args({}, bodyId(99)) }, 'not_found'],
     ['act', { actuator: 'mc_stop', args: { ...args(), token: 'forged' } }, 'invalid'],
