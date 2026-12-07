@@ -65,6 +65,7 @@
 
 - Reports: `ops/report/README.md`; `node --test ops/report/report.test.mjs`; Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs`. Private credentials/audit; full-scope/digest joins, never unhash. In-window dispatch/receipt/owner confirmation + valid projected results required. Bulk HTML escaping; full36k-action latency gate.
 - Haul recovery: `minds/core/haul-resume.README.md`; fixed goals before take, exclusive custody across disconnect. JSON rollback≠SIGKILL.
+- Storage network: `minds/core/storage-network.README.md`; owner-wide queued supplies, coordinate-only views and bounded conserved transfer deltas. Fresh-session stops before re-read; exclusive distinct chest/body custody remains host-owned. `node --test minds/test/storage-network.test.js`.
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
 - Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
 - Fleet: `ops/fleet/README.md`; bounded last-known roster, exact route/generation fencing and watchdog<=10s/1s; `node --test ops/fleet/*.test.mjs` (1,000 simulated helpers, no Paper/model).
