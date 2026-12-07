@@ -1,5 +1,8 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
 
+- CM-1: require sparse ops-array rejection and repo validation before duplicate-cache lookup. Dedupe proof includes closed GitHub issues/page two, receiver restart keys and actual child file writers; loopback HTTP/WS is not physical Paper proof.
+
+
 - Product image review requires config-only actual backend/Paper execution, matching image IDs and packaged source hashes for both placements, full inventory/owner/claim/audit/receipt attribution. Startup/canary stop does not prove US-SRV-06 mid-job or US-OPS-05 rollback/no-lost-job; recovery remains product-unreachable.
 - Quickstart: prove fresh Compose/all54 cells/source counts, not mock construction. Owner-wide class/presence revocation stops physical work; explicit Stop survives class changes, not body replacement. Plain build never picks up drops; recheck source type after navigation. Remote HTTP refused. D1 CLIs have deterministic stdout: retain real capture-run output alongside refreshed hashes, never rewrite hashes alone.
 

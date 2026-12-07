@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { WebSocketServer } from 'ws';
 import { Connector } from '../index.mjs';
-import { Aide2Bridge, AIDE_VERSION, AIDE_SUBPROTOCOL, registration, relayURL } from '../aide2.mjs';
+import { Aide2Bridge, AIDE_VERSION, AIDE_SUBPROTOCOL, registration, registrationDigest, relayURL } from '../aide2.mjs';
 import { actionSchema, opNames, validateMessage } from '../../driver/src/schema.mjs';
 import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
 import { endpoint, until, bodyId } from './endpoint.mjs';
@@ -265,4 +265,69 @@ test('chat cannot bypass missing OwnerTextGate context or pinned owner', async t
   event(e, 'mc.heard', p => { p.data.player = 'p_someone_else'; });
   await new Promise(resolve => setTimeout(resolve, 65));
   assert.equal(e.applications.length, 0); assert.equal(r.messages.some(m => m.method === 'chat.send'), false);
+});
+
+test('registration digest ignores route/ops/key ordering, retaining schema changes', () => {
+  const a = { routes: new Map([['one', { capabilities: { ops: ['mc.stop', 'mc.goto'] } }], ['two', { capabilities: { ops: ['mc.stop'] } }]]) };
+  const b = { routes: new Map([...a.routes].reverse().map(([k, v]) => [k, { capabilities: { ops: [...v.capabilities.ops].reverse() } }])) };
+  const reg = registration(a);
+  assert.match(registrationDigest(reg), /^[a-f0-9]{64}$/);
+  assert.equal(registrationDigest(reg), registrationDigest(registration(b)));
+  assert.equal(registrationDigest(reg), registrationDigest(Object.fromEntries(Object.entries(reg).reverse())));
+  b.routes.get('one').capabilities.ops = ['mc.stop'];
+  assert.notEqual(registrationDigest(reg), registrationDigest(registration(b)));
+});
+
+test('live multi-server union refresh dedupes repeats and preserves another server capabilities', async t => {
+  const second = await endpoint(t, { id: 'b', bodies: [bodyId(2)] });
+  const { c, r, e, b } = await setup(t);
+  // Add a real second endpoint through the supported config reconciliation path.
+  c.reconcileServers([e.config, second.config]);
+  await until(() => c.routes.size === 2 && b.ready);
+  const before = requests(r).length;
+  const settle = () => new Promise(resolve => setTimeout(resolve, 60));
+  event(e, 'body.appeared', p => { p.data.capabilities.ops.reverse(); });
+  await settle();
+  assert.equal(requests(r).length, before);
+  // Removing one server's contribution leaves the other server's union intact.
+  event(e, 'body.appeared', p => { p.data.capabilities.ops = ['mc.stop']; });
+  await settle(); assert.equal(requests(r).length, before);
+  second.gone(second.latest, bodyId(2));
+  await until(() => requests(r).length === before + 1 && b.ready);
+  assert.deepEqual(requests(r).at(-1).params.actuators.map(a => a.name), ['mc_stop']);
+  event(e, 'body.appeared');
+  await until(() => requests(r).length === before + 2 && b.ready);
+  // Reconnect withdraws the lost route then publishes the fresh capability set.
+  const announce = e.announce;
+  e.announce = (ws, body) => {
+    const m = example('body.appeared');
+    Object.assign(m.params, { body, seq: ++ws.seq, at: Date.now() });
+    m.params.data.capabilities.ops = ['mc.stop']; ws.send(JSON.stringify(m));
+  };
+  e.latest.terminate();
+  await until(() => e.connections === 2 && c.routes.has(bodyId(1)) && b.ready && requests(r).at(-1).params.actuators.length === 1);
+  assert.deepEqual(requests(r).at(-1).params.actuators.map(a => a.name), ['mc_stop']);
+  e.announce = announce;
+});
+
+test('capability changes during in-flight hello converge once; unchanged events do not clear subscriptions', async t => {
+  const { r, e, b } = await setup(t);
+  await r.request('subscribe', { sensor: 'mc_state' });
+  const before = requests(r).length;
+  event(e, 'body.appeared');
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.equal(requests(r).length, before); assert.equal(b.subscriptions.size, 1);
+  r.holdHello = true;
+  event(e, 'body.appeared', p => { p.data.capabilities.ops = ['mc.stop']; });
+  await until(() => requests(r).length === before + 1);
+  event(e, 'body.appeared');
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.equal(requests(r).length, before + 1);
+  r.hello(requests(r).at(-1));
+  await until(() => requests(r).length === before + 2);
+  r.holdHello = false; r.hello(requests(r).at(-1));
+  await until(() => b.ready && !b.registering);
+  assert.deepEqual(requests(r).at(-1).params, registration(b.connector));
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.equal(requests(r).length, before + 2);
 });
