@@ -1,7 +1,7 @@
 // AIDE 2 app boundary. Adapter transport and all text authority stay in Connector.
 // Contract: aide-harness aed968bd6d28cd81dd81c54accaff313a32beb89.
 import { EventEmitter } from 'node:events';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../driver/src/schema.mjs';
 import { parseFrame, IngressBudget } from './security.mjs';
@@ -49,6 +49,13 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
       const s = actionSchema(op);
       return { name: aideName(op), description: `${op}: ${s.description}`, args: inline(s, s.$id) };
     }) };
+}
+// Sort object keys, preserving schema array order. Route/ops insertion order never
+// changes registration's spec-ordered capability union.
+export function registrationDigest(value) {
+  const canonical = v => Array.isArray(v) ? v.map(canonical) : object(v)
+    ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canonical(v[k])])) : v;
+  return createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex');
 }
 export function relayURL(platformURL, workspaceId) {
   const url = new URL(platformURL);
@@ -187,7 +194,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register() {
     if (!this.bound || this.present === false || this.registering) return;
-    const params = registration(this.connector, this.app), encoded = JSON.stringify(params);
+    const params = registration(this.connector, this.app), encoded = registrationDigest(params);
     if (encoded === this.registered) return;
     this.ready = false; this.#clearSubscriptions();
     this.registering = true;
