@@ -111,3 +111,4 @@ When a source has more than one idea worth taking, a catalog lists every idea we
 
 - [ArcDirector](arcdirector-catalog.md): LLM-driven game NPCs (Arcs, watches and laws, impact, collectives, memory, benches).
 | [coglet-duplex-village](coglet-duplex-village.md) | in-progress | high | adapter, connector, minds, examples | Full-duplex laptop voice + multi-Coglet Living Village |
+| [cogent-skill-synthesis-loop](cogent-skill-synthesis-loop.md) | ready | high | connector, examples | Cogent skill synthesis, capability-gap ticketing & end-to-end demo |
