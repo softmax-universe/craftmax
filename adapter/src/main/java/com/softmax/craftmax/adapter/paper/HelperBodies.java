@@ -30,7 +30,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private static final List<String> OPS = List.of("mc.goto", "mc.follow", "mc.stop", "mc.dig", "mc.place", "mc.query", "mc.reply", "mc.take", "mc.store", "mc.view_container", "mc.pickup", "menu.open");
     private final AdapterPlugin plugin;
     private final int maxHelpersPerOwner;
-    private final NamespacedKey idKey, ownerKey, nameKey;
+    private final NamespacedKey idKey, ownerKey, nameKey, partKey;
+    private final GolemVisual.Mode golemVisual;
     private final Map<String, Body> bodies = new LinkedHashMap<>();
     private final YamlConfiguration index;
     private final java.io.File indexFile;
@@ -58,6 +59,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         this.plugin = plugin;
         maxHelpersPerOwner = plugin.getConfig().getInt("max-helpers-per-owner", 1);
         if (maxHelpersPerOwner < 1) throw new IllegalArgumentException("max-helpers-per-owner must be positive");
+        golemVisual = GolemVisual.Mode.parse(plugin.getConfig().getString("golem.visual", "display"));
+        partKey = new NamespacedKey(plugin, "golem_part");
         idKey = new NamespacedKey(plugin, "helper_id");
         ownerKey = new NamespacedKey(plugin, "owner");
         nameKey = new NamespacedKey(plugin, "helper_name");
@@ -153,7 +156,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         this.endpoint = endpoint;
         villagers.start(endpoint);
         plugin.getCommand("cmvillager").setExecutor(villagers);
-        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        // Register after initial chunk loading: load callbacks must not create rigs
+        // that the startup stale-part sweep would immediately remove.
         plugin.getServer().getPluginManager().registerEvents(menus, plugin);
         // Load known chunks so hello can announce all helpers, including ones far from spawn.
         var section = index.getConfigurationSection("helpers");
@@ -162,6 +166,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             World w = Bukkit.getWorld(UUID.fromString(index.getString(path + ".world")));
             if (w != null) w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
         }
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        for (World w : Bukkit.getWorlds()) sweepParts(w.getEntities());
         for (World w : Bukkit.getWorlds()) for (Entity e : w.getEntities()) adopt(e);
     }
     private void save() {
@@ -185,13 +191,19 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             return "p_" + HexFormat.of().formatHex(mac.doFinal(uuid.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         } catch (java.security.GeneralSecurityException e) { throw new IllegalStateException(e); }
     }
-    @EventHandler public void loaded(EntitiesLoadEvent event) { for (Entity e : event.getEntities()) adopt(e); }
+    private void sweepParts(List<Entity> entities) {
+        for (Entity e : entities) if (GolemVisual.isPart(e, partKey)) e.remove();
+    }
+    @EventHandler public void loaded(EntitiesLoadEvent event) {
+        sweepParts(event.getEntities());
+        for (Entity e : event.getEntities()) adopt(e);
+    }
     @EventHandler public void unloaded(org.bukkit.event.world.EntitiesUnloadEvent event) {
         for (Entity e : event.getEntities()) {
             String id = e.getPersistentDataContainer().get(idKey, PersistentDataType.STRING);
             Body b = id == null ? null : bodies.get(id);
             if (b == null || b.entity != e) continue;
-            menus.closeBody(id); b.runner.cancel("body_gone"); b.untrack(); bodies.remove(id);
+            menus.closeBody(id); b.runner.cancel("body_gone"); b.closeVisual(); b.untrack(); bodies.remove(id);
             // Entity and index remain persistent. The next chunk load adopts the same ID.
             emit("body.gone", b, Map.of("reason", "removed"));
         }
@@ -204,7 +216,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (id == null) return;
         Body previous = bodies.get(id);
         if (previous != null && previous.entity.isValid()) return;
-        if (previous != null) { previous.runner.cancel("body_gone"); previous.untrack(); bodies.remove(id); }
+        if (previous != null) { previous.runner.cancel("body_gone"); previous.closeVisual(); previous.untrack(); bodies.remove(id); }
         if (mesh != null) {
             var custody = mesh.get(id);
             if (custody == null || !serverName.equals(custody.path("server").asText())) { allay.remove(); return; }
@@ -225,6 +237,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         al.customName(Component.text("[AI] " + name)); al.setCustomNameVisible(true);
         al.setAware(false); al.setGravity(al instanceof IronGolem); al.setCanPickupItems(false);
         if(al instanceof Allay allay) allay.setCanDuplicate(false);
+        if(al instanceof IronGolem golem) GolemVisual.configure(golem, golemVisual);
         al.setInvulnerable(al instanceof Allay); al.setPersistent(true); al.setRemoveWhenFarAway(false); al.setSilent(true);
     }
     private void emit(String op, Body b, Map<String, Object> data) {
@@ -331,6 +344,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         // while leaving its external multi-step continuation alive.
         if (a.op().equals("mc.stop")) menus.closeBody(b.id);
         b.runner.submit(a, audited);
+        if (a.id().equals(b.runner.activeId())) b.visualAction = a.op();
     }
     @Override public void refused(Action action, Result refusal, Consumer<Result> done) {
         Body b = bodies.get(action.body());
@@ -347,16 +361,18 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         ticks++;
         for (Body b : List.copyOf(bodies.values())) {
             // Unloaded persistent entities are not dead. Never erase their index.
-            if (!b.entity.isValid() && !b.entity.isDead()) continue;
+            if (!b.entity.isValid() && !b.entity.isDead()) { b.closeVisual(); continue; }
             if (b.entity.isDead()) {
                 menus.closeBody(b.id); b.runner.cancel("body_gone"); emit("body.gone", b, Map.of("reason", "died"));
-                bodies.remove(b.id); index.set("helpers." + b.id, null); b.untrack(); if (mesh != null) mesh.remove(b.id, serverName); save(); continue;
+                b.closeVisual(); bodies.remove(b.id); index.set("helpers." + b.id, null); b.untrack(); if (mesh != null) mesh.remove(b.id, serverName); save(); continue;
             }
             if (b.walker()) b.ground.fall();
+            boolean working = b.runner.activeId() != null && Set.of("mc.dig", "mc.place").contains(b.visualAction);
             if (!audit.healthy()) b.runner.cancel("killed");
             else if (!opening.allows(b.owner)) b.runner.cancel("switched_off");
             else if (b.workRefusal() != null) b.runner.cancel(b.workRefusal());
             else b.runner.tick();
+            if (b.visual != null && bodies.containsKey(b.id)) b.visual.tick(working && b.workRefusal() == null && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy());
             if (!bodies.containsKey(b.id)) continue;
             if (!b.walker() && b.runner.activeId() == null && b.entity.getLocation().distanceSquared(b.anchor) > 0.0001)
                 b.entity.teleport(b.anchor);
@@ -386,7 +402,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         // following cancellation/removal; the peer can act only on its own entity.
         mesh.transfer(b.id, serverName, meshPeer, snapshot);
         b.runner.cancel("crossing"); b.clearSelection(); menus.closeBody(b.id);
-        b.entity.remove(); bodies.remove(b.id); b.untrack();
+        b.closeVisual(); b.entity.remove(); bodies.remove(b.id); b.untrack();
         index.set("helpers." + b.id, null); save();
         emit("body.departed", b, Map.of("server", meshPeer));
         mesh.release(b.id, serverName);
@@ -446,7 +462,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         villagers.shutdown();
         menus.closeAll();
         connection = null;
-        for (Body b : bodies.values()) { b.runner.cancel("disconnected"); b.untrack(); }
+        for (Body b : bodies.values()) { b.runner.cancel("disconnected"); b.closeVisual(); b.untrack(); }
         save(); // Never remove persistent helper entities on shutdown.
     }
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
@@ -504,7 +520,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             case "dismiss" -> {
                 if (existing == null) break;
                 menus.closeBody(existing.id); existing.runner.cancel("body_gone"); emit("body.gone", existing, Map.of("reason", "removed"));
-                existing.entity.remove(); existing.untrack(); bodies.remove(existing.id);
+                existing.closeVisual(); existing.entity.remove(); existing.untrack(); bodies.remove(existing.id);
                 index.set("helpers." + existing.id, null); if (mesh != null) mesh.remove(existing.id, serverName); save(); player.sendMessage("helper: dismissed");
             }
             default -> { return false; }
@@ -708,6 +724,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         final UUID owner;
         final Mob entity;
         final HelperInventory inventory;
+        final GolemVisual visual;
+        String visualAction = "";
+        void closeVisual() { if (visual != null) visual.close(); }
         final GroundNavigation ground;
         boolean walker() { return entity instanceof IronGolem; }
         String kind() { return walker()?"golem":"allay"; }
@@ -747,6 +766,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 terrain, terrainPort, HelperBodies.this::terrainFailed);
             runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000L,
                 (task, pos) -> emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
+            visual = entity instanceof IronGolem golem ? new GolemVisual(plugin, golem, id, golemVisual) : null;
         }
         public Vec3 position() { Location l = entity.getLocation(); return new Vec3(l.getX(), l.getY(), l.getZ()); }
         public boolean walks() { return walker(); }

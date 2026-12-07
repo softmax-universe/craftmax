@@ -8,6 +8,9 @@ server-name: demo-a
 names: [Pip, Dot, Zip]
 # Shared cap across Allays and Golems, including persistent unloaded helpers. Restart to apply.
 max-helpers-per-owner: 1
+# Vanilla clients, no resource pack. display: 10 cosmetic parts; scaled-iron: mob only.
+golem:
+  visual: display
 # Reference placeholders, not host policy. Per-helper offline episode, no connector-reset refill.
 away-work:
   minutes: 15

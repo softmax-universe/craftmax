@@ -1,5 +1,7 @@
 # Worker notes
 
+- Silicon Golem: `golem.visual=display` uses ten nonpersistent tagged cosmetic parts; fallback `scaled-iron` has none. SCALE 0.4 is required for width (0.55 is too wide). Sweep stale parts before adoption; exclude parts before perception caps. Narrow quarry walkers must centre over supported risers and clear centre faces before diagonal upper faces; retain all 45 digs and exterior comparison.
+
 - Compose: getting-started.md; duplex: `connector/runtime/minecraft-surface.md`; village: `minds/village-director/README.md`.
 - Survival: `docs/survival-body-ops.md`. Kit: `demo/kit-selftest.md`; fresh output. Story status accepts only `(stories)` owner.
 - Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.

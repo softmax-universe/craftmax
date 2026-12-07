@@ -1,6 +1,6 @@
 # AGENTS.md
 
-You are working on **CraftMax**: an open-source Minecraft Paper adapter plugin (`craftmax-adapter.jar`), strict JSON-RPC wire contract (`spec/v0.1/`), and reference driver/sidecar for AI helpers (flying Allays, walking Iron Golems, and AI Villagers).
+You are working on **CraftMax**: an open-source Minecraft Paper adapter plugin (`craftmax-adapter.jar`), strict JSON-RPC wire contract (`spec/v0.1/`), and reference driver/sidecar for AI helpers (flying Allays, walking Silicon Golems (vanilla quartz block-display rigs, with scaled-iron fallback), and AI Villagers).
 
 - Read [OPTIMIZE.md](OPTIMIZE.md) and [CONTRIBUTING.md](CONTRIBUTING.md) first: how this repository is optimized, how to propose ideas/design docs, and how work is claimed, verified, and landed.
 - The design of record is [docs/design.md](docs/design.md). Any Minecraft server can install the CraftMax Paper plugin and connect an external AI sidecar/runtime over the wire contract; keep server-side enforcement clean and product-neutral.
