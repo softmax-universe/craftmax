@@ -23,10 +23,11 @@ On co-op SMP plots, players often want trusted friends to give their helper task
    - Owner requests always outrank delegate requests; a delegate cannot cancel/override an active owner movement or grant/revoke other delegates.
    - Authority is rechecked at **both** model-decision arrival and job-dispatch time so a revoked delegate's pending request can never start after revocation.
 3. **Revoked-delegate work parking:**
-   - When a delegate is revoked, any queued/suspended jobs they requested are **parked** (not deleted): partial deliveries, receipts, and carried items remain intact and accounted for, supply reservations are released, and the parked job is never resumed automatically.
+   - When a delegate is revoked, fence further mutating acts from their active jobs immediately, stop and park those jobs, and park any queued/suspended jobs (never delete them). Reconcile any already-in-flight act against fresh observed state before recording its outcome; uncertainty is not permission to replay. Partial deliveries, receipts, and carried items remain intact and accounted for, supply reservations are released, and parked work is never resumed automatically.
 
 ## Acceptance Criteria
 
 - [ ] Adapter unit tests in `adapter/` prove delegation is off by default, blocked for `minor` data class by default, revocations apply immediately, and grants wait for durable persistence.
 - [ ] Mind unit tests in `minds/test/` prove a delegate request whose authority is revoked while awaiting model response is rejected before dispatch, and queued delegate work is parked with receipts intact and reservations released.
+- [ ] Active-execution revocation tests hold an in-flight act, revoke the delegate, and prove no further mutation is dispatched; the settled or uncertain act is reconciled without replay, with receipts/items preserved and the job parked.
 - [ ] `npm --prefix minds test`, `cd adapter && ./gradlew --no-daemon test`, and `bash scripts/check.sh fast` pass.

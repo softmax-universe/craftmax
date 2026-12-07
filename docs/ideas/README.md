@@ -111,6 +111,13 @@ When a source has more than one idea worth taking, a catalog lists every idea we
 
 - [ArcDirector](arcdirector-catalog.md): LLM-driven game NPCs (Arcs, watches and laws, impact, collectives, memory, benches).
 - [Wayfolk](wayfolk-catalog.md): Persistent Minecraft companions & Autopilot (whole-tree forestry, recursive crafting/smelting, walked return-graph discovery, supply reservations, site/road building, durable job custody, owner delegation, browser voice pairing, version-pinned knowledgebase).
+
+## Additional proposals
+
+These proposals await issue-linked intake; subsystem names below are not issue assignments.
+
+| Idea | Status | Priority | Subsystem | Summary |
+| --- | --- | --- | --- | --- |
 | [coglet-duplex-village](coglet-duplex-village.md) | in-progress | high | adapter, connector, minds, examples | Full-duplex laptop voice + multi-Coglet Living Village |
 | [cogent-skill-synthesis-loop](cogent-skill-synthesis-loop.md) | ready | high | connector, examples | Cogent skill synthesis, capability-gap ticketing & end-to-end demo |
 | [low-latency-fast-loop-aide](low-latency-fast-loop-aide.md) | ready | high | connector, examples | Low-latency fast-loop AIDE 2 execution & keepalive |
