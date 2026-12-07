@@ -1,0 +1,566 @@
+repopt-hygiene	UNKNOWN STEP	﻿2026-12-07T07:19:00.0692764Z Current runner version: '2.338.2'
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0717629Z ##[group]Runner Image Provisioner
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0718519Z Hosted Compute Agent
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0719205Z Version: 20261111.635
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0719840Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0720649Z Build Date: 2026-11-11T01:49:01Z
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0721357Z Worker ID: {60ed6fc4-45ad-4234-992a-a6ce671925b0}
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0722065Z Region: westus2
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0722661Z Cloud: Azure
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0723204Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0724866Z ##[group]Operating System
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0725650Z Ubuntu
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0726168Z 26.04.1
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0726729Z LTS
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0727235Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0727818Z ##[group]Runner Image
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0728487Z Image: ubuntu-26.04
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0729055Z Version: 20261129.15.1
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0730363Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0731920Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0732947Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0734225Z ##[group]GITHUB_TOKEN Permissions
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0736392Z Contents: read
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0737042Z Metadata: read
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0737665Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0739774Z Secret source: Actions
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0740747Z Cache mode: write
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.0741851Z Prepare workflow directory
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.1274160Z Prepare all required actions
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.1343723Z Getting action download info
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.4538546Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.5603838Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.6279402Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.7785840Z Complete job name: repopt-hygiene
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8607801Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8608880Z with:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8609326Z   fetch-depth: 0
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8609815Z   repository: softmax-universe/craftmax
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8613796Z   token: ***
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8614253Z   ssh-strict: true
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8614692Z   ssh-user: git
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8615142Z   persist-credentials: true
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8615638Z   clean: true
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8616092Z   sparse-checkout-cone-mode: true
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8616619Z   fetch-tags: false
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8617066Z   show-progress: true
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8617527Z   lfs: false
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8617938Z   submodules: false
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8618390Z   set-safe-directory: true
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8618900Z   allow-unsafe-pr-checkout: false
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8619662Z env:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8620217Z   CRAFTMAX_GATE_BASE: 0900a915b990ced7938d3d7a5b3f4028e277f7b1
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:00.8620896Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2061683Z Syncing repository: softmax-universe/craftmax
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2064040Z ##[group]Getting Git version info
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2064895Z Working directory is '/home/runner/work/craftmax/craftmax'
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2066098Z [command]/usr/bin/git version
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2083791Z git version 2.56.1
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2104677Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2118586Z Temporarily overriding HOME='/home/runner/work/_temp/872f08b3-58f5-45a9-a87d-be1cee8ade84' before making global git config changes
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2120162Z Adding repository directory to the temporary git global config as a safe directory
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2124065Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/craftmax/craftmax
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2199239Z Deleting the contents of '/home/runner/work/craftmax/craftmax'
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2202793Z ##[group]Initializing the repository
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2207387Z [command]/usr/bin/git init /home/runner/work/craftmax/craftmax
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2333988Z hint: Using 'master' as the name for the initial branch. This default branch name
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2335822Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2337575Z hint: to use in all of your new repositories, which will suppress this warning,
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2338648Z hint: call:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2339200Z hint:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2339892Z hint: 	git config --global init.defaultBranch <name>
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2340998Z hint:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2341801Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2343104Z hint: 'development'. The just-created branch can be renamed via this command:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2344544Z hint:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2345129Z hint: 	git branch -m <name>
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2345798Z hint:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2346659Z hint: Disable this message with "git config set advice.defaultBranchName false"
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2351143Z Initialized empty Git repository in /home/runner/work/craftmax/craftmax/.git/
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2362623Z [command]/usr/bin/git remote add origin https://github.com/softmax-universe/craftmax
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2423116Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2424348Z ##[group]Disabling automatic garbage collection
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2426765Z [command]/usr/bin/git config --local gc.auto 0
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2461648Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2462461Z ##[group]Setting up auth
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2468752Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2500306Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.2978836Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.3013483Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.3287994Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.3323791Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.3598819Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.3639046Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.3640579Z ##[group]Fetching the repository
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:01.3653815Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +055c54d5d03aa5111d029fc31a188568720b16e8:refs/remotes/pull/38/merge
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5215695Z From https://github.com/softmax-universe/craftmax
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5217791Z  * [new branch]      ci/shard-demo-qualification              -> origin/ci/shard-demo-qualification
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5218945Z  * [new branch]      d1-owner-product                         -> origin/d1-owner-product
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5220161Z  * [new branch]      docs/cogent-skill-synthesis-spec         -> origin/docs/cogent-skill-synthesis-spec
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5221424Z  * [new branch]      feat/away-runtime-replay                 -> origin/feat/away-runtime-replay
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5222588Z  * [new branch]      feat/bounded-offline-replay              -> origin/feat/bounded-offline-replay
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5224014Z  * [new branch]      feat/coglet-duplex-slice1-public         -> origin/feat/coglet-duplex-slice1-public
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5224977Z  * [new branch]      feat/coglet-village                      -> origin/feat/coglet-village
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5225703Z  * [new branch]      feat/follow-session-replay               -> origin/feat/follow-session-replay
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5226718Z  * [new branch]      feat/golem-readiness-c                   -> origin/feat/golem-readiness-c
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5227600Z  * [new branch]      feat/guard-story-replay                  -> origin/feat/guard-story-replay
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5228588Z  * [new branch]      feat/instruction-progress-replay         -> origin/feat/instruction-progress-replay
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5229826Z  * [new branch]      feat/limits-runtime-replay               -> origin/feat/limits-runtime-replay
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5230577Z  * [new branch]      feat/live-capabilities-ticket-sink       -> origin/feat/live-capabilities-ticket-sink
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5231424Z  * [new branch]      feat/minecraft-helper-coglet             -> origin/feat/minecraft-helper-coglet
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5232234Z  * [new branch]      feat/nbr-observation-replay              -> origin/feat/nbr-observation-replay
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5232964Z  * [new branch]      feat/optional-survival-body-ops          -> origin/feat/optional-survival-body-ops
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5233977Z  * [new branch]      feat/own-give-roof                       -> origin/feat/own-give-roof
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5234626Z  * [new branch]      feat/owner-lifecycle-b                   -> origin/feat/owner-lifecycle-b
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5235301Z  * [new branch]      feat/product-story-replay                -> origin/feat/product-story-replay
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5235998Z  * [new branch]      feat/quickstart-sidecar                  -> origin/feat/quickstart-sidecar
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5236818Z  * [new branch]      feat/runtime-image-product               -> origin/feat/runtime-image-product
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5237553Z  * [new branch]      feat/survival-profiles-v2                -> origin/feat/survival-profiles-v2
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5238261Z  * [new branch]      fix/aide2-pull-mc-bodies-state           -> origin/fix/aide2-pull-mc-bodies-state
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5239020Z  * [new branch]      fix/claims-mutation-timeout              -> origin/fix/claims-mutation-timeout
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5239935Z  * [new branch]      fix/main-demo-root-causes                -> origin/fix/main-demo-root-causes
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5240757Z  * [new branch]      fix/paper-fixture-capacity-owner-placement -> origin/fix/paper-fixture-capacity-owner-placement
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5241547Z  * [new branch]      fix/worker-notes-cap                     -> origin/fix/worker-notes-cap
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5242116Z  * [new branch]      main                                     -> origin/main
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5242978Z  * [new branch]      qualify/aggregate-replay-b6              -> origin/qualify/aggregate-replay-b6
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5244037Z  * [new branch]      replay-own11                             -> origin/replay-own11
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5244601Z  * [new branch]      replay-own15                             -> origin/replay-own15
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5245191Z  * [new branch]      replay/nbr04-binding                     -> origin/replay/nbr04-binding
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5245844Z  * [new branch]      replay/own18-binding                     -> origin/replay/own18-binding
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5246431Z  * [new branch]      replay/us-own-17                         -> origin/replay/us-own-17
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5247005Z  * [new branch]      replay/us-own-19                         -> origin/replay/us-own-19
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5247583Z  * [new branch]      replay/us-own-22                         -> origin/replay/us-own-22
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5248198Z  * [new branch]      rm/silicon-golem-visual                  -> origin/rm/silicon-golem-visual
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5248889Z  * [new branch]      scout/session-gotchas-20261206           -> origin/scout/session-gotchas-20261206
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5249725Z  * [new branch]      verify/controller-prereq-a-public        -> origin/verify/controller-prereq-a-public
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5332705Z  * [new branch]      wip/coglet-village-supervisor            -> origin/wip/coglet-village-supervisor
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5334754Z  * [new branch]      wip/t_9856f9ce48144e16                   -> origin/wip/t_9856f9ce48144e16
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5336088Z  * [new branch]      wip/t_a2b01efcb7424ac0                   -> origin/wip/t_a2b01efcb7424ac0
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5337179Z  * [new branch]      wip/t_e9afcfe5d53c4b30                   -> origin/wip/t_e9afcfe5d53c4b30
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5338230Z  * [new tag]         v0.1.0                                   -> v0.1.0
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5339128Z  * [new ref]         055c54d5d03aa5111d029fc31a188568720b16e8 -> pull/38/merge
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5341342Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5342161Z ##[group]Determining the checkout info
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5343044Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5343847Z [command]/usr/bin/git sparse-checkout disable
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5345448Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5347220Z ##[group]Checking out the ref
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.5348041Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/38/merge
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8139985Z Note: switching to 'refs/remotes/pull/38/merge'.
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8141107Z 
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8141675Z You are in 'detached HEAD' state. You can look around, make experimental
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8142917Z changes and commit them, and you can discard any commits you make in this
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8144329Z state without impacting any branches by switching back to a branch.
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8145089Z 
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8145543Z If you want to create a new branch to retain commits you create, you may
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8146660Z do so (now or later) by using -c with the switch command. Example:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8147311Z 
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8147563Z   git switch -c <new-branch-name>
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8148001Z 
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8148261Z Or undo this operation with:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8148673Z 
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8148897Z   git switch -
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8149180Z 
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8149676Z Turn off this advice by setting config variable advice.detachedHead to false
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8150205Z 
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8150987Z HEAD is now at 055c54d Merge 3346008d4650883ea61426521127e3157b4b905e into 0900a915b990ced7938d3d7a5b3f4028e277f7b1
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8173821Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8225671Z [command]/usr/bin/git log -1 --format=%H
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8251257Z 055c54d5d03aa5111d029fc31a188568720b16e8
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8568237Z ##[group]Run actions/setup-python@v5
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8568525Z with:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8568727Z   python-version: 3.12
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8568948Z   check-latest: false
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8571318Z   token: ***
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8571535Z   update-environment: true
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8571779Z   allow-prereleases: false
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8572003Z   freethreaded: false
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8572206Z env:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8572453Z   CRAFTMAX_GATE_BASE: 0900a915b990ced7938d3d7a5b3f4028e277f7b1
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.8572775Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:02.9941320Z ##[group]Installed versions
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0117243Z (node:2903) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0117973Z (Use `node --trace-deprecation ...` to show where the warning was created)
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0118995Z Successfully set up CPython (3.12.16)
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0119764Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0276898Z ##[group]Run actions/setup-node@v4
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0277183Z with:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0277381Z   node-version: 22
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0277591Z   always-auth: false
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0277805Z   check-latest: false
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0280232Z   token: ***
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0280431Z env:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0280687Z   CRAFTMAX_GATE_BASE: 0900a915b990ced7938d3d7a5b3f4028e277f7b1
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0281091Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0281551Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0281987Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0282567Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0282945Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0283599Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.0283929Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.1811736Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.1816466Z (node:2911) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.1817428Z (Use `node --trace-deprecation ...` to show where the warning was created)
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.1819075Z ##[group]Environment details
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6245163Z node: v22.23.5
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6245567Z npm: 10.9.9
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6245879Z yarn: 1.22.22
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6246832Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6389380Z ##[group]Run npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6390580Z ^[[36;1mnpm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6442926Z shell: /usr/bin/bash -e {0}
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6443183Z env:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6443759Z   CRAFTMAX_GATE_BASE: 0900a915b990ced7938d3d7a5b3f4028e277f7b1
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6444178Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6444634Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6445066Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6445444Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6445858Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6446242Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:03.6446568Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:06.3406268Z npm warn deprecated uuid@8.3.2: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:06.4574914Z npm warn deprecated uuid@10.0.0: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:10.3671028Z 
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:10.3671650Z added 189 packages in 7s
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:10.9701320Z 
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:10.9702010Z added 5 packages in 498ms
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:12.8898774Z npm warn deprecated uuid@8.3.2: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:12.9810554Z npm warn deprecated uuid@10.0.0: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.4608736Z 
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.4609619Z added 97 packages in 4s
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5185422Z ##[group]Run python3 - <<'PY'
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5186819Z ^[[36;1mpython3 - <<'PY'^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5187153Z ^[[36;1mfrom __future__ import annotations^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5187513Z ^[[36;1mimport ast^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5187776Z ^[[36;1mimport json^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5188061Z ^[[36;1mfrom pathlib import Path^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5188391Z ^[[36;1mimport re^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5188658Z ^[[36;1mimport subprocess^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5188948Z ^[[36;1mimport sys^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5189197Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5189448Z ^[[36;1mROOT = Path.cwd().resolve()^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5189789Z ^[[36;1merrors: list[str] = []^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5190089Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5190340Z ^[[36;1mdef safe_rel(rel: str) -> Path:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5190895Z ^[[36;1m    p = (ROOT / rel).resolve()^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5191288Z ^[[36;1m    if not (p == ROOT or ROOT in p.parents):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5191837Z ^[[36;1m        raise ValueError(f"Unsafe path escaping repo root: {rel}")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5192325Z ^[[36;1m    return p^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5192586Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5192908Z ^[[36;1mdef split_top(text: str, sep: str = ",") -> list[str]:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5193586Z ^[[36;1m    parts, cur, depth, q = [], [], 0, None^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5193958Z ^[[36;1m    for ch in text:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5194262Z ^[[36;1m        if q:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5194547Z ^[[36;1m            cur.append(ch)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5194869Z ^[[36;1m            if ch == q:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5195181Z ^[[36;1m                q = None^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5195489Z ^[[36;1m            continue^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5195774Z ^[[36;1m        if ch in ('"', "'"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5196077Z ^[[36;1m            q = ch^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5196352Z ^[[36;1m            cur.append(ch)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5196653Z ^[[36;1m        elif ch in ("[", "{"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5196967Z ^[[36;1m            depth += 1^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5197264Z ^[[36;1m            cur.append(ch)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5197560Z ^[[36;1m        elif ch in ("]", "}"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5197884Z ^[[36;1m            depth = max(0, depth - 1)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5198215Z ^[[36;1m            cur.append(ch)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5198528Z ^[[36;1m        elif ch == sep and depth == 0:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5198901Z ^[[36;1m            parts.append("".join(cur).strip())^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5199243Z ^[[36;1m            cur = []^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5199507Z ^[[36;1m        else:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5199759Z ^[[36;1m            cur.append(ch)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5200048Z ^[[36;1m    if cur:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5200325Z ^[[36;1m        parts.append("".join(cur).strip())^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5200667Z ^[[36;1m    return parts^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5200918Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5201145Z ^[[36;1mdef parse_scalar(raw: str):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5201448Z ^[[36;1m    s = raw.strip()^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5201738Z ^[[36;1m    if not s or s in ("null", "~"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5202058Z ^[[36;1m        return None^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5202319Z ^[[36;1m    if s == "true":^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5202580Z ^[[36;1m        return True^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5202847Z ^[[36;1m    if s == "false":^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5203114Z ^[[36;1m        return False^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5203575Z ^[[36;1m    if s == "[]":^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5203833Z ^[[36;1m        return []^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5204089Z ^[[36;1m    if s == "{}":^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5204345Z ^[[36;1m        return {}^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5204799Z ^[[36;1m    if (s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'")):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5205305Z ^[[36;1m        try:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5205578Z ^[[36;1m            return ast.literal_eval(s)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5205925Z ^[[36;1m        except Exception:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5206229Z ^[[36;1m            return s[1:-1]^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5206718Z ^[[36;1m    if s.startswith("[") and s.endswith("]"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5207039Z ^[[36;1m        inner = s[1:-1].strip()^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5207477Z ^[[36;1m        return [] if not inner else [parse_scalar(x) for x in split_top(inner, ",")]^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5207991Z ^[[36;1m    if s.startswith("{") and s.endswith("}"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5208319Z ^[[36;1m        inner = s[1:-1].strip()^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5208598Z ^[[36;1m        out = {}^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5208828Z ^[[36;1m        if inner:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5209093Z ^[[36;1m            for p in split_top(inner, ","):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5209391Z ^[[36;1m                if ":" in p:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5209677Z ^[[36;1m                    k, v = p.split(":", 1)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5210054Z ^[[36;1m                    out[str(parse_scalar(k)).strip()] = parse_scalar(v)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5210535Z ^[[36;1m        return out^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5210790Z ^[[36;1m    if re.fullmatch(r"-?\d+", s):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5211086Z ^[[36;1m        return int(s)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5211352Z ^[[36;1m    if re.fullmatch(r"-?\d+\.\d+", s):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5211642Z ^[[36;1m        return float(s)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5211889Z ^[[36;1m    return s^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5212106Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5212322Z ^[[36;1mdef strip_comment(line: str) -> str:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5212609Z ^[[36;1m    q = None^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5212838Z ^[[36;1m    for i, ch in enumerate(line):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5213108Z ^[[36;1m        if q:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5213645Z ^[[36;1m            if ch == q and (i == 0 or line[i - 1] != "\\"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5213991Z ^[[36;1m                q = None^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5214239Z ^[[36;1m            continue^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5214480Z ^[[36;1m        if ch in ('"', "'"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5214741Z ^[[36;1m            q = ch^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5215040Z ^[[36;1m        elif ch == "#" and (i == 0 or line[i - 1].isspace()):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5215418Z ^[[36;1m            return line[:i].rstrip()^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5215714Z ^[[36;1m    return line.rstrip()^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5215954Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5216147Z ^[[36;1mdef load_yaml_stdlib(text: str):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5216416Z ^[[36;1m    cleaned = []^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5216659Z ^[[36;1m    for raw in text.splitlines():^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5217080Z ^[[36;1m        if not raw.strip() or raw.lstrip().startswith("#") or raw.strip() == "---":^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5217480Z ^[[36;1m            continue^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5217721Z ^[[36;1m        st = strip_comment(raw)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5217987Z ^[[36;1m        if st.strip():^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5218333Z ^[[36;1m            cleaned.append((len(st) - len(st.lstrip(" ")), st.lstrip(" ")))^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5218716Z ^[[36;1m    if not cleaned:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5218944Z ^[[36;1m        return {}^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5219166Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5219383Z ^[[36;1m    def parse_block(idx: int, base: int):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5219726Z ^[[36;1m        if idx >= len(cleaned) or cleaned[idx][0] < base:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5220041Z ^[[36;1m            return {}, idx^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5220389Z ^[[36;1m        if cleaned[idx][1].startswith("- ") or cleaned[idx][1] == "-":^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5220748Z ^[[36;1m            items = []^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5221004Z ^[[36;1m            while idx < len(cleaned):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5221308Z ^[[36;1m                ind, content = cleaned[idx]^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5221700Z ^[[36;1m                if ind != base or not (content.startswith("- ") or content == "-"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5222086Z ^[[36;1m                    break^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5222365Z ^[[36;1m                rest = content[1:].strip()^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5242968Z ^[[36;1m                idx += 1^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5243476Z ^[[36;1m                if not rest:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5243805Z ^[[36;1m                    val, idx = parse_block(idx, ind + 2)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5244370Z ^[[36;1m                    items.append(val)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5244766Z ^[[36;1m                elif ":" in rest and not rest.startswith(("{", "[", '"', "'")):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5245171Z ^[[36;1m                    k, v = rest.split(":", 1)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5245462Z ^[[36;1m                    entry = {}^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5245744Z ^[[36;1m                    if v.strip():^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5246049Z ^[[36;1m                        entry[k.strip()] = parse_scalar(v)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5246368Z ^[[36;1m                    else:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5246687Z ^[[36;1m                        entry[k.strip()], idx = parse_block(idx, ind + 4)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5247236Z ^[[36;1m                    while idx < len(cleaned) and cleaned[idx][0] >= ind + 2 and not cleaned[idx][1].startswith("- "):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5247854Z ^[[36;1m                        sind, sc = cleaned[idx]^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5248152Z ^[[36;1m                        if ":" in sc:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5248458Z ^[[36;1m                            sk, sv = sc.split(":", 1)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5248757Z ^[[36;1m                            idx += 1^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5249046Z ^[[36;1m                            if sv.strip():^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5249385Z ^[[36;1m                                entry[sk.strip()] = parse_scalar(sv)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5249727Z ^[[36;1m                            else:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5250078Z ^[[36;1m                                entry[sk.strip()], idx = parse_block(idx, sind + 2)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5250436Z ^[[36;1m                        else:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5250690Z ^[[36;1m                            idx += 1^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5250969Z ^[[36;1m                    items.append(entry)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5251250Z ^[[36;1m                else:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5251516Z ^[[36;1m                    items.append(parse_scalar(rest))^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5251822Z ^[[36;1m            return items, idx^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5252080Z ^[[36;1m        mapping = {}^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5252323Z ^[[36;1m        while idx < len(cleaned):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5252604Z ^[[36;1m            ind, content = cleaned[idx]^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5252924Z ^[[36;1m            if ind != base or content.startswith("- "):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5253421Z ^[[36;1m                break^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5253731Z ^[[36;1m            if ":" not in content:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5254001Z ^[[36;1m                idx += 1^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5254238Z ^[[36;1m                continue^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5254494Z ^[[36;1m            k, v = content.split(":", 1)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5254767Z ^[[36;1m            idx += 1^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5254999Z ^[[36;1m            if v.strip():^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5255290Z ^[[36;1m                mapping[k.strip()] = parse_scalar(v)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5255597Z ^[[36;1m            else:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5255982Z ^[[36;1m                nxt = cleaned[idx][0] if idx < len(cleaned) and cleaned[idx][0] > ind else ind + 2^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5256458Z ^[[36;1m                mapping[k.strip()], idx = parse_block(idx, nxt)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5256796Z ^[[36;1m        return mapping, idx^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5257036Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5257251Z ^[[36;1m    val, _ = parse_block(0, cleaned[0][0])^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5257540Z ^[[36;1m    return val^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5257747Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5257945Z ^[[36;1mdef parse_frontmatter(text: str):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5258294Z ^[[36;1m    m = re.match(r"^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$", text)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5258626Z ^[[36;1m    if not m:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5258840Z ^[[36;1m        return None, text^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5259099Z ^[[36;1m    fm = load_yaml_stdlib(m.group(1))^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5259447Z ^[[36;1m    return (fm if isinstance(fm, dict) else None), m.group(2)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5259774Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5259969Z ^[[36;1m# 1. Required files & manifest v2^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5260362Z ^[[36;1mfor req in (^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5260572Z ^[[36;1m    "AGENTS.md",^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5260791Z ^[[36;1m    "OPTIMIZE.md",^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5261029Z ^[[36;1m    ".repopt/repo-loop.yaml",^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5261288Z ^[[36;1m    ".repopt/SPEC_GUIDE.md",^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5261552Z ^[[36;1m    ".repopt/notes/project.md",^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5261818Z ^[[36;1m    ".repopt/notes/worker.md",^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5262073Z ^[[36;1m    ".repopt/notes/judge.md",^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5262325Z ^[[36;1m    ".repopt/pop-quiz.jsonl",^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5262585Z ^[[36;1m    "docs/ideas/README.md",^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5262815Z ^[[36;1m):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5263008Z ^[[36;1m    if not (ROOT / req).is_file():^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5263707Z ^[[36;1m        errors.append(f"Missing required file: {req}")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5264021Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5264382Z ^[[36;1mmanifest = load_yaml_stdlib((ROOT / ".repopt/repo-loop.yaml").read_text(encoding="utf-8"))^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5264847Z ^[[36;1mif manifest.get("version") != 2:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5265308Z ^[[36;1m    errors.append(f".repopt/repo-loop.yaml version must be 2 (got {manifest.get('version')!r})")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5265959Z ^[[36;1mif manifest.get("repo") != "softmax-universe/craftmax" or manifest.get("lane") != "craftmax":^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5266453Z ^[[36;1m    errors.append("Manifest repo/lane mismatch")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5266745Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5266945Z ^[[36;1mroles = manifest.get("roles") or {}^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5267328Z ^[[36;1mfor rslug in ("scout", "critic", "intake", "promoter", "builder", "judge"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5267785Z ^[[36;1m    if rslug not in roles or not isinstance(roles[rslug], dict):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5268186Z ^[[36;1m        errors.append(f"Missing v2 role `{rslug}`")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5268505Z ^[[36;1m    else:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5268744Z ^[[36;1m        for pk in ("prompt", "notes", "file"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5269173Z ^[[36;1m            if roles[rslug].get(pk) and not safe_rel(str(roles[rslug][pk])).is_file():^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5269714Z ^[[36;1m                errors.append(f"Role `{rslug}` missing `{pk}` file: {roles[rslug][pk]}")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5270115Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5270353Z ^[[36;1mscanners = manifest.get("scanners") or []^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5270724Z ^[[36;1mif not isinstance(scanners, list) or len(scanners) < 4:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5271197Z ^[[36;1m    errors.append("Expected >= 4 v2 scanners in .repopt/repo-loop.yaml")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5271595Z ^[[36;1mfor sc in scanners:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5271937Z ^[[36;1m    if not isinstance(sc, dict) or not sc.get("id") or not sc.get("lens"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5272379Z ^[[36;1m        errors.append(f"Malformed scanner entry: {sc!r}")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5272702Z ^[[36;1m        continue^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5272959Z ^[[36;1m    if not safe_rel(str(sc["lens"])).is_file():^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5273549Z ^[[36;1m        errors.append(f"Scanner `{sc['id']}` missing lens file: {sc['lens']}")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5273930Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5274161Z ^[[36;1mapprovals = manifest.get("approvals") or {}^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5274489Z ^[[36;1mif approvals.get("mode") != "selective":^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5274943Z ^[[36;1m    errors.append(f"approvals.mode must be 'selective' (got {approvals.get('mode')!r})")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5275370Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5275614Z ^[[36;1m# 2. Partner-boundary case-insensitive leak guard^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5276016Z ^[[36;1mFORBIDDEN = ("aide-harness", "cogletd", "coglet", "coworld")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5276534Z ^[[36;1mfor partner_doc in ("docs/integration.md", "docs/interface.md", "docs/demo/wire.md"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5276981Z ^[[36;1m    p = ROOT / partner_doc^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5277241Z ^[[36;1m    if not p.is_file():^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5277597Z ^[[36;1m        errors.append(f"Missing partner/shareable doc: {partner_doc}")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5278119Z ^[[36;1m        continue^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5278392Z ^[[36;1m    low = p.read_text(encoding="utf-8").lower()^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5278751Z ^[[36;1m    leaks = [term for term in FORBIDDEN if term in low]^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5279067Z ^[[36;1m    if leaks:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5279428Z ^[[36;1m        errors.append(f"{partner_doc} leaked internal terms: {', '.join(leaks)}")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5279816Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5280186Z ^[[36;1m# 3. docs/ideas/*.md frontmatter + docs/ideas/README.md sync + active specs 5-section check^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5280867Z ^[[36;1mVALID_STATUSES = {"idea", "proposed", "ready", "in-progress", "passed", "weak-evidence", "rejected", "shipped"}^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5281407Z ^[[36;1mVALID_PRIORITIES = {"high", "medium", "low"}^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5281925Z ^[[36;1mreadme_txt = (ROOT / "docs/ideas/README.md").read_text(encoding="utf-8")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5282367Z ^[[36;1mfor md in sorted((ROOT / "docs/ideas").glob("*.md")):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5282709Z ^[[36;1m    if md.name == "README.md":^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5282970Z ^[[36;1m        continue^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5283453Z ^[[36;1m    fm, body = parse_frontmatter(md.read_text(encoding="utf-8"))^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5283814Z ^[[36;1m    if fm is None:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5284152Z ^[[36;1m        errors.append(f"docs/ideas/{md.name}: missing YAML frontmatter")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5284518Z ^[[36;1m        continue^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5284755Z ^[[36;1m    st = str(fm.get("status") or "")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5285051Z ^[[36;1m    pr = str(fm.get("priority") or "")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5285352Z ^[[36;1m    cr = str(fm.get("created") or "")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5285639Z ^[[36;1m    if st not in VALID_STATUSES:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5285993Z ^[[36;1m        errors.append(f"docs/ideas/{md.name}: invalid status `{st}`")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5286385Z ^[[36;1m    if pr not in VALID_PRIORITIES:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5286775Z ^[[36;1m        errors.append(f"docs/ideas/{md.name}: invalid priority `{pr}`")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5287191Z ^[[36;1m    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", cr):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5287607Z ^[[36;1m        errors.append(f"docs/ideas/{md.name}: invalid created date `{cr}`")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5288069Z ^[[36;1m    if st in ("passed", "weak-evidence", "rejected") and not any(^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5288536Z ^[[36;1m        k in body.lower() for k in ("evidence", "outcome", "decision", "routes")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5288906Z ^[[36;1m    ):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5289254Z ^[[36;1m        errors.append(f"docs/ideas/{md.name}: status `{st}` missing rationale section")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5289683Z ^[[36;1m    if md.name not in readme_txt:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5290091Z ^[[36;1m        errors.append(f"docs/ideas/{md.name}: missing from docs/ideas/README.md index")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5290497Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5290882Z ^[[36;1mREQ_SPEC_SECTIONS = ("1. Problem", "2. Black-Box", "3. Executable", "4. Subsystem", "5. Decomposition")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5291377Z ^[[36;1mactive_dir = ROOT / "docs/specs/active"^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5291673Z ^[[36;1mif active_dir.is_dir():^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5291951Z ^[[36;1m    for sp in sorted(active_dir.glob("*.md")):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5292263Z ^[[36;1m        if sp.name == "README.md":^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5292528Z ^[[36;1m            continue^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5292790Z ^[[36;1m        txt = sp.read_text(encoding="utf-8")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5293159Z ^[[36;1m        missing_sec = [s for s in REQ_SPEC_SECTIONS if s not in txt]^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5293775Z ^[[36;1m        if missing_sec:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5294191Z ^[[36;1m            errors.append(f"docs/specs/active/{sp.name}: missing sections {missing_sec}")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5294629Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5294842Z ^[[36;1m# 4. .repopt/notes/*.md <= 4,000 token cap^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5295256Z ^[[36;1mmax_tok = int((manifest.get("notes") or {}).get("max_tokens_per_file") or 4000)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5295997Z ^[[36;1mfor note_rel in (".repopt/notes/project.md", ".repopt/notes/worker.md", ".repopt/notes/judge.md"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5296527Z ^[[36;1m    txt = (ROOT / note_rel).read_text(encoding="utf-8")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5296888Z ^[[36;1m    est_tok = max(1, (len(txt) + 3) // 4) if txt else 0^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5297195Z ^[[36;1m    if est_tok > max_tok:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5297573Z ^[[36;1m        errors.append(f"{note_rel}: {est_tok} est. tokens exceeds cap {max_tok}")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5297972Z ^[[36;1m    subjects = set()^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5298304Z ^[[36;1m    for subject in re.findall(r"^- \*\*([^*]+)\*\*", txt, re.MULTILINE):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5298730Z ^[[36;1m        key = " ".join(subject.casefold().split()).rstrip(":")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5299173Z ^[[36;1m        if key in subjects:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5299634Z ^[[36;1m            errors.append(f"{note_rel}: duplicate note subject `{subject}`; consolidate superseded entries")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5300118Z ^[[36;1m        subjects.add(key)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5300348Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5300560Z ^[[36;1m# 5. .repopt/pop-quiz.jsonl JSONL schema^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5300845Z ^[[36;1mquiz_rows = 0^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5301300Z ^[[36;1mfor lineno, line in enumerate((ROOT / ".repopt/pop-quiz.jsonl").read_text(encoding="utf-8").splitlines(), 1):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5301806Z ^[[36;1m    if not line.strip():^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5302043Z ^[[36;1m        continue^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5302257Z ^[[36;1m    quiz_rows += 1^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5302471Z ^[[36;1m    try:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5302672Z ^[[36;1m        obj = json.loads(line)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5302934Z ^[[36;1m    except ValueError as exc:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5303541Z ^[[36;1m        errors.append(f".repopt/pop-quiz.jsonl:{lineno}: invalid JSON ({exc})")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5303956Z ^[[36;1m        continue^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5304189Z ^[[36;1m    if not isinstance(obj, dict):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5304588Z ^[[36;1m        errors.append(f".repopt/pop-quiz.jsonl:{lineno}: expected JSON object")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5304976Z ^[[36;1m        continue^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5305233Z ^[[36;1m    for rk in ("id", "question", "answer_rubric"):^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5305631Z ^[[36;1m        if not isinstance(obj.get(rk), str) or not obj[rk].strip():^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5306127Z ^[[36;1m            errors.append(f".repopt/pop-quiz.jsonl:{lineno}: missing non-empty `{rk}`")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5306542Z ^[[36;1mif quiz_rows < 8:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5306933Z ^[[36;1m    errors.append(f".repopt/pop-quiz.jsonl expected >= 8 quiz rows (got {quiz_rows})")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5307341Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5307544Z ^[[36;1m# 6. Execute self-assessment probes^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5307937Z ^[[36;1mfor probe in (manifest.get("self_assessment") or {}).get("probes") or []:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5308342Z ^[[36;1m    pid = probe.get("id", "probe")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5308817Z ^[[36;1m    proc = subprocess.run(probe["command"], shell=True, cwd=str(ROOT), capture_output=True, text=True)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5309402Z ^[[36;1m    if proc.returncode != 0 and probe.get("direction") == "pass_required":^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5309922Z ^[[36;1m        errors.append(f"Probe `{pid}` failed: {proc.stdout} {proc.stderr}".strip())^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5310316Z ^[[36;1m^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5310491Z ^[[36;1mif errors:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5310697Z ^[[36;1m    for err in errors:^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5310970Z ^[[36;1m        print(f"ERROR: {err}", file=sys.stderr)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5311259Z ^[[36;1m    sys.exit(1)^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5311641Z ^[[36;1mprint(f"repopt hygiene OK: version=2, scanners={len(scanners)}, quiz_rows={quiz_rows}")^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5312061Z ^[[36;1mPY^[[0m
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5346806Z shell: /usr/bin/bash -e {0}
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5347064Z env:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5347333Z   CRAFTMAX_GATE_BASE: 0900a915b990ced7938d3d7a5b3f4028e277f7b1
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5347874Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5348327Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5348760Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5349142Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5349519Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5349903Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:15.5350229Z ##[endgroup]
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.3424818Z ERROR: .repopt/notes/worker.md: 4043 est. tokens exceeds cap 4000
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.3505004Z ##[error]Process completed with exit code 1.
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.3651858Z Post job cleanup.
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.4514883Z [command]/usr/bin/git version
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.4555452Z git version 2.56.1
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.4593755Z Temporarily overriding HOME='/home/runner/work/_temp/3b022a32-6540-4217-933c-545ed4dbf8a6' before making global git config changes
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.4596192Z Adding repository directory to the temporary git global config as a safe directory
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.4598281Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/craftmax/craftmax
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.4644033Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.4682555Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.5005531Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.5032024Z http.https://github.com/.extraheader
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.5043662Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.5077745Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.5357668Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.5391600Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.5860876Z Cleaning up orphan processes
+repopt-hygiene	UNKNOWN STEP	2026-12-07T07:19:22.6238028Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/setup-node@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
