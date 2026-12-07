@@ -19,10 +19,7 @@ const helperLines=(lines,name)=>lines.filter(line=>line.startsWith(`${name}: `))
 const bodyEvents=(events,body)=>events.filter(e=>e.params?.body===body&&['mc.clicked','mc.heard'].includes(e.method));
 
 export function productObservationsSession(story,{dataClass='minor',replayPath,observeCheckpoint}={}){
- if(story.id==='US-OWN-19'&&(replayPath!==undefined||observeCheckpoint!==undefined))throw Error('offline interaction replay binding unsupported');
- // OWN19 retains its actual inline product assertions below, but is explicitly
- // NOT a lossless replay binding. Existing NBR02/03 checkpoints remain exact.
- const checkpoint=(label,value)=>{if(story.id==='US-OWN-19')return;observeCheckpoint?.(label,value);checkObservation(story.id,label,value);};
+ const checkpoint=(label,value)=>{observeCheckpoint?.(label,value);checkObservation(story.id,label,value);};
  // Fail unsupported capture before acquiring resources.
  assert.ok(['minor','adult'].includes(dataClass),'invalid authenticated data class');
  if(!productObservationIds.includes(story.id))throw Error(productObservationLimitations[story.id]??'unsupported product observation');
@@ -52,11 +49,12 @@ export function productObservationsSession(story,{dataClass='minor',replayPath,o
    f.c.close();await f.c.whenClosed();
    // Consume the disconnect announcement before measuring interaction responses.
    await until(()=>ownerLines.includes(resting));await sleep(250);
+   checkpoint('disconnected',{resting,ownerLines,name:f.data.name});
    ownerLines.length=0;witnessLines.length=0;
    await witness.bot.activateEntity(witness.entityByUuid(f.e.uuid));
    witness.bot.chat('Pip, offline foreign marker');
    await until(()=>ownerLines.some(l=>l.includes('offline foreign marker')));
-   await sleep(300);assert.equal(ownerLines.filter(l=>l===resting).length,0);
+   await sleep(300);checkpoint('offline-foreign',{ownerLines,resting});assert.equal(ownerLines.filter(l=>l===resting).length,0);
    const counts=[];
    for(const interaction of [
     ()=>f.o.bot.activateEntity(f.o.entityByUuid(f.e.uuid)),
@@ -66,33 +64,42 @@ export function productObservationsSession(story,{dataClass='minor',replayPath,o
     const before=ownerLines.filter(l=>l===resting).length;
     await interaction();await until(()=>ownerLines.filter(l=>l===resting).length===before+1);
     await sleep(200);counts.push(ownerLines.filter(l=>l===resting).length-before);
+    checkpoint(['offline-click','offline-address','offline-whisper'][counts.length-1],{before,ownerLines,resting,count:counts.at(-1)});
    }
    const fresh=await new AgentSession().connect();cleanup.push(()=>fresh.close());
-   await fresh.events({op:'body.appeared',wait_s:10});
+   const announced=await fresh.events({op:'body.appeared',wait_s:10});
+   checkpoint('reconnected',{announced,same:announced.events.find(e=>e.params.body===f.body)??null,body:f.body,data:f.data});
    await sleep(1500);check();
-   const before=await fresh.events({cursor:0});assert.equal(before.truncated,false);
+   const before=await fresh.events({cursor:0});checkpoint('offline-inputs',{before,replayed:bodyEvents(before.events,f.body)});assert.equal(before.truncated,false);
    const replayed=bodyEvents(before.events,f.body);assert.deepEqual(replayed,[]);
    f.o.bot.chat('Pip, fresh positive marker');
    await until(async()=>{
     const events=await fresh.events({cursor:0});
     return events.events.some(e=>e.method==='mc.heard'&&e.params.body===f.body&&e.params.data.text==='Pip, fresh positive marker');
    });
+   const positive=await fresh.events({cursor:0});
+   checkpoint('fresh-heard',{out:positive,heard:bodyEvents(positive.events,f.body),owner:f.data.owner});
+   checkpoint('acknowledge-request',{method:'acknowledgeOwner',body:f.body});
    const receipt=await fresh.acknowledgeOwner(f.body);
+   checkpoint('acknowledged',receipt);
    assert.equal(receipt.status,'done');assert.equal(receipt.code,'shown');assert.equal(receipt.evidence.shown,'I heard you.');
    await until(()=>ownerLines.includes(`${f.data.name}: I heard you.`));
    await sleep(500);check();
-   const after=await fresh.events({cursor:0});assert.equal(after.truncated,false);
+   const after=await fresh.events({cursor:0});checkpoint('fresh-inputs',{out:after,heard:bodyEvents(after.events,f.body),owner:f.data.owner});assert.equal(after.truncated,false);
    const heard=bodyEvents(after.events,f.body);assert.equal(heard.length,1);
    assert.equal(heard[0].params.data.player,f.data.owner.player);assert.equal(heard[0].params.data.data_class,dataClass);
    const sent=rows(trace).filter(r=>r.direction==='out'&&r.message.method==='mc.reply'&&r.message.params?.body===f.body);
+   const matched=rows(trace).filter(r=>r.direction==='in'&&r.message.id===sent[0]?.message.id&&r.message.result);
+   checkpoint('offline-delivery',{sent,matched,receipt});
    assert.equal(sent.length,1);assert.equal(sent[0].message.params.args.text,'I heard you.');
-   const matched=rows(trace).filter(r=>r.direction==='in'&&r.message.id===sent[0].message.id&&r.message.result);
    assert.equal(matched.length,1);assert.deepEqual(matched[0].message.result,receipt);
    const audited=await until(()=>rows(auditFile).slice(auditBaseline).find(r=>(r.id??r.action?.id)===sent[0].message.id));
+   checkpoint('offline-audit',{audited,receipt});
    assert.deepEqual(audited.result,receipt);
    const same=await f.r.run('execute if blocks -4 77 -4 4 81 4 32 77 32 all');
-   assert.match(same,/Test passed/);
-   const present=await f.r.run(`data get entity ${f.e.uuid} CustomName`);assert.match(present,/\[AI\] Pip/);
+   checkpoint('unchanged-world',same);assert.match(same,/Test passed/);
+   const present=await f.r.run(`data get entity ${f.e.uuid} CustomName`);checkpoint('present',present);assert.match(present,/\[AI\] Pip/);
+   checkpoint('offline-privacy',{ownerLines,witnessLines,name:f.data.name,receipt,violations:fresh.connector.violations});
    assert.deepEqual(helperLines(witnessLines,f.data.name),[]);assert.deepEqual(fresh.connector.violations,[]);
    views={wire:{product:true,offlineInputsReplayed:replayed.length,freshHeard:heard.length,textActions:sent.length,shown:matched.length,violations:fresh.connector.violations.length},
     owner:{clickResting:counts[0],addressResting:counts[1],whisperResting:counts[2],privateReply:ownerLines.includes(`${f.data.name}: I heard you.`),bystanderHelperLines:helperLines(witnessLines,f.data.name).length},
