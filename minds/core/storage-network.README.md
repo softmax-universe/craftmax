@@ -2,7 +2,8 @@
 
 `core/owner-team.js` exports `initialStorageMemory`, `storageStep`, and
 `storageDispatchable` for a separate opt-in owner storage collective. Accounting
-lives in `memory/storage-network.js`. Like the existing basement/wall collective,
+lives in `core/storage-accounting.js`, re-exported by `memory/storage-network.js`
+so all executable imports stay in core's enforced purity census. Like the existing basement/wall collective,
 this is a pure JSON reference seam, not a production host or an adapter change.
 Legacy executors and recordings are unchanged.
 

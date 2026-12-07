@@ -1,6 +1,6 @@
 // Opt-in storage executor for an owner's collective. No host I/O or model text.
 import {copy, keys, positive, itemId, point, coordinateKey, total, same, inventory,
-  observe, reserve, route, reconcile} from '../memory/storage-network.js';
+  observe, reserve, route, reconcile} from './storage-accounting.js';
 const token = s => typeof s === 'string' && /^[A-Za-z0-9][A-Za-z0-9_:-]{0,63}$/.test(s);
 const inside = (p, c) => ['x', 'y', 'z'].every(k => p[k] >= c.min[k] && p[k] <= c.max[k]);
 const ops = ['mc.stop', 'mc.query', 'mc.goto', 'mc.view_container', 'mc.take', 'mc.store'];
@@ -108,7 +108,7 @@ export function storageStep(event, memory) {
     halt(event.kind); return {actions, memory:m};
   }
   if (event.kind === 'transport.disconnected') {
-    if (['running','refreshing','recovering'].includes(m.status)) {
+    if (['idle','ready','running','refreshing','recovering'].includes(m.status)) {
       m.status = 'disconnected'; m.pending = null; m.scan = null; m.stops = [];
     }
     return {actions, memory:m};

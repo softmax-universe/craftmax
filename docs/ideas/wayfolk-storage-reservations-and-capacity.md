@@ -36,7 +36,8 @@ All container access remains gated by the Paper adapter's claim and container-lo
 
 The opt-in owner storage collective is exported by `minds/core/owner-team.js`;
 its executor and host contract are in `minds/core/storage-network.{js,README.md}`,
-with coordinate-only accounting in `minds/memory/storage-network.js`. The focused
+with coordinate-only accounting in `minds/core/storage-accounting.js` and a
+`minds/memory/storage-network.js` facade. The focused
 `minds/test/storage-network.test.js` suite covers atomic multi-supply admission,
 queued helpers, release, multi-chest stack capacity, partial/lost receipts,
 fresh-session stop fences and exact remainder reconciliation. Physical mutations

@@ -185,3 +185,21 @@ test('revocation releases all promises and stale receipts/failed stops never reo
   f.receipt(old,{status:'done',code:'queried',evidence:{what:'inventory',inventory:[]}});
   f.admit('C',1); f.feed('storage.run'); assert.deepEqual(f.m,before);
 });
+
+for (const state of ['idle','ready','between-jobs']) test(`disconnect in ${state} fences work until fresh stops and views`, () => {
+  const f = fixture();
+  if (state !== 'idle') { f.ready(); f.admit('A',20); f.admit('B',10,'golem'); }
+  if (state === 'between-jobs') { f.feed('storage.run'); f.drain(); }
+  const reservations = copy(f.m.reservations);
+  f.feed('transport.disconnected'); assert.equal(f.m.status,'disconnected');
+  assert.deepEqual(f.m.reservations,reservations);
+  assert.deepEqual(f.feed('storage.run').actions,[]); assert.deepEqual(f.feed('storage.refresh').actions,[]);
+  f.reconnect(); assert.equal(f.m.session,'s2'); assert.equal(f.m.status,'refreshing');
+  const firstView = copy(f.m.pending);
+  f.feed('storage.run'); assert.deepEqual(f.m.pending,firstView);
+  f.drain(); assert.equal(f.m.status,'ready');
+  if (state !== 'idle') {
+    while (f.m.jobs.some(j => j.status === 'queued')) { f.feed('storage.run'); f.drain(); }
+    assert.ok(f.m.jobs.every(j => j.status === 'done'));
+  }
+});
