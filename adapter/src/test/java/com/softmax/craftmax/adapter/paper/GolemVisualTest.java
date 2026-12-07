@@ -44,19 +44,28 @@ class GolemVisualTest {
             verify(arm).teleport(locations.capture());
             assertEquals(90, locations.getValue().getYaw());
             assertEquals(0, locations.getValue().getPitch());
+            // The navigation step arrives only every four ticks: gait must not
+            // snap idle on the three intervening ticks, then must settle at rest.
+            for (int tick = 0; tick < GolemVisual.STEP_TICKS - 1; tick++) {
+                rig.tick(false);
+                var stride = ArgumentCaptor.forClass(Transformation.class);
+                verify(leg, atLeastOnce()).setTransformation(stride.capture());
+                assertNotEquals(0f, stride.getValue().getLeftRotation().x());
+            }
             rig.tick(true); // dig/place while stationary
             var work = ArgumentCaptor.forClass(Transformation.class);
-            verify(arm, times(3)).setTransformation(work.capture());
+            verify(arm, times(6)).setTransformation(work.capture());
             assertNotEquals(walking.getValue().getLeftRotation(), work.getValue().getLeftRotation());
             var legs = ArgumentCaptor.forClass(Transformation.class);
-            verify(leg, times(3)).setTransformation(legs.capture());
+            verify(leg, times(6)).setTransformation(legs.capture());
             assertEquals(0f, legs.getValue().getLeftRotation().x());
             pose.setWorld(other); pose.setX(200);
             rig.tick(false);
-            verify(arm, times(3)).teleport(locations.capture());
+            verify(arm, times(2)).teleport(locations.capture());
             assertEquals(other, locations.getValue().getWorld());
             assertEquals(200, locations.getValue().getX());
-            verify(arm, times(3)).setInterpolationDelay(0);
+            verify(arm, times(6)).setInterpolationDelay(0);
+            verify(arm).setTeleportDuration(GolemVisual.STEP_TICKS);
             verify(arm).setInterpolationDuration(2);
             rig.close(); rig.close();
             for (BlockDisplay d : parts) verify(d).remove();

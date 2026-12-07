@@ -46,6 +46,9 @@ final class GolemVisual {
     private Location previous;
     private float phase;
     private int workTicks;
+    private int walkTicks;
+    // GroundNavigation advances every 200ms (four server ticks).
+    static final int STEP_TICKS = 4;
 
     static void configure(IronGolem base, Mode mode) {
         var scale = base.getAttribute(Attribute.SCALE);
@@ -71,7 +74,7 @@ final class GolemVisual {
                     var block = part.block().createBlockData();
                     if (block instanceof org.bukkit.block.data.Directional directional) directional.setFacing(org.bukkit.block.BlockFace.SOUTH);
                     d.setBlock(block);
-                    d.setTeleportDuration(1); d.setInterpolationDuration(2);
+                    d.setTeleportDuration(STEP_TICKS); d.setInterpolationDuration(2);
                     d.setTransformation(transform(part, 0));
                 });
                 displays.add(display);
@@ -92,15 +95,17 @@ final class GolemVisual {
         if (displays.isEmpty()) return;
         Location at = origin();
         boolean moving = !at.getWorld().equals(previous.getWorld()) || at.distanceSquared(previous) > .00001;
-        if (moving || working) phase += .5f;
+        if (moving) walkTicks = STEP_TICKS;
+        if (walkTicks > 0 || working) phase += .5f;
         if (working) workTicks = 5;
-        float walk = moving ? (float)Math.sin(phase) * .32f : 0;
+        float walk = walkTicks > 0 ? (float)Math.sin(phase) * .32f : 0;
+        if (walkTicks > 0) walkTicks--;
         float arm = workTicks > 0 ? -.7f + (float)Math.sin(phase) * .35f : walk;
         if (workTicks > 0) workTicks--;
         for (int i = 0; i < displays.size(); i++) {
             BlockDisplay d = displays.get(i);
             Part part = PARTS.get(i);
-            d.teleport(at);
+            if (moving || at.getYaw() != previous.getYaw()) d.teleport(at);
             d.setInterpolationDelay(0);
             d.setTransformation(transform(part, part.swing() * (part.key().endsWith("arm") ? arm : walk)));
         }

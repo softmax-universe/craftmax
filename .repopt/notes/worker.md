@@ -1,12 +1,10 @@
 # Worker notes
 
-- Silicon Golem: `golem.visual=display` uses ten nonpersistent tagged cosmetic parts; fallback `scaled-iron` has none. SCALE 0.4 is required for width (0.55 is too wide). Sweep stale parts before adoption; exclude parts before perception caps. Narrow quarry walkers must centre over supported risers and clear centre faces before diagonal upper faces; retain all 45 digs and exterior comparison.
+- Golem visuals: ten tagged nonpersistent parts; `scaled-iron` has none. SCALE=.4 fits doorways. Sweep before adoption; exclude parts before perception caps. Interpolate four-tick navigation steps and retain gait between them. Quarry: centre supported risers/centre faces first; preserve all45 digs/exterior comparison.
 - Tickets: no uncertain POST retry (`connector/README.md`).
 
 
-- Compose: getting-started.md; duplex: `connector/runtime/minecraft-surface.md`; village: `minds/village-director/README.md`.
-- Survival: `docs/survival-body-ops.md`. Kit: `demo/kit-selftest.md`; fresh output. Story status accepts only `(stories)` owner.
-- Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
+- Kit: `demo/kit-selftest.md`; Village: `minds/village-director/README.md`; duplex: `connector/runtime/minecraft-surface.md`.
 
 
 - TLS: `OutboxTest` ordered drain <2s; `SecureEndpointTest` blocked encrypted replacement despite pongs. Drain250ms, independent close, force-close250ms; one pending ping. Separate WSS audit: `demo/close-diagnostic.md`.
@@ -56,7 +54,6 @@
   - Scale (`ops/aide-scale/README.md`, `node --test ops/aide-scale/*.test.mjs`): `surface.event` acks start≠completion; dedicated-cgroup CPU includes bwrap descendants; retain failures/stops. Historical pre-pointing audit uses wire rev `a9a1f31bda61bcf9602aeae132365c38727b76b2`.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
-- Replies replay: strict reference policy, pre-effect ack order, unsent-text retirement. Limits: full shard checkpoint/recorded time, no metrics key.
 - Replay: `evals/replay/README.md`; aggregate `docs/evidence/replay-aggregate-b6.md`. Current census before totals; new product hosts invalidate old denominators. Private tapes outside Git/artifacts, tests under no-network. Census≠execution, script≠reducer, prefix≠story/world pass; preserve failed attempts. Observers fence late replies. World exam: Linux ownership/shared lease, pinned scenes, exact results/plot/pose/health, TRUE final NBT clone.
 
 - Timeline: `ops/timeline/README.md`; queue needs trusted journal, refusals≠job failures. Inspector: `ops/inspector/README.md`; plans must match decision digests. Prose withheld; roof capture≠operator provenance/world replay.
