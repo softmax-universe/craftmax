@@ -1,5 +1,8 @@
 # craftmax Project Notes (`.repopt/notes/project.md`)
 
+- CM-1: ticket sinks/digest: `connector/README.md`.
+
+
 - Duplex helper: `coglets/minecraft-helper/README.md`; isolated WASI guest, command-seat/actuator links; `bash coglets/minecraft-helper/check.sh`.
 
 - Survival: `docs/survival-body-ops.md`. Demo CI partitions kit variants/suites, story workloads and per-transport saved jobs behind unchanged required gates; see `demo/kit-selftest.md`.

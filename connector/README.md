@@ -126,6 +126,72 @@ physical Minecraft claim is made. The standard loopback suite covers all four
 verbs, overflow/coalescing, duplicate act IDs, capability withdrawal, chat gates,
 relay reconnect and backend replacement. Existing demo/Paper CI remains separate.
 
+## Factory Ticket Sink (CM-1)
+
+`createTicketSink(config)` in `ticket-sink.mjs` returns `{submit(ticket)}`.
+It is an opt-in library, not an automatic chat-to-issue pipeline. The trusted
+host selects the destination, credentials and publication policy. Player text
+may be private: obtain appropriate consent before publishing it to an issue or
+webhook. Never place credentials in tickets, config URLs, argv or logs.
+
+    import { createTicketSink } from './connector/ticket-sink.mjs';
+    const sink = createTicketSink({kind: 'file', path: './private/tickets.jsonl'});
+    const result = await sink.submit({
+      dedupe_key: 'trade-v1', gap_kind: 'missing_capability',
+      target_repo: 'example/adapter', player_request: 'Trade with a villager',
+      missing_ops: ['mc.trade'], advertised_ops: ['mc.stop'], body_kind: 'allay',
+      summary: 'Add villager trading', created_at: new Date().toISOString(),
+    });
+    // {ticket_id: string, url: string | null, status: 'created' | 'duplicate'}
+
+All listed fields are required; extra fields are rejected. `gap_kind` is
+`missing_capability` or `synthesis_failed`; repo is `owner/repo`; ops are unique
+arrays of dotted operation names (unknown future ops are allowed); `created_at`
+is UTC ISO-8601 with seconds and optional three-digit milliseconds. Body kind is
+a nonempty bounded string, permitting future body classes. Text/array bounds
+are enforced before I/O. The host owns dedupe-key stability and scoping.
+
+Configurations:
+
+- `file`: `path` required. Creates parent directories and a private JSONL file,
+  appending the ticket plus receipt. Reads prior keys after restart; serializes
+  cooperating writers across sink instances/processes using an exclusive sibling
+  `.lock` directory and fsyncs each record. Corrupt/incomplete JSONL fails closed.
+  A crashed writer may leave a lock: inspect the file and confirm the writer is
+  gone before manually removing it; locks are never stolen automatically.
+- `webhook`: `url`, optional `bearerEnv` naming a credential environment variable.
+  Sends JSON via POST and a SHA-256 `Idempotency-Key` derived from `dedupe_key`;
+  requires a JSON receipt with the shape above. The receiver MUST durably enforce
+  that key for duplicate suppression across restarts/processes. The sink caches
+  successful receipts within an instance, including concurrent submissions.
+- `github`: `repo`, optional `labels` (default `[]`), `GITHUB_TOKEN` environment
+  credential. Lists all issue states with pagination, checks a hashed dedupe
+  marker, then creates an issue with the structured ticket. Closed issues still
+  suppress duplicates; PRs do not. `target_repo` must equal the configured repo.
+  An optional `apiUrl` supports GitHub Enterprise or loopback tests. List/create
+  is serialized across local instances, but GitHub offers no atomic issue-create
+  idempotency: use one writer per repo across hosts/processes. Do not mistake
+  this for distributed exactly-once delivery.
+
+Remote endpoints require HTTPS (loopback HTTP is allowed for tests), no URL
+credentials, and no redirects. `timeoutMs` defaults to 10 seconds (max 120s);
+responses are capped at 2 MiB. Errors do not include response bodies, credentials
+or endpoint URLs. There are no automatic POST retries: a failed/timeout request
+can have committed remotely; reconcile its dedupe key before a manual retry.
+Keep successful-receipt cache lifetime bounded by the host's sink lifetime.
+
+Live AIDE refresh uses `registrationDigest(registration(connector))`: canonical
+object keys, SHA-256, spec-ordered union of known live actuator capabilities.
+`body.appeared`, `body.gone` and server status/reconnect updates trigger the
+existing `hello` refresh path, including changes while hello is in flight.
+Unchanged unions (including reordered ops or another server providing the same
+ops) do not churn subscriptions. Every fresh relay/backend still requires its
+initial hello even if capabilities match the previous connection.
+
+Verification: `node --test connector/test/ticket-sink.test.mjs
+connector/test/aide2.test.mjs` uses local files, child writers and loopback HTTP/WS,
+without external issue creation or live credentials.
+
 ## Mesh membership and bearer files (Part of #45)
 
 The opt-in `MeshDiscovery` host component reads a server operator-published file or

@@ -1,6 +1,9 @@
 # Worker notes
 
 - `coglets/minecraft-villager/README.md`.
+- Tickets: no uncertain POST retry (`connector/README.md`).
+
+
 - Compose: getting-started.md; duplex: `connector/runtime/minecraft-surface.md`; village: `minds/village-director/README.md`.
 - Survival: `docs/survival-body-ops.md`. Kit: `demo/kit-selftest.md`; fresh output. Story status accepts only `(stories)` owner.
 - Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
