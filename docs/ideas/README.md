@@ -13,7 +13,7 @@ This directory holds **1-page improvement candidates and experiment records** fo
 
 ```yaml
 ---
-status: idea        # idea | ready | in-progress | weak-evidence | rejected | shipped
+status: proposed    # idea | proposed | ready | in-progress | passed | weak-evidence | rejected | shipped
 priority: high      # high | medium | low
 issue: 1            # GitHub issue number in softmax-universe/craftmax
 source: MineDojo/Voyager
@@ -114,7 +114,7 @@ When a source has more than one idea worth taking, a catalog lists every idea we
 
 ## Additional proposals
 
-These proposals await issue-linked intake; subsystem names below are not issue assignments.
+New proposals awaiting issue-linked intake retain `status: proposed`; omit `issue` until an issue is assigned. Subsystem names below are not issue assignments.
 
 | Idea | Status | Priority | Subsystem | Summary |
 | --- | --- | --- | --- | --- |
