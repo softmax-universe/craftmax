@@ -110,6 +110,16 @@ The order to build these in, and what each depends on, is in [roadmap.md](../roa
 When a source has more than one idea worth taking, a catalog lists every idea we considered, where each one was written up (here or in [coglet](https://github.com/softmax-universe/coglet/tree/main/docs/ideas)), and what we skipped.
 
 - [ArcDirector](arcdirector-catalog.md): LLM-driven game NPCs (Arcs, watches and laws, impact, collectives, memory, benches).
+- [Wayfolk](wayfolk-catalog.md): Persistent Minecraft companions & Autopilot (whole-tree forestry, recursive crafting/smelting, walked return-graph discovery, supply reservations, site/road building, durable job custody, owner delegation, browser voice pairing, version-pinned knowledgebase).
 | [coglet-duplex-village](coglet-duplex-village.md) | in-progress | high | adapter, connector, minds, examples | Full-duplex laptop voice + multi-Coglet Living Village |
 | [cogent-skill-synthesis-loop](cogent-skill-synthesis-loop.md) | ready | high | connector, examples | Cogent skill synthesis, capability-gap ticketing & end-to-end demo |
 | [low-latency-fast-loop-aide](low-latency-fast-loop-aide.md) | ready | high | connector, examples | Low-latency fast-loop AIDE 2 execution & keepalive |
+| [wayfolk-forestry-and-replant](wayfolk-forestry-and-replant.md) | proposed | high | minds, client_adapter | Whole-tree forestry with build protection, dirt-pillar cleanup & replanting |
+| [wayfolk-craft-chain-and-smelting](wayfolk-craft-chain-and-smelting.md) | proposed | high | minds, client_adapter | Recursive craft-chain planner & stateful furnace batching |
+| [wayfolk-bounded-resource-discovery](wayfolk-bounded-resource-discovery.md) | proposed | high | minds, client_adapter | Bounded resource discovery with walked return graphs & support protection |
+| [wayfolk-storage-reservations-and-capacity](wayfolk-storage-reservations-and-capacity.md) | proposed | high | minds | Multi-chest capacity network, supply reservations & atomic transfer recovery |
+| [wayfolk-site-survey-and-roads](wayfolk-site-survey-and-roads.md) | proposed | medium | minds | Safe site survey, explicit build defaults & grade-aware walkable roads |
+| [wayfolk-job-custody-and-pause-resume](wayfolk-job-custody-and-pause-resume.md) | proposed | high | minds, connector | Durable job custody, interrupted-job reconciliation & explicit pause/resume |
+| [wayfolk-owner-delegation](wayfolk-owner-delegation.md) | proposed | medium | adapter, spec, minds | Host-gated owner delegation with dual-checkpoint rechecks & work parking |
+| [wayfolk-browser-voice-pairing](wayfolk-browser-voice-pairing.md) | proposed | medium | connector, adapter, examples | Zero-client-mod browser-paired voice sidecar for helpers |
+| [wayfolk-mc-knowledgebase-and-prompt-hygiene](wayfolk-mc-knowledgebase-and-prompt-hygiene.md) | proposed | medium | minds, docs | Version-pinned MC 1.21.8 knowledgebase, schema-generated tool docs & reasoning split |
