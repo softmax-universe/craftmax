@@ -97,7 +97,10 @@ fn validate_command(intent: &Value, config: &Value) -> Result<()> {
             "follow",
             "stop",
             "status",
-            "come here"
+            "come here",
+            "build-shelter",
+            "gather-wood",
+            "scout-stash"
         ]
         .contains(&s)),
         "unsupported helper command"
