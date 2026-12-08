@@ -227,6 +227,96 @@ Kind: task. Done code: `blueprint_built`. Source: `spec/v0.1/ops/mc.blueprint.js
 }
 ```
 
+### mc.breed
+
+Optional stationary native player capability. Feed 2 distinct unnamed adult farm animals; confirmed love status and exact food loss, not an offspring claim. No navigation, pets or villagers.
+
+Kind: task. Done code: `bred`. Source: `spec/v0.1/ops/mc.breed.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "bred"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "animal": {
+              "enum": [
+                "cow",
+                "sheep",
+                "pig",
+                "chicken",
+                "rabbit"
+              ],
+              "type": "string"
+            },
+            "fed": {
+              "const": 2
+            }
+          },
+          "required": [
+            "animal",
+            "fed"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.breed.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional stationary native player capability. Feed 2 distinct unnamed adult farm animals; confirmed love status and exact food loss, not an offspring claim. No navigation, pets or villagers.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "animal": {
+          "enum": [
+            "cow",
+            "sheep",
+            "pig",
+            "chicken",
+            "rabbit"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "animal"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.breed params",
+  "type": "object"
+}
+```
+
 ### mc.clear_area
 
 Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
@@ -777,6 +867,96 @@ Kind: task. Done code: `explored`. Source: `spec/v0.1/ops/mc.explore.json`.
     "args"
   ],
   "title": "mc.explore params",
+  "type": "object"
+}
+```
+
+### mc.feed
+
+Optional stationary native player capability. Feed 1 distinct unnamed adult farm animals; confirmed love status and exact food loss, not an offspring claim. No navigation, pets or villagers.
+
+Kind: task. Done code: `fed`. Source: `spec/v0.1/ops/mc.feed.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "fed"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "animal": {
+              "enum": [
+                "cow",
+                "sheep",
+                "pig",
+                "chicken",
+                "rabbit"
+              ],
+              "type": "string"
+            },
+            "fed": {
+              "const": 1
+            }
+          },
+          "required": [
+            "animal",
+            "fed"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.feed.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional stationary native player capability. Feed 1 distinct unnamed adult farm animals; confirmed love status and exact food loss, not an offspring claim. No navigation, pets or villagers.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "animal": {
+          "enum": [
+            "cow",
+            "sheep",
+            "pig",
+            "chicken",
+            "rabbit"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "animal"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.feed params",
   "type": "object"
 }
 ```
@@ -3055,12 +3235,14 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
   "done_code_by_op": {
     "mc.attack": "attacked",
     "mc.blueprint": "blueprint_built",
+    "mc.breed": "bred",
     "mc.clear_area": "area_cleared",
     "mc.collect": "collected",
     "mc.craft": "crafted",
     "mc.dig": "broken",
     "mc.eat": "eaten",
     "mc.explore": "explored",
+    "mc.feed": "fed",
     "mc.fill_area": "area_filled",
     "mc.follow": "deadline_reached",
     "mc.goto": "arrived",
@@ -3158,7 +3340,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "explored",
       "attacked",
       "eaten",
-      "slept"
+      "slept",
+      "fed",
+      "bred"
     ],
     "failed": [
       "no_path",
@@ -3686,7 +3870,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "explored",
             "attacked",
             "eaten",
-            "slept"
+            "slept",
+            "fed",
+            "bred"
           ]
         },
         "status": {
@@ -3795,6 +3981,16 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "additionalProperties": false,
       "description": "Any of the known evidence fields; on done the op's schema says which are required.",
       "properties": {
+        "animal": {
+          "enum": [
+            "cow",
+            "sheep",
+            "pig",
+            "chicken",
+            "rabbit"
+          ],
+          "type": "string"
+        },
         "blocks": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/blocks"
         },
@@ -3826,6 +4022,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "entities": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/entities"
+        },
+        "fed": {
+          "maximum": 2,
+          "minimum": 1,
+          "type": "integer"
         },
         "found": {
           "type": "boolean"
