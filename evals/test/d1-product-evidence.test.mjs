@@ -13,6 +13,24 @@ test('CI evals checkout retains original objects for historical evidence, withou
  assert.equal(checkout.with['fetch-depth'],0);
  assert.equal(workflow.jobs.changes.steps.find(s=>s.id==='filter').run.includes('echo "full_suite=false"'),true);
 });
+test('D1 requalification is explicit Linux execution with owned Paper cleanup, not a heavy PR trigger',()=>{
+ const workflow=parse(fs.readFileSync(new URL('.github/workflows/d1-requalification.yml',root),'utf8'));
+ assert.equal(Object.hasOwn(workflow.on,'pull_request'),false);
+ assert.deepEqual(workflow.on.push.branches,['qualify/d1-*']);
+ assert.ok(Object.hasOwn(workflow.on,'workflow_dispatch'));
+ assert.equal(workflow.permissions.contents,'read');
+ const job=workflow.jobs['d1-product-stories'];
+ assert.equal(job['runs-on'],'ubuntu-latest');
+ assert.ok(job['timeout-minutes']>0&&job['timeout-minutes']<=45);
+ const run=job.steps.find(s=>s.run?.includes('node evals/stories/d1-evidence.mjs'));
+ assert.ok(run.run.startsWith("trap 'demo/server.sh down' EXIT\n"));
+ assert.ok(run.run.includes('demo/server.sh up'));
+ assert.ok(run.run.includes('node --test evals/test/d1-product-evidence.test.mjs'));
+ assert.ok(job.steps.some(s=>s.if==='always()'&&s.run==='demo/server.sh down'));
+ const upload=job.steps.find(s=>s.uses?.startsWith('actions/upload-artifact@'));
+ assert.equal(upload.if,'always()');
+ assert.ok(upload.with.path.includes('docs/evidence/reply-filter/d1-product-stories.jsonl'));
+});
 test('D1 retains all seven exact both-class positive product story executions at current source',()=>{
  const map=loadStoryMap();validateStoryMap(map);
  const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
