@@ -13,6 +13,7 @@ import {readStorage} from '../../driver/conformance/inventory-fixture.mjs';
 import {until} from '../../driver/conformance/fixture.mjs';
 import {assertRoofLaunchGate,productRoofExpectations} from './product-roof-contract.mjs';
 import {readStoryWireTrace,rotateStoryWireTrace} from './story-wire-trace.mjs';
+import {RoofCapture} from '../replay/roof-capture.mjs';
 const rows=file=>fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);
 export async function closeRoofResources(cleanup){
  const errors=[];
@@ -20,7 +21,7 @@ export async function closeRoofResources(cleanup){
  if(errors.length)throw new AggregateError(errors,'roof cleanup failed');
 }
 export function productRoofSession(story,{dataClass='minor',replayPath}={}) {
- if(replayPath)throw Error('roof replay capture not qualified');
+ const capture=replayPath===undefined?undefined:new RoofCapture(replayPath);
  productRoofExpectations(story.id);let preparation,closed=false;const cleanup=[];
  const run=async signal=>{
   const endpoint=endpointConfig();assert(['127.0.0.1','localhost','[::1]'].includes(new URL(endpoint.url).hostname),'disposable loopback roof only');
@@ -43,7 +44,7 @@ export function productRoofSession(story,{dataClass='minor',replayPath}={}) {
     await f.r.run('fill -7 80 -7 7 80 6 stone');await f.r.run('setblock -6 83 0 chest');
     await f.r.run('data merge block -6 83 0 {Items:[{Slot:0b,id:"minecraft:dirt",count:64},{Slot:1b,id:"minecraft:dirt",count:64},{Slot:2b,id:"minecraft:dirt",count:64},{Slot:3b,id:"minecraft:dirt",count:8}]}');
     for(const {pos,block} of scene('roof'))await blockViews(f,pos,block);
-    const h=await f.session.createRoofHost(f.body,{mode}),done=await h.start();signal.throwIfAborted();
+    const h=await f.session.createRoofHost(f.body,{mode,observeTransition:capture?.observer(mode)}),done=await h.start();signal.throwIfAborted();
     const rate=assertRoofLaunchGate({mode,placed:done.changed.length,wallMs:done.wallMs,addedRttMs:150});
     const text='Build complete: 200 / 200 cells verified.';
     await until(()=>messages.includes(`${f.data.name}: ${text}`));
@@ -68,5 +69,5 @@ export function productRoofSession(story,{dataClass='minor',replayPath}={}) {
   }
   const views=productRoofExpectations(story.id);views.wire.measurements=measurements;return views;
  };
- return {async collect(step,{signal}){if(closed)throw Error('roof story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}await closeRoofResources(cleanup);}};
+ return {async collect(step,{signal}){if(closed)throw Error('roof story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}try{await closeRoofResources(cleanup);}finally{capture?.finish();}},replay:()=>capture?.info()};
 }
