@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 case "${1:-}" in
-  --help|-h) printf '%s\n' 'Usage: demo/coglet-village.sh --recorded [--smoke]' 'Or set CRAFTMAX_MODEL_MODULE to an absolute trusted local module exporting default async model(request).' 'Starts a fresh owned Paper 1.21.8 world and six native WASM guests. Owner helper supports menu, follow, stop, status and come here through the shared Surface.' 'Requires Node22+, Rust/wasm32-wasip1, C/C++ tools, Java21 (auto via demo/jdk.sh).' 'CRAFTMAX_VILLAGE_ROOT selects parent directory; each run is fresh, never adopts existing Paper.'; exit 0;;
+  --help|-h) printf '%s\n' 'Usage: demo/coglet-village.sh --recorded [--smoke] [--voice]' 'Or set CRAFTMAX_MODEL_MODULE to an absolute trusted local module exporting default async model(request).' 'Starts a fresh owned Paper 1.21.8 world and six native WASM guests. Owner helper supports menu, follow, stop, status and come here through the shared Surface.' 'Requires Node22+, Rust/wasm32-wasip1, C/C++ tools, Java21 (auto via demo/jdk.sh).' '--voice: OpenAI Realtime browser companion; OPENAI_API_KEY stays server-side. Join as a human and spawn Pip or Dot; staff must set adult class. No fixture Owner is joined.' 'CRAFTMAX_VILLAGE_ROOT selects parent directory; each run is fresh, never adopts existing Paper.'; exit 0;;
 esac
 if [[ " $* " != *' --recorded '* && -z "${CRAFTMAX_MODEL_MODULE:-}" ]]; then
   printf '%s\n' 'Choose --recorded explicitly or install CRAFTMAX_MODEL_MODULE; no silent model fallback.' >&2; exit 2

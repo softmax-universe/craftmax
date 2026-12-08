@@ -20,6 +20,7 @@ fn config(n: usize) -> Value {
 fn observation(sequence: u64, speaker: Option<&str>) -> Observation {
     Observation {
         sequence,
+        voice: None,
         active: true,
         nearby: speaker.map(str::to_owned),
         click: None,
