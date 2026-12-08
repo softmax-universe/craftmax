@@ -1,0 +1,18 @@
+[package]
+name = "craftmax-minecraft-villager"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+coglet-fast-loop = { git = "https://github.com/softmax-universe/coglet", rev = "abeac8bf5bf3289170d76f4d5ff3d33e44a7046e" }
+coglet-guest-rust = { git = "https://github.com/softmax-universe/coglet", rev = "abeac8bf5bf3289170d76f4d5ff3d33e44a7046e" }
+coglet-memory = { git = "https://github.com/softmax-universe/coglet", rev = "abeac8bf5bf3289170d76f4d5ff3d33e44a7046e" }
+coglet-types = { git = "https://github.com/softmax-universe/coglet", rev = "abeac8bf5bf3289170d76f4d5ff3d33e44a7046e" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[workspace]

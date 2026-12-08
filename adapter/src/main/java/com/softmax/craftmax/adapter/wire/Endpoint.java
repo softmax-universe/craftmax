@@ -249,7 +249,9 @@ public final class Endpoint extends WebSocketServer {
 			old.out.close(ErrorCode.CLOSE_REPLACED, "replaced");
 			log.info("conn " + old.n + " replaced by conn " + c.n);
 		}
-		send(c, codec.helloResult(h.id(), cfg));
+        var hello = codec.helloResult(h.id(), cfg);
+        ((com.fasterxml.jackson.databind.node.ObjectNode)hello.get("result")).put("session", c.session.nonce());
+		send(c, hello);
         serverThread.execute(() -> {
             if (active.get() != c || !c.ready || publishing == c) return;
             Conn previous = publishing;
