@@ -58,7 +58,7 @@
   - Counterfactuals: `evals/counterfactual/README.md` owns trial/stock/rescue/late-receipt invariants. Bad trials harmful; trusted errors invalidate/abort; never repair recordings.
   - Saved jobs: explicit disposable loopback only, no endpoint overrides/retries. ONE connector, 1..4 claimed owner/body slots for all families. Force-load first; scoped reset/drop/comparison and body-ID kill/release (never shared name). Follow views use leased plot. Drain before close; serialize JSON. `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation; legacy fixtures stay serial. Give deferred #180.
 - Operator: README≠delivery; release dry-run; tags/private assets≠certification. Java tests need driver+connector deps. See `session-gotchas.md`.
-- **AIDE & MCP:**
+- **AIDE/MCP reference checks:**
   - Scale: `ops/aide-scale/README.md`, `node --test ops/aide-scale/*.test.mjs`; event acks start≠completion; cgroup CPU includes bwrap descendants; retain failures/stops. Pre-pointing wire rev `a9a1f31bda61bcf9602aeae132365c38727b76b2`.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
@@ -92,3 +92,4 @@
 - Guard: move real visitor; observe exit before re-entry. `helper-guard` captures pre-effect state/receipts; close fences late replies. `--run-ready`≠full readiness.
 - NBR02/03/OWN19: no reducer. Source-pinned private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
 - OWN15: DirectMindHost/core captures failed routes, Stops and replan before effects; product text rendering mandatory. Never change fixture assertions.
+- Follow-start: require exact task/original route; retain terminal waiter; bridge-only wait_for.

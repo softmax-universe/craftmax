@@ -331,3 +331,57 @@ test('capability changes during in-flight hello converge once; unchanged events 
   await new Promise(resolve => setTimeout(resolve, 40));
   assert.equal(requests(r).length, before + 2);
 });
+
+test('follow start confirmation requires matching adapter task, keeps terminal custody and never replays', async t => {
+  const { r, e, c } = await setup(t);
+  e.hold = true;
+  const params = { actuator: 'mc_follow', args: { ...args({ player: example('body.appeared').params.data.owner.player, dist: 3, seconds: 60 }), deadline_s: 60, wait_for: 'started' } };
+  const began = performance.now();
+  const response = r.request('act', params, 'follow-start');
+  await until(() => e.applications.length === 1);
+  const action = e.applications[0];
+  assert.equal(action.params.wait_for, undefined, 'bridge option never escapes onto the adapter wire');
+  event(e, 'mc.state', p => { p.data.task = 'another-action'; });
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(r.messages.some(m => m.id === 'follow-start'), false);
+  const state = event(e, 'mc.state', p => { p.data.task = action.id; });
+  const reply = await response;
+  assert.ok(performance.now() - began < 2000);
+  assert.deepEqual(reply.result.result, { id: action.id, source: 'observation', status: 'started', body: bodyId(1), state: state.params });
+  assert.equal(c.health()[0].pending, 1, 'start is not terminal completion');
+  assert.deepEqual(await r.request('act', params, 'follow-start'), reply);
+  assert.equal(e.applications.length, 1);
+  e.latest.send(JSON.stringify({ jsonrpc: '2.0', id: action.id, result: { status: 'done', code: 'deadline_reached', note: '', evidence: { pos: { x: 1, y: 64, z: 1 } } } }));
+  await until(() => c.health()[0].pending === 0);
+  assert.deepEqual(await r.request('act', params, 'follow-start'), reply, 'late terminal does not rewrite start receipt');
+  assert.equal(e.applications.length, 1);
+});
+
+test('follow start refuses a too-short duration deadline and preserves pre-start refusal', async t => {
+  const { r, e } = await setup(t);
+  const params = { actuator: 'mc_follow', args: { ...args({ player: example('body.appeared').params.data.owner.player, dist: 3, seconds: 60 }), wait_for: 'started' } };
+  assert.equal((await r.request('act', params)).error.data.code, 'invalid');
+  assert.equal(e.applications.length, 0);
+  e.respond = (ws, m) => ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { status: 'rejected', code: 'busy', note: '', evidence: {} } }));
+  params.args.deadline_s = 60;
+  const reply = await r.request('act', params);
+  assert.equal(reply.result.result.source, 'adapter');
+  assert.equal(reply.result.result.result.code, 'busy');
+});
+
+
+test('same-connection body replacement cannot confirm an old follow start', async t => {
+  const {r,e,c,b}=await setup(t); e.hold=true;
+  const starts=[];
+  const terminal=c.act('mc.follow',bodyId(1),{player:example('body.appeared').params.data.owner.player,dist:3,seconds:60},{deadline_s:60,onStarted:s=>starts.push(s)});
+  await until(()=>e.applications.length===1);
+  const action=e.applications[0];
+  event(e,'body.gone'); event(e,'body.appeared');
+  await until(()=>b.ready && c.routes.size===1);
+  event(e,'mc.state',p=>{p.data.task=action.id;});
+  await new Promise(resolve=>setTimeout(resolve,30));
+  assert.equal(starts.length,0);
+  assert.equal(c.health()[0].pending,1);
+  c.stop(); await terminal;
+});
+

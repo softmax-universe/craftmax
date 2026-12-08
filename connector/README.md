@@ -610,3 +610,15 @@ model port, and compares all recorded-window action IDs/results against real
 extra, duplicate or altered records. The suite runs in the heavy demo CI lane,
 not PR smoke; it is excluded from the partner-only kit because it imports the
 Connector, model port and private server audit, not just the adapter interface.
+
+AIDE 2 continuous follow confirmation
+------------------------------------
+mc_follow additionally advertises bridge-only wait_for: started|completed
+(default completed), outside its nested args. started requires deadline_s >=
+args.seconds and returns source: observation, status: started only after the
+same live route incarnation emits mc.state with task equal to the action's
+wire ID. This is not a synthetic mc.result or terminal completion. The option
+never crosses onto the adapter wire. Connector's optional onStarted callback
+provides that observation while its normal act promise and pending/deadline
+remain responsible for the eventual terminal result/disconnect. Replaced
+bodies cannot confirm old tasks; duplicate bridge IDs never replay actions.

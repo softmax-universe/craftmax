@@ -47,7 +47,9 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
     guide: 'Names replace wire dots with underscores (mc_goto = mc.goto). Act/pull args are {body, deadline_s, args}, exactly the CraftMax spec. mc_state reports the latest event params per live helper in {bodies:[...]}; events carry {server,...eventParams}. Only live advertised actuators exist. Inspect source/status/code: local dispositions are not adapter receipts, and uncertain actions must not be replayed. Chat is pinned by the host to one body and owner, never inferred from model text.',
     sensors, actuators: opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = actionSchema(op);
-      return { name: aideName(op), description: `${op}: ${s.description}`, args: inline(s, s.$id) };
+      const args = inline(s, s.$id);
+      if (op === 'mc.follow') args.properties.wait_for = { type: 'string', enum: ['started', 'completed'], default: 'completed' };
+      return { name: aideName(op), description: `${op}: ${s.description}` + (op === 'mc.follow' ? ' Set wait_for: started for prompt confirmation from the matching mc.state task; not completion.' : ''), args };
     }) };
 }
 // Sort object keys, preserving schema array order. Route/ops insertion order never
@@ -254,10 +256,19 @@ export class Aide2Bridge extends EventEmitter {
     if (!['act', 'pull'].includes(method)) throw refusal('unsupported');
     const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);
     if (!op) throw refusal('not_found');
-    const p = params.args;
+    const envelope = params.args;
+    if (!object(envelope)) throw refusal('invalid');
+    const { wait_for = 'completed', ...p } = envelope;
+    if (!['started', 'completed'].includes(wait_for) || (op !== 'mc.follow' && envelope.wait_for !== undefined)) throw refusal('invalid');
     if (!validateParams(op, p).ok) throw refusal('invalid');
+    if (wait_for === 'started' && p.deadline_s < p.args.seconds) throw refusal('invalid');
     if (!this.connector.routes.get(p.body)?.capabilities.ops.includes(op)) throw refusal('not_found');
-    const result = await this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s });
+    let started;
+    const confirmation = new Promise(resolve => { started = resolve; });
+    const terminal = this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s,
+      ...(wait_for === 'started' ? { onStarted: started } : {}) });
+    // Connector retains the terminal waiter/deadline and never replays the action.
+    const result = await (wait_for === 'started' ? Promise.race([confirmation, terminal]) : terminal);
     return method === 'pull' ? { value: result } : { result };
   }
   #prune() {
