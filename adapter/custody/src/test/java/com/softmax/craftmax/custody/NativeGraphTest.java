@@ -197,4 +197,51 @@ class NativeGraphTest {
         lost(lease);
         assertThrows(IllegalStateException.class, () -> ledger.acquire("next", List.of(resource)));
     }
+    private void jdkGraph() throws Exception {
+        JdkStorageGraph jdk = new JdkStorageGraph(256);
+        graph = new NativeGraph(new NativeGraph.Reader() {
+            @Override public Object owner(Object value) { return jdk.owner(value); }
+            @Override public List<Object> children(Object value) {
+                return jdk.accepts(value) ? jdk.children(value) : NativeGraphTest.children(value);
+            }
+        }, 1024, 4096);
+    }
+    @Test void actualJdkIteratorRemoveFindsLeasedMapWithoutPriorViewRegistration() throws Exception {
+        jdkGraph(); HashMap<String,Object> root = new HashMap<>(Map.of("key", new byte[]{1}));
+        Iterator<?> iterator = root.entrySet().iterator(); iterator.next();
+        Lease lease = bind(root); Receipt original = ledger.receipt(lease);
+        call("iteratorRemove", new Class<?>[]{Iterator.class}, iterator);
+        assertTrue(root.isEmpty()); lost(lease); assertFalse(ledger.validate(original));
+    }
+    @Test void actualJdkViewNoOpClearRevokesAndOldViewRetainsOwnerBinding() throws Exception {
+        jdkGraph(); HashMap<String,Object> root = new HashMap<>(); Collection<?> view = root.values();
+        Lease lease = bind(root);
+        call("collectionClear", new Class<?>[]{Collection.class}, view); lost(lease);
+        ledger.release(lease); lease = ledger.acquire("next", List.of(resource));
+        call("collectionClear", new Class<?>[]{Collection.class}, view); lost(lease);
+    }
+    @Test void actualJdkListIteratorHelperPublicationClosesNestedAliases() throws Exception {
+        jdkGraph(); ArrayList<Object> root = new ArrayList<>(); root.add(new byte[]{1});
+        ListIterator<Object> iterator = root.listIterator(); iterator.next(); Lease lease = bind(root);
+        Receipt prior = ledger.receipt(lease); byte[] published = {2};
+        ledger.helperWrite(lease, List.of(resource), () -> true,
+            () -> call("listIteratorSet", new Class<?>[]{ListIterator.class,Object.class}, iterator, new Object[]{published}));
+        Receipt fresh = ledger.receipt(lease); assertTrue(ledger.validate(fresh)); assertFalse(ledger.validate(prior));
+        call("array", new Class<?>[]{byte[].class,byte.class}, published, (byte)2); lost(lease);
+    }
+    @Test void pendingInitiallyUnboundIteratorTracksItsOwnerThroughPublicationAndReacquire() throws Exception {
+        jdkGraph(); Object[] root = {null}; Lease lease = bind(root);
+        ArrayList<Object> child = new ArrayList<>(); child.add(null);
+        ListIterator<Object> iterator = child.listIterator(); iterator.next(); byte[] alias = {3};
+        try (Write pending = boundary.before(iterator, null, "initially unbound iterator set")) {
+            ledger.helperWrite(lease, List.of(resource), () -> true, () -> {
+                try (Write publish = boundary.before(root, child, "publish iterator owner")) { root[0] = child; }
+            });
+            lost(lease);
+            assertThrows(IllegalStateException.class, () -> ledger.acquire("too early", List.of(resource)));
+            iterator.set(new Object[]{alias});
+        }
+        Lease next = ledger.acquire("next", List.of(resource));
+        call("array", new Class<?>[]{byte[].class,byte.class}, alias, (byte)3); lost(next);
+    }
 }

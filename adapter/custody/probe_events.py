@@ -24,6 +24,15 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--native", action="store_true", help="test partial native semantic entries with a separate TEST ledger")
     args = parser.parse_args()
+    source_paths = [ROOT / "adapter/custody/probe_events.py",
+                    ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEventProbe.java",
+                    ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/ProtectionFixture.java"]
+    if args.native:
+        source_paths += sorted((ROOT / "adapter/custody/src/main/java").rglob("*.java"))
+        source_paths += sorted((ROOT / "adapter/custody/src/nativeProbe/java").rglob("*.java"))
+    def source_hashes():
+        return {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in source_paths}
+    built_sources = source_hashes()
     # Never reuse a caller's server state, ports, or running process.
     state = Path(tempfile.mkdtemp(prefix="custody-event-probe-"))
     paper = state / "paper"
@@ -96,7 +105,9 @@ def main():
                 raise AssertionError("incomplete native grant/loss evidence")
             if not any("native-helper=exact-pdc-commit state=HELD oldValid=true" in line for line in lines):
                 raise AssertionError("missing exact native helper-commit positive control")
-            for alias_case in ("nested-int-array-identical", "nested-long-array-identical", "removed-old-nested-byte-array"):
+            for alias_case in ("nested-int-array-identical", "nested-long-array-identical", "removed-old-nested-byte-array",
+                               "fastutil-key-backing-array-identical", "fastutil-value-backing-array-identical",
+                               "retained-list-iterator-identical", "raw-pdc-map-iterator-remove"):
                 if not any(f"native-alias-fenced={alias_case} state=LOST oldValid=false" in line for line in lines):
                     raise AssertionError("missing nested/retained alias fence: " + alias_case)
             if not any("native-alias-fenced=retained-pdc-byte-array-ABA state=LOST oldValid=false" in line for line in lines):
@@ -104,14 +115,9 @@ def main():
         result = {"result": "partial-native-fences-with-pdc-graph" if args.native else "event-only-custody-disproved", "productionGrants": False,
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(state)}
-        source_paths = [ROOT / "adapter/custody/probe_events.py",
-                        ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEventProbe.java",
-                        ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/ProtectionFixture.java"]
-        if args.native:
-            source_paths += sorted((ROOT / "adapter/custody/src/main/java").rglob("*.java"))
-            source_paths += sorted((ROOT / "adapter/custody/src/nativeProbe/java").rglob("*.java"))
-        result["sourceSha256"] = {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
-                                  for path in source_paths}
+        if built_sources != source_hashes():
+            raise AssertionError("probe source changed during build/execution; evidence cannot describe one input")
+        result["sourceSha256"] = built_sources
     finally:
         subprocess.run([str(ROOT / "demo/server.sh"), "down"], cwd=ROOT, env=env, check=True, timeout=60)
         cleanup_deadline = time.monotonic() + 15

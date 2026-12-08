@@ -7,8 +7,7 @@ import java.util.*;
 
 /** Bounded pinned-layout PDC/NBT reader, not a writer-coverage certificate.
  * Deliberately excludes arbitrary collection implementations and plugin types.
- * No graph node's virtual getters, equals, hashCode or iterator are invoked,
- * except the exact bootstrap HashMap/ArrayList implementations below. */
+ * No graph node's virtual getters, equals, hashCode or iterator are invoked. */
 final class PaperPdcGraph implements NativeGraph.Reader {
     private static final Map<String, String> HASHES = Map.ofEntries(
         Map.entry("ByteArrayTag", "68b70036262ac4361ed0dbaa42ee762ead7ea4b77045cb3c75560cc5b9bf337f"),
@@ -25,16 +24,20 @@ final class PaperPdcGraph implements NativeGraph.Reader {
         Map.entry("StringTag", "475dc8e3d3d1df0cbc2f98b105955d7cc3d9fd52f60da056a30341b40386ab4d"),
         Map.entry("EndTag", "24d981d6f26c64172839391fdd0aaa01ff967c9e6a093d5fce098c368759728a"));
     private final Map<Class<?>, List<Field>> fields = new IdentityHashMap<>();
-    private final int maxChildren;
+
+    private final PinnedFastutilGraph fastutil;
+    private final JdkStorageGraph jdk;
 
     PaperPdcGraph(Class<?> pdcType, int maxChildren) throws ReflectiveOperationException, IOException, NoSuchAlgorithmException {
         if (maxChildren <= 0) throw new IllegalArgumentException("positive child bound required");
-        this.maxChildren = maxChildren;
+
+        jdk = new JdkStorageGraph(maxChildren);
         if (!pdcType.getName().equals("org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer"))
             throw new IllegalArgumentException("unsupported PDC implementation");
         verify(pdcType, "1c91b36e795e59cc7607af2bb3e46595f7f2311573385aba7b38c1398ce91987");
         fields.put(pdcType, List.of(field(pdcType, "customDataTags", Map.class)));
         ClassLoader loader = pdcType.getClassLoader();
+        fastutil = new PinnedFastutilGraph(loader, maxChildren);
         for (var entry : HASHES.entrySet()) {
             Class<?> type = Class.forName("net.minecraft.nbt." + entry.getKey(), true, loader);
             verify(type, entry.getValue());
@@ -61,23 +64,14 @@ final class PaperPdcGraph implements NativeGraph.Reader {
                 throw new IllegalArgumentException("unsupported pinned PDC bytes: " + type.getName());
         }
     }
+    @Override public Object owner(Object value) { return jdk.owner(value); }
     @Override public List<Object> children(Object value) {
         Class<?> type = value.getClass();
+        if (jdk.accepts(value)) return jdk.children(value);
+        if (fastutil.accepts(value)) return fastutil.children(value);
         if (type == byte[].class || type == int[].class || type == long[].class || type == String.class)
             return List.of();
-        if (type == HashMap.class) {
-            Map<?, ?> map = (Map<?, ?>)value;
-            if (map.size() > maxChildren / 2) throw new IllegalStateException("native map child bound exceeded");
-            List<Object> result = new ArrayList<>();
-            // Exact class is bootstrap HashMap, not a subclass with foreign callbacks.
-            for (var entry : map.entrySet()) { result.add(entry.getKey()); result.add(entry.getValue()); }
-            return result;
-        }
-        if (type == ArrayList.class) {
-            List<?> list = (List<?>)value;
-            if (list.size() > maxChildren) throw new IllegalStateException("native list child bound exceeded");
-            return new ArrayList<>(list);
-        }
+
         List<Field> storage = fields.get(type);
         if (storage == null) throw new IllegalArgumentException("unsupported PDC graph node: " + type.getName());
         List<Object> result = new ArrayList<>();

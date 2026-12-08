@@ -30,6 +30,7 @@ public final class NativeProbeSupport {
     }
     public static void start(Instrumentation instrumentation) {
         if (NativeProbeSupport.class.getClassLoader() != null) throw new IllegalStateException("not bootstrap");
+        JdkStorageGraph.open(instrumentation);
         BoundaryHooks.install(BOUNDARY);
         PaperSemanticTransformer semantic = new PaperSemanticTransformer();
         StoreTransformer stores = new StoreTransformer();
@@ -54,14 +55,19 @@ public final class NativeProbeSupport {
         if (lease != null) LEDGER.release(lease);
         long deadline = System.nanoTime() + 2_000_000_000L;
         while (true) {
-            try { lease = LEDGER.acquire("test-helper", List.of(RESOURCE)); break; }
+            try {
+                synchronized (LEDGER) {
+                    lease = LEDGER.acquire("test-helper", List.of(RESOURCE));
+                    old = LEDGER.receipt(lease);
+                    if (!LEDGER.validate(old)) throw new AssertionError("positive test grant invalid: " + result());
+                }
+                break;
+            }
             catch (IllegalStateException e) {
                 if (!"native mutations are still in flight".equals(e.getMessage()) || System.nanoTime() >= deadline) throw e;
                 Thread.yield();
             }
         }
-        old = LEDGER.receipt(lease);
-        if (!LEDGER.validate(old)) throw new AssertionError("positive test grant invalid");
     }
     public static String result() {
         var receipt = LEDGER.receipt(lease);

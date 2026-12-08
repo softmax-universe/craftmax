@@ -13,10 +13,12 @@ dependencies {
     implementation 'org.ow2.asm:asm-tree:9.7.1'
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'it.unimi.dsi:fastutil:8.5.15'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 test {
     useJUnitPlatform()
+    jvmArgs '--add-opens=java.base/java.util=ALL-UNNAMED'
     testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat 'full' }
 }
 jar {

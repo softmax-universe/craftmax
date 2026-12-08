@@ -8,6 +8,7 @@ import java.util.*;
 final class NativeGraph {
     @FunctionalInterface interface Reader {
         List<Object> children(Object value);
+        default Object owner(Object value) { return null; }
     }
     private final Reader reader;
     private final int maxNodes, maxEdges;
@@ -39,4 +40,5 @@ final class NativeGraph {
         }
         return List.copyOf(result);
     }
+    Object owner(Object value) { return reader.owner(value); }
 }

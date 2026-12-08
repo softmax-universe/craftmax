@@ -30,6 +30,9 @@ public class StorageWriter {
     public void list(List<Object> list, Object value) { list.set(0, value); }
     public void map(Map<String,Object> map, Object value) { map.put("key", value); }
     public void mapNoOp(Map<String,Object> map) { map.remove("absent"); }
+    public void iteratorRemove(Iterator<?> iterator) { iterator.remove(); }
+    public void collectionClear(Collection<?> view) { view.clear(); }
+    public void listIteratorSet(ListIterator<Object> iterator, Object value) { iterator.set(value); }
     public void copy(List<Object> destination, List<Object> source) { Collections.copy(destination, source); }
     public void reflective(Object target, int value) throws Exception {
         Field field = target.getClass().getField("integer"); field.setInt(target, value);

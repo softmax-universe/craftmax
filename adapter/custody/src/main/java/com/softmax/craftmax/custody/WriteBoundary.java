@@ -81,30 +81,59 @@ final class WriteBoundary {
     CustodyLedger.Write before(Object storage, Object newReference, String site) {
         synchronized (ledger) {
             Set<Resource> resources = bindings.get(storage);
+            List<Object> tracked;
+            // Bootstrap JDK views/iterators can mutate a bound map/list without
+            // entering instrumented code on that native owner. Resolve only
+            // exact reader-approved final owner links, never foreign getters.
+            if (storage != null && !graphs.isEmpty()) {
+                Set<Object> identities = Collections.newSetFromMap(new IdentityHashMap<>());
+                identities.add(storage);
+                Set<NativeGraph> policies = Collections.newSetFromMap(new IdentityHashMap<>());
+                policies.addAll(graphs.values());
+                Set<Resource> discovered = new HashSet<>();
+                for (NativeGraph graph : policies) {
+                    Object owner = graph.owner(storage);
+                    if (owner != null) {
+                        identities.add(owner);
+                        discovered.addAll(bindings.getOrDefault(owner, Set.of()));
+                    }
+                }
+                if (!discovered.isEmpty()) {
+                    bind(storage, discovered, true);
+                    resources = bindings.get(storage);
+                }
+                tracked = List.copyOf(identities);
+            } else tracked = Collections.singletonList(storage);
             // Copy: binding an assigned alias can merge the same identity's set.
             Set<Resource> exact = resources == null ? Set.of() : Set.copyOf(resources);
             // Publication cannot launder a write admitted before this alias
             // became bound, including a write on another server thread.
             if (newReference != null && pending.containsKey(newReference)) ledger.bindingChanged(exact);
-            if (!pending.containsKey(storage) && pending.size() >= maxObjects) {
+            int additional = 0;
+            for (Object value : tracked) if (!pending.containsKey(value)) additional++;
+            if ((long)pending.size() + additional > maxObjects) {
                 ledger.stop("native in-flight identity capacity exhausted");
                 throw new IllegalStateException("native in-flight identity capacity exhausted");
             }
             CustodyLedger.Write write = ledger.beginWrite(exact, site);
-            pending.merge(storage, 1, Math::addExact);
+            for (Object value : tracked) pending.merge(value, 1, Math::addExact);
             write.onCompletion(() -> {
                 try {
                     // JDK collection mutations and bulk array copies may publish
                     // multiple prebuilt graphs without any instrumented field store.
                     // Rescan before the operation releases its admission barrier.
-                    Set<Resource> current = Set.copyOf(bindings.getOrDefault(storage, Set.of()));
-                    if (!current.isEmpty()) propagate(storage, current);
+                    for (Object value : tracked) {
+                        Set<Resource> current = Set.copyOf(bindings.getOrDefault(value, Set.of()));
+                        if (!current.isEmpty()) propagate(value, current);
+                    }
                 } catch (RuntimeException | Error failure) {
                     ledger.stop("native publication closure failed at " + site);
                     throw failure;
                 } finally {
-                    int remaining = pending.get(storage) - 1;
-                    if (remaining == 0) pending.remove(storage); else pending.put(storage, remaining);
+                    for (Object value : tracked) {
+                        int remaining = pending.get(value) - 1;
+                        if (remaining == 0) pending.remove(value); else pending.put(value, remaining);
+                    }
                 }
             });
             try {

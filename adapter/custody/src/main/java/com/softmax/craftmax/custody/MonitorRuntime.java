@@ -28,6 +28,7 @@ public final class MonitorRuntime {
         if (MonitorRuntime.class.getClassLoader() != null)
             throw new IllegalStateException("custody runtime must be bootstrap owned");
         if (installed) throw new IllegalStateException("custody runtime already installed");
+        JdkStorageGraph.open(instrumentation);
         for (Class<?> type : instrumentation.getAllLoadedClasses()) {
             String name = type.getName();
             if (name.startsWith("net.minecraft.") || name.startsWith("org.bukkit.craftbukkit."))

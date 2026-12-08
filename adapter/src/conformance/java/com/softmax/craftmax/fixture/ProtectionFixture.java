@@ -66,6 +66,9 @@ public final class ProtectionFixture extends JavaPlugin implements Listener, Com
         }
     }
     void replaceInventory(org.bukkit.inventory.Inventory inventory, boolean otherHalf) {
+        replaceInventory(inventory, otherHalf, () -> {});
+    }
+    void replaceInventory(org.bukkit.inventory.Inventory inventory, boolean otherHalf, Runnable beforeWrite) {
         org.bukkit.inventory.InventoryHolder holder=inventory.getHolder();
         if(holder instanceof org.bukkit.block.DoubleChest doubleChest)
             holder=otherHalf?doubleChest.getRightSide():doubleChest.getLeftSide();
@@ -74,6 +77,7 @@ public final class ProtectionFixture extends JavaPlugin implements Listener, Com
         var data=block.getBlockData().clone();
         var inv=container instanceof org.bukkit.block.Chest chest?chest.getBlockInventory():container.getInventory();
         ItemStack[] items=java.util.Arrays.stream(inv.getStorageContents()).map(i->i==null?null:i.clone()).toArray(ItemStack[]::new);
+        beforeWrite.run(); // test arm point: snapshots are detached, not the replacement writer
         block.setType(Material.AIR,false);block.setBlockData(data,false);
         var current=(org.bukkit.block.Container)block.getState();
         (current instanceof org.bukkit.block.Chest chest?chest.getBlockInventory():current.getInventory()).setStorageContents(items);

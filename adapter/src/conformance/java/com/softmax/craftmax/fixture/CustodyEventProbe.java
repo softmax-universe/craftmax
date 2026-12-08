@@ -170,7 +170,8 @@ final class CustodyEventProbe {
         ItemStack[] contents = Arrays.stream(combined.getStorageContents()).map(i -> i == null ? null : i.clone()).toArray(ItemStack[]::new);
         var leftData = left.getBlockData().clone();
         var rightData = right.getBlockData().clone();
-        attempt(otherHalf ? "fixture-replace-right" : "fixture-replace-left", () -> plugin.replaceInventory(combined, otherHalf));
+        attempt(otherHalf ? "fixture-replace-right" : "fixture-replace-left",
+            arm -> plugin.replaceInventory(combined, otherHalf, arm));
         Object after = nativeInventory(((Chest) block.getState()).getBlockInventory());
         require(before != after, "fixture did not replace native inventory identity");
         require(leftData.equals(left.getBlockData()) && rightData.equals(right.getBlockData()), "block data not identical");
@@ -183,17 +184,29 @@ final class CustodyEventProbe {
     }
 
     private void attempt(String name, Runnable write) {
+        attempt(name, arm -> { arm.run(); write.run(); });
+    }
+
+    private void attempt(String name, java.util.function.Consumer<Runnable> write) {
         observed.clear();
-        if (nativeProbe) {
-            nativeCall("arm");
-            nativeCall("requireHeld");
-            plugin.getLogger().info("CUSTODY_EVENT_PROBE native-grant=" + name + " " + nativeCall("result"));
-        }
+        int[] arms = {0};
+        Runnable arm = () -> {
+            require(++arms[0] == 1, "duplicate write-boundary arm");
+            if (nativeProbe) {
+                nativeCall("arm");
+                nativeCall("requireHeld");
+                plugin.getLogger().info("CUSTODY_EVENT_PROBE native-grant=" + name + " " + nativeCall("result"));
+            }
+        };
         active = true;
-        try { write.run(); }
+        try { write.accept(arm); }
         finally { active = false; }
+        require(arms[0] == 1, "missing write-boundary arm");
         if (nativeProbe) {
             nativeCall("requireLost");
+            if (name.startsWith("fixture-replace-"))
+                require(nativeCall("result").toString().contains("reason=foreign write at org/bukkit/craftbukkit/block/CraftBlock.setType("),
+                    "replacement loss must be attributed to actual setType, not snapshot load: " + nativeCall("result"));
             plugin.getLogger().info("CUSTODY_EVENT_PROBE native-revoked=" + name + " " + nativeCall("result"));
             nativeCall("disarm");
         }
@@ -230,12 +243,40 @@ final class CustodyEventProbe {
         nativeCall("requireLost");
         plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alias-fenced=nested-long-array-identical " + nativeCall("result"));
         nativeCall("disarm");
+        var tagsField = compoundType.getDeclaredField("tags"); tagsField.setAccessible(true);
+        Object nestedMap = tagsField.get(compound);
+        for (String fieldName : List.of("key", "value")) {
+            var field = nestedMap.getClass().getDeclaredField(fieldName); field.setAccessible(true);
+            Object[] backing = (Object[]) field.get(nestedMap);
+            nativeCall("arm");
+            backing[0] = backing[0];
+            nativeCall("requireLost");
+            require(nativeCall("result").toString().contains("CustodyEventProbe.nativeGraphChecks("), "wrong native backing-array loss attribution");
+            plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alias-fenced=fastutil-" + fieldName + "-backing-array-identical " + nativeCall("result"));
+            nativeCall("disarm");
+        }
         // Replacement must not discard the old graph's identity bindings.
         raw.remove(key + "_nested");
         nativeCall("arm");
         bytes[0] = bytes[0];
         nativeCall("requireLost");
         plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alias-fenced=removed-old-nested-byte-array " + nativeCall("result"));
+        nativeCall("disarm");
+        // Retained list aliases are still native storage after root removal.
+        var listField = listType.getDeclaredField("list"); listField.setAccessible(true);
+        ListIterator<Object> listIterator = ((List<Object>)listField.get(list)).listIterator();
+        listIterator.next(); nativeCall("arm");
+        listIterator.set(compound); nativeCall("requireLost");
+        require(nativeCall("result").toString().contains("call:java/util/ListIterator.set"), "wrong list iterator loss attribution");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alias-fenced=retained-list-iterator-identical " + nativeCall("result"));
+        nativeCall("disarm");
+        raw.put(key + "_iterator", byteTag);
+        Iterator<Map.Entry<String,Object>> iterator = raw.entrySet().iterator();
+        while (iterator.hasNext()) if (iterator.next().getKey().equals(key + "_iterator")) break;
+        nativeCall("arm"); iterator.remove(); nativeCall("requireLost");
+        require(nativeCall("result").toString().contains("call:java/util/Iterator.remove"), "wrong map iterator loss attribution");
+        require(!raw.containsKey(key + "_iterator"), "iterator did not remove target");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alias-fenced=raw-pdc-map-iterator-remove " + nativeCall("result"));
         nativeCall("disarm");
     }
 

@@ -130,7 +130,79 @@ previously failing classes. The probe asserts the whole-method hook is actually
 present on each previously oversized method, not merely a nonthrowing transform.
 It is NOT a full writer census or graph/native acceptance gate.
 
-## Bounded PDC graph binding — current implementation checkpoint
+## Pinned backing storage and JDK aliases — current checkpoint
+
+Required invariant remains the complete leased world/inventory/equipment/PDC
+write boundary, useful exact helper commits and generation/sequence-fenced resume
+validation. Production grants remain OFF; these partial probes do not qualify
+that invariant. No PR or merge yet.
+
+Suggested mechanism extended in this checkpoint:
+
+- `PinnedFastutilGraph` reads exact 8.5.15 map key/value backing arrays and the
+  inherited mutable default return value. Both declaring class byte hashes are
+  pinned. Array identities, spare slots, nested descendants and old rehash arrays
+  remain watched. Arbitrary map implementations/subclasses are refused.
+- `JdkStorageGraph` reads exact bootstrap HashMap table/node/tree-node and
+  ArrayList backing-array storage without virtual collection callbacks. The
+  startup agent opens only java.util to its own bootstrap module; layout mismatch
+  denies graph construction. This is a layout check, NOT JDK writer coverage.
+- Supported exact HashMap views/iterators and ArrayList iterators/sublist resolve
+  their final native owner at write admission, even if the view did not exist at
+  initial binding. Both alias and owner stay pending until completion. Completion
+  scans their CURRENT resource bindings, so initially unbound iterator writes
+  cannot launder new descendants through later helper publication/reacquisition.
+  This is not an exhaustive view/iterator catalogue (e.g. sublist iterators and
+  other collection implementations still need qualification).
+- ProtectionFixture exposes a conformance-only callback immediately before its
+  first destructive setType, AFTER detached snapshots. Both replacement tests
+  now require the actual CraftBlock.setType loss reason, not incidental snapshot
+  ChestBlockEntity.loadAdditional over-revocation.
+- Probe grant acquisition/receipt/initial validation are atomic under the ledger
+  lock. This avoids a false initial-grant assertion from unrelated in-flight
+  admission between three separately locked reads; no failed lease is retried.
+- Native evidence runner records source hashes BEFORE the build and refuses a
+  changed input after execution. Earlier intermediate runs whose sources changed
+  concurrently are not treated as final-source evidence.
+
+Verification before the final expanded native run: 95 custody tests and 538
+ordinary adapter tests pass, no failures/errors/skips. This includes actual
+transformed JDK iterator.remove, no-op view.clear, helper ListIterator.set with
+nested alias publication, and pending-unbound iterator owner publication through
+reacquisition. Independent narrow reviews found no concrete defect in the new
+fastutil reader or the pending-owner mechanism; only the first review executed
+targeted tests, the later owner review was static. Neither is final production
+qualification. Doctor could not run in this fresh workspace: repoptimizer is not
+installed (`No module named repoptimizer`).
+
+The preceding actual pinned-Paper run passed six semantic grant/loss operations,
+exact PDC helper commit, retained byte-array ABA, nested identical int/long writes,
+fastutil backing key/value array identical writes and removed old nested byte
+alias. It attributed both chest replacements to actual setType. Its evidence is
+`evidence/native-storage-paper.json`; it predates the view-owner extension.
+Final expanded native command PASSED on the final source with source-stability
+checks and owned-port cleanup verified. `evidence/native-storage-views-paper.json`
+adds retained ListIterator identical set and raw PDC-map Iterator.remove, each
+attributed to its exact instrumented JDK call site. All six semantic operations,
+eight alias scenarios and exact PDC helper commit passed. The first expanded
+attempt timed out during server startup (no acceptance operations executed).
+Removing per-store identity-map/stream allocation before any graph binding
+avoided that new startup overhead; the entire fresh-server command then passed,
+not just the previously failed step. This was not a controlled performance
+comparison. The timeout is not counted as passing evidence.
+95 custody tests were rerun green after that optimization. All owned native
+servers stopped; the final runner verified its three ports closed. No live
+operator server was deployed.
+
+Next implementation is still SAME one-PR card: qualify region-local world/chunk,
+block-entity and equipment/item/component graphs; make semantic scopes target
+actual resource ownership rather than all leases (detached snapshots currently
+over-revoke); qualify remaining JDK/view/reflection/VarHandle/Unsafe/native writer
+paths or deny unsupported coverage; wire real BlockWorld/HelperInventory exact
+commit authority and resume consumer; run final gates/review, open ONE PR and
+merge to main. No deployment/signing/soak or frozen-schema changes.
+
+## Bounded PDC graph binding — previous checkpoint
 
 Required invariant is still synchronous native write fencing across the complete
 leased world/inventory/equipment/PDC scope, useful helper commits, no overlapping
