@@ -41,6 +41,7 @@ class ConformanceCustodyTest {
         integrated=spy(new FabricRuntime(f.runtime.server,dir,new Properties(),ref->new CraftmaxHostSpi(ref.claims(),ref.moderator(),o->"minor",null,null)));
         integrated.state.classes.put(f.body.helper.owner(),"adult");integrated.bodies.put(f.body.helper.id(),f.body);
         when(f.body.owner().getUUID()).thenReturn(f.body.helper.owner());
+        when(f.body.owner().blockPosition()).thenReturn(new BlockPos(0,64,0));
         doNothing().when(integrated).emit(anyString(),any(),anyMap());
         integrated.clicked(f.body.owner(),f.entity);
         verify(integrated).emit(eq("mc.clicked"),eq(f.body),argThat(data->"minor".equals(data.get("data_class"))));
