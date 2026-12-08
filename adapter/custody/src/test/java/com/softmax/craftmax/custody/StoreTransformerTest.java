@@ -149,6 +149,22 @@ class StoreTransformerTest {
         assertTrue(ledger.validate(ledger.receipt(lease)));
         ledger.release(lease);
     }
+    @Test void legacyClassVersionCanEncodeInjectedClassLiteral() throws Exception {
+        org.objectweb.asm.ClassWriter bytes = new org.objectweb.asm.ClassWriter(0);
+        bytes.visit(org.objectweb.asm.Opcodes.V1_4, org.objectweb.asm.Opcodes.ACC_PUBLIC,
+            "legacy/Storage", null, "java/lang/Object", null);
+        bytes.visitField(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC,
+            "value", "I", null, null).visitEnd();
+        var method = bytes.visitMethod(org.objectweb.asm.Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        method.visitCode(); method.visitInsn(org.objectweb.asm.Opcodes.ICONST_1);
+        method.visitFieldInsn(org.objectweb.asm.Opcodes.PUTSTATIC, "legacy/Storage", "value", "I");
+        method.visitInsn(org.objectweb.asm.Opcodes.RETURN); method.visitMaxs(1, 0); method.visitEnd(); bytes.visitEnd();
+        byte[] transformed = new StoreTransformer().transform(bytes.toByteArray());
+        Class<?> legacy = new ClassLoader(StoreTransformerTest.class.getClassLoader()) {
+            Class<?> define() { return defineClass(null, transformed, 0, transformed.length); }
+        }.define();
+        assertEquals(1, legacy.getField("value").get(null));
+    }
     @Test void bindingCapacityFailureInvalidatesAllReceipts() {
         CustodyLedger limited = new CustodyLedger(() -> true, 4);
         WriteBoundary small = new WriteBoundary(limited, 1);

@@ -33,7 +33,10 @@ final class StoreTransformer {
             @Override public void visit(int version, int access, String name, String signature,
                                         String superName, String[] interfaces) {
                 className = name;
-                super.visit(version, access, name, signature, superName, interfaces);
+                // Pre-Java-5 libraries (e.g. Paper's JOML Math) cannot encode
+                // ldc Class constants. The static-store barrier introduces one.
+                int outputVersion = (version & 0xffff) < Opcodes.V1_5 ? Opcodes.V1_5 : version;
+                super.visit(outputVersion, access, name, signature, superName, interfaces);
             }
             @Override public MethodVisitor visitMethod(int access, String name, String descriptor,
                                                         String signature, String[] exceptions) {

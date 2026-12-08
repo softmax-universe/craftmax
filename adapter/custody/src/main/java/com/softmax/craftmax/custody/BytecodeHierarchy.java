@@ -58,11 +58,21 @@ final class BytecodeHierarchy {
     }
     private Shape get(String name) {
         Shape cached = shapes.get(name); if (cached != null) return cached;
-        try (InputStream in = loader == null ? ClassLoader.getSystemResourceAsStream(name + ".class")
-                                            : loader.getResourceAsStream(name + ".class")) {
+        try (InputStream in = resource(name + ".class")) {
             if (in == null) throw new IllegalArgumentException("class bytes unavailable for frame join: " + name);
             Shape shape = shape(new ClassReader(in)); shapes.put(name, shape); return shape;
         } catch (IOException e) { throw new IllegalArgumentException("cannot read hierarchy " + name, e); }
+    }
+    private InputStream resource(String path) {
+        // Bukkit's plugin resource lookup is intentionally jar-local. Class
+        // resolution still delegates to its parents, so resource lookup must
+        // walk that same ancestry without defining any of those classes.
+        for (ClassLoader current = loader; current != null; current = current.getParent()) {
+            InputStream in = current.getResourceAsStream(path);
+            if (in != null) return in;
+        }
+        InputStream bootstrap = Object.class.getResourceAsStream("/" + path);
+        return bootstrap != null ? bootstrap : ClassLoader.getSystemResourceAsStream(path);
     }
     private static Shape shape(ClassReader reader) {
         return new Shape(reader.getSuperName(), List.of(reader.getInterfaces()), (reader.getAccess() & Opcodes.ACC_INTERFACE) != 0);

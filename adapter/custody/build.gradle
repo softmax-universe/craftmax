@@ -1,4 +1,7 @@
-plugins { id 'java' }
+plugins {
+    id 'java'
+    id 'com.gradleup.shadow' version '8.3.9'
+}
 group = 'com.softmax.craftmax'
 version = '0.1.0'
 repositories { mavenCentral() }
@@ -16,7 +19,19 @@ test {
     testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat 'full' }
 }
 jar {
+    archiveFileName = 'craftmax-custody-monitor-plain.jar'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+shadowJar {
     archiveFileName = 'craftmax-custody-monitor.jar'
     preserveFileTimestamps = false
     reproducibleFileOrder = true
+    relocate 'org.objectweb.asm', 'com.softmax.craftmax.custody.shaded.asm'
+    manifest { attributes('Premain-Class': 'com.softmax.craftmax.custody.agent.CustodyAgent',
+        'Can-Redefine-Classes': 'false', 'Can-Retransform-Classes': 'false') }
+}
+test {
+    dependsOn shadowJar
+    systemProperty 'custody.agent', tasks.shadowJar.archiveFile.get().asFile.absolutePath
 }
