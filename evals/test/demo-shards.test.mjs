@@ -30,6 +30,12 @@ test('advanced coverage is partitioned per transport; saved jobs remain full sco
   assert.equal(job.steps.find(s=>s.name?.startsWith('Two-server border')).if,"matrix.shard == 'border'");
   assert.equal(job.strategy['fail-fast'],false);
 });
+test('feature-branch full scorecards fetch their real main baseline',()=>{
+  for(const name of ['paper-conformance-shard','paper-stories-and-soak']){
+    const checkout=jobs[name].steps.find(s=>s.uses?.startsWith('actions/checkout@'));
+    assert.equal(checkout.with?.['fetch-depth'],0,name);
+  }
+});
 test('both complete catalog jobs enable the roof optional path across Paper restarts',()=>{
   const job=jobs['paper-stories-and-soak'];
   assert.equal(job.env.CRAFTMAX_FILL_AREA,"${{ (matrix.group == 'stories' || matrix.group == 'mutation') && 'true' || 'false' }}");

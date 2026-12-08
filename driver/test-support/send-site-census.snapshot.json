@@ -13202,9 +13202,9 @@
   },
   "evals/stories/product-roof.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "9c1d6643844edbb020a05677a985903e42b4d90c7b9e8db12068585abc265ec9",
-    "callsSignature": "fb70fe21c5bc2f50fc0fc10f0fa3479b8b8e6aa53fc413e469ca70512919b6aa",
-    "callCount": 108,
+    "executableSignature": "3b572fc5d7d1a2e4baa3ef6b78a236dde1277cf8587fff132a711aa3fe81550a",
+    "callsSignature": "59e300b3f9b7cb893f2a11053b5f26c3d301aad86f5a6036caac2f63ef39b17b",
+    "callCount": 110,
     "sendSites": [
       {
         "context": "<module>/productRoofSession/run",

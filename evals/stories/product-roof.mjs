@@ -14,6 +14,11 @@ import {until} from '../../driver/conformance/fixture.mjs';
 import {assertRoofLaunchGate,productRoofExpectations} from './product-roof-contract.mjs';
 import {readStoryWireTrace,rotateStoryWireTrace} from './story-wire-trace.mjs';
 const rows=file=>fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);
+export async function closeRoofResources(cleanup){
+ const errors=[];
+ for(const fn of cleanup.reverse())try{await fn();}catch(e){errors.push(e);}
+ if(errors.length)throw new AggregateError(errors,'roof cleanup failed');
+}
 export function productRoofSession(story,{dataClass='minor',replayPath}={}) {
  if(replayPath)throw Error('roof replay capture not qualified');
  productRoofExpectations(story.id);let preparation,closed=false;const cleanup=[];
@@ -59,9 +64,9 @@ export function productRoofSession(story,{dataClass='minor',replayPath}={}) {
     assert(proxy.events.some(e=>e.direction==='up')&&proxy.events.some(e=>e.direction==='down'));
     assert.deepEqual(f.c.violations,[]);assert.equal(f.o.lastError,null);
     measurements.push({mode,wallMs:done.wallMs,blocksPerMin:rate,actions:done.outcomes.length,addedRttMs:150});
-   } finally {for(const fn of local.reverse())await fn();}
+   } finally {await closeRoofResources(local);}
   }
   const views=productRoofExpectations(story.id);views.wire.measurements=measurements;return views;
  };
- return {async collect(step,{signal}){if(closed)throw Error('roof story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}for(const fn of cleanup.reverse())await fn();}};
+ return {async collect(step,{signal}){if(closed)throw Error('roof story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}await closeRoofResources(cleanup);}};
 }
