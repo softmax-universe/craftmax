@@ -360,10 +360,11 @@ export class Connector extends EventEmitter {
       // Both host hooks can reenter. No callbacks may follow final admission.
       try {
         this.#log(s, 'to_adapter', msg);
-        if (verify && !verify()) return Promise.resolve(refuse('text_suppressed'));
         // Restrictive host fence only; it cannot bypass schema, route, text or
-        // adapter authorization. Run after reentrant hooks, before send custody.
+        // adapter authorization. Text context must be checked after this hook,
+        // since even an approving hook may have revoked text availability.
         if (admit() !== true) return Promise.resolve(refuse('host_action_superseded'));
+        if (verify && !verify()) return Promise.resolve(refuse('text_suppressed'));
       } catch {
         this.#disconnect(s, true, ws);
         return Promise.resolve(refuse('disconnected'));

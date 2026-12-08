@@ -107,6 +107,21 @@ test('pure custody control transition fences a pending model correlation without
   assert.equal(before.core.model.correlation_id,'delayed-model','pure transition leaves input untouched');
 });
 
+test('idle pause with lost stop reconnects and resumes before first job',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'idle-custody-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const options={authorize:()=>true},c=configuration('move-block'),ep=endpoint('move-block');
+  const rt=new CustodiedJobRuntime(root,body,options);rt.connect(c.admission);
+  rt.pause();const oldStop=rt.snapshot().custody.stopId;rt.interrupt();
+  const reopened=new CustodiedJobRuntime(root,body,options);reopened.connect(c.admission);
+  assert.notEqual(reopened.snapshot().custody.stopId,oldStop);
+  await reopened.drain(a=>ep.apply(a));reopened.resume(c.admission);
+  assert.equal(reopened.status().status,'idle');
+  reopened.accept({body,...c.context});reopened.accept({body,...c.event});
+  await settle(reopened,c,ep);assert.equal(reopened.status().status,'done');
+  assert.equal(ep.sent.some(a=>a.correlation_id===oldStop),false);
+});
+
 test('pause with lost stop receipt reconnects through a fresh barrier rather than stranding resume',async t=>{
   const {rt,c,ep,root,options}=setup(t);
   rt.pause();const oldStop=rt.snapshot().custody.stopId;

@@ -66,7 +66,8 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
     if (this.connected) throw Error('disconnect old route before reconnect');
     const s=this.snapshot();
     if (s.recoveryTerminal) throw Error('terminal helper cannot reconnect');
-    if (!s.core.job || ['done','unsupported'].includes(s.custody?.status)) return super.connect(admission);
+    if ((!s.core.job && !suspended.has(s.custody?.status))
+      || ['done','unsupported'].includes(s.custody?.status)) return super.connect(admission);
     // Fresh state must be observed AFTER this route admission. A saved state or
     // an old receipt is never a restart reconciliation witness.
     this.awaitingState=copy(admission);
