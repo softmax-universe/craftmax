@@ -3,7 +3,6 @@
 - Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
 - `minds/model-port/README.md`: token refresh; no partial recordings.
-- `coglets/minecraft-villager/README.md`.
 - Forestry: `minds/core/forestry.README.md`.
 
 - Villager: `coglets/minecraft-villager/README.md`; model: `minds/model-port/`.
