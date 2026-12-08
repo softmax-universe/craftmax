@@ -116,4 +116,4 @@
 - Voice: `examples/voice-companion/`.
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- Custody: `adapter/custody/README.md`; palette arrays≠world lifecycle custody. Exempt only actual JVM loader identities, not foreign package names. Grants OFF pending full binder/helper integration.
+- Custody: `adapter/custody/README.md`; owning edges≠lifecycle custody; JVM loader identity only. Grants OFF pending full binder/helper integration.

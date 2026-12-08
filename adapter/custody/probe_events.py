@@ -25,6 +25,7 @@ def main():
     parser.add_argument("--native", action="store_true", help="test partial native semantic entries with a separate TEST ledger")
     args = parser.parse_args()
     source_paths = [ROOT / "adapter/custody/probe_events.py",
+                    ROOT / "demo/server.sh",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEventProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/ProtectionFixture.java"]
     if args.native:
@@ -51,10 +52,10 @@ def main():
         if key.startswith("CRAFTMAX_") or key in {"PAPER_JAR", "JAVA", "ADAPTER_JAR", "WHITELIST", "ADAPTER_AUTH", "SERVER_NAME"}:
             del env[key]
     env.update(CRAFTMAX_STATE=str(state), BIND="127.0.0.1", MC_PORT=str(ports[0]),
-               RCON_PORT=str(ports[1]), ADAPTER_PORT=str(ports[2]))
+               RCON_PORT=str(ports[1]), ADAPTER_PORT=str(ports[2]), CRAFTMAX_STARTUP_SECONDS="420")
     # Do not inherit another agent/monitor. This test intentionally isolates the
     # event-only mechanism, not the incomplete generic startup transformer.
-    env["JAVA_TOOL_OPTIONS"] = ("-XX:ActiveProcessorCount=2 -Dcraftmax.custody.eventProbe=true "
+    env["JAVA_TOOL_OPTIONS"] = ("-XX:ActiveProcessorCount=4 -Dcraftmax.custody.eventProbe=true "
                                 f"-Dcraftmax.custody.eventProbeRoot={paper}")
     env.pop("JDK_JAVA_OPTIONS", None)
     env.pop("_JAVA_OPTIONS", None)
@@ -69,7 +70,7 @@ def main():
             monitor_jar = ROOT / "adapter/custody/build/libs/craftmax-custody-monitor.jar"
             env["JAVA_TOOL_OPTIONS"] += (f" -javaagent:{probe_jar}={monitor_jar}"
                                           " -Dcraftmax.custody.nativeProbe=true")
-        subprocess.run([str(ROOT / "demo/server.sh"), "up"], cwd=ROOT, env=env, check=True, timeout=300)
+        subprocess.run([str(ROOT / "demo/server.sh"), "up"], cwd=ROOT, env=env, check=True, timeout=480)
         log = state / "paper.log"
         deadline = time.monotonic() + 30
         while True:
@@ -129,6 +130,16 @@ def main():
                                            ("actual-grown-hash-byId", "state=LOST oldValid=false")):
                 if not any(f"native-palette={palette_case} stateEvidence={expected}" in line for line in lines):
                     raise AssertionError("missing actual world palette-storage proof: " + palette_case)
+            for owner_case, expected in (("unrelated-entity-tick", "state=HELD oldValid=true"),
+                                         ("identical-pdc-edge", "state=LOST oldValid=false"),
+                                         ("helper-identical-pdc-edge", "state=HELD oldValid=true"),
+                                         ("unrelated-section-counts", "state=HELD oldValid=true"),
+                                         ("identical-section-states-edge", "state=LOST oldValid=false"),
+                                         ("helper-section-replacement", "state=HELD oldValid=true"),
+                                         ("retained-old-section-alias", "state=LOST oldValid=false"),
+                                         ("published-new-section-alias", "state=LOST oldValid=false")):
+                if not any(f"native-owner={owner_case} {expected}" in line for line in lines):
+                    raise AssertionError("missing actual native owner-edge proof: " + owner_case)
         result = {"result": "partial-native-fences-with-pdc-graph" if args.native else "event-only-custody-disproved", "productionGrants": False,
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(state)}

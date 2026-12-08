@@ -19,6 +19,27 @@ public final class NativeProbeSupport {
         if (paletteGraph == null) paletteGraph = new NativeGraph(new PaperPaletteGraph(palette,8192),32768,65536);
         retryBinding(() -> BOUNDARY.bindGraph(palette,List.of(PALETTE_RESOURCE),paletteGraph));
     }
+    public static void bindSectionOwner(Object section) throws Exception {
+        var field = section.getClass().getField("states");
+        Object palette = field.get(section);
+        if (paletteGraph == null) paletteGraph = new NativeGraph(new PaperPaletteGraph(palette,8192),32768,65536);
+        retryBinding(() -> BOUNDARY.bindField(section,field,List.of(PALETTE_RESOURCE),paletteGraph));
+    }
+    public static void bindPdcOwner(Object craftEntity) throws Exception {
+        Class<?> owner = Class.forName("org.bukkit.craftbukkit.entity.CraftEntity",false,craftEntity.getClass().getClassLoader());
+        var field = owner.getDeclaredField("persistentDataContainer"); field.setAccessible(true);
+        Object pdc = field.get(craftEntity);
+        if (pdcGraph == null) pdcGraph = new NativeGraph(new PaperPdcGraph(pdc.getClass(),8192),16384,32768);
+        retryBinding(() -> BOUNDARY.bindField(craftEntity,field,List.of(RESOURCE),pdcGraph));
+    }
+    public static void ownerHelper(Class<?> anchor, boolean palette, Runnable commit) throws Exception {
+        var provenance = new WriterProvenance(anchor,"nativeOwnerCommit",
+            "(Ljava/lang/Object;Ljava/lang/reflect/Field;Ljava/lang/Object;)V",List.of());
+        var prior = LEDGER.receipt(lease);
+        LEDGER.helperWrite(lease,prior,List.of(palette ? PALETTE_RESOURCE : RESOURCE),provenance,commit::run);
+        old = LEDGER.receipt(lease); requireHeld();
+        if (LEDGER.validate(prior) || old.sequence() <= prior.sequence()) throw new AssertionError("owner edge did not fence sequence");
+    }
     public static void paletteHelper(Class<?> anchor, Object palette, Runnable commit) throws Exception {
         ClassLoader loader = palette.getClass().getClassLoader();
         List<Class<?>> nativeTypes = new ArrayList<>();

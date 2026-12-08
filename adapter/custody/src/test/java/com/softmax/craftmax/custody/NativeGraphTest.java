@@ -12,6 +12,9 @@ class NativeGraphTest {
     public static final class Hooks {
         static WriteBoundary boundary;
         public static Object before(Object storage, Object reference, String site) { return boundary.before(storage, reference, site); }
+        public static Object beforeField(Object storage, Class<?> owner, String name, String desc, Object reference, String site) {
+            return boundary.beforeField(storage, owner, name, desc, reference, site);
+        }
         public static void after(Object token) { ((Write)token).close(); }
         public static void failed(Object token) { ((Write)token).failed(); }
     }

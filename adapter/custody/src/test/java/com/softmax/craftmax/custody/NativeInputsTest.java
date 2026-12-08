@@ -40,9 +40,10 @@ class NativeInputsTest {
     }
     @Test void sameLoaderNameCannotChangeRecordedInput() throws Exception {
         ClassLoader loader = new ClassLoader() {};
-        byte[] original = {1,2,3};
-        NativeInputs.record(loader,"probe/Identity",original);
-        NativeInputs.record(loader,"probe/Identity",original.clone());
-        assertThrows(IllegalStateException.class,() -> NativeInputs.record(loader,"probe/Identity",new byte[]{1,2,4}));
+        byte[] original = bytes(NativeInputsTest.class);
+        String name = Type.getInternalName(NativeInputsTest.class);
+        NativeInputs.record(loader,name,original);
+        NativeInputs.record(loader,name,original.clone());
+        assertThrows(IllegalStateException.class,() -> NativeInputs.record(loader,name,new byte[]{1,2,4}));
     }
 }

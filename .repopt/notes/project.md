@@ -82,4 +82,4 @@
 - Product image live-only slice: `ops/image/PRODUCT.md`, configVersion2/job schemaVersion1 in `connector/runtime/product/CONTRACT.md`. Actual pinned backend and recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements; updates drain-only.
 - Follow start observations are not terminal receipts (connector/README.md).
 - Voice: `examples/voice-companion/`.
-- Custody WIP: `adapter/custody/README.md`; partial native API/indirect/PDC/item/palette storage proof, not whole-region lifecycle custody. Seven oversized methods fenced; foreign namespace names are not trusted loader identities. Production grants OFF pending complete binder/helper resume integration.
+- Custody WIP: `adapter/custody/README.md`; partial native API/indirect/PDC/item/palette/owning-edge proof, not whole-root lifecycle custody. Seven oversized methods fenced; foreign namespaces are not loader authority. Production grants OFF pending complete binder/helper resume integration.

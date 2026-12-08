@@ -12,6 +12,13 @@ public final class BoundaryHooks {
         WriteBoundary current = boundary;
         return current == null ? null : current.before(storage, newReference, site);
     }
+    /** Exact ordinary/reflective field coordinate; symbolic owners are resolved
+     * using JVM field lookup, never by parsing a caller-provided site string. */
+    public static Object beforeField(Object storage, Class<?> owner, String name, String descriptor,
+                                     Object reference, String site) {
+        WriteBoundary current = boundary;
+        return current == null ? null : current.beforeField(storage, owner, name, descriptor, reference, site);
+    }
     /** Whole-method conservative fence, not a helper authorization entry point. */
     public static Object opaque(String site) {
         WriteBoundary current = boundary;
@@ -39,9 +46,11 @@ public final class BoundaryHooks {
     }
     public static Object beforeReflective(java.lang.reflect.Field field, Object receiver,
                                           Object reference, String site) {
+        if (field.getType().isPrimitive()) reference = null; // boxed Field.set is not reference publication
         Object storage = java.lang.reflect.Modifier.isStatic(field.getModifiers())
             ? field.getDeclaringClass() : receiver;
-        return before(storage, reference, site);
+        if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) return before(storage, reference, site);
+        return beforeField(storage, field.getDeclaringClass(), field.getName(), field.getType().descriptorString(), reference, site);
     }
     /** Instance/array VarHandles have an exact storage coordinate. They do not
      * execute application callbacks; equal/CAS-failed attempts are still writes.
@@ -49,6 +58,7 @@ public final class BoundaryHooks {
     public static Object beforeVarHandle(java.lang.invoke.VarHandle handle, Object coordinate,
                                          Object reference, String site) {
         if (handle.coordinateTypes().isEmpty()) return opaque(site);
+        if (handle.varType().isPrimitive()) reference = null; // signature-polymorphic calls may box primitives
         return before(coordinate, reference, site);
     }
     /** Reflection into an instrumented body retains its ordinary barriers;
@@ -76,8 +86,10 @@ public final class BoundaryHooks {
     }
     // JVMS 5.4.3.2: own fields, then recursively superinterfaces, then superclass.
     // Descriptor is part of identity; Java source's name-only lookup is not enough.
-    private static Class<?> declaring(Class<?> owner, String name, String descriptor) {
-        for (java.lang.reflect.Field field : owner.getDeclaredFields())
+    static Class<?> declaring(Class<?> owner, String name, String descriptor) {
+        Boolean observed = NativeInputs.declaresField(owner, name, descriptor);
+        if (Boolean.TRUE.equals(observed)) return owner;
+        if (observed == null) for (java.lang.reflect.Field field : owner.getDeclaredFields())
             if (field.getName().equals(name) && field.getType().descriptorString().equals(descriptor)) return owner;
         for (Class<?> iface : owner.getInterfaces()) {
             Class<?> found = findDeclaring(iface, name, descriptor);

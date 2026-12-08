@@ -6,6 +6,65 @@ an operator server or merge it as completion of the custody prerequisite.
 qualification override, environment flag or late-attach mode. Its separate jar
 is not packaged into the adapter, image or frozen product configuration.
 
+## Owner-edge checkpoint (still NOT completion)
+
+Required invariant: complete useful native world/inventory/equipment/PDC custody,
+including live root lifecycle and exact epoch/generation/sequence consumption by
+an actual helper resume-authority check. This remains unfinished. Production
+acquisitions are OFF; no `adapter/src/main` consumer or grant was enabled.
+
+Suggested mechanism advanced: `WriteBoundary.bindField` atomically watches an
+exact owning instance field plus its current child closure without leasing every
+field of the owner. A non-helper store to that field revokes before the original
+instruction even if it publishes the same identity or null; unrelated tick and
+position fields remain writable. Native direct/reflective fields resolve by
+actual declaring class, name AND descriptor; VarHandles with unrevealed fields
+conservatively affect all projected resources on their receiver. Primitive
+reflection/adapted VarHandle boxes are not mistaken for reference publication.
+Retained old aliases and newly published descendants stay fenced. Null/primitive
+owner-edge-only bindings also stop the epoch on an unknown opaque operation.
+
+Field metadata is read from observed transformer input (bounded independently),
+not inherited resources or reflective enumeration of all declared field types.
+This preserves valid inherited JVM field writes when unrelated optional plugin
+field descriptors are absent. The normal provenance path includes `beforeField`;
+callbacks still cannot borrow the exact helper anchor.
+
+Executed unit checks: 155 custody tests with the pinned Paper layout fixture,
+583 adapter tests plus jar, zero failures/errors/skips. The layouts strip native
+initialization; they are not actual server qualification. Narrow independent
+review found the boxed-primitive reflection and optional-field lookup defects;
+both were reproduced and covered by fixes/regressions. An additional adapted
+primitive VarHandle regression was observed red, then passed after its fix.
+
+The expanded real-Paper fixture checks `CraftEntity.persistentDataContainer`
+and `LevelChunkSection.states` owner edges, unrelated entity ticks/section count
+updates, exact helper replacement and retained/published palette aliases. Native
+results are recorded separately under `evidence/`; never infer a native pass
+from successful unit tests. Two initial expanded attempts exhausted the ordinary
+240-second startup deadline before probes ran; their raw logs are retained.
+The launcher still defaults to 240 seconds, with a validated bounded 30..600
+`CRAFTMAX_STARTUP_SECONDS` for instrumented tests. The custody probe uses 420
+seconds and four processors, with a 480-second outer startup bound. These are
+startup budgets, NOT continuity or soak windows; no live operator is involved.
+
+This primitive does NOT watch chunk registration/unload, section-array ownership,
+block-entity membership, helper registration/lifecycle, canonical interpretation
+metadata or ordinary rich item defaults. Bind the complete ancestry before
+acquisition; do not mistake one watched terminal edge for full-root custody.
+The complete server binder, sealed private helper anchors, and authenticated
+expected-receipt consumer remain required before ready/merge/card completion.
+
+Final expanded native attempt reached the probe: all prior native controls and
+the unrelated-section-counts control passed, then the fixture's reflective store
+to final `LevelChunkSection.states` threw `IllegalAccessException`. The fixture
+now explicitly opens that field; this last fixture-only fix is NOT yet rerun.
+Raw failure is `evidence/native-owner-final-fixture-failure.log`; do not claim an
+expanded owner-edge native pass from it. Separately, the executed negative in
+`evidence/hidden-definition/` demonstrates a transformed caller can create a
+hidden class whose identical raw store leaves a TEST receipt valid. This is an
+additional concrete writer-definition gap to fence before production grants.
+
 ## Palette-storage / namespace checkpoint (still NOT completion)
 
 Required invariant remains useful continuous world/inventory/equipment/PDC

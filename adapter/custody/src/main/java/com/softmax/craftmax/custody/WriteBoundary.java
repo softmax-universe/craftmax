@@ -14,7 +14,64 @@ final class WriteBoundary {
     private final IdentityHashMap<Object, Set<Resource>> bindings = new IdentityHashMap<>();
     private final IdentityHashMap<Object, Integer> pending = new IdentityHashMap<>();
     private final Map<Resource, NativeGraph> graphs = new HashMap<>();
+    private record FieldKey(Class<?> owner, String name, String descriptor) {
+        static FieldKey of(java.lang.reflect.Field field) {
+            return new FieldKey(field.getDeclaringClass(), field.getName(), field.getType().descriptorString());
+        }
+    }
+    // An owning edge is NOT whole-object custody. LivingEntity tick/position
+    // fields must remain writable while its equipment edge is watched. Retain
+    // both edge keys and old child identities across replacement/release.
+    private final IdentityHashMap<Object, Map<FieldKey, Set<Resource>>> fields = new IdentityHashMap<>();
+    private int fieldCount;
     private BlockAddressIndex blockAddresses;
+
+    /** Bind one exact owner edge and its current storage closure atomically.
+     * Does not certify the owner's lifecycle, other fields, or writer coverage.
+     * Null children and primitive ownership fields are valid; every attempted
+     * store to the edge still revokes, even an identical/null replacement. */
+    void bindField(Object owner, java.lang.reflect.Field field, Collection<Resource> resources, NativeGraph graph) {
+        synchronized (ledger) {
+            ledger.requireQuiescent();
+            Objects.requireNonNull(owner); Objects.requireNonNull(field); Objects.requireNonNull(graph);
+            if (java.lang.reflect.Modifier.isStatic(field.getModifiers())
+                    || !field.getDeclaringClass().isInstance(owner) || !field.trySetAccessible())
+                throw new IllegalArgumentException("unsupported native owner field");
+            Set<Resource> exact = Set.copyOf(resources);
+            if (exact.isEmpty()) throw new IllegalArgumentException("field needs a resource");
+            for (Resource resource : exact) {
+                NativeGraph prior = graphs.get(resource);
+                if (prior != null && prior != graph) throw new IllegalStateException("resource graph policy changed");
+            }
+            FieldKey key = FieldKey.of(field);
+            Map<FieldKey, Set<Resource>> prior = fields.get(owner);
+            boolean additional = prior == null || !prior.containsKey(key);
+            if (additional && fieldCount >= maxObjects)
+                throw new IllegalStateException("native field binding capacity exhausted");
+            Object child;
+            try { child = field.getType().isPrimitive() ? null : field.get(owner); }
+            catch (IllegalAccessException e) { throw new IllegalArgumentException("native owner field inaccessible", e); }
+            List<Object> closure = child == null ? List.of() : graph.closure(child);
+            preflight(closure);
+            // Publish only after ALL reflection/layout/closure/capacity checks.
+            for (Resource resource : exact) graphs.put(resource, graph);
+            fields.computeIfAbsent(owner, ignored -> new HashMap<>())
+                .computeIfAbsent(key, ignored -> new HashSet<>()).addAll(exact);
+            if (additional) fieldCount++;
+            for (Object value : closure) bind(value, exact, true);
+        }
+    }
+
+    CustodyLedger.Write beforeField(Object storage, Class<?> owner, String name, String descriptor,
+                                    Object reference, String site) {
+        synchronized (ledger) {
+            if (fields.isEmpty()) return before(storage, reference, site);
+            FieldKey key = null;
+            if (fields.containsKey(storage))
+                key = new FieldKey(BoundaryHooks.declaring(owner, name, descriptor), name, descriptor);
+            return admit(Collections.singletonList(storage), reference, site, false, true, key);
+        }
+    }
 
     /** Address binding is an API-attempt projection only, NOT chunk/alias coverage. */
     void bindBlock(Object block, Collection<Resource> resources) {
@@ -102,7 +159,7 @@ final class WriteBoundary {
     CustodyLedger.Write before(Object storage, Object newReference, String site) {
         synchronized (ledger) {
             // Single immutable target avoids startup identity-set allocation.
-            if (bindings.isEmpty()) return admitResolved(Collections.singletonList(storage), Set.of(), newReference, site);
+            if (bindings.isEmpty() && fields.isEmpty()) return admitResolved(Collections.singletonList(storage), Set.of(), newReference, site);
             return admit(Collections.singletonList(storage), newReference, site, false);
         }
     }
@@ -112,6 +169,11 @@ final class WriteBoundary {
     }
 
     private CustodyLedger.Write admit(Collection<Object> targets, Object newReference, String site, boolean semantic) {
+        return admit(targets, newReference, site, semantic, false, null);
+    }
+
+    private CustodyLedger.Write admit(Collection<Object> targets, Object newReference, String site,
+                                      boolean semantic, boolean fieldAttempt, FieldKey field) {
         synchronized (ledger) {
             Set<Object> identities = Collections.newSetFromMap(new IdentityHashMap<>());
             Set<Resource> discovered = new HashSet<>();
@@ -122,6 +184,11 @@ final class WriteBoundary {
                     if (storage == null) continue;
                     identities.add(storage);
                     discovered.addAll(bindings.getOrDefault(storage, Set.of()));
+                    Map<FieldKey, Set<Resource>> edges = fields.get(storage);
+                    if (edges != null) {
+                        if (fieldAttempt) discovered.addAll(edges.getOrDefault(field, Set.of()));
+                        else for (Set<Resource> resources : edges.values()) discovered.addAll(resources);
+                    }
                     // Exact JDK view/iterator links, not foreign virtual getters.
                     for (NativeGraph graph : policies) {
                         Object owner = graph.owner(storage);
@@ -204,10 +271,10 @@ final class WriteBoundary {
             // a full graph requalification mechanism exists, stop the epoch.
             // Startup scopes before ANY bindings remain admission-fenced but do
             // not prevent a future initial graph qualification.
-            if (!bindings.isEmpty()) ledger.stop("opaque method invalidated native alias coverage at " + site);
+            if (!bindings.isEmpty() || !fields.isEmpty()) ledger.stop("opaque method invalidated native alias coverage at " + site);
             CustodyLedger.Write write = ledger.beginOpaque(site);
             write.onCompletion(() -> {
-                if (!bindings.isEmpty()) ledger.stop("native bindings overlapped opaque method at " + site);
+                if (!bindings.isEmpty() || !fields.isEmpty()) ledger.stop("native bindings overlapped opaque method at " + site);
             });
             return write;
         }

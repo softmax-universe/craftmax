@@ -16,6 +16,7 @@ final class StoreTransformer {
     private static final Type HOOK = Type.getType(BoundaryHooks.class);
     private static final Type OBJECT = Type.getType(Object.class);
     private static final Method BEFORE = new Method("before", "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;");
+    private static final Method FIELD = new Method("beforeField", "(Ljava/lang/Object;Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;");
     private static final Method AFTER = new Method("after", "(Ljava/lang/Object;)V");
     private static final Method FAILED = new Method("failed", "(Ljava/lang/Object;)V");
     private static final Method STATIC = new Method("beforeStatic", "(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;");
@@ -123,7 +124,11 @@ final class StoreTransformer {
                             int local = local("value", type);
                             storeLocal(local, type);
                             boolean reference = type.getSort() == Type.OBJECT || type.getSort() == Type.ARRAY;
-                            if (opcode == PUTFIELD) hookReceiver(reference ? local : -1, site("field:" + owner + "." + field));
+                            if (opcode == PUTFIELD) {
+                                dup(); push(Type.getObjectType(owner)); push(field); push(desc);
+                                if (reference) loadLocal(local, type); else visitInsn(ACONST_NULL);
+                                push(site("field:" + owner + "." + field)); invokeStatic(HOOK, FIELD);
+                            }
                             else {
                                 push(Type.getObjectType(owner)); push(field); push(desc);
                                 if (reference) loadLocal(local, type); else visitInsn(ACONST_NULL);

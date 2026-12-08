@@ -173,6 +173,7 @@ final class CustodyEventProbe {
                 nativeGraphChecks(pdc, key);
                 nativeItemStorageChecks(handle.getClass().getMethod("getMainHandItem").invoke(handle));
                 nativePaletteStorageChecks(left);
+                nativePdcOwnerChecks(body);
                 plugin.getLogger().info("CUSTODY_EVENT_PROBE native-transformed=" + nativeCall("transformed"));
             }
             complete = true;
@@ -395,6 +396,63 @@ final class CustodyEventProbe {
         plugin.getLogger().info("CUSTODY_EVENT_PROBE native-palette=published-world-long stateEvidence=" + nativeCall("result"));
         nativeCall("disarm");
         nativeHashPaletteChecks(palette);
+        nativeSectionOwnerChecks(section);
+    }
+
+    private void nativePdcOwnerChecks(IronGolem body) throws Exception {
+        Class<?> craft = Class.forName("org.bukkit.craftbukkit.entity.CraftEntity",false,body.getClass().getClassLoader());
+        var field = craft.getDeclaredField("persistentDataContainer"); field.setAccessible(true);
+        Object pdc = field.get(body);
+        nativeBind("bindPdcOwner",body);
+        nativeCall("arm"); body.setTicksLived(body.getTicksLived()+1); nativeCall("requireHeld");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-owner=unrelated-entity-tick " + nativeCall("result"));
+        field.set(body,pdc); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-owner=identical-pdc-edge " + nativeCall("result"));
+        nativeCall("disarm");
+        nativeCall("arm");
+        Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null)
+            .getMethod("ownerHelper",Class.class,boolean.class,Runnable.class)
+            .invoke(null,CustodyEventProbe.class,false,(Runnable) () -> nativeOwnerCommit(body,field,pdc));
+        nativeCall("requireHeld");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-owner=helper-identical-pdc-edge " + nativeCall("result"));
+        nativeCall("disarm");
+    }
+
+    private void nativeSectionOwnerChecks(Object section) throws Exception {
+        var field = section.getClass().getField("states"); field.setAccessible(true);
+        Object oldPalette = field.get(section);
+        Object oldData = oldPalette.getClass().getField("data").get(oldPalette);
+        Object oldStorage = oldData.getClass().getMethod("storage").invoke(oldData);
+        long[] oldRaw = (long[])oldStorage.getClass().getMethod("getRaw").invoke(oldStorage);
+        Object next = oldPalette.getClass().getMethod("copy").invoke(oldPalette);
+        nativeBind("bindSectionOwner",section);
+        nativeCall("arm");
+        section.getClass().getMethod("recalcBlockCounts").invoke(section); nativeCall("requireHeld");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-owner=unrelated-section-counts " + nativeCall("result"));
+        field.set(section,oldPalette); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-owner=identical-section-states-edge " + nativeCall("result"));
+        nativeCall("disarm");
+        nativeCall("arm");
+        Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null)
+            .getMethod("ownerHelper",Class.class,boolean.class,Runnable.class)
+            .invoke(null,CustodyEventProbe.class,true,(Runnable) () -> nativeOwnerCommit(section,field,next));
+        nativeCall("requireHeld");
+        require(field.get(section)==next,"helper did not publish replacement palette");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-owner=helper-section-replacement " + nativeCall("result"));
+        nativeCall("disarm");
+        Object nextData = next.getClass().getField("data").get(next);
+        Object nextStorage = nextData.getClass().getMethod("storage").invoke(nextData);
+        long[] nextRaw = (long[])nextStorage.getClass().getMethod("getRaw").invoke(nextStorage);
+        for (boolean old : List.of(true,false)) {
+            nativeCall("arm"); long[] words = old ? oldRaw : nextRaw; words[0]=words[0]; nativeCall("requireLost");
+            plugin.getLogger().info("CUSTODY_EVENT_PROBE native-owner="+(old?"retained-old-section-alias":"published-new-section-alias")+" "+nativeCall("result"));
+            nativeCall("disarm");
+        }
+    }
+
+    private static void nativeOwnerCommit(Object owner, java.lang.reflect.Field field, Object value) {
+        try { field.set(owner,value); }
+        catch (IllegalAccessException e) { throw new IllegalStateException(e); }
     }
 
     private void nativeHashPaletteChecks(Object original) throws Exception {
