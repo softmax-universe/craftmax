@@ -587,9 +587,12 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(self.h.proc.poll())
             await asyncio.sleep(.01)
         await self.session.start(str(self.h.state / 'runtime.sock'))
-        end = time.monotonic() + 3
+        # Endpoint startup has its own five-second ready budget plus adapter
+        # negotiation. This is fixture readiness, not the measured kill window.
+        end = time.monotonic() + 10
         while not any(e['type'] == 'event' for e in self.events):
             self.assertLess(time.monotonic(), end)
+            self.assertFalse(self.session.stopped, 'surface stopped before fixture route readiness')
             await asyncio.sleep(.01)
 
     async def act(self, req=None):
