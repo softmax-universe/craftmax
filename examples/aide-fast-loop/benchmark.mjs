@@ -50,6 +50,7 @@ export async function benchmark({ stateDir, harnessDir, mcPort, rconPort, adapte
       craftmaxCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
       bridgeSha256: hash(new URL('../../connector/aide2.mjs', import.meta.url)),
       connectorSha256: hash(new URL('../../connector/index.mjs', import.meta.url)) };
+    report.sources.adapterJarSha256 = hash(new URL('../../adapter/build/libs/craftmax-adapter.jar', import.meta.url));
     rcon = await Rcon.connect({ host: '127.0.0.1', port: rconPort, password: readFileSync(join(stateDir, 'rcon.secret'), 'utf8').trim() });
     report.paperVersion = readFileSync(join(stateDir, 'paper.log'), 'utf8').match(/Starting minecraft server version ([^\r\n]+)/)?.[1];
     assert.equal(report.paperVersion, '1.21.8', 'owned Paper startup must confirm the pinned version');

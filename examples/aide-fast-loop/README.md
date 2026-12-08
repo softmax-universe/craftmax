@@ -67,6 +67,11 @@ actions pass through real `Connector` schema/capability/pacing checks and the
 Paper adapter. RCON is only operator scaffolding/grading, never a helper actuator.
 No second adapter connector is started.
 
+Accepted Paper tasks mark the existing cadence-bound `mc_state` publisher pending
+for the next server tick, after the runner ticks. They no longer wait for the
+one-second background state diff. This is an observation of the active task, not
+an early fabricated terminal receipt; rejected/busy requests do not mark a start.
+
 This benchmark does **not** launch the full harness server, speaker, builder or
 Coglet runtime. Registration-change counts are changes of the actual received
 hello catalog digest, not fabricated full-harness `registration.changed` events;

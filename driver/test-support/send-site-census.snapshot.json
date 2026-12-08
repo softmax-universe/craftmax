@@ -19200,9 +19200,9 @@
   },
   "examples/aide-fast-loop/benchmark.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "8a90df01b3346856590b7a58beb6990dfa1458f96107e28d7692b45059a72527",
-    "callsSignature": "2dbae5bf0dec8b44fe5b5a33f1e31dac2083cbf12730f2091d6b33df6bae30ff",
-    "callCount": 159,
+    "executableSignature": "85c07509095eec704c50b323eee41f6cd5c5496f3fbf2dfebb6f790e7596a602",
+    "callsSignature": "711e97efd9001006ccd117a04464724bac9d0d56320d7458e5d46dbfb663ae0e",
+    "callCount": 161,
     "sendSites": [
       {
         "context": "<module>/benchmark",
