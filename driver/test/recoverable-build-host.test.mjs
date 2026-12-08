@@ -67,3 +67,33 @@ test('admission cannot create an intent larger than the recovery reader limit',a
  const placements=Array.from({length:2048},(_,i)=>({x:i%32,y:78+Math.floor(i/1024),z:Math.floor(i/32)%32,block:'minecraft:oak_planks'}));
  await assert.rejects(h.start({id:'large',kind:'build',params:{source:job.params.source,placements}}),/capacity/);assert.deepEqual(sent,[]);
 });
+
+for(const mode of ['throw','async','close'])test(`recovery ${mode} observer faults before memory/effects and permanently fences host`,async t=>{
+ const o=await setup(t),sent=[];let host,observed=0;
+ host=await RecoverableBuildHost.open({...o,deliver:async a=>sent.push(a),observeTransition:()=>{
+  observed++;if(mode==='throw')throw Error('private capture error');
+  if(mode==='async')return Promise.reject(Error('async observer'));
+  host.close();
+ }});t.after(()=>host.close());
+ await assert.rejects(host.start(job),/transition\/capture failed/);assert.deepEqual(sent,[]);
+ assert.equal(host.snapshot().job,null);assert.equal(observed,1);
+ await assert.rejects(host.start(job),/occupied/);
+});
+test('detached recovery observations cannot replace reducer inputs, memory or effects',async t=>{
+ const o=await setup(t),seen=[],sent=[];
+ const h=await RecoverableBuildHost.open({...o,observeTransition:(event,before,out)=>{
+  seen.push(structuredClone({event,before,out}));event.body='foreign';before.body='foreign';out.actions.length=0;out.memory.body='foreign';
+ },deliver:async a=>{sent.push(a);throw Error('real dispatch boundary');}});t.after(()=>h.close());
+ await assert.rejects(h.start(job),/real dispatch boundary/);
+ assert.deepEqual(seen.map(r=>r.event.kind),['recovery.initialize','build.context','job.start']);
+ assert.equal(sent[0].kind,'mc.query');assert.equal(sent[0].body,o.body);assert.equal(h.snapshot().job.id,job.id);
+});
+for(const reject of [false,true])test(`post-close ${reject?'rejected':'successful'} receipt cannot enter observer`,async t=>{
+ const o=await setup(t),seen=[];let settle,ready;
+ const started=new Promise(r=>ready=r),pending=new Promise((resolve,rejectFn)=>settle=reject?rejectFn:resolve);
+ const h=await RecoverableBuildHost.open({...o,observeTransition:e=>seen.push(e.kind),deliver:async()=>{ready();return pending;}});
+ const running=h.start(job);running.catch(()=>{});await started;await h.close();const n=seen.length;
+ settle(reject?Error('late transport failure'):{kind:'mc.result',body:o.body,payload:{status:'done',code:'ok'}});
+ if(reject)await assert.rejects(running,/late transport failure/);else await running;
+ assert.equal(seen.length,n);await h.close();
+});

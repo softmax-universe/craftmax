@@ -1,0 +1,31 @@
+{
+  "alias": "coglet:ada",
+  "persona": "Ada is a thoughtful librarian. Enjoy quiet afternoons and village books.",
+  "landmarks": [
+    {
+      "x": 10,
+      "y": 78,
+      "z": 0
+    },
+    {
+      "x": 0,
+      "y": 78,
+      "z": -10
+    },
+    {
+      "x": -15,
+      "y": 78,
+      "z": -16
+    },
+    {
+      "x": -10,
+      "y": 78,
+      "z": 0
+    },
+    {
+      "x": 0,
+      "y": 78,
+      "z": 6
+    }
+  ]
+}
