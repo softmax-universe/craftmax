@@ -27,7 +27,7 @@ import org.bukkit.util.Vector;
 
 /** Persistent demo bodies. Paper owns entities; core owns the ticked task lifecycle. */
 final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
-    private static final List<String> OPS = List.of("mc.goto", "mc.follow", "mc.stop", "mc.dig", "mc.place", "mc.query", "mc.reply", "mc.take", "mc.store", "mc.view_container", "mc.pickup", "menu.open");
+    private static final List<String> OPS = List.of("mc.goto", "mc.follow", "mc.stop", "mc.dig", "mc.place", "mc.query", "mc.reply", "mc.take", "mc.store", "mc.give", "mc.view_container", "mc.pickup", "menu.open");
     private final AdapterPlugin plugin;
     private final int maxHelpersPerOwner;
     private final NamespacedKey idKey, ownerKey, nameKey, partKey;
@@ -744,6 +744,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     @EventHandler public void worldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) { clearSelection(event.getPlayer()); }
     private void clearSelection(Player p) { menus.close(p.getUniqueId()); for (Body b : bodies.values()) if (b.owner.equals(p.getUniqueId())) b.clearSelection(); }
     @EventHandler(ignoreCancelled = true) public void clicked(PlayerInteractEntityEvent event) {
+        if (event instanceof ContainerWorld.TransferInteraction) return;
         for (Body b : bodies.values()) if (b.entity.equals(event.getRightClicked())) {
             event.setCancelled(true); // Both hands: never give/take an item through vanilla interaction.
             if (event.getHand() == EquipmentSlot.HAND && b.owner.equals(event.getPlayer().getUniqueId()) && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy()) {

@@ -14,6 +14,9 @@
 
 
 - Product image review requires config-only actual backend/Paper execution, matching image IDs and packaged source hashes for both placements, full inventory/owner/claim/audit/receipt attribution. Startup/canary stop does not prove US-SRV-06 mid-job or US-OPS-05 rollback/no-lost-job; recovery remains product-unreachable.
+
+## Physical and native proof
+
 - OWN17 capture: distinguish current `product-away` full volatile checkpoints from historical `reference-away` durable projection. Require both classes, real return summary, then stopped ports and exact guarded commands; matching failed prefixes are not story passes.
 
 - Quickstart: prove fresh Compose/all54 cells/source counts, not mock construction. Owner-wide class/presence revocation stops physical work; explicit Stop survives class changes, not body replacement. Plain build never picks up drops; recheck source type after navigation. Remote HTTP refused. D1 CLIs have deterministic stdout: retain real capture-run output alongside refreshed hashes, never rewrite hashes alone.
@@ -23,6 +26,11 @@
 - Client proof: serialized bounded Paper via `client-conformance.sh`; native callbacks retain ClientProof/authorize both double halves; GoalFollow tracks authenticated live entity. Use upstream Mineflayer factory/postinstall, not observer deps; `native-owner.mjs` pins observer hash. Withdrawal needs real clicks and authoritative slot/cursor reconciliation before continuation; uncertainty fences reuse. Replacement snapshots require menu release/fixture-proven committed swap. Partial pickup needs raw metadata, real observer re-tracking/count-free tracker refresh, and unchanged server Item before/after. Never replace caches/synthesize collect. Evidence: `docs/evidence/client-adapter/`; no upstream patch, synthetic success or six-suite waiver.
 - Table crafting needs real Vec3 activation and native menu layout/reopen tests; reject held-item/sneak authority after look. Interrupted opened menus require permanent native retirement unless the pinned lexical craft continuation is independently reconciled; actual cursor/grid return alone is insufficient.
 - Village: require recorded alternation/memory, late-reply interruption, product gate/drop custody and graph rejection of disposable hosts. Privacy stories need a no-click socket window, clicker positive control, real shown/audit match and nearby silence. Finite selection is not unconstrained prose; synthetic receipts are not Paper proof.
+
+
+## Contract and partner boundaries
+
+- Roof gate: reject duplicate/missing changed cells, partial stock, native refusal fallback, stale-custody completion, or receipt-only world proof. Benchmark/core130 regression and approved product120/optional150 at150ms are different gates.
 
 - **Blind-first & exact-head verification:** Read the acceptance criteria in `docs/ideas/<slug>.md` or `docs/specs/active/<slug>.md`, run affected subsystem `fast_check`s (`.repopt/repo-loop.yaml`) via `repopt review-bundle` **before** reading the author's PR summary, and score `AXIS_1_FAITHFUL`, `AXIS_2_IMPACT`, and `AXIS_3_REPO` on the exact final HEAD SHA (any post-review fix or base merge requires fresh exact-head approval).
 - Merchant: test ≤.05 physics/packet movement after revocation/Stop/deadline and permanent retirement, prediction rollback, and synchronous target/LOS/packet mutation. Native input-autofill faults must preserve inventory independently via RCON and refuse actor reuse; no Paper claim weakening.
@@ -34,6 +42,9 @@
   2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.
   3. Verify `repopt doctor . --run-probes --quiz` passes with zero errors and zero warnings (`docs/ideas/README.md` index in sync, valid YAML frontmatter, `.repopt/notes/*.md <= 4,000` tokens, and dead ends preserved as `passed`, `weak-evidence`, or `rejected` with rationale), and verify 1-PR leaf decomposition (never 3–6 sequential PRs/reviews/deploys bundled onto one worker card; leaf `max_runs = 6–10`, thin rollup/cutover `max_runs = 16–20` only when unavoidable), native `merge_queue` waits with a `>= 3h` backstop when queued (never 30–60m `timer` polls), and leaf completion on `main` merge without coupling to live daemon/release deploys.
 
+
+## Packaging and replay
+
 - Kit packaging must work from clean tracked source, using canonical spec/license rather than ignored SDK prepare outputs. Sharding must retain both complete variants, inventory/manifest equality, exact exits/failure and reject missing/incomplete reports; partial artifacts are not a verdict. Saved-job elevated spawn arrangement must pin owner physics through XYZ teleport convergence and actual initial helper state, then restore the caller policy before effects and on errors; regress with a multi-tick setup delay, not a larger timeout.
 - SDK changes require isolated production tarball install + strict installed-package TypeScript tests (without @types/ws), driver safety/kit tests, and SDK-aware send census. Inspect package-export traversal and exact snapshot delta: moving send sites must not hide them behind the npm boundary. Image context must include SDK runtime exports/schemas.
 - Readiness: a passing legacy YAML runner is not product custody. Require explicit reviewed product readiness plus every selected ID under both classes with zero skips; default story-map CLI fails known deferrals before starting Paper. Preserve all exact remaining IDs on partial closeout. Away replay must preserve normalized receipts and durable checkpoint continuity, including discard/dropText controls; per-step arbitrary state resets are not chained replay.
@@ -44,3 +55,8 @@
 - Voice: interleave tool-receipt responses with new VAD input, delay native rounds beyond two seconds, and enqueue fresh ambient audio during user speech; none may drop Stop, lose accepted input or restart TTS over the speaker.
 - Limits replay compares full shard/time, not one helper. Storage replay must include real alias write/readback and clean-session continuity plus nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
 - Readiness: a passing legacy YAML runner is not product custody. Require explicit reviewed product readiness plus every selected ID under both classes with zero skips; default story-map CLI fails known deferrals before starting Paper. Preserve all exact remaining IDs on partial closeout.
+
+
+## Required owner delivery
+
+- Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring is not real Paper proof; no partner approval prerequisite (David authorization).

@@ -41,7 +41,7 @@ export class SmallJobsHost {
     this.#observeTransition=observeTransition;
     const c=context(body);if(!c?.custody||c.villager)throw Error('missing small-job authority');
     this.#body=body;this.#context=context;this.#deliver=deliver;this.#custody=c.custody;
-    this.#memory=initialSmallJobsMemory(body,{owner:c.owner,ops:c.ops,claim:clone(claim),deadline_s_max:c.deadline_s_max});
+    this.#memory=initialSmallJobsMemory(body,{owner:c.owner,ops:c.ops,claim:clone(claim),deadline_s_max:c.deadline_s_max,ownerDelivery:true});
     // Product setup never implicitly starts idle following. Only explicit typed
     // admission may enable it; this does not claim any completed physical work.
     this.#memory.idle=false;
@@ -58,8 +58,14 @@ export class SmallJobsHost {
     this.#check();
     if(this.#memory.seenJobs.length>=128)throw Error('small-job admission capacity exhausted');
     if(this.#observeTransition&&job?.kind!=='follow')throw Error('small-job capture supports follow only');
-    if(!['follow','collect','come','wait'].includes(job?.kind))throw Error('unsupported small job');
+    if(!['follow','collect','give','come','wait'].includes(job?.kind))throw Error('unsupported small job');
     if(job.kind==='collect'&&job.params?.block!=='minecraft:oak_log')throw Error('no reviewed collection material');
+    if(job.kind==='give'&&!['minecraft:cobblestone','minecraft:oak_log'].includes(job.params?.item))throw Error('no reviewed transfer material');
+    // Delivery is part of product collection, not an optional post-mutation step.
+    const required=job.kind==='collect'?['mc.query','mc.goto','mc.dig','mc.give','mc.reply','mc.stop']
+      :job.kind==='give'?['mc.goto','mc.give','mc.stop']:[];
+    const ops=this.#context(this.#body)?.ops??[];
+    if(required.some(op=>!ops.includes(op)))throw Error('missing required small-job capability');
     const input=clone(job);input.id??=randomUUID();
     if(this.#initialStop)throw Error('initial wait stop is unresolved');
     if(input.kind==='wait'&&!this.#memory.pending&&!this.#memory.stop){
