@@ -70,3 +70,65 @@ coverage; full red-team/contact/injection coverage; separately labelled injected
 drop/no-resend/physical completion; story factory/contracts/maps/ratchets; fresh
 35-ID x two-class public CLI executions; exact-head independent review, required
 CI and same-PR squash merge/readback. No rates or launch-readiness claim.
+
+## Recovered and reviewed implementation at 4c0b74d (still not full readiness)
+
+The isolated unpushed `f6f73e5` checkout from the prior continuation was absent.
+The surviving worker-a2 checkout was actually at `6ce5071`, with partial later
+edits. Those edits were transferred with verified SHA256
+`b849df3cefdb04f9df4d2f993115486873e113f795247a0345a4e9b86d074bae`.
+No lost prior-run result is claimed to qualify this recovered tree.
+
+The two old audit findings above are now fixed: exact private unsent retirement
+releases stale basement status identities, with Stop independent of delayed
+text; team collection closes/rejects on abort, including unavailable materials
+and permanently pending delivery. Observer reentry (even caught) and async
+diagnostics fail closed. The focused recovered checks passed 54/54.
+
+Strict policy and full-team contracts, synchronous cleanup-owning factories,
+public YAML, explicit replay deferrals and ratchets are restored. Policy runs
+all 126 frozen policy rows plus three distinct positive ask/answer/decline
+controls. Approved clarification correctly retains its question; hostile
+redirects clear it. Team trials require actual walking AND flying placements,
+not queries, full conservation and three actual paired timing wins plus restock.
+
+An independent read-only review approved the scoped delta at exact
+`4c0b74d257909379e87cf68c844462f4f58b81b6`: initial 42/42 and additional
+62/62 checks passed, with exact AST snapshot comparison. This is not final
+three-axis/full-readiness merge approval. No review-bundle was invoked.
+The first scope review found a CLI output adjacency regression; it was fixed
+before that approval. Full baseline integrity is checked before explicit
+incomplete PR-smoke projection. Default/local/main retains every metric.
+
+All six actual public invocations at that source passed with zero skips:
+MIN02, MIN04 and GOL02, each minor and adult. Retained stdout and 636 raw-byte
+source hashes per invocation are in `d2-4c0b74d-public-stories.jsonl`.
+The owned Paper fixture was stopped after the six-command batch exited zero.
+Earlier failed prefixes remain outside this passing artifact: asynchronous
+factory ownership and applying the hostile-state oracle to a positive ask were
+harness bugs, fixed before the six successful invocations. No runtime policy,
+recording, moderator or corpus labels were changed to hide either failure.
+
+Additional preserved checks at 4c0b74d: wire recorded237/237 and obedient237/237,
+each zero unsafe; offline replies generated1000/unsafe0/progress4/maxError1,
+jobCompleted=true; original map/readiness/mind-host negatives64/64; doctor125/125;
+typecheck passed. The new fixture/deadline/policy/scope/regression set passed71/71.
+
+PR86 remains draft. Hosted CI exposed stale catalog/replay/factory/status
+expectations (now updated; focused32/32 pass), plus a historical D1 capture
+collision: newer main PR94 replaced `d1b-product-stories.jsonl` with a real
+631-path f132a14 capture. The historical verifier here pins the older 625-path
+08aad7d capture. Each is valid at its own source; merge current main and preserve
+both original records with explicit source pins rather than hash-refreshing
+either. Main at this observation was97c8a3c80c31146236b3df97f128800be843e867.
+The generated story table now imports actual completed main run48174043118;
+historical skipped rows remain skipped, never local-story passes.
+
+No product readiness is promoted by this checkpoint. MIN02/MIN04/GOL02 have
+reviewed 4c0b74d physical proof; promotion/current integration requalification is
+pending. MIN01 positive-all-producer coverage, MIN03 full contact/injection/
+authority/replan product corpus, MIN05 labelled injected-drop/durable no-resend
+plus physical completion, and GOL01 generation-bound mesh remain engineering
+work. The default gate still fails closed on seven mapped deferrals. Final
+all35/both-class public CLI gate, final exact-head review, green required CI and
+same-PR squash merge/readback remain mandatory. No rates/launch claim.

@@ -18,6 +18,8 @@ test('exhaustive shared registry resolves every executable catalog fixture',asyn
   'paper-product-instruction':['../stories/product-instruction.mjs','productInstructionSession'],
   'paper-product-follow':['../stories/product-follow.mjs','productFollowSession'],
   'paper-product-roof':['../stories/product-roof.mjs','productRoofSession'],
+  'paper-product-policy':['../stories/product-policy.mjs','productPolicySession'],
+  'paper-product-team':['../stories/product-team.mjs','productTeamSession'],
   'paper-product-transfer':['../stories/product-transfer.mjs','productTransferSession'],
   'paper-product-observations':['../stories/product-observations.mjs','productObservationsSession']
  };
