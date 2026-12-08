@@ -1,4 +1,5 @@
 // Portable synchronous reducer. All clock/entropy and I/O belong to its host.
+export { initialUpkeepMemory, upkeepStep, selectUpkeep, UPKEEP_CEILINGS } from './upkeep.js';
 import { buildStep } from './build.js';
 import { discoveryStep } from './discovery.js';
 export { discoveryStep, walkedReturnPath, returnSupportProtected } from './discovery.js';
