@@ -40,7 +40,7 @@
   - `startEndpoint` enforces shared `reference-limits.json` rolling budgets + state caps; replay precedes admission; `afterResult` observes refusals without executing them; cleanup failure/>5s fences permanently.
   - LAB≠claims; await release/unwind, never reopen quarantine; stale bridges must not release new ownership. Require server target updates, not predicted air; gate actual windows before clicks; raycast pickup targets; read scalar per-slot RCON paths (`inventory[0]` ≠ selected hand).
 - Discovery: `minds/core/discovery.README.md`; test resume budgets, walked edges, fresh inventory/LOS, exhausted returns.
-- Upkeep: `minds/away/upkeep.README.md`; opt-in reference only. Full candidates/stock, gross ceilings, receipt-bound reinspection, discard/Stop; route loss stays latched.
+- Upkeep: `minds/away/upkeep.README.md`; carried seeds, full stock/scan, Stop/route fences; reference only.
 - **Minds, grounding, replies, limits, programs & memory:**
   - Core: `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`; keep core host-I/O-free, correlate wire IDs, await stop ack; never regenerate `pure-1000.jsonl` to mask drift.
   - Grounding (`minds/test/instructions.test.js`, `instruction-eval.test.js`): separate original/clarification rays, reject external `job.start`, recheck claim/capabilities/materials at dispatch/replan; receipt IDs use session+sequence; never regenerate `corpus-recordings/`.

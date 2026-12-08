@@ -78,7 +78,7 @@ export function selectUpkeep(o,m) {
     for(const [crop,profile] of Object.entries(crops)) {
       const candidates=o.blocks.filter(b=>b.block===`minecraft:${crop}` && b.ripe && near(b.pos,o.pos,8));
       if(candidates.length && candidates.every(b=>b.managed && inside(b.pos,m.claim)
-        && inside({...b.pos,y:b.pos.y-1},m.claim)) && (holdings(o)[profile.seed]??0)>=1 && fits(profile.gains,o,m))
+        && inside({...b.pos,y:b.pos.y-1},m.claim)) && (counts(o.inventory)[profile.seed]??0)>=1 && fits(profile.gains,o,m))
         return {kind:'harvest',action:{kind:'mc.harvest',payload:{crop,count:1,replant:true}},
           gains:copy(profile.gains),seed:profile.seed,produce:profile.produce};
     }

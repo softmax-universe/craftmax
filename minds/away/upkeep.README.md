@@ -1,7 +1,7 @@
 # Deterministic homestead upkeep (reference seam)
 
 `away/upkeep.js` exports `initialUpkeepScheduler(context)` and
-`upkeepSchedulerStep(event, memory)`. `core/index.js` exports the pure selector
+`upkeepSchedulerStep(event, memory)`. `core/upkeep.js` exports the pure selector
 and executor: `initialUpkeepMemory`, `selectUpkeep`, `upkeepStep`, and
 `UPKEEP_CEILINGS`. This is an opt-in reference scheduler, not a production send
 path or a durable away-build host. It does not modify the legacy `step` reducer.
@@ -72,7 +72,8 @@ The producer, not this reducer, owns scan/index freshness and exclusive custody:
 - `vanilla-bare-hand` is a qualified Minecraft 1.21.8 vanilla loot/no-Fortune
   profile. Mods, loot-table changes or custom item components need separate
   qualification, not this profile name applied blindly. Stock limits cover gross
-  worst-case drops before replant; a seed must already be available. Crop inventory
+  worst-case drops before replant; a seed must already be carried by the helper
+  (chest stock is not available to replant). Crop inventory
   admission must include simultaneous seed/produce loot. Conservative headroom
   may idle a few items short of a ceiling.
 

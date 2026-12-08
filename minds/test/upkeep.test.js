@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialUpkeepMemory,selectUpkeep,UPKEEP_CEILINGS} from '../core/index.js';
+import {initialUpkeepMemory,selectUpkeep,UPKEEP_CEILINGS} from '../core/upkeep.js';
 import {initialUpkeepScheduler,upkeepSchedulerStep} from '../away/upkeep.js';
 import {createModelPort,scriptedBackend} from '../model-port/index.js';
 
@@ -112,7 +112,9 @@ test('successful harvest reconciles actual produce and seed consumption, then id
 test('no harvesting immature/unmanaged crops; no structure/support logs or missing seed',()=>{
   const m=initialUpkeepMemory(context);
   for(const o of [observe({blocks:[{...block('wheat'),ripe:false}]}),observe({blocks:[{...block('wheat'),managed:false}]}),
-    observe({blocks:[{...block('oak_log'),managed:false}]}),observe({blocks:[block('wheat')],inventory:[]})])
+    observe({blocks:[{...block('oak_log'),managed:false}]}),observe({blocks:[block('wheat')],inventory:[]}),
+    observe({blocks:[block('wheat')],inventory:[],stock:[item('wheat_seeds',1)]}),
+    observe({blocks:[block('beetroots')],inventory:[],stock:[item('beetroot_seeds',1)]})])
     assert.equal(selectUpkeep(o,m),null);
 });
 
