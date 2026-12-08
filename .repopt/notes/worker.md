@@ -1,16 +1,16 @@
 # Worker notes
 
 - `coglets/minecraft-villager/README.md`.
-- `minds/model-port/`
-- Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
-- Hygiene: source <1,000 LOC; minds review at500. `python3 scripts/file_size_ratchet.py`: shrink allowances. Fix model behavior at source, not regex routers: trace→prompt/schema/grounding+eval. Preserve safety/auth.
+
+- Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demo export/replay.
+- Hygiene: `python3 scripts/file_size_ratchet.py`; source<1,000LOC, minds review500, shrink allowances. Fix models via trace→prompt/schema/grounding+eval, not regex routing; preserve safety/auth.
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
-- Owner-wall replay: `product-owner-wall`; capture clarification/receipts/nested core before effects; latch receive faults.
+- Owner wall: `product-owner-wall`; pre-effect clarification/receipt/core capture; latch receive faults.
 
-- Compose: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
+- Setup: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
 - Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md` (fresh output).
-- Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
+- Away: `minds/away/README.md`; replay inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
 
 - TLS: `OutboxTest` ordered drain <2s; `SecureEndpointTest` blocked encrypted replacement despite pongs. Drain250ms, independent close, force-close250ms; one pending ping. Separate WSS audit: `demo/close-diagnostic.md`.
 
