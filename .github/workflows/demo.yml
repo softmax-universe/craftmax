@@ -945,7 +945,6 @@ jobs:
     env:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
       FABRIC_XMX: 1G
-      CRAFTMAX_STATE: ${{ runner.temp }}/craftmax-fabric-fixture
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@v4
@@ -953,6 +952,7 @@ jobs:
           node-version: 22
       - name: Build Fabric adapter on Java 25
         run: |
+          echo "CRAFTMAX_STATE=$RUNNER_TEMP/craftmax-fabric-fixture" >> "$GITHUB_ENV"
           python3 demo/test_fabric_server.py
           bash -n demo/fabric-server.sh
           export JAVA_HOME="$(demo/jdk.sh --major 25 home)"
