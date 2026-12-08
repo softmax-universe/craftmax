@@ -1,5 +1,6 @@
 // Real owner presence -> product away policy -> shipped last-hop/text custody.
 import assert from 'node:assert/strict';
+import {productAwayCapture} from '../replay/product-away.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {tmpdir,homedir} from 'node:os';
@@ -11,7 +12,8 @@ import {owner,command,until,sleep} from '../../driver/conformance/fixture.mjs';
 import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs';
 import {ownerChest} from '../../driver/conformance/haul-owner-fixture.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
-export function productAwaySession(story,{dataClass='minor'}={}){
+export function productAwaySession(story,{dataClass='minor',replayPath}={}){
+ const capture=productAwayCapture(replayPath);
  const cleanup=[];let preparation,closed=false,stage='setup',diagnostic=()=>({});
  const run=async signal=>{
   assert.equal(story.id,'US-OWN-17');signal.throwIfAborted();
@@ -27,7 +29,7 @@ export function productAwaySession(story,{dataClass='minor'}={}){
   const auditFile=process.env.CRAFTMAX_ACTION_LOG??path.join(process.env.CRAFTMAX_STATE??path.join(homedir(),'.cache/craftmax/server'),'paper/plugins/CraftmaxAdapter/actions.jsonl'),baseline=rows(auditFile).length;
   const source={x:-6,y:78,z:7},block='minecraft:oak_planks';
   await f.r.run('setblock -6 78 7 chest');await f.r.run('data merge block -6 78 7 {Items:[{Slot:0b,id:"minecraft:oak_planks",count:12}]}');
-  const host=await f.session.createAwayBuildHost(f.body);
+  const host=await f.session.createAwayBuildHost(f.body,{observeTransition:capture.observeTransition});
   diagnostic=()=>({state:host.snapshot(),sent:rows(trace).filter(r=>r.direction==='out').map(r=>r.message.method)});
   const work=host.start({kind:'build',params:{source,shape:'floor',origin:{x:0,y:78,z:0},size:{width:2,depth:1},block}});
   stage='departure';const ended=once(f.o.bot,'end',{signal:AbortSignal.timeout(10000)});f.o.quit();await ended;
@@ -72,5 +74,7 @@ export function productAwaySession(story,{dataClass='minor'}={}){
   assert.deepEqual(f.c.violations,[]);assert.equal(f.session.fault,null);signal.throwIfAborted();
   return {wire:{product:true,verified:2,total:2,offlineReplies:0,modelCalls:0,summaries:1,violations:0},owner:{displays:1,withinFiveSeconds:true,exactProgress:true,private:true},server:{exactCells:2,conservedItems:12,noDrops:true,auditMatches:true}};
  };
- return {async collect(step,{signal}){if(closed)throw Error('away story closed');preparation??=run(signal).catch(e=>{throw Error(`${e.message} at ${stage}: ${JSON.stringify(diagnostic())}`);});return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}for(const fn of cleanup.reverse())await fn();}};
+ return {async collect(step,{signal}){if(closed)throw Error('away story closed');preparation??=run(signal).catch(e=>{throw Error(`${e.message} at ${stage}: ${JSON.stringify(diagnostic())}`);});return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}const errors=[];for(const fn of cleanup.reverse()){try{await fn();}catch(e){errors.push(e);}}
+  try{capture.finish();}catch(e){errors.push(e);}
+  if(errors.length)throw new AggregateError(errors,'away cleanup/capture failed');},replay:()=>capture.info()};
 }
