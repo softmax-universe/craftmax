@@ -7,7 +7,6 @@
 - Learning: `minds/programs/LEARNING.md`; confirm demos pre-export/replay.
 - Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix prompts/schema/grounding + eval, not regex routers; retain safety/auth.
 - Golem: `docs/demo/adapter.md`.
-- Learning: `minds/programs/LEARNING.md`; scoped hints.
 - Source limits: `<1,000` LOC, minds500.
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
@@ -18,7 +17,6 @@
 - Away: `minds/away/README.md`; `product-away` full pre-effect capture; only `reference-away` projects durable checkpoints. Admission≠route appearance.
 
 - TLS: `OutboxTest`/`SecureEndpointTest`: ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. WSS: `demo/close-diagnostic.md`.
-- TLS: `OutboxTest`, `SecureEndpointTest`; drain250ms, independent close, force-close250ms; one pending ping. WSS audit: `demo/close-diagnostic.md`.
 
 - Image: `ops/image/PRODUCT.md`: Paper vs synthetic checks, socket-only EPIPE fencing.
 
