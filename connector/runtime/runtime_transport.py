@@ -46,6 +46,7 @@ def serve_binding(binding, fd):
             killed = bool(surface._get('killed'))
             pending.revoke(surface.revocation, killed=killed)
             for raw in surface.drain():
+                binding.endpoint.heartbeat()
                 pending.append(raw, surface.revocation)
             if pending:
                 if blocked_since is None:
@@ -76,6 +77,7 @@ def serve_binding(binding, fd):
                     parser.eof()
                     return
                 for raw in parser.feed(data):
+                    binding.endpoint.heartbeat()
                     surface.receive(raw)
                     if surface.state == 'ready' and not was_ready:
                         was_ready = True

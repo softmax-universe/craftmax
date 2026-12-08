@@ -46,6 +46,7 @@
   - Optional composites (`docs/demo/wire.md`): disabled by default; claim/visibility-gate reads, check deadlines after receipts, finish native commits/skips same tick, collect <=96 candidates / <=64 breaks. Required give is separate from optional composites; see #180 contract note.
   - Limits (`--suite limits`): idempotency before admission, audit refusals, full UTF-8 byte caps.
 - **Connector/mesh/faults:** `connector/README.md`, `connector/runtime/README.md`.
+  - Host batches: checkpoint `Endpoint.heartbeat` between events/results and SDK receive/output frames; never renew on a background timer. `test_host_turn.py` proves >400ms aggregate progress plus single-call stall fencing; vendor/pin/watchdog stay unchanged.
   - SIGUSR1 stops/reaps; durable kill/cancellation persist. `poll_child` masks polls only, restores in `finally`, checks detachment; never mask DB/fsync/queues/waits or swallow `TimeoutExpired`. Test locked `_poll`/`send`, EOF stderr.
   - String hold IDs; revoke after fresh-generation health; no drain cancellation. Ready lease≤grant; post-fsync fence. Expiry test: admit early; fsync entered<expiry≤released.
   - Faults: arm at `mc.state.task`; separate dedup/replay tests; live proxy controls/close tracking.

@@ -1,0 +1,130 @@
+"""Progress checkpoints service the real 400ms child lease, never a timer thread."""
+import json
+from pathlib import Path
+import sys
+import subprocess
+import time
+import unittest
+import uuid
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_binding
+from binding import now
+from coglet_surface.codec import encode_profile, decode_profile
+
+
+class HostTurnTests(unittest.TestCase):
+    def setUp(self):
+        self.fixture = test_binding.RuntimeTests()
+        self.fixture.setUp()
+
+    def tearDown(self):
+        self.fixture.tearDown()
+
+    def state_batch(self, count):
+        f = self.fixture
+        surface = f.direct_binding()
+        endpoint = f.binding.endpoint
+        wire = json.loads((test_binding.HERE / '../../spec/v0.1/examples/valid/event.mc.state.json').read_text())['message']
+        wire['params']['body'] = 'h_00000001'
+        endpoint.events.extend(dict(type='event', incarnation=endpoint.incarnation,
+                                    epoch=endpoint.epoch, server='fixture', message=wire)
+                               for _ in range(count))
+        return surface, endpoint
+
+    def test_progressing_event_batch_longer_than_lease_still_dispatches_stop(self):
+        surface, endpoint = self.state_batch(8)
+        original = surface.event
+        def slow_event(*args, **kwargs):
+            value = original(*args, **kwargs)  # real pinned schema, CBOR and ledger
+            time.sleep(.08)  # bounded individual work; aggregate exceeds watchdog
+            return value
+        started = now()
+        with patch.object(surface, 'event', side_effect=slow_event):
+            self.fixture.binding.poll()
+        self.assertGreater(now() - started, 600_000)
+        self.assertIsNone(endpoint.process.poll(), 'progressing batch starved endpoint lease')
+        messages = [decode_profile(raw) for raw in surface.drain()]
+        self.assertEqual([m['body']['kind'] for m in messages], ['mc.state'] * 8)
+        self.assertEqual(len({m['body']['seq'] for m in messages}), 8)
+        # The initial stop must have actual adapter completion, not just a live PID.
+        endpoint.heartbeat()
+        aid = uuid.uuid4().hex
+        surface.receive(encode_profile(dict(type='act', body=dict(grant_epoch=endpoint.epoch,
+            action=dict(id=aid, coglet=test_binding.COGLET, capability='mc.stop', args={},
+                        deadline=now() + 5_000_000, correlation_id=aid)))))
+        end = time.monotonic() + 3
+        while not any(m['type'] == 'event' and m['body']['kind'] == 'action.outcome' for m in messages):
+            self.fixture.binding.poll()
+            messages.extend(decode_profile(raw) for raw in surface.drain())
+            self.assertLess(time.monotonic(), end)
+            time.sleep(.01)
+        outcome = next(m['body']['payload'] for m in messages
+                       if m['type'] == 'event' and m['body']['kind'] == 'action.outcome')
+        self.assertEqual(outcome['id'], aid)
+        self.assertEqual(outcome['status'], 'succeeded')
+        self.assertEqual([a['method'] for a in self.fixture.control(type='stats')['applications']], ['mc.stop'])
+
+    def test_transport_batches_service_lease_between_sdk_frames(self):
+        # Delay real pinned SDK receive/output work, not the lease clock or child.
+        bootstrap = r'''
+import sys, time, runpy
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]).parent))
+import binding
+from coglet_surface import Surface
+from coglet_surface.transport import Output
+receive, append = Surface.receive, Output.append
+def slow_receive(self, raw):
+    time.sleep(.08)
+    return receive(self, raw)
+def slow_append(self, *args, **kwargs):
+    time.sleep(.08)
+    return append(self, *args, **kwargs)
+Surface.receive, Output.append = slow_receive, slow_append
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name='__main__')
+'''
+        popen = subprocess.Popen
+        def child(argv, **kwargs):
+            return popen([argv[0], '-c', bootstrap, *argv[1:]], **kwargs)
+        f = self.fixture
+        with patch('test_binding.subprocess.Popen', side_effect=child):
+            f.connect()
+        from coglet_surface.transport import frame
+        ids = [uuid.uuid4().hex for _ in range(8)]
+        # One recv batch; authority, ledger, endpoint and output queue are real.
+        f.peer.sendall(b''.join(frame(encode_profile(dict(type='act', body=dict(grant_epoch=f.epoch,
+            action=dict(id=aid, coglet=test_binding.COGLET, capability='mc.stop', args={},
+                        deadline=now() + 10_000_000, correlation_id=aid))))) for aid in ids))
+        outcomes, accepts = {}, 0
+        while len(outcomes) < len(ids):
+            message = f.receive()
+            if 'accepted' in message:
+                self.assertTrue(message['accepted'])
+                accepts += 1
+            elif message.get('kind') == 'action.outcome':
+                outcomes[message['payload']['id']] = message['payload']['status']
+        self.assertEqual(accepts, len(ids))
+        self.assertEqual(outcomes, dict.fromkeys(ids, 'succeeded'))
+        self.assertEqual(len(f.control(type='stats')['applications']), len(ids))
+        self.assertIsNone(f.proc.poll())
+
+    def test_one_stuck_event_still_loses_lease(self):
+        surface, endpoint = self.state_batch(1)
+        original = surface.event
+        def stalled(*args, **kwargs):
+            time.sleep(.55)
+            self.assertIsNotNone(endpoint.process.poll(), 'no background lease renewal allowed')
+            return original(*args, **kwargs)
+        with patch.object(surface, 'event', side_effect=stalled):
+            self.fixture.binding.poll()
+        self.assertEqual(self.fixture.control(type='stats')['applications'], [])
+        with self.assertRaises(ChildProcessError):
+            endpoint.heartbeat()
+        self.assertIsNotNone(endpoint.process.poll())
+
+
+if __name__ == '__main__':
+    unittest.main()
