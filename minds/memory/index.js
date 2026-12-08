@@ -7,6 +7,7 @@ import { projectReflections, reflectFailure, REFLECTION_BYTES } from './reflecti
 import { privacyTags, playerId, projectPlaces, projectNotes, memoryForReader } from './privacy.js';
 export { memoryForReader } from './privacy.js';
 export { failureLessons } from './reflections.js';
+export { OwnerConsolidator, consolidateMemory } from './consolidation.js';
 
 export const CAPS = Object.freeze({ job: 262144, places: 16384, notes: 4096 });
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -119,6 +120,11 @@ export class HelperRuntime {
     if (!playerId(tags.authorId)) throw new TypeError('invalid memory author identity');
     return tags;
   }
+  consolidate(consolidator, options) {
+    this.idle();
+    const result = consolidator.run(this.snapshot(), options);
+    return result.worked ? this.store.save(result.snapshot) : result.snapshot;
+  }
   rememberPlace(name, position, metadata) {
     this.idle();
     if (!nameOK(name) || !xyz(position)) throw new TypeError('invalid named place');
@@ -136,12 +142,14 @@ export class HelperRuntime {
     s.seenInstructions = [...seen,id]; s.places[name] = {...clone(position),...this.tags(metadata)};
     return this.store.save(s);
   }
-  rememberPreference(key, value, metadata) {
+  rememberPreference(key, value, metadata = {}) {
     this.idle();
     if (!((key === 'material' && typeof value === 'string' && /^minecraft:[a-z0-9_]{1,48}$/.test(value))
       || (key === 'reply-style' && ['brief', 'normal'].includes(value)))) throw new TypeError('invalid owner preference');
+    if (metadata.expiresAt !== undefined && (!Number.isSafeInteger(metadata.expiresAt) || metadata.expiresAt < 0)) throw new TypeError('invalid preference expiry');
     const s = this.snapshot();
-    s.notes.push({ key, value, ...this.tags(metadata) });
+    s.notes.push({ key, value, ...this.tags(metadata),
+      ...(metadata.expiresAt === undefined ? {} : {expiresAt:metadata.expiresAt,lowValue:true}) });
     while (bytes(s.notes) > CAPS.notes) s.notes.shift();
     return this.store.save(s);
   }

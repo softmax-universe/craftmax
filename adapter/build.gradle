@@ -94,7 +94,7 @@ tasks.register('coreHasNoBukkit') {
 	inputs.files(dirs).optional()
 	doLast {
 		def bad = dirs.findAll { it.exists() }.collectMany { d ->
-			fileTree(d).matching { include '**/*.java' }.files.findAll { it.text =~ /import\s+(static\s+)?(org\.bukkit|io\.papermc|net\.kyori|net\.minecraft)/ }
+			fileTree(d).matching { include '**/*.java' }.files.findAll { it.text =~ /import\s+(static\s+)?(org\.bukkit|io\.papermc|net\.kyori|net\.minecraft|net\.fabricmc)(\.|\s|;)/ }
 		}
 		if (bad) throw new GradleException("Bukkit/Paper imports outside paper/: ${bad*.path}")
 	}

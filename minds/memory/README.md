@@ -215,3 +215,14 @@ With Paper running, `eval "$(demo/server.sh env)"; CRAFTMAX_STORAGE_PAPER=1 node
 proves the literal two-session transfer (1 pass, 3/3 stone, no question) against
 wire, owner container packets and RCON. It runs in the full advanced CI shard,
 never added to the PR smoke budget.
+
+## Opt-in idle consolidation
+
+`consolidation.js` and `HelperRuntime.consolidate` maintain hints only, through
+the existing atomic checkpoint and single-writer guard. Legacy reflections are
+private and unreadable without an author; explicit author/visibility/scope tags
+survive save/load and never merge across authors or scopes. Old `scope` labels
+alone grant no sharing authority. No controller bans or consumed IDs are evicted.
+Only explicitly expiring low-value notes are pruned. See
+[`programs/LEARNING.md`](../programs/LEARNING.md) for the shared owner budget,
+idle/away gates, bounds and host-owned authentication/scheduling contract.

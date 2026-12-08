@@ -1,13 +1,13 @@
 # Worker notes
 
 - `minds/model-port/`
+- Learning: `minds/programs/LEARNING.md`; consolidate by full privacy tags, retain typed expiry through save/load; confirm demos before export/replay.
 
-- Tickets: no POST retry; `connector/README.md`.
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Compose: getting-started.md. Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
 
 
-- Compose: getting-started.md; duplex: `connector/runtime/minecraft-surface.md`; village: `minds/village-director/README.md`.
+- Duplex: `connector/runtime/minecraft-surface.md`; village: `minds/village-director/README.md`.
 - Survival: `docs/survival-body-ops.md`. Kit: `demo/kit-selftest.md`; fresh output. Story status accepts only `(stories)` owner.
 - Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
 
@@ -15,6 +15,8 @@
 - TLS: `OutboxTest` ordered drain <2s; `SecureEndpointTest` blocked encrypted replacement despite pongs. Drain250ms, independent close, force-close250ms; one pending ping. Separate WSS audit: `demo/close-diagnostic.md`.
 
 - Image: `ops/image/PRODUCT.md`: Paper vs synthetic checks, socket-only EPIPE fencing.
+
+- Micro: `evals/micro/README.md`.
 
 - Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify improvement ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. Physical PR: fresh fixture (known prose-only cheap pass); bad refs/unknown paths fail closed. Workflows: actionlint; no runner context in job-level env.
 
@@ -32,7 +34,7 @@
   - `villager`: echo click tokens (`node evals/stories/run.mjs --id US-VIL-01`..`04`); close runtime on transport/kill/policy replacement; never regenerate recordings.
   - Optional composites (`docs/demo/wire.md`): disabled by default; claim/visibility-gate reads, check deadlines after receipts, finish native commits/skips same tick, collect <=96 candidates / <=64 breaks. Give remains unsupported pending #180.
   - Limits (`--suite limits`): idempotency before admission, audit refusals, full UTF-8 byte caps.
-- **Connector, mesh & faults (`connector/README.md`, `connector/runtime/README.md`):**
+- **Connector & faults:**
   - Invariant: SIGUSR1 stops/reaps; runtime and durable kill/cancellation survive. Mechanism: `poll_child` masks polls only, restores mask in `finally`, checks detachment. Never mask DB/fsync/queues/waits or swallow `TimeoutExpired`. Tests: locked `_poll`/`send`; EOF stderr.
   - Hold IDs are strings; revoke after new-generation health, no drain cancellation. Ready arms lease≤grant; recheck after fsync.
   - Faults: arm at `mc.state.task`; test dedup/terminal replay separately. Keep proxy controls live; track closes.

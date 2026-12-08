@@ -30,7 +30,9 @@ export function projectNotes(notes) {
   return (Array.isArray(notes) ? notes : []).filter(row =>
     (row?.key === 'material' && typeof row.value === 'string' && /^minecraft:[a-z0-9_]{1,48}$/.test(row.value))
     || (row?.key === 'reply-style' && ['brief','normal'].includes(row.value)))
-    .map(row => ({key:row.key,value:row.value,...privacyTags(row)}));
+    .map(row => ({key:row.key,value:row.value,...privacyTags(row),
+      ...(row.lowValue === true && Number.isSafeInteger(row.expiresAt) && row.expiresAt >= 0
+        ? {lowValue:true,expiresAt:row.expiresAt} : {})}));
 }
 // Return facts only. Never expose controller state, outboxes, identities or raw text
 // as an accidental prompt/status/listing API. Legacy authorless rows stay unreadable.
