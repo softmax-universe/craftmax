@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: in-progress
 priority: medium
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (native/ownership.nim, docs/voice.md)
@@ -24,6 +24,36 @@ On co-op SMP plots, players often want trusted friends to give their helper task
    - Authority is rechecked at **both** model-decision arrival and job-dispatch time so a revoked delegate's pending request can never start after revocation.
 3. **Revoked-delegate work parking:**
    - When a delegate is revoked, fence further mutating acts from their active jobs immediately, stop and park those jobs, and park any queued/suspended jobs (never delete them). Reconcile any already-in-flight act against fresh observed state before recording its outcome; uncertainty is not permission to replay. Partial deliveries, receipts, and carried items remain intact and accounted for, supply reservations are released, and parked work is never resumed automatically.
+
+## Implementation boundary (in progress)
+
+The reference adapter uses `delegation.enabled: false` and
+`delegation.allow-minors: false`. `/helper delegate add|remove <player>` changes an
+owner-scoped durable roster; removal also accepts a canonical UUID for offline
+players. Grants wait for atomic replacement and file/directory fsync. A poison
+marker fences failed/uncertain writes. If even the marker cannot be persisted,
+operators must disable delegation before restart and repair storage; disk failure
+cannot be represented as a crash-safe revocation promise.
+
+Optional `owner.delegates` and `owner.delegation_epoch` describe current host
+authority in appeared/state events. The trusted runtime must preserve the
+`delegation: {player, epoch}` action-envelope attribution on every delegated act.
+Omission retains legacy owner authority: this field is trusted runtime metadata,
+not a model-selectable privilege. The adapter rechecks it at admission and through
+its ticked work policy, and refuses delegated cancellation of active owner work.
+
+The opt-in instruction context supplies `delegation: {enabled, allowMinors,
+dataClass, delegates, epoch}`. Model-arrival and post-stop job-release checks are
+independent. `instructionDispatchable` supplies the last-hop host check. Storage
+uses trusted `storage.authority` updates and optional admitted-job `player`.
+Revocation parks pending/queued/suspended/active work; original controllers,
+partial ledgers, cargo and late receipts remain retained, reservations release,
+and no regrant automatically resumes them. Fresh observations are retained as
+`observed-needs-review`, not fabricated settled outcomes or permission to replay.
+
+Still required before closeout: full-suite final-head verification, cold review
+of the host/wire boundary (including transport forwarding and active uncertain
+act reconciliation), shipped status/index, exact-head green PR CI and merge.
 
 ## Acceptance Criteria
 

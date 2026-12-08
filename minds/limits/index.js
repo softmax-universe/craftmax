@@ -1,5 +1,5 @@
 import {createHmac} from 'node:crypto';
-import {initialMemory, step as instructionStep, checkOutput} from '../instructions/index.js';
+import {initialMemory, step as instructionStep, checkOutput, instructionAllowed, authorized, instructionDispatchable} from '../instructions/index.js';
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const copy = value => structuredClone(value);
@@ -84,9 +84,16 @@ export class OwnerLimitedRuntime {
       const p = event.payload;
       // Match the grounding admission predicate before touching owner accounts.
       const receipts = this.#receipts.get(event.body);
-      if (p?.player !== memory.owner || typeof p.id !== 'string' || !p.id || receipts.has(p.id)
+      if (!instructionAllowed(memory,p?.player) || typeof p.id !== 'string' || !p.id || receipts.has(p.id)
         || typeof p.line !== 'string' || !p.line.trim() || p.line.length > 1000) return {actions: []};
     }
+    // Delegates cannot interrupt owner requests on another helper in the shard.
+    if (event.kind === 'owner.instruction' && event.payload.player !== memory.owner
+      && [...this.#ownerBodies.get(memory.owner)].some(id => {
+        const m=this.#helpers.get(id);
+        return [m.pending,m.ready].some(p=>p?.player===memory.owner)
+          || m.jobPlayer===memory.owner && m.core.job?.status==='running';
+      })) return {actions:[]};
     const a = this.#account(memory.owner, now);
     if(event.kind==='owner.instruction'&&a.manualStop){
       if([...this.#ownerBodies.get(memory.owner)].some(body=>this.#helpers.get(body).stop))return {actions:[]};
@@ -110,6 +117,7 @@ export class OwnerLimitedRuntime {
       }
     }
     if (event.kind === 'llm.reply' && memory.pending?.correlation_id === event.correlation_id
+      && authorized(memory,memory.pending.player)
       && a.activeBody && a.activeBody !== event.body
       && checkOutput(event.payload?.reply, {...memory.pending.input, ...memory.context}).type === 'job') {
       a.candidate = copy(event); // one overwriteable replacement, never a FIFO
@@ -198,6 +206,10 @@ export class OwnerLimitedRuntime {
     return runtime;
   }
   fork() { return OwnerLimitedRuntime.fromCheckpoint(this.checkpoint(), this.#key); }
+  dispatchable(action) {
+    const m=this.#helpers.get(action?.body);
+    return !!m && instructionDispatchable(action,m);
+  }
   memory(body) { return copy(this.#helpers.get(body)); }
 
   metrics() {

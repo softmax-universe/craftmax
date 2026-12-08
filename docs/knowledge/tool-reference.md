@@ -78,6 +78,9 @@ Kind: task. Done code: `attacked`. Source: `spec/v0.1/ops/mc.attack.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -215,6 +218,9 @@ Kind: task. Done code: `blueprint_built`. Source: `spec/v0.1/ops/mc.blueprint.js
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -330,6 +336,9 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -419,6 +428,9 @@ Kind: task. Done code: `collected`. Source: `spec/v0.1/ops/mc.collect.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -503,6 +515,9 @@ Kind: task. Done code: `crafted`. Source: `spec/v0.1/ops/mc.craft.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -597,6 +612,9 @@ Kind: task. Done code: `broken`. Source: `spec/v0.1/ops/mc.dig.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -672,6 +690,9 @@ Kind: task. Done code: `eaten`. Source: `spec/v0.1/ops/mc.eat.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -769,6 +790,9 @@ Kind: task. Done code: `explored`. Source: `spec/v0.1/ops/mc.explore.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -892,6 +916,9 @@ Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -978,6 +1005,9 @@ Kind: task. Done code: `deadline_reached`. Source: `spec/v0.1/ops/mc.follow.json
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1127,6 +1157,9 @@ Kind: task. Done code: `arrived`. Source: `spec/v0.1/ops/mc.goto.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1222,6 +1255,9 @@ Kind: task. Done code: `harvested`. Source: `spec/v0.1/ops/mc.harvest.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1298,6 +1334,9 @@ Kind: task. Done code: `picked_up`. Source: `spec/v0.1/ops/mc.pickup.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1405,6 +1444,9 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1703,6 +1745,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1787,6 +1832,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/mc.reply.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1912,6 +1960,9 @@ Kind: task. Done code: `slept`. Source: `spec/v0.1/ops/mc.sleep.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1996,6 +2047,9 @@ Kind: task. Done code: `smelted`. Source: `spec/v0.1/ops/mc.smelt.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2062,6 +2116,9 @@ Kind: instant. Done code: `stopped`. Source: `spec/v0.1/ops/mc.stop.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2168,6 +2225,9 @@ Kind: task. Done code: `stored`. Source: `spec/v0.1/ops/mc.store.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2274,6 +2334,9 @@ Kind: task. Done code: `taken`. Source: `spec/v0.1/ops/mc.take.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2368,6 +2431,9 @@ Kind: task. Done code: `sown`. Source: `spec/v0.1/ops/mc.till_sow.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2460,6 +2526,9 @@ Kind: task. Done code: `lit`. Source: `spec/v0.1/ops/mc.torch.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2573,6 +2642,9 @@ Kind: task. Done code: `container_viewed`. Source: `spec/v0.1/ops/mc.view_contai
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2691,6 +2763,9 @@ Kind: instant. Done code: `menu_opened`. Source: `spec/v0.1/ops/menu.open.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2762,6 +2837,9 @@ Kind: instant. Done code: `looked`. Source: `spec/v0.1/ops/villager.look.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2848,6 +2926,9 @@ Kind: task. Done code: `arrived`. Source: `spec/v0.1/ops/villager.move.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2944,6 +3025,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -3028,6 +3112,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -3130,7 +3217,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "body_gone",
       "switched_off",
       "owner_away",
-      "away_cap"
+      "away_cap",
+      "authority_revoked"
     ],
     "done": [
       "looked",
@@ -3196,7 +3284,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "blocked",
       "not_night",
       "hostile_near",
-      "already_satisfied"
+      "already_satisfied",
+      "authority_revoked"
     ],
     "timed_out": [
       "deadline"
@@ -3281,6 +3370,25 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "maximum": 60,
       "minimum": 1,
       "type": "integer"
+    },
+    "delegation": {
+      "additionalProperties": false,
+      "description": "Trusted runtime attribution for delegated work. Bound to the current adapter-issued owner delegation epoch; omission retains owner authority. Never model-selected.",
+      "properties": {
+        "epoch": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "player": {
+          "$ref": "#/$defs/player_id"
+        }
+      },
+      "required": [
+        "player",
+        "epoch"
+      ],
+      "type": "object"
     },
     "held": {
       "additionalProperties": false,
@@ -3581,6 +3689,20 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "data_class": {
               "$ref": "../defs.json#/$defs/data_class"
             },
+            "delegates": {
+              "description": "Currently effective host-gated delegates. Omission means no delegation authority. Grants appear only after durable persistence.",
+              "items": {
+                "$ref": "../defs.json#/$defs/player_id"
+              },
+              "maxItems": 32,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "delegation_epoch": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
             "online": {
               "type": "boolean"
             },
@@ -3728,7 +3850,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "blocked",
             "not_night",
             "hostile_near",
-            "already_satisfied"
+            "already_satisfied",
+            "authority_revoked"
           ]
         },
         "status": {
@@ -3764,7 +3887,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "body_gone",
             "switched_off",
             "owner_away",
-            "away_cap"
+            "away_cap",
+            "authority_revoked"
           ]
         },
         "status": {

@@ -128,7 +128,7 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 | [wayfolk-bounded-resource-discovery](wayfolk-bounded-resource-discovery.md) | shipped | high | minds | Pure bounded discovery, walked-only return edges, protected supports; [host contract](../../minds/core/discovery.README.md) |
 | [wayfolk-site-survey-and-roads](wayfolk-site-survey-and-roads.md) | proposed | medium | minds | Safe site survey, explicit build defaults & grade-aware walkable roads |
 | [wayfolk-job-custody-and-pause-resume](wayfolk-job-custody-and-pause-resume.md) | proposed | high | minds, connector | Durable job custody, interrupted-job reconciliation & explicit pause/resume |
-| [wayfolk-owner-delegation](wayfolk-owner-delegation.md) | proposed | medium | adapter, spec, minds | Host-gated owner delegation with dual-checkpoint rechecks & work parking |
+| [wayfolk-owner-delegation](wayfolk-owner-delegation.md) | in-progress | medium | adapter, spec, minds | Host-gated owner delegation with dual-checkpoint rechecks & work parking |
 | [wayfolk-browser-voice-pairing](wayfolk-browser-voice-pairing.md) | shipped | medium | connector, adapter, examples | Zero-client-mod browser-paired voice sidecar for helpers |
 | [wayfolk-mc-knowledgebase-and-prompt-hygiene](wayfolk-mc-knowledgebase-and-prompt-hygiene.md) | shipped | medium | minds, docs | Version-pinned MC 1.21.8 knowledgebase, schema-generated tool docs & reasoning split |
 | [wayfolk-zero-llm-upkeep](wayfolk-zero-llm-upkeep.md) | proposed | high | minds | Zero-LLM background homestead upkeep with modest stock ceilings |

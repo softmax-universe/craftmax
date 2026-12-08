@@ -1,5 +1,7 @@
 # Worker notes
 
+- Delegation: optional action-envelope `delegation:{player,epoch}` is trusted host metadata, never model authority. Preserve it through transport; omission is legacy owner authority. Keep grants behind durable fsync and removals immediate; poison markers require storage repair before restart. Park uncertain work instead of replaying it.
+
 - `coglets/minecraft-villager/README.md`.
 - `minds/model-port/`
 - Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
