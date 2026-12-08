@@ -50,7 +50,7 @@ final class FabricCommands {
                     case "spawn" -> {if(p==null || a.length!=1) throw new IllegalArgumentException("spawn <name>");r.spawn(p,a[0]);message="Spawned [AI] "+a[0];}
                     case "dismiss" -> {if(p==null || a.length!=1) throw new IllegalArgumentException("dismiss <name>");r.dismiss(r.resolveHelper(owner,a[0],staff(source)));message="Dismissed";}
                     case "status" -> message="CraftMax: "+(r.endpoint.connected()?"connected":"disconnected")+", safety="+(r.healthy && r.audit.healthy()?"healthy":"locked")+", helpers="+r.state.helpers.values().stream().filter(h->staff(source) || h.owner().equals(owner)).map(h->h.name()+" ("+h.id()+")"+(r.state.kills.killed(h.id())?" killed":"")).toList();
-                    case "away" -> {if(p==null || a.length!=1 || !a[0].equals("off")) throw new IllegalArgumentException("Allay MVP supports away off only; offline work is disabled");message="Away work off";}
+                    case "away" -> {if(p==null || a.length!=1 || !Set.of("on","off").contains(a[0])) throw new IllegalArgumentException("away on|off");r.away(owner,a[0].equals("on"));message="Away work "+a[0];}
                     case "kill", "release" -> {
                         if(a.length!=1) throw new IllegalArgumentException(op+" <name|id|all>");
                         String id=a[0].equals("all")?"all":r.resolveHelper(owner,a[0],true).id();r.kill(id,op.equals("kill"));message=op+" persisted";
