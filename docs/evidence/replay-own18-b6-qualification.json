@@ -1,0 +1,147 @@
+{
+  "scope": "US-OWN-18 only; Part of #74; not aggregate or world replay acceptance",
+  "qualifiedExecutableSourceCommit": "9ffe18bcaa5b772728880d87a0c032f31aac24dd",
+  "integrationNote": "Fresh owned disposable Paper requalification after integration onto main 1462cf7; both classes, all D1 commands, stopped-server guarded replay. Later doc-only main changes do not change qualified source hashes.",
+  "sourceSha256": {
+    "driver/src/recoverable-build-host.mjs": "e71466f15bcbfcf669de7971b6cae47f08f7c793e86366ca80aee59b0912240d",
+    "driver/src/recoverable-build-transition.mjs": "25c7679fa9b60cbb58aa5d6da716cb809410f09154fe64322d104e89759dec15",
+    "evals/stories/product-instruction.mjs": "5528d95e1b1eed694a4337f0fa88ff0e17fb3bdba24006a3a1cef18dc8bd571d",
+    "evals/stories/product-recovery.mjs": "2c3897cc939964806a9487bb4fc7db38aadd5c525a3d5ed44c62fd1e0d64c5ee",
+    "evals/stories/product-recovery-child.mjs": "38683dffb784d82c494acc2eed5fbd6675ca5aa38674879cbbb1802c94c734ba",
+    "evals/replay/recovery-capture.mjs": "036be643ce235452e613f106bf62c05d15f44fb1cbe8b3660326e26e5c6c7d5d",
+    "evals/replay/mind.mjs": "755e402bfd3674396a3cde7e1c522b55667c6914c367bfa5cff7c2847c638e4f"
+  },
+  "paper": {
+    "fixture": "owned disposable Paper 1.21.8",
+    "classes": [
+      {
+        "dataClass": "minor",
+        "storyStatus": "passed",
+        "views": [
+          "wire",
+          "owner",
+          "server"
+        ],
+        "inputs": 170,
+        "reducerActions": 149,
+        "actualRuntimeInitializations": 7,
+        "modelReplies": 0,
+        "offline": {
+          "status": "passed",
+          "steps": 170,
+          "exitCode": 0
+        }
+      },
+      {
+        "dataClass": "adult",
+        "storyStatus": "passed",
+        "views": [
+          "wire",
+          "owner",
+          "server"
+        ],
+        "inputs": 170,
+        "reducerActions": 149,
+        "actualRuntimeInitializations": 7,
+        "modelReplies": 0,
+        "offline": {
+          "status": "passed",
+          "steps": 170,
+          "exitCode": 0
+        }
+      }
+    ],
+    "portsClosedBeforeReplay": [
+      29765,
+      29775,
+      29780
+    ],
+    "exactSavedCommands": true,
+    "replayCwd": "/",
+    "absoluteNoNetworkGuard": true,
+    "tapeMode": "0600",
+    "directoryMode": "0700",
+    "privateTapesPublished": false
+  },
+  "currentSourceD1Qualification": {
+    "command": "node evals/stories/d1-evidence.mjs",
+    "actualCampaignStdout": [
+      {
+        "id": "US-OWN-11",
+        "dataClass": "minor",
+        "exitCode": 0
+      },
+      {
+        "id": "US-OWN-11",
+        "dataClass": "adult",
+        "exitCode": 0
+      },
+      {
+        "id": "US-OWN-15",
+        "dataClass": "minor",
+        "exitCode": 0
+      },
+      {
+        "id": "US-OWN-15",
+        "dataClass": "adult",
+        "exitCode": 0
+      },
+      {
+        "id": "US-OWN-17",
+        "dataClass": "minor",
+        "exitCode": 0
+      },
+      {
+        "id": "US-OWN-17",
+        "dataClass": "adult",
+        "exitCode": 0
+      },
+      {
+        "id": "US-OWN-18",
+        "dataClass": "minor",
+        "exitCode": 0
+      },
+      {
+        "id": "US-OWN-18",
+        "dataClass": "adult",
+        "exitCode": 0
+      },
+      {
+        "id": "US-OWN-19",
+        "dataClass": "minor",
+        "exitCode": 0
+      },
+      {
+        "id": "US-OWN-19",
+        "dataClass": "adult",
+        "exitCode": 0
+      },
+      {
+        "id": "US-OWN-22",
+        "dataClass": "minor",
+        "exitCode": 0
+      },
+      {
+        "id": "US-OWN-22",
+        "dataClass": "adult",
+        "exitCode": 0
+      },
+      {
+        "id": "US-NBR-04",
+        "dataClass": "minor",
+        "exitCode": 0
+      },
+      {
+        "id": "US-NBR-04",
+        "dataClass": "adult",
+        "exitCode": 0
+      },
+      {
+        "invocations": 14,
+        "failed": 0
+      }
+    ],
+    "packagedRows": 14,
+    "result": "14 actual current-source passes; no source-hash-only refresh or replacement packaging."
+  }
+}
