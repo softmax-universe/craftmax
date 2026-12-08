@@ -96,6 +96,18 @@ transient chunk tickets, not global force-load flags. Tickets expire after a
 crash and are removed on shutdown. Owner-only clicks, stick box selection,
 claim clipping and one-shot instruction consumption use genuine server input.
 Reconnect, kill, opening, world change and owner absence clear selection.
+Player world changes clear synchronously through AFTER_PLAYER_CHANGE_LEVEL, so
+leaving and returning within one tick cannot retain a region. Spawn publishes
+one authoritative body before native insertion; synchronous ENTITY_LOAD adoption
+must not replace its runner or announce it twice.
+
+The FB-4 owner bridge opts into `minecraft.end_client_ticks`: primary and secondary
+owners use the same configured factory with normal Mineflayer physics. It frames
+movement with actual tick-end packets and encodes generic entity-use as native
+point-use for currently tracked targets. ViaBackwards 26.1 intentionally drops
+old generic INTERACT (vanilla clients also send INTERACT_AT); Mineflayer does not.
+The bridge changes only input encoding, never observation caches or server reach,
+claim or protection checks. The default Paper owner path remains unchanged.
 Administrative class/opening commands accept online names or canonical UUIDs;
 RCON returns only after server-thread execution and response publication.
 

@@ -1,7 +1,7 @@
 # CraftMax project notes
 
 - Tickets/CM-1: `connector/README.md`.
-- Fabric FB-2: `adapter/fabric/README.md`.
+- Fabric Allay: `adapter/fabric/README.md` (native pickup/protection; separate fixture jar, FB-4 bridge).
 
 - Tickets/CM-1: sinks/digest: `connector/README.md`.
 - `docs/knowledge/`

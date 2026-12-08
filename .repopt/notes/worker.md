@@ -9,7 +9,7 @@
 - Learning: `minds/programs/LEARNING.md`; full privacy tags, durable typed expiry; confirm export/replay.
 - Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix prompts/schema/grounding + eval, not regex routers; retain safety/auth.
 - Golem: `docs/demo/adapter.md`.
-- Fabric: `adapter/fabric/README.md`.
+- Fabric: `adapter/fabric/README.md`; Java25 build, both jars in disposable FB-4 fixture; all owner clients share configured framing.
 
 
 
