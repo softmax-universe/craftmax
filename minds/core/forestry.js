@@ -166,18 +166,19 @@ export function forestryStep(event,memory) {
         if(!inside(top,m.context.claim)){halt('tree-too-tall');return;}j.vantage=top;
       } else {
         const root=tree.roots[0],wide=(m.context.width??.6)>1;
-        const low=at(root,wide?-3:-2),high=at(root,wide?-2:-1),top=at(high,0,1);
+        const low=at(root,wide?-3:-2,0,wide?1:0),high=at(root,wide?-2:-1),top=at(high,0,1);
         const ground=wide?at(root,-3,0,-2):at(low,-1),vantage=at(high,0,2);
-        j.wide=wide;j.approach=wide?at(vantage,1,0,1):vantage;
+        j.wide=wide;j.approach=wide?at(vantage,1):vantage;
+        j.groundApproach=wide?at(ground,1,0,1):ground;
         if([low,high,ground].some(p=>!map.has(key(at(p,0,-1))))) {
           if(!anotherView('discover',j.base))halt('scaffold-soil-unobserved');
           return;
         }
-        if(![low,high,top,ground,vantage,j.approach,at(vantage,0,1)].every(p=>inside(p,m.context.claim))
+        if(![low,high,top,ground,j.groundApproach,vantage,j.approach,at(vantage,0,1)].every(p=>inside(p,m.context.claim))
           ||![low,high,ground].every(p=>soil.has(map.get(key(at(p,0,-1)))))
           ||[low,high,top,at(low,0,1),vantage,at(vantage,0,1)].some(p=>map.has(key(p))&&map.get(key(p))!==air)
           ||!tree.logs.every(p=>reachable(p,vantage))){halt('no-bounded-scaffold');return;}
-        j.ground=ground;j.vantage=vantage;j.scaffold=[low,high,top];
+        j.ground=ground;j.vantage=vantage;j.scaffold=wide?[low,high,top,at(top,0,0,-1)]:[low,high,top];
       }
     }
     j.proof=null;
@@ -193,7 +194,7 @@ export function forestryStep(event,memory) {
       // Intent is durable before placement is dispatched. Only an exact placed
       // receipt promotes it to owned dirt eligible for automatic cleanup.
       if(!reachable(p)){halt('scaffold-out-of-reach');return;}
-      if(send('mc.place',{...p,block:dirt,face:'top'},'pillar-place'))j.pillar_blocks.push({pos:copy(p),state:'pending'});
+      if(send('mc.place',{...p,block:dirt,face:j.wide&&j.scaffold.length===1?'north':'top'},'pillar-place'))j.pillar_blocks.push({pos:copy(p),state:'pending'});
       return;
     }
     if(j.remaining.length){
@@ -210,6 +211,9 @@ export function forestryStep(event,memory) {
     const j=m.job,p=j.replant[0];if(!p){finish();return;}
     if(!j.inventory.some(s=>s.item===j.tree.sapling&&s.count>0)){j.replant=[];finish();return;}
     const map=new Map(blocks.map(b=>[key(b.pos),b.block]));
+    if(!map.has(key(at(p,0,-1)))&&!j.plantApproached&&j.replantStance) {
+      j.plantApproached=true;go(j.replantStance,'plant-arrival');return;
+    }
     if(!soil.has(map.get(key(at(p,0,-1))))){halt('original-soil-changed');return;}
     // mc.place itself requires air and an actual carried matching item. Never
     // dig a replacement block to make replanting succeed.
@@ -291,7 +295,7 @@ export function forestryStep(event,memory) {
           else {j.inventory=copy(e.inventory);
             if(j.phase==='supplies') {
               if(j.scaffold.length&&j.inventory.filter(s=>s.item===dirt).reduce((n,s)=>n+s.count,0)<j.scaffold.length)halt('need-plain-dirt');
-              else if(j.scaffold.length)go(j.ground,'scaffold-arrival');else next();
+              else if(j.scaffold.length)go(j.groundApproach??j.ground,'scaffold-arrival');else next();
             } else query('plant-scan');
           }
         } else if(!validBlocks(e.blocks)||e.blocks.length>256){halt('invalid-blocks');}
@@ -320,7 +324,7 @@ export function forestryStep(event,memory) {
             } else if(current.get(key(p))===j.tree.log&&reachable(p)&&!same(j.pos,p)&&supported(current)){
               j.proof=null;send('mc.dig',{...p,expectedBlock:j.tree.log},'cut');
             } else if(!proof.returning&&!same(j.pos,proof.origin)){
-              proof.returning=true;go(proof.origin,'cut-view');
+              proof.returning=true;go(same(proof.origin,j.vantage)?j.approach??proof.origin:proof.origin,'cut-view');
             } else halt('cut-target-not-safe');
           }
         }
@@ -365,7 +369,7 @@ export function forestryStep(event,memory) {
           const b=safeStance&&eligibleScaffold().findLast(v=>!same(v.pos,j.pos)&&reachable(v.pos)&&map.get(key(v.pos))===dirt);
           if(b)send('mc.dig',{...b.pos,expectedBlock:dirt},'cleanup-dig');
           else if(!j.cleanupApproached&&!same(j.pos,j.ground)){
-            j.cleanupApproached=true;go(j.ground,'cleanup-arrival');
+            j.cleanupApproached=true;go(j.wide?at(j.base,-3):j.groundApproach??j.ground,'cleanup-arrival');
           } else halt('pillar-not-confirmed-dirt');
         } else if(j.phase==='plant-scan')sow(e.blocks);
       } else if(a.kind==='mc.goto') {
@@ -385,7 +389,9 @@ export function forestryStep(event,memory) {
         else if(j.phase==='pillar-place') {
           j.pillar_blocks.at(-1).state='placed';j.scaffold.shift();
           // First rise to the low step, then place the higher block from it.
-          if(!j.wide&&j.pillar_blocks.length===2)go(at(j.pillar_blocks[0].pos,0,1),'scaffold-step');else next();
+          if(j.wide&&j.pillar_blocks.length===1)go(at(j.base,-4),'scaffold-arrival');
+          else if(j.wide&&j.pillar_blocks.length===3)go(at(j.base,-3),'scaffold-arrival');
+          else if(!j.wide&&j.pillar_blocks.length===2)go(at(j.pillar_blocks[0].pos,0,1),'scaffold-step');else next();
         } else {j.planted++;j.plantApproached=false;j.replant.shift();inv('plant-supplies');}
       } else if(a.kind==='mc.dig') {
         if(!changed(e,a.payload,a.payload.expectedBlock,air)){
@@ -394,7 +400,7 @@ export function forestryStep(event,memory) {
           halt('unconfirmed-dig');
         }
         else if(j.phase==='cleanup-dig'){j.pillar_blocks=j.pillar_blocks.filter(b=>!same(b.pos,a.payload));cleanup();}
-        else {j.remaining.shift();next();}
+        else {j.remaining.shift();if(!j.remaining.length)j.replantStance=copy(j.pos);next();}
       } else if(a.kind==='mc.pickup') {
         if(!resource(e?.item)||!Number.isSafeInteger(e?.count)||e.count<=0)halt('invalid-pickup');
         else inv('plant-supplies');

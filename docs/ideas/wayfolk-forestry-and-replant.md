@@ -41,6 +41,8 @@ Uncertain placement entries remain durable obligations, never inferred owned
 from visible dirt. Known scaffold is cleaned even when another effect is unknown.
 
 Physical forestry acceptance, final exact-head test gates/review and PR merge
-remain open. Paper log/sapling palette changes are included but not yet exercised
-against a real server; the native client palette remains unchanged. Do not treat
-the simulation or the ordinary physical regression gate as forestry-world proof.
+remain open. See [candidate evidence and unresolved review findings](../evidence/forestry/progress.md).
+The Paper candidate has now cut five real logs and recovered four dirt scaffold
+blocks, but complete replant/interruption acceptance is still unverified. The
+native client palette remains unchanged. Do not treat simulated tests or the
+ordinary physical regression gate as forestry-world acceptance.

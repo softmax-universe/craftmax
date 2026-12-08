@@ -9,6 +9,8 @@ simulated block/inventory world; that is not physical Paper/client evidence.
 Host protocol:
 
 1. Supply trusted `forestry.context` with `{claim:{min,max},pos,moves,reach,ops}`.
+   Walking hosts may also supply `width` (0.4..1.4, default 0.6); golem fixtures
+   use 1.4 to select the offset, four-block platform rather than a narrow stair.
    `moves` is `walk` or `fly`; `reach` is 3..4. Required advertised operations are
    `mc.query`, `mc.goto`, `mc.dig`, `mc.place`, `mc.pickup`, `mc.stop`. Context is
    not model output. The host retains normal live claim, owner and capability
@@ -21,8 +23,9 @@ Host protocol:
    Serialize one actor/queue per body. This module does not provide the host's
    durable writer, exclusive custody or process-restart integration.
 4. On `job.pause` / `job.cancel`, discard old queued actions and dispatch Stop.
-   Cleanup waits for its acknowledgement. Cancel never continues harvesting or
-   replants; pause cleans up before settling, and can be resumed.
+   Cleanup waits for its acknowledgement AND a subsequently received `mc.state`
+   position; never feed a queued pre-Stop state as that fresh observation. Cancel
+   never continues harvesting or replants; pause cleans up before settling.
 5. On `transport.lost`, discard the former session queue. Reattach only the same
    authenticated body/generation with trusted `job.resume {pos}`. Stop is the
    first new-session action; fresh observations gate reuse of confirmed dirt.
@@ -39,23 +42,28 @@ This is a local heuristic, not proof of natural provenance. Branched crowns,
 partial observations and walking trees beyond bounded access are conservative
 refusals; there is no hidden-block search or inference that omitted cells are air.
 
-Walking tall-tree access uses three plain dirt blocks as a two-step staircase,
-not an impossible jump/place into occupied feet. It places supported blocks,
-ascends, cuts within conservative whole-cell reach, returns to ground and removes
-its confirmed dirt top-down. At most three scaffold coordinates are live (below
-the four-block limit); reconnect reuses them rather than replaying placements.
-Pause/resume may rebuild from the recovered carried dirt. Flying capability uses
-ordinary bounded navigation, without gratuitous scaffold. Radius-one arrival is
-validated conservatively: if the receipt does not establish the requested cell,
-the skill stops rather than assuming it is standing safely on the platform.
+Walking access uses a three-block stair for narrow bodies; the wide-body plan
+uses four dirt blocks, including a side-attached upper platform extension.
+Every navigation receipt is checked from its actual floored cell, not treated
+as an exact arrival. Reach, observed footing and fresh target/neighbor coverage
+still gate cuts. Confirmed dirt is removed in reverse supported order. Flying
+capability uses ordinary bounded navigation without gratuitous scaffold.
+
+Classification requires explicit observations of every face-adjacent trunk
+cell, including upper termination. Up to eight bounded lookout moves may gather
+missing coverage, using only observed natural-soil supports for walking goals.
+Every cut starts a fresh coverage pass; omitted cells never mean air. Paper's
+nearest-block query now includes ray-visible air adjacent to visible logs and
+at bounded recent mutation targets. Periodic state scans remain non-air only.
 
 Recovery deliberately distinguishes confirmed dirt from uncertain placement.
 Only an exact `air -> dirt` placed receipt makes a scaffold entry eligible for
 automatic digging. A lost placement receipt leaves its entry pending, cleans
 other confirmed scaffold where safe, and reports `needs-help`; seeing dirt alone
 cannot prove who placed it. Lost dig receipts require explicit air/original-log
-observations. Paper's nearest-block scan omits air, so ambiguous cuts may require
-owner assistance. Unknown/removal/replacement obligations are retained rather
+observations. Paper's bounded recent-target cache can provide visible air after
+a reconnect to the same live body; adapter/body replacement or occlusion may
+still require owner assistance. The cache is not a durable receipt journal. Unknown/removal/replacement obligations are retained rather
 than reported cleaned, and prevent another job from overwriting the ledger.
 There is no automatic claim that uncertain native work was undone.
 

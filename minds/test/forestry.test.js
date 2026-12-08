@@ -5,7 +5,7 @@ const cp=v=>JSON.parse(JSON.stringify(v)),key=p=>`${p.x},${p.y},${p.z}`;
 const base={x:0,y:64,z:0},air='minecraft:air',dirt='minecraft:dirt';
 const claim={min:{x:-10,y:60,z:-10},max:{x:10,y:85,z:10}};
 const ops=['mc.query','mc.goto','mc.dig','mc.place','mc.pickup','mc.stop'];
-function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk',ownerClaim=claim,visible=()=>true,arrival=p=>p,reject=()=>false}={}) {
+function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk',bodyWidth=.6,ownerClaim=claim,visible=()=>true,arrival=p=>p,reject=()=>false}={}) {
   const world=new Map(),set=(p,block)=>world.set(key(p),{pos:cp(p),block});
   for(let x=-5;x<=3;x++)for(let z=-3;z<=3;z++)set({x,y:63,z},'minecraft:grass_block');
   for(let x=0;x<width;x++)for(let z=0;z<width;z++) {
@@ -71,11 +71,18 @@ function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk'
   const run=()=>{let n=0;while(queue.length){assert.ok(++n<1000,'bounded');next();}return memory;};
   const until=predicate=>{let n=0;while(!predicate()){assert.ok(++n<1000);next();}};
   const disconnect=()=>{send('transport.lost');queue=[];memory=cp(memory);send('job.resume',{pos:cp(pos)});};
-  send('forestry.context',{claim:ownerClaim,pos:cp(pos),moves,reach:4,ops});
+  send('forestry.context',{claim:ownerClaim,pos:cp(pos),moves,width:bodyWidth,reach:4,ops});
   return {send,next,run,until,disconnect,world,set,mutations,trace,snapshots,stacks,
     get memory(){return memory;},get queue(){return queue;},get pos(){return pos;},
     start:()=>send('job.start',{id:'one',kind:'forestry',params:{base}})};
 }
+test('wide walking body plans an offset platform without cutting first',()=>{
+ const r=rig({height:5,bodyWidth:1.4});r.start();r.next();
+ assert.equal(r.memory.job.wide,true);
+ assert.deepEqual(r.memory.job.scaffold,[{x:-3,y:64,z:1},{x:-2,y:64,z:0},{x:-2,y:65,z:0},{x:-2,y:65,z:-1}]);
+ assert.deepEqual(r.memory.job.approach,{x:-1,y:66,z:0});
+ assert.equal(r.mutations.length,0);
+});
 function clean(r,{logs,planted}) {
   assert.equal(r.memory.job.status,'done',r.memory.job.reason);
   assert.equal(r.memory.job.remaining.length,0);
