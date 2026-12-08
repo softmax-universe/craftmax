@@ -5,22 +5,40 @@ import {randomUUID} from 'node:crypto';
 import {initialAwayMemory,awayStep} from '../../minds/away/index.js';
 import {filterLine} from '../../minds/reply-filter/index.js';
 export class AwayBuildHost {
- #body;#context;#deliver;#custody;#memory;#queue=[];#running=false;#tasks=new Set();#closed=false;#fault;#started=false;
- constructor({body,context,deliver}){
+ #body;#context;#deliver;#custody;#memory;#queue=[];#running=false;#tasks=new Set();#closed=false;#fault;#started=false;#observeTransition;#observing=false;#control=null;
+ constructor({body,context,deliver,observeTransition}){
   const c=context(body);
   if(!c?.online||!c.custody||!['mc.query','mc.goto','mc.take','mc.view_container','mc.place','mc.store','mc.reply','mc.stop'].every(op=>c.ops.includes(op)))throw Error('missing current away build authority');
   this.#body=body;this.#context=context;this.#deliver=deliver;this.#custody=c.custody;
+  this.#observeTransition=observeTransition;
   this.#memory=initialAwayMemory(body);
   this.#reduce({kind:'away.context',body,payload:{online:c.online,away_work:c.away_work}});
  }
  #current(){return !this.#closed&&this.#context(this.#body)?.custody===this.#custody;}
  #reduce(event){
-  const out=awayStep(event,this.#memory);this.#memory=out.memory;
+  if(this.#observing){const e=Error('reentrant away observer');this.#fault=e;this.close();throw e;}
+  if(this.#closed)throw this.#fault??Error('away host closed');
+  const out=awayStep(event,this.#memory);
+  const control={discard:out.discard,dropText:out.dropText};
+  try {
+   this.#observing=true;
+   const observed=this.#observeTransition?.(structuredClone(event),
+    structuredClone({body:this.#body,state:this.#memory,control:this.#control}),
+    structuredClone({actions:out.actions,memory:{body:this.#body,state:out.memory,control}}));
+   if(observed&&typeof observed.then==='function'){
+    Promise.resolve(observed).catch(()=>{});throw Error('away observer must be synchronous');
+   }
+   if(!this.#current()||this.#fault)throw this.#fault??Error('away observer closed host or lost custody');
+  }catch(e){this.#fault=e;this.close();throw e;}finally{this.#observing=false;}
+  this.#memory=out.memory;this.#control=control;
   if(out.discard)this.#queue=[];
   if(out.dropText)this.#queue=this.#queue.filter(a=>a.kind!=='mc.reply');
   this.#queue.push(...out.actions);this.#pump();
  }
  receive(message){
+  try{this.#receive(message);}catch(e){this.#fault=e;this.close();}
+ }
+ #receive(message){
   if(this.#closed)return;
   if(!this.#current()){this.close();return;}
   if(message.params?.body!==this.#body){
@@ -39,6 +57,7 @@ export class AwayBuildHost {
   }
  }
  start(job){
+  if(this.#observing){const e=Error('reentrant away observer');this.#fault=e;this.close();throw e;}
   if(this.#started||!this.#current()||!this.#context(this.#body).online||job?.kind!=='build')throw Error('away build admission rejected');
   this.#started=true;
   this.#reduce({kind:'job.start',body:this.#body,payload:{...structuredClone(job),id:randomUUID()}});
