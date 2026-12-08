@@ -18,7 +18,7 @@
 
 - Micro: `evals/micro/README.md`.
 
-- Gate: driver/minds/evals deps; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify ratchets. Full: isolated Paper/jobs consent; `notRun`≠pass. Physical PR: fresh fixture (known prose cheap pass); bad refs/unknown paths fail closed. actionlint; no runner context in job env.
+- Gate: `scripts/check.sh fast|full`, driver/minds/evals deps; `CRAFTMAX_GATE_BASE`=base SHA. Full needs owned Paper/jobs consent; `notRun`≠pass. Unknown diff fails closed. Notes CI estimates tokens as ceil(chars/4), not words; leave headroom.
 
 - Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; decoder fuzz `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact credentials, including historical mesh tokens. CVEs: #212.
 
