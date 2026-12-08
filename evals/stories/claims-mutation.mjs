@@ -56,6 +56,21 @@ async function freePorts() {
     return sockets.map(s=>s.address().port);
   } finally {await Promise.all(sockets.map(s=>new Promise(ok=>s.close(ok))));}
 }
+// This is a whole-catalog watchdog, not the per-story deadline (up to 180s).
+// Keep three phases plus builds/startup/cleanup inside the mutation job's 35m cap.
+export const PHASE_TIMEOUT_MS=600000;
+export function runPhase(phase,env,spawn=spawnSync) {
+  const r=spawn(process.execPath,['evals/stories/run.mjs'],{cwd:root,env,encoding:'utf8',timeout:PHASE_TIMEOUT_MS,maxBuffer:32*1024*1024});
+  const diagnostic=`${phase} catalog failed (${r.status}): ${r.error?.message??''}\n${r.stdout??''}\n${r.stderr??''}`;
+  assert.equal(r.error,undefined,diagnostic);
+  assert.equal(r.status,phase==='claims-off'?1:0,diagnostic);
+  const lines=r.stdout.trim().split('\n').map(l=>JSON.parse(l));
+  const results=lines.filter(r=>r.id);
+  const summary=lines.filter(r=>r.summary);
+  assert.equal(summary.length,1);
+  assert.deepEqual(summary[0].summary,{stories:results.length,...Object.fromEntries(['passed','failed','skipped'].map(k=>[k,results.filter(r=>r.status===k).length]))});
+  return {results,summary:summary[0].summary};
+}
 export async function main() {
   const entries=await loadCatalog(pathToFileURL(root));
   const work=await mkdtemp(join(tmpdir(),'craftmax-claims-'));
@@ -84,16 +99,9 @@ export async function main() {
         run(resolve(root,'demo/server.sh'),['up'],root,e);
         e.RCON_PASSWORD=(await readFile(join(state,'rcon.secret'),'utf8')).trim();
         e.ADAPTER_TOKEN_FILE=join(state,'adapter.token');
-        const r=spawnSync(process.execPath,['evals/stories/run.mjs'],{cwd:root,env:e,encoding:'utf8',timeout:180000,maxBuffer:32*1024*1024});
-        assert.equal(r.error,undefined);
-        assert.equal(r.status,phase==='claims-off'?1:0,`${phase} unexpected exit: ${r.stdout}\n${r.stderr}`);
-        const lines=r.stdout.trim().split('\n').map(l=>JSON.parse(l));
-        const results=lines.filter(r=>r.id);
-        const summary=lines.filter(r=>r.summary);
-        assert.equal(summary.length,1);
-        assert.deepEqual(summary[0].summary,{stories:results.length,...Object.fromEntries(['passed','failed','skipped'].map(k=>[k,results.filter(r=>r.status===k).length]))});
+        const {results,summary}=runPhase(phase,e);
         phases[phase]=results;
-        console.log(JSON.stringify({phase,results,summary:summary[0].summary}));
+        console.log(JSON.stringify({phase,results,summary}));
       } finally {
         run(resolve(root,'demo/server.sh'),['down'],root,e);
         stopped=true;

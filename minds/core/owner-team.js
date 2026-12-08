@@ -1,4 +1,7 @@
 // Opt-in owner slow path; the authenticated host retains per-body custody.
+// Storage collectives use the same owner host, but retain a separate bounded
+// executor so legacy basement/wall recordings and physical custody are unchanged.
+export {initialStorageMemory, storageStep, storageDispatchable} from './storage-network.js';
 import {initialMemory as coreMemory, step as coreStep, expandBuild, basementPlan} from './index.js';
 const cp=v=>JSON.parse(JSON.stringify(v));
 const exact=(v,ks)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));

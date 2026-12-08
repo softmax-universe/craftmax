@@ -29,6 +29,8 @@
       "attacked",
       "eaten",
       "slept",
+      "fed",
+      "bred",
       "given"
     ],
     "rejected": [
@@ -113,6 +115,8 @@
     "mc.attack": "attacked",
     "mc.eat": "eaten",
     "mc.sleep": "slept",
+    "mc.feed": "fed",
+    "mc.breed": "bred",
     "mc.give": "given"
   },
   "jsonrpc_errors": [

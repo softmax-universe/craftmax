@@ -94,7 +94,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 
 | Group | Events (the host server → Softmax) | Actions (Softmax → the host server) |
 | --- | --- | --- |
-| `mc` (helpers) | `mc.clicked`, `mc.heard` (its owner's chat addressed to it), `mc.state`, `mc.stuck` | Every helper: `mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.give`, `mc.view_container`, `mc.pickup`, `mc.query`, `mc.stop`, `mc.reply`. Optional: `mc.collect`, `mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.craft`, `mc.smelt`, `mc.torch`, `mc.harvest`, `mc.till_sow`, `mc.explore`, `mc.attack`, `mc.eat`, `mc.sleep` |
+| `mc` (helpers) | `mc.clicked`, `mc.heard` (its owner's chat addressed to it), `mc.state`, `mc.stuck` | Every helper: `mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.query`, `mc.stop`, `mc.reply`. Optional: `mc.collect`, `mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.give`, `mc.craft`, `mc.smelt`, `mc.torch`, `mc.harvest`, `mc.till_sow`, `mc.feed`, `mc.breed`, `mc.explore`, `mc.attack`, `mc.eat`, `mc.sleep` |
 | `villager` | `villager.clicked` (player, data class, villager, quest state) | `villager.say` (to the clicking player only); optional reference extensions: `villager.move`, `villager.look`, `villager.say_local` |
 | `menu` | `menu.chosen` (player, helper, job, parameters) | `menu.open` (a vanilla chest menu of jobs) |
 | `body` | `body.appeared` (helper, kind, owner, claim, capabilities); `body.gone` (helper, reason, such as killed or switched off); optional `body.arrived` and `body.departed` (helper, server) | none |
@@ -126,6 +126,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.craft`, `mc.smelt` | `item`, `count` | Optional survival recipe or furnace work with carried materials; actual output evidence |
 | `mc.torch` | optional `force` | Place a carried torch, or report a nearby visible torch |
 | `mc.harvest` | `crop`, `count` | Harvest only ripe authorized crops, report harvest and replant separately |
+| `mc.feed`, `mc.breed` | `animal` (cow/sheep/pig/chicken/rabbit) | Optional stationary native player feeding: one/two distinct unnamed adults, native love status and exact food loss; `bred` does not assert an offspring |
 | `mc.till_sow` | `x,y,z`, `seed` | Till authorized soil with a carried hoe and plant carried seed |
 | `mc.explore` | `seconds`, optional `dir`, `distance`, `block`, `entity` | Bounded surface outing, no digging/scaffolding and no hidden search |
 | `mc.attack` | `mob`, optional `kill` | Hostile-only combat; never players, pets, named mobs, passive animals, villagers or golems |

@@ -30,6 +30,31 @@ Key decisions on Softmax's side:
 - **AIDE at launch, Wasm coglets next.** Helpers launch on the AIDE backend that already drives coworld-minecraft. The coglet architecture is the target, and the launch build follows rules that keep that move cheap ([The helper runtime](#the-helper-runtime-aide-at-launch-wasm-coglets-next)).
 - **Golems and allays run a guarded fast loop** and call a model only when surprised or given a new instruction; villagers call a model on each click.
 
+## Optional browser voice ingress
+
+`connector/voice/` supplies an opt-in browser audio ingress, not a second action
+or reply channel. The server-authenticated owner pairs a five-minute single-use
+code; durable sidecar persistence plus a fresh Paper authority check precede
+confirmation. Exact browser Origins and server-only provider credentials fence
+the ingress. Each transcript enters ordinary `mc.heard` grounding and
+`minds/reply-filter/`; mandatory Paper moderation is unchanged. Revocation,
+expiry and disconnect fence late recognition. See [setup and evidence limits](../connector/voice/README.md).
+
+## Surveyed build planning
+
+The pure reference build controller supports job-bound empty-site surveys, finite
+safe dimension defaults confirmed by the exact owner-only shown receipt, and
+additive one-block-wide roads with cardinal ≤1-block grade transitions.
+[Typed contract and limits](../minds/core/build-survey.README.md): explicit visible
+air/natural support plus player-build exclusions; unknown cells fail closed.
+This adds no production survey producer or chat grounding; capped non-air
+observations alone cannot establish a whole empty site. Ordinary adapter
+claim/occupancy/support authority remains unchanged.
+
+## Source engineering hygiene
+
+Hand-written source is decomposed by responsibility before 1,000 LOC (`minds/` review trigger: 500). The [source-size probe](../scripts/file_size_ratchet.py) enforces physical-line ceilings with [shrink-only allowances](../.repopt/file-size-allowlist.json), excluding generated/vendor code, JSON and locks. [AGENTS.md](../AGENTS.md#source-hygiene) defines the fix-model-at-source policy: improve prompts/schemas/grounding from traces and evals, not regex intent routers; deterministic safety and authorization remain coded guards.
+
 ## Existing Softmax Minecraft work
 
 Most of the client side of this design already exists. craftmax reuses it and adds what's new: bodies that live inside the host server's server (allay, silicon golem), partner rules, and mesh handoff.
@@ -465,6 +490,26 @@ Two additions for the client adapter, which the host server never sees:
 
 **One conformance suite.** Coglet's rule is that every implementation passes the same suite, so the host server's server adapter and the Mineflayer client adapter run the same tests. The Mineflayer adapter also works today against our minecraft-api server, so helper skills can be built and tested on a player body before the host server's adapter exists.
 
+### Planning knowledge and prompt hygiene
+
+[Java 1.21.8 mechanics](knowledge/README.md) are curated background knowledge,
+separate from world memory and the lossless schema-generated
+[action reference](knowledge/tool-reference.md). Current observations, capabilities
+and host policy remain authoritative. The generator's always-on CI drift check
+keeps descriptions/constraints tied to `spec/v0.1/`, not hand-written prompts.
+The host-side [model port](../minds/model-port/README.md) forwards optional
+reasoning budgets and purpose-routes live requests without changing pure reducers
+or legacy recordings. [Helper memory](../minds/memory/README.md#structured-failure-reflections)
+retains at most 16 typed coordinate/code/constraint counters; repeated failures
+can be explicitly projected for planning, never raw world prose or new authority.
+
+Opt-in [idle consolidation and demonstration learning](../minds/programs/LEARNING.md)
+deduplicate those hints within their existing private/shared scope and expire only
+explicitly low-value notes while idle, under a shared per-owner scan budget.
+Structural, owner-attributed demonstrations compile to checked JSON drafts;
+explicit owner confirmation gates export/replay. These reference host seams add
+no passive text capture, adapter attribution event or production scheduler.
+
 ### Observed-job recovery scope (#56)
 
 The opt-in [durable observed-job host](../minds/memory/recovery.README.md) commits
@@ -558,6 +603,27 @@ independent Paper exam; [host scope](../minds/core/owner-team.README.md). The fu
 hub envelope/packaging above remains the production design, not a delivered the host server
 component, mesh/restart recovery or live-model measurement.
 
+### Owner storage reservations and capacity (opt-in reference seam)
+
+`minds/core/owner-team.js` additionally exports the separate owner storage
+collective: `initialStorageMemory`, `storageStep`, `storageDispatchable`. Atomic
+per-job item/count reservations cover queued and active jobs; completed, cancelled,
+parked or revoked work releases its outstanding supply. The plot index is keyed
+only by trusted container coordinates and correlated observed `{slot,item,count}`,
+never signs or labels. Host-supplied container size and authoritative stack limits
+bound multi-chest take/store routing. Physical jobs are serialized for attributable
+snapshots; they do not concurrently share container or cargo custody.
+
+Each transfer retains fixed baselines and `intendedCount`, `confirmedTaken`,
+`confirmedStored`. After a timeout/disconnect, a fresh non-reused session and
+successful per-body stop barriers precede full inventory and every chest read.
+Conserved source/destination/cargo deltas, bounded by the pending mutation, recover
+only the exact remainder without summing receipt and observation counts. Unexplained
+changes or changed claim/custody revisions halt with cargo preserved. Releasing
+promises is not permission to reuse physically uncertain work. Exclusive custody
+across disconnects and persistence-before-dispatch remain host prerequisites, not
+delivered production services (#296). See the [host contract and offline proof](../minds/core/storage-network.README.md).
+
 ### Town crowd handoff (opt-in host seam, Part of #90)
 
 `minds/villager/crowd.js` owns one town's identity-free ordinary roster. A valid
@@ -575,6 +641,18 @@ distinguish mind storage from the server's required private audit.
 
 `minds/model-port/index.js` is host-side I/O, not mind code. A pure step emits `{kind: "llm.complete", correlation_id, payload: {purpose, prompt, schema}}`; the host awaits `port.dispatch(action)` and queues the resulting `llm.reply` for a later step with the same ID. Its payload contains either `reply` (validated JSON) or `error`; invalid replies never reach the mind as data. Ajv checks draft 2020-12 schemas without coercion or network reference loading; unsupported schemas fail closed. The default `recorded` backend reads `evals/recordings/<sha256>.json`, keyed by canonical JSON of purpose, prompt and schema (not the correlation ID). Missing recordings throw with the prompt. `scripted` accepts a test function. `modelPortFromConfig` selects `live` only via host config or `CRAFTMAX_MODEL_BACKEND=live` and loads an external ESM adapter from `CRAFTMAX_MODEL_ADAPTER`, exporting `default {complete(request)}`. No provider SDK or model is selected here. `CRAFTMAX_MODEL_RECORD=1` (or `config.record: true`) records validated live replies only. The host owns sequencing and logical time; `T-MIND-modelport` runs a pure scripted mind exchange twice against recordings and compares canonical JSONL bytes with networking disabled. See `minds/README.md` for commands and the configuration seam.
 
+Live model calls additionally support normalized token streams with
+activity-refreshed `inactivityTimeoutMs` (default30s, maximum120s) and an
+independent hard `maxWallMs` (default10min, maximum1h). Output, reasoning and
+tool-argument chunks refresh inactivity; metadata/keepalives do not. Deadline
+failures produce `model_inactivity_timeout` or `model_max_wall_timeout` without
+partial replies/recordings. Complete-only live adapters receive a wall cap;
+recorded/scripted complete behavior stays clock-free. Host abort and injected
+monotonic test clocks never enter reducer state or recording identity. The
+opt-in `connector/model-stream.mjs` chat SSE adapter shares these bounds and
+releases its reader on abort; default demos remain recorded. See the
+[stream contract](../minds/model-port/README.md#streaming-deadlines-host-io-only).
+
 ### Golems and allays: fast loop and slow path
 
 Both are built on `sdk/fast-loop`'s guarded controller:
@@ -588,6 +666,28 @@ Skills can be written against a Mineflayer-style API (`goto`, `dig`, `placeBlock
 ### Implemented typed haul (#50)
 
 `minds/core/index.js` routes a normalized `haul {from,to,item?,count?}` job to the pure `haulStep`. It queries the one-stack hand, plans from a source view, approaches air above each container and credits only validated actual store counts. Partial receipts drive the next trip; empty sources complete explicitly. Full/missing containers and failed predictions stop with an exact action ban and one recorded-model request for owner help; no automatic haul replanning or optional acts are used. Preexisting hand contents are preserved and ask for owner help rather than being miscounted as source deliveries. `job.moved / job.total` is reply-readable progress. The real Paper `haul` suite gates ten mixed stacks over 12 blocks and 50 seeded conservation jobs; this is typed skill execution, not shipped chat grounding or production connector integration. See `minds/core/haul.README.md`.
+
+### Implemented bounded resource discovery (reference)
+
+`minds/core/discovery.js`, routed by the public core as `discover`, anchors search
+bounds to the admission origin and claim. Outbound reservations and retained
+areas survive resume; exhaustion retains the original goal and a structured
+`search_exhausted` blocker. Only correlated, observed one-cell walked traversals
+add graph edges. Returns follow those edges, and their floor/stair supports are
+protected from discovery digs. Fresh LOS queries select targets, and fresh
+pre/post-dig inventory deltas verify pickups without crediting carried stock.
+This is an opt-in pure host seam, not native/client or production integration:
+plain wire goto endpoints cannot supply its required traversal evidence. See
+[the host contract](../minds/core/discovery.README.md) and offline discovery tests.
+
+### Offline micro-scenario fixtures
+
+`evals/micro/` defines six versioned declarative scenes with one snapshot invariant
+and an executable negative policy each, run by evals unit tests and the no-network
+fast gate. Storage routing and discovery checkpoint return exercise real pure
+minds; furnace and tree/forestry cases are test-only reference models, not new
+production skills or physical proof. Paper jobs and story shards remain separate.
+See [format, commands and evidence boundary](../evals/micro/README.md).
 
 ### Villagers
 
@@ -733,3 +833,26 @@ shipped haul reducer; a new-process Paper test proves the chest transfer without
 questions. Current claim/capability checks fence every physical delivery and
 restart replay. Host fencing, cancellation of already-in-flight work and durable
 receipt deduplication remain required; this is not the production shim.
+
+
+Memory facts (places, preferences, failure hints) carry an authenticated `p_*`
+`authorId` and explicit `owner_private`, `plot_shared` or `village_public` visibility.
+Reader-scoped positive projection precedes model/status/listing use; private facts
+are readable only by their author, never by delegates. Shared reads require an
+exact host-authenticated plot/village scope match. Missing or malformed visibility
+is private; legacy authorless rows are unreadable, not adopted. Checkpoints and
+controller outboxes remain trusted host-only APIs, not prompt inputs. See the
+[privacy contract](../minds/memory/README.md#scoped-fact-privacy).
+
+### Reference craft-chain and furnace controller
+
+`minds/crafting/` resolves bounded recursive recipes against exact plain inventory
+and authorized chest slots, preserving the original goal and concrete blockers.
+Workstations require current in-claim authorization. Hosts must not lower exact
+source allocations to item-type-only consumption. The furnace JSON journal
+reconciles fresh container and inventory reads with pre-effect durable intents;
+coal debits count even on the immediate burn tick. The adapter exports the same
+controller via `runSmeltBatch`. Slot-aware execution and durable storage are host
+callbacks, not new wire ops; old writers must be quiescent before resume. Legacy
+monolithic native smelting retains its interruption fence. See
+[minds/crafting/furnace.README.md](../minds/crafting/furnace.README.md).

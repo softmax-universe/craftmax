@@ -1,5 +1,7 @@
 // Portable synchronous reducer. All clock/entropy and I/O belong to its host.
 import { buildStep } from './build.js';
+import { discoveryStep } from './discovery.js';
+export { discoveryStep, walkedReturnPath, returnSupportProtected } from './discovery.js';
 import {basementStep} from './basement.js';
 export {basementStep, initialBasementMemory, basementPlan} from './basement.js';
 import { remainingStep, remainingKinds, ownsRemaining } from './remaining-resume.js';
@@ -7,6 +9,7 @@ import { observedHaulStep } from './haul-resume.js';
 export { initialGuardMemory, guardStep } from './guard.js';
 export { initialTeamMemory, teamStep } from './team.js';
 export { expandBuild } from './build-shapes.js';
+export {surveyFootprint,planRoad,prepareSurveyBuild} from './build-survey.js';
 import { haulStep } from './haul.js';
 import { walkingHaulStep } from './walk-haul.js';
 export { walkingHaulStep } from './walk-haul.js';
@@ -116,6 +119,21 @@ function validPlan(plan, job, banned) {
 
 /** Host-normalized events/actions, NOT JSON-RPC frames. See README.md. */
 export function step(event, memory) {
+  if(event.kind==='build.survey') {
+    if(memory.inFlight||memory.stop||memory.model||memory.recovery||memory.haulRecovery
+      || ownsRemaining(memory)||memory.job&&!['done','stopped','needs-help'].includes(memory.job.status))return {actions:[],memory:copy(memory)};
+    return buildStep(event,memory);
+  }
+  const discoveryOwns = memory.job?.kind === 'discover' && (memory.inFlight || memory.stop
+    || !['done','stopped','needs-help'].includes(memory.job.status) || !memory.available);
+  if (discoveryOwns || event.kind.startsWith('discovery.')
+    || event.kind === 'job.start' && event.payload?.kind === 'discover'
+    || memory.job?.kind === 'discover' && !['job.start','mine.context','haul.context','build.context','resume.context','basement.context'].includes(event.kind)) {
+    if (memory.job?.kind !== 'discover' && (memory.inFlight || memory.stop || memory.model || memory.recovery
+      || memory.haulRecovery || memory.haulResumeEligible || ownsRemaining(memory)
+      || memory.job && !['done','stopped','needs-help','unsupported'].includes(memory.job.status))) return {actions:[],memory:copy(memory)};
+    return discoveryStep(event,memory);
+  }
   const basementOwns = memory.job?.kind === 'basement' && (!['done','stopped','needs-help'].includes(memory.job.status) || memory.stop || memory.inFlight);
   if (basementOwns || (memory.job?.kind === 'basement' && !['job.start','mine.context','haul.context','build.context','resume.context'].includes(event.kind)) || event.kind === 'basement.context'
     || (event.kind === 'job.start' && event.payload?.kind === 'basement')) {

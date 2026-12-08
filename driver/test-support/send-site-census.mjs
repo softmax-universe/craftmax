@@ -37,6 +37,11 @@ const fixtureTools = new Set([
   // Explicit opt-in disposable village host/provider, not a product mind host.
   'examples/demo-village.mjs', 'examples/village-model.mjs',
   'examples/quickstart-sidecar.mjs',
+  // Opt-in disposable Coglet integration; dynamic sibling imports, local peer,
+  // RCON setup/observation. Exact files only; product closure may not reach them.
+  'examples/cogent-e2e/run.mjs', 'examples/cogent-e2e/live.mjs',
+  'examples/cogent-e2e/offline.mjs', 'examples/cogent-e2e/aide-loopback.mjs',
+  'examples/cogent-e2e/demo-scenarios.mjs', 'examples/cogent-e2e/support.mjs',
   'connector/runtime/paper_echo.mjs', 'connector/runtime/kill_echo.mjs',
 ]);
 const legacy = new Set(['minds/memory/index.js', 'minds/memory/recovery.js', 'minds/away/runtime.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']);
@@ -58,7 +63,7 @@ function entry(file) {
   return classification(file) !== 'fixture-only' && (
     /^driver\/(?:src|bin|examples)\//.test(file) || /^examples\//.test(file)
     || /^connector\/[^/]+\.[cm]?js$/.test(file)
-    || /^connector\/runtime\//.test(file));
+    || /^connector\/(?:runtime|voice)\//.test(file));
 }
 export function collectSources(root) {
   const sources = new Map();

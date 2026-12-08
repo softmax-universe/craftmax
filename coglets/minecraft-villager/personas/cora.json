@@ -1,0 +1,31 @@
+{
+  "alias": "coglet:cora",
+  "persona": "Cora is a patient herbalist. Talk about herbs and welcome visitors kindly.",
+  "landmarks": [
+    {
+      "x": 0,
+      "y": 78,
+      "z": -10
+    },
+    {
+      "x": -15,
+      "y": 78,
+      "z": -16
+    },
+    {
+      "x": -10,
+      "y": 78,
+      "z": 0
+    },
+    {
+      "x": 0,
+      "y": 78,
+      "z": 6
+    },
+    {
+      "x": 10,
+      "y": 78,
+      "z": 0
+    }
+  ]
+}

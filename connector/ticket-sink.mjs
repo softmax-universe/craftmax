@@ -1,0 +1,154 @@
+// Vendor-neutral capability-gap tickets. No automatic retries of uncertain POSTs.
+import { open, readFile, mkdir, rmdir } from 'node:fs/promises';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { createHash, randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const fields = ['dedupe_key', 'gap_kind', 'target_repo', 'player_request', 'missing_ops', 'advertised_ops', 'body_kind', 'summary', 'created_at'];
+const repoPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*\/[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
+const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const text = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
+const hash = key => createHash('sha256').update(key).digest('hex');
+const queues = new Map();
+function serial(key, work) {
+  const next = (queues.get(key) ?? Promise.resolve()).catch(() => {}).then(work);
+  queues.set(key, next);
+  return next.finally(() => { if (queues.get(key) === next) queues.delete(key); });
+}
+export function validateTicket(ticket) {
+  if (!object(ticket) || Object.keys(ticket).length !== fields.length || fields.some(k => !Object.hasOwn(ticket, k))) throw Error('invalid ticket fields');
+  for (const [key, max] of [['dedupe_key', 512], ['target_repo', 200], ['player_request', 16000], ['body_kind', 64], ['summary', 256]]) {
+    if (!text(ticket[key], max)) throw Error(`invalid ticket ${key}`);
+  }
+  if (!repoPattern.test(ticket.target_repo)) throw Error('invalid ticket target_repo');
+  if (!['missing_capability', 'synthesis_failed'].includes(ticket.gap_kind)) throw Error('invalid ticket gap_kind');
+  for (const key of ['missing_ops', 'advertised_ops']) {
+    const ops = ticket[key];
+    if (!Array.isArray(ops) || ops.length > 1024 || Array.from(ops).some(op => !text(op, 128) || !/^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/.test(op)) || new Set(ops).size !== ops.length) throw Error(`invalid ticket ${key}`);
+  }
+  if (typeof ticket.created_at !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(ticket.created_at) || !Number.isFinite(Date.parse(ticket.created_at)) || new Date(ticket.created_at).toISOString() !== ticket.created_at.replace(/Z$/, ticket.created_at.includes('.') ? 'Z' : '.000Z')) throw Error('invalid ticket created_at');
+  return structuredClone(ticket);
+}
+function endpoint(value) {
+  const url = new URL(value);
+  if (url.username || url.password || url.hash || !['http:', 'https:'].includes(url.protocol) || (url.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) throw Error('ticket endpoint requires HTTPS (or loopback HTTP) without URL credentials');
+  return url.href;
+}
+function receipt(value) {
+  if (!object(value) || !text(value.ticket_id, 512) || !(value.url === null || text(value.url, 4096)) || !['created', 'duplicate'].includes(value.status)) throw Error('invalid ticket receipt');
+  if (value.url !== null) {
+    const u = new URL(value.url);
+    if (!['https:', 'http:', 'file:'].includes(u.protocol) || u.username || u.password) throw Error('invalid ticket receipt URL');
+  }
+  return { ticket_id: value.ticket_id, url: value.url, status: value.status };
+}
+function credential(envVar) {
+  if (!envVar) return {};
+  const value = process.env[envVar];
+  if (!value || /[\r\n]/.test(value)) throw Error('ticket credential unavailable');
+  return { Authorization: `Bearer ${value}` };
+}
+async function jsonRequest(url, options, timeoutMs) {
+  let response;
+  try {
+    response = await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
+    if (!response.ok) { await response.body?.cancel(); throw Error('HTTP'); }
+    const chunks = []; let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.length;
+      if (size > 2_097_152) throw Error('response too large');
+      chunks.push(chunk);
+    }
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    // Neither vendor error bodies nor credential-bearing URLs reach logs/errors.
+    throw Error(`ticket request failed${response ? ` (HTTP ${response.status})` : ''}; outcome may be uncertain`);
+  }
+}
+async function fileSubmit(filename, ticket) {
+  await mkdir(path.dirname(filename), { recursive: true });
+  const lock = `${filename}.lock`, deadline = performance.now() + 10000;
+  while (true) {
+    try { await mkdir(lock); break; }
+    catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      if (performance.now() >= deadline) throw Error('ticket file locked; inspect stale lock before retry');
+      await sleep(20);
+    }
+  }
+  try {
+    let contents = '';
+    try { contents = await readFile(filename, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    // Fail closed on corruption, including an interrupted trailing record.
+    if (contents && !contents.endsWith('\n')) throw Error('incomplete ticket JSONL record');
+    for (const line of contents.split('\n').filter(Boolean)) {
+      const row = JSON.parse(line);
+      if (row.dedupe_key === ticket.dedupe_key) return receipt({ ...row, status: 'duplicate' });
+    }
+    const result = { ticket_id: randomUUID(), url: pathToFileURL(filename).href, status: 'created' };
+    const fd = await open(filename, 'a', 0o600);
+    try { await fd.writeFile(`${JSON.stringify({ ...ticket, ...result })}\n`); await fd.sync(); }
+    finally { await fd.close(); }
+    return result;
+  } finally { await rmdir(lock); }
+}
+
+/** Returns { submit(ticket): Promise<{ticket_id, url, status}> }.
+ * webhook receivers must persist Idempotency-Key for cross-process/restart dedupe.
+ * GitHub list/create is serialized here, not an atomic distributed transaction.
+ */
+export function createTicketSink(config) {
+  if (!object(config) || !['file', 'webhook', 'github'].includes(config.kind)) throw Error('invalid ticket sink kind');
+  const { kind, timeoutMs = 10000 } = config;
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000) throw Error('invalid ticket timeout');
+  let destination, send;
+  if (kind === 'file') {
+    if (!text(config.path, 4096)) throw Error('ticket file path required');
+    destination = path.resolve(config.path);
+    send = ticket => fileSubmit(destination, ticket);
+  } else if (kind === 'webhook') {
+    destination = endpoint(config.url);
+    if (config.bearerEnv !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(config.bearerEnv)) throw Error('invalid bearer env name');
+    send = async ticket => receipt(await jsonRequest(destination, { method: 'POST', headers: {
+      'Content-Type': 'application/json', 'Idempotency-Key': hash(ticket.dedupe_key), ...credential(config.bearerEnv)
+    }, body: JSON.stringify(ticket) }, timeoutMs));
+  } else {
+    if (!repoPattern.test(config.repo ?? '')) throw Error('ticket GitHub repo required');
+    if (config.labels !== undefined && (!Array.isArray(config.labels) || config.labels.length > 100 || config.labels.some(v => !text(v, 50)))) throw Error('invalid GitHub labels');
+    const api = endpoint(config.apiUrl ?? 'https://api.github.com').replace(/\/$/, '');
+    destination = `${api}/repos/${config.repo}/issues`;
+    send = async ticket => {
+      if (ticket.target_repo !== config.repo) throw Error('ticket target_repo differs from sink repo');
+      const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json', ...credential('GITHUB_TOKEN') };
+      const marker = `<!-- craftmax-ticket:${hash(ticket.dedupe_key)} -->`;
+      // List all states, not eventually indexed search. Do not stop at PRs or
+      // open-only results; closed tickets retain deduplication authority.
+      for (let page = 1; ; page++) {
+        if (page > 1000) throw Error('ticket dedupe pagination limit reached');
+        const issues = await jsonRequest(`${destination}?state=all&per_page=100&page=${page}`, { headers }, timeoutMs);
+        if (!Array.isArray(issues)) throw Error('invalid GitHub issue list');
+        const found = issues.find(i => !i.pull_request && typeof i.body === 'string' && i.body.split('\n').includes(marker));
+        if (found) return receipt({ ticket_id: String(found.number), url: found.html_url, status: 'duplicate' });
+        if (issues.length < 100) break;
+      }
+      // JSON string quoting keeps user text from injecting our standalone marker.
+      const body = `${marker}\n\nCapability-gap ticket:\n\n${JSON.stringify(ticket, null, 2)}`;
+      const issue = await jsonRequest(destination, { method: 'POST', headers, body: JSON.stringify({ title: ticket.summary, body, labels: config.labels ?? [] }) }, timeoutMs);
+      if (!Number.isSafeInteger(issue.number) || issue.number < 1) throw Error('invalid GitHub issue receipt');
+      return receipt({ ticket_id: String(issue.number), url: issue.html_url, status: 'created' });
+    };
+  }
+  const completed = new Map();
+  return { submit(input) {
+    const ticket = validateTicket(input);
+    if (kind === 'github' && ticket.target_repo !== config.repo) throw Error('ticket target_repo differs from sink repo');
+    return serial(`${kind}:${destination}`, async () => {
+      const prior = completed.get(ticket.dedupe_key);
+      if (prior) return { ...prior, status: 'duplicate' };
+      const result = await send(ticket);
+      completed.set(ticket.dedupe_key, result);
+      return { ...result };
+    });
+  } };
+}

@@ -1,5 +1,6 @@
 // Owned Paper: real chat/ray -> product host -> owner ledger -> actual receipts.
 import assert from 'node:assert/strict';
+import {ownerWallCapture} from '../replay/owner-wall-capture.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {tmpdir,homedir} from 'node:os';
@@ -9,10 +10,14 @@ import {joinOwner} from '../../driver/src/owner.mjs';
 import {until,sleep} from '../../driver/conformance/fixture.mjs';
 import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs';
 import {ownerChest} from '../../driver/conformance/haul-owner-fixture.mjs';
+import {ownerRepliesCapture} from '../replay/owner-replies-capture.mjs';
+import {OwnerStorageTimeline} from '../../driver/src/owner-storage-transition.mjs';
 import {ownerJobStories} from './product-owner-jobs-contract.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
-export function productOwnerJobsSession(story,{dataClass='minor'}={}){
- const cleanup=[];let preparation,closed=false;
+export function productOwnerJobsSession(story,{dataClass='minor',replayPath}={}){
+ if(replayPath!==undefined&&!['US-OWN-11','US-OWN-22'].includes(story.id))throw Error('owner jobs capture unsupported');
+ const capture=story.id==='US-OWN-22'?ownerRepliesCapture(replayPath,'product-owner-storage'):ownerWallCapture(replayPath);
+ const cleanup=[];let preparation,closed=false,activeHost;
  const run=async signal=>{
   const p=ownerJobStories[story.id];assert(p);signal.throwIfAborted();
   const dir=fs.mkdtempSync(path.join(tmpdir(),'owner-jobs-story-')),trace=path.join(dir,'wire.jsonl'),previous=process.env.CRAFTMAX_KIT_TRACE;
@@ -27,8 +32,9 @@ export function productOwnerJobsSession(story,{dataClass='minor'}={}){
   await f.r.run('setblock -3 78 0 chest');await f.r.run('setblock 3 78 0 chest');
   const count=p.mode==='wall'?4:3;
   await f.r.run(`data merge block -3 78 0 {Items:[{Slot:0b,id:"minecraft:stone",count:${count}}]}`);
-  const options={mode:p.mode,claim:{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}},allowed_blocks:['minecraft:stone']};
+  const options={...(p.mode==='storage'?{storageTimeline:new OwnerStorageTimeline(f.body,capture.observeTransition)}:{observeTransition:capture.observeTransition}),mode:p.mode,claim:{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}},allowed_blocks:['minecraft:stone']};
   let host=await session.createOwnerJobsHost(f.body,options),restarts=0;
+  activeHost=host;if(closed){host.close();throw Error('owner jobs story closed');}
   if(p.mode==='wall'){
    f.o.bot.chat('Pip, build a wall');await until(()=>messages.includes(`${f.data.name}: ${p.lines[0]}`));
    await sleep(500);
@@ -47,6 +53,7 @@ export function productOwnerJobsSession(story,{dataClass='minor'}={}){
    const appeared=await session.events({op:'body.appeared',wait_s:10});assert.ok(appeared.events.some(e=>e.params.body===f.body));
    await session.events({op:'mc.state',wait_s:10});
    host=await session.createOwnerJobsHost(f.body,options);restarts++;
+   activeHost=host;if(closed){host.close();throw Error('owner jobs story closed');}
    await f.o.bot.lookAt(new V(-2.5,78.5,.5));await sleep(300);
    f.o.bot.chat('Pip, put it in storage');
   }
@@ -79,5 +86,7 @@ export function productOwnerJobsSession(story,{dataClass='minor'}={}){
    owner:{exactFeedback:helperLines.length===p.lines.length,private:foreign.filter(l=>l.startsWith(`${f.data.name}: `)).length===0,worldExact:true,handEmpty:true},
    server:{auditMatches:true,worldExact:true,conserved:true,noDrops:/Test failed/.test(noDrops)}};
  };
- return {async collect(step,{signal}){if(closed)throw Error('owner jobs story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}for(const fn of cleanup.reverse())await fn();}};
+ return {async collect(step,{signal}){if(closed)throw Error('owner jobs story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;const errors=[];try{activeHost?.close();}catch(error){errors.push(error);}try{await preparation;}catch{}for(const fn of cleanup.reverse()){try{await fn();}catch(error){errors.push(error);}}
+ try{capture.finish();}catch(error){errors.push(error);}
+ if(errors.length)throw new AggregateError(errors,'owner jobs cleanup/capture failed');},replay:()=>capture.info()};
 }

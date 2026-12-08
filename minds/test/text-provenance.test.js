@@ -44,6 +44,18 @@ test('reviewed rules preserve frozen host/menu baseline plus exact basement/away
   assert.equal(rules.approvedPatterns.length,5);
   assert.equal(rules.approvedPatterns[4],'^Basement blocks cleared: (?:[0-9]|[1-9][0-9]|1[0-2][0-9]|13[0-8])/138; dirt delivered: (?:[0-9]|[1-9][0-9]|1[0-2][0-9]|13[0-8])/138\\.$');
   rules.approvedPatterns.pop();
+  const defaults=[
+    'Build defaults: floor; width 5, depth 5 blocks.',
+    'Build defaults: wall; width 5, height 3 blocks.',
+    'Build defaults: pillar; height 3 blocks.',
+    'Build defaults: hut; width 5, depth 5, height 3 blocks.',
+    'Build defaults: pyramid; width 5, depth 5, height 3 blocks.',
+  ];
+  for(const text of defaults) {
+    assert.equal(rules.approved.filter(s=>s===text).length,1);
+    assert.ok(!rules.answerApproved.includes(text));
+  }
+  rules.approved=rules.approved.filter(s=>!defaults.includes(s));
   assert.equal(createHash('sha256').update(JSON.stringify(rules)).digest('hex'),
     '694be92fb33d469c82b3259071a6b930fe65b690d732dc9ccd302ca76185e0cf');
 });

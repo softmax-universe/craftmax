@@ -28,6 +28,25 @@ test('AST census admits only exact reviewed module, invocation and import identi
   }
 });
 
+test('browser voice runtime is inventoried as product ingress, Java bridge fixture stays unreachable', () => {
+  for (const file of ['connector/voice/client.js', 'connector/voice/run.mjs', 'connector/voice/sidecar.mjs']) {
+    assert.equal(census.modules.get(file)?.classification, 'reviewed-runtime');
+    assert(census.reachable.has(file), `missing voice product root ${file}`);
+  }
+  assert.equal(census.modules.get('connector/test-support/voice-java.mjs')?.classification, 'fixture-only');
+  assert(!census.reachable.has('connector/test-support/voice-java.mjs'));
+});
+
+test('village voice ingress is reviewed and cannot acquire disposable fixture capabilities', () => {
+  for (const name of ['client','duplex','provider','routing','server','spatial','turns','village-host']) {
+    const file=`examples/voice-companion/${name}.mjs`;
+    assert.equal(census.modules.get(file)?.classification,'reviewed-runtime');
+    assert(census.reachable.has(file));
+  }
+  const changed=mutate({'examples/voice-companion/village-host.mjs':'import "../demo-village.mjs";'});
+  assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+});
+
 test('hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable', () => {
   for (const file of ['driver/test-support/fixture-client.mjs', 'driver/conformance/talk.test.mjs',
     'connector/runtime/fixture.mjs', 'connector/runtime/paper_echo.mjs', 'minds/memory/index.js', 'minds/memory/recovery.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']) {
@@ -75,6 +94,19 @@ for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','exa
     assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
   });
 
+test('Cogent demo files stay inventoried and product-unreachable even after snapshot refresh',()=>{
+  const files=['run','live','offline','aide-loopback','demo-scenarios','support'].map(n=>`examples/cogent-e2e/${n}.mjs`);
+  for(const file of files){
+    assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
+    assert(!census.reachable.has(file),file);
+    assert(reviewed[file],`missing exact inventory: ${file}`);
+  }
+  const changed=mutate({[host]:files.map(file=>`import '../../${file}';`).join('\n')});
+  assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+  const changedSender=mutate({'examples/cogent-e2e/aide-loopback.mjs':'export const escaped = socket => socket.send("unreviewed");'});
+  rejected(changedSender,/unreviewed calls: examples\/cogent-e2e\/aide-loopback.mjs/);
+});
+
 test('load capture and stop-probe send sites remain fixture-only and product-unreachable', () => {
   for (const file of ['ops/load/capture.mjs', 'ops/load/fleet.mjs']) {
     const module = census.modules.get(file);
@@ -111,6 +143,14 @@ test('mutation: callback capability export without a new invocation is rejected'
 
 test('mutation: a pure reducer acquires a send callback', () => {
   rejected(mutate({'minds/core/index.js': 'export function escapedReducer(send) { send({kind:"mc.reply"}); }'}), /unreviewed calls: minds\/core\/index.js/);
+});
+
+test('discovery stays a reachable pure reducer with no imports and fences new effects', () => {
+  const file = 'minds/core/discovery.js';
+  assert.equal(census.modules.get(file).classification, 'pure-reducer');
+  assert(census.reachable.has(file));
+  assert.deepEqual(census.modules.get(file).imports, []);
+  rejected(mutate({[file]: 'export const escapedDiscovery = transport => transport.send("raw");'}), /unreviewed calls: minds\/core\/discovery.js/);
 });
 
 test('mutation: duplicate of an existing invocation cannot reuse a reviewed signature', () => {

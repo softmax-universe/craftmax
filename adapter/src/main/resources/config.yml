@@ -8,10 +8,20 @@ server-name: demo-a
 names: [Pip, Dot, Zip]
 # Shared cap across Allays and Golems, including persistent unloaded helpers. Restart to apply.
 max-helpers-per-owner: 1
+# Vanilla clients, no resource pack. display: 10 cosmetic parts; scaled-iron: mob only.
+golem:
+  visual: display
 # Reference placeholders, not host policy. Per-helper offline episode, no connector-reset refill.
 away-work:
   minutes: 15
   actions: 100
+# Optional browser voice sidecar; online-mode=true, adult classification and both flags required.
+# Separate credential from the runtime adapter token. Restart to apply URL/credential changes.
+voice:
+  enabled: false
+  allow-adults: false
+  url: ws://127.0.0.1:8787/adapter
+  token-file: voice.token
 roam-margin: 16
 reach: 4
 break-time-multiplier: 1.0

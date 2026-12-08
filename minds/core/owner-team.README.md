@@ -90,3 +90,9 @@ and unique IDs, never waive an absent row. Private random session suffixes
 prevent a repeated exam from reusing wire IDs. Summary: `evals/out/owner-team.json`.
 Main/scheduled `paper-conformance-shard` has a separate ws owner-team member;
 fast PR smoke and the partner conformance kit remain unchanged.
+
+Storage-only owner collectives are a separate opt-in executor exported here as
+`initialStorageMemory`, `storageStep`, `storageDispatchable`. See
+[`storage-network.README.md`](storage-network.README.md) for queued supply
+reservations, coordinate-only chest routing, transfer ledgers and host custody
+requirements. Do not run both executors against the same inventories/bodies.

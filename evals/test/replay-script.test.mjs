@@ -15,14 +15,15 @@ const story=catalog.find(s=>s.id==='US-NBR-01');
 function path(t){const dir=mkdtempSync(join(tmpdir(),"script ' $(false) -"));t.after(()=>rmSync(dir,{recursive:true,force:true}));return join(dir,'tape.jsonl');}
 function rewrite(file,edit){const rows=readFileSync(file,'utf8').trim().split('\n').map(JSON.parse);edit(rows);const raw=rows.slice(0,-1).map(canonical).join('\n')+'\n';rows.at(-1).sha256=createHash('sha256').update(raw).digest('hex');writeFileSync(file,raw+canonical(rows.at(-1))+'\n');}
 
-test('census classifies 75 stories: 21 supported, 9 named unsupported, 45 manual',()=>{
+test('census classifies 75 stories: 27 supported, 3 named unsupported, 45 manual',()=>{
  const rows=replayCensus(catalog);
  assert.equal(rows.length,75);assert.equal(rows.filter(r=>r.mode==='manual').length,45);
- assert.deepEqual(rows.filter(r=>r.mode==='script').map(r=>r.id),['US-NBR-01','US-NBR-02','US-NBR-03','US-SRV-07']);
- assert.equal(rows.filter(r=>r.mode==='mind').length,17);
+ assert.deepEqual(rows.filter(r=>r.mode==='script').map(r=>r.id),['US-NBR-01','US-NBR-02','US-NBR-03','US-OWN-19','US-SRV-07']);
+ assert.equal(rows.filter(r=>r.mode==='mind').length,22);
+ assert.equal(storyBinding(catalog.find(s=>s.id==='US-OWN-18')).mind,'product-recovery');
  assert.throws(()=>storyBinding({...story,id:'US-NEW-01'}),/not inventoried/);
  assert.deepEqual(rows.filter(r=>r.mode==='unsupported').map(r=>r.id),[
-  'US-NBR-04','US-OWN-05','US-OWN-07','US-OWN-11','US-OWN-17','US-OWN-18','US-OWN-19','US-OWN-20','US-OWN-22'
+  'US-OWN-05','US-OWN-07','US-OWN-20'
  ]);
  assert.equal(rows.filter(r=>r.mode!=='manual').length,30);
 
@@ -119,7 +120,7 @@ test('close fences late collector completion without changing sealed metadata',a
  await assert.rejects(work,/closed/);assert.deepEqual(session.replay(),before);
 });
 // Authored format/lifecycle negatives, not Paper story qualification.
-for(const id of ['US-NBR-02','US-NBR-03'])test(`${id}: actual checkpoint API preserves prefixes, failed assertions, order and source custody`,async t=>{
+for(const id of ['US-NBR-02','US-NBR-03','US-OWN-19'])test(`${id}: actual checkpoint API preserves prefixes, failed assertions, order and source custody`,async t=>{
  const plan=catalog.find(s=>s.id===id),file=path(t),c=new ScriptCapture(file,plan);
  const observed={body:'test-body',data:{name:'[AI] Pip',owner:{player:'owner',data_class:'adult'}},initialState:{seq:7}};
  c.checkpoint('initial',observed);observed.initialState.seq=999;c.finish();

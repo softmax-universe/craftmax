@@ -22,6 +22,37 @@ comes from the admitted JSON snapshot, never by re-reading caller args or getter
 It changes neither results nor wire messages; unknown/local results return undefined.
 Metrics consume it after completion and never expose body/click as labels.
 
+## Optional streaming model adapter
+
+`model-stream.mjs` exports `streamingModelBackend({url, model, headers,
+inactivityTimeoutMs, maxWallMs, clock, fetchImpl})`, a host-supplied live
+model-port adapter. Import it explicitly and pass it as `backend` to
+`createModelPort({mode: 'live', backend})`; it is not selected by default and
+does not change the Minecraft `Connector`, AIDE bridge, or recorded demos.
+Only the host supplies credentials; no automatic retry or redirects are allowed.
+HTTPS is required except on loopback, and URLs cannot contain credentials,
+queries, or fragments. Keep secrets in host headers, never prompts/logs.
+
+The adapter requests OpenAI-compatible chat-completions SSE and strict JSON
+schema output. It recognizes `content`, `reasoning`/`reasoning_content`, and
+single-tool `function.arguments` deltas. Only parsed nonempty token fields
+refresh inactivity, not network bytes, SSE comments, role/name/usage frames, or
+empty deltas. `[DONE]` is mandatory; truncated/malformed or multiple-choice/tool
+streams fail closed. It buffers bounded output and returns JSON only after full
+completion; the model port still applies the requested schema before delivery.
+
+Required invariant: inactivity defaults to 30s (maximum 120s), with a separate
+absolute wall cap defaulting to 10min (maximum 1h). Timeout codes are
+`model_inactivity_timeout` and `model_max_wall_timeout`; failed calls expose no
+partial output. Abort releases the reader and request; all timers are per-call.
+Suggested mechanism: use the shared host deadline implementation described in
+[`minds/model-port/README.md`](../minds/model-port/README.md). Standalone adapter
+`complete(request, {signal})` calls are also bounded by adapter options. The
+model port consumes its normalized `stream` instead, so port/config limits are
+authoritative without nested timers. Provider `length`/`content_filter` or
+unknown finish reasons fail closed even if the buffered JSON parses. No live models in tests:
+`node --test connector/test/model-stream.test.mjs`.
+
 ## AIDE 2 app bridge
 
 `aide2.mjs` is the app-facing AIDE 2 entrypoint. It uses `aide.2`, authenticates
@@ -75,14 +106,26 @@ wire `mc.goto` is registered as `mc_goto`, `mc.state` as `mc_state`, and so on.
 The operations and schemas under `spec/v0.1/` are unchanged. Registration inlines
 all schema references (no remote fetches), registers all live supported ops except
 read-only `mc.query` as actuators, and refreshes when the capability union changes.
-All act/pull arguments are the spec's complete `{body, deadline_s, args}` object:
+Act accepts canonical `{body, deadline_s, args}` or unambiguous flat
+`{body, ...actionArgs}`; omitted `deadline_s` defaults to 30 seconds. Explicit
+invalid deadlines and mixed flat/nested fields are rejected. The normalized
+request must pass the unchanged strict wire schema before dispatch.
+`mc_query` pull still requires the complete canonical wire arguments:
 
     act  {"actuator":"mc_stop","args":{"body":"h_00000001","deadline_s":10,"args":{}}}
     pull {"sensor":"mc_query","args":{"body":"h_00000001","deadline_s":10,"args":{"what":"inventory"}}}
+    act  {"actuator":"mc_goto","args":{"body":"h_00000001","x":4,"y":78,"z":2}}
+    pull {"sensor":"mc_bodies","args":{}}
+    pull {"sensor":"mc_state","args":{"body":"h_00000001"}}
     subscribe {"sensor":"mc_state","interval_ms":100}
     unsubscribe {"sensor":"mc_state"}
 
-Act returns `{result: connectorOutcome}`; pull returns `{value: connectorOutcome}`.
+Discovery pulls return `{value:{bodies:[...]}}`. `mc_bodies` lists live IDs, names,
+kinds, owners and capabilities (plus server); `mc_state` returns the latest
+received state per live helper, optionally filtered by body. Unknown bodies or
+helpers with no received state return an empty list, never an invented snapshot.
+Gone/disconnected helpers and backend lifecycle resets discard cached metadata.
+Act returns `{result: connectorOutcome}`; `mc_query` returns `{value: connectorOutcome}`.
 Both preserve `source`, request `id`, and the original adapter `result` (or explicitly
 local/protocol disposition); neither fabricates a success from transport admission.
 Invalid/unsupported AIDE requests return JSON-RPC `-32000` and `error.data.code`.
@@ -105,6 +148,11 @@ full, fresh requests return `busy` until reconnect (new work only, never replay
 uncertain effects). Production relay TLS is mandatory off loopback. Credentials
 and private frame contents are not logged by this bridge.
 
+Connector already sends WebSocket pings every 10s and treats budgeted ping/pong
+control frames as receive liveness, fenced to the current socket. Idle helpers
+therefore do not need actions or fabricated state events to stay registered.
+A peer that stops replying still enters silence backoff (default 30s).
+
 Verification (fake adapter endpoint, real loopback WebSockets; NOT physical Paper):
 
     npm --prefix driver ci
@@ -112,6 +160,10 @@ Verification (fake adapter endpoint, real loopback WebSockets; NOT physical Pape
     npm --prefix connector ci
     npm --prefix connector test
     npm --prefix driver test
+    CRAFTMAX_AIDE_IDLE_MS=310000 node --test --test-name-pattern="idle ping/pong" connector/test/aide2.test.mjs
+
+The long idle test uses production ping/silence intervals, asserts zero
+re-registration/backoff over 310s, then disables pongs to prove failure detection.
 
 Optional independent upstream-wire check (otherwise explicitly skipped):
 
@@ -125,6 +177,72 @@ its backend is a deterministic protocol peer: no Docker/inference/real cogent or
 physical Minecraft claim is made. The standard loopback suite covers all four
 verbs, overflow/coalescing, duplicate act IDs, capability withdrawal, chat gates,
 relay reconnect and backend replacement. Existing demo/Paper CI remains separate.
+
+## Factory Ticket Sink (CM-1)
+
+`createTicketSink(config)` in `ticket-sink.mjs` returns `{submit(ticket)}`.
+It is an opt-in library, not an automatic chat-to-issue pipeline. The trusted
+host selects the destination, credentials and publication policy. Player text
+may be private: obtain appropriate consent before publishing it to an issue or
+webhook. Never place credentials in tickets, config URLs, argv or logs.
+
+    import { createTicketSink } from './connector/ticket-sink.mjs';
+    const sink = createTicketSink({kind: 'file', path: './private/tickets.jsonl'});
+    const result = await sink.submit({
+      dedupe_key: 'trade-v1', gap_kind: 'missing_capability',
+      target_repo: 'example/adapter', player_request: 'Trade with a villager',
+      missing_ops: ['mc.trade'], advertised_ops: ['mc.stop'], body_kind: 'allay',
+      summary: 'Add villager trading', created_at: new Date().toISOString(),
+    });
+    // {ticket_id: string, url: string | null, status: 'created' | 'duplicate'}
+
+All listed fields are required; extra fields are rejected. `gap_kind` is
+`missing_capability` or `synthesis_failed`; repo is `owner/repo`; ops are unique
+arrays of dotted operation names (unknown future ops are allowed); `created_at`
+is UTC ISO-8601 with seconds and optional three-digit milliseconds. Body kind is
+a nonempty bounded string, permitting future body classes. Text/array bounds
+are enforced before I/O. The host owns dedupe-key stability and scoping.
+
+Configurations:
+
+- `file`: `path` required. Creates parent directories and a private JSONL file,
+  appending the ticket plus receipt. Reads prior keys after restart; serializes
+  cooperating writers across sink instances/processes using an exclusive sibling
+  `.lock` directory and fsyncs each record. Corrupt/incomplete JSONL fails closed.
+  A crashed writer may leave a lock: inspect the file and confirm the writer is
+  gone before manually removing it; locks are never stolen automatically.
+- `webhook`: `url`, optional `bearerEnv` naming a credential environment variable.
+  Sends JSON via POST and a SHA-256 `Idempotency-Key` derived from `dedupe_key`;
+  requires a JSON receipt with the shape above. The receiver MUST durably enforce
+  that key for duplicate suppression across restarts/processes. The sink caches
+  successful receipts within an instance, including concurrent submissions.
+- `github`: `repo`, optional `labels` (default `[]`), `GITHUB_TOKEN` environment
+  credential. Lists all issue states with pagination, checks a hashed dedupe
+  marker, then creates an issue with the structured ticket. Closed issues still
+  suppress duplicates; PRs do not. `target_repo` must equal the configured repo.
+  An optional `apiUrl` supports GitHub Enterprise or loopback tests. List/create
+  is serialized across local instances, but GitHub offers no atomic issue-create
+  idempotency: use one writer per repo across hosts/processes. Do not mistake
+  this for distributed exactly-once delivery.
+
+Remote endpoints require HTTPS (loopback HTTP is allowed for tests), no URL
+credentials, and no redirects. `timeoutMs` defaults to 10 seconds (max 120s);
+responses are capped at 2 MiB. Errors do not include response bodies, credentials
+or endpoint URLs. There are no automatic POST retries: a failed/timeout request
+can have committed remotely; reconcile its dedupe key before a manual retry.
+Keep successful-receipt cache lifetime bounded by the host's sink lifetime.
+
+Live AIDE refresh uses `registrationDigest(registration(connector))`: canonical
+object keys, SHA-256, spec-ordered union of known live actuator capabilities.
+`body.appeared`, `body.gone` and server status/reconnect updates trigger the
+existing `hello` refresh path, including changes while hello is in flight.
+Unchanged unions (including reordered ops or another server providing the same
+ops) do not churn subscriptions. Every fresh relay/backend still requires its
+initial hello even if capabilities match the previous connection.
+
+Verification: `node --test connector/test/ticket-sink.test.mjs
+connector/test/aide2.test.mjs` uses local files, child writers and loopback HTTP/WS,
+without external issue creation or live credentials.
 
 ## Mesh membership and bearer files (Part of #45)
 

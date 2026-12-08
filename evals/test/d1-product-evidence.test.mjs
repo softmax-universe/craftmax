@@ -49,3 +49,11 @@ test('D1 retains seven historical both-class executions without relabeling them 
  }
  assert.deepEqual(map.stories.filter(s=>s.classification==='needs-host-server').map(s=>s.id),['US-MOD-04','US-MOD-05','US-SRV-01']);
 });
+test('D1 preserves latest main qualification verbatim with its published identity',()=>{
+ const sha='0bd2d5244f0e536cbae7fda76ec2d8e45e481dbc';
+ const raw=fs.readFileSync(new URL('docs/evidence/reply-filter/d1-main-0bd2d52-product-stories.jsonl',root),'utf8');
+ assert.equal(raw,historicalSource(sha,'docs/evidence/reply-filter/d1-product-stories.jsonl').toString());
+ const rows=raw.trim().split('\n').map(JSON.parse);assert.equal(rows.length,14);
+ assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,14);
+ for(const r of rows){assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);}
+});

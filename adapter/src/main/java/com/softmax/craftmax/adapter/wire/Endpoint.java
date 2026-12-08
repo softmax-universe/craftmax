@@ -132,6 +132,12 @@ public final class Endpoint extends WebSocketServer {
 		return c != null && c.ws.isOpen();
 	}
 
+    /** Transport-thread custody check for an already admitted server-thread task. */
+    public boolean connected(Object session) {
+        Conn c = active.get();
+        return c != null && c.session == session && c.ready && c.ws.isOpen();
+    }
+
 	@Override public void onStart() {
 		log.info("endpoint listening on " + cfg.bind() + ":" + getPort());
 		// A bound socket is visible before this callback. Shutdown may already have begun.
@@ -249,7 +255,9 @@ public final class Endpoint extends WebSocketServer {
 			old.out.close(ErrorCode.CLOSE_REPLACED, "replaced");
 			log.info("conn " + old.n + " replaced by conn " + c.n);
 		}
-		send(c, codec.helloResult(h.id(), cfg));
+        var hello = codec.helloResult(h.id(), cfg);
+        ((com.fasterxml.jackson.databind.node.ObjectNode)hello.get("result")).put("session", c.session.nonce());
+		send(c, hello);
         serverThread.execute(() -> {
             if (active.get() != c || !c.ready || publishing == c) return;
             Conn previous = publishing;

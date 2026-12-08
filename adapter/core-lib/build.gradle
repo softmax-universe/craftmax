@@ -1,0 +1,84 @@
+plugins {
+    id 'java-library'
+}
+
+group = 'com.softmax.craftmax'
+// Share the adapter's version, not its build/plugins or platform dependencies.
+def adapterProperties = new Properties()
+file('../gradle.properties').withInputStream { adapterProperties.load(it) }
+version = adapterProperties.getProperty('plugin_version')
+
+repositories { mavenCentral() }
+
+dependencies {
+    api 'org.java-websocket:Java-WebSocket:1.6.0'
+    api 'com.networknt:json-schema-validator:1.5.9'
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'org.slf4j:slf4j-nop:2.0.16'
+}
+
+// Use the current host JDK (21 or newer), emitting the same Java 21 bytecode on both hosts.
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+sourceSets {
+    main.java {
+        setSrcDirs(['../src/main/java'])
+        include 'com/softmax/craftmax/adapter/core/**'
+        include 'com/softmax/craftmax/adapter/wire/**'
+    }
+    // The pure core tests stay at their existing paths. Wire integration tests that
+    // launch the Node connector remain in the parent build with its fixture setup.
+    test.java {
+        setSrcDirs(['../src/test/java'])
+        include 'com/softmax/craftmax/adapter/core/**'
+    }
+}
+
+def specDir = file('../../spec/v0.1')
+def specFiles = fileTree(specDir) { include '**/*.json'; exclude 'examples/**' }
+def manifestDir = layout.buildDirectory.dir('generated/spec-manifest')
+tasks.register('specManifest') {
+    inputs.files(specFiles)
+    outputs.dir(manifestDir)
+    doLast {
+        def names = specFiles.files.collect {
+            specDir.toPath().relativize(it.toPath()).toString().replace('\\', '/')
+        }.sort()
+        def manifest = manifestDir.get().file('spec/v0.1/files.txt').asFile
+        manifest.parentFile.mkdirs()
+        manifest.setText(names.join('\n') + '\n', 'UTF-8')
+    }
+}
+sourceSets.main.resources.srcDir(manifestDir)
+tasks.named('processResources') {
+    dependsOn 'specManifest'
+    from(specFiles) { into 'spec/v0.1' }
+}
+
+tasks.register('coreHasNoBukkit') {
+    def sources = sourceSets.main.allJava
+    inputs.files(sources)
+    doLast {
+        def bad = sources.files.findAll {
+            it.getText('UTF-8') =~ /import\s+(static\s+)?(org\.bukkit|io\.papermc|net\.kyori|net\.minecraft|net\.fabricmc)(\.|\s|;)/
+        }
+        if (bad) throw new GradleException("Platform imports in core/wire: ${bad*.path}")
+    }
+}
+tasks.named('check') { dependsOn 'coreHasNoBukkit' }
+tasks.named('compileJava') { dependsOn 'coreHasNoBukkit' }
+tasks.named('test') {
+    useJUnitPlatform()
+    systemProperty 'craftmax.spec', specDir.absolutePath
+    inputs.dir(specDir)
+}
+tasks.named('jar') {
+    archiveFileName = 'craftmax-adapter-core.jar'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}

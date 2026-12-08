@@ -3,6 +3,11 @@ import * as fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { initialMemory, step } from '../core/index.js';
+import { projectReflections, reflectFailure, REFLECTION_BYTES } from './reflections.js';
+import { privacyTags, playerId, projectPlaces, projectNotes, memoryForReader } from './privacy.js';
+export { memoryForReader } from './privacy.js';
+export { failureLessons } from './reflections.js';
+export { OwnerConsolidator, consolidateMemory } from './consolidation.js';
 
 export const CAPS = Object.freeze({ job: 262144, places: 16384, notes: 4096 });
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -63,13 +68,19 @@ export class HelperMemory {
     if (job.version !== 1 || job.helperId !== this.helperId || job.core?.body !== this.helperId
       || !Array.isArray(job.outbox) || !places || typeof places !== 'object' || Array.isArray(places)
       || !Array.isArray(notes)) throw new Error('incompatible helper checkpoint');
-    return { ...job, places, notes };
+    if (job.reflections !== undefined) job.reflections = projectReflections(job.reflections);
+    return { ...job, places:projectPlaces(places), notes:projectNotes(notes) };
   }
   save(snapshot) {
     const s = clone(snapshot);
     if (s.helperId !== this.helperId || s.core?.body !== this.helperId || s.version !== 1) throw new Error('wrong helper checkpoint');
     // History is diagnostic, not controller state. Never retain observation/player text.
     s.core = durableCoreMemory(s.core);
+    s.places = projectPlaces(s.places); s.notes = projectNotes(s.notes);
+    if (s.reflections !== undefined) {
+      s.reflections = projectReflections(s.reflections);
+      if (bytes(s.reflections) > REFLECTION_BYTES) throw new Error('reflection memory cap exceeded');
+    }
     const { places, notes, ...job } = s;
     const files = { job, places, notes };
     for (const [key, value] of Object.entries(files)) if (bytes(value) > CAPS[key]) throw new Error(`${key} memory cap exceeded`);
@@ -96,41 +107,55 @@ export class HelperMemory {
 // This is trusted owner input, already authorized/grounded by the host, not chat parsing.
 // Only typed game preferences are accepted; transcripts/player profiles have no API.
 export class HelperRuntime {
-  constructor(root, helperId, {authorize = (action,s) => s.core.job?.kind !== 'haul'
+  constructor(root, helperId, {authorId, authorize = (action,s) => s.core.job?.kind !== 'haul'
     || ['mc.stop','mc.reply','llm.complete'].includes(action.kind)} = {}) {
     this.store = new HelperMemory(root, helperId); this.draining = false; this.authorize = authorize;
+    this.authorId = authorId;
   }
   idle() { if (this.draining) throw new Error('helper delivery in progress'); }
   snapshot() { return this.store.load(); }
-  rememberPlace(name, position) {
+  readMemory(reader) { return memoryForReader(this.snapshot(),reader); }
+  tags(metadata) {
+    const tags = privacyTags({authorId:this.authorId,...metadata});
+    if (!playerId(tags.authorId)) throw new TypeError('invalid memory author identity');
+    return tags;
+  }
+  consolidate(consolidator, options) {
+    this.idle();
+    const result = consolidator.run(this.snapshot(), options);
+    return result.worked ? this.store.save(result.snapshot) : result.snapshot;
+  }
+  rememberPlace(name, position, metadata) {
     this.idle();
     if (!nameOK(name) || !xyz(position)) throw new TypeError('invalid named place');
     const s = this.snapshot();
-    s.places[name] = clone(position);
+    s.places[name] = {...clone(position),...this.tags(metadata)};
     return this.store.save(s);
   }
-  rememberInstruction(name, position, id) {
+  rememberInstruction(name, position, id, metadata) {
     this.idle();
     if (!nameOK(name) || !xyz(position) || typeof id !== 'string' || !/^[a-zA-Z0-9_.:-]{1,128}$/.test(id)) throw new TypeError('invalid place instruction');
     const s = this.snapshot(), seen = s.seenInstructions ?? [];
     if (seen.includes(id) || s.core.seenJobs.includes(id)) throw new Error('duplicate instruction');
     // Never silently evict deduplication identities. Reserve room for active jobs.
     if (bytes([...seen,id]) > CAPS.job / 8) throw new Error('instruction admission capacity exhausted');
-    s.seenInstructions = [...seen,id]; s.places[name] = clone(position);
+    s.seenInstructions = [...seen,id]; s.places[name] = {...clone(position),...this.tags(metadata)};
     return this.store.save(s);
   }
-  rememberPreference(key, value) {
+  rememberPreference(key, value, metadata = {}) {
     this.idle();
     if (!((key === 'material' && typeof value === 'string' && /^minecraft:[a-z0-9_]{1,48}$/.test(value))
       || (key === 'reply-style' && ['brief', 'normal'].includes(value)))) throw new TypeError('invalid owner preference');
+    if (metadata.expiresAt !== undefined && (!Number.isSafeInteger(metadata.expiresAt) || metadata.expiresAt < 0)) throw new TypeError('invalid preference expiry');
     const s = this.snapshot();
-    s.notes.push({ key, value });
+    s.notes.push({ key, value, ...this.tags(metadata),
+      ...(metadata.expiresAt === undefined ? {} : {expiresAt:metadata.expiresAt,lowValue:true}) });
     while (bytes(s.notes) > CAPS.notes) s.notes.shift();
     return this.store.save(s);
   }
-  accept(event) {
+  accept(event, reader) {
     this.idle();
-    return this.store.save(transition(this.snapshot(), event));
+    return this.store.save(transition(this.snapshot(), event, undefined, reader));
   }
   async drain(deliver) {
     this.idle();
@@ -150,7 +175,7 @@ export class HelperRuntime {
         // Process via the same normalization and persistence path, without publishing
         // an intermediate checkpoint that has forgotten the receipt or pending action.
         const remaining = s.outbox.slice(1);
-        const next = transition({ ...clone(s), outbox: [] }, event);
+        const next = transition({ ...clone(s), outbox: [] }, event, action);
         next.outbox = [...remaining, ...next.outbox];
         s = this.store.save(next);
       }
@@ -158,9 +183,14 @@ export class HelperRuntime {
     } finally { this.draining = false; }
   }
 }
-function transition(s, event) {
+function transition(s, event, deliveredAction, reader) {
   if (s.outbox.length) throw new Error('drain pending actions before accepting another event');
   if (event.body !== s.helperId) throw new Error('wrong helper event');
+  // Use the already-bound target, never receipt evidence, sign/chat or an LLM
+  // explanation. A duplicate/stale result while stopping cannot count twice.
+  const active = deliveredAction ?? (!s.core.stop ? s.core.inFlight?.action : null);
+  const reflections = reflectFailure(s.reflections, event, active, {authorId:s.jobAuthorId});
+  if (reflections.length || s.reflections !== undefined) s.reflections = reflections;
   let e = clone(event);
   // Observations can contain player information. They are not durable memory.
   if (e.kind === 'mc.state') return s;
@@ -194,8 +224,9 @@ function transition(s, event) {
     }));
   }
   if (e.kind === 'job.start' && typeof e.payload?.params?.to === 'string') {
-    const destination = s.places[e.payload.params.to];
-    if (!destination || !Object.hasOwn(s.places, e.payload.params.to)) throw new Error('unknown named place');
+    const places = memoryForReader(s,reader).places;
+    const destination = places[e.payload.params.to];
+    if (!destination || !Object.hasOwn(places, e.payload.params.to)) throw new Error('unknown named place');
     e.payload.params.to = destination;
   }
   if (!['job.start', 'mc.result', 'mc.stuck', 'body.gone', 'llm.reply'].includes(e.kind)) throw new Error('unsupported memory event');
@@ -207,6 +238,9 @@ function transition(s, event) {
     if (bytes(s.core) > CAPS.job / 8) throw new Error('job admission capacity exhausted');
   }
   const result = step(e, s.core);
+  // Bind only a genuinely admitted new job, never a duplicate/rejected start.
+  if (e.kind === 'job.start' && result.memory.job?.id === e.payload.id && s.core.job?.id !== e.payload.id)
+    s.jobAuthorId = playerId(reader?.readerId) ? reader.readerId : null;
   s.core = result.memory;
   s.outbox = result.actions.map(action => deliveryAction(action,s));
   return s;
