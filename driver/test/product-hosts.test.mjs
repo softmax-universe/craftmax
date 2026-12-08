@@ -100,6 +100,31 @@ for(const dataClass of ['minor','adult'])test(`guard observer fault ${dataClass}
  `],()=>{const m=event('mc.state',dataClass,++f.seq);m.params.data.entities=[{kind:'minecraft:player',player:'p_guest',pos:{x:2,y:78,z:2}}];f.send(m);});
  assert.equal(r.code,0,r.err);assert.deepEqual(f.frames,[]);
 });
+for(const stage of ['owner-wall.admit','mc.state'])test(`owner-wall ${stage} observer fault survives actual AgentSession subprocess`,async t=>{
+ const f=await fixture(t,'minor');
+ f.extraOps=['mc.view_container','mc.take','mc.store'];
+ const r=await subprocess(f,['--input-type=module','-e',`
+  import assert from 'node:assert/strict';
+  import {AgentSession} from './driver/src/agent-session.mjs';
+  const s=await new AgentSession().connect();
+  try{
+   while(!s.helpers.size)await s.events({op:'body.appeared',wait_s:2});
+   const h=await s.createOwnerJobsHost(s.body(),{mode:'wall',claim:{min:{x:-8,y:0,z:-8},max:{x:7,y:319,z:7}},observeTransition(e){
+    if(e.kind===${JSON.stringify(stage)}||e.kind==='owner-wall.core'&&e.payload.kind===${JSON.stringify(stage)})throw Error('wall capture unavailable');
+   }});
+   console.log(JSON.stringify({ready:true}));
+   await new Promise(r=>setTimeout(r,200));
+   await assert.rejects(h.flush(),/wall capture unavailable/);
+   assert.throws(()=>h.snapshot(),/wall capture unavailable/);
+   assert.doesNotThrow(()=>s.check());
+  }finally{s.close();}
+ `],()=>{
+  const m=event(stage==='mc.state'?'mc.state':'mc.heard','minor',++f.seq);
+  if(stage!=='mc.state')m.params.data.data_class='minor';
+  f.send(m);
+ });
+ assert.equal(r.code,0,r.err);assert.deepEqual(f.frames,[]);
+});
 const argsFor=(op,bad=false)=>op==='mc.reply'?{text:bad?hostile:safe}:op==='menu.open'?
   {...menu(),...(bad?{title:hostile}:{})}:{villager:'h_villager',player:'p_clicker',click:'click-1',text:bad?hostile:'Welcome to the village.'};
 // Product mining uses real received socket frames; these endpoint receipts are

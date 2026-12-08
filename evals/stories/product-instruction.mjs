@@ -19,12 +19,12 @@ const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boo
 const same=(a,b)=>['x','y','z'].every(k=>a?.[k]===b[k]);
 export function productInstructionSession(story,{dataClass='minor',replayPath}={}){
  if(story.id==='US-OWN-15')return productStuckSession(story,{dataClass,replayPath});
- if(replayPath!==undefined&&!['US-OWN-02','US-OWN-12','US-OWN-23'].includes(story.id))throw Error('limits replay binding unsupported');
- const capture=ownerRepliesCapture(replayPath,story.id==='US-OWN-12'?'product-limits':'product-owner-replies');
+ if(replayPath!==undefined&&!['US-OWN-02','US-OWN-11','US-OWN-12','US-OWN-23'].includes(story.id))throw Error('limits replay binding unsupported');
  if(story.id==='US-OWN-18')return productRecoverySession(story,{dataClass});
  if(story.id==='US-OWN-17')return productAwaySession(story,{dataClass});
- if(['US-OWN-11','US-OWN-22'].includes(story.id))return productOwnerJobsSession(story,{dataClass});
+ if(['US-OWN-11','US-OWN-22'].includes(story.id))return productOwnerJobsSession(story,{dataClass,replayPath});
  if(story.id==='US-OWN-23')return productSwitchSession(story,{dataClass,replayPath});
+ const capture=ownerRepliesCapture(replayPath,story.id==='US-OWN-12'?'product-limits':'product-owner-replies');
  const p=instructionStories[story.id];if(!p)throw Error('unsupported product instruction');
  const injected=story.id==='US-NBR-04',move=['US-OWN-02','US-NBR-04'].includes(story.id);
  const cleanup=[];let preparation,closed=false;
