@@ -5,6 +5,7 @@
 
 - Tickets/CM-1: sinks/digest: `connector/README.md`.
 - `docs/knowledge/`
+- Forestry reference/guard/custody: `minds/core/forestry.README.md`.
 - Learning: `minds/programs/LEARNING.md` (reference only).
 
 - Duplex helper: `coglets/minecraft-helper/README.md`; isolated WASI guest, command-seat/actuator links; `bash coglets/minecraft-helper/check.sh`.
@@ -28,7 +29,7 @@
 
 - **Replies/filter (#71):** `minds/replies/`, `minds/reply-filter/README.md`. Strict default/minors; adult heuristic opt-in; adapter moderation mandatory. Mandatory Connector/driver/raw `OwnerTextGate`: atomic menus/current-click villagers, shared fsynced owner drop/uncertainty hashes. AgentSession binds authenticated context; private job hosts retain semantic provenance, claims/reach and recorded/scripted ports. Direct builds own serialized restock polling/exact shortage feedback; close/custody loss fences polls. Physical cancellation binds session/body generation separately from speech; SDK final admission only restricts. AST/import census fences effects and legacy reachability. Wire:237 cases per recorded/obedient,219 lines/0unsafe. Away/recovery/give product lifecycles, remaining IDs and full rates stay open (`evals/replies/STORY-MAP.md`).
 
-- Client (#35): `client-adapter/README.md`, `docs/evidence/client-adapter/acceptance-run9.md`; native callbacks/six suites/dual-adapter fetch. Preserve target/window/cursor/item custody and unmodified upstream. Reference proof≠production acceptance.
+- Client (#35): `client-adapter/README.md`, `docs/evidence/client-adapter/acceptance-run9.md`; preserve native custody/unmodified upstream. Reference proof≠production acceptance.
 - **Wasm:** offline packaging only; see `minds/wasm/README.md` and `docs/evidence/wasm-spike/`.
 - **Path references (#40):** `driver/bench/README.md`: ten saved voxel worlds, pinned Mineflayer costs; eight actual golem arrivals, ladder/wall misses. Separate player graph from wide-body execution.
 - **Basement executor/owner (Part of #63):** `minds/core/basement.README.md` + `minds/basement-owner/README.md`; bounded underground dirt chamber/access, full-inventory mine/haul reconciliation, actual addressed owner chat with one recorded grounding request, private confirmed progress and bounded completion return-follow. Integrated mesh proof is the separate `--only golem` exam.

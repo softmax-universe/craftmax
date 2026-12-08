@@ -680,6 +680,23 @@ This is an opt-in pure host seam, not native/client or production integration:
 plain wire goto endpoints cannot supply its required traversal evidence. See
 [the host contract](../minds/core/discovery.README.md) and offline discovery tests.
 
+### Whole-tree forestry (reference)
+
+`minds/core/forestry.js` is a separate opt-in pure reducer, exported but not
+routed from owner chat/menu or production jobs. Positive soil/trunk/foliage
+coverage selects single or 2x2 trunks; bounded ordinary wire acts cut every
+selected log, clean at most four live plain-dirt scaffold blocks, then replant
+carried matching saplings. Pending/confirmed `pillar_blocks` persist in host
+checkpoints across Stop, pause/cancel and same-generation reconnect. Unknown
+ownership is retained for help, never inferred from matching dirt. Every new
+job needs a fresh trusted context. Required invariants are a qualified atomic
+log/build-marker guard, exclusive scaffold custody through cleanup and exclusive
+trunk/root-soil custody through recovery/replant commit;
+the reference Paper guard runs after protection callbacks, while the disposable
+fixture supplies single-writer custody. There is no production lease producer
+or native-client parity in this slice. See [the host contract](../minds/core/forestry.README.md)
+and `evals/jobs/forestry-paper.test.mjs` for physical qualification.
+
 ### Offline micro-scenario fixtures
 
 `evals/micro/` defines six versioned declarative scenes with one snapshot invariant
@@ -688,6 +705,7 @@ fast gate. Storage routing and discovery checkpoint return exercise real pure
 minds; furnace and tree/forestry cases are test-only reference models, not new
 production skills or physical proof. Paper jobs and story shards remain separate.
 See [format, commands and evidence boundary](../evals/micro/README.md).
+
 
 ### Villagers
 

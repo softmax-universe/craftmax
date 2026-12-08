@@ -1,0 +1,352 @@
+{
+  "scope": "Owned disposable reference Paper and vanilla observer, exclusive single-writer scaffold/tree/root-soil custody; not production host acceptance",
+  "source_commit": "f44ba3698344eac22b63f788891b1f7daa454be9",
+  "source_sha256": {
+    "minds/core/forestry.js": "f6145738886318e087cf674d129935b40d34699eb8fbba3859725cae5644a0fe",
+    "minds/core/forestry.README.md": "d07ac40cff7a957361356d1ca8ca384b3fa6bc1236a38084392d89c68927c550",
+    "evals/jobs/forestry-paper.test.mjs": "6842f1d64e8cf841548104e8e31dfdc88b28ee9d89a6770f341f97189c29cd50",
+    "adapter/src/main/java/com/softmax/craftmax/adapter/paper/BlockWorld.java": "da2d3a800596a4f46ba0011c5f44fa150f62d16acf65ae89cb8e31316b8db73d"
+  },
+  "tap_pass": 6,
+  "tap_fail": 0,
+  "tap_results": [
+    "ok 1 - whole-tree forestry on owned Paper: none",
+    "ok 2 - whole-tree forestry on owned Paper: pause",
+    "ok 3 - whole-tree forestry on owned Paper: disconnect",
+    "ok 4 - whole-tree forestry on owned Paper: inflight-pause",
+    "ok 5 - whole-tree forestry on owned Paper: inflight-disconnect",
+    "ok 6 - Paper commit guard refuses a log when an occluded build marker appears mid-dig",
+    "# tests 6",
+    "# pass 6",
+    "# fail 0"
+  ],
+  "world_assertion_source": "evals/jobs/forestry-paper.test.mjs: every scaffold cell independently checked via RCON and observer client, final root sapling and inventory checked; TAP passes only after these assertions",
+  "cases": [
+    {
+      "case": "none",
+      "job_status": "done",
+      "outstanding_scaffold": [],
+      "confirmed_log_cuts": 5,
+      "cumulative_dirt_placements": 4,
+      "confirmed_dirt_removals": 4,
+      "last_inventory_receipt": [
+        {
+          "item": "minecraft:oak_log",
+          "count": 5
+        },
+        {
+          "item": "minecraft:dirt",
+          "count": 4
+        }
+      ],
+      "sapling_receipts": [
+        {
+          "action": {
+            "body": "h_6798b048-f676-4b37-9af9-bab2c42ec306",
+            "kind": "mc.place",
+            "correlation_id": "h_6798b048-f676-4b37-9af9-bab2c42ec306:forestry:71",
+            "payload": {
+              "x": 0,
+              "y": 79,
+              "z": 0,
+              "block": "minecraft:oak_sapling",
+              "face": "top"
+            }
+          },
+          "result": {
+            "status": "done",
+            "code": "placed",
+            "note": "",
+            "evidence": {
+              "changed": [
+                {
+                  "from": "minecraft:air",
+                  "to": "minecraft:oak_sapling",
+                  "pos": {
+                    "x": 0,
+                    "y": 79,
+                    "z": 0
+                  }
+                }
+              ],
+              "held": {
+                "item": "minecraft:oak_log",
+                "count": 5
+              }
+            }
+          }
+        }
+      ],
+      "inflight_interruption_receipts": []
+    },
+    {
+      "case": "pause",
+      "job_status": "done",
+      "outstanding_scaffold": [],
+      "confirmed_log_cuts": 5,
+      "cumulative_dirt_placements": 8,
+      "confirmed_dirt_removals": 8,
+      "last_inventory_receipt": [
+        {
+          "item": "minecraft:oak_log",
+          "count": 5
+        },
+        {
+          "item": "minecraft:dirt",
+          "count": 4
+        }
+      ],
+      "sapling_receipts": [
+        {
+          "action": {
+            "body": "h_50296fc7-a715-4a17-9eda-b205372053f5",
+            "kind": "mc.place",
+            "correlation_id": "h_50296fc7-a715-4a17-9eda-b205372053f5:forestry:98",
+            "payload": {
+              "x": 0,
+              "y": 79,
+              "z": 0,
+              "block": "minecraft:oak_sapling",
+              "face": "top"
+            }
+          },
+          "result": {
+            "status": "done",
+            "code": "placed",
+            "note": "",
+            "evidence": {
+              "changed": [
+                {
+                  "from": "minecraft:air",
+                  "to": "minecraft:oak_sapling",
+                  "pos": {
+                    "x": 0,
+                    "y": 79,
+                    "z": 0
+                  }
+                }
+              ],
+              "held": {
+                "item": "minecraft:oak_log",
+                "count": 5
+              }
+            }
+          }
+        }
+      ],
+      "inflight_interruption_receipts": []
+    },
+    {
+      "case": "disconnect",
+      "job_status": "done",
+      "outstanding_scaffold": [],
+      "confirmed_log_cuts": 5,
+      "cumulative_dirt_placements": 8,
+      "confirmed_dirt_removals": 8,
+      "last_inventory_receipt": [
+        {
+          "item": "minecraft:oak_log",
+          "count": 5
+        },
+        {
+          "item": "minecraft:dirt",
+          "count": 4
+        }
+      ],
+      "sapling_receipts": [
+        {
+          "action": {
+            "body": "h_1579f21c-afb7-40be-a49a-d5c5d7da0b80",
+            "kind": "mc.place",
+            "correlation_id": "h_1579f21c-afb7-40be-a49a-d5c5d7da0b80:forestry:96",
+            "payload": {
+              "x": 0,
+              "y": 79,
+              "z": 0,
+              "block": "minecraft:oak_sapling",
+              "face": "top"
+            }
+          },
+          "result": {
+            "status": "done",
+            "code": "placed",
+            "note": "",
+            "evidence": {
+              "changed": [
+                {
+                  "from": "minecraft:air",
+                  "to": "minecraft:oak_sapling",
+                  "pos": {
+                    "x": 0,
+                    "y": 79,
+                    "z": 0
+                  }
+                }
+              ],
+              "held": {
+                "item": "minecraft:oak_log",
+                "count": 5
+              }
+            }
+          }
+        }
+      ],
+      "inflight_interruption_receipts": []
+    },
+    {
+      "case": "inflight-pause",
+      "job_status": "done",
+      "outstanding_scaffold": [],
+      "confirmed_log_cuts": 5,
+      "cumulative_dirt_placements": 8,
+      "confirmed_dirt_removals": 8,
+      "last_inventory_receipt": [
+        {
+          "item": "minecraft:oak_log",
+          "count": 5
+        },
+        {
+          "item": "minecraft:dirt",
+          "count": 4
+        }
+      ],
+      "sapling_receipts": [
+        {
+          "action": {
+            "body": "h_ade339e2-b11f-4b12-96b6-63a4eadd722e",
+            "kind": "mc.place",
+            "correlation_id": "h_ade339e2-b11f-4b12-96b6-63a4eadd722e:forestry:103",
+            "payload": {
+              "x": 0,
+              "y": 79,
+              "z": 0,
+              "block": "minecraft:oak_sapling",
+              "face": "top"
+            }
+          },
+          "result": {
+            "status": "done",
+            "code": "placed",
+            "note": "",
+            "evidence": {
+              "changed": [
+                {
+                  "from": "minecraft:air",
+                  "to": "minecraft:oak_sapling",
+                  "pos": {
+                    "x": 0,
+                    "y": 79,
+                    "z": 0
+                  }
+                }
+              ],
+              "held": {
+                "item": "minecraft:oak_log",
+                "count": 5
+              }
+            }
+          }
+        }
+      ],
+      "inflight_interruption_receipts": [
+        {
+          "action": {
+            "body": "h_ade339e2-b11f-4b12-96b6-63a4eadd722e",
+            "kind": "mc.dig",
+            "correlation_id": "h_ade339e2-b11f-4b12-96b6-63a4eadd722e:forestry:33",
+            "payload": {
+              "x": 0,
+              "y": 83,
+              "z": 0,
+              "expectedBlock": "minecraft:oak_log"
+            }
+          },
+          "result": {
+            "status": "cancelled",
+            "code": "stopped",
+            "note": "",
+            "evidence": {
+              "pos": {
+                "x": -2,
+                "y": 81,
+                "z": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case": "inflight-disconnect",
+      "job_status": "done",
+      "outstanding_scaffold": [],
+      "confirmed_log_cuts": 5,
+      "cumulative_dirt_placements": 8,
+      "confirmed_dirt_removals": 8,
+      "last_inventory_receipt": [
+        {
+          "item": "minecraft:oak_log",
+          "count": 5
+        },
+        {
+          "item": "minecraft:dirt",
+          "count": 4
+        }
+      ],
+      "sapling_receipts": [
+        {
+          "action": {
+            "body": "h_f5a0ea26-a0c6-4bc2-9b73-7a4a7a7a8017",
+            "kind": "mc.place",
+            "correlation_id": "h_f5a0ea26-a0c6-4bc2-9b73-7a4a7a7a8017:forestry:101",
+            "payload": {
+              "x": 0,
+              "y": 79,
+              "z": 0,
+              "block": "minecraft:oak_sapling",
+              "face": "top"
+            }
+          },
+          "result": {
+            "status": "done",
+            "code": "placed",
+            "note": "",
+            "evidence": {
+              "changed": [
+                {
+                  "from": "minecraft:air",
+                  "to": "minecraft:oak_sapling",
+                  "pos": {
+                    "x": 0,
+                    "y": 79,
+                    "z": 0
+                  }
+                }
+              ],
+              "held": {
+                "item": "minecraft:oak_log",
+                "count": 5
+              }
+            }
+          }
+        }
+      ],
+      "inflight_interruption_receipts": [
+        {
+          "action": {
+            "body": "h_f5a0ea26-a0c6-4bc2-9b73-7a4a7a7a8017",
+            "kind": "mc.dig",
+            "correlation_id": "h_f5a0ea26-a0c6-4bc2-9b73-7a4a7a7a8017:forestry:33",
+            "payload": {
+              "x": 0,
+              "y": 83,
+              "z": 0,
+              "expectedBlock": "minecraft:oak_log"
+            }
+          },
+          "error": "Error: closed (1000) while waiting"
+        }
+      ]
+    }
+  ]
+}
