@@ -30,6 +30,10 @@ Key decisions on Softmax's side:
 - **AIDE at launch, Wasm coglets next.** Helpers launch on the AIDE backend that already drives coworld-minecraft. The coglet architecture is the target, and the launch build follows rules that keep that move cheap ([The helper runtime](#the-helper-runtime-aide-at-launch-wasm-coglets-next)).
 - **Golems and allays run a guarded fast loop** and call a model only when surprised or given a new instruction; villagers call a model on each click.
 
+## Source engineering hygiene
+
+Hand-written source is decomposed by responsibility before 1,000 LOC (`minds/` review trigger: 500). The [source-size probe](../scripts/file_size_ratchet.py) enforces physical-line ceilings with [shrink-only allowances](../.repopt/file-size-allowlist.json), excluding generated/vendor code, JSON and locks. [AGENTS.md](../AGENTS.md#source-hygiene) defines the fix-model-at-source policy: improve prompts/schemas/grounding from traces and evals, not regex intent routers; deterministic safety and authorization remain coded guards.
+
 ## Existing Softmax Minecraft work
 
 Most of the client side of this design already exists. craftmax reuses it and adds what's new: bodies that live inside the host server's server (allay, silicon golem), partner rules, and mesh handoff.
