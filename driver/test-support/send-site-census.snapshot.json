@@ -668,7 +668,7 @@
   },
   "client-adapter/survival-smelt.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "12304f84f588dd05032513653c89d794f54c73a8818c386183fc9c6b031267d4",
+    "executableSignature": "224b81b26bd21115866335a9b6e02d2f1df8370de5ad77d6abaa41141282cbc4",
     "callsSignature": "991cde19ce3fc1eb76cc78953587498a7db382c2dc1794757b28917cb84b99a1",
     "callCount": 286,
     "sendSites": [],
@@ -696,6 +696,12 @@
         "specifier": "./survival-profiles.mjs",
         "target": "client-adapter/survival-profiles.mjs",
         "signature": "2ae7dc9dd31ccf1db3b6632d66138d9bb5a59d83a491a6d79cc70774bfa5cf01"
+      },
+      {
+        "kind": "ExportNamedDeclaration",
+        "specifier": "./smelt-batch.mjs",
+        "target": "client-adapter/smelt-batch.mjs",
+        "signature": "7009c113e574764b151c590946e2c58a0bef8c4e022f15d8927e15347d4f06f3"
       }
     ]
   },
@@ -17300,5 +17306,42 @@
       }
     ]
 
+  },
+  "client-adapter/smelt-batch.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "ab0a2d1354f8764129f533fdb15691163079d5a5d5e8f36ddcdb731ba53a35d8",
+    "callsSignature": "5fdde634397bcbd8b1f8215b1b4435ffb984eb658a104b4f84958c47586bd343",
+    "callCount": 18,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../minds/crafting/furnace.js",
+        "target": "minds/crafting/furnace.js",
+        "signature": "db6a878c0dd19f4273aed0cc4165c4062bebd39baaac5e6609f2286a9034f5b7"
+      },
+      {
+        "kind": "ExportNamedDeclaration",
+        "specifier": "../minds/crafting/furnace.js",
+        "target": "minds/crafting/furnace.js",
+        "signature": "1c35617e4a8e36588113e5537b86a3504db9d8b264e1b880a84d2c4d36ca223b"
+      }
+    ]
+  },
+  "minds/crafting/furnace.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "1fc15833c5b778430d7f4b38b7cda1aba449e557157c9d7ec8c945be970d13a8",
+    "callsSignature": "b303005d6625c296d4c27e76cbcdb40e18a2cbbd5b0bb414fcbea56db9341e3b",
+    "callCount": 52,
+    "sendSites": [],
+    "imports": []
+  },
+  "minds/crafting/plan.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "2edc8fa742daabadd94ed0e6dc4f750d7edff02ce9b28cdee40dbb0abb183970",
+    "callsSignature": "bd0dd45be52eb8a6af59174433c0257d1bd574e13b3e80a0563418360804fefb",
+    "callCount": 111,
+    "sendSites": [],
+    "imports": []
   }
 }
