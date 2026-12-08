@@ -130,6 +130,65 @@ previously failing classes. The probe asserts the whole-method hook is actually
 present on each previously oversized method, not merely a nonthrowing transform.
 It is NOT a full writer census or graph/native acceptance gate.
 
+## Partial native attempt fences — latest executed checkpoint
+
+Required invariant remains the synchronous write/reacquisition/receipt fence above.
+This remains INCOMPLETE; production grants are OFF, no PR/merge/deployment/signing.
+
+Implemented mechanism: `PaperSemanticTransformer` verifies exact pre-transform
+class hashes and exact method descriptors from pinned build60, then installs
+method-entry attempt scopes on 10 native/API storage classes. Entry precedes
+original instructions and equality/no-op returns; the scope encloses original
+catches/finally and closes on return or exceptional unwind. It composes BEFORE
+the existing store transformer, not instead of it. All held resources are
+conservatively affected; this is not yet a region-aware native ownership binder.
+Exact helper provenance can authorize semantic scopes and advances receipt sequence.
+
+Reproduce actual bounded Paper probe:
+
+```
+python3 adapter/custody/probe_events.py --native --output "$TMPDIR/native-proof.json"
+```
+
+The runner builds a SEPARATE `craftmax-custody-native-probe.jar` test agent. Its
+granting test ledger is NOT MonitorRuntime's ledger. Neither production monitor
+jar contains the test support/agent. This probe cannot enable production grants.
+The native probe composes the semantic scopes with the existing store barriers.
+Evidence: `evidence/native-semantic-paper.json`; fresh owned loopback server was
+stopped and all three ports checked closed.
+
+Executed: six test grant-to-loss cases (actual ProtectionFixture both chest
+halves, equal equipment/PDC replacement, PDC remove/copyTo), plus exact native
+PDC helper commit retaining HELD, advancing sequence, rejecting the previous
+receipt and validating the fresh one. IMPORTANT: both chest cases first lose in
+snapshot `ChestBlockEntity.loadAdditional` BEFORE replacement. That is conservative
+over-revocation, NOT isolated proof of the exact chest replacement writer hook.
+The full source hashes and exact loss reasons are preserved in the evidence.
+
+NEW executed coverage counterexample: a retained native `ByteArrayTag` backing
+byte-array alias is mutated A->B->A. Serialized PDC contents end equal, test lease
+remains HELD with sequence0 and a valid original receipt. Semantic entries plus
+unbound store barriers do NOT fence that alias; snapshot+tick equality cannot
+repair the loss of continuity. Do not remove the hard-disabled production gate.
+Native root/alias binding, publication closure, owner precision/availability and
+real adapter helper/resume integration remain necessary on THIS SAME card.
+
+Latest verification: 65 isolated custody tests and 538 adapter tests pass with
+zero failures/errors/skips. New tests cover no-op entry, pre-body invalidation,
+in-flight acquisition/catches/unwind, helper sequence and other-lease revocation,
+pinned input/method rejection, and production-jar test-support exclusion.
+Independent narrow source review ran custody tests and found no blocking scope
+or test-isolation defect. It flagged that loss assertions do not independently
+attribute a composed loss to the intended operation; the chest over-revocation
+above illustrates that limitation. No final production-qualification review is
+claimed. Doctor was NOT rerun in this checkpoint; prior doctor result is historical.
+
+Next implementation: qualify bounded native roots and retained mutable closure
+(including PDC tag arrays), and isolate actual replacement writer attribution.
+Keep admission closed until all required native writer/alias tests and useful
+real helper grants pass; then integrate resume consumer, run full gates/review,
+open the ONE PR, and close only after merge to main.
+
 ## Remaining Paper acceptance work
 
 ### Executed counterexample: event cancellation is not a native boundary

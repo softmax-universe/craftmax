@@ -207,6 +207,13 @@ public final class CustodyLedger {
         return write;
     }
 
+    /** Native attempt entry, before equality checks and callbacks. All held
+     * resources are conservatively affected until a native owner binder exists.
+     * This scope does not replace the ordinary store barriers in the body. */
+    synchronized Write beginSemantic(String site) {
+        return beginWrite(Set.copyOf(held.keySet()), site);
+    }
+
     synchronized void bindingChanged(Collection<Resource> resources) {
         if (inFlight == 0) return;
         // A previously unbound operation may already have passed admission.

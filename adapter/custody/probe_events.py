@@ -22,6 +22,7 @@ OPERATIONS = {
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--native", action="store_true", help="test partial native semantic entries with a separate TEST ledger")
     args = parser.parse_args()
     # Never reuse a caller's server state, ports, or running process.
     state = Path(tempfile.mkdtemp(prefix="custody-event-probe-"))
@@ -52,6 +53,13 @@ def main():
     try:
         subprocess.run([str(ROOT / "adapter/gradlew"), "-p", str(ROOT / "adapter"),
                         "--no-daemon", "--max-workers=2", "jar"], cwd=ROOT, env=env, check=True)
+        if args.native:
+            subprocess.run([str(ROOT / "adapter/gradlew"), "-p", str(ROOT / "adapter/custody"),
+                            "--no-daemon", "--max-workers=2", "nativeProbeJar"], cwd=ROOT, env=env, check=True)
+            probe_jar = ROOT / "adapter/custody/build/libs/craftmax-custody-native-probe.jar"
+            monitor_jar = ROOT / "adapter/custody/build/libs/craftmax-custody-monitor.jar"
+            env["JAVA_TOOL_OPTIONS"] += (f" -javaagent:{probe_jar}={monitor_jar}"
+                                          " -Dcraftmax.custody.nativeProbe=true")
         subprocess.run([str(ROOT / "demo/server.sh"), "up"], cwd=ROOT, env=env, check=True, timeout=300)
         log = state / "paper.log"
         deadline = time.monotonic() + 30
@@ -81,7 +89,16 @@ def main():
         actual_sha = hashlib.file_digest(server.open("rb"), "sha256").hexdigest()
         if actual_sha != SERVER_SHA:
             raise AssertionError("unexpected server bytes: " + actual_sha)
-        result = {"result": "event-only-custody-disproved", "productionGrants": False,
+        if args.native:
+            grants = re.findall(r"native-grant=([^ ]+) state=HELD oldValid=true", "\n".join(lines))
+            losses = re.findall(r"native-revoked=([^ ]+) state=LOST oldValid=false", "\n".join(lines))
+            if set(grants) != OPERATIONS or set(losses) != OPERATIONS or len(grants) != 6 or len(losses) != 6:
+                raise AssertionError("incomplete native grant/loss evidence")
+            if not any("native-helper=exact-pdc-commit state=HELD oldValid=true" in line for line in lines):
+                raise AssertionError("missing exact native helper-commit positive control")
+            if not any("native-gap=retained-pdc-byte-array-ABA state=HELD oldValid=true" in line for line in lines):
+                raise AssertionError("missing executed retained-alias coverage counterexample")
+        result = {"result": "partial-native-fences-with-alias-gap" if args.native else "event-only-custody-disproved", "productionGrants": False,
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(state)}
     finally:

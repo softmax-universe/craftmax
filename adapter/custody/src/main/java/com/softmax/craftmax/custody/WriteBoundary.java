@@ -86,5 +86,7 @@ final class WriteBoundary {
         }
     }
 
+    CustodyLedger.Write semantic(String site) { return ledger.beginSemantic(site); }
+
     int boundObjects() { synchronized (ledger) { return bindings.size(); } }
 }

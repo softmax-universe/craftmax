@@ -13,12 +13,18 @@ final class OpaqueMethod extends MethodNode implements Opcodes {
     private static final String HOOK = Type.getInternalName(BoundaryHooks.class);
     private final MethodVisitor output;
     private final String owner;
+    private final String entryHook;
 
     OpaqueMethod(MethodVisitor output, String owner, int access, String name,
                  String descriptor, String signature, String[] exceptions) {
+        this(output, owner, access, name, descriptor, signature, exceptions, "opaque");
+    }
+
+    OpaqueMethod(MethodVisitor output, String owner, int access, String name,
+                 String descriptor, String signature, String[] exceptions, String entryHook) {
         super(ASM9, access, name, descriptor, signature, exceptions);
         if (name.equals("<init>")) throw new IllegalArgumentException("opaque constructor not supported");
-        this.output = output; this.owner = owner;
+        this.output = output; this.owner = owner; this.entryHook = entryHook;
     }
 
     private static MethodInsnNode hook(String name, String descriptor) {
@@ -48,8 +54,8 @@ final class OpaqueMethod extends MethodNode implements Opcodes {
             returns = true;
         }
         InsnList entry = new InsnList();
-        entry.add(new LdcInsnNode(owner + "." + name + desc + ":opaque"));
-        entry.add(hook("opaque", "(Ljava/lang/String;)Ljava/lang/Object;"));
+        entry.add(new LdcInsnNode(owner + "." + name + desc + ":" + entryHook));
+        entry.add(hook(entryHook, "(Ljava/lang/String;)Ljava/lang/Object;"));
         entry.add(new VarInsnNode(ASTORE, token));
         entry.add(start);
         instructions.insert(entry);

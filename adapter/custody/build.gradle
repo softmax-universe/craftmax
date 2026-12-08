@@ -37,6 +37,24 @@ test {
     systemProperty 'custody.agent', tasks.shadowJar.archiveFile.get().asFile.absolutePath
 }
 
+// Separate opt-in partial-native qualification harness. No test-support class
+// or granting test ledger is included in either production monitor jar.
+sourceSets {
+    nativeProbe {
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += sourceSets.main.output + configurations.runtimeClasspath
+    }
+}
+tasks.register('nativeProbeJar', Jar) {
+    dependsOn nativeProbeClasses, shadowJar
+    archiveFileName = 'craftmax-custody-native-probe.jar'
+    from sourceSets.nativeProbe.output
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    manifest { attributes('Premain-Class': 'com.softmax.craftmax.custody.probe.NativeProbeAgent',
+        'Can-Redefine-Classes': 'false', 'Can-Retransform-Classes': 'false') }
+}
+
 // Opt-in real pinned input; never download/run a server from unit tests.
 tasks.register('paperTransformProbe', JavaExec) {
     dependsOn testClasses

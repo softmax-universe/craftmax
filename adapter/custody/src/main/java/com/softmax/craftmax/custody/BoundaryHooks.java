@@ -17,6 +17,11 @@ public final class BoundaryHooks {
         WriteBoundary current = boundary;
         return current == null ? null : current.opaque(site);
     }
+    /** Native attempt fence, before equal-value/no-op early returns. */
+    public static Object semantic(String site) {
+        WriteBoundary current = boundary;
+        return current == null ? null : current.semantic(site);
+    }
     public static void after(Object token) {
         if (token != null) ((CustodyLedger.Write)token).close();
     }

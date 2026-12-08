@@ -25,6 +25,7 @@ final class CustodyEventProbe {
     private final Map<String, Integer> observed = new TreeMap<>();
     private final Set<HandlerList> handlers = Collections.newSetFromMap(new IdentityHashMap<>());
     private boolean active;
+    private final boolean nativeProbe = Boolean.getBoolean("craftmax.custody.nativeProbe");
     private int eventClasses;
 
     private CustodyEventProbe(ProtectionFixture plugin) { this.plugin = plugin; }
@@ -115,11 +116,35 @@ final class CustodyEventProbe {
             source.set(key, PersistentDataType.BYTE_ARRAY, new byte[]{4, 5});
             attempt("pdc-copyTo", () -> source.copyTo(pdc, true));
             require(Arrays.equals(pdc.get(key, PersistentDataType.BYTE_ARRAY), new byte[]{4, 5}), "PDC copy was denied");
+            if (nativeProbe) {
+                nativeCall("arm");
+                Class.forName("com.softmax.craftmax.custody.NativeProbeSupport", true, null)
+                    .getMethod("helper", Class.class, Class.class, Runnable.class)
+                    .invoke(null, CustodyEventProbe.class, pdc.getClass(),
+                        (Runnable) () -> nativePdcCommit(pdc, key, new byte[]{4, 5}));
+                nativeCall("requireHeld");
+                plugin.getLogger().info("CUSTODY_EVENT_PROBE native-helper=exact-pdc-commit " + nativeCall("result"));
+                nativeCall("disarm");
+                // An executed coverage counterexample, not authority to enable
+                // production grants. The test agent has semantic entries ONLY.
+                nativeCall("arm");
+                Object tag = tags.get(key.toString());
+                byte[] alias = (byte[]) tag.getClass().getMethod("getAsByteArray").invoke(tag);
+                byte original = alias[0];
+                alias[0] = (byte) (original + 1);
+                alias[0] = original; // ABA is invisible to snapshot/tick equality.
+                require(Arrays.equals(pdc.get(key, PersistentDataType.BYTE_ARRAY), new byte[]{4, 5}), "ABA did not restore values");
+                nativeCall("requireHeld");
+                plugin.getLogger().info("CUSTODY_EVENT_PROBE native-gap=retained-pdc-byte-array-ABA " + nativeCall("result"));
+                nativeCall("disarm");
+                plugin.getLogger().info("CUSTODY_EVENT_PROBE native-transformed=" + nativeCall("transformed"));
+            }
             complete = true;
         } catch (Throwable failure) {
             plugin.getLogger().log(java.util.logging.Level.SEVERE, "CUSTODY_EVENT_PROBE FAIL", failure);
         } finally {
             active = false;
+            if (nativeProbe) nativeCall("disarm");
             for (HandlerList list : handlers) list.unregister(listener);
             if (body != null) body.remove();
             if (touched) {
@@ -155,11 +180,33 @@ final class CustodyEventProbe {
 
     private void attempt(String name, Runnable write) {
         observed.clear();
+        if (nativeProbe) {
+            nativeCall("arm");
+            nativeCall("requireHeld");
+            plugin.getLogger().info("CUSTODY_EVENT_PROBE native-grant=" + name + " " + nativeCall("result"));
+        }
         active = true;
         try { write.run(); }
         finally { active = false; }
+        if (nativeProbe) {
+            nativeCall("requireLost");
+            plugin.getLogger().info("CUSTODY_EVENT_PROBE native-revoked=" + name + " " + nativeCall("result"));
+            nativeCall("disarm");
+        }
         plugin.getLogger().info("CUSTODY_EVENT_PROBE operation=" + name + " events=" + observed);
         require(observed.isEmpty(), "expected the direct setter to bypass API events: " + name);
+    }
+
+    private static void nativePdcCommit(org.bukkit.persistence.PersistentDataContainer pdc,
+                                        NamespacedKey key, byte[] value) {
+        pdc.set(key, PersistentDataType.BYTE_ARRAY, value);
+    }
+
+    private static Object nativeCall(String method) {
+        try {
+            return Class.forName("com.softmax.craftmax.custody.NativeProbeSupport", true, null)
+                .getMethod(method).invoke(null);
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException("native probe " + method, failure); }
     }
 
     private static void require(boolean condition, String message) {

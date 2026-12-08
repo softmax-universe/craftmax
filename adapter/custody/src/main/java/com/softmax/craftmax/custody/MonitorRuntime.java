@@ -35,6 +35,7 @@ public final class MonitorRuntime {
         }
         BoundaryHooks.install(new WriteBoundary(LEDGER, 262_144));
         StoreTransformer stores = new StoreTransformer();
+        PaperSemanticTransformer semantic = new PaperSemanticTransformer();
         instrumentation.addTransformer(new ClassFileTransformer() {
             @Override public byte[] transform(ClassLoader loader, String name, Class<?> redefining,
                                                ProtectionDomain domain, byte[] bytes) {
@@ -44,7 +45,7 @@ public final class MonitorRuntime {
                     return null;
                 }
                 try {
-                    byte[] result = stores.transform(bytes, loader);
+                    byte[] result = stores.transform(semantic.transform(name, bytes, loader), loader);
                     transformed.incrementAndGet();
                     return result;
                 } catch (Throwable failure) {
@@ -59,7 +60,7 @@ public final class MonitorRuntime {
         }, false);
         installed = true;
     }
-    private static boolean eligible(ClassLoader loader, String name) {
+    static boolean eligible(ClassLoader loader, String name) {
         if (loader == null || name == null) return false;
         return !(name.startsWith("com/softmax/craftmax/custody/") || name.startsWith("java/")
             || name.startsWith("javax/") || name.startsWith("jdk/") || name.startsWith("sun/")
