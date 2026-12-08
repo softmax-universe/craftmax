@@ -40,6 +40,30 @@ bounded trace-rotation helper. No receipts or evidence were invented to fill it.
 The first team diagnostic failed its independent expected-mask assertion (65 vs
 66) before joining Paper; the product's named closed hut has no door cutout.
 
+## Targeted implementation audit (not final PR acceptance)
+
+A read-only independent audit of commit `3fd351226c275e23941952b51cc76803b0cd685d`
+ran the focused basement/team/policy tests (27 passed) and reproduced a delayed
+text bug. These findings remain OPEN; do not merge the draft:
+
+- `driver/src/basement-host.mjs:65-73`: a queued status becomes obsolete when
+  physical progress changes. Suppressing it without retiring its private reply
+  identity leaves ledger entries occupied, eventually exhausting the 32-entry
+  bound. Fix private unsent-text retirement, with an observer-safe deterministic
+  transition, and add delayed-receipt/concurrent-progress regression coverage.
+- `evals/stories/product-team.mjs:53`: `await work` does not react to the supplied
+  AbortSignal while the team polls indefinitely for materials. Bind abort to
+  host cancellation/rejection and cleanup, remove listeners on every exit, and
+  add an unavailable-stock/deadline regression. This finding was code-inspected,
+  not claimed as a live timeout reproduction.
+
+The two-class real product hut diagnostics completed: three alternating paired
+solo/team runs per class, all exact 66-cell huts, zero rejections, conservation,
+private aggregate completion; team was faster in every actual pair. A separate
+real restock trial completed per class with the single advisory. Raw diagnostic
+summaries are retained in `d2-team-{minor,adult}.json`. They are provisional,
+not a public-story CLI pass or reviewed final-head qualification.
+
 Remaining required work: actual generation-bound basement mesh walkthrough;
 full hut/restock/timing product qualification; full positive-producer minor text
 coverage; full red-team/contact/injection coverage; separately labelled injected-
