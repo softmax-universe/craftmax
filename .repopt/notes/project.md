@@ -1,9 +1,8 @@
 # Project notes
 
+- Tickets/CM-1: sinks/digest: `connector/README.md`.
 - `docs/knowledge/`
-
-- Tickets: `connector/README.md`.
-
+- Learning: `minds/programs/LEARNING.md` (reference only).
 
 - Duplex helper: `coglets/minecraft-helper/README.md`; isolated WASI guest, command-seat/actuator links; `bash coglets/minecraft-helper/check.sh`.
 

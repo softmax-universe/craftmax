@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: shipped
 priority: medium
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (native/voice/, docs/voice.md)
@@ -31,6 +31,6 @@ Add an opt-in browser voice sidecar (`examples/` or `connector/` optional module
 
 ## Acceptance Criteria
 
-- [ ] Unit tests verify pairing-code expiry (5 min), single-use consumption, exact `Origin` rejection (`403`), and server-side UUID ownership checks.
-- [ ] End-to-end offline/mock-STT test proves a paired browser voice turn traverses the standard `mc.heard` grounding + `minds/reply-filter/` pipeline and respects revocation/unpair immediately.
-- [ ] `npm --prefix connector test` and `bash scripts/check.sh fast` pass.
+- [x] Unit tests verify pairing-code expiry (5 min), single-use consumption, exact `Origin` rejection (`403`), and server-side UUID ownership checks.
+- [x] End-to-end offline/mock-STT test proves a paired browser voice turn traverses the standard `mc.heard` grounding + `minds/reply-filter/` pipeline and respects revocation/unpair immediately.
+- [x] `npm --prefix connector test` and `bash scripts/check.sh fast` pass.

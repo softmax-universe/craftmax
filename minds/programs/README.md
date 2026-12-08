@@ -136,3 +136,12 @@ the separate `evals/programs/paper.test.mjs` executes twenty authored programs
 on Paper, not a small/mid-model parse-rate measurement. Its arrival checks honor
 the wire's floored position cells, not precise feet; physical reach and claim
 checks remain adapter-owned.
+
+## Observation-only demonstration drafts
+
+The opt-in `demonstration.js` host seam records bounded authenticated owner
+positions and verified visible block deltas, with zero raw world text. It
+compiles inert checked JSON and requires exact owner confirmation before export
+or replay through the existing program machine. See [LEARNING.md](LEARNING.md)
+for interfaces, safety invariants, limits and the distinction between a trusted
+host observation and a new wire attribution event (not added here).
