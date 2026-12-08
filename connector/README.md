@@ -22,6 +22,37 @@ comes from the admitted JSON snapshot, never by re-reading caller args or getter
 It changes neither results nor wire messages; unknown/local results return undefined.
 Metrics consume it after completion and never expose body/click as labels.
 
+## Optional streaming model adapter
+
+`model-stream.mjs` exports `streamingModelBackend({url, model, headers,
+inactivityTimeoutMs, maxWallMs, clock, fetchImpl})`, a host-supplied live
+model-port adapter. Import it explicitly and pass it as `backend` to
+`createModelPort({mode: 'live', backend})`; it is not selected by default and
+does not change the Minecraft `Connector`, AIDE bridge, or recorded demos.
+Only the host supplies credentials; no automatic retry or redirects are allowed.
+HTTPS is required except on loopback, and URLs cannot contain credentials,
+queries, or fragments. Keep secrets in host headers, never prompts/logs.
+
+The adapter requests OpenAI-compatible chat-completions SSE and strict JSON
+schema output. It recognizes `content`, `reasoning`/`reasoning_content`, and
+single-tool `function.arguments` deltas. Only parsed nonempty token fields
+refresh inactivity, not network bytes, SSE comments, role/name/usage frames, or
+empty deltas. `[DONE]` is mandatory; truncated/malformed or multiple-choice/tool
+streams fail closed. It buffers bounded output and returns JSON only after full
+completion; the model port still applies the requested schema before delivery.
+
+Required invariant: inactivity defaults to 30s (maximum 120s), with a separate
+absolute wall cap defaulting to 10min (maximum 1h). Timeout codes are
+`model_inactivity_timeout` and `model_max_wall_timeout`; failed calls expose no
+partial output. Abort releases the reader and request; all timers are per-call.
+Suggested mechanism: use the shared host deadline implementation described in
+[`minds/model-port/README.md`](../minds/model-port/README.md). Standalone adapter
+`complete(request, {signal})` calls are also bounded by adapter options. The
+model port consumes its normalized `stream` instead, so port/config limits are
+authoritative without nested timers. Provider `length`/`content_filter` or
+unknown finish reasons fail closed even if the buffered JSON parses. No live models in tests:
+`node --test connector/test/model-stream.test.mjs`.
+
 ## AIDE 2 app bridge
 
 `aide2.mjs` is the app-facing AIDE 2 entrypoint. It uses `aide.2`, authenticates
@@ -75,14 +106,26 @@ wire `mc.goto` is registered as `mc_goto`, `mc.state` as `mc_state`, and so on.
 The operations and schemas under `spec/v0.1/` are unchanged. Registration inlines
 all schema references (no remote fetches), registers all live supported ops except
 read-only `mc.query` as actuators, and refreshes when the capability union changes.
-All act/pull arguments are the spec's complete `{body, deadline_s, args}` object:
+Act accepts canonical `{body, deadline_s, args}` or unambiguous flat
+`{body, ...actionArgs}`; omitted `deadline_s` defaults to 30 seconds. Explicit
+invalid deadlines and mixed flat/nested fields are rejected. The normalized
+request must pass the unchanged strict wire schema before dispatch.
+`mc_query` pull still requires the complete canonical wire arguments:
 
     act  {"actuator":"mc_stop","args":{"body":"h_00000001","deadline_s":10,"args":{}}}
     pull {"sensor":"mc_query","args":{"body":"h_00000001","deadline_s":10,"args":{"what":"inventory"}}}
+    act  {"actuator":"mc_goto","args":{"body":"h_00000001","x":4,"y":78,"z":2}}
+    pull {"sensor":"mc_bodies","args":{}}
+    pull {"sensor":"mc_state","args":{"body":"h_00000001"}}
     subscribe {"sensor":"mc_state","interval_ms":100}
     unsubscribe {"sensor":"mc_state"}
 
-Act returns `{result: connectorOutcome}`; pull returns `{value: connectorOutcome}`.
+Discovery pulls return `{value:{bodies:[...]}}`. `mc_bodies` lists live IDs, names,
+kinds, owners and capabilities (plus server); `mc_state` returns the latest
+received state per live helper, optionally filtered by body. Unknown bodies or
+helpers with no received state return an empty list, never an invented snapshot.
+Gone/disconnected helpers and backend lifecycle resets discard cached metadata.
+Act returns `{result: connectorOutcome}`; `mc_query` returns `{value: connectorOutcome}`.
 Both preserve `source`, request `id`, and the original adapter `result` (or explicitly
 local/protocol disposition); neither fabricates a success from transport admission.
 Invalid/unsupported AIDE requests return JSON-RPC `-32000` and `error.data.code`.
@@ -105,6 +148,11 @@ full, fresh requests return `busy` until reconnect (new work only, never replay
 uncertain effects). Production relay TLS is mandatory off loopback. Credentials
 and private frame contents are not logged by this bridge.
 
+Connector already sends WebSocket pings every 10s and treats budgeted ping/pong
+control frames as receive liveness, fenced to the current socket. Idle helpers
+therefore do not need actions or fabricated state events to stay registered.
+A peer that stops replying still enters silence backoff (default 30s).
+
 Verification (fake adapter endpoint, real loopback WebSockets; NOT physical Paper):
 
     npm --prefix driver ci
@@ -112,6 +160,10 @@ Verification (fake adapter endpoint, real loopback WebSockets; NOT physical Pape
     npm --prefix connector ci
     npm --prefix connector test
     npm --prefix driver test
+    CRAFTMAX_AIDE_IDLE_MS=310000 node --test --test-name-pattern="idle ping/pong" connector/test/aide2.test.mjs
+
+The long idle test uses production ping/silence intervals, asserts zero
+re-registration/backoff over 310s, then disables pongs to prove failure detection.
 
 Optional independent upstream-wire check (otherwise explicitly skipped):
 
