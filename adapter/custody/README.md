@@ -77,7 +77,23 @@ ordinary plugin does not package or emulate the monitor. With no session, ordina
 non-resume operations remain unchanged, but `resumeCustody` always refuses.
 
 Consumer unit tests use an explicitly TEST-only ledger and modeled setter hooks.
-They exercise the actual HelperInventory implementation, not native qualification.
+They exercise the actual HelperInventory, BlockWorld and ContainerWorld
+implementations, not native qualification. `CustodyTransaction` captures one
+operation observation before callbacks (including till interactions and terrain
+preparation), then advances it only through its own successful native commits.
+Placement preview, restoration and final setters are fenced separately; a lost
+receipt cannot restore over an equal foreign replacement. Final world/container
+and equipment/PDC setters share one commit, never nested permits. Serialization
+and all protection/packet callbacks stay outside it, with fresh safety checks
+after preparation. Leased container operations retain their original native
+inventory; only ordinary unleased legacy mode re-resolves equal replacements.
+
+Semantic native receiver hooks discover the resources behind fixed ancestry but
+do not claim every fixed field was assigned. Actual fixed-field stores and
+unclassified indirect mutations still lose custody even inside a helper permit.
+Foreign semantic attempts still lose before equal-value shortcuts. This fixes a
+composition bug; it is not native writer qualification.
+
 The native probe additionally checks original `CustodySession.resume` grant/loss
 against real foreign API attempts, including both ProtectionFixture replacements.
 That probe still has its separate TEST ledger and partial binder, not production
@@ -96,10 +112,10 @@ admission. Connector product recovery remains unconditionally closed.
 3. Seal production grant issuance behind that complete binder. Public ledger
    acquisition must not bypass complete binding. Install the original session
    only after complete admission and qualify its exact native writer policy.
-4. Integrate world/container commits with the same expected-receipt transaction.
-   BlockWorld preview/restoration/final setters are REAL writes. Protection
-   callbacks must remain outside permits; a foreign equal replacement cannot be
-   resolved into fresh authority. HelperInventory alone is not the whole job.
+4. Qualify the assembled world/container transaction's private native anchors
+   and writer policy against complete admitted roots. The adapter receipt
+   consumption is implemented, but modeled stores and partial-native controls
+   do not prove that production's native setters can complete with held custody.
 5. Qualify the complete writer/runtime composition and execute production-ledger
    positive and negative tests through real adapter resume/commit, including
    identical replacements, aliases, stale/missing receipts and unrelated activity.

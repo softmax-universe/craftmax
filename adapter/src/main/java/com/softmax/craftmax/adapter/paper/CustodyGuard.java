@@ -8,6 +8,9 @@ import java.util.Objects;
  * it can never authorize recovery. A discovered session is retained forever:
  * a newer equal-content binding cannot replace the original observation. */
 final class CustodyGuard {
+    static final class Refused extends IllegalStateException {
+        Refused(String reason) { super(reason); }
+    }
     private static final String RUNTIME = "com.softmax.craftmax.custody.MonitorRuntime";
     private static final String SESSION = "com.softmax.craftmax.custody.CustodySession";
     private final Object session;
@@ -44,7 +47,7 @@ final class CustodyGuard {
     }
     void commit(Object supplied, Runnable mutation) {
         Objects.requireNonNull(mutation);
-        if (!resume(supplied)) throw new IllegalStateException("resume custody unavailable or stale");
+        if (!resume(supplied)) throw new Refused("resume custody unavailable or stale");
         invoke(commit, session, supplied, mutation);
     }
     private static Object invoke(Method method, Object target, Object... arguments) {

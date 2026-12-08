@@ -94,10 +94,15 @@ final class ContainerWorld implements ContainerWork.Port {
         return new Result("done",code,"",evidence);
     }
     public Result commit(Action a, BooleanSupplier active) {
+        try { return commit(a,active,inventory.transaction()); }
+        catch(CustodyGuard.Refused refused) { return interrupted(); }
+    }
+    private Result commit(Action a,BooleanSupplier active,CustodyTransaction transaction) {
+        transaction.requireValid();
         String gate=check(a); if (gate!=null) return refused(gate);
         if (!live(active)) return interrupted();
-        if (a.op().equals("mc.pickup")) return pickup(a,active);
-        if (a.op().equals("mc.give")) return give(a,active);
+        if (a.op().equals("mc.pickup")) return pickup(a,active,transaction);
+        if (a.op().equals("mc.give")) return give(a,active,transaction);
         Block b=at(a); String blockData=b.getBlockData().getAsString();
         Inventory inv=((Container)b.getState()).getInventory();
         ItemStack[] before=inventory.snapshot(), bodyNext=HelperInventory.cloneSlots(before);
@@ -108,6 +113,7 @@ final class ContainerWorld implements ContainerWork.Port {
         if (open.isCancelled() || !Arrays.equals(snapshot(view.getBottomInventory()),Arrays.copyOf(before,9))
             || !unchanged(a,active,b,blockData,inv,original,before,player)) return interrupted();
         if (a.op().equals("mc.view_container")) {
+            transaction.requireValid();
             List<Map<String,Object>> items=new ArrayList<>();
             for(int i=0;i<original.length;i++) if(!empty(original[i])) items.add(Map.of("slot",i,"item",original[i].getType().getKey().toString(),"count",original[i].getAmount()));
             return new Result("done","container_viewed","",Map.of("items",items));
@@ -161,11 +167,15 @@ final class ContainerWorld implements ContainerWork.Port {
                 || !unchanged(a,active,b,blockData,inv,original,before,player)) return interrupted();
         }
         if(!unchanged(a,active,b,blockData,inv,original,before,player)) return interrupted();
-        // Protection callbacks may have replaced a tile entity with identical data
-        // and contents. The snapshot gate above still permits that no-op replacement,
-        // but the captured inventory now points at a detached tile entity. Resolve
-        // the live inventory after the last gate, with no callbacks before the write.
-        ((Container)b.getState()).getInventory().setStorageContents(next); inventory.write(bodyNext);
+        // A leased operation must use its original native inventory, never bless
+        // an equal replacement by looking it up again. Legacy non-resume mode
+        // retains its historical fresh-resolution behavior.
+        transaction.requireValid();
+        HelperInventory.Prepared prepared=inventory.prepare(bodyNext);
+        if(!unchanged(a,active,b,blockData,inv,original,before,player)) return interrupted();
+        Inventory destination=transaction.leased()?inv:((Container)b.getState()).getInventory();
+        inventory.commitNative(prepared,transaction,()->applyStorage(destination,next));
+        inventory.publishEquipment();
         return moved(take?"taken":"stored",exemplar,moved);
     }
     private boolean unchanged(Action a,BooleanSupplier active,Block b,String blockData,Inventory inv,ItemStack[] contents,ItemStack[] before,Player player) {
@@ -177,9 +187,10 @@ final class ContainerWorld implements ContainerWork.Port {
     static final class TransferInteraction extends org.bukkit.event.player.PlayerInteractEntityEvent {
         TransferInteraction(Player player, Mob body) { super(player, body, EquipmentSlot.HAND); }
     }
-    private Result give(Action a, BooleanSupplier active) {
+    private Result give(Action a, BooleanSupplier active,CustodyTransaction transaction) {
         Player player = owner.get();
-        ItemStack[] before = inventory.snapshot(), original = snapshot(player.getInventory());
+        Inventory recipient=player.getInventory();
+        ItemStack[] before = inventory.snapshot(), original = snapshot(recipient);
         Material requested = Material.matchMaterial((String)a.args().get("item"));
         if (HelperInventory.find(before, requested, false) < 0) return refused("no_item");
         var plan = HelperInventory.give(before, original, requested, ((Number)a.args().get("count")).intValue());
@@ -202,9 +213,10 @@ final class ContainerWorld implements ContainerWork.Port {
                 || !giveUnchanged(active, player, before, original)) return interrupted();
         }
         if (!giveUnchanged(active, player, before, original)) return interrupted();
-        // Main thread, freshly resolved recipient inventory; no callbacks between writes.
-        player.getInventory().setStorageContents(plan.destination());
-        inventory.write(plan.source());
+        HelperInventory.Prepared prepared=inventory.prepare(plan.source());
+        if(!giveUnchanged(active,player,before,original) || player.getInventory()!=recipient) return interrupted();
+        inventory.commitNative(prepared,transaction,()->applyStorage(recipient,plan.destination()));
+        inventory.publishEquipment();
         return new Result("done", "given", "", Map.of("item", requested.getKey().toString(), "given", plan.given()));
     }
     private boolean giveViewUnchanged(ContainerView view, ItemStack[] before) {
@@ -214,7 +226,7 @@ final class ContainerWorld implements ContainerWork.Port {
         return live(active) && owner.get() == player && giveAccess() == null
             && Arrays.equals(before, inventory.snapshot()) && Arrays.equals(original, snapshot(player.getInventory()));
     }
-    private Result pickup(Action a,BooleanSupplier active) {
+    private Result pickup(Action a,BooleanSupplier active,CustodyTransaction transaction) {
         ItemStack[] before=inventory.snapshot(), next=HelperInventory.cloneSlots(before);
         ItemStack exemplar=null;
         List<Item> candidates=body.getNearbyEntities(8,8,8).stream().filter(e->e instanceof Item).map(e->(Item)e)
@@ -237,12 +249,26 @@ final class ContainerWorld implements ContainerWork.Port {
         }
         if(!live(active) || owner.get()!=player || check(a)!=null || !Arrays.equals(before,inventory.snapshot())) return interrupted();
         for(int i=0;i<selected.size();i++) if(!eligible(selected.get(i),player) || !originals.get(i).equals(selected.get(i).getItemStack())) return interrupted();
+        List<ItemStack> remainders=new ArrayList<>();
         for(int i=0;i<selected.size();i++) {
             ItemStack remainder=originals.get(i).clone(); remainder.setAmount(remainder.getAmount()-amounts.get(i));
-            if(remainder.getAmount()==0) selected.get(i).remove(); else selected.get(i).setItemStack(remainder);
+            remainders.add(remainder);
         }
-        inventory.write(next);
+        HelperInventory.Prepared prepared=inventory.prepare(next);
+        if(!live(active) || owner.get()!=player || check(a)!=null || !Arrays.equals(before,inventory.snapshot())) return interrupted();
+        for(int i=0;i<selected.size();i++) if(!eligible(selected.get(i),player) || !originals.get(i).equals(selected.get(i).getItemStack())) return interrupted();
+        inventory.commitNative(prepared,transaction,()->applyPickup(selected,remainders));
+        inventory.publishEquipment();
         return moved("picked_up",exemplar,moved);
+    }
+    private static void applyStorage(Inventory destination,ItemStack[] contents) {
+        destination.setStorageContents(contents);
+    }
+    private static void applyPickup(List<Item> items,List<ItemStack> remainders) {
+        for(int i=0;i<items.size();i++) {
+            ItemStack remainder=remainders.get(i);
+            if(remainder.getAmount()==0) items.get(i).remove(); else items.get(i).setItemStack(remainder);
+        }
     }
     private boolean eligible(Item item,Player player) {
         return item.isValid() && item.getPickupDelay()<=0 && (item.getOwner()==null || item.getOwner().equals(player.getUniqueId()))

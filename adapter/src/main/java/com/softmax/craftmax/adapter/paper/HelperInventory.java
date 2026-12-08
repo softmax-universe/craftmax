@@ -22,6 +22,7 @@ final class HelperInventory {
     boolean resumeCustody(Object receipt) {
         CustodyGuard guard=custody(); return guard!=null && guard.resume(receipt);
     }
+    CustodyTransaction transaction() { return new CustodyTransaction(this,this::custody); }
     HelperInventory(AdapterPlugin plugin, Mob body) {
         this.body=body;
         reserves=new NamespacedKey[body instanceof IronGolem ? 8 : 0];
@@ -60,13 +61,23 @@ final class HelperInventory {
      * native setter may have partial effects; consume before the first setter
      * so callers cannot replay the proposal after any failure or reentrancy. */
     void commitNative(Prepared prepared) {
+        commitNative(prepared,transaction(),()->{});
+    }
+    /** The world/container and equipment/PDC setters share ONE expected-receipt
+     * commit. Do not nest an inventory commit inside a world permit. */
+    void commitNative(Prepared prepared,CustodyTransaction transaction,Runnable worldMutation) {
         Objects.requireNonNull(prepared,"prepared inventory");
+        Objects.requireNonNull(transaction,"custody transaction").requireOwner(this);
+        Objects.requireNonNull(worldMutation,"world mutation");
         if(prepared.owner!=this) throw new IllegalArgumentException("foreign prepared inventory");
         if(prepared.consumed) throw new IllegalStateException("prepared inventory already consumed");
         prepared.consumed=true;
-        if(custody()!=prepared.custody) throw new IllegalStateException("inventory custody changed during preparation");
-        if(prepared.custody==null) applyPrepared(prepared);
-        else prepared.custody.commit(prepared.expected,()->applyPrepared(prepared));
+        if(custody()!=prepared.custody || (prepared.custody!=null && !prepared.custody.resume(prepared.expected)))
+            throw new CustodyGuard.Refused("inventory custody changed during preparation");
+        transaction.commit(()->{
+            worldMutation.run();
+            applyPrepared(prepared);
+        });
     }
     /** Exact private native anchor for the binder's WriterProvenance policy. */
     private void applyPrepared(Prepared prepared) {

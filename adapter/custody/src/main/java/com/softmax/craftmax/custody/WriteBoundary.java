@@ -316,9 +316,15 @@ final class WriteBoundary {
                         Set<Resource> invalidated = new HashSet<>();
                         if (fieldAttempt) invalidated.addAll(fixed.getOrDefault(field, Set.of()));
                         else for (Set<Resource> resources : fixed.values()) invalidated.addAll(resources);
-                        ledger.bindingInvalidated(invalidated, site);
+                        // A semantic receiver identifies the resources that a
+                        // native API attempt could affect. It is not evidence
+                        // that every fixed owning field was assigned. Normal
+                        // writer provenance handles this attempt; exact field
+                        // stores and unclassified indirect mutations still
+                        // invalidate ancestry unconditionally below/above.
+                        if (!semantic) ledger.bindingInvalidated(invalidated, site);
                         discovered.addAll(invalidated);
-                        fixedAttempts.addAll(invalidated);
+                        if (!semantic) fixedAttempts.addAll(invalidated);
                     }
                     // Exact JDK view/iterator links, not foreign virtual getters.
                     if (fixedMapOwners != null) {

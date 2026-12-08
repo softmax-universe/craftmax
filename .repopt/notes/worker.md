@@ -44,7 +44,7 @@
 
 - Paper conformance:
   - Drain initial `mc.state` before result/replay assertions. RCON: await first response before marker; read slots individually (whole-inventory SNBT truncates); compare structurally.
-  - Containers: separate protection fixture `./gradlew jar`, never bundled in `craftmax-adapter.jar`. Paper1.21.8: lowercase `lock`, integer summons center `+0.5`. Resolve live inventory after final snapshot/access/deadline gates for no-callback transfers (tile replacement trap).
+  - Containers: separate protection fixture `./gradlew jar`, never bundled in adapter. Paper1.21.8: lowercase `lock`, integer summons center `+0.5`. Legacy mode re-resolves after final gates/preparation; leased mode retains original inventory and refuses equal replacement through custody.
   - `core/BlockWork` rechecks each tick and after protection callbacks with generation/cancel fences; count-only hand edits need `sendEquipmentChange` (63→64 regression). `stuck` uses TaskRunner's 3s monotonic gate, never tick budgets.
   - Menu: NBT name=`{type:"string",value:...}`, nullable HashedSlot `window_click.cursorItem`. Fence window/choices; cancel bottom/shift/number/drop/drag; local Stop online/offline. Driver `ws`1s handshake destroys TCP/wakes requests, no retry.
   - `--suite opening` restarts Paper (restore `open all` before cleanup; cohort hashes use canonical UUIDs). Kill/release tests clean both latch layers; read terminal audit rows from pre-action baseline.
@@ -138,5 +138,5 @@
 
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- Custody: `adapter/custody/README.md`; grants OFF pending complete binder/world/container integration. HelperInventory consumes original session receipts; only successful exact commits advance them (including no-ops). Bootstrap-only bridge; weak original helper identity. Fixed maps need view/iterator owner resolution, not value recursion. Hosted TMPDIR fallback is owned.
+- Custody: `adapter/custody/README.md`; grants OFF pending native binder/qualification. Group final world/container+inventory setters under one original receipt; preview/restore advance separately. Capture before till/terrain callbacks; never refresh between subacts. Semantic receivers discover ancestry; actual fixed stores revoke. Modeled≠native proof. Bootstrap-only/weak identity; owned TMPDIR.
 - Low-eye: surface visibility≠action LOS. Basement cuts nearest-first; walking occlusion uses bounded ground inspection, never blind digs. TLS NDJSON: one line/write + TCP_NODELAY; preserve close/drain tests. Restart rotates delegation epoch; story traces rotate before SDK cap.
