@@ -26,7 +26,8 @@ Add a pure-step forestry skill in `minds/` (and optional parity helper in `clien
 All block cuts/placements remain strictly inside the owner's claim via existing `mc.dig`/`mc.place` wire acts.
 Required runtime invariants: a qualified adapter atomically guards log cuts against
 adjacent build markers after protection callbacks; scaffolding requires a trusted
-exclusive-writer lease over its cells through cleanup, not just a claim. The pure
+exclusive-writer custody over scaffold cells through cleanup and original trunk /
+root-soil cells through recovery and replant commit, not just a claim. The pure
 reference skill refuses missing assertions, fences custody loss and retains
 unresolved obligations. The disposable fixture supplies exclusive writer custody;
 a production host/lease producer and native-client parity are not part of this slice.
@@ -34,7 +35,7 @@ a production host/lease producer and native-client parity are not part of this s
 ## Acceptance Criteria
 
 - [x] Pure-step unit tests in `minds/test/` prove natural trees are harvested while wooden cabins/planks adjacent to logs are refused without breaking a block.
-- [ ] Pure-step and physical Paper/client-adapter tests prove a tall tree uses ≤4 live temporary dirt blocks, removes 100% of recorded pillar blocks on normal completion and after mid-cut interruption/resume, and replants a matching sapling.
+- [x] Pure-step and physical Paper/client-adapter tests prove a tall tree uses ≤4 live temporary dirt blocks, removes 100% of recorded pillar blocks on normal completion and after mid-cut interruption/resume, and replants a matching sapling.
 - [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
 
 ## Implementation progress (not shipped)

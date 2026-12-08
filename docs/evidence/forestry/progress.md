@@ -1,85 +1,72 @@
-# Forestry qualification — candidate, not yet merged
+# Forestry qualification
 
-PR #47 remains the single forestry PR. Current source checkpoint is
-`ee93e2406e37f70b3c38c019db2ed6bd52824489`; this is not a release/merge receipt.
+Single PR: https://github.com/softmax-universe/craftmax/pull/47
+Source candidate: `f44ba3698344eac22b63f788891b1f7daa454be9`.
+This source receipt is not itself a merge receipt; exact final-head review and
+required green CI/merge remain settlement gates.
 
-## Scope and required invariants
+## Required invariants and scope
 
-The exported pure reducer is an opt-in reference skill, not a production job
-router. The trusted host persists the whole returned memory before dispatch,
-maintains exclusive writer custody over scaffold cells through cleanup, discards
-stale queues on interruption, and reattaches only the same authenticated body.
-An owner claim or matching dirt alone is not that custody proof. The reference
-Paper adapter atomically refuses log cuts adjacent to build markers, including
-after protection callbacks. A production scaffold lease producer and native
-client parity are outside this slice; the disposable fixture has one writer.
+This is an exported opt-in pure reference skill, not a production job router.
+The host persists the whole memory before dispatch, serializes one actor per
+body, supplies its actual inventory slot capacity, discards old queues at Stop,
+and reattaches only the same authenticated body/generation. Paper supplies the
+atomic log/build-marker guard, rechecked after protection callbacks.
 
-The bound is four live/outstanding plain dirt blocks. Pause or an occluded
-reconnect can recover and reuse those same four blocks; cumulative placement
-receipts may therefore be eight, never eight simultaneously outstanding blocks.
+Scaffold cells require exclusive writer custody through cleanup. Original trunk
+and root-soil cells require separate exclusive custody through uncertain-cut
+recovery and replant commit, including protection callbacks. Material equality
+alone cannot prove continued identity. Revocation fences the active job forever
+and invalidates unused/settled context admission. A claim is not a custody lease;
+the disposable fixture supplies one writer. No production custody producer or
+native-client palette parity is claimed.
 
-## Executed evidence
+The bound is four live/outstanding plain dirt blocks, not four cumulative
+placement receipts. Recovery can clean and reuse the same four carried blocks.
+Unknown native effects and ledger entries remain durable owner-help obligations;
+no completion or new job can silently overwrite them. Trusted unsent disposition
+is valid only for an action durably discarded before any native admission.
 
-- `node --test minds/test/forestry.test.js minds/test/core.test.js`: 65/65 passed
-  after the nested-uncertainty regression was added. This includes single/2x2
-  completion, matching saplings, claim edges, all marker classes, lost receipts,
-  pause/cancel/reconnect, explicit post-Stop air, custody loss, idle/settled
-  revocation and terminal body loss.
-- `bash scripts/check.sh fast`: passed, 135 metrics. Adapter Gradle `test jar`
-  passed. The reviewed AST census passed 30/30 before the final uncertainty
-  emission helper changed its fingerprint; the snapshot was then regenerated
-  and its final exact-source recheck remains a gate.
-- An earlier full minds run with `--test-concurrency=2` passed. A default parallel
-  run failed a noisy limits p95 comparison and a subsequently removed forbidden
-  word in a pure-module comment; neither is presented as a final-source pass.
-- Six real Paper cases passed on the previous source candidate: uninterrupted,
+## Executed evidence on the candidate
+
+- Forestry/core targeted tests: 92/92 passed. Coverage includes all four 2x2
+  columns, all build-marker classes, claim edges, insufficient capacity, original
+  soil, uncertainty archives, pickup completion/no replay, terminal body/custody
+  loss, and every trusted-unsent pause/cancel/reconnect boundary in a complete
+  2x2 harvest/replant lifecycle.
+- Send-site census: 30/30 passed. The reducer remains pure with no new I/O edge;
+  inherited offline micro-fixture identities were reviewed after main integration.
+- `bash scripts/check.sh fast`: passed, 135 metrics. Embedded repopt hygiene:
+  passed, four scanners and 17 quiz rows. Adapter Gradle `test jar`: passed after
+  current main integration, including the inherited isolated core SPI.
+- Real Paper forestry: 6/6 passed, zero skipped. Cases are uninterrupted harvest,
   confirmed-cut pause/rebuild, actual connector disconnect/rebuild, admitted
-  in-flight pause, admitted in-flight disconnect, and build-marker guards.
-  The pause retained an actual `cancelled/stopped` cut receipt; disconnect
-  retained the actual closed-transport error. All five logs were cut, matching
-  sapling planted, four dirt returned, and every placed scaffold cell read back
-  as air independently by RCON and the observing vanilla client. The guard case
-  also inserts glass in an uncancelled `BlockBreakEvent` callback and checks the
-  log survives with unchanged inventory.
+  in-flight pause, admitted in-flight disconnect, and atomic marker guards.
+  Each harvest cut all five oak logs, planted the matching sapling, returned all
+  four dirt, and independently checked every scaffold cell as air through RCON
+  and the vanilla observer. The guard case checks initial/mid-dig markers and a
+  marker inserted by an uncancelled BlockBreakEvent callback. Actual cancelled
+  cut/closed-transport receipts and final inventories are retained in
+  [paper-results.json](paper-results.json), derived from the successful run.
 
-## Final-source gates in progress
+## Qualification and settlement
 
-The current source has fresh full minds and six-case Paper runs underway, plus
-fourteen real public D1 CLI executions (both classes). The first D1 attempt had
-wrong default credential paths; the second had 12 passes and two US-OWN-18
-failures because macOS lacked `flock`. A real upstream discoteq/flock 0.4.0 was
-built in the excluded local tooling directory, and all fourteen are being
-re-executed. No hashes-only evidence refresh or synthetic CLI output is used.
+Fourteen real public D1 CLI story executions (seven stories, both data classes)
+completed successfully at this source. The two D1 evidence tests passed against
+the current fingerprints. These are real public CLI invocations, not a hash-only
+refresh. The full minds run on the unchanged source remains in progress.
 
-Independent cold reviews found and drove fixes for partial-plan pause/resume,
-monotonic cancel, stale multi-view build protection, staging claim preflight,
-uncertain queued placement, scaffold custody/retirement between jobs, and an
-uncertain cleanup overwriting an earlier unresolved cut. `unresolved_effects`
-now preserves full older actions/correlations/phases and prevents settlement or
-new work until owner reconciliation. Exact final-head approval is still required.
+Independent source adjudication [APPROVED the exact source](source-review.md).
+It confirmed the mixed-metadata dirt case is safe missing-supply behavior:
+Paper refuses an incompatible second placement, the reducer cleans the first
+confirmed temporary dirt, and no log is cut or pillar left. Actual acceptance
+requires clean bounded scaffolding, not metadata-blind zero-mutation shortage
+detection. Earlier refusal would be an optional optimization given authoritative
+usable-item evidence, not a reason to invent inventory metadata.
 
-Do not mark this card done until final tests/evidence, exact-head independent
-approval, all required PR CI and the actual merge are verified.
+Cold reviews drove fixes for reconnect preflight, uncertain and confirmed pickup
+replay, original-soil checks/custody, idle/active/settled revocation, capacity,
+wide-cell occupancy, uncertainty preservation and interrupted planting approach.
 
-## Latest cold-review blockers (ee93e24)
-
-The latest independent review ran 65 targeted/core and 30 census tests, but
-reproduced three additional issues requiring changes:
-
-1. Reconnect during the initial supplies query skips inventory/stance preflight
-   and can place dirt even when the uninterrupted path would refuse insufficient
-   plain dirt. Recovery must re-enter supply and stance checks before placement.
-2. An admitted pickup whose receipt is lost is not recorded as uncertain, so
-   reconnect may emit a second untargeted pickup. Preserve mutation uncertainty
-   and never replay it as a fresh collection without reconciliation.
-3. Replanting accepts any allowed replacement soil (e.g. original grass changed
-   to podzol), despite the documented replacement-soil rule. Preserve original
-   soil identity/type and require it before placing a sapling.
-
-The final-source full minds, D1 and second-server physical runs were stopped
-at this worker's wrap-up; their partial output is NOT a pass. The last
-census/fast/hygiene chain completed with exit 0. The earlier six physical passes
-remain valid limited evidence, not approval of these newly uncovered boundaries.
-Current tracked D1 evidence is restored to its earlier committed baseline; no
-incomplete or failed regeneration is published as acceptance. Re-run all fourteen
-real stories only after these source fixes and final review are stable.
+Do not settle this card done until the final-source full minds run, exact final
+PR-head independent approval, green required CI, and the actual merge are verified.
