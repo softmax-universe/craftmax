@@ -62,9 +62,9 @@
   - Saved jobs: disposable loopback only, no endpoint overrides/retries. ONE connector,1..4 claimed owner/body slots/all families. Force-load; scoped reset/drop/comparison, body-ID kill/release (never name). Follow views: leased plot. Drain before close; serialize JSON. `CRAFTMAX_ISOLATION_PAPER=1`: foreign isolation; legacy fixtures serial. Give deferred#180.
 - Operator: README≠delivery; dry-run release default; tags/private assets≠certification. Java tests: driver+connector deps. Setup/landing: `session-gotchas.md`.
 - **AIDE & MCP:**
-  - AIDE0.6: UUID notices dispatch by method; UUID sense; catalog-only hello retains subscriptions, presence resets. V4/FL-1/idle checks: `connector/README.md`.
+  - AIDE0.6/FL-1: UUID notice dispatch by method; UUID sense; catalog hello retains subscriptions, presence resets. Flatten without losing `oneOf`/`not`; strict wire. V4/idle: `connector/README.md`.
   - Scale: `ops/aide-scale/README.md`, `node --test ops/aide-scale/*.test.mjs`; `surface.event` ack=start≠completion. Dedicated-cgroup CPU includes bwrap descendants; retain failures/stops. Pre-pointing audit wire rev:`a9a1f31bda61bcf9602aeae132365c38727b76b2`.
-  - FL-1: flatten with `oneOf`/`not` intact; strict wire. Long idle command: `connector/README.md`.
+
 
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
@@ -76,12 +76,12 @@
 
 
 
-- Reports: `ops/report/README.md`; `node --test ops/report/report.test.mjs`; Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs`. Invariants: project notes (private joins, valid in-window results, escaping/full36k latency).
+- Reports: `ops/report/README.md`; `node --test ops/report/report.test.mjs`; Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs`; invariants: project notes.
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
 - Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
-- Fleet: `ops/fleet/README.md`; bounded last-known roster, exact route/generation fences, watchdog<=10s/1s. `node --test ops/fleet/*.test.mjs`:1,000 simulated helpers, no Paper/model.
+- Fleet: `ops/fleet/README.md`; last-known roster, route/generation fences, watchdog<=10s/1s. `node --test ops/fleet/*.test.mjs`:1,000 simulated helpers, no Paper/model.
 - Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.
 - Metrics: `ops/metrics/README.md`; `ops/load/run.sh --scenario alerts` (synthetic/virtual, no live model).
 - On-call (#83 reference shipped): `ops/oncall/README.md`; offline `node --test ops/oncall/docs.test.mjs`; owned Paper `CRAFTMAX_ONCALL_PAPER=1 node --test ops/oncall/kill-all.test.mjs`. Two moving helpers≠production acceptance. Operator agreement/staging owner-descoped; proposal unagreed. Never auto-release real incidents.
