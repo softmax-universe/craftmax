@@ -96,11 +96,27 @@ final class FabricRuntime implements ActionHandler {
     }
     void kill(String id,boolean value) throws IOException {
         assertThread();
+        Map<String,Boolean> before=visibility();
         // A failed persistence attempt locks this process, never resumes uncertain work.
         try { state.kill(id,value); } catch(IOException e) { healthy=false; bodies.values().forEach(b->b.runner.cancel("killed")); throw e; }
         for(FabricBody b:bodies.values()) if(id.equals("all") || id.equals(b.helper.id())) {
-            if(value) { b.runner.cancel("killed"); emit("body.gone",b,Map.of("reason","killed")); }
-            else { appeared(b); state(b); }
+            if(value) b.runner.cancel("killed");
+            visibilityChanged(b,before.getOrDefault(b.helper.id(),false),"killed");
+        }
+    }
+    Map<String,Boolean> visibility() {
+        Map<String,Boolean> result=new HashMap<>(); bodies.forEach((id,b)->result.put(id,visible(b))); return result;
+    }
+    void visibilityChanged(FabricBody b,boolean before,String reason) {
+        boolean after=visible(b); if(before==after) return;
+        if(after) { appeared(b); state(b); }
+        else emit("body.gone",b,Map.of("reason",reason));
+    }
+    void opening(StagedOpening next) throws IOException {
+        assertThread(); Map<String,Boolean> before=visibility(); state.opening(next);
+        for(FabricBody b:bodies.values()) {
+            if(!next.allows(b.helper.owner())) b.runner.cancel("switched_off");
+            visibilityChanged(b,before.getOrDefault(b.helper.id(),false),"switched_off");
         }
     }
     boolean visible(FabricBody b) { return healthy && audit.healthy() && !state.kills.killed(b.helper.id()) && state.opening.allows(b.helper.owner()); }
@@ -123,6 +139,7 @@ final class FabricRuntime implements ActionHandler {
         Consumer<Result> terminal=r->audit.finish(a,b==null?null:b.ownerId(),session,r,done);
         if(b==null) { terminal.accept(Result.rejected(state.kills.killed(a.body())?"killed":"unknown_body","helper unavailable")); return; }
         String gate=b.workRefusal();
+        if("owner_away".equals(gate) && a.op().equals("mc.reply")) gate="no_owner_online";
         if(gate!=null && !a.op().equals("mc.stop")) { terminal.accept(Result.rejected(gate,"host policy refused")); return; }
         if(!OPS.contains(a.op())) { terminal.accept(Result.rejected("unsupported","not advertised")); return; }
         if(a.op().equals("mc.reply")) {
@@ -157,11 +174,23 @@ final class FabricRuntime implements ActionHandler {
         result.put("block",FabricBody.blockId(player.level().getBlockState(p))); return result;
     }
     void heard(ServerPlayer player,String text) {
+        heard(player,null,text);
+    }
+    boolean whisper(ServerPlayer player,String name,String text) {
+        assertThread();
+        boolean addressed=state.helpers.values().stream().anyMatch(h->h.owner().equals(player.getUUID()) && h.name().equalsIgnoreCase(name));
+        Object origin=connection;
+        if(addressed && origin!=null && endpoint.connected(origin)) server.execute(()->{
+            if(connection==origin && endpoint.connected(origin)) heard(player,name,text);
+        });
+        return addressed;
+    }
+    private void heard(ServerPlayer player,String whisper,String text) {
         assertThread(); if(text==null || text.length()>256) return;
         for(FabricBody b:bodies.values()) {
             if(!visible(b) || b.owner()!=player || !b.entity.level().equals(player.level()) || b.entity.distanceToSqr(player)>16*16) continue;
             String lower=text.toLowerCase(Locale.ROOT), name=b.helper.name().toLowerCase(Locale.ROOT);
-            if(!lower.startsWith(name+",") && !lower.startsWith(name+":")) continue;
+            if(whisper!=null ? !b.helper.name().equalsIgnoreCase(whisper) : !lower.startsWith(name+",") && !lower.startsWith(name+":")) continue;
             Map<String,Object> data=new LinkedHashMap<>(); data.put("player",b.ownerId()); data.put("data_class",state.dataClass(player.getUUID())); data.put("text",text); data.put("owner_pos",FabricBody.pos(player.blockPosition())); data.put("looking_at",lookingAt(player));
             emit("mc.heard",b,data);
         }

@@ -15,6 +15,12 @@ import net.minecraft.server.permissions.Permissions;
 final class FabricCommands {
     static boolean staff(CommandSourceStack s) { return s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER); }
     static final Set<String> STAFF=Set.of("open","class","kill","release");
+    static boolean whisper(CommandSourceStack source,String command,Supplier<FabricRuntime> supplier) {
+        String[] words=Commands.trimOptionalPrefix(command).strip().split("\\s+",3);
+        if(words.length!=3 || !Set.of("msg","tell","w","minecraft:msg","minecraft:tell","minecraft:w").contains(words[0].toLowerCase(Locale.ROOT))) return false;
+        FabricRuntime r=supplier.get(); ServerPlayer player=source.getPlayer();
+        return r!=null && source.getServer()==r.server && player!=null && r.whisper(player,words[1],words[2]);
+    }
     static void register(CommandDispatcher<CommandSourceStack> dispatcher,Supplier<FabricRuntime> runtime) {
         var root=Commands.literal("helper").executes(c->execute(c.getSource(),"help","",runtime));
         for(String op:List.of("claim","spawn","dismiss","status","away","open","class","kill","release","help")) {
@@ -51,9 +57,9 @@ final class FabricCommands {
                     }
                     case "class" -> {
                         if(a.length!=2 || !Set.of("minor","adult").contains(a[1])) throw new IllegalArgumentException("class <uuid> minor|adult");
-                        UUID id=UUID.fromString(a[0]); String previous=r.state.classes.put(id,a[1]);
+                        UUID id=UUID.fromString(a[0]); String oldClass=r.state.dataClass(id); String previous=r.state.classes.put(id,a[1]);
                         try {r.state.save();} catch(java.io.IOException e) {if(previous==null)r.state.classes.remove(id);else r.state.classes.put(id,previous);throw e;}
-                        for(FabricBody b:r.bodies.values()) if(b.helper.owner().equals(id)) {b.runner.cancel("interrupted");r.appeared(b);r.state(b);}
+                        if(!oldClass.equals(a[1])) for(FabricBody b:r.bodies.values()) if(b.helper.owner().equals(id)) {b.runner.cancel("interrupted");r.appeared(b);r.state(b);}
                         message="Data class persisted";
                     }
                     case "open" -> {
@@ -63,8 +69,7 @@ final class FabricCommands {
                         else if(a[0].equals("list")) {Set<UUID> ids=new HashSet<>();for(int i=1;i<a.length;i++)ids.add(UUID.fromString(a[i]));next=new StagedOpening("list",0,ids);}
                         else if(Set.of("all","none").contains(a[0]) && a.length==1) next=new StagedOpening(a[0],0,Set.of());
                         else throw new IllegalArgumentException("invalid opening");
-                        r.state.opening(next);
-                        for(FabricBody b:r.bodies.values()) if(!next.allows(b.helper.owner())) {b.runner.cancel("switched_off");r.emit("body.gone",b,Map.of("reason","switched_off"));} else {r.appeared(b);r.state(b);}
+                        r.opening(next);
                         message="Opening persisted";
                     }
                     default -> throw new IllegalArgumentException("unknown command");

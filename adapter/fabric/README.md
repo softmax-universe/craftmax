@@ -45,6 +45,9 @@ transfers invoke block-use before disclosure or mutation. A non-PASS use result
 fails closed. Native locks and canOpen also apply. Callback custody, block/hand
 and container snapshots are rechecked before effects. Double chests are
 conservatively refused in this MVP rather than exposing an unchecked other half.
+Unresolved loot tables are refused before slot reads (which would generate loot).
+Containers with stacks above the wire's 64-item cap are refused without disclosure;
+stores never grow a slot above 64. Native chest obstruction includes sitting cats.
 The richer pluggable host SPI, walking bodies, villagers, menus and offline/optional
 acts belong to FB-3. Other protection mods must subscribe to these standard Fabric
 events; the MVP does not emulate every possible mod's custom mixin policy.
@@ -54,6 +57,11 @@ Endpoint.connected(session) query exposes transport custody without duplicating
 wire logic: replacing/closing a socket invalidates old native work even before
 the queued lifecycle callback cancels it. Reconnect never resubmits work. Per-body
 state publication reuses core StateCadence and the endpoint's advertised limit.
+Repeated opening/kill policy commands publish lifecycle events only on eligibility
+transitions. Owner-only `/msg`, `/tell` and `/w` helper whispers are intercepted
+before vanilla player-target resolution and fenced to the originating connection;
+unrelated player commands remain vanilla. Replies to absent owners refuse with
+`no_owner_online` without bypassing kill or opening policy.
 
 Verification includes native Minecraft item/block/container types on mocked
 server ports (claims, native use/break vetoes, callback snapshot fences, conservation,

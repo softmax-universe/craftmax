@@ -10,7 +10,11 @@ import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 
 /** Dedicated-server entrypoint: no client entrypoints, custom packets or resource packs. */
 public final class CraftmaxFabric implements DedicatedServerModInitializer {
-    private FabricRuntime runtime;
+    private static FabricRuntime runtime;
+    /** Called before vanilla target resolution, since helpers are not player entities. */
+    public static boolean routeWhisper(net.minecraft.commands.CommandSourceStack source,String command) {
+        return FabricCommands.whisper(source,command,()->runtime);
+    }
     @Override public void onInitializeServer() {
         net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player,world,hand,entity,hit)->
             entity.entityTags().contains("craftmax.helper") ? net.minecraft.world.InteractionResult.FAIL : net.minecraft.world.InteractionResult.PASS);

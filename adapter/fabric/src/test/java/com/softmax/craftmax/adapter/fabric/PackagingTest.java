@@ -30,6 +30,12 @@ class PackagingTest {
             for(String file:List.of("java_websocket/WebSocket.class","networknt/schema/JsonSchema.class","fasterxml/jackson/databind/ObjectMapper.class","snakeyaml/Yaml.class"))
                 assertNotNull(jar.getJarEntry("com/softmax/craftmax/adapter/fabric/shaded/"+file),file);
             assertNotNull(jar.getJarEntry("craftmax.mixins.json")); assertNotNull(jar.getJarEntry("spec/v0.1/files.txt"));
+            var mixins=new ObjectMapper().readTree(jar.getInputStream(jar.getJarEntry("craftmax.mixins.json")));
+            assertTrue(mixins.path("required").asBoolean());
+            for(String name:List.of("AllayMixin","CommandsMixin")) {
+                assertTrue(mixins.path("mixins").toString().contains("\""+name+"\""));
+                assertNotNull(jar.getJarEntry("com/softmax/craftmax/adapter/fabric/mixin/"+name+".class"));
+            }
             Set<String> names=new HashSet<>(); jar.stream().forEach(e->assertTrue(names.add(e.getName()),e.getName()));
             byte[] entry=jar.getInputStream(jar.getJarEntry("com/softmax/craftmax/adapter/fabric/CraftmaxFabric.class")).readAllBytes();
             assertEquals(69,((entry[6]&255)<<8)|(entry[7]&255));

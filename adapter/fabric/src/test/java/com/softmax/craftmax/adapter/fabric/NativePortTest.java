@@ -91,6 +91,78 @@ class NativePortTest {
         assertEquals("stored",body.commit(action("mc.store"),()->true).code());
         assertEquals(12,barrel.getItem(0).getCount()); assertTrue(hand.get().isEmpty());
     }
+    @Test void unopenedLootContainersAreRefusedWithoutGeneratingLoot() {
+        var loot=net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+            net.minecraft.resources.Identifier.parse("minecraft:chests/simple_dungeon"));
+        barrel.setLootTable(loot); BarrelBlockEntity observed=spy(barrel);
+        when(level.getBlockEntity(target)).thenReturn(observed); allowed(false);
+        for(String op:List.of("mc.view_container","mc.take","mc.store")) assertEquals("not_in_claim",body.commit(action(op),()->true).code());
+        assertEquals(loot,observed.getLootTable());
+        verify(observed,never()).getItem(anyInt()); verify(observed,never()).setItem(anyInt(),any());
+        verify(body,never()).useAllowed(any(),any());
+    }
+    @Test void callbackCannotIntroduceUnresolvedLootBeforeSnapshotRecheck() {
+        var loot=net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+            net.minecraft.resources.Identifier.parse("minecraft:chests/simple_dungeon"));
+        doAnswer(i->{barrel.setLootTable(loot);return true;}).when(body).useAllowed(any(),any());
+        assertEquals("interrupted",body.commit(action("mc.view_container"),()->true).code());
+        assertEquals(loot,barrel.getLootTable());
+    }
+    ItemStack largeStack(int count) {
+        ItemStack item=new ItemStack(Blocks.DIRT,count);
+        item.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE,99); return item;
+    }
+    @Test void oversizedNativeStacksAreRefusedAndStoresNeverExceedWireCap() {
+        allowed(true); barrel.setItem(0,largeStack(65));
+        for(String op:List.of("mc.view_container","mc.take","mc.store")) {
+            var result=body.commit(action(op),()->true); assertEquals("unsupported",result.code()); assertTrue(result.evidence().isEmpty());
+        }
+        assertEquals(65,barrel.getItem(0).getCount()); assertTrue(hand.get().isEmpty());
+        barrel.setItem(0,largeStack(63)); hand.set(largeStack(8));
+        assertEquals("stored",body.commit(action("mc.store"),()->true).code());
+        assertEquals(64,barrel.getItem(0).getCount()); assertEquals(7,barrel.getItem(1).getCount()); assertTrue(hand.get().isEmpty());
+        var viewed=body.commit(action("mc.view_container"),()->true);
+        assertEquals("container_viewed",viewed.code());
+        assertTrue(com.softmax.craftmax.adapter.wire.Schemas.load().validate("ops/mc.view_container.json#/$defs/done",
+            new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(viewed)).isEmpty());
+    }
+    @Test void sittingCatBlocksEveryChestOperation() {
+        var chest=new net.minecraft.world.level.block.entity.ChestBlockEntity(target,Blocks.CHEST.defaultBlockState());
+        when(level.getBlockEntity(target)).thenReturn(chest); when(level.getBlockState(target)).thenReturn(Blocks.CHEST.defaultBlockState());
+        var cat=mock(net.minecraft.world.entity.animal.feline.Cat.class); when(cat.isInSittingPose()).thenReturn(true);
+        when(level.getEntitiesOfClass(eq(net.minecraft.world.entity.animal.feline.Cat.class),any(AABB.class))).thenReturn(List.of(cat));
+        for(String op:List.of("mc.view_container","mc.take","mc.store")) assertEquals("out_of_reach",body.commit(action(op),()->true).code());
+        verify(body,never()).useAllowed(any(),any());
+    }
+    @Test void repeatedOpeningAndKillPoliciesEmitOnlyActualVisibilityTransitions() throws Exception {
+        FabricRuntime observed=spy(runtime); observed.bodies.put(body.helper.id(),body);
+        doNothing().when(observed).emit(anyString(),eq(body),anyMap()); doNothing().when(observed).state(body);
+        observed.opening(new StagedOpening("all",0,Set.of()));
+        verify(observed,never()).emit(anyString(),eq(body),anyMap());
+        observed.opening(new StagedOpening("none",0,Set.of())); observed.opening(new StagedOpening("none",0,Set.of()));
+        verify(observed,times(1)).emit(eq("body.gone"),eq(body),anyMap());
+        observed.kill("all",true); observed.opening(new StagedOpening("all",0,Set.of()));
+        verify(observed,never()).emit(eq("body.appeared"),eq(body),anyMap());
+        observed.kill("all",false); observed.kill("all",false); observed.opening(new StagedOpening("all",0,Set.of()));
+        verify(observed,times(1)).emit(eq("body.appeared"),eq(body),anyMap());
+    }
+    @Test void offlineReplyHasSpecificRefusalWithoutWeakeningSafetyGates() {
+        runtime.bodies.put(body.helper.id(),body);
+        for(String gate:List.of("owner_away","killed","switched_off","disconnected")) {
+            doReturn(gate).when(body).workRefusal(); var results=new ArrayList<Result>();
+            runtime.handle(new Action(UUID.randomUUID().toString(),"mc.reply",body.helper.id(),10,Map.of("text","hello")),results::add);
+            assertEquals(gate.equals("owner_away")?"no_owner_online":gate,results.getFirst().code());
+        }
+        verify(body.owner(),never()).sendSystemMessage(any());
+    }
+    @Test void whisperRoutingOnlyConsumesOwnedHelperTargetsAndNeverOtherCommands() {
+        ServerPlayer player=body.owner();
+        var source=mock(net.minecraft.commands.CommandSourceStack.class); when(source.getServer()).thenReturn(runtime.server); when(source.getPlayer()).thenReturn(player);
+        FabricRuntime observed=spy(runtime); doReturn(true).when(observed).whisper(eq(player),eq("Pip"),anyString());
+        for(String alias:List.of("msg","tell","w","minecraft:msg")) assertTrue(FabricCommands.whisper(source,"/"+alias+" Pip private instruction",()->observed));
+        for(String command:List.of("msg Stranger private instruction","say Pip private instruction","msg Pip")) assertFalse(FabricCommands.whisper(source,command,()->observed));
+        when(source.getPlayer()).thenReturn(null); assertFalse(FabricCommands.whisper(source,"msg Pip private instruction",()->observed));
+    }
     @Test void callbackCancellationAndSnapshotMutationFenceTransfers() {
         barrel.setItem(0,new ItemStack(Blocks.DIRT,12));
         doAnswer(i->{barrel.setItem(0,new ItemStack(Blocks.DIRT,9));return true;}).when(body).useAllowed(any(),any());
@@ -177,14 +249,27 @@ class NativePortTest {
             Runnable activate=queue.poll(5,java.util.concurrent.TimeUnit.SECONDS); assertNotNull(activate); activate.run();
             doCallRealMethod().when(body).workRefusal(); assertNull(body.workRefusal());
             runtime.bodies.put(body.helper.id(),body); barrel.setItem(0,new ItemStack(Blocks.DIRT,12)); allowed(true);
+            runtime.state.helpers.put(body.helper.id(),body.helper);
+            ServerPlayer player=body.owner(); when(player.getUUID()).thenReturn(body.helper.owner()); when(player.blockPosition()).thenReturn(target);
+            assertTrue(runtime.whisper(player,"Pip","private instruction"));
+            Runnable whisper=queue.poll(5,java.util.concurrent.TimeUnit.SECONDS); assertNotNull(whisper); whisper.run();
+            String heard=messages.poll(5,java.util.concurrent.TimeUnit.SECONDS); assertNotNull(heard);
+            var heardEvent=new com.fasterxml.jackson.databind.ObjectMapper().readTree(heard);
+            assertEquals("mc.heard",heardEvent.path("method").asText()); assertEquals("private instruction",heardEvent.at("/params/data/text").asText());
+            var stranger=mock(ServerPlayer.class); when(stranger.getUUID()).thenReturn(UUID.randomUUID());
+            assertFalse(runtime.whisper(stranger,"Pip","not the owner"));
+            verify(player,never()).sendSystemMessage(any());
             runtime.kill(body.helper.id(),true); assertEquals("killed",body.workRefusal());
             assertTrue(new FabricState(dir).kills.killed(body.helper.id()));
             doReturn(Map.of()).when(body).state(); runtime.kill(body.helper.id(),false); assertNull(body.workRefusal());
             var results=new ArrayList<Result>(); body.runner.submit(action("mc.take"),results::add); assertNotNull(body.runner.activeId());
+            assertTrue(runtime.whisper(player,"Pip","never replay this"));
+            Runnable queuedWhisper=queue.poll(5,java.util.concurrent.TimeUnit.SECONDS); assertNotNull(queuedWhisper);
             client.closeBlocking();
             Runnable closed=queue.poll(5,java.util.concurrent.TimeUnit.SECONDS); assertNotNull(closed);
             // Transport close has enqueued cancellation; deliberately hold the server callback.
             assertEquals("disconnected",body.workRefusal()); body.runner.tick();
+            queuedWhisper.run();
             assertNull(body.runner.activeId()); assertEquals(1,results.size()); assertEquals("cancelled",results.getFirst().status());
             assertEquals(12,barrel.getItem(0).getCount()); assertTrue(hand.get().isEmpty());
             closed.run(); Runnable work; while((work=queue.poll())!=null) work.run();

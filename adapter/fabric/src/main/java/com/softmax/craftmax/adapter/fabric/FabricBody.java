@@ -212,11 +212,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public String check(Action a) {
         BlockPos p = at(a); String gate = access(p); if (gate != null) return gate;
         BaseContainerBlockEntity c = container(p); if(c == null) return "not_a_container";
+        // getItem/isEmpty can generate pending loot, even while merely snapshotting.
+        // Leave unopened loot containers untouched rather than impersonating a player open.
+        if(c instanceof RandomizableContainerBlockEntity random && random.getLootTable()!=null) return "not_in_claim";
         if(c.isLocked() || !c.canOpen(owner())) return "not_in_claim";
         BlockState s = level().getBlockState(p);
         // MVP refuses double chests rather than exposing an unchecked other half.
         if(s.getBlock() instanceof ChestBlock && s.getValue(ChestBlock.TYPE) != ChestType.SINGLE) return "not_in_claim";
-        if(c instanceof ChestBlockEntity && !level().getBlockState(p.above()).isAir()) return "out_of_reach";
+        if(c instanceof ChestBlockEntity && ChestBlock.isChestBlockedAt(level(),p)) return "out_of_reach";
         if(c instanceof ShulkerBoxBlockEntity && !level().getBlockState(p.relative(s.getValue(net.minecraft.world.level.block.ShulkerBoxBlock.FACING))).isAir()) return "out_of_reach";
         return null;
     }
@@ -235,6 +238,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if(!useAllowed(p, Direction.UP)) return Result.rejected("not_in_claim", "protected container");
         if(!active.getAsBoolean() || check(a)!=null || container(p)!=c || !level().getBlockState(p).equals(originalBlock)
             || !ItemStack.matches(originalHand,hand()) || !sameContents(c,originalItems)) return interrupted("container changed during callback");
+        for(ItemStack item:originalItems) if(item.getCount()>64) return Result.rejected("unsupported","container stack exceeds wire limit");
         if(a.op().equals("mc.view_container")) {
             List<Map<String,Object>> items=new ArrayList<>();
             for(int i=0;i<c.getContainerSize();i++) { ItemStack s=c.getItem(i); if(!s.isEmpty()) items.add(Map.of("slot",i,"item",itemId(s),"count",s.getCount())); }
@@ -261,7 +265,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
                 ItemStack s=next[i]; if(pass==0?s.isEmpty():!s.isEmpty()) continue;
                 if(!s.isEmpty() && !ItemStack.isSameItemSameComponents(s,nextHand)) continue;
                 if(!c.canPlaceItem(i,nextHand)) continue;
-                int n=Math.min(Math.min(wanted-moved,hand().getCount()-moved),Math.min(c.getMaxStackSize(),nextHand.getMaxStackSize())-s.getCount());
+                int n=Math.min(Math.min(wanted-moved,hand().getCount()-moved),Math.min(64,Math.min(c.getMaxStackSize(),nextHand.getMaxStackSize()))-s.getCount());
                 if(n<=0) continue;
                 next[i]=nextHand.copyWithCount(s.getCount()+n); moved+=n;
             }
