@@ -105,6 +105,22 @@ export class VillageSupervisor {
       onLoss:error=>this.#fence(error),onCompletion});
     return this.#helperSurface;
   }
+  // Trusted local voice install. Only confirmed moderated ambient Surface speech
+  // fans out; no private replies, raw adapter text, or browser-supplied positions.
+  subscribeVoice({location,receive}) {
+    if(!this.active)throw Error('village unavailable');
+    const detach=[...this.#entries.values()].map(e=>e.surface.subscribe('local-voice',{
+      location,receive:event=>receive({...event,name:e.alias})}));
+    return ()=>detach.forEach(fn=>fn());
+  }
+  addressVoice({body,player:who,text}) {
+    const e=this.#entries.get(body),s=e&&this.#snapshot(body);
+    const p=s?.players.find(p=>p.id===who&&p.data_class==='adult'&&near(p.location,s.location));
+    if(!this.active||!p||typeof text!=='string'||!text.trim()||text.length>512)throw Error('voice address unavailable');
+    if(e.voice)throw Error('villager voice busy');
+    e.voice={player:who,text};
+    return {status:'accepted',note:'queued for the next fresh authorized villager observation, not a speech receipt'};
+  }
   get fault() {return this.#fault;}
   get active() {return this.#live && this.#started;}
   // Read-only public install identities; no native IPC, Surface or actuator leaks.
@@ -256,8 +272,11 @@ export class VillageSupervisor {
     const pending=e.pending, answer=pending?.ready?{request:pending.request,output:pending.output}:null;
     if(answer)e.pending=null;
     if(!this.#live)return;
+    const voice=e.voice;e.voice=null;
+    const addressed=voice&&s.players.some(p=>p.id===voice.player&&p.data_class==='adult'&&near(p.location,s.location))
+      ?{player:voice.player,text:voice.text}:null;
     const output=await e.native.exchange({op:'tick',observation:{sequence:e.sequence++,active:true,
-      nearby,said:e.heard.shift()??null,click:this.#click(s)},answer});
+      nearby,said:e.heard.shift()??null,click:this.#click(s),voice:addressed},answer});
     if(!this.#live)return; // late native reply cannot regain actuator authority
     if(output.coglet!==e.native.config.coglet||output.actions!==undefined||!Array.isArray(output.assigned)||
         output.assigned.length>8||!Array.isArray(output.llm_requests)||output.llm_requests.length>1||output.stopped!==false)
