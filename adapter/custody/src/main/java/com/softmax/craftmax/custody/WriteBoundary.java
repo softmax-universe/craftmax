@@ -14,6 +14,27 @@ final class WriteBoundary {
     private final IdentityHashMap<Object, Set<Resource>> bindings = new IdentityHashMap<>();
     private final IdentityHashMap<Object, Integer> pending = new IdentityHashMap<>();
     private final Map<Resource, NativeGraph> graphs = new HashMap<>();
+    private BlockAddressIndex blockAddresses;
+
+    /** Address binding is an API-attempt projection only, NOT chunk/alias coverage. */
+    void bindBlock(Object block, Collection<Resource> resources) {
+        synchronized (ledger) {
+            ledger.requireQuiescent();
+            Set<Resource> exact = Set.copyOf(resources);
+            if (exact.isEmpty()) throw new IllegalArgumentException("block needs a resource");
+            try {
+                if (blockAddresses == null) blockAddresses = new BlockAddressIndex(block.getClass(), maxObjects);
+                var projection = blockAddresses.project(block);
+                Object identity = blockAddresses.find(projection);
+                preflight(List.of(block, projection.position(), identity == null ? new Object() : identity));
+                identity = blockAddresses.register(projection);
+                bind(block, exact, true); bind(projection.position(), exact, true); bind(identity, exact, true);
+            } catch (ReflectiveOperationException | java.io.IOException | java.security.NoSuchAlgorithmException e) {
+                throw new IllegalArgumentException("unsupported block address binding", e);
+            }
+        }
+    }
+
 
     /** Initial closure admission is atomic with respect to all hooked writes.
      * Retained identities are never unbound by replacement or lease release. */
@@ -80,32 +101,58 @@ final class WriteBoundary {
     /** Called by injected bytecode before the original store/mutator. */
     CustodyLedger.Write before(Object storage, Object newReference, String site) {
         synchronized (ledger) {
-            Set<Resource> resources = bindings.get(storage);
-            List<Object> tracked;
-            // Bootstrap JDK views/iterators can mutate a bound map/list without
-            // entering instrumented code on that native owner. Resolve only
-            // exact reader-approved final owner links, never foreign getters.
-            if (storage != null && !graphs.isEmpty()) {
-                Set<Object> identities = Collections.newSetFromMap(new IdentityHashMap<>());
-                identities.add(storage);
-                Set<NativeGraph> policies = Collections.newSetFromMap(new IdentityHashMap<>());
-                policies.addAll(graphs.values());
-                Set<Resource> discovered = new HashSet<>();
-                for (NativeGraph graph : policies) {
-                    Object owner = graph.owner(storage);
-                    if (owner != null) {
-                        identities.add(owner);
-                        discovered.addAll(bindings.getOrDefault(owner, Set.of()));
+            // Single immutable target avoids startup identity-set allocation.
+            if (bindings.isEmpty()) return admitResolved(Collections.singletonList(storage), Set.of(), newReference, site);
+            return admit(Collections.singletonList(storage), newReference, site, false);
+        }
+    }
+
+    CustodyLedger.Write targetedSemantic(Object[] targets, String site) {
+        return admit(Arrays.asList(targets), null, site, true);
+    }
+
+    private CustodyLedger.Write admit(Collection<Object> targets, Object newReference, String site, boolean semantic) {
+        synchronized (ledger) {
+            Set<Object> identities = Collections.newSetFromMap(new IdentityHashMap<>());
+            Set<Resource> discovered = new HashSet<>();
+            Set<NativeGraph> policies = Collections.newSetFromMap(new IdentityHashMap<>());
+            policies.addAll(graphs.values());
+            try {
+                for (Object storage : targets) {
+                    if (storage == null) continue;
+                    identities.add(storage);
+                    discovered.addAll(bindings.getOrDefault(storage, Set.of()));
+                    // Exact JDK view/iterator links, not foreign virtual getters.
+                    for (NativeGraph graph : policies) {
+                        Object owner = graph.owner(storage);
+                        if (owner != null) {
+                            identities.add(owner);
+                            discovered.addAll(bindings.getOrDefault(owner, Set.of()));
+                        }
+                    }
+                    // CraftBlock wrappers are ephemeral. Resolve their exact
+                    // native world/cell, not wrapper equality or snapshot values.
+                    if (semantic && blockAddresses != null && blockAddresses.accepts(storage)) {
+                        var projection = blockAddresses.project(storage);
+                        identities.add(projection.position());
+                        Object address = blockAddresses.find(projection);
+                        if (address != null) {
+                            identities.add(address);
+                            discovered.addAll(bindings.getOrDefault(address, Set.of()));
+                        }
                     }
                 }
-                if (!discovered.isEmpty()) {
-                    bind(storage, discovered, true);
-                    resources = bindings.get(storage);
-                }
-                tracked = List.copyOf(identities);
-            } else tracked = Collections.singletonList(storage);
-            // Copy: binding an assigned alias can merge the same identity's set.
-            Set<Resource> exact = resources == null ? Set.of() : Set.copyOf(resources);
+            } catch (RuntimeException | Error failure) {
+                ledger.stop("native target resolution failed at " + site);
+                throw failure;
+            }
+            return admitResolved(List.copyOf(identities), Set.copyOf(discovered), newReference, site);
+        }
+    }
+
+    // Caller holds the ledger lock. Snapshot targets so application-owned arrays
+    // passed to the public hook cannot alter completion's identity set.
+    private CustodyLedger.Write admitResolved(List<Object> tracked, Set<Resource> exact, Object newReference, String site) {
             // Publication cannot launder a write admitted before this alias
             // became bound, including a write on another server thread.
             if (newReference != null && pending.containsKey(newReference)) ledger.bindingChanged(exact);
@@ -146,7 +193,6 @@ final class WriteBoundary {
                 write.failed(); throw failure;
             }
             return write;
-        }
     }
 
     CustodyLedger.Write opaque(String site) {

@@ -22,6 +22,11 @@ public final class BoundaryHooks {
         WriteBoundary current = boundary;
         return current == null ? null : current.semantic(site);
     }
+    /** Destination-owned native attempt scope; targets convey no write authority. */
+    public static Object targetedSemantic(Object[] targets, String site) {
+        WriteBoundary current = boundary;
+        return current == null ? null : current.targetedSemantic(targets, site);
+    }
     public static void after(Object token) {
         if (token != null) ((CustodyLedger.Write)token).close();
     }

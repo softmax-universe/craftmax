@@ -85,8 +85,9 @@ or the public wire schemas. The ordinary adapter build remains unchanged.
   passes 122 checks (including fast regression tier).
 - No live deployment, signing or soak was performed. Only disposable loopback
   Paper is used; owned server must be stopped before the worker releases.
-- No PR is open and no merge has occurred. Full gates/exact-final-head production
-  custody review and CI remain required before the single PR is eligible to land.
+- This branch is not eligible to merge. A draft PR is only a progress container;
+  full gates/exact-final-head production custody review and CI remain required
+  before the single PR can land.
 
 ## Resolved oversized methods on actual build60
 
@@ -130,7 +131,78 @@ previously failing classes. The probe asserts the whole-method hook is actually
 present on each previously oversized method, not merely a nonthrowing transform.
 It is NOT a full writer census or graph/native acceptance gate.
 
-## Pinned backing storage and JDK aliases — current checkpoint
+## Destination-scoped native attempts — current checkpoint
+
+Required invariant remains COMPLETE native world/inventory/equipment/PDC custody,
+useful exact helper commits and live epoch/generation/sequence-fenced real resume
+validation. Production acquisitions remain OFF. None of the partial evidence
+below qualifies that invariant; do not mark the prerequisite complete or merge
+this branch until the remaining native coverage and real helper consumer pass.
+Keep the work on ONE PR, initially draft, with no deployment/signing/soak.
+
+Suggested mechanism extended in this checkpoint:
+
+- Pinned semantic entries now fence their native destination identities, rather
+  than revoking every lease. Instance mutations target their receiver; PDC
+  `copyTo` targets only its destination argument; static chest `swapContents`
+  targets both argument identities. Descriptor argument indices are converted
+  to JVM slots correctly across long/double arguments. Duplicate targets are
+  identity-deduplicated, including before the first binding. Whole-method opaque
+  fallback remains conservative and separate from these targeted attempts.
+- `BlockAddressIndex` projects exact CraftBlock wrappers to bounded monitor-owned
+  cell identities using native world identity and full signed x/y/z coordinates.
+  Fresh wrappers for the same cell resolve to the same resource. No plugin/native
+  virtual getter, equals or hashCode runs; unleased lookups allocate no retained
+  address. Address records do not change when an old BlockPos alias is mutated.
+  This is API-attempt projection, NOT chunk/palette/block-entity graph coverage.
+- `NativeInputs` authenticates the block projector's pinned pre-transform inputs
+  by defining-loader identity and exact input bytes recorded AFTER successful
+  transformation. An inherited parent .class resource cannot authenticate a
+  shadow definition. This is not final-loaded-byte proof against a later foreign
+  transformer, and other partial graph readers still need the same provenance
+  qualification. Production authority remains disabled throughout.
+- Multi-target admission is atomic under the ledger lock and retains the global
+  in-flight acquire/validation fence. Completion still scans CURRENT bindings of
+  every pending target/approved owner; scoped semantics do not replace ordinary
+  store/array/JDK publication hooks or retained-alias bindings. The targeted hook
+  participates in exact anchor-stack provenance, not a transferable write token.
+
+Executed verification on final native source:
+
+- 113 custody tests, 538 adapter tests: zero failures/errors/skips. New tests
+  cover scoped receiver loss before original body, untouched source/other lease,
+  static two-target wide slots, duplicate startup targets at capacity one,
+  helper sequence fencing, exception/catch unwind, mutable public-hook arguments,
+  exact block address identity/bounds and a real shadow-definition/resource
+  counterexample. Existing pending-owner publication/reacquisition tests pass.
+- `probe_events.py --native --output .../native-targeted-paper.json` PASSED on
+  actual pinned Paper build60 with source hashes captured before compilation,
+  unchanged-input verification and owned three-port shutdown verification.
+  Both ProtectionFixture identical-content chest replacements lose at actual
+  CraftBlock.setType using fresh wrappers. Equipment/PDC identical replacements,
+  remove and destination copyTo lose synchronously. The eight prior backing-array,
+  ABA and retained iterator alias cases and exact PDC helper commit still pass.
+  Four NEW positive controls retain the exact original receipt with zero writes:
+  detached chest snapshots, another world cell, another equipment object, and
+  another PDC plus copying FROM the leased source into an unleased destination.
+- Independent narrow review reproduced startup duplicate-target capacity loss
+  and inherited-resource shadow-definition acceptance; both now have passing
+  regressions and fixes. That review was not final production qualification.
+- `bash scripts/check.sh fast`: 135 metrics PASS; jobs/stories explicitly NOT RUN.
+  Doctor: 124 checks PASS, three pre-existing notes-section budget warnings.
+  Initial adapter execution failed three connector tests because this fresh
+  checkout lacked driver/connector npm dependencies. After npm ci, the ENTIRE
+  adapter test/jar command was rerun successfully, not only the failed tests.
+
+Remaining implementation is still this SAME one-PR card: qualify region-local
+world/chunk/palette/block-entity and equipment/item/component graphs; qualify or
+deny all remaining JDK/view/reflection/VarHandle/Unsafe/native writer paths and
+class definition/transformer provenance; wire real BlockWorld/HelperInventory
+exact commit authority and the real resume-authority consumer. Then run final
+cold review, exact-head CI and merge the ONE PR to main. Do not turn the granting
+TEST ledger or API-only target bindings into production authority.
+
+## Pinned backing storage and JDK aliases — previous checkpoint
 
 Required invariant remains the complete leased world/inventory/equipment/PDC
 write boundary, useful exact helper commits and generation/sequence-fenced resume

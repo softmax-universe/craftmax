@@ -89,6 +89,21 @@ final class CustodyEventProbe {
             require(control.isCancelled(), "listener cancellation control failed");
             require(observed.getOrDefault(control.getClass().getName(), 0) == 1, "listener dispatch control failed");
             plugin.getLogger().info("CUSTODY_EVENT_PROBE control=InventoryMoveItemEvent cancelled=true observed=1");
+            if (nativeProbe) {
+                nativeBind("bindBlock", left); nativeBind("bindBlock", right);
+                nativeBind("bindIdentity", nativeInventory(((Chest) left.getState()).getBlockInventory()));
+                nativeBind("bindIdentity", nativeInventory(((Chest) right.getState()).getBlockInventory()));
+                nativeCall("arm");
+                ((Chest) left.getState()).getInventory(); ((Chest) right.getState()).getInventory();
+                nativeCall("requireHeld");
+                plugin.getLogger().info("CUSTODY_EVENT_PROBE native-unrelated=detached-chest-snapshots " + nativeCall("result"));
+                nativeCall("disarm");
+                nativeCall("arm");
+                world.getBlockAt(1010, 80, 1000).setType(Material.AIR, false);
+                nativeCall("requireHeld");
+                plugin.getLogger().info("CUSTODY_EVENT_PROBE native-unrelated=other-world-cell " + nativeCall("result"));
+                nativeCall("disarm");
+            }
             replacement(combined, false, left, right);
             combined = ((Chest) left.getState()).getInventory();
             replacement(combined, true, left, right);
@@ -99,6 +114,15 @@ final class CustodyEventProbe {
             IronGolem target = body;
             Object handle = body.getClass().getMethod("getHandle").invoke(body);
             Object oldHand = handle.getClass().getMethod("getMainHandItem").invoke(handle);
+            if (nativeProbe) {
+                Class<?> living = Class.forName("net.minecraft.world.entity.LivingEntity", true, handle.getClass().getClassLoader());
+                var equipmentField = living.getDeclaredField("equipment"); equipmentField.setAccessible(true);
+                nativeBind("bindIdentity", equipmentField.get(handle));
+                Object unrelated = equipmentField.getType().getConstructor().newInstance();
+                nativeCall("arm"); unrelated.getClass().getMethod("clear").invoke(unrelated); nativeCall("requireHeld");
+                plugin.getLogger().info("CUSTODY_EVENT_PROBE native-unrelated=other-equipment " + nativeCall("result"));
+                nativeCall("disarm");
+            }
             attempt("equipment-identical", () -> target.getEquipment().setItemInMainHand(new ItemStack(Material.STONE, 7)));
             require(body.getEquipment().getItemInMainHand().equals(new ItemStack(Material.STONE, 7)), "equipment contents changed");
             require(oldHand != handle.getClass().getMethod("getMainHandItem").invoke(handle), "equipment native identity unchanged");
@@ -107,6 +131,7 @@ final class CustodyEventProbe {
             pdc.set(key, PersistentDataType.BYTE_ARRAY, new byte[]{1, 2, 3});
             var tags = (Map<?, ?>) pdc.getClass().getMethod("getRaw").invoke(pdc);
             Object oldTag = tags.get(key.toString());
+            if (nativeProbe) nativeBind("bindPdc", pdc);
             attempt("pdc-identical", () -> pdc.set(key, PersistentDataType.BYTE_ARRAY, new byte[]{1, 2, 3}));
             require(Arrays.equals(pdc.get(key, PersistentDataType.BYTE_ARRAY), new byte[]{1, 2, 3}), "PDC contents changed");
             require(oldTag != null && oldTag != tags.get(key.toString()), "PDC native tag identity unchanged");
@@ -117,8 +142,13 @@ final class CustodyEventProbe {
             attempt("pdc-copyTo", () -> source.copyTo(pdc, true));
             require(Arrays.equals(pdc.get(key, PersistentDataType.BYTE_ARRAY), new byte[]{4, 5}), "PDC copy was denied");
             if (nativeProbe) {
-                Class.forName("com.softmax.craftmax.custody.NativeProbeSupport", true, null)
-                    .getMethod("bindPdc", Object.class).invoke(null, pdc);
+                var unrelated = body.getEquipment().getItemInMainHand().getItemMeta().getPersistentDataContainer();
+                nativeCall("arm");
+                unrelated.set(key, PersistentDataType.BYTE_ARRAY, new byte[]{7, 8});
+                pdc.copyTo(unrelated, true); // source read must not revoke source custody
+                nativeCall("requireHeld");
+                plugin.getLogger().info("CUSTODY_EVENT_PROBE native-unrelated=other-pdc-and-copy-source " + nativeCall("result"));
+                nativeCall("disarm");
                 nativeCall("arm");
                 Class.forName("com.softmax.craftmax.custody.NativeProbeSupport", true, null)
                     .getMethod("helper", Class.class, Class.class, Runnable.class)
@@ -283,6 +313,11 @@ final class CustodyEventProbe {
     private static void nativePdcCommit(org.bukkit.persistence.PersistentDataContainer pdc,
                                         NamespacedKey key, byte[] value) {
         pdc.set(key, PersistentDataType.BYTE_ARRAY, value);
+    }
+
+    private static void nativeBind(String method, Object target) throws ReflectiveOperationException {
+        Class.forName("com.softmax.craftmax.custody.NativeProbeSupport", true, null)
+            .getMethod(method, Object.class).invoke(null, target);
     }
 
     private static Object nativeCall(String method) {

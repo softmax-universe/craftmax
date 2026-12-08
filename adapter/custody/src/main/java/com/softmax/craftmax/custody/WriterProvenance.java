@@ -30,7 +30,8 @@ final class WriterProvenance implements CustodyLedger.WriterCheck {
                 StackFrame frame = cursor.next(); Class<?> type = frame.getDeclaringClass();
                 if (!sawBoundary) {
                     if (type == BoundaryHooks.class && (frame.getMethodName().equals("before")
-                            || frame.getMethodName().equals("semantic"))) sawBoundary = true;
+                            || frame.getMethodName().equals("semantic")
+                            || frame.getMethodName().equals("targetedSemantic"))) sawBoundary = true;
                     continue;
                 }
                 if (type == anchorClass && frame.getMethodName().equals(anchorMethod)

@@ -85,3 +85,4 @@
 - Custody WIP: `adapter/custody/README.md`; grants OFF pending Paper qualification/helper integration.
 - Custody WIP: `adapter/custody/README.md`; seven oversized methods fenced. Production grants OFF.
 - Custody: `adapter/custody/README.md` (native gaps/event-bypass proof); grants OFF.
+- Custody: `adapter/custody/README.md` (native gaps/scoped-attempt proof); grants OFF.

@@ -103,6 +103,9 @@ def main():
             losses = re.findall(r"native-revoked=([^ ]+) state=LOST oldValid=false", "\n".join(lines))
             if set(grants) != OPERATIONS or set(losses) != OPERATIONS or len(grants) != 6 or len(losses) != 6:
                 raise AssertionError("incomplete native grant/loss evidence")
+            for unrelated_case in ("detached-chest-snapshots", "other-world-cell", "other-equipment", "other-pdc-and-copy-source"):
+                if not any(f"native-unrelated={unrelated_case} state=HELD oldValid=true" in line for line in lines):
+                    raise AssertionError("missing scoped native non-revocation: " + unrelated_case)
             if not any("native-helper=exact-pdc-commit state=HELD oldValid=true" in line for line in lines):
                 raise AssertionError("missing exact native helper-commit positive control")
             for alias_case in ("nested-int-array-identical", "nested-long-array-identical", "removed-old-nested-byte-array",

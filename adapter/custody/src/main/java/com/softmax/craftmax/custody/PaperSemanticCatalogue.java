@@ -26,5 +26,8 @@ final class PaperSemanticCatalogue {
         org/bukkit/craftbukkit/block/CraftBlock.methods=setBlockData(Lorg/bukkit/block/data/BlockData;)V|setBlockData(Lorg/bukkit/block/data/BlockData;Z)V|setType(Lorg/bukkit/Material;)V|setType(Lorg/bukkit/Material;Z)V
         org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.sha256=1c91b36e795e59cc7607af2bb3e46595f7f2311573385aba7b38c1398ce91987
         org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.methods=clear()V|copyTo(Lorg/bukkit/persistence/PersistentDataContainer;Z)V|put(Ljava/lang/String;Lnet/minecraft/nbt/Tag;)V|putAll(Ljava/util/Map;)V|putAll(Lnet/minecraft/nbt/CompoundTag;)V|readFromBytes([BZ)V|remove(Lorg/bukkit/NamespacedKey;)V|set(Lorg/bukkit/NamespacedKey;Lorg/bukkit/persistence/PersistentDataType;Ljava/lang/Object;)V
+        # Targets default to receiver (-1); destination argument indices override it.
+        net/minecraft/world/level/block/entity/ChestBlockEntity.targets.swapContents=0,1
+        org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.targets.copyTo=0
         """;
 }

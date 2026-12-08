@@ -10,7 +10,20 @@ import java.util.*;
  */
 public final class NativeProbeSupport {
     private static final CustodyLedger LEDGER = new CustodyLedger(() -> true, 16);
-    private static final CustodyLedger.Resource RESOURCE = new CustodyLedger.Resource("probe", "all-native-storage");
+    private static final CustodyLedger.Resource RESOURCE = new CustodyLedger.Resource("probe", "pdc-storage");
+    private static final CustodyLedger.Resource API_RESOURCE = new CustodyLedger.Resource("probe", "native-api-targets");
+    public static void bindBlock(Object block) { retryBinding(() -> BOUNDARY.bindBlock(block, List.of(API_RESOURCE))); }
+    public static void bindIdentity(Object storage) { retryBinding(() -> BOUNDARY.bind(storage, List.of(API_RESOURCE))); }
+    private static void retryBinding(Runnable binding) {
+        long deadline = System.nanoTime() + 2_000_000_000L;
+        while (true) {
+            try { binding.run(); return; }
+            catch (IllegalStateException e) {
+                if (!"native mutations are still in flight".equals(e.getMessage()) || System.nanoTime() >= deadline) throw e;
+                Thread.yield();
+            }
+        }
+    }
     private static CustodyLedger.Lease lease;
     private static CustodyLedger.Receipt old;
     private static final Set<String> transformed = new TreeSet<>();
@@ -41,6 +54,7 @@ public final class NativeProbeSupport {
                 try {
                     if (redefining != null) throw new IllegalStateException("redefinition");
                     byte[] result = stores.transform(semantic.transform(name, bytes, loader), loader);
+                    if (NativeInputs.watches(name)) NativeInputs.record(loader, name, bytes);
                     if (semantic.owners().contains(name)) synchronized (transformed) { transformed.add(name); }
                     return result;
                 } catch (Throwable e) {
@@ -57,7 +71,7 @@ public final class NativeProbeSupport {
         while (true) {
             try {
                 synchronized (LEDGER) {
-                    lease = LEDGER.acquire("test-helper", List.of(RESOURCE));
+                    lease = LEDGER.acquire("test-helper", List.of(RESOURCE, API_RESOURCE));
                     old = LEDGER.receipt(lease);
                     if (!LEDGER.validate(old)) throw new AssertionError("positive test grant invalid: " + result());
                 }

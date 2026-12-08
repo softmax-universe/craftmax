@@ -14,6 +14,7 @@ final class OpaqueMethod extends MethodNode implements Opcodes {
     private final MethodVisitor output;
     private final String owner;
     private final String entryHook;
+    private final int[] targetLocals;
 
     OpaqueMethod(MethodVisitor output, String owner, int access, String name,
                  String descriptor, String signature, String[] exceptions) {
@@ -22,9 +23,15 @@ final class OpaqueMethod extends MethodNode implements Opcodes {
 
     OpaqueMethod(MethodVisitor output, String owner, int access, String name,
                  String descriptor, String signature, String[] exceptions, String entryHook) {
+        this(output, owner, access, name, descriptor, signature, exceptions, entryHook, null);
+    }
+
+    OpaqueMethod(MethodVisitor output, String owner, int access, String name,
+                 String descriptor, String signature, String[] exceptions, String entryHook, int[] targetLocals) {
         super(ASM9, access, name, descriptor, signature, exceptions);
         if (name.equals("<init>")) throw new IllegalArgumentException("opaque constructor not supported");
         this.output = output; this.owner = owner; this.entryHook = entryHook;
+        this.targetLocals = targetLocals == null ? null : targetLocals.clone();
     }
 
     private static MethodInsnNode hook(String name, String descriptor) {
@@ -54,8 +61,19 @@ final class OpaqueMethod extends MethodNode implements Opcodes {
             returns = true;
         }
         InsnList entry = new InsnList();
+        if (targetLocals != null) {
+            entry.add(new LdcInsnNode(targetLocals.length));
+            entry.add(new TypeInsnNode(ANEWARRAY, "java/lang/Object"));
+            for (int i = 0; i < targetLocals.length; i++) {
+                entry.add(new InsnNode(DUP));
+                entry.add(new LdcInsnNode(i));
+                entry.add(new VarInsnNode(ALOAD, targetLocals[i]));
+                entry.add(new InsnNode(AASTORE));
+            }
+        }
         entry.add(new LdcInsnNode(owner + "." + name + desc + ":" + entryHook));
-        entry.add(hook(entryHook, "(Ljava/lang/String;)Ljava/lang/Object;"));
+        entry.add(hook(entryHook, targetLocals == null ? "(Ljava/lang/String;)Ljava/lang/Object;"
+            : "([Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;"));
         entry.add(new VarInsnNode(ASTORE, token));
         entry.add(start);
         instructions.insert(entry);

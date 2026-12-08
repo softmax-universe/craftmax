@@ -47,6 +47,7 @@ public final class MonitorRuntime {
                 }
                 try {
                     byte[] result = stores.transform(semantic.transform(name, bytes, loader), loader);
+                    if (NativeInputs.watches(name)) NativeInputs.record(loader, name, bytes);
                     transformed.incrementAndGet();
                     return result;
                 } catch (Throwable failure) {
