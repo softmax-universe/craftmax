@@ -1,8 +1,8 @@
 # Worker notes
 
-- Tool docs: `node scripts/generate-tool-docs.mjs [--check]`; always-on regression CI checks spec/docs-only drift. Explicit model hints affect recording keys; replay purpose-routed live captures with `config.routeReasoning:true`, legacy captures with default false. Reflections publish with existing memory generation, not a second writer.
+- `minds/model-port/`
 
-- Tickets: no uncertain POST retry (`connector/README.md`).
+- Tickets: no POST retry; `connector/README.md`.
 
 
 - Compose: getting-started.md; duplex: `connector/runtime/minecraft-surface.md`; village: `minds/village-director/README.md`.
