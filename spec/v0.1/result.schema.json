@@ -156,6 +156,19 @@
         },
         "delta": {
           "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/delta"
+        },
+        "open": {
+          "type": "boolean"
+        },
+        "axis": {
+          "type": "string",
+          "enum": [
+            "x",
+            "z"
+          ]
+        },
+        "lit": {
+          "const": true
         }
       }
     }
@@ -198,7 +211,9 @@
             "fed",
             "bred",
             "given",
-            "traded"
+            "traded",
+            "interacted",
+            "ignited"
           ]
         }
       }
