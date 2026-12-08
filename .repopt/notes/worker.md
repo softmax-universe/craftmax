@@ -1,17 +1,10 @@
 # Worker notes
 
 - Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
-- Hygiene: source `<1,000` LOC; `minds/` review at 500. `python3 scripts/file_size_ratchet.py`: shrink allowances. Fix model behavior at source, not regex intent routers: trace → prompt/schema/grounding + eval. Keep safety/auth guards.
+- Hygiene: source <1,000 LOC; minds review at500. `python3 scripts/file_size_ratchet.py`: shrink allowances. Fix model behavior at source, not regex routers: trace→prompt/schema/grounding+eval. Preserve safety/auth.
 
-- Tickets: `connector/README.md`; never retry uncertain POSTs.
-- Owner wall: `product-owner-wall`; capture clarification/receipts/nested core before effects; latch receive faults.
-
-
-
-- Setup/duplex/village: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
-- Survival: `docs/survival-body-ops.md`. Kit: `demo/kit-selftest.md`; fresh output. Story status accepts only `(stories)` owner.
 - Tickets: no uncertain POST retry (`connector/README.md`).
-- Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
+- Owner-wall replay: `product-owner-wall`; capture clarification/receipts/nested core before effects; latch receive faults.
 
 - Compose: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
 - Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md` (fresh output).
@@ -48,7 +41,7 @@
   - `startEndpoint` enforces shared `reference-limits.json` rolling budgets + state caps; replay precedes admission; `afterResult` observes refusals without executing them; cleanup failure/>5s fences permanently.
   - LAB≠claims; await release/unwind, never reopen quarantine; stale bridges must not release new ownership. Require server target updates, not predicted air; gate actual windows before clicks; raycast pickup targets; read scalar per-slot RCON paths (`inventory[0]` ≠ selected hand).
 - Discovery: `minds/core/discovery.README.md`; test resume budgets, walked edges, fresh inventory/LOS, exhausted returns.
-- Upkeep (reference): `minds/away/upkeep.README.md`; seed/stock/Stop/route fences.
+- Upkeep: `minds/away/upkeep.README.md` (reference).
 - **Minds, grounding, replies, limits, programs & memory:**
   - Core: `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`; keep core host-I/O-free, correlate wire IDs, await stop ack; never regenerate `pure-1000.jsonl` to mask drift.
   - Grounding (`minds/test/instructions.test.js`, `instruction-eval.test.js`): separate original/clarification rays, reject external `job.start`, recheck claim/capabilities/materials at dispatch/replan; receipt IDs use session+sequence; never regenerate `corpus-recordings/`.
