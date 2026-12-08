@@ -13,11 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      CRAFTMAX_STATE: ${{ runner.temp }}/d1-paper
       MC_PORT: 26665
       RCON_PORT: 26675
       ADAPTER_PORT: 26680
     steps:
+      - name: Select owned Paper directory
+        run: echo "CRAFTMAX_STATE=$RUNNER_TEMP/d1-paper" >> "$GITHUB_ENV"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
