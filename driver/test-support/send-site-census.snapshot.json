@@ -13202,9 +13202,9 @@
   },
   "evals/stories/product-roof.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "bb07cac60ae92a07a26338f9efb77c1756e6e09a421b9868b24513c136462fc6",
-    "callsSignature": "e2673c4b0c80eec16bb70afd34d5f41ee55db5a8b7032d5570c802726a8627ac",
-    "callCount": 104,
+    "executableSignature": "9c1d6643844edbb020a05677a985903e42b4d90c7b9e8db12068585abc265ec9",
+    "callsSignature": "fb70fe21c5bc2f50fc0fc10f0fa3479b8b8e6aa53fc413e469ca70512919b6aa",
+    "callCount": 108,
     "sendSites": [
       {
         "context": "<module>/productRoofSession/run",
@@ -13297,6 +13297,12 @@
         "specifier": "./product-roof-contract.mjs",
         "target": "evals/stories/product-roof-contract.mjs",
         "signature": "874124d8d2685e82f841d48bed8ffb9d639a837e86e842e02920e2d552e7094d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./story-wire-trace.mjs",
+        "target": "evals/stories/story-wire-trace.mjs",
+        "signature": "97b91fdc03e9e216a433a5ea1da7b477f580bca75a8e2babd135f4824dfd5052"
       }
     ]
   },

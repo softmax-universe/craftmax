@@ -12,6 +12,7 @@ import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs'
 import {readStorage} from '../../driver/conformance/inventory-fixture.mjs';
 import {until} from '../../driver/conformance/fixture.mjs';
 import {assertRoofLaunchGate,productRoofExpectations} from './product-roof-contract.mjs';
+import {readStoryWireTrace,rotateStoryWireTrace} from './story-wire-trace.mjs';
 const rows=file=>fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);
 export function productRoofSession(story,{dataClass='minor',replayPath}={}) {
  if(replayPath)throw Error('roof replay capture not qualified');
@@ -27,10 +28,11 @@ export function productRoofSession(story,{dataClass='minor',replayPath}={}) {
    try {
     const proxy=await new FaultProxy({upstream:endpoint.url,rules:['up','down'].map(direction=>({direction,action:'delay',ms:75,repeat:true}))}).start();local.push(()=>proxy.close());
     process.env.CRAFTMAX_PROXY_URL=proxy.url;process.env.CRAFTMAX_KIT_TRACE=trace;
+    const rotation=rotateStoryWireTrace(trace);local.push(()=>rotation.close());
     const f=await productFixture({after:fn=>local.push(fn)},{dataClass});
     const messages=[];f.o.bot.on('messagestr',s=>messages.push(s));
     const auditFile=process.env.CRAFTMAX_ACTION_LOG??path.join(process.env.CRAFTMAX_STATE??path.join(homedir(),'.cache/craftmax/server'),'paper/plugins/CraftmaxAdapter/actions.jsonl');
-    const baseline=rows(auditFile).length,traceStart=rows(trace).length;
+    const baseline=rows(auditFile).length,traceStart=readStoryWireTrace(trace).length;
     await f.r.run('gamerule doMobSpawning false');await f.r.run('kill @e[type=item,x=-24,y=77,z=-24,dx=48,dy=16,dz=48]');
     assert.equal((await f.session.act('mc.goto',f.body,{x:6,y:84,z:0,r:1},60)).status,'done');
     await f.r.run('fill -7 80 -7 7 80 6 stone');await f.r.run('setblock -6 83 0 chest');
@@ -48,7 +50,8 @@ export function productRoofSession(story,{dataClass='minor',replayPath}={}) {
     const V=f.o.bot.entity.position.constructor,win=await f.o.bot.openContainer(f.o.bot.blockAt(new V(-6,83,0)));
     try{await until(()=>win.containerItems().length===0);}finally{await win.close();}
     assert.match(await f.r.run('execute if entity @e[type=item,x=-24,y=77,z=-24,dx=48,dy=16,dz=48]'),/Test failed/);await until(()=>f.o.entities('item').length===0);
-    const all=rows(trace).slice(traceStart),sent=all.filter(r=>r.direction==='out'&&r.message.params?.body===f.body),audit=rows(auditFile).slice(baseline);
+    rotation.poll();
+    const all=readStoryWireTrace(trace).slice(traceStart),sent=all.filter(r=>r.direction==='out'&&r.message.params?.body===f.body),audit=rows(auditFile).slice(baseline);
     assert.equal(new Set(sent.map(r=>r.message.id)).size,sent.length);
     for(const s of sent){const result=all.filter(r=>r.direction==='in'&&r.message.id===s.message.id&&r.message.result),record=audit.filter(r=>(r.id??r.action?.id)===s.message.id);assert.equal(result.length,1);assert.equal(record.length,1);assert.deepEqual(record[0].result,result[0].message.result);assert.equal(result[0].message.result.status,'done');}
     const replies=sent.filter(r=>r.message.method==='mc.reply');assert.equal(replies.length,1);assert.equal(replies[0].message.params.args.text,text);
