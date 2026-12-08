@@ -14,6 +14,7 @@ import {owner,rcon,until,sleep} from '../../driver/conformance/fixture.mjs';
 import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs';
 import {ownerChest} from '../../driver/conformance/haul-owner-fixture.mjs';
 import {recoveryCapture} from '../replay/recovery-capture.mjs';
+import {readStoryWireTrace} from './story-wire-trace.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 export function productRecoverySession(story,{dataClass='minor',replayPath}={}){
  const capture=recoveryCapture(replayPath);
@@ -21,7 +22,10 @@ export function productRecoverySession(story,{dataClass='minor',replayPath}={}){
  const run=async signal=>{
   assert.equal(story.id,'US-OWN-18');assert.ok(process.env.CRAFTMAX_STATE,'restarts require an explicitly owned disposable Paper state');signal.throwIfAborted();
   const dir=fs.mkdtempSync(path.join(tmpdir(),'product-recovery-')),trace=path.join(dir,'wire.jsonl'),previous=process.env.CRAFTMAX_KIT_TRACE;
-  cleanup.push(()=>{if(previous===undefined)delete process.env.CRAFTMAX_KIT_TRACE;else process.env.CRAFTMAX_KIT_TRACE=previous;fs.rmSync(dir,{recursive:true,force:true});});process.env.CRAFTMAX_KIT_TRACE=trace;
+  cleanup.push(()=>{if(previous===undefined)delete process.env.CRAFTMAX_KIT_TRACE;else process.env.CRAFTMAX_KIT_TRACE=previous;fs.rmSync(dir,{recursive:true,force:true});});
+  // Only serial runtime children write/rotate this journal; grading requests
+  // were excluded by PID already and must not race a child's chunk rename.
+  process.env.CRAFTMAX_KIT_TRACE='';
   const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass});
   await f.r.run('tp Owner -6 78 -6');
   const ep=endpointConfig(),proxy=await new FaultProxy({upstream:ep.url,tls:ep.tls}).start();cleanup.push(()=>proxy.close());
@@ -31,14 +35,14 @@ export function productRecoverySession(story,{dataClass='minor',replayPath}={}){
   const observeOwner=()=>f.o.bot.on('messagestr',l=>{if(l.startsWith(`${f.data.name}: `))allLines.push(l);});observeOwner();
   const child=(mode,options)=>{
    const relay=capture.begin();
-   const messages=[],p=fork(new URL('./product-recovery-child.mjs',import.meta.url),[f.body,mode,JSON.stringify({...options,...(relay?{captureDirectory:relay.directory}:{})})],{env:{...process.env,CRAFTMAX_PROXY_URL:proxy.url},stdio:['ignore','pipe','pipe','ipc']});
+   const messages=[],p=fork(new URL('./product-recovery-child.mjs',import.meta.url),[f.body,mode,JSON.stringify({...options,...(relay?{captureDirectory:relay.directory}:{})})],{env:{...process.env,CRAFTMAX_PROXY_URL:proxy.url,CRAFTMAX_KIT_TRACE:trace},stdio:['ignore','pipe','pipe','ipc']});
    let stderr='';p.stderr.on('data',b=>{stderr+=b;});p.stdout.resume();p.on('message',m=>messages.push(m));
    const ended=once(p,'close').then(([code,signal])=>{relay?.close();return {code,signal,messages,stderr};});
    ended.catch(()=>{}); // teardown owns failure even if an earlier assertion exits
    cleanup.push(async()=>{if(p.exitCode===null&&p.signalCode===null){p.kill('SIGKILL');await ended;}});return {p,ended,messages};
   };
   for(const scenario of cases){
-   stage=scenario;const startRow=rows(trace).length,auditStart=rows(auditFile).length,lineStart=allLines.length;
+   stage=scenario;const startRow=readStoryWireTrace(trace).length,auditStart=rows(auditFile).length,lineStart=allLines.length;
    await f.r.run('fill 0 78 0 1 78 1 air');await f.r.run('setblock -6 78 7 chest');await f.r.run('data merge block -6 78 7 {Items:[{Slot:0b,id:"minecraft:oak_planks",count:12}]}');
    const options={admission:{claim,claimRevision:'disposable-owner-world-claim-v1',maxAgeMs:86400000},job:{kind:'build',params:{source,shape:'floor',origin:{x:0,y:78,z:0},size:{width:2,depth:2},block}}};
    let faulted=false;
@@ -70,7 +74,7 @@ export function productRecoverySession(story,{dataClass='minor',replayPath}={}){
    assert.deepEqual((await f.c.act('mc.query',f.body,{what:'inventory'})).result.evidence.inventory,[]);
    assert.match(await f.r.run('data get block -6 78 7 Items[{Slot:0b}].count'),/: 8$/);
    assert.match(await f.r.run('execute if entity @e[type=item,x=-24,y=77,z=-24,dx=48,dy=16,dz=48]'),/Test failed/);
-   const all=rows(trace).slice(startRow),sent=all.filter(r=>r.pid!==process.pid&&r.direction==='out'&&r.message.params?.body===f.body),audit=rows(auditFile).slice(auditStart);
+   const all=readStoryWireTrace(trace).slice(startRow),sent=all.filter(r=>r.pid!==process.pid&&r.direction==='out'&&r.message.params?.body===f.body),audit=rows(auditFile).slice(auditStart);
    const text=sent.filter(r=>r.message.method==='mc.reply');assert.equal(text.length,1);
    const shown=all.find(r=>r.direction==='in'&&r.message.id===text[0].message.id&&r.message.result)?.message.result;assert.equal(shown?.code,'shown');assert.equal(shown.evidence.shown,'Build complete: 4 / 4 cells verified.');
    const place=sent.filter(r=>r.message.method==='mc.place');assert.equal(place.length,4);assert.equal(new Set(place.map(r=>JSON.stringify(r.message.params.args))).size,4);

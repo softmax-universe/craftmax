@@ -12,6 +12,7 @@ import {once} from 'node:events';
 import {productJobStories,productJobExpectations} from './product-job-contract.mjs';
 import {StoryCapture,capturePath} from '../replay/story-capture.mjs';
 import {isDeepStrictEqual} from 'node:util';
+import {rotateStoryWireTrace,readStoryWireTrace} from './story-wire-trace.mjs';
 const readLines=file=>{try{return fs.readFileSync(file,'utf8').trim().split('\n').filter(Boolean).map(line=>JSON.parse(line));}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 const key=p=>`${p.x},${p.y},${p.z}`;
 export function productJobSession(story,{dataClass='minor',replayPath}={}){
@@ -27,6 +28,7 @@ export function productJobSession(story,{dataClass='minor',replayPath}={}){
   const dir=fs.mkdtempSync(path.join(tmpdir(),'product-story-')),trace=path.join(dir,'wire.jsonl'),previous=process.env.CRAFTMAX_KIT_TRACE;
   cleanup.push(()=>{if(previous===undefined)delete process.env.CRAFTMAX_KIT_TRACE;else process.env.CRAFTMAX_KIT_TRACE=previous;fs.rmSync(dir,{recursive:true,force:true});});
   process.env.CRAFTMAX_KIT_TRACE=trace;
+  const rotation=rotateStoryWireTrace(trace);cleanup.push(()=>rotation.close());
   const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass}),messages=[];
   f.o.bot.on('messagestr',line=>messages.push(line));
   await Promise.all([once(f.o.bot,'forcedMove',{signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])}),f.r.run('tp Owner -4 78 -4')]);
@@ -79,13 +81,14 @@ export function productJobSession(story,{dataClass='minor',replayPath}={}){
   if(p.kind==='mine')assert.match(sourceNBT,/25/);
   if(p.kind==='haul')for(const s of stock){const actual=await f.r.run(`execute if data block 6 78 7 Items[{Slot:${s.slot}b,id:"${s.item}",count:${s.count}}]`);assert.match(actual,/Test passed/);}
   assert.match(await f.r.run('execute if entity @e[type=item,x=-8,y=77,z=-8,dx=16,dy=10,dz=16]'),/Test failed/);
-  const rows=readLines(trace),sent=rows.filter(r=>r.direction==='out'&&r.message.method!=='hello'),received=rows.filter(r=>r.direction==='in'&&Object.hasOwn(r.message,'id')&&r.message.result&&!r.message.result.protocol);
+  rotation.close();
+  const rows=readStoryWireTrace(trace),sent=rows.filter(r=>r.direction==='out'&&r.message.method!=='hello'),received=rows.filter(r=>r.direction==='in'&&Object.hasOwn(r.message,'id')&&r.message.result&&!r.message.result.protocol);
   const actual=sent.filter(r=>r.message.params?.body===f.body),ids=actual.map(r=>r.message.id);
   assert.equal(new Set(ids).size,ids.length);
   const audit=readLines(auditFile).slice(baseline);
   for(const frame of actual){
-   const results=received.filter(r=>r.message.id===frame.message.id);assert.equal(results.length,1);
-   const record=audit.filter(r=>(r.id??r.action?.id)===frame.message.id);assert.equal(record.length,1);
+   const results=received.filter(r=>r.message.id===frame.message.id);assert.equal(results.length,1,`wire receipt count for ${frame.message.method} ${frame.message.id}`);
+   const record=audit.filter(r=>(r.id??r.action?.id)===frame.message.id);assert.equal(record.length,1,`audit count for ${frame.message.method} ${frame.message.id}`);
    assert.deepEqual(record[0].result,results[0].message.result);
   }
   const text=actual.filter(r=>r.message.method==='mc.reply'),expectedText=p.shortage?[p.shortage,p.text]:[p.text];
