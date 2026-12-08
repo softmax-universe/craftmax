@@ -9,6 +9,7 @@ import { observedHaulStep } from './haul-resume.js';
 export { initialGuardMemory, guardStep } from './guard.js';
 export { initialTeamMemory, teamStep } from './team.js';
 export { expandBuild } from './build-shapes.js';
+export {surveyFootprint,planRoad,prepareSurveyBuild} from './build-survey.js';
 import { haulStep } from './haul.js';
 import { walkingHaulStep } from './walk-haul.js';
 export { walkingHaulStep } from './walk-haul.js';
@@ -119,6 +120,11 @@ function validPlan(plan, job, banned) {
 
 /** Host-normalized events/actions, NOT JSON-RPC frames. See README.md. */
 export function step(event, memory) {
+  if(event.kind==='build.survey') {
+    if(memory.inFlight||memory.stop||memory.model||memory.recovery||memory.haulRecovery
+      || ownsRemaining(memory)||memory.job&&!['done','stopped','needs-help'].includes(memory.job.status))return {actions:[],memory:copy(memory)};
+    return buildStep(event,memory);
+  }
   const discoveryOwns = memory.job?.kind === 'discover' && (memory.inFlight || memory.stop
     || !['done','stopped','needs-help'].includes(memory.job.status) || !memory.available);
   if (discoveryOwns || event.kind.startsWith('discovery.')

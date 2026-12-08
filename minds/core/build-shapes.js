@@ -17,11 +17,13 @@ export function expandBuild(params) {
     });
   } else {
     if(!keys(params,['source','shape','origin','size','block']) || !buildPosition(params.origin) || !buildBlock(params.block)) throw new TypeError('invalid named shape');
-    const dimensions={floor:['width','depth'],wall:['width','height'],hut:['width','depth','height'],pillar:['height']}[params.shape];
+    const dimensions={floor:['width','depth'],wall:['width','height'],hut:['width','depth','height'],pillar:['height'],pyramid:['width','depth','height']}[params.shape];
     if(!dimensions || !keys(params.size,dimensions) || !Object.values(params.size).every(n=>Number.isSafeInteger(n)&&n>0&&n<=32)) throw new TypeError('invalid shape size');
     const {width=1,depth=1,height=1}=params.size;
     if(params.shape==='hut' && (width<3||depth<3||height<3)) throw new TypeError('hut needs a 3-cell exterior in every dimension');
+    if(params.shape==='pyramid' && (width!==depth || width%2!==1 || height>(width+1)/2)) throw new TypeError('pyramid needs an odd square base and bounded layers');
     for(let y=0;y<height;y++) for(let x=0;x<width;x++) for(let z=0;z<depth;z++) {
+      if(params.shape==='pyramid' && (x<y||z<y||x>=width-y||z>=depth-y))continue;
       if(params.shape==='hut' && y>0&&y<height-1&&x>0&&x<width-1&&z>0&&z<depth-1) continue;
       placements.push({x:params.origin.x+x,y:params.origin.y+y,z:params.origin.z+z,block:params.block});
     }
