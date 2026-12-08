@@ -79,7 +79,10 @@ Discard it across session/world/claim changes; this is not mesh continuation.
 Walking approaches stay on/below the admitted starting ground plane. The server
 owns support/pathfinding/collision on that plane; a lower waypoint additionally
 requires observed plain-block support. No scan omission proves air/support or job
-completion. Remaining box columns and visible solids reserve wide-body clearance;
+completion. If only lower box solids are visible, a walker may inspect from a
+bounded sequence of distinct supported ground goals, rescanning after each
+arrival. No unseen top cell is dug or credited; exhausted views ask for help.
+Remaining box columns and visible solids reserve wide-body clearance;
 cardinal container access is two blocks away. A successful radius-one arrival can
 still be too far to dig: the entire returned floored position cell must fit in
 reach of the target centre. Otherwise exclude that waypoint and try another

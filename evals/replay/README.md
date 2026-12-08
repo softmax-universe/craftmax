@@ -1,10 +1,11 @@
 # Private mind replay — partial #74
 
-Current aggregate qualification: [20 supported IDs / both classes, 40 real
+Current aggregate qualification: [all 27 executable IDs / both classes, 54 real
 successful captures and guarded replays](../../docs/evidence/replay-aggregate-b6.md).
-US-OWN-18 and US-OWN-22 add the bindings below; US-OWN-19 is separately
-qualified below. One current product host remains unsupported; every-story
-acceptance is OPEN pending separate aggregate QA. The linked aggregate is historical.
+Current census: 22 mind + five script, zero unsupported; 48 manual deferrals
+remain non-execution. T-REPLAY-offline / US-OPS-04's recorded-session acceptance
+is qualified for this executable set. Historical leaf qualifications below keep
+their original scope; aggregate QA makes no world-replay claim.
 
 `node evals/replay/run.mjs mind TAPE --body ID` re-executes the current allowlisted helper
 reducer (core, click-menu, owner-replies, owner-wall, owner-storage, small-job product, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
@@ -121,7 +122,7 @@ queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
 build/core state), not the bare core. The flag is explicit and accepts any one
-of the twenty-five supported executable stories (the five no-mind probes use the
+of the twenty-seven supported executable stories (the five no-mind probes use the
 separate script format below). Manual stories, batch and
 coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
@@ -197,9 +198,9 @@ connect's unsaved intermediate reductions retain their full state. Output parity
 covers all actions, full returned core/policy memory and discard/dropText controls.
 Observer failure poisons the runtime before commit and fences further effects.
 
-The current US-OWN-17 product fixture is unsupported for capture; this binding
-remains historical reference-only proof, not production custody/authority or world
-restoration proof. A sealed diagnostic prefix is not a successful story execution.
+The current US-OWN-17 product fixture uses `product-away` (see below); this
+`reference-away` binding remains historical reference-only proof, not product
+capture, production custody/authority or world restoration proof. A sealed diagnostic prefix is not a successful story execution.
 Private tapes stay outside Git/artifacts, exclusive 0600 under a private 0700
 parent; execute the exact saved command after stopping owned Paper, with an
 absolute `minds/test-support/no-network.cjs` guard. Every-story acceptance remains
@@ -208,19 +209,19 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 27 executable (twenty-six have supported bindings) and
-48 `mode: manual` deferrals. The supported set has twenty-one `mode: mind` hosts and
+entries: 27 executable (all have supported bindings) and
+48 `mode: manual` deferrals. The supported set has twenty-two `mode: mind` hosts and
 five `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
 before connecting, naming the ID and missing binding. A new executable ID or
 changed fixture without an explicit census entry fails closed in census/capture;
-membership is not execution. Remaining capture support is a separate follow-up;
-every-story offline acceptance stays open. Counts reflect the current catalog,
+membership is not execution. The linked aggregate supplies actual both-class
+execution and offline parity for this set. Counts reflect the current catalog,
 including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
-The one named unsupported product host is US-OWN-17. Census membership is not execution
-evidence; the separate aggregate still owns every-story offline qualification.
+There are zero unsupported current executable hosts. Census membership alone is
+not execution evidence; see the aggregate for actual all-ID qualification.
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
 model inputs. Do not fabricate empty reducer steps for them. The same opt-in flag

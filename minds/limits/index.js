@@ -1,5 +1,6 @@
 import {createHmac} from 'node:crypto';
-import {initialMemory, step as instructionStep, checkOutput} from '../instructions/index.js';
+import {ownerBusy} from '../instructions/delegation.js';
+import {initialMemory, step as instructionStep, checkOutput, instructionAllowed, authorized, instructionDispatchable} from '../instructions/index.js';
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const copy = value => structuredClone(value);
@@ -26,7 +27,7 @@ function refill(b, capacity, interval, now) {
  * effects alongside this runtime. Time and authenticated routing come from host.
  * Reservations are synchronous, before effects escape, with no waiting queue. */
 export class OwnerLimitedRuntime {
-  #config; #key; #owners = new Map(); #helpers = new Map(); #ownerBodies = new Map(); #receipts = new Map();
+  #config; #key; #owners = new Map(); #helpers = new Map(); #ownerBodies = new Map(); #receipts = new Map(); #replies = new Map();
   constructor({config, metricsKey}) {
     this.#config = configuration(config);
     if (typeof metricsKey !== 'string' || metricsKey.length < 16) throw new TypeError('Supply a private metrics HMAC key (at least 16 characters)');
@@ -68,12 +69,25 @@ export class OwnerLimitedRuntime {
     return null;
   }
 
-  #deny(a, body, reason) {
+  #retireReply(memory) {
+    this.#replies.delete(memory.body);
+  }
+
+  #reply(a, body, tag, text, player = this.#helpers.get(body).owner, m = this.#helpers.get(body)) {
+    this.#retireReply(m);
+    const action = {kind:'mc.reply', body, correlation_id:`${body}:${tag}:${++a.sequence}`,
+      payload:{text}, player,
+      ...(player !== m.owner ? {delegation:{player,epoch:m.context.delegation?.epoch}} : {})};
+    this.#replies.set(body, copy(action));
+    return action;
+  }
+
+  #deny(a, body, reason, player, memory) {
     a.metrics.denied[reason]++;
     if (a.lastReply !== null && a.now - a.lastReply < MINUTE) return [];
     a.lastReply = a.now; a.metrics.limitReplies++;
-    return [{kind: 'mc.reply', body, correlation_id: `${body}:owner-limit:${++a.sequence}`,
-      payload: {text: 'Give me a moment. You have reached your helper request limit; please try again later.'}}];
+    return [this.#reply(a, body, 'owner-limit',
+      'Give me a moment. You have reached your helper request limit; please try again later.', player, memory)];
   }
 
   step(event, now) {
@@ -84,22 +98,29 @@ export class OwnerLimitedRuntime {
       const p = event.payload;
       // Match the grounding admission predicate before touching owner accounts.
       const receipts = this.#receipts.get(event.body);
-      if (p?.player !== memory.owner || typeof p.id !== 'string' || !p.id || receipts.has(p.id)
+      if (!instructionAllowed(memory,p?.player) || typeof p.id !== 'string' || !p.id || receipts.has(p.id)
         || typeof p.line !== 'string' || !p.line.trim() || p.line.length > 1000) return {actions: []};
     }
+    // Delegates cannot interrupt owner requests on another helper in the shard.
+    if (event.kind === 'owner.instruction' && event.payload.player !== memory.owner
+      && [...this.#ownerBodies.get(memory.owner)].some(id => {
+        const m=this.#helpers.get(id);
+        return ownerBusy(m);
+      })) return {actions:[]};
     const a = this.#account(memory.owner, now);
     if(event.kind==='owner.instruction'&&a.manualStop){
       if([...this.#ownerBodies.get(memory.owner)].some(body=>this.#helpers.get(body).stop))return {actions:[]};
       a.manualStop=false;
     }
     if (event.kind === 'owner.instruction') {
+      for (const id of this.#ownerBodies.get(memory.owner)) this.#retireReply(this.#helpers.get(id));
       const receipts = this.#receipts.get(event.body);
-      if (receipts.size >= 4096) return {actions: this.#deny(a, event.body, 'receipt_capacity')};
+      if (receipts.size >= 4096) return {actions: this.#deny(a, event.body, 'receipt_capacity', event.payload.player)};
       // Rejected receipts are consumed too: reconnect/retry must never revive
       // an instruction the owner was explicitly told was not admitted.
       receipts.add(event.payload.id);
       const reason = a.instruction.tokens < 1 ? 'instruction_rate' : this.#modelDenial(a);
-      if (reason) return {actions: this.#deny(a, event.body, reason)};
+      if (reason) return {actions: this.#deny(a, event.body, reason, event.payload.player)};
       a.instruction.tokens--; a.metrics.instructions++;
       a.candidate = null;
       // Latest admitted owner instruction wins across helpers as well as within
@@ -110,6 +131,8 @@ export class OwnerLimitedRuntime {
       }
     }
     if (event.kind === 'llm.reply' && memory.pending?.correlation_id === event.correlation_id
+      && authorized(memory,memory.pending.player)
+      && (memory.pending.player === memory.owner || memory.pending.epoch === memory.context.delegation?.epoch)
       && a.activeBody && a.activeBody !== event.body
       && checkOutput(event.payload?.reply, {...memory.pending.input, ...memory.context}).type === 'job') {
       a.candidate = copy(event); // one overwriteable replacement, never a FIFO
@@ -118,12 +141,20 @@ export class OwnerLimitedRuntime {
       const cancelled = instructionStep({kind: 'instruction.cancel', body: old.body}, old);
       this.#helpers.set(old.body, cancelled.memory);
       a.barrier = {body: old.body, id: cancelled.memory.stop};
-      return {actions: [...cancelled.actions, {kind: 'mc.reply', body: event.body,
-        correlation_id: `${event.body}:owner-replace:${++a.sequence}`,
-        payload: {text: 'I am replacing your previous helper job after it stops.'}}]};
+      return {actions: [...cancelled.actions, this.#reply(a, event.body, 'owner-replace',
+        'I am replacing your previous helper job after it stops.', memory.pending.player)]};
+    }
+    const actions = [];
+    if (event.kind === 'instruction.context' || event.kind === 'mc.state' && memory.context.delegation) {
+      const delegation = event.kind === 'instruction.context' ? event.payload.delegation
+        : {...memory.context.delegation, delegates:event.payload?.owner?.delegates ?? [], epoch:event.payload?.owner?.delegation_epoch ?? null};
+      for (const id of this.#ownerBodies.get(memory.owner)) if (id !== event.body) {
+        const old = this.#helpers.get(id);
+        const updated = instructionStep({kind:'instruction.context',body:id,payload:{...old.context,delegation}},old);
+        this.#helpers.set(id,updated.memory);actions.push(...updated.actions);
+      }
     }
     let out = instructionStep(event, memory);
-    const actions = [];
     for (const effect of out.actions) {
       if (effect.kind !== 'llm.complete') { actions.push(effect); continue; }
       const reason = this.#modelDenial(a);
@@ -136,7 +167,7 @@ export class OwnerLimitedRuntime {
           correlation_id: effect.correlation_id, payload: {error: {code: 'owner_limit'}}}, out.memory);
         out = {...out, memory: denied.memory};
         actions.push(...denied.actions.filter(e => e.kind !== 'mc.reply'));
-        actions.push(...this.#deny(a, event.body, reason));
+        actions.push(...this.#deny(a, event.body, reason, effect.player, out.memory));
       } else {
         a.model.tokens--; a.daily++; a.metrics.modelRequests++;
         actions.push(effect);
@@ -173,11 +204,12 @@ export class OwnerLimitedRuntime {
     const actions=[];
     for(const id of this.#ownerBodies.get(player)){
       const old=this.#helpers.get(id);
+      this.#retireReply(old);
       const out=instructionStep({kind:'instruction.cancel',body:id},old);
       this.#helpers.set(id,out.memory);actions.push(...out.actions);
     }
     a.activeBody=null;
-    actions.push({kind:'mc.reply',body,correlation_id:`${body}:owner-stop:${++a.sequence}`,payload:{text:'I am stopping the job.'}});
+    actions.push(this.#reply(a, body, 'owner-stop', 'I am stopping the job.'));
     return {actions};
   }
   // Lossless private checkpoint. The metrics HMAC key is deliberately excluded:
@@ -185,7 +217,7 @@ export class OwnerLimitedRuntime {
   checkpoint() {
     return copy({version: 1, config: {...this.#config}, owners: [...this.#owners],
       helpers: [...this.#helpers], ownerBodies: [...this.#ownerBodies].map(([k,v])=>[k,[...v]]),
-      receipts: [...this.#receipts].map(([k,v])=>[k,[...v]])});
+      receipts: [...this.#receipts].map(([k,v])=>[k,[...v]]), replies:[...this.#replies]});
   }
   static fromCheckpoint(checkpoint, metricsKey = 'offline-replay-no-metrics') {
     const c = copy(checkpoint);
@@ -195,9 +227,16 @@ export class OwnerLimitedRuntime {
     runtime.#helpers = new Map(c.helpers);
     runtime.#ownerBodies = new Map(c.ownerBodies.map(([k,v])=>[k,new Set(v)]));
     runtime.#receipts = new Map(c.receipts.map(([k,v])=>[k,new Set(v)]));
+    runtime.#replies = new Map(c.replies ?? []);
     return runtime;
   }
   fork() { return OwnerLimitedRuntime.fromCheckpoint(this.checkpoint(), this.#key); }
+  dispatchable(action) {
+    const m=this.#helpers.get(action?.body);
+    if (!m) return false;
+    const reply = this.#replies.get(action.body);
+    return instructionDispatchable(action,m) || !!reply && instructionDispatchable(action,{...m,effects:[reply]});
+  }
   memory(body) { return copy(this.#helpers.get(body)); }
 
   metrics() {

@@ -76,6 +76,13 @@ test('T-CONF-survival: absent gates, real torch/farm/explore and no hostile capa
   }
   const soil={x:4,y:77,z:0},plant={x:4,y:78,z:0};
   await setBlock(f,soil,'minecraft:dirt');
+  // The doorway-sized golem's native eye is lower than the old full-size mob's.
+  // From spawn the ray to the soil centre intersects the intervening floor:
+  // being within four blocks is not sufficient. Keep that refusal, then approach
+  // using ordinary navigation before exercising the protection callback writer.
+  result(await f.c.act('mc.till_sow',f.body,{...soil,seed:'minecraft:wheat_seeds'}),'rejected','out_of_reach');
+  await blockViews(f,soil,'minecraft:dirt');await blockViews(f,plant,'minecraft:air');
+  result(await f.c.act('mc.goto',f.body,{x:4,y:78,z:0,r:1}),'done','arrived');
   await f.r.run('cmprotect survival-till-deny');
   result(await f.c.act('mc.till_sow',f.body,{...soil,seed:'minecraft:wheat_seeds'}),'rejected','protected');
   await blockViews(f,soil,'minecraft:dirt');await blockViews(f,plant,'minecraft:air');

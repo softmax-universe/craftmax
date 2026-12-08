@@ -24,7 +24,7 @@ test('kit discovers every generated check without endpoint credentials or callba
   const r=run(['--list'],{ADAPTER_TOKEN_FILE:'/nonexistent',RCON_PASSWORD:'do-not-print'});
   assert.equal(r.status,0,r.stderr);
   const checks=r.stdout.trim().split('\n').map(line=>JSON.parse(line));
-  assert.equal(checks.length,153);
+  assert.equal(checks.length,154);
   assert.deepEqual([...new Set(checks.map(c=>c.suite))],SUITES);
   assert.ok(checks.every(c=>c.check && c.section));
   assert.equal(r.stdout.includes('do-not-print'),false);
@@ -68,12 +68,14 @@ test('kit archive is reproducible, partner-clean and has no server, eval or priv
   const graph=buildCensus(kit,sources);
   assert.deepEqual(graph.errors,[],'extracted product/import graph must be closed');
   assert.ok(graph.reachable.has('driver/vendor/reply-filter/reviewed-pack.js'));
+  assert.ok(graph.reachable.has('driver/vendor/memory/privacy.js'), 'instruction projection needs pure scoped privacy dependency');
+  assert.equal(manifest.files['driver/vendor/memory/index.js'],undefined, 'never package legacy memory runtime');
   const imported=spawnSync(process.execPath,['--input-type=module','-e',
     "await import('./driver/src/mind-hosts.mjs'); await import('./driver/src/villager-host.mjs'); await import('./driver/vendor/reply-filter/reviewed-pack.js');"],
     {cwd:kit,encoding:'utf8'});
   assert.equal(imported.status,0,imported.stderr);
   const listed=spawnSync(process.execPath,[join(kit,'driver/kit/run.mjs'),'--list'],{encoding:'utf8',timeout:60000});
-  assert.equal(listed.status,0,listed.stderr);assert.equal(listed.stdout.trim().split('\n').length,153);
+  assert.equal(listed.status,0,listed.stderr);assert.equal(listed.stdout.trim().split('\n').length,154);
   const checks=listed.stdout.trim().split('\n').map(line=>JSON.parse(line));
   assert.deepEqual([...new Set(checks.map(c=>c.suite))],SUITES);
   assert.equal(checks.filter(c=>c.suite==='opening').length,2);

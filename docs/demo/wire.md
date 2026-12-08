@@ -142,6 +142,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.fill_area` | box, `block`, optional `hollow` | Empty selected cells filled (`area_filled`) | Same bounded progress |
 | `mc.blueprint` | `shape`, `x,y,z`, `size:{x,y,z}`, `block` | Named shape built (`blueprint_built`) | Same bounded progress |
 | `mc.craft` | `item`, `count` (1–64 recipe executions) | Confirmed output gained (`crafted`) | Actual output `item`, `count` (1–4096) |
+| `mc.trade` | `mode:list`, or `mode:buy`, `index` (0–63), `times:1`, exact `expected` offer | Visible offers or one confirmed purchase (`traded`) | `mode`, `offers` (`index`, `give`, `get`, `remaining`), exact whole-inventory `delta` |
 | `mc.smelt` | Input `item`, `count` (1–64) | Confirmed output collected (`smelted`) | Actual output `item`, `count` |
 | `mc.torch` | optional `force` | Torch confirmed or nearby visible torch made placement unnecessary (`lit`) | `placed`, `pos` when placed |
 | `mc.harvest` | `crop` (wheat/carrots/potatoes/beetroots), `count` (1–64) | Authorized ripe crops harvested (`harvested`) | Confirmed integer `changed`, `replanted` counts |
@@ -346,13 +347,15 @@ Only the clicker sees the moderated runtime or scripted line, never nearby playe
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `eaten`, `slept`, `looked` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `eaten`, `slept`, `looked` | See the table above |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
 | `rejected` | `owner_away` | Owner offline with away work off |
 | `rejected` | `away_cap` | Offline action/time budget exhausted or actor unavailable after recovery |
 | `cancelled` | `owner_away` | Owner logged out with away work off |
 | `cancelled` | `away_cap` | Offline elapsed-time cap reached |
+| `rejected` | `authority_revoked` | Delegated grant absent or epoch stale |
+| `cancelled` | `authority_revoked` | Delegated authority revoked during work |
 | `rejected` | `switched_off` | Owner excluded by the operator staged-opening control |
 | `rejected` | `killed` | The kill switch is on for this helper or for all |
 | `rejected` | `unsupported` | The helper doesn't report this operation |
@@ -395,3 +398,18 @@ actions reject as `switched_off`. Re-entry sends `body.appeared` and current
 state with the same body ID; old tasks never resume. Independent kill latches
 still take precedence. Other owners are unaffected. Persisted cohorts survive
 restart; the reference commands and hash are documented in adapter.md.
+
+## Delegated authority (disabled by default)
+
+Optional `owner.delegates` and `owner.delegation_epoch` on appeared/state describe
+host-authorized delegation, not rights inferred from chat or model output.
+A trusted host attaches `delegation: {player, epoch}` alongside `body`,
+`deadline_s` and `args` on each delegated action. SDK/Connector `act` accept it as
+an option, together with a restrictive `admit` callback checked at final socket
+admission. `minds/limits/dispatch.js` binds these to the exact retained effect.
+Never omit attribution on a delegated action: omission is legacy owner authority.
+Stale/revoked authority returns `rejected`/`authority_revoked`; ticked delegated
+work can terminate `cancelled`/`authority_revoked`. Delegate stops cannot cancel
+owner movement. Server claim, minor, moderation and kill policy still apply.
+Use authenticated owner `/helper delegate add|remove <player>` and explicit host
+policy to enable; ordinary models/clients cannot manage the roster.

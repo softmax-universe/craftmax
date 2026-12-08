@@ -1,0 +1,16 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "trade-list",
+    "method": "mc.trade",
+    "params": {
+      "body": "h_pip",
+      "deadline_s": 10,
+      "args": {
+        "mode": "list"
+      }
+    }
+  }
+}

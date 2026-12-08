@@ -60,6 +60,17 @@ test('all 138 dig deltas reconcile through reserve rollover, escape, staging and
  assert.equal(m.job.status,'done');assert.equal(m.job.cleared,138);assert.equal(m.job.stored,138);assert.equal(m.haul.job.moved,138);assert.equal(dest,138);assert.equal(source,0);assert.equal(cargo,0);assert.equal(peak,3);
  let replay=setup().memory;for(const row of tape){const got=basementStep(row.ev,replay);assert.deepEqual(got,row.out);replay=got.memory;}
 });
+test('top-surface visibility does not select a farther tread through the nearer solid row',()=>{
+ let o=setup();o=basementStep(result(o.actions[0],{what:'inventory',inventory:[]}),o.memory);
+ const m=cp(o.memory);m.job.pos={x:2,y:76,z:0};m.job.cursor=6;
+ // Authored order is far x=1 first; both rows can expose their top surfaces.
+ m.job.plan[m.job.cursor]={cells:[{x:1,y:77,z:-1},{x:2,y:77,z:-1},{x:2,y:77,z:0}]};
+ const blocks=m.job.plan[m.job.cursor].cells.map(pos=>({pos,block:'minecraft:dirt'}));
+ m.inFlight={kind:'mc.query',body,correlation_id:'scan',payload:{what:'nearest_blocks'}};
+ const out=basementStep(result(m.inFlight,{what:'nearest_blocks',blocks}),m);
+ assert.deepEqual(out.actions[0].payload,{x:2,y:77,z:0,expectedBlock:'minecraft:dirt'});
+ assert.equal(out.memory.job.cleared,0);
+});
 function atDig(){let o=setup();o=basementStep(result(o.actions[0],{what:'inventory',inventory:[]}),o.memory);o=basementStep(result(o.actions[0],{pos:{x:6,y:78,z:0}}),o.memory);return basementStep(result(o.actions[0],{what:'nearest_blocks',blocks:[{pos:{x:6,y:77,z:0},block:'minecraft:dirt'}]}),o.memory);}
 test('dig cannot advance before full-inventory reconciliation; stale and duplicate receipts ignored',()=>{
  const out=atDig(),a=out.actions[0];assert.equal(a.kind,'mc.dig');

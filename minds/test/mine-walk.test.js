@@ -24,6 +24,35 @@ test('walking mine uses observed support at ground level, then fresh scan and ex
  assert.equal(h.m.job.cleared,1);assert.equal(h.m.job.held.count,1);
  h.result({what:'nearest_blocks',blocks:[]});assert.equal(h.m.job.status,'needs-help');assert.ok(h.m.stop);
 });
+test('hidden top layer triggers bounded ground inspection, never a blind dig or inferred clearance',()=>{
+ const high={x:3,y:80,z:3},lower={x:3,y:79,z:3};
+ const h=host();
+ // The top cell is reserved work; only its lower neighbour is currently seen.
+ h.m.job.box={min:lower,max:high};h.m.job.remaining=[high,lower];h.m.job.total=2;
+ h.result({what:'inventory',inventory:[]});
+ const blocks=[{pos:lower,block:dirt}];
+ const goals=[];
+ for(let n=0;n<30&&h.m.job.status==='running';n++){
+  h.result({what:'nearest_blocks',blocks});
+  assert.equal(h.m.job.cleared,0);assert.equal(h.m.job.remaining.length,2);
+  assert.ok(h.out.actions.every(a=>a.kind!=='mc.dig'));
+  if(h.m.job.status!=='running')break;
+  assert.equal(h.m.job.phase,'inspect');assert.equal(h.m.inFlight.kind,'mc.goto');
+  const goal=h.m.inFlight.payload;assert.equal(goal.y,78);
+  assert.ok(!goals.includes(JSON.stringify(goal)));goals.push(JSON.stringify(goal));
+  h.result({pos:{x:goal.x,y:goal.y,z:goal.z}},'arrived');
+ }
+ assert.ok(goals.length>0);assert.equal(h.m.job.status,'needs-help');
+});
+test('inspection requires fresh visible target before a later ordinary approach and dig',()=>{
+ const high={x:3,y:80,z:3},lower={x:3,y:79,z:3},h=host();
+ h.m.job.box={min:lower,max:high};h.m.job.remaining=[high,lower];
+ h.result({what:'inventory',inventory:[]});h.result({what:'nearest_blocks',blocks:[{pos:lower,block:dirt}]});
+ const goal=h.m.inFlight.payload;h.result({pos:{x:goal.x,y:goal.y,z:goal.z}},'arrived');
+ h.result({what:'nearest_blocks',blocks:[{pos:high,block:dirt},{pos:lower,block:dirt}]});
+ assert.equal(h.m.inFlight.kind,'mc.goto');assert.deepEqual(h.m.job.approachTarget.pos,high);
+ assert.equal(h.m.job.cleared,0);
+});
 test('walking mine has no lower-plane fallback when support is absent or outside claim',()=>{
  for(const blocks of [[terrain[0]],[terrain[0],{pos:{x:9,y:77,z:0},block:stone}]]){
   const h=host({...context,pos:{...pos,y:81}});h.result({what:'inventory',inventory:[]});h.result({what:'nearest_blocks',blocks});

@@ -44,6 +44,16 @@ for(const world of worlds) test(`saved world ${world.id}: golem ${world.golem.ex
     const r=(await f.c.act('mc.take',f.body,{x:-3,y:78,z:3,item:'minecraft:cobblestone',count:world.policy.scaffolding})).result;
     assert.equal(r.status,'done',JSON.stringify(r));receipts.push(r);
     await f.r.run('setblock -3 78 3 air');
+    // The scaled native eye cannot see the trench-cell centre through the bank
+    // from the saved start. Preserve that LOS guard, then walk to the supported
+    // bank edge (within r=1 of the trench), rather than placing through stone.
+    const first=world.golem.prelude[0];
+    const blocked=(await f.c.act(first.op,f.body,first.args)).result;
+    assert.equal(blocked.status,'rejected',JSON.stringify(blocked));
+    assert.equal(blocked.code,'out_of_reach',JSON.stringify(blocked));
+    const approach=(await f.c.act('mc.goto',f.body,{x:0,y:78,z:0,r:1})).result;
+    assert.equal(approach.status,'done',JSON.stringify(approach));
+    assert.equal(approach.code,'arrived',JSON.stringify(approach));receipts.push(approach);
   }
   for(const action of world.golem.prelude) {
     const r=(await f.c.act(action.op,f.body,action.args)).result;
