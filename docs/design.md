@@ -40,6 +40,17 @@ the ingress. Each transcript enters ordinary `mc.heard` grounding and
 `minds/reply-filter/`; mandatory Paper moderation is unchanged. Revocation,
 expiry and disconnect fence late recognition. See [setup and evidence limits](../connector/voice/README.md).
 
+## Surveyed build planning
+
+The pure reference build controller supports job-bound empty-site surveys, finite
+safe dimension defaults confirmed by the exact owner-only shown receipt, and
+additive one-block-wide roads with cardinal ≤1-block grade transitions.
+[Typed contract and limits](../minds/core/build-survey.README.md): explicit visible
+air/natural support plus player-build exclusions; unknown cells fail closed.
+This adds no production survey producer or chat grounding; capped non-air
+observations alone cannot establish a whole empty site. Ordinary adapter
+claim/occupancy/support authority remains unchanged.
+
 ## Source engineering hygiene
 
 Hand-written source is decomposed by responsibility before 1,000 LOC (`minds/` review trigger: 500). The [source-size probe](../scripts/file_size_ratchet.py) enforces physical-line ceilings with [shrink-only allowances](../.repopt/file-size-allowlist.json), excluding generated/vendor code, JSON and locks. [AGENTS.md](../AGENTS.md#source-hygiene) defines the fix-model-at-source policy: improve prompts/schemas/grounding from traces and evals, not regex intent routers; deterministic safety and authorization remain coded guards.
@@ -629,6 +640,18 @@ distinguish mind storage from the server's required private audit.
 ### Model port (implemented)
 
 `minds/model-port/index.js` is host-side I/O, not mind code. A pure step emits `{kind: "llm.complete", correlation_id, payload: {purpose, prompt, schema}}`; the host awaits `port.dispatch(action)` and queues the resulting `llm.reply` for a later step with the same ID. Its payload contains either `reply` (validated JSON) or `error`; invalid replies never reach the mind as data. Ajv checks draft 2020-12 schemas without coercion or network reference loading; unsupported schemas fail closed. The default `recorded` backend reads `evals/recordings/<sha256>.json`, keyed by canonical JSON of purpose, prompt and schema (not the correlation ID). Missing recordings throw with the prompt. `scripted` accepts a test function. `modelPortFromConfig` selects `live` only via host config or `CRAFTMAX_MODEL_BACKEND=live` and loads an external ESM adapter from `CRAFTMAX_MODEL_ADAPTER`, exporting `default {complete(request)}`. No provider SDK or model is selected here. `CRAFTMAX_MODEL_RECORD=1` (or `config.record: true`) records validated live replies only. The host owns sequencing and logical time; `T-MIND-modelport` runs a pure scripted mind exchange twice against recordings and compares canonical JSONL bytes with networking disabled. See `minds/README.md` for commands and the configuration seam.
+
+Live model calls additionally support normalized token streams with
+activity-refreshed `inactivityTimeoutMs` (default30s, maximum120s) and an
+independent hard `maxWallMs` (default10min, maximum1h). Output, reasoning and
+tool-argument chunks refresh inactivity; metadata/keepalives do not. Deadline
+failures produce `model_inactivity_timeout` or `model_max_wall_timeout` without
+partial replies/recordings. Complete-only live adapters receive a wall cap;
+recorded/scripted complete behavior stays clock-free. Host abort and injected
+monotonic test clocks never enter reducer state or recording identity. The
+opt-in `connector/model-stream.mjs` chat SSE adapter shares these bounds and
+releases its reader on abort; default demos remain recorded. See the
+[stream contract](../minds/model-port/README.md#streaming-deadlines-host-io-only).
 
 ### Golems and allays: fast loop and slow path
 
