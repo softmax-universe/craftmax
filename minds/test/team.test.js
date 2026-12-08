@@ -77,6 +77,34 @@ test('an unseen support frontier never falls back to an aerial walking waypoint'
  answer({what:'nearest_blocks',blocks:[{pos:{x:other.x,y:77,z:other.z},block:'minecraft:stone'}]});
  assert.equal(out.actions[0].kind,'mc.goto');assert.equal(out.actions[0].payload.y,78);
 });
+test('outside walker observations without visible edge supports stop boundedly before fetching or placing',()=>{
+ // A low-eye walker outside the west edge can see the exterior floor, while
+ // centre-directed rays to the floor under x=0 hit an intervening floor cell.
+ // This is deliberately NOT the omniscient floor used by rig() above.
+ const body='bolt',edge=placements.filter(p=>p.x===0);
+ let memory=step({kind:'build.context',body,payload:context()},initialMemory(body)).memory;
+ let out=step({kind:'job.start',body,payload:{id:'occluded-floor',kind:'build',params:{source:params.source,placements:edge}}},memory);
+ const queue=[...out.actions],sent=[];memory=out.memory;
+ while(queue.length) {
+  assert.ok(sent.length<100,'one bounded inspection per region cell');
+  const a=queue.shift();sent.push(a);let code,evidence={};
+  if(a.kind==='mc.goto'){code='arrived';evidence={pos:{...a.payload}};delete evidence.pos.r;}
+  else if(a.kind==='mc.query') {
+   code='queried';evidence=a.payload.what==='inventory'?{what:'inventory',inventory:[]}:
+    {what:'nearest_blocks',blocks:Array.from({length:7},(_,i)=>({pos:{x:-1,y:77,z:i-1},block:'minecraft:stone'}))};
+  } else if(a.kind==='mc.stop')code='stopped';
+  else if(a.kind==='mc.reply')code='shown';
+  else assert.fail(`unobserved support must not authorize ${a.kind}`);
+  out=step({kind:'mc.result',body,correlation_id:a.correlation_id,payload:{status:'done',code,evidence}},memory);
+  memory=out.memory;queue.push(...out.actions);
+ }
+ assert.equal(memory.job.status,'needs-help');
+ assert.equal(memory.job.failure.code,'no_supported_frontier');
+ assert.equal(memory.job.placed,0);assert.equal(memory.job.held,null);
+ assert.equal(new Set(memory.job.explored).size,edge.length);
+ assert.equal(sent.filter(a=>a.kind==='mc.query'&&a.payload.what==='nearest_blocks').length,edge.length);
+ assert.deepEqual(memory.banned,[],'an occluded observation is not a failed action');
+});
 test('trusted build context cannot change live ownership; occupied reserve slots preserved',()=>{
  let m=initialMemory('bolt');m=step({kind:'build.context',body:'bolt',payload:context()},m).memory;
  const out=step({kind:'job.start',body:'bolt',payload:{id:'b',kind:'build',params}},m);m=out.memory;
