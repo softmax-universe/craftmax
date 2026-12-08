@@ -1,9 +1,8 @@
 # Project notes
 
-- Cogent E2E: `examples/cogent-e2e/README.md`.
-- Knowledge/learning: `docs/knowledge/`, `minds/programs/LEARNING.md` (reference).
-
-
+- Tickets: `connector/README.md`; E2E: `examples/cogent-e2e/`.
+- `docs/knowledge/`
+- Learning: `minds/programs/LEARNING.md` (reference only).
 
 - Duplex helper: `coglets/minecraft-helper/README.md`; isolated WASI guest, command-seat/actuator links; `bash coglets/minecraft-helper/check.sh`.
 
