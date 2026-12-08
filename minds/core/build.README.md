@@ -85,6 +85,13 @@ regression budget](../../docs/ideas/skill-build.md#build-engineering-regression-
 It prints `engineering_budget=PASS` only after these assertions. David's launch
 work-rate gate remains unset; #36's scripted benchmark is not this comparator.
 
+## Surveyed sites, default sizes and roads
+
+[build-survey.README.md](build-survey.README.md) defines the opt-in job-bound
+visible-cell survey contract, full-volume site selection, finite default-size
+announcement/receipt barrier, stepped pyramids and additive grade-aware roads.
+The explicit-size/explicit-origin and block-list APIs above are unchanged.
+
 ## Verification
 
 - Offline: `node --test minds/test/build*.test.js`; full guarded suite:

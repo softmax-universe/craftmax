@@ -2,7 +2,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {StoryCapture,capturePath} from './story-capture.mjs';
 // Fixed bindings for actual OwnerRepliesMindHost / LimitsMindHost story fixtures.
 export function ownerRepliesCapture(path,mind='product-owner-replies'){
- if(!['product-owner-replies','product-limits'].includes(mind))throw Error('unsupported instruction capture');
+ if(!['product-owner-replies','product-limits','product-owner-storage'].includes(mind))throw Error('unsupported instruction capture');
  if(path!==undefined)path=capturePath(path);
  let capture;
  return {
