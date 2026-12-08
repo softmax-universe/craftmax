@@ -475,6 +475,19 @@ Two additions for the client adapter, which the host server never sees:
 
 **One conformance suite.** Coglet's rule is that every implementation passes the same suite, so the host server's server adapter and the Mineflayer client adapter run the same tests. The Mineflayer adapter also works today against our minecraft-api server, so helper skills can be built and tested on a player body before the host server's adapter exists.
 
+### Planning knowledge and prompt hygiene
+
+[Java 1.21.8 mechanics](knowledge/README.md) are curated background knowledge,
+separate from world memory and the lossless schema-generated
+[action reference](knowledge/tool-reference.md). Current observations, capabilities
+and host policy remain authoritative. The generator's always-on CI drift check
+keeps descriptions/constraints tied to `spec/v0.1/`, not hand-written prompts.
+The host-side [model port](../minds/model-port/README.md) forwards optional
+reasoning budgets and purpose-routes live requests without changing pure reducers
+or legacy recordings. [Helper memory](../minds/memory/README.md#structured-failure-reflections)
+retains at most 16 typed coordinate/code/constraint counters; repeated failures
+can be explicitly projected for planning, never raw world prose or new authority.
+
 ### Observed-job recovery scope (#56)
 
 The opt-in [durable observed-job host](../minds/memory/recovery.README.md) commits

@@ -13550,11 +13550,44 @@
     ],
     "imports": []
   },
+  "minds/core/discovery.js": {
+    "classification": "pure-reducer",
+    "executableSignature": "e03d517ef246188f02c4026f91e34bce9337e05d9f26b820e1431c696b9ebed9",
+    "callsSignature": "c647f1aad8218a3342f25a9e6179c2dba3ae5080a0a501042c50b63be63068a6",
+    "callCount": 213,
+    "sendSites": [
+      {
+        "context": "<module>/discoveryStep/query",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "fb0b71f5cc17768c181f3991715c8a0f47aef4d7e15876d98b006412cf2f09d8"
+      },
+      {
+        "context": "<module>/discoveryStep/returnHome",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "38608227ecca7a70d08ed8103b3c324277a96992eb4b68980abb5f7f78f848e8"
+      },
+      {
+        "context": "<module>/discoveryStep/next",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "8d95274def3bd9dddd6b315c95593021fcee18026e2d0f74908b7c1c54d90758"
+      },
+      {
+        "context": "<module>/discoveryStep",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "5691f2b500ba62f8da8e90a00af182e29332230263e47b93732d1100374dcc68"
+      }
+    ],
+    "imports": []
+  },
   "minds/core/index.js": {
     "classification": "pure-reducer",
-    "executableSignature": "40689ffe4ca78a2bab4d5e83af4ea759b3c21e9f85da7f9b25f7f90d83f43a26",
-    "callsSignature": "98df0a7db434ab930ca1d818a5d568c5133be06e09e08e9f58ab085625134adc",
-    "callCount": 164,
+    "executableSignature": "762693e61e0d8fe3a50fa9aaeff9025ea9a04c16e376ef8a1e589235ff83b230",
+    "callsSignature": "a139f0b77c8090642796dc8423ef2d886d79c5e80aa3ca0d26a6fab3af5ebedc",
+    "callCount": 171,
     "sendSites": [],
     "imports": [
       {
@@ -13562,6 +13595,18 @@
         "specifier": "./build.js",
         "target": "minds/core/build.js",
         "signature": "30169a22b1798f465c5c86d36e0d28dd14f89772764f19c4ec37b481325e2ca9"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./discovery.js",
+        "target": "minds/core/discovery.js",
+        "signature": "a16dd8e78e54283e11e2297277b5ef641c892ecb1bdbb937ec296bef43b6f5c0"
+      },
+      {
+        "kind": "ExportNamedDeclaration",
+        "specifier": "./discovery.js",
+        "target": "minds/core/discovery.js",
+        "signature": "f36886581fbf82b3dccf7e618ca3e55bbecd454a94fc5237b2861a867c0dd8dd"
       },
       {
         "kind": "ImportDeclaration",
@@ -14067,9 +14112,9 @@
   },
   "minds/memory/index.js": {
     "classification": "legacy-callback",
-    "executableSignature": "9fb31469d86772311f2787e4478f663a1bee3f0f3be3f02104ea25d9f02831c8",
-    "callsSignature": "2622cb5070be85bf2e47a7e74b7f7870f879ece2a8c661a1136b5056a5b9d6e6",
-    "callCount": 177,
+    "executableSignature": "7391d9b18a1a0b3ed7277825e8af98bea134f00fae050bccecd9b6b7a7d644e5",
+    "callsSignature": "a4580566f4029de67a6145e156149fcd880676e929cb1c6935a171b5caa79281",
+    "callCount": 182,
     "sendSites": [
       {
         "context": "<module>/HelperRuntime/drain/action",
@@ -14114,6 +14159,18 @@
         "specifier": "../core/index.js",
         "target": "minds/core/index.js",
         "signature": "02e59c0e7e268234e84654e01449a86593d2e39cc8124fc35a205b0844e76752"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./reflections.js",
+        "target": "minds/memory/reflections.js",
+        "signature": "5c4bdd27a7c58211371a20850c964272363bdee74fbcdeb89c3925bc9048d306"
+      },
+      {
+        "kind": "ExportNamedDeclaration",
+        "specifier": "./reflections.js",
+        "target": "minds/memory/reflections.js",
+        "signature": "c8a09721f69ccd95c57909cc565c36193dbf90cd01ad13145d16b0e4f0235ff4"
       }
     ]
   },
@@ -14162,6 +14219,14 @@
         "signature": "e7f8bb98e87ffa7d67fd62235fb24020b08b204a23ad330cddab3ad313e7455e"
       }
     ]
+  },
+  "minds/memory/reflections.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "e65be1926f640867ae98e83512187ccd5e02b104a1bd615e68d586f692d364d4",
+    "callsSignature": "663503a55d4c7c6c4d3ddc333f28b3b438f54ca7b0facc7b16d64310299da52d",
+    "callCount": 27,
+    "sendSites": [],
+    "imports": []
   },
   "minds/memory/storage-network.js": {
     "classification": "reviewed-runtime",
@@ -14261,9 +14326,9 @@
   },
   "minds/model-port/index.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c2968d8b75affa15ca5175bdedc37a8f3edcdc3b60308e7b093298de3da43d3d",
-    "callsSignature": "04344f3054a842a416a61791cfc0f008330524a48665815dab307a744fd2597d",
-    "callCount": 70,
+    "executableSignature": "73bcd00b3085dc240a8b53f6ced929a7e297b43f8c0b88d6662145e0f925a1b9",
+    "callsSignature": "a0b96dc0092a421fd6ec953502e98aa556c76fd97bbe5dd4b631c96ee975f50d",
+    "callCount": 80,
     "sendSites": [],
     "imports": [
       {
@@ -16368,6 +16433,33 @@
         "specifier": "../../driver/src/rcon.mjs",
         "target": "driver/src/rcon.mjs",
         "signature": "9212adcfc6cb8199617846ed0eb6d02ab36acd6b3017509714c7801d4a71c062"
+      }
+    ]
+  },
+  "scripts/generate-tool-docs.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "a918997f2153b1528558613b61eb5878381318294e206676917ee293d7c5df22",
+    "callsSignature": "c327ae624ad9903259846af362376ae577025c8eda191272ab6d0341161d73f0",
+    "callCount": 70,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "adc07dd52502856c5d5afa99c2a1dd74263df2bdc529159def9b1a196e13bf56"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "7fdb752aaba6fadad5aa8fc9c416896fdf8a4fd35f7efb2cdfc6ab54c2c7d31e"
       }
     ]
   },
