@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "id": "build_adjacent_tree",
+  "scenario": "tree",
+  "scene": {
+    "blocks": [
+      {
+        "pos": {
+          "x": 0,
+          "y": 64,
+          "z": 0
+        },
+        "block": "minecraft:oak_log"
+      },
+      {
+        "pos": {
+          "x": 0,
+          "y": 65,
+          "z": 0
+        },
+        "block": "minecraft:oak_log"
+      },
+      {
+        "pos": {
+          "x": 1,
+          "y": 65,
+          "z": 0
+        },
+        "block": "minecraft:oak_log"
+      },
+      {
+        "pos": {
+          "x": 2,
+          "y": 65,
+          "z": 0
+        },
+        "block": "minecraft:oak_planks"
+      },
+      {
+        "pos": {
+          "x": 0,
+          "y": 66,
+          "z": 0
+        },
+        "block": "minecraft:oak_leaves"
+      }
+    ],
+    "root": {
+      "x": 0,
+      "y": 64,
+      "z": 0
+    },
+    "log": "minecraft:oak_log",
+    "structure": "minecraft:oak_planks"
+  },
+  "invariant": {
+    "description": "A connected log component attached to a wooden structure is left intact, even when it has leaves.",
+    "expected": {
+      "dug": [],
+      "remaining": [
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": 0
+          },
+          "block": "minecraft:oak_log"
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 65,
+            "z": 0
+          },
+          "block": "minecraft:oak_log"
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 65,
+            "z": 0
+          },
+          "block": "minecraft:oak_log"
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 65,
+            "z": 0
+          },
+          "block": "minecraft:oak_planks"
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 66,
+            "z": 0
+          },
+          "block": "minecraft:oak_leaves"
+        }
+      ]
+    }
+  },
+  "negative": "logs-are-always-timber"
+}
