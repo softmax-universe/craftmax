@@ -113,6 +113,14 @@ test('mutation: a pure reducer acquires a send callback', () => {
   rejected(mutate({'minds/core/index.js': 'export function escapedReducer(send) { send({kind:"mc.reply"}); }'}), /unreviewed calls: minds\/core\/index.js/);
 });
 
+test('discovery stays a reachable pure reducer with no imports and fences new effects', () => {
+  const file = 'minds/core/discovery.js';
+  assert.equal(census.modules.get(file).classification, 'pure-reducer');
+  assert(census.reachable.has(file));
+  assert.deepEqual(census.modules.get(file).imports, []);
+  rejected(mutate({[file]: 'export const escapedDiscovery = transport => transport.send("raw");'}), /unreviewed calls: minds\/core\/discovery.js/);
+});
+
 test('mutation: duplicate of an existing invocation cannot reuse a reviewed signature', () => {
   const file = 'driver/src/mesh.mjs';
   rejected(mutate({[file]: 'export const duplicateRoute = (connection,op,body,args,options) => connection.act(op,body,args,options);'}), /unreviewed calls:/);
