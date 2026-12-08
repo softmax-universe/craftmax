@@ -27,6 +27,10 @@ Large end-to-end story scenes are great for integration coverage, but subtle gam
 3. **CI placement:**
    - Keep pure-mind offline execution in `evals` fast tests; keep any heavy physical Paper runs in `paper-stories-and-soak` (preserving the 2–3 min `paper-smoke` budget).
 
+## What Not to Take / Non-Goals
+
+No new production skills, replacement of end-to-end stories, or claim that offline fixtures prove physical Minecraft behavior. Physical execution stays optional and separate from the fast offline acceptance gate.
+
 ## Acceptance Criteria
 
 - [ ] Declarative micro-fixture runner and the 6 initial single-invariant fixtures live under `evals/` and run deterministically offline in `<5s`.

@@ -22,6 +22,10 @@ As CraftMax's `minds/`, `client-adapter/`, and `connector/` subsystems grow unde
 2. **Document invariants in `AGENTS.md` and `.repopt/notes/worker.md`:**
    - Add concise guidance on keeping hand-written source files under `1,000` LOC (splitting by responsibility before growth) and fixing LLM tool-selection/grounding errors by inspecting traces and tightening prompts/schemas rather than layering brittle regex intent routers on top.
 
+## What Not to Take / Non-Goals
+
+No bulk decomposition of existing files, generated-source caps, or replacement of deterministic safety/authorization checks with prompts. Existing oversized files are grandfathered; this proposal adds only the ratchet and concise engineering guidance.
+
 ## Acceptance Criteria
 
 - [ ] `.repopt/repo-loop.yaml` includes the ratchet file-size probe and `repopt doctor . --run-probes` passes cleanly on `main`.

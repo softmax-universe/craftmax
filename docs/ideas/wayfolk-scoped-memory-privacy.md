@@ -26,6 +26,10 @@ Once helpers support owner delegation, multi-player plots, or shared village spa
    - Missing or unrecognized `visibility` fails closed (treated as `owner_private`).
    - Preserve existing positive-projection isolation: world text (signs, books, entity names) still never enters memory.
 
+## What Not to Take / Non-Goals
+
+No implicit sharing, visibility promotion during consolidation, raw-world-text storage, or new delegation authority. Shared reads still require authenticated plot/village membership; missing reader or author identity denies access.
+
 ## Acceptance Criteria
 
 - [ ] Unit tests in `minds/test/` prove `owner_private` facts are readable only by `authorId`, invisible to delegates/other `p_*` readers, and fail closed when visibility metadata is missing/malformed.

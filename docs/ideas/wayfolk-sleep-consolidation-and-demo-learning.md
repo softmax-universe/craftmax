@@ -24,6 +24,10 @@ Over long sessions, helper memories accumulate redundant failure notes and overl
    - Compile the observed sequence into a candidate checked JSON `minds/programs/` draft (`mc.goto`, `mc.dig`, `mc.place`, `until`) and validate it against claim/capability/fuel gates.
    - Require explicit owner confirmation before saving or replaying the learned routine.
 
+## What Not to Take / Non-Goals
+
+No passive capture of bystanders, raw chat/sign/book retention, automatic execution of learned drafts, or cross-scope memory promotion. This slice only produces checked drafts through the existing synthesis/program gates, not a new synthesis runtime.
+
 ## Acceptance Criteria
 
 - [ ] Unit tests in `minds/test/` prove sleep-time consolidation deduplicates structured failure reflections, respects budget caps, and preserves `owner_private` vs. `plot_shared` boundaries.

@@ -25,6 +25,10 @@ Running LLM calls for routine plot maintenance (harvesting mature crops, keeping
 3. **Strict preemption:**
    - Any explicit owner instruction, pause, stop, or `owner_away=off` preempts upkeep immediately on the standard stop barrier.
 
+## What Not to Take / Non-Goals
+
+No autonomous expansion outside the claim, unbounded stockpiling, new item-transfer authority, or LLM fallback; existing claim, storage-custody, and away-mode gates remain mandatory.
+
 ## Acceptance Criteria
 
 - [ ] Pure-step unit tests in `minds/test/` prove upkeep selects ripe-crop / below-ceiling chores with zero model-port calls, stops cleanly when stock reaches ceiling, and never runs outside claim bounds.

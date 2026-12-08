@@ -23,6 +23,10 @@ Fixed wall-clock HTTP timeouts prematurely kill valid slow-reasoning turns (e.g.
 2. **Deterministic fake-clock tests:**
    - Keep `minds/model-port/` pure/deterministic in unit tests via injected monotonic clock / stream fakes (no live model calls in CI).
 
+## What Not to Take / Non-Goals
+
+No infinite streaming lifetime, automatic retry of uncertain calls, provider credentials in core, or keepalive-only deadline refresh. Existing cancellation, budget, and output-validation gates remain unchanged.
+
 ## Acceptance Criteria
 
 - [ ] Unit tests in `minds/test/` and `connector/test/` prove a slow stream producing periodic reasoning/output tokens completes past `inactivityTimeoutMs` (up to `maxWallMs`), while a stalled stream aborts cleanly at `inactivityTimeoutMs`.
