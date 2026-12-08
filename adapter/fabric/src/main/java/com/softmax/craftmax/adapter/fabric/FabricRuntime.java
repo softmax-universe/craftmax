@@ -73,7 +73,7 @@ final class FabricRuntime implements ActionHandler {
         assertThread();
         if(!FabricState.validName(name)) throw new IllegalArgumentException("name must be 1..24 ASCII letters/digits (start with a letter)");
         if(!state.opening.allows(owner.getUUID()) || state.kills.global() || !healthy || !audit.healthy()) throw new IllegalArgumentException("helpers switched off");
-        if(state.helpers.values().stream().anyMatch(h->h.owner().equals(owner.getUUID()))) throw new IllegalArgumentException("one helper per owner");
+        if(state.helpers.values().stream().anyMatch(h->h.owner().equals(owner.getUUID()))) throw new IllegalArgumentException("one helper per owner; use /helper dismiss <name> to retire an unloaded or missing helper before replacing it");
         ServerLevel level=(ServerLevel)owner.level();
         if(!state.claimed(owner.getUUID(),level.dimension().identifier().toString(),owner.getX(),owner.getZ())) throw new IllegalArgumentException("claim here first");
         Allay allay=EntityTypes.ALLAY.create(level,EntitySpawnReason.COMMAND);
@@ -145,7 +145,7 @@ final class FabricRuntime implements ActionHandler {
         if(b==null) { terminal.accept(Result.rejected(state.kills.killed(a.body())?"killed":"unknown_body","helper unavailable")); return; }
         String gate=b.workRefusal();
         if("owner_away".equals(gate) && a.op().equals("mc.reply")) gate="no_owner_online";
-        if(gate!=null && !a.op().equals("mc.stop")) { terminal.accept(Result.rejected(gate,"host policy refused")); return; }
+        if(gate!=null && !a.op().equals("mc.stop")) { terminal.accept(Result.rejected("body_gone".equals(gate)?"unknown_body":gate,"host policy refused")); return; }
         if(!OPS.contains(a.op())) { terminal.accept(Result.rejected("unsupported","not advertised")); return; }
         if(a.op().equals("mc.reply")) {
             ServerPlayer owner=b.owner(); if(owner==null) { terminal.accept(Result.rejected("no_owner_online","owner unavailable")); return; }
@@ -171,7 +171,9 @@ final class FabricRuntime implements ActionHandler {
         }
     }
     static Map<String,Object> lookingAt(ServerPlayer player) {
-        var hit=player.pick(6,0,false);
+        var eye=player.getEyePosition();
+        var hit=player.level().clip(new net.minecraft.world.level.ClipContext(eye,eye.add(player.getViewVector(1).scale(6)),
+            net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,player));
         if(!(hit instanceof net.minecraft.world.phys.BlockHitResult block) || hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK) return null;
         var p=block.getBlockPos();
         if(!player.level().hasChunkAt(p)) return null;

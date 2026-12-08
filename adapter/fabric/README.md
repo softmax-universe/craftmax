@@ -38,6 +38,9 @@ kill state, player data classes and opening policy persist under config/craftmax
 Restored claims require explicit integer coordinates; malformed snapshots fail closed.
 Dismiss also retires unloaded/missing helpers; later-loaded tagged orphan Allays are
 discarded, so an interrupted spawn cannot permanently occupy the owner's slot.
+Recovery is explicit: `/helper dismiss <name>` retires missing or unloaded records
+before replacement. Startup never guesses that an unseen UUID is lost: its chunk
+may simply be unloaded. The spawn refusal explains the recovery command.
 An unreadable safety snapshot or failed audit locks/refuses work rather than
 silently unlocking. actions.jsonl records terminal receipts.
 
@@ -71,6 +74,8 @@ before vanilla player-target resolution and fenced to the originating connection
 unrelated player commands remain vanilla. Replies to absent owners refuse with
 `no_owner_online` without bypassing kill or opening policy.
 An occluded owner stays online in state, but their position is omitted until visible.
+Offline/other-dimension owners receive status only, with empty world observations.
+Pointing uses the current eye/view ray, collision shapes and no fluids.
 
 Verification includes native Minecraft item/block/container types on mocked
 server ports (claims, native use/break vetoes, callback snapshot fences, conservation,

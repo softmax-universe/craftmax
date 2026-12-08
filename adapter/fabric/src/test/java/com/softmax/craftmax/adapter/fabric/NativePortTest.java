@@ -64,6 +64,7 @@ class NativePortTest {
         body=spy(new FabricBody(runtime,helper,entity)); doReturn(null).when(body).workRefusal();
         ServerPlayer player=mock(ServerPlayer.class); when(player.gameMode()).thenReturn(net.minecraft.world.level.GameType.SURVIVAL); when(player.getMainHandItem()).thenReturn(ItemStack.EMPTY);
         when(player.level()).thenReturn(level); when(player.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(3,65,0));
+        when(player.getViewVector(1)).thenReturn(new net.minecraft.world.phys.Vec3(-1,0,0));
         var players=mock(net.minecraft.server.players.PlayerList.class); when(server.getPlayerList()).thenReturn(players); when(players.getPlayer(owner)).thenReturn(player);
         doReturn(player).when(body).owner();
         barrel=new BarrelBlockEntity(target,Blocks.BARREL.defaultBlockState());
@@ -82,6 +83,18 @@ class NativePortTest {
         assertEquals(false,body.query("clear_path").get("clear"));
         when(level.clip(any())).thenReturn(BlockHitResult.miss(new net.minecraft.world.phys.Vec3(3,65,0),net.minecraft.core.Direction.UP,target));
         assertEquals(Map.of("x",3,"y",64,"z",0),((Map<?,?>)body.state().get("owner")).get("pos"));
+    }
+    @Test void offlineStateDoesNotReadWorldObservations() {
+        doReturn(null).when(body).owner();
+        var state=body.state(); assertEquals(false,((Map<?,?>)state.get("owner")).get("online"));
+        for(String key:List.of("near","scan","entities")) assertEquals(List.of(),state.get(key));
+        verify(body,never()).scan(anyInt(),anyInt()); verify(body,never()).entities();
+    }
+    @Test void deadBodyFreshWorkRefusesWithSchemaValidUnknownBody() {
+        runtime.bodies.put(body.helper.id(),body); doReturn("body_gone").when(body).workRefusal();
+        var results=new ArrayList<Result>(); runtime.handle(action("mc.take"),results::add);
+        assertEquals("unknown_body",results.getFirst().code());
+        assertTrue(com.softmax.craftmax.adapter.wire.Schemas.load().validate("result.schema.json",FabricState.JSON.valueToTree(results.getFirst())).isEmpty());
     }
     @Test void unloadedDismissalRetiresSlotAndDiscardsLateOrphanButNotWildAllay() throws Exception {
         runtime.state.helpers.put(body.helper.id(),body.helper); runtime.state.save();
@@ -361,7 +374,14 @@ class NativePortTest {
     }
     @Test void nativePointedOwnerChatSerializesAgainstHeardSchema() {
         ServerPlayer player=body.owner(); when(player.getUUID()).thenReturn(body.helper.owner()); when(player.blockPosition()).thenReturn(target);
-        when(player.pick(6,0,false)).thenReturn(new BlockHitResult(new net.minecraft.world.phys.Vec3(1,64,0),net.minecraft.core.Direction.UP,target,false));
+        when(level.clip(any())).thenAnswer(i->{
+            net.minecraft.world.level.ClipContext ray=i.getArgument(0);
+            assertEquals(player.getEyePosition(),ray.getFrom());
+            assertEquals(player.getEyePosition().add(-6,0,0),ray.getTo());
+            assertTrue(ray.getBlockShape(Blocks.TALL_GRASS.defaultBlockState(),level,target).isEmpty());
+            assertTrue(ray.getFluidShape(net.minecraft.world.level.material.Fluids.WATER.defaultFluidState(),level,target).isEmpty());
+            return new BlockHitResult(new net.minecraft.world.phys.Vec3(1,64,0),net.minecraft.core.Direction.UP,target,false);
+        });
         FabricRuntime observed=spy(runtime); observed.bodies.put(body.helper.id(),body);
         var schemas=com.softmax.craftmax.adapter.wire.Schemas.load(); var codec=new com.softmax.craftmax.adapter.wire.Codec(schemas);
         var emitted=new ArrayList<com.fasterxml.jackson.databind.JsonNode>();
