@@ -998,9 +998,9 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "19430a07470f1d16d3ba0e716c37c3d619adefdee035c1c0c8cd229e9c5d3940",
-    "callsSignature": "add4dcd303c1755a4ec9f23fb332d0148b57befb4f75258eaa7bdab404c3265f",
-    "callCount": 313,
+    "executableSignature": "75122bd275320a0ae25146ef7753b38f7c9fc9f2df72ac050fc7bce3b400db13",
+    "callsSignature": "a48585d49ee449e3403834f919299b226de6084f24d2cab0bc572ea137cde62f",
+    "callCount": 321,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -1048,7 +1048,7 @@
         "context": "<module>/Aide2Bridge/#push",
         "callee": "this.#send",
         "type": "CallExpression",
-        "signature": "9abb9d1cdb5d37494db576297c5ede14ca2d3e1a980385d1a56c593df8555873"
+        "signature": "fe21072c126399895cee98a66b5f310d0fb3e604a0842665fc46bb96d65f46da"
       },
       {
         "context": "<module>/Aide2Bridge/#chat",
