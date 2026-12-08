@@ -5,9 +5,6 @@
 - `coglets/minecraft-villager/README.md`.
 - Forestry: `minds/core/forestry.README.md`.
 
-- Villager: `coglets/minecraft-villager/README.md`.
-- Golem: `docs/demo/adapter.md`.
-- `minds/model-port/README.md`: token refresh; no partial recordings.
 - Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
 - Hygiene: source `<1,000` LOC, minds500; `python3 scripts/file_size_ratchet.py`. Fix model behavior via prompts/schemas/grounding + eval, not regex routers; safety/auth stay coded.
 
