@@ -1,13 +1,11 @@
 # Worker notes
 
-- Golem: `docs/demo/adapter.md`.
-- `minds/model-port/README.md`: token refresh; no partial recordings.
-- `coglets/minecraft-villager/README.md`.
+- Golem: `docs/demo/adapter.md`; villager: `coglets/minecraft-villager/README.md`; model tokens: `minds/model-port/README.md` (no partial recordings).
 
 - Learning: `minds/programs/LEARNING.md`; full privacy tags, durable typed expiry; confirm export/replay.
 
 - Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
-- Fabric: `adapter/fabric/README.md`.
+- Fabric: `adapter/fabric/README.md`. Session-create/save failures: reconcile unknown outcomes and read back existing WIP/PR effects before resuming; no blind resend or speculative storage/process repair (`session-gotchas.md`).
 
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
@@ -57,15 +55,15 @@
   - Replies (`minds/test/{reply-filter,owner-reply-gate,owner-text-gate}.test.js`, `evals/replies/`): shared owner roots across helpers/restarts; no uncertainty retry; floored-cell arrivals; premature receipts never settle text.
   - Limits (`minds/test/limits.test.js`, `evals/limits/run.mjs`): one runtime per owner shard; reserve pre-dispatch including replans; keep cross-helper stop fences.
   - Programs (`minds/test/programs.test.js`, `program-owner.test.js`, `evals/programs/`): `mc.goto` receipts are floored cells (validate half-open-cell/sphere intersection); whisper to `Pip`, not `[AI] Pip`; parse before kit/claim gates; latch kill/exhaustion; reject FIFOs via nonblocking open + fd-type gate.
-  - Memory (`minds/memory/README.md`): atomic IDs/caps; never evict bans/dedupe. Facts need `p_*` author and reader projection; shared membership gates authors too. Authorless legacy unreadable, checkpoints host-only. Test: `scoped-memory-privacy.test.js`.
-  - Memory/storage: `minds/test/memory.test.js`, `minds/memory/README.md`, `evals/jobs/storage-paper.test.mjs`; atomic IDs, capacity pre-admit, no ban/consumed-ID eviction.
+  - Memory (`minds/memory/README.md`): atomic IDs/capacity pre-admit; never evict bans/consumed IDs/dedupe. Facts need `p_*` author and reader projection; shared membership gates authors too. Authorless legacy unreadable, checkpoints host-only. Tests: `minds/test/{memory,scoped-memory-privacy}.test.js`, `evals/jobs/storage-paper.test.mjs`.
+
   - Villager packs & evals: `node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/`; `node evals/villager/run.mjs` (minds deps, offline guard); require exact coordinate-backed directions/citations.
 - **Simulated owners, stories & saved jobs (`evals/jobs/README.md`):**
   - `evals` links driver (`install-links=true`); rerun `npm --prefix evals ci` after driver edits. Pre-login `bot.quit` may be absent (`joinOwner` closes socket). Optimistic clicks: bounded RCON chest polling; fresh `forcedMove` before each RCON teleport/container open. Never retry transfers.
   - Stories: coverage≠execution; status accepts completed main pushes and `(stories)` owner only. Claims mutation: only US-NBR-01 fails; 10m/catalog, 35m CI, unchanged <=180s/story; timeout retains phase/output.
   - Counterfactuals: `evals/counterfactual/README.md` owns trial/stock/rescue/late-receipt invariants. Bad trials harmful; trusted errors invalidate/abort; never repair recordings.
   - Saved jobs: disposable loopback only, no endpoint overrides/retries. ONE connector,1..4 claimed owner/body slots/all families. Force-load; scoped reset/drop/comparison, body-ID kill/release (never name). Follow views: leased plot. Drain before close; serialize JSON. `CRAFTMAX_ISOLATION_PAPER=1`: foreign isolation; legacy fixtures serial. Give deferred#180.
-- Operator: README≠delivery; dry-run release default; tags/private assets≠certification. Java tests: driver+connector deps. Setup/landing: `session-gotchas.md`.
+- Operator: README≠delivery; dry-run release default; tags/private assets≠certification. Java tests need driver+connector deps.
 - **AIDE & MCP:**
   - FL-1: flatten with `oneOf`/`not` intact; strict wire. Long idle command: `connector/README.md`.
   - Scale: `ops/aide-scale/README.md`; `surface.event` ack=start≠completion. Cgroup CPU includes bwrap descendants; retain failures/stops.
@@ -79,12 +77,12 @@
 
 
 
-- Reports: `ops/report/README.md`; `node --test ops/report/report.test.mjs`; Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs`. Invariants: project notes (private joins, valid in-window results, escaping/full36k latency).
+- Reports: `ops/report/README.md` owns offline/Paper commands; preserve private joins, in-window results, escaping/full36k latency (project notes).
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
 - Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
-- Fleet: `ops/fleet/README.md`; bounded last-known roster, exact route/generation fences, watchdog<=10s/1s. `node --test ops/fleet/*.test.mjs`:1,000 simulated helpers, no Paper/model.
+- Fleet: `ops/fleet/README.md`; bounded roster, exact route/generation fences, watchdog<=10s/1s. Tests simulate1,000 helpers, not Paper/model.
 - Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.
 - Metrics: `ops/metrics/README.md`; `ops/load/run.sh --scenario alerts` (synthetic/virtual, no live model).
 - On-call (#83 reference shipped): `ops/oncall/README.md`; offline `node --test ops/oncall/docs.test.mjs`; owned Paper `CRAFTMAX_ONCALL_PAPER=1 node --test ops/oncall/kill-all.test.mjs`. Two moving helpers≠production acceptance. Operator agreement/staging owner-descoped; proposal unagreed. Never auto-release real incidents.
@@ -94,7 +92,7 @@
 - Guard/team/mine/recovery: `minds/core/{guard,team,mine,build-resume}.README.md`; walking reconnect needs fresh confirmation. `--only walk-mine` is quarry-only, not basement/mesh; retain whole-cell reach after radius-one arrival.
 
 
-- **Client invariant:** Real player/window/item effects/attribution; no upstream patch, synthetic success or six-suite waiver. Withdrawal uncertainty fences reuse; never replace caches/synthesize collect. Native proof/continuation checks: `judge.md` “Client proof”; evidence: `docs/evidence/client-adapter/`.
+- **Client invariant:** Real effects/attribution; no upstream patch, synthetic success or six-suite waiver. Uncertain withdrawal fences reuse; no cache replacement/forged collect. Native checks: `judge.md` “Client proof”; `docs/evidence/client-adapter/`.
 - Product stories: `evals/stories/product-*.mjs`; private hosts, real receipts/audit/client/world. Follow: vanilla walking/client+server travel/multiple deadlines. Reviewed ask/decline prose only; other shapes redirect before normalization. Preserve legacy corpus. `until(fn,timeout)` numeric; request→envelope, act→result.
 - Follow: `small-jobs-product` records checkpoint/event/ack ID; sync/non-reentrant observers; sealed tapes fence late receipts. Recovery: parent fsync/ACK before child effects; real initialization, not IPC flush.
 - Product replay: `evals/replies/story-map.json`; private AgentSession/both classes. Stop precedes inference/quotas; restock owns shortage facts/custody fences. Away≠product. Never forge receipts/delete custody. Capture failure fences dispatch. Full evals pins host hashes: requalify real CLIs, never hashes alone.
