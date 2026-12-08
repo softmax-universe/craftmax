@@ -16,7 +16,7 @@ rt.store.save = s => {
 };
 if (!rt.snapshot().core.job) rt.accept({ kind: 'job.start', body: 'helper-memory', payload: {
   id: 'move-1', kind: 'move-block', params: { from, to: destination === 'storage' ? 'storage' : target, block: 'minecraft:stone' },
-} });
+} }, {readerId:'p_owner'});
 await rt.drain(async action => {
   const w = JSON.parse(fs.readFileSync(worldFile));
   if (w.receipts[action.correlation_id]) return w.receipts[action.correlation_id];
