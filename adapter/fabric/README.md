@@ -23,8 +23,13 @@ only 127.0.0.1:25680. Transport/auth values match the shared endpoint: ws/wss/tl
 token/mtls. TLS paths use tls.key-store, tls.password-file and tls.trust-store.
 Never expose an offline-mode disposable development server publicly.
 
-/helper claim creates a non-overlapping 32x32 full-height reference plot centered
-on the player. /helper spawn <name> [allay|golem] creates one helper per owner; dismiss removes
+/helper claim creates a non-overlapping 16x16 full-height reference plot centered
+on the player; repeating the exact claim is idempotent and never moves it.
+The disposable fixture may opt into `demo-overlapping-claims=true` for its
+two-owner opening scene; this is false by default and is not an exclusive
+production claim policy. Online movement has a 16-block roam margin; block and
+container mutations remain restricted to the plot itself.
+/helper spawn [name] [allay|golem] creates one helper per owner; dismiss [name] removes
 it. /helper status and help describe availability. Administrative open/class/
 kill/release require native gamemaster permission. Minor is the persisted default
 data class. Allay vanilla AI, interaction/duplication and pickup are fenced only
@@ -56,15 +61,85 @@ and container snapshots are rechecked before effects. Passive ground falling and
 private replies also retain the originating socket, registered body identity and
 monotonic cancellation generation across host callbacks; kill/release or rollout
 exclusion/restoration cannot renew a pending effect's authority. Double chests authorize
-both halves (claim, reach, visibility, locks, obstruction and native use veto),
+both halves (claim, locks, obstruction and native use veto), with reach and
+visibility checked at the addressed half,
 with stable vanilla slot ordering and post-callback topology/content fencing.
 Spectator/adventure owners cannot authorize native block or container work;
 this MVP conservatively requires Survival or Creative mode.
 Unresolved loot tables are refused before slot reads (which would generate loot).
+All half-claim callbacks finish before the callback-free native lock/loot pass;
+later-half policy changes cannot bypass an earlier half's final native checks.
 Containers with stacks above the wire's 64-item cap are refused without disclosure;
 stores never grow a slot above 64. Native chest obstruction includes sitting cats.
 Other protection mods must subscribe to these standard Fabric events or the
 FabricContainerEvents veto phases; the adapter cannot emulate every mod's custom mixins.
+
+## Conformance remediation
+
+`jar` also builds `build/libs/craftmax-fabric-protection-fixture.jar`. Install it
+only on disposable conformance servers alongside the adapter and Fabric API.
+It provides operator-only `cmprotect <mode|status>` and genuinely registers
+pre-commit `FabricContainerEvents.OPEN`, `TRANSFER`, and `PICKUP` listeners.
+These are explicit owner-attributed adapter transfer callbacks, not invented
+vanilla player menu clicks. Other host mods can subscribe too. Each container
+half is authorized; every callback is followed by live topology/content/hand,
+owner, transport, kill and deadline validation. Equal native tile replacement
+is accepted only with equal snapshots, and the commit resolves the live tile
+again rather than writing detached inventory. The fixture is never shaded into
+the production adapter jar.
+
+`mc.pickup` selects actual visible, claim-contained drops within radius eight,
+requires the helper itself inside the strict mutation claim (not its roam margin),
+respects native pickup delay and target ownership, preserves item components,
+fills at most the helper's one stack, and commits only after pickup callbacks
+and revalidation. Vanilla collection stays disabled. Tagged Allays use exact
+equipment equality so count-only changes reach ordinary tracking clients.
+Drop position, world, target, delay and components are rechecked after all host
+callbacks; one candidate's callback cannot authorize a moved earlier candidate.
+Fully consumed drops receive an empty native stack; vanilla discards them on its
+next tick, so synchronous unload listeners cannot interrupt the multi-drop commit.
+The fixture's replacement-position receipt is asserted with
+`fixtures.container_protection.replacement_position=true` in the Fabric config.
+Callback order is addressed-half first, independently of vanilla inventory order.
+
+Indexed helper chunks are persisted and restored using separately owned,
+transient chunk tickets, not global force-load flags. Tickets expire after a
+crash and are removed on shutdown. Restoration requires an online same-world
+owner and current kill/opening eligibility; an offline unload does not renew it.
+Offline work has separate capped retention. Owner-only clicks, stick box selection,
+claim clipping and one-shot instruction consumption use genuine server input.
+Reconnect, kill, opening, world change and owner absence clear selection.
+Player world changes clear synchronously through AFTER_PLAYER_CHANGE_LEVEL, so
+leaving and returning within one tick cannot retain a region. Spawn publishes
+one authoritative body before native insertion; synchronous ENTITY_LOAD adoption
+must not replace its runner or announce it twice.
+After task/protection and state-snapshot age-policy callbacks, publication and
+chunk persistence recheck current body/roster custody; dismissed helpers cannot
+emit stale state or resurrect. Region clipping includes the native maximum Y.
+
+The FB-4 owner bridge opts into `minecraft.end_client_ticks`: primary and secondary
+owners use the same configured factory with normal Mineflayer physics. It frames
+movement with actual tick-end packets and encodes generic entity-use as native
+point-use for currently tracked targets. ViaBackwards 26.1 intentionally drops
+old generic INTERACT (vanilla clients also send INTERACT_AT); Mineflayer does not.
+The bridge changes only input encoding, never observation caches or server reach,
+claim or protection checks. The default Paper owner path remains unchanged.
+The demo moderator includes the shared reference `badword` refusal control,
+alongside its existing deny words and link filter, for both owner classes.
+Transport close cancels work before sending a private resting notice only to
+online owners of visible helpers; stale close callbacks do not affect replacements.
+Administrative class/opening commands accept online names or canonical UUIDs;
+RCON returns only after server-thread execution and response publication.
+
+Required invariant: every unchanged assertion in the thirteen Allay suites must
+pass on the real packaged Fabric fixture. Unit tests and successful startup do
+not establish that acceptance. Suggested mechanism: use FB-4's pinned
+`demo/fabric-server.sh` and config, installing both built Fabric jars and setting
+`demo-overlapping-claims=true` only in that disposable fixture. Do not skip suites
+or advertise capabilities that are absent.
+The deadline test compares the exact floor cell of independently read native
+XYZ with wire XYZ, then checks client agreement, stationarity and task-slot reuse;
+a floored unit cube is not contained by a radius-1.5 sphere.
 
 All endpoint work marshals through MinecraftServer.execute. A small shared
 Endpoint.connected(session) query exposes transport custody without duplicating

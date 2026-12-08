@@ -1,17 +1,21 @@
 # Worker notes
 
-- Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Story status: latest completed main only.
+- Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Stories: completed main only.
 - Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
 - `minds/model-port/README.md`: token refresh; no partial recordings.
-- `coglets/minecraft-villager/README.md`.
+- Native shutdown: `coglets/minecraft-villager/README.md` (ACK after teardown; retain OS-exit proof).
 
-- Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC. Model fixes: trace→prompt/schema/grounding+eval, not regex routing; retain safety/auth guards.
-- Fabric: `adapter/fabric/README.md`.
+
+- Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
+- Fabric callback fences: `adapter/fabric/README.md`.
 
 - Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
-- Learning: `minds/programs/LEARNING.md`; privacy tags, durable expiry, confirm export/replay.
+
 - Forestry: `minds/core/forestry.README.md`.
+
+
+- Learning: `minds/programs/LEARNING.md`; full privacy tags, durable typed expiry; confirm export/replay.
 
 - Golem: `docs/demo/adapter.md`.
 
@@ -20,29 +24,31 @@
 
 - TLS: `OutboxTest`/`SecureEndpointTest`: ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. WSS: `demo/close-diagnostic.md`.
 
-- Image: `ops/image/PRODUCT.md`: Paper vs synthetic checks, socket-only EPIPE fencing.
+- Image: `ops/image/PRODUCT.md`; synthetic≠Paper; socket-only EPIPE.
 
-- Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA. Preserve ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. Physical: fresh fixture, prose-only cheap pass; unknown diffs fail closed. actionlint; no runner context in job-env.
 
-- Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; decoder fuzz `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact credentials, including historical mesh tokens. CVEs: #212.
+- Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA. Preserve ratchets. Full: fresh owned Paper/jobs consent; `notRun`≠pass. Prose-only physical skip; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
+
+- Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; fuzz: `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact all credentials. CVEs: #212.
 
 - Wire: `spec/v0.1/` schemas/examples/codes together; Node22+, networknt draft2020-12 subset. Product `act/request/sendRaw` requires trusted `textSafety`; raw probes use fixture-client. Client/import edits require extracted-kit and `driver/test/text-safety.test.mjs` proof.
 - Text hosts (#71): mandatory shared `~/.craftmax-text-safety`/no tool templates. AgentSession validates before next()/last-hop, fences session/body ABA; logical≠wire IDs. Click≠revocation lease; too_late terminal, no retry. Persist facts only; recovery needs live producer. Non-demo packs/vocabulary fail closed. Review AST delta before refresh; tests never refresh.
 
 ## Paper lifecycle and conformance
 
-- Paper: `demo/run.sh [--hold]` owns cleanup/ports. JDK before export (masks failures). Watchdog40m catalog/15m others; retain suites/action deadlines. Tailnet+WHITELIST≠auth. Data: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; no secrets in Git.
+- Paper: `demo/run.sh [--hold]` owns cleanup/ports. JDK before export. Watchdog40m catalog/15m others; retain suites/deadlines. Tailnet+WHITELIST≠auth. Data: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; never commit secrets.
 
 - Paper conformance:
   - Drain initial `mc.state` before result/replay assertions. RCON: await first response before marker; read slots individually (whole-inventory SNBT truncates); compare structurally.
   - Containers: separate protection fixture `./gradlew jar`, never bundled in `craftmax-adapter.jar`. Paper1.21.8: lowercase `lock`, integer summons center `+0.5`. Resolve live inventory after final snapshot/access/deadline gates for no-callback transfers (tile replacement trap).
   - `core/BlockWork` rechecks each tick and after protection callbacks with generation/cancel fences; count-only hand edits need `sendEquipmentChange` (63→64 regression). `stuck` uses TaskRunner's 3s monotonic gate, never tick budgets.
   - Menu: NBT name=`{type:"string",value:...}`, nullable HashedSlot `window_click.cursorItem`. Fence window/choices; cancel bottom/shift/number/drop/drag; local Stop online/offline. Driver `ws`1s handshake destroys TCP/wakes requests, no retry.
-  - Opening: restore `open all` via fresh RCON (restart closes fixture sockets). Restart failures report phase/time/status/signal/error/output; `CRAFTMAX_CLOSE_EVIDENCE` retains logs. Cohort hashes use canonical UUIDs. Kill/release: clean both latches; audit from pre-action baseline.
+  - Opening: restore `open all` via fresh RCON (restart closes sockets). Failures report phase/time/status/signal/error/output; `CRAFTMAX_CLOSE_EVIDENCE` retains logs. Cohort hashes use canonical UUIDs. Kill/release: clean both latches; pre-action audit baseline.
   - `villager`: echo click tokens (`node evals/stories/run.mjs --id US-VIL-01`..`04`); close runtime on transport/kill/policy replacement; never regenerate recordings.
   - Optional composites (`docs/demo/wire.md`): disabled by default; claim/visibility-gate reads, check deadlines after receipts, finish native commits/skips same tick, collect <=96 candidates / <=64 breaks. Required give is separate from optional composites; see #180 contract note.
   - Limits (`--suite limits`): idempotency before admission, audit refusals, full UTF-8 byte caps.
 - **Connector/mesh/faults:** `connector/README.md`, `connector/runtime/README.md`.
+  - Lease: `test_host_turn.py`; checkpoints, no timer/SDK/watchdog change.
   - SIGUSR1 stops/reaps; durable kill/cancellation persist. `poll_child` masks polls only, restores in `finally`, checks detachment; never mask DB/fsync/queues/waits or swallow `TimeoutExpired`. Test locked `_poll`/`send`, EOF stderr.
   - String hold IDs; revoke after fresh-generation health; no drain cancellation. Ready lease≤grant; post-fsync fence. Expiry test: admit early; fsync entered<expiry≤released.
   - Faults: arm at `mc.state.task`; separate dedup/replay tests; live proxy controls/close tracking.
@@ -51,6 +57,7 @@
 ## Clients and minds
 
 - Merchant: closed MCP unions; clone Vec3 snapshots.
+- Gate/portal: `client-adapter/README.md`; preserve gravity, raw states and pending-look retirement.
 - **Client adapter (`client-adapter/README.md`):**
   - `startEndpoint`: shared `reference-limits.json` budgets/state caps; replay before admission; `afterResult` observes refusals without execution; cleanup failure/>5s fences permanently.
   - LAB≠claims; await release/unwind, never reopen quarantine; stale bridges must not release new ownership. Require server target updates, not predicted air; gate actual windows before clicks; raycast pickup targets; read scalar per-slot RCON paths (`inventory[0]` ≠ selected hand).
@@ -81,15 +88,16 @@
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
 - Replies replay: strict reference policy, pre-effect ack order, unsent-text retirement. Limits: project notes.
-- Aggregate replay: retain all-ID/both-class journals/commands; failed prefixes≠pass. Never reconstruct tapes. Notes: CI ceil(chars/4) plus doctor.
-- Replay: `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`. Census≠execution, script≠reducer, prefix≠story/world pass. Private tapes outside Git/artifacts; no-network tests; fence late replies. World: Linux ownership/shared lease, pinned scenes, exact results/plot/pose/health, TRUE final NBT clone.
+
+- Aggregate replay: retain all-ID/both-class journals/exact guarded commands; exclude failed prefixes; never reconstruct tapes. Check CI ceil(chars/4) note budget plus doctor.
+- Replay: `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`. Census≠execution≠world pass. Private tapes outside Git/artifacts; offline/late-reply fences. World: Linux/shared lease, pinned scenes/results/plot/pose/health, final NBT clone.
 
 - Timeline/inspector: `ops/{timeline,inspector}/README.md`; trusted journal/digests, refusals≠job failures. Prose withheld; roof capture≠operator/world replay.
 - Remaining recovery: `minds/core/remaining-resume.README.md` owns fresh-session stop/hazard/invalidation and source-vantage query fences. Fixed baselines; offline JSON restoration≠SIGKILL.
 
 
 
-- Reports: `ops/report/README.md`; unit `node --test ops/report/report.test.mjs`; Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs`. Preserve private in-window joins/escaping/full36k gate.
+- Reports: `ops/report/README.md`; retain private joins/escaping/full36k gate.
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
@@ -106,7 +114,7 @@
 
 - Guard/team/mine/recovery: `minds/core/{guard,team,mine,build-resume}.README.md`; fresh walking reconnect confirmation, whole-cell reach. `--only walk-mine` proves quarry only.
 
-- Roof200: `driver/test/roof-host.test.mjs`, `evals/stories/product-roof.test.mjs`. CLI OWN05/both classes needs Paper/CRAFTMAX_FILL_AREA=true; rate includes shown receipt, excludes grading.
+- Roof200: OWN05/both classes needs Paper/CRAFTMAX_FILL_AREA=true; rate includes shown receipt, not grading. `product-roof` captures both hosts before effects (`evals/test/replay-roof.test.mjs`). Private prefix≠world/story pass.
 
 - Stories: `evals/stories/product-*.mjs`; private receipt/audit/client/world proof, intact corpus. Reviewed ask/decline else redirect. `until` timeout numeric; request→envelope, act→result.
 - Follow: `small-jobs-product` records checkpoints/event/ack IDs. Recovery: real init+parent fsync/ACK before child effects; fence late receipts.
@@ -123,7 +131,7 @@
 
 - Give: pure StackSlots.transfer; ContainerWorld rechecks both inventories after protection callbacks. TransferInteraction skips only our helper-click UI, not protection. Full owner storage never writes/drops. Admit product collection only with delivery capabilities; close controller before grading Stop to prevent follow renewal.
 - NBR02/03/OWN19: no reducer. Source-pinned private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
-- Voice: `examples/voice-companion/`.
+
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
 - Low-eye: surface visibility≠action LOS. Basement cuts nearest-first; walking occlusion uses bounded ground inspection, never blind digs. TLS NDJSON: one line/write + TCP_NODELAY; preserve close/drain tests. Restart rotates delegation epoch; story traces rotate before SDK cap.

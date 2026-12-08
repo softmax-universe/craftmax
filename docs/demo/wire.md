@@ -151,6 +151,8 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.explore` | `seconds` (1–60), optional `dir` (north/south/east/west), `distance` (16–64), `block`, `entity` | Bounded surface outing completed or target perceived (`explored`) | Final `pos`, `found` |
 | `mc.feed` | Farm `animal` (cow/sheep/pig/chicken/rabbit) | One adult fed (`fed`) | `animal`, `fed: 1` |
 | `mc.breed` | Farm `animal` (same whitelist) | Two distinct adults fed (`bred`), not offspring proof | `animal`, `fed: 2` |
+| `mc.interact` | `x,y,z`, `open` boolean | Stationary fence-gate state set (`interacted`), optional player capability | `pos`, `open`, `changed` (0 or 1) |
+| `mc.ignite` | `x,y,z` bottom minimum-coordinate interior cell, `axis` x/z | Light a validated 2x3-interior obsidian portal with flint and steel (`ignited`), optional player capability | `pos`, `axis`, `lit:true` |
 | `mc.attack` | Hostile `mob`, optional `kill` | Authorized hostile attacked, requested kill confirmed (`attacked`) | `mob`, `killed` |
 | `mc.eat` | optional food `item` | Confirmed safe food consumed (`eaten`) | Actual `item`, `count` |
 | `mc.sleep` | none or complete `x,y,z` | Slept in an owned perceived bed and woke (`slept`) | `slept: true` |
@@ -362,7 +364,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `eaten`, `slept`, `looked` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked` | See the table above |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
 | `rejected` | `owner_away` | Owner offline with away work off |

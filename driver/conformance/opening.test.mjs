@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { fixture, command, until, sleep, serverPos, agree, distance, restart, rcon } from './fixture.mjs';
+import { fixture, command, until, sleep, serverPos, agree, distance, restart, rcon, owner } from './fixture.mjs';
 import {restoreOpening} from './opening-cleanup.mjs';
-import { joinOwner } from '../src/owner.mjs';
 
 const bucket = uuid => createHash('sha256').update(uuid).digest().readUInt32BE(0) % 10000;
 async function open(f, setting) {
@@ -72,7 +71,7 @@ test('share up/down mid-task cancels only dropped owner within one second, retai
     finally {if(second) {try {second.bot.chat('/helper dismiss');await sleep(250);} finally {second.quit();}}}
   });
   f=await fixture(t);
-  second=await joinOwner({host:process.env.MC_HOST??'127.0.0.1',port:Number(process.env.MC_PORT??25665),username:'OpeningPeer'});
+  second=await owner({username:'OpeningPeer'});
   await f.r.run('gamemode creative OpeningPeer'); await f.r.run('tp OpeningPeer 5 78 0');
   second.bot.chat('/helper dismiss');await sleep(300);
   await command(second,'/helper claim','claimed'); await command(second,'/helper spawn Pip','spawned');
@@ -115,5 +114,5 @@ test('share up/down mid-task cancels only dropped owner within one second, retai
   await open(f,'all'); await appeared(f,dropped);
   console.log(`opening: cancellation=${elapsed}ms; retained task=arrived; restart cohort unchanged`);
   assert.deepEqual(f.c.violations,[]);
-  second=await joinOwner({host:process.env.MC_HOST??'127.0.0.1',port:Number(process.env.MC_PORT??25665),username:'OpeningPeer'});
+  second=await owner({username:'OpeningPeer'});
 });

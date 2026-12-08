@@ -1,9 +1,9 @@
 # CraftMax project notes
 
-- Fabric FB-2: `adapter/fabric/README.md`.
+- Fabric Allay: `adapter/fabric/README.md` (atomic pickup, callback custody; separate fixture, FB-4 bridge).
 
 - Tickets/CM-1: sinks/digest: `connector/README.md`.
-- `docs/knowledge/`
+
 - Forestry reference/guard/custody: `minds/core/forestry.README.md`.
 - Learning: `minds/programs/LEARNING.md` (reference only).
 
@@ -20,7 +20,8 @@
 
 - Regression (#70): `evals/gate/README.md`, `bash scripts/check.sh fast`. Required CI: `OPTIMIZE.md`; physical full384 runs on fresh owned Paper for non-prose/unknown diffs; known prose-only reports success. Main protection/demo require it.
 
-- AIDE0.6: `connector/README.md`; method-first UUID notices/sense, host-pinned chat/no replay, FL-1 intact. Slim bridge preserves ingress/stop fences; SDK history/retry unsuitable. Actual v4: `AIDE2_HARNESS_V4=$PWD/../aide-harness node --test connector/test/aide2-v4.test.mjs` (Node24.12, pin a95c881; no Paper/inference). Legacy `AIDE2_HARNESS` pins aed968b relay/parser only. Follow starts require exact task/original route; observation≠terminal.
+- AIDE0.6/FL-1: `connector/README.md`; UUID notices/sense, host-pinned chat/no replay; catalog hello retains subscriptions, presence resets. Follow starts bind task/route; observation≠receipt. V4: `AIDE2_HARNESS_V4=$PWD/../aide-harness node --test connector/test/aide2-v4.test.mjs` (a95c881; no Paper/inference). Legacy `AIDE2_HARNESS`: aed968b relay/parser only.
+- FL-3: `examples/aide-fast-loop/README.md`: owned Paper/pinned FL-2 daemon; local transport, no inference; per-op p95/300s idle gates.
 - Legacy AIDE shim (partial #42): `connector/runtime/aide-shim.md`; stateless mapping/bounded session, real backend/Paper two-action block move. Guest/adapter-kill boxes open.
 - **Menu jobs (#59):** `minds/menu/README.md`; fixed labels, capability/page/owner gates, typed skill dispatch. Paper US-OWN-08 is click-only; trusted immutable body acts/claim/materials/delivery bindings, not production discovery.
 
@@ -31,7 +32,7 @@
 
 - **Replies/filter (#71):** `minds/replies/`, `minds/reply-filter/README.md`. Strict default/minors; adult heuristic opt-in; adapter moderation mandatory. Mandatory Connector/driver/raw `OwnerTextGate`: atomic menus/current-click villagers, shared fsynced owner drop/uncertainty hashes. AgentSession binds authenticated context; private job hosts retain semantic provenance, claims/reach and recorded/scripted ports. Direct builds own serialized restock polling/exact shortage feedback; close/custody loss fences polls. Physical cancellation binds session/body generation separately from speech; SDK final admission only restricts. AST/import census fences effects and legacy reachability. Wire:237 cases per recorded/obedient,219 lines/0unsafe. Away/recovery/give product lifecycles, remaining IDs and full rates stay open (`evals/replies/STORY-MAP.md`).
 
-- Client (#35): `client-adapter/README.md`; native/dual-adapter evidence in `docs/evidence/client-adapter/`. Optional `mc.trade`: visible offers, one buy, synchronized inventory delta; `driver/spike/client-trade.sh`. Reference≠production; preserve Paper claims.
+- Client (#35): `client-adapter/README.md`; native/dual-adapter evidence in `docs/evidence/client-adapter/`. Optional gate/portal/merchant profiles and native proof commands: same README. Reference≠production; Paper claims unchanged.
 - **Wasm:** offline packaging only; see `minds/wasm/README.md` and `docs/evidence/wasm-spike/`.
 - **Path references (#40):** `driver/bench/README.md`: ten saved voxel worlds, pinned Mineflayer costs; eight actual golem arrivals, ladder/wall misses. Separate player graph from wide-body execution.
 - **Basement executor/owner (Part of #63):** `minds/core/basement.README.md` + `minds/basement-owner/README.md`; bounded underground dirt chamber/access, full-inventory mine/haul reconciliation, actual addressed owner chat with one recorded grounding request, private confirmed progress and bounded completion return-follow. Integrated mesh proof is the separate `--only golem` exam.
@@ -95,5 +96,5 @@
 
 - Required `mc.give` supersedes #180 unsupported-only deferral: owner implicit, count1..64, done/given evidence.item+given. David authorized public contract; Softmax owns it. Physical qualification remains separate.
 - Product image live-only slice: `ops/image/PRODUCT.md`, configVersion2/job schemaVersion1 in `connector/runtime/product/CONTRACT.md`. Actual pinned backend and recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements; updates drain-only.
-- Follow start≠receipt (`connector/README.md`).
+
 - Voice: `examples/voice-companion/`.

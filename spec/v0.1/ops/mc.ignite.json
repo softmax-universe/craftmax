@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.ignite.json",
+  "title": "mc.ignite params",
+  "description": "Optional stationary player portal lighting, overworld only. x,y,z selects the bottom minimum-coordinate interior cell of a 2-wide, 3-high portal along axis x or z. Ten non-corner frame cells must be obsidian and all six interior cells air. Safe hotbar flint_and_steel, full-frame policy and inbound six-cell portal plus tool damage confirmation required. No generic fire, traversal or navigation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "properties": {
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "args": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z",
+        "axis"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": -2048,
+          "maximum": 2047
+        },
+        "z": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "axis": {
+          "type": "string",
+          "enum": [
+            "x",
+            "z"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "done": {
+      "type": "object",
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "const": "done"
+        },
+        "code": {
+          "const": "ignited"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pos",
+            "axis",
+            "lit"
+          ],
+          "properties": {
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
+            },
+            "axis": {
+              "type": "string",
+              "enum": [
+                "x",
+                "z"
+              ]
+            },
+            "lit": {
+              "const": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

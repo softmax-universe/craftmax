@@ -1535,6 +1535,212 @@ Kind: task. Done code: `harvested`. Source: `spec/v0.1/ops/mc.harvest.json`.
 }
 ```
 
+### mc.ignite
+
+Optional stationary player portal lighting, overworld only. x,y,z selects the bottom minimum-coordinate interior cell of a 2-wide, 3-high portal along axis x or z. Ten non-corner frame cells must be obsidian and all six interior cells air. Safe hotbar flint_and_steel, full-frame policy and inbound six-cell portal plus tool damage confirmation required. No generic fire, traversal or navigation.
+
+Kind: task. Done code: `ignited`. Source: `spec/v0.1/ops/mc.ignite.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "ignited"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "axis": {
+              "enum": [
+                "x",
+                "z"
+              ],
+              "type": "string"
+            },
+            "lit": {
+              "const": true
+            },
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
+            }
+          },
+          "required": [
+            "pos",
+            "axis",
+            "lit"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.ignite.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional stationary player portal lighting, overworld only. x,y,z selects the bottom minimum-coordinate interior cell of a 2-wide, 3-high portal along axis x or z. Ten non-corner frame cells must be obsidian and all six interior cells air. Safe hotbar flint_and_steel, full-frame policy and inbound six-cell portal plus tool damage confirmation required. No generic fire, traversal or navigation.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "axis": {
+          "enum": [
+            "x",
+            "z"
+          ],
+          "type": "string"
+        },
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 2047,
+          "minimum": -2048,
+          "type": "integer"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z",
+        "axis"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.ignite params",
+  "type": "object"
+}
+```
+
+### mc.interact
+
+Optional stationary player interaction with an ordinary fence gate only. Empty hand, no navigation. Set open idempotently; changed is 0 for an already matching state, otherwise 1 after inbound native confirmation.
+
+Kind: task. Done code: `interacted`. Source: `spec/v0.1/ops/mc.interact.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "interacted"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "changed": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "open": {
+              "type": "boolean"
+            },
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
+            }
+          },
+          "required": [
+            "pos",
+            "open",
+            "changed"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.interact.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional stationary player interaction with an ordinary fence gate only. Empty hand, no navigation. Set open idempotently; changed is 0 for an already matching state, otherwise 1 after inbound native confirmation.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "open": {
+          "type": "boolean"
+        },
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 2047,
+          "minimum": -2048,
+          "type": "integer"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z",
+        "open"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.interact params",
+  "type": "object"
+}
+```
+
 ### mc.pickup
 
 Pick up fitting dropped items within 8 blocks inside the owner claim. Reject with no_item if no candidates fit; evidence.count is the positive actual number moved.
@@ -3685,6 +3891,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.give": "given",
     "mc.goto": "arrived",
     "mc.harvest": "harvested",
+    "mc.ignite": "ignited",
+    "mc.interact": "interacted",
     "mc.pickup": "picked_up",
     "mc.place": "placed",
     "mc.query": "queried",
@@ -3784,7 +3992,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "fed",
       "bred",
       "given",
-      "traded"
+      "traded",
+      "interacted",
+      "ignited"
     ],
     "failed": [
       "no_path",
@@ -4350,7 +4560,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "fed",
             "bred",
             "given",
-            "traded"
+            "traded",
+            "interacted",
+            "ignited"
           ]
         },
         "status": {
@@ -4471,6 +4683,13 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           ],
           "type": "string"
         },
+        "axis": {
+          "enum": [
+            "x",
+            "z"
+          ],
+          "type": "string"
+        },
         "blocks": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/blocks"
         },
@@ -4534,6 +4753,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         "killed": {
           "type": "boolean"
         },
+        "lit": {
+          "const": true
+        },
         "mob": {
           "$ref": "defs.json#/$defs/resource_id"
         },
@@ -4549,6 +4771,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "offers": {
           "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/offers"
+        },
+        "open": {
+          "type": "boolean"
         },
         "placed": {
           "type": "boolean"

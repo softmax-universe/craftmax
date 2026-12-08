@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.softmax.craftmax.adapter.core.StagedOpening;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -11,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 
-/** Permission checks exist both in Brigadier visibility and at the execution boundary. */
+/** All native reads, authorization and mutation execute synchronously on the server thread. */
 final class FabricCommands {
     static boolean staff(CommandSourceStack s) { return s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER); }
     static final Set<String> STAFF=Set.of("open","class","kill","release");
@@ -24,7 +25,9 @@ final class FabricCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher,Supplier<FabricRuntime> runtime) {
         var root=Commands.literal("helper").executes(c->execute(c.getSource(),"help","",runtime));
         for(String op:List.of("claim","spawn","dismiss","status","away","open","class","kill","release","help")) {
-            var node=Commands.literal(op).requires(s->STAFF.contains(op)?staff(s):s.isPlayer() || op.equals("help") || op.equals("status"))
+            // Staff literals remain parseable so denied chat commands receive an explicit refusal.
+            // Authorization is checked at execution, never inferred from command-tree visibility.
+            var node=Commands.literal(op)
                 .executes(c->execute(c.getSource(),op,"",runtime));
             if(!Set.of("claim","help","status").contains(op)) node.then(Commands.argument("args",StringArgumentType.greedyString()).executes(c->execute(c.getSource(),op,StringArgumentType.getString(c,"args"),runtime)));
             root.then(node);
@@ -51,23 +54,51 @@ final class FabricCommands {
             })));
     }
     static int execute(CommandSourceStack source,String op,String args,Supplier<FabricRuntime> supplier) {
-        FabricRuntime r=supplier.get(); if(r==null) {source.sendFailure(Component.literal("CraftMax unavailable"));return 0;}
-        if(STAFF.contains(op) && !staff(source)) {source.sendFailure(Component.literal("Operator permission required"));return 0;}
-        // Even console and chat entry paths marshal mutations through MinecraftServer#execute.
+        if(source.getServer().isSameThread()) return executeOnServer(source,op,args,supplier);
+        CompletableFuture<Integer> result=new CompletableFuture<>();
         source.getServer().execute(()->{
+            try {result.complete(executeOnServer(source,op,args,supplier));}
+            catch(Throwable e) {result.completeExceptionally(e);}
+        });
+        // RCON reads its captured source output immediately on command return. Do not return
+        // before the fenced command (including persistence and its response) has completed.
+        return result.join();
+    }
+    private static int executeOnServer(CommandSourceStack source,String op,String args,Supplier<FabricRuntime> supplier) {
+        if(!source.getServer().isSameThread()) throw new IllegalStateException("command off server thread");
+        FabricRuntime r=supplier.get(); if(r==null) {source.sendFailure(Component.literal("CraftMax unavailable"));return 0;}
+        if(source.getServer()!=r.server) {source.sendFailure(Component.literal("CraftMax unavailable"));return 0;}
+        if(STAFF.contains(op) && !staff(source)) {source.sendFailure(Component.literal("helper: operator only"));return 0;}
             try {
                 r.assertThread(); String[] a=args.isBlank()?new String[0]:args.strip().split("\\s+");
                 ServerPlayer p=source.getPlayer(); UUID owner=p==null?null:p.getUUID();
                 String message;
                 switch(op) {
-                    case "help" -> message="/helper claim | spawn <name> | dismiss <name> | status | away off"+(staff(source)?" | open all|none|share <percent>|list <uuid...> | class <uuid> minor|adult | kill|release <name|id|all>":"");
+                    case "help" -> message="/helper claim | spawn [name] [allay] | dismiss [name] | status | away off"+(staff(source)?" | open all|none|share <percent>|list <player|uuid...>|status | class <player|uuid> minor|adult | kill|release <name|id|all>":"");
                     case "claim" -> {
                         if(p==null) throw new IllegalArgumentException("player required");
                         r.state.claim(owner,new FabricState.Claim(p.level().dimension().identifier().toString(),p.blockPosition().getX(),p.blockPosition().getZ()));
-                        message="Claimed 32x32 plot, full world height. Existing claims cannot be moved.";
+                        r.clearSelection(owner);
+                        message="helper: claimed 16 x 16 plot, full world height. Existing claims cannot be moved.";
                     }
-                    case "spawn" -> {if(p==null || a.length<1 || a.length>2) throw new IllegalArgumentException("spawn <name> [allay|golem]");r.spawn(p,a[0],a.length==2?a[1]:"allay");message="Spawned [AI] "+a[0];}
-                    case "dismiss" -> {if(p==null || a.length!=1) throw new IllegalArgumentException("dismiss <name>");r.dismiss(r.resolveHelper(owner,a[0],staff(source)));message="Dismissed";}
+                    case "spawn" -> {
+                        if(p==null || a.length>2 || a.length==2 && !Set.of("allay","golem").contains(a[1])) throw new IllegalArgumentException("spawn [name] [allay|golem]");
+                        if(r.state.helpers.values().stream().anyMatch(h->h.owner().equals(owner))) throw new IllegalArgumentException("helper: already has a helper (limit 1)");
+                        String name=r.state.approvedName(a.length==0?null:a[0]);
+                        if(name==null) throw new IllegalArgumentException("helper: name not approved");
+                        if(a.length==2 && a[1].equals("golem")) r.spawn(p,name,"golem"); else r.spawn(p,name);
+                        message="helper: spawned [AI] "+name;
+                    }
+                    case "dismiss" -> {
+                        if(p==null || a.length>1) throw new IllegalArgumentException("dismiss [name]");
+                        // Dismiss is always owner-scoped, including for operators. Missing/unloaded
+                        // records are deliberately selected from persisted state, not live bodies.
+                        var owned=r.state.helpers.values().stream().filter(h->h.owner().equals(owner)).toList();
+                        if(a.length==0) {if(owned.size()>1) throw new IllegalArgumentException("dismiss <name>");if(!owned.isEmpty()) r.dismiss(owned.getFirst());}
+                        else r.dismiss(r.resolveHelper(owner,a[0],false));
+                        message="helper: dismissed";
+                    }
+
                     case "status" -> message="CraftMax: "+(r.endpoint.connected()?"connected":"disconnected")+", safety="+(r.healthy && r.audit.healthy()?"healthy":"locked")+", helpers="+r.state.helpers.values().stream().filter(h->staff(source) || h.owner().equals(owner)).map(h->h.name()+" ("+h.id()+")"+(r.state.kills.killed(h.id())?" killed":"")).toList();
                     case "away" -> {if(p==null || a.length!=1 || !Set.of("on","off").contains(a[0])) throw new IllegalArgumentException("away on|off");r.away(owner,a[0].equals("on"));message="Away work "+a[0];}
                     case "kill", "release" -> {
@@ -75,27 +106,41 @@ final class FabricCommands {
                         String id=a[0].equals("all")?"all":r.villagers.villagers.containsKey(a[0])?a[0]:r.resolveHelper(owner,a[0],true).id();r.kill(id,op.equals("kill"));message=op+" persisted";
                     }
                     case "class" -> {
-                        if(a.length!=2 || !Set.of("minor","adult").contains(a[1])) throw new IllegalArgumentException("class <uuid> minor|adult");
-                        UUID id=UUID.fromString(a[0]); String oldClass=r.state.dataClass(id); String previous=r.state.classes.put(id,a[1]);
+                        if(a.length!=2 || !Set.of("minor","adult").contains(a[1])) throw new IllegalArgumentException("class <player|uuid> minor|adult");
+                        UUID id=playerId(source,a[0]); String oldClass=r.state.dataClass(id); String previous=r.state.classes.put(id,a[1]);
                         try {r.state.save();} catch(java.io.IOException e) {if(previous==null)r.state.classes.remove(id);else r.state.classes.put(id,previous);throw e;}
                         if(!oldClass.equals(a[1])) for(FabricBody b:r.bodies.values()) if(b.helper.owner().equals(id)) {b.runner.cancel("switched_off");r.appeared(b);r.state(b);}
-                        message="Data class persisted";
+                        message="helper: class "+a[1];
                     }
                     case "open" -> {
-                        if(a.length==0) throw new IllegalArgumentException("open all|none|share <percent>|list <uuid...>");
-                        StagedOpening next;
-                        if(a[0].equals("share") && a.length==2) next=new StagedOpening("share",Integer.parseInt(a[1]),Set.of());
-                        else if(a[0].equals("list")) {Set<UUID> ids=new HashSet<>();for(int i=1;i<a.length;i++)ids.add(UUID.fromString(a[i]));next=new StagedOpening("list",0,ids);}
-                        else if(Set.of("all","none").contains(a[0]) && a.length==1) next=new StagedOpening(a[0],0,Set.of());
-                        else throw new IllegalArgumentException("invalid opening");
-                        r.opening(next);
-                        message="Opening persisted";
+                        if(a.length==0 || a.length==1 && a[0].equals("status")) message=openingStatus(r.state.opening);
+                        else {StagedOpening next=parseOpening(source,a);r.opening(next);message=openingStatus(next);}
                     }
                     default -> throw new IllegalArgumentException("unknown command");
                 }
                 source.sendSuccess(()->Component.literal(message),false);
-            } catch(Exception e) {source.sendFailure(Component.literal(e instanceof java.io.IOException?"Persistence failed; do not assume a change committed":Objects.toString(e.getMessage(),"command failed")));}
-        });
+            } catch(Exception e) {source.sendFailure(Component.literal(e instanceof java.io.IOException?"Persistence failed; do not assume a change committed":Objects.toString(e.getMessage(),"command failed")));return 0;}
         return 1;
+    }
+    static UUID playerId(CommandSourceStack source,String value) {
+        ServerPlayer online=source.getServer().getPlayerList().getPlayerByName(value);
+        if(online!=null) return online.getUUID();
+        UUID id=UUID.fromString(value);
+        if(!id.toString().equals(value)) throw new IllegalArgumentException("player must be online or a canonical UUID");
+        return id;
+    }
+    static StagedOpening parseOpening(CommandSourceStack source,String[] args) {
+        try {
+            if(args.length==1 && Set.of("all","none").contains(args[0])) return new StagedOpening(args[0],0,Set.of());
+            if(args.length==2 && args[0].equals("share")) return new StagedOpening("share",Integer.parseInt(args[1]),Set.of());
+            if(args.length>=2 && args[0].equals("list")) {
+                Set<UUID> ids=new HashSet<>();for(int i=1;i<args.length;i++) ids.add(playerId(source,args[i]));
+                return new StagedOpening("list",0,ids);
+            }
+        } catch(IllegalArgumentException e) {throw new IllegalArgumentException("helper: invalid opening; use open all|none|share <0..100>|list <online names or UUIDs>");}
+        throw new IllegalArgumentException("helper: invalid opening; use open all|none|share <0..100>|list <online names or UUIDs>");
+    }
+    static String openingStatus(StagedOpening opening) {
+        return "helper: opening "+opening.mode()+(opening.mode().equals("share")?" "+opening.percent():opening.mode().equals("list")?" "+opening.owners().stream().map(UUID::toString).sorted().toList():"");
     }
 }

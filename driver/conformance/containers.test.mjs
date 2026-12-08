@@ -285,6 +285,7 @@ for(const type of ['chest','barrel','shulker_box','double-other']) for(const eve
     const response=await f.c.act(op,f.body,args(chest,5));
     assert.equal(result(response,'done',store?'stored':'taken').count,5);
     const status=await protection(f,'status');assert.match(status,new RegExp(`last=${event}:${protectionActor(f)}`));
+    if(config.fixtures?.container_protection?.replacement_position) assert.match(status,new RegExp(`:replacement=${double?5:4},78,0(?:$|\\s)`),'fixture must replace the tile whose moved slot is independently checked');
     if(f.data.kind==='player' && event==='click') assert.match(status,/:replacement-committed/,'native replacement must actually commit before acceptance');
     await protection(f,'off');
     const held=store?0:5,expected=initial+(store?5:-5);
