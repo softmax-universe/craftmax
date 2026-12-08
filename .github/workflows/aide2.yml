@@ -1,0 +1,36 @@
+name: AIDE 2 wire regressions
+on:
+  pull_request:
+    paths:
+      - 'connector/**'
+      - 'driver/src/**'
+      - 'spec/**'
+      - '.github/workflows/aide2.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'connector/**'
+      - 'driver/src/**'
+      - 'spec/**'
+      - '.github/workflows/aide2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  aide2-wire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - run: npm --prefix driver ci
+      - run: npm --prefix connector ci
+      - run: npm --prefix minds ci --ignore-scripts
+      # Public CI cannot fetch the private v4 harness. Actual-backend interop is
+      # separately opt-in with an authorized checkout; see connector/README.md.
+      - name: Self-contained 0.6.0 wire regressions and FL-1 ergonomics
+        run: node --test connector/test/aide2.test.mjs

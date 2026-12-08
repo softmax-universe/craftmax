@@ -1,6 +1,8 @@
 # Worker notes
 
 - Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Story status imports latest completed main only.
+- Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Story status: latest completed main only.
+- Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
 - `minds/model-port/README.md`: token refresh; no partial recordings.
 - `coglets/minecraft-villager/README.md`.
 
@@ -48,10 +50,10 @@
   - Optional composites (`docs/demo/wire.md`): disabled by default; claim/visibility-gate reads, check deadlines after receipts, finish native commits/skips same tick, collect <=96 candidates / <=64 breaks. Required give is separate from optional composites; see #180 contract note.
   - Limits (`--suite limits`): idempotency before admission, audit refusals, full UTF-8 byte caps.
 - **Connector/mesh/faults:** `connector/README.md`, `connector/runtime/README.md`.
-  - Invariant: SIGUSR1 stops/reaps; runtime/durable kill/cancellation survive. Mechanism: `poll_child` masks polls only, restores in `finally`, checks detachment; never mask DB/fsync/queues/waits or swallow `TimeoutExpired`. Tests: locked `_poll`/`send`, EOF stderr.
-  - Hold IDs are strings; revoke after new-generation health, no drain cancellation. Ready arms lease≤grant; recheck after fsync.
-  - Faults: arm at `mc.state.task`; test dedup/terminal replay separately. Keep proxy controls live; track closes.
-  - Restart (`npm --prefix connector run paper:restart`): force-load plots; jitter1–2s then2–4s (hello reset), recovery10s/no replay.
+  - SIGUSR1 stops/reaps; durable kill/cancellation persist. `poll_child` masks polls only, restores in `finally`, checks detachment; never mask DB/fsync/queues/waits or swallow `TimeoutExpired`. Test locked `_poll`/`send`, EOF stderr.
+  - String hold IDs; revoke after fresh-generation health; no drain cancellation. Ready lease≤grant; post-fsync fence. Expiry test: admit early; fsync entered<expiry≤released.
+  - Faults: arm at `mc.state.task`; separate dedup/replay tests; live proxy controls/close tracking.
+  - Restart (`npm --prefix connector run paper:restart`): force-load plots; jitter1–2s→2–4s (hello reset), recovery10s/no replay.
 
 ## Clients and minds
 
@@ -82,7 +84,7 @@
 
 - Operator: README≠delivery; dry-run release default; tags/private assets≠certification. Java tests: driver+connector deps. Setup/landing: `session-gotchas.md`.
 - **AIDE & MCP:**
-  - FL-1: flatten with `oneOf`/`not` intact; strict wire. Long idle command: `connector/README.md`.
+  - AIDE0.6/FL-1: method-first UUID notices/sense; catalog hello retains subscriptions, presence resets. Strict flat schemas. V4/idle: `connector/README.md`.
   - Scale: `ops/aide-scale/README.md`; `surface.event` ack=start≠completion. Cgroup CPU includes bwrap descendants; retain failures/stops.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
@@ -102,6 +104,8 @@
 - Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
 - Fleet: `ops/fleet/README.md`; bounded roster/route/generation fences, watchdog<=10s/1s. Unit scale≠Paper/model.
 - Load: `ops/load/README.md`; fixed Stop probes≠jobs/halt proof. Capture refuses overwrite and pins hashes; short samples≠24h stability.
+- Fleet: `ops/fleet/README.md`; bounded roster/route/generation fences, watchdog<=10s/1s; tests:1,000 simulated helpers, no Paper/model.
+- Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.
 - Metrics: `ops/metrics/README.md`; synthetic `ops/load/run.sh --scenario alerts`.
 
 ## Physical stories and recovery

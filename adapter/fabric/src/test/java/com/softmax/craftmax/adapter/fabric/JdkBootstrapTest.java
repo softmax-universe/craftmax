@@ -28,9 +28,9 @@ class JdkBootstrapTest {
         for(String major:List.of("21","25")) {
             Map<String,String> env=Map.of("JAVA",java.toString(),"FIXTURE_MAJOR",major);
             Run r=major.equals("21")?run(env):run(env,"--major","25");
-            assertEquals(0,r.status(),r.output()); assertEquals(java.toString(),r.output().strip());
+            assertEquals(0,r.status(),r.output()); assertEquals(java.toRealPath(),Path.of(r.output().strip()).toRealPath());
             Run home=major.equals("21")?run(env,"home"):run(env,"--major","25","home");
-            assertEquals(0,home.status(),home.output()); assertEquals(dir.getParent().toString(),home.output().strip());
+            assertEquals(0,home.status(),home.output()); assertEquals(dir.getParent().toRealPath(),Path.of(home.output().strip()).toRealPath());
         }
     }
     @Test void invalidOptionsFailBeforeDownload() throws Exception {
