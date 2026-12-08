@@ -8,7 +8,10 @@ permissions:
 jobs:
   five-villager-wasm:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Cold builds compile the pinned SDK twice (git guest host + checkout R3
+    # qualifier), followed by the real five-process suite. This is the job
+    # budget only; native request deadlines and Surface leases stay unchanged.
+    timeout-minutes: 35
     env:
       CARGO_BUILD_JOBS: 2
     steps:

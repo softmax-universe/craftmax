@@ -1,7 +1,6 @@
 # Worker notes
 
 - `coglets/minecraft-villager/README.md`.
-- Tickets: no uncertain POST retry (`connector/README.md`).
 - `minds/model-port/`
 
 - Tickets: no POST retry; `connector/README.md`.
