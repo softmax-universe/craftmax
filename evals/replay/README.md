@@ -755,4 +755,21 @@ receipt failure, pending-receipt Stop and late acknowledgement/direct receipt
 success/rejection. Synthetic transports are not Paper proof. This adds only
 US-OWN-22; every-story offline and world replay acceptance remain open. The prior
 aggregate report is historical; successor re-QA owns the current aggregate.
-Current census: 27 executable = 21 mind + five script + one unsupported.
+At storage qualification: 27 executable = 21 mind + five script + one unsupported.
+
+## Product away capture (US-OWN-17)
+
+The current `paper-product-instruction` fixture uses the fixed `product-away`
+binding, not historical `reference-away`. The actual AgentSession/AwayBuildHost
+observes each normalized context, typed start with actual job ID, state and
+receipt before memory commit or effects. Full policy/core memory and discard/
+dropText controls are compared; replay opens no adapter or model. Detached
+synchronous observer faults poison the host; late receipts cannot extend tapes.
+
+Capture either class with `node evals/stories/run.mjs --id US-OWN-17 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(or `--data-class adult`). Keep tapes 0600 under 0700 outside Git/artifacts.
+Stop the owned Paper, independently prove all ports closed, then run the exact
+saved quoted command from `/` under the absolute no-network preload. Failed
+prefixes are diagnostic only. See [both-class physical qualification](../../docs/evidence/replay-own17-b6.md).
+Current census: 27 executable = 22 mind + five script + zero unsupported.
+The aggregate report is historical; this leaf leaves every-story/world acceptance open.

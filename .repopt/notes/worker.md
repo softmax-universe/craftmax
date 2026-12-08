@@ -5,6 +5,9 @@
 - `coglets/minecraft-villager/README.md`.
 - Forestry: `minds/core/forestry.README.md`.
 
+- Villager: `coglets/minecraft-villager/README.md`.
+- Golem: `docs/demo/adapter.md`.
+- `minds/model-port/README.md`: token refresh; no partial recordings.
 - Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
 - Hygiene: source `<1,000` LOC, minds500; `python3 scripts/file_size_ratchet.py`. Fix model behavior via prompts/schemas/grounding + eval, not regex routers; safety/auth stay coded.
 
@@ -13,7 +16,7 @@
 
 - Compose: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
 - Survival/kit: `docs/survival-body-ops.md`, `demo/kit-selftest.md`.
-- Away: `minds/away/README.md`; durable replay captures controls/checkpoints. Admission≠route appearance; reference≠product.
+- Away: `minds/away/README.md`; `product-away` full pre-effect capture; only `reference-away` projects durable checkpoints. Admission≠route appearance.
 
 - TLS: `OutboxTest`/`SecureEndpointTest`: ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. WSS: `demo/close-diagnostic.md`.
 - TLS: `OutboxTest`, `SecureEndpointTest`; drain250ms, independent close, force-close250ms; one pending ping. WSS audit: `demo/close-diagnostic.md`.
