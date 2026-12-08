@@ -1,5 +1,7 @@
 # CraftMax project notes
 
+- Fabric FB-2: `adapter/fabric/README.md`.
+
 - Tickets/CM-1: sinks/digest: `connector/README.md`.
 - `docs/knowledge/`
 - Learning: `minds/programs/LEARNING.md` (reference only).
