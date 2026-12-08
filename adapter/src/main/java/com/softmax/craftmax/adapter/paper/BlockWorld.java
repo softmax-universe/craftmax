@@ -48,12 +48,15 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     }
     List<Map<String,Object>> inventory() { return inventory.wire(); }
     private boolean visible(Location to, Block target, double radius) {
+        return visible(to,target,radius,false);
+    }
+    private boolean visible(Location to, Block target, double radius, boolean requireTargetHit) {
         Location eye=entity.getEyeLocation();
         if (!eye.getWorld().equals(to.getWorld()) || eye.distanceSquared(to)>radius*radius) return false;
         Vector delta=to.toVector().subtract(eye.toVector()); double d=delta.length();
-        if (d<0.001) return true;
+        if (d<0.001) return !requireTargetHit;
         RayTraceResult hit=eye.getWorld().rayTraceBlocks(eye,delta.normalize(),d,FluidCollisionMode.ALWAYS,false);
-        return hit==null || (target!=null && target.equals(hit.getHitBlock()));
+        return (hit==null && !requireTargetHit) || (hit!=null && target!=null && target.equals(hit.getHitBlock()));
     }
     boolean visible(Entity e) {
         Location at=e instanceof LivingEntity living ? living.getEyeLocation() : e.getLocation().add(0,e.getHeight()/2,0);
@@ -184,7 +187,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                     // the neighbouring floor first. Observe that real exposed face,
                     // not an occluded centre; both rays retain normal LOS fencing.
                     if(visible(center,b,near?reach():16)
-                        || visible(b.getLocation().add(.5,.999,.5),b,near?reach():16)) candidates.add(b);
+                        || visible(b.getLocation().add(.5,.999,.5),b,near?reach():16,true)) candidates.add(b);
                 }
         // Bound the frame, favour points of interest over the ubiquitous terrain floor.
         candidates.sort(Comparator.<Block>comparingInt(b->b.getType()==Material.STONE?1:0)
