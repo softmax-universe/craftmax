@@ -18,17 +18,20 @@ import net.minecraft.world.entity.animal.allay.Allay;
 
 /** The endpoint owns parsing, authentication, deduplication and limits; this host owns native effects. */
 final class FabricRuntime implements ActionHandler {
-    static final List<String> OPS = List.of("mc.goto","mc.follow","mc.stop","mc.dig","mc.place","mc.take","mc.store","mc.view_container","mc.query","mc.reply");
+    static final List<String> OPS = List.of("mc.goto","mc.follow","mc.stop","mc.dig","mc.place","mc.take","mc.store","mc.view_container","mc.pickup","mc.query","mc.reply");
     final MinecraftServer server;
     final FabricState state;
     final ActionAudit audit;
     final Endpoint endpoint;
     final Map<String,FabricBody> bodies = new LinkedHashMap<>();
+    final FabricChunks chunks=new FabricChunks();
+    int protectionCallbackDepth;
     private final Set<Allay> orphanCandidates = Collections.newSetFromMap(new IdentityHashMap<>());
     final Moderator moderator;
     Object connection;
     boolean healthy = true;
     private String sessionId;
+    final String delegationEpoch=UUID.randomUUID().toString();
     private int ticks;
     private boolean stopping;
     FabricRuntime(MinecraftServer server, Path dir, Properties config) throws IOException {
@@ -50,7 +53,7 @@ final class FabricRuntime implements ActionHandler {
     }
     static Path resolve(Path base,String value) { Path p=Path.of(value); return p.isAbsolute()?p:base.resolve(p); }
     void assertThread() { if(!server.isSameThread()) throw new IllegalStateException("CraftMax native access off server thread"); }
-    void start() { assertThread(); for(ServerLevel level:server.getAllLevels()) for(Entity e:level.getAllEntities()) adopt(e); endpoint.start(); }
+    void start() { assertThread(); chunks.refresh(server,state.helpers.values()); for(ServerLevel level:server.getAllLevels()) for(Entity e:level.getAllEntities()) adopt(e); endpoint.start(); }
     void adopt(Entity e) {
         assertThread(); if(!(e instanceof Allay allay)) return;
         FabricState.Helper h=state.helpers.values().stream().filter(v->v.entity().equals(e.getUUID())).findFirst().orElse(null);
@@ -85,7 +88,7 @@ final class FabricRuntime implements ActionHandler {
         if(allay==null) throw new IllegalStateException("cannot create Allay");
         allay.snapTo(owner.getX()+1,owner.getY()+1,owner.getZ());
         String id="h_"+UUID.randomUUID().toString().replace("-","");
-        var h=new FabricState.Helper(id,owner.getUUID(),name,allay.getUUID(),level.dimension().identifier().toString());
+        var h=new FabricState.Helper(id,owner.getUUID(),name,allay.getUUID(),level.dimension().identifier().toString(),allay.chunkPosition().x(),allay.chunkPosition().z());
         FabricBody body=new FabricBody(this,h,allay);
         if(!body.canRoam(body.position()) || body.blocked(body.position())) throw new IllegalArgumentException("spawn obstructed or outside claim");
         state.helpers.put(id,h);
@@ -110,6 +113,7 @@ final class FabricRuntime implements ActionHandler {
         // A failed persistence attempt locks this process, never resumes uncertain work.
         try { state.kill(id,value); } catch(IOException e) { healthy=false; bodies.values().forEach(b->b.runner.cancel("killed")); throw e; }
         for(FabricBody b:bodies.values()) if(id.equals("all") || id.equals(b.helper.id())) {
+            b.clearSelection();
             if(value) b.runner.cancel("killed");
             visibilityChanged(b,before.getOrDefault(b.helper.id(),false),"killed");
         }
@@ -126,6 +130,7 @@ final class FabricRuntime implements ActionHandler {
         assertThread(); Map<String,Boolean> before=visibility(); state.opening(next);
         for(FabricBody b:bodies.values()) {
             if(!next.allows(b.helper.owner())) b.runner.cancel("switched_off");
+            b.clearSelection();
             visibilityChanged(b,before.getOrDefault(b.helper.id(),false),"switched_off");
         }
     }
@@ -133,16 +138,16 @@ final class FabricRuntime implements ActionHandler {
     void emit(String method,FabricBody b,Map<String,Object> data) { if(connection!=null) endpoint.event(method,b.helper.id(),data); }
     void appeared(FabricBody b) {
         if(!visible(b)) return;
-        emit("body.appeared",b,Map.of("kind","allay","name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",state.dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work","off"),"pos",TaskRunner.pos(b.position()),"capabilities",Map.of("moves","fly","inventory_stacks",1,"ops",OPS,"handoff",false,"data_class",true)));
+        emit("body.appeared",b,Map.of("kind","allay","name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",state.dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work","off","delegates",List.of(),"delegation_epoch",delegationEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",Map.of("moves","fly","inventory_stacks",1,"ops",OPS,"handoff",false,"data_class",true)));
     }
     void state(FabricBody b) { if(connection != null && visible(b)) b.cadence.publish(endpoint.statePerSMax(), () -> emit("mc.state",b,b.state())); }
     @Override public void opened(Object c) {
-        assertThread(); for(FabricBody b:bodies.values()) b.runner.cancel("disconnected");
+        assertThread(); for(FabricBody b:bodies.values()) {b.clearSelection();b.runner.cancel("disconnected");}
         connection=c; sessionId=UUID.randomUUID().toString(); for(FabricBody b:bodies.values()) { b.cadence.reset(); appeared(b); state(b); }
     }
     @Override public void closed(Object c) {
         assertThread(); if(connection!=c) return; connection=null;
-        for(FabricBody b:bodies.values()) b.runner.cancel("disconnected");
+        for(FabricBody b:bodies.values()) {b.clearSelection();b.runner.cancel("disconnected");}
     }
     @Override public void handle(Action a,Consumer<Result> done) {
         assertThread(); FabricBody b=bodies.get(a.body()); String session=sessionId;
@@ -179,7 +184,11 @@ final class FabricRuntime implements ActionHandler {
         for(FabricBody b:List.copyOf(bodies.values())) {
             if(b.entity.isRemoved()) { unloaded(b.entity); continue; }
             b.configure(); b.runner.tick(); if(ticks%20==0 && connection!=null) state(b);
+            if(b.owner()==null) b.clearSelection();
+            var h=b.helper; var pos=b.entity.chunkPosition();
+            state.helpers.put(h.id(),new FabricState.Helper(h.id(),h.owner(),h.name(),h.entity(),h.dimension(),pos.x(),pos.z()));
         }
+        chunks.refresh(server,state.helpers.values());
     }
     static Map<String,Object> lookingAt(ServerPlayer player) {
         var eye=player.getEyePosition();
@@ -210,11 +219,35 @@ final class FabricRuntime implements ActionHandler {
             String lower=text.toLowerCase(Locale.ROOT), name=b.helper.name().toLowerCase(Locale.ROOT);
             if(whisper!=null ? !b.helper.name().equalsIgnoreCase(whisper) : !lower.startsWith(name+",") && !lower.startsWith(name+":")) continue;
             Map<String,Object> data=new LinkedHashMap<>(); data.put("player",b.ownerId()); data.put("data_class",state.dataClass(player.getUUID())); data.put("text",text); data.put("owner_pos",FabricBody.pos(player.blockPosition())); data.put("looking_at",lookingAt(player));
+            if(b.region!=null) data.put("region",b.region.wire());
             emit("mc.heard",b,data);
+            b.region=null;
         }
+    }
+    void clearSelection(UUID owner) {for(var b:bodies.values())if(b.helper.owner().equals(owner))b.clearSelection();}
+    void clicked(ServerPlayer player,Entity entity) {
+        assertThread();
+        for(var b:bodies.values()) if(b.entity==entity && b.owner()==player && visible(b) && b.entity.distanceToSqr(player)<=16*16) {
+            Map<String,Object> data=new LinkedHashMap<>();data.put("player",b.ownerId());data.put("data_class",state.dataClass(player.getUUID()));
+            data.put("owner_pos",FabricBody.pos(player.blockPosition()));data.put("looking_at",lookingAt(player));emit("mc.clicked",b,data);
+        }
+    }
+    boolean select(ServerPlayer player,net.minecraft.core.BlockPos pos) {
+        assertThread();
+        if(protectionCallbackDepth!=0) return false;
+        for(var b:bodies.values()) if(b.owner()==player && visible(b) && connection!=null) {
+            var c=state.claims.get(player.getUUID()); if(c==null)return false;
+            var point=new RegionSelection.Point(pos.getX(),pos.getY(),pos.getZ());
+            if(b.corner==null) {b.region=null;b.corner=point;player.sendSystemMessage(Component.literal("helper: first corner selected"));}
+            else {b.region=RegionSelection.clip(b.corner,point,new RegionSelection.Box(new RegionSelection.Point(c.x()-8,b.level().getMinY(),c.z()-8),new RegionSelection.Point(c.x()+7,b.level().getMaxY()-1,c.z()+7)));b.corner=null;
+                player.sendSystemMessage(Component.literal(b.region==null?"helper: region empty or exceeds 96 blocks":"helper: region selected"));}
+            return true;
+        }
+        return false;
     }
     void stop() {
         assertThread(); stopping=true; connection=null; bodies.values().forEach(b->b.runner.cancel("disconnected"));
+        chunks.close();
         try { state.save(); }
         catch(IOException e) { throw new IllegalStateException("cannot save Fabric state",e); }
         finally {

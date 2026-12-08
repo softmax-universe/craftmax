@@ -33,6 +33,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     final Allay entity;
     final TaskRunner runner;
     final StateCadence cadence = new StateCadence(System::nanoTime);
+    RegionSelection.Point corner;
+    RegionSelection.Box region;
+    void clearSelection() {corner=null;region=null;}
     FabricBody(FabricRuntime runtime, FabricState.Helper helper, Allay entity) {
         this.runtime = runtime; this.helper = helper; this.entity = entity;
         runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000, (task, pos) -> runtime.emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
@@ -67,7 +70,12 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     @Override public boolean claimedBlock(AreaWork.Cell c) { return claimed(new BlockPos(c.x(), c.y(), c.z())); }
     @Override public boolean canRoam(Vec3 to) {
-        return to != null && claimed(BlockPos.containing(to.x(), to.y(), to.z()));
+        FabricState.Claim c=runtime.state.claims.get(helper.owner());
+        if(to==null || c==null || !c.dimension().equals(dimension())) return false;
+        int margin=owner()==null?0:16;
+        BlockPos p=BlockPos.containing(to.x(),to.y(),to.z());
+        return to.x()>=c.x()-8-margin && to.x()<c.x()+8+margin && to.z()>=c.z()-8-margin && to.z()<c.z()+8+margin
+            && level().isInWorldBounds(p) && level().hasChunkAt(p) && level().getWorldBorder().isWithinBounds(p);
     }
     @Override public boolean blocked(Vec3 at) {
         if (!canRoam(at)) return true;
@@ -151,9 +159,12 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     @Override public void progress(Action a, float fraction) { if (claimed(at(a))) level().destroyBlockProgress(entity.getId(), at(a), fraction <= 0 ? -1 : Math.min(9,(int)(fraction*10))); }
     boolean useAllowed(BlockPos p, Direction face) {
-        return net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(
-            owner(), level(), net.minecraft.world.InteractionHand.MAIN_HAND,
-            new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(p), face, p, false)) == net.minecraft.world.InteractionResult.PASS;
+        runtime.protectionCallbackDepth++;
+        try {
+            return net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(
+                owner(), level(), net.minecraft.world.InteractionHand.MAIN_HAND,
+                new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(p), face, p, false)) == net.minecraft.world.InteractionResult.PASS;
+        } finally {runtime.protectionCallbackDepth--;}
     }
     @Override public Result commit(Action a, String original, BooleanSupplier active) {
         runtime.assertThread(); String gate = check(a, original); if (gate != null) return interrupted(gate);
@@ -179,7 +190,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     List<Map<String,Object>> scan(int radius, int max) {
         List<Map<String,Object>> out = new ArrayList<>(); BlockPos origin = entity.blockPosition();
         for (BlockPos p : BlockPos.betweenClosed(origin.offset(-radius,-radius,-radius), origin.offset(radius,radius,radius))) {
-            if (!claimed(p) || entity.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(p)) > radius*radius) continue;
+            // Observation is bounded by loaded chunks and actual sight, not mutation claims.
+            if (!level().isInWorldBounds(p) || !level().hasChunkAt(p) || entity.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(p)) > radius*radius) continue;
             BlockState s = level().getBlockState(p);
             if (!s.isAir() && visible(net.minecraft.world.phys.Vec3.atCenterOf(p),p,radius)) out.add(Map.of("pos",pos(p),"block",blockId(s)));
             if (out.size() == max) break;
@@ -208,7 +220,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         Map<String,Object> owner = new LinkedHashMap<>(); owner.put("online",owner()!=null); owner.put("away_work","off");
         if(owner()!=null && visible(owner().getEyePosition(),null,16)) owner.put("pos",TaskRunner.pos(ownerPosition()));
         boolean online=owner()!=null;
-        result.put("owner",owner); result.put("near",online?scan(4,128):List.of()); result.put("scan",online?scan(16,256):List.of()); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;
+        owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);
+        result.put("owner",owner); result.put("near",online?scan(4,128):List.of()); result.put("scan",online?scan(16,Integer.MAX_VALUE):List.of()); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;
     }
     private BaseContainerBlockEntity container(BlockPos p) {
         BlockEntity be = level().getBlockEntity(p);
@@ -225,6 +238,11 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return List.of(p);
     }
     @Override public String check(Action a) {
+        if(a.op().equals("mc.pickup")) {
+            String gate=workRefusal(); if(gate!=null) return gate;
+            if(!canRoam(position())) return "not_in_claim";
+            return !hand().isEmpty() && hand().getCount()>=Math.min(64,hand().getMaxStackSize())?"inventory_full":null;
+        }
         BlockPos p=at(a); String gate=access(p); if(gate!=null) return gate;
         List<BlockPos> positions=containerPositions(p);
         for(BlockPos part:positions) {
@@ -238,7 +256,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return null;
     }
     String containerCheck(BlockPos p) {
-        String gate = access(p); if (gate != null) return gate;
+        if(!claimed(p) || !nativeInteraction(p)) return "not_in_claim";
         BaseContainerBlockEntity c = container(p); if(c == null) return "not_a_container";
         // getItem/isEmpty can generate pending loot, even while merely snapshotting.
         // Leave unopened loot containers untouched rather than impersonating a player open.
@@ -266,13 +284,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if(!containerPositions(p).equals(before.positions())) return false;
         for(int i=0;i<before.positions().size();i++) {
             BlockPos part=before.positions().get(i);
-            if(container(part)!=before.parts().get(i) || !level().getBlockState(part).equals(before.blocks().get(i))) return false;
+            if(container(part)==null || !level().getBlockState(part).equals(before.blocks().get(i))) return false;
         }
         return true;
     }
     @Override public Result commit(Action a, BooleanSupplier active) {
         runtime.assertThread(); String gate = check(a); if(gate != null) return Result.rejected(gate,"container refused");
         if(!active.getAsBoolean()) return interrupted("cancelled");
+        if(a.op().equals("mc.pickup")) return pickup(active);
         BlockPos p=at(a); ContainerAccess original=containerAccess(p); Container c=original.contents();
         ItemStack originalHand=hand().copy();
         ItemStack[] originalItems=new ItemStack[c.getContainerSize()];
@@ -281,6 +300,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             if(!useAllowed(part, Direction.UP)) return Result.rejected("not_in_claim", "protected container");
             if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original)) return interrupted("container changed during callback");
         }
+        for(BlockPos part:original.positions()) {
+            if(!FabricContainerEvents.OPEN.invoker().allow(owner(),part)) return interrupted("protected open");
+            if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original)
+                || !ItemStack.matches(originalHand,hand()) || !sameContents(containerAccess(p).contents(),originalItems)) return interrupted("container changed during open");
+        }
+        if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original)
+            || !ItemStack.matches(originalHand,hand()) || !sameContents(containerAccess(p).contents(),originalItems)) return interrupted("container changed during open");
+        c=containerAccess(p).contents();
         if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original)
             || !ItemStack.matches(originalHand,hand()) || !sameContents(c,originalItems)) return interrupted("container changed during callback");
         for(ItemStack item:originalItems) if(item.getCount()>64) return Result.rejected("unsupported","container stack exceeds wire limit");
@@ -290,7 +317,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             return new Result("done","container_viewed","",Map.of("items",items));
         }
         boolean take=a.op().equals("mc.take"); String requested=(String)a.args().get("item");
-        int wanted=Math.min(64,((Number)a.args().get("count")).intValue());
+        int wanted=(int)Math.min(64,((Number)a.args().get("count")).doubleValue());
         ItemStack nextHand=hand().copy(); ItemStack[] next=new ItemStack[c.getContainerSize()];
         for(int i=0;i<next.length;i++) next[i]=c.getItem(i).copy();
         ItemStack exemplar=take?ItemStack.EMPTY:nextHand.copy(); int moved=0;
@@ -318,10 +345,48 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             if(moved==0) return Result.rejected("container_full","nothing transferable");
             nextHand.shrink(moved);
         }
+        for(BlockPos part:original.positions()) {
+            if(!FabricContainerEvents.TRANSFER.invoker().allow(owner(),part)) return interrupted("protected transfer");
+            if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original) || !ItemStack.matches(originalHand,hand())
+                || !sameContents(containerAccess(p).contents(),originalItems)) return interrupted("container changed during transfer");
+        }
         if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original) || !ItemStack.matches(originalHand,hand())
-            || !sameContents(c,originalItems)) return interrupted("container changed");
+            || !sameContents(containerAccess(p).contents(),originalItems)) return interrupted("container changed");
+        c=containerAccess(p).contents();
         for(int i=0;i<next.length;i++) c.setItem(i,next[i]); c.setChanged(); hand(nextHand);
         Map<String,Object> evidence=new LinkedHashMap<>(); evidence.put("item",itemId(exemplar)); evidence.put("count",moved); evidence.put("held",held());
         return new Result("done",take?"taken":"stored","",evidence);
+    }
+    private boolean eligible(net.minecraft.world.entity.item.ItemEntity item, ServerPlayer player) {
+        UUID target=((com.softmax.craftmax.adapter.fabric.mixin.ItemEntityAccessor)item).craftmax$target();
+        return item.isAlive() && !item.hasPickUpDelay() && (target==null || target.equals(player.getUUID()))
+            && claimed(item.blockPosition()) && visible(item.position(),null,8);
+    }
+    private Result pickup(BooleanSupplier active) {
+        ServerPlayer player=owner(); ItemStack before=hand().copy(), next=before.copy(), exemplar=ItemStack.EMPTY;
+        var candidates=level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,entity.getBoundingBox().inflate(8))
+            .stream().sorted(Comparator.comparing(e->e.getUUID().toString())).toList();
+        var selected=new ArrayList<net.minecraft.world.entity.item.ItemEntity>(); var originals=new ArrayList<ItemStack>(); var amounts=new ArrayList<Integer>();
+        int moved=0;
+        for(var item:candidates) {
+            if(!eligible(item,player)) continue;
+            ItemStack stack=item.getItem();
+            if(!next.isEmpty() && !ItemStack.isSameItemSameComponents(next,stack)) continue;
+            int room=(next.isEmpty()?Math.min(64,stack.getMaxStackSize()):Math.min(64,next.getMaxStackSize())-next.getCount());
+            int n=Math.min(room,Math.min(stack.getCount(),64-moved)); if(n<=0) continue;
+            if(exemplar.isEmpty()) exemplar=stack.copy();
+            next=next.isEmpty()?stack.copyWithCount(n):next.copyWithCount(next.getCount()+n);
+            selected.add(item); originals.add(stack.copy()); amounts.add(n); moved+=n; if(moved==64) break;
+        }
+        if(moved==0) return Result.rejected("no_item","nothing eligible");
+        for(var item:selected) if(!FabricContainerEvents.PICKUP.invoker().allow(player,item)) return interrupted("protected pickup");
+        if(!active.getAsBoolean() || workRefusal()!=null || owner()!=player || !ItemStack.matches(before,hand())) return interrupted("pickup custody changed");
+        for(int i=0;i<selected.size();i++) if(!eligible(selected.get(i),player) || !ItemStack.matches(originals.get(i),selected.get(i).getItem())) return interrupted("drop changed");
+        for(int i=0;i<selected.size();i++) {
+            ItemStack rest=originals.get(i).copyWithCount(originals.get(i).getCount()-amounts.get(i));
+            if(rest.isEmpty()) selected.get(i).discard(); else selected.get(i).setItem(rest);
+        }
+        hand(next);
+        return new Result("done","picked_up","",Map.of("item",itemId(exemplar),"count",moved,"held",held()));
     }
 }

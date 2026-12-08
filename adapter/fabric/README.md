@@ -23,8 +23,13 @@ only 127.0.0.1:25680. Transport/auth values match the shared endpoint: ws/wss/tl
 token/mtls. TLS paths use tls.key-store, tls.password-file and tls.trust-store.
 Never expose an offline-mode disposable development server publicly.
 
-/helper claim creates a non-overlapping 32x32 full-height reference plot centered
-on the player. /helper spawn <name> creates one Allay per owner; dismiss removes
+/helper claim creates a non-overlapping 16x16 full-height reference plot centered
+on the player; repeating the exact claim is idempotent and never moves it.
+The disposable fixture may opt into `demo-overlapping-claims=true` for its
+two-owner opening scene; this is false by default and is not an exclusive
+production claim policy. Online movement has a 16-block roam margin; block and
+container mutations remain restricted to the plot itself.
+/helper spawn [name] [allay] creates one Allay per owner; dismiss [name] removes
 it. /helper status and help describe availability. Administrative open/class/
 kill/release require native gamemaster permission. Minor is the persisted default
 data class. Allay vanilla AI, interaction/duplication and pickup are fenced only
@@ -54,7 +59,8 @@ placement invokes the block-use veto at the supporting face; container view and
 transfers invoke block-use before disclosure or mutation. A non-PASS use result
 fails closed. Native locks and canOpen also apply. Callback custody, block/hand
 and container snapshots are rechecked before effects. Double chests authorize
-both halves (claim, reach, visibility, locks, obstruction and native use veto),
+both halves (claim, locks, obstruction and native use veto), with reach and
+visibility checked at the addressed half,
 with stable vanilla slot ordering and post-callback topology/content fencing.
 Spectator/adventure owners cannot authorize native block or container work;
 this MVP conservatively requires Survival or Creative mode.
@@ -64,6 +70,41 @@ stores never grow a slot above 64. Native chest obstruction includes sitting cat
 The richer pluggable host SPI, walking bodies, villagers, menus and offline/optional
 acts belong to FB-3. Other protection mods must subscribe to these standard Fabric
 events; the MVP does not emulate every possible mod's custom mixin policy.
+
+## Conformance remediation
+
+`jar` also builds `build/libs/craftmax-fabric-protection-fixture.jar`. Install it
+only on disposable conformance servers alongside the adapter and Fabric API.
+It provides operator-only `cmprotect <mode|status>` and genuinely registers
+pre-commit `FabricContainerEvents.OPEN`, `TRANSFER`, and `PICKUP` listeners.
+These are explicit owner-attributed adapter transfer callbacks, not invented
+vanilla player menu clicks. Other host mods can subscribe too. Each container
+half is authorized; every callback is followed by live topology/content/hand,
+owner, transport, kill and deadline validation. Equal native tile replacement
+is accepted only with equal snapshots, and the commit resolves the live tile
+again rather than writing detached inventory. The fixture is never shaded into
+the production adapter jar.
+
+`mc.pickup` selects actual visible, claim-contained drops within radius eight,
+respects native pickup delay and target ownership, preserves item components,
+fills at most the helper's one stack, and commits only after pickup callbacks
+and revalidation. Vanilla collection stays disabled. Tagged Allays use exact
+equipment equality so count-only changes reach ordinary tracking clients.
+
+Indexed helper chunks are persisted and restored using separately owned,
+transient chunk tickets, not global force-load flags. Tickets expire after a
+crash and are removed on shutdown. Owner-only clicks, stick box selection,
+claim clipping and one-shot instruction consumption use genuine server input.
+Reconnect, kill, opening, world change and owner absence clear selection.
+Administrative class/opening commands accept online names or canonical UUIDs;
+RCON returns only after server-thread execution and response publication.
+
+Required invariant: every unchanged assertion in the thirteen Allay suites must
+pass on the real packaged Fabric fixture. Unit tests and successful startup do
+not establish that acceptance. Suggested mechanism: use FB-4's pinned
+`demo/fabric-server.sh` and config, installing both built Fabric jars and setting
+`demo-overlapping-claims=true` only in that disposable fixture. Do not skip suites
+or advertise capabilities that are absent.
 
 All endpoint work marshals through MinecraftServer.execute. A small shared
 Endpoint.connected(session) query exposes transport custody without duplicating

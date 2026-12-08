@@ -18,6 +18,18 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testRuntimeOnly 'org.slf4j:slf4j-nop:2.0.16'
 }
+sourceSets {
+    conformance {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += output + compileClasspath
+    }
+}
+tasks.register('protectionFixtureJar', Jar) {
+    dependsOn conformanceClasses
+    from sourceSets.conformance.output
+    archiveFileName = 'craftmax-fabric-protection-fixture.jar'
+}
+tasks.named('jar') { dependsOn 'protectionFixtureJar' }
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 tasks.withType(JavaCompile).configureEach { options.release = 25; options.encoding = 'UTF-8' }
 processResources {

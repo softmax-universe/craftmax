@@ -16,8 +16,18 @@ public final class CraftmaxFabric implements DedicatedServerModInitializer {
         return FabricCommands.whisper(source,command,()->runtime);
     }
     @Override public void onInitializeServer() {
-        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player,world,hand,entity,hit)->
-            entity.entityTags().contains("craftmax.helper") ? net.minecraft.world.InteractionResult.FAIL : net.minecraft.world.InteractionResult.PASS);
+        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.TICKET_TYPE,
+            net.minecraft.resources.Identifier.parse("craftmax:helper"),FabricChunks.TYPE);
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player,world,hand,entity,hit)-> {
+            if(!entity.entityTags().contains("craftmax.helper")) return net.minecraft.world.InteractionResult.PASS;
+            if(runtime!=null && player instanceof net.minecraft.server.level.ServerPlayer p && hand==net.minecraft.world.InteractionHand.MAIN_HAND) runtime.clicked(p,entity);
+            return net.minecraft.world.InteractionResult.FAIL;
+        });
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player,world,hand,hit)-> {
+            if(runtime!=null && player instanceof net.minecraft.server.level.ServerPlayer p && hand==net.minecraft.world.InteractionHand.MAIN_HAND
+                && p.getItemInHand(hand).is(net.minecraft.world.item.Items.STICK) && runtime.select(p,hit.getBlockPos())) return net.minecraft.world.InteractionResult.FAIL;
+            return net.minecraft.world.InteractionResult.PASS;
+        });
         CommandRegistrationCallback.EVENT.register((dispatcher,registries,environment)->FabricCommands.register(dispatcher,()->runtime));
         ServerLifecycleEvents.SERVER_STARTED.register(server -> server.execute(() -> {
             try {
