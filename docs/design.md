@@ -465,6 +465,19 @@ Two additions for the client adapter, which the host server never sees:
 
 **One conformance suite.** Coglet's rule is that every implementation passes the same suite, so the host server's server adapter and the Mineflayer client adapter run the same tests. The Mineflayer adapter also works today against our minecraft-api server, so helper skills can be built and tested on a player body before the host server's adapter exists.
 
+### Planning knowledge and prompt hygiene
+
+[Java 1.21.8 mechanics](knowledge/README.md) are curated background knowledge,
+separate from world memory and the lossless schema-generated
+[action reference](knowledge/tool-reference.md). Current observations, capabilities
+and host policy remain authoritative. The generator's always-on CI drift check
+keeps descriptions/constraints tied to `spec/v0.1/`, not hand-written prompts.
+The host-side [model port](../minds/model-port/README.md) forwards optional
+reasoning budgets and purpose-routes live requests without changing pure reducers
+or legacy recordings. [Helper memory](../minds/memory/README.md#structured-failure-reflections)
+retains at most 16 typed coordinate/code/constraint counters; repeated failures
+can be explicitly projected for planning, never raw world prose or new authority.
+
 ### Observed-job recovery scope (#56)
 
 The opt-in [durable observed-job host](../minds/memory/recovery.README.md) commits
@@ -609,6 +622,19 @@ Skills can be written against a Mineflayer-style API (`goto`, `dig`, `placeBlock
 ### Implemented typed haul (#50)
 
 `minds/core/index.js` routes a normalized `haul {from,to,item?,count?}` job to the pure `haulStep`. It queries the one-stack hand, plans from a source view, approaches air above each container and credits only validated actual store counts. Partial receipts drive the next trip; empty sources complete explicitly. Full/missing containers and failed predictions stop with an exact action ban and one recorded-model request for owner help; no automatic haul replanning or optional acts are used. Preexisting hand contents are preserved and ask for owner help rather than being miscounted as source deliveries. `job.moved / job.total` is reply-readable progress. The real Paper `haul` suite gates ten mixed stacks over 12 blocks and 50 seeded conservation jobs; this is typed skill execution, not shipped chat grounding or production connector integration. See `minds/core/haul.README.md`.
+
+### Implemented bounded resource discovery (reference)
+
+`minds/core/discovery.js`, routed by the public core as `discover`, anchors search
+bounds to the admission origin and claim. Outbound reservations and retained
+areas survive resume; exhaustion retains the original goal and a structured
+`search_exhausted` blocker. Only correlated, observed one-cell walked traversals
+add graph edges. Returns follow those edges, and their floor/stair supports are
+protected from discovery digs. Fresh LOS queries select targets, and fresh
+pre/post-dig inventory deltas verify pickups without crediting carried stock.
+This is an opt-in pure host seam, not native/client or production integration:
+plain wire goto endpoints cannot supply its required traversal evidence. See
+[the host contract](../minds/core/discovery.README.md) and offline discovery tests.
 
 ### Villagers
 

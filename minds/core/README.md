@@ -6,7 +6,8 @@ needs them, must be supplied as event data; these jobs need neither.
 Static local imports remain inside the recursively linted pure `core/` boundary.
 Host I/O, including model calls, stays in `model-port/`, outside that boundary.
 The public step handles `move-block`, [typed `haul`](haul.README.md), and
-[typed `mine` jobs](mine.README.md).
+[typed `mine` jobs](mine.README.md), and opt-in
+[bounded resource discovery](discovery.README.md) with witnessed return edges.
 Real Paper haul acceptance is driven by the test host; production connector and
 chat grounding remain separate.
 

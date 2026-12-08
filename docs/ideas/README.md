@@ -122,11 +122,13 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 | [cogent-skill-synthesis-loop](cogent-skill-synthesis-loop.md) | ready | high | connector, examples | Cogent skill synthesis, capability-gap ticketing & end-to-end demo |
 | [low-latency-fast-loop-aide](low-latency-fast-loop-aide.md) | ready | high | connector, examples | Low-latency fast-loop AIDE 2 execution & keepalive |
 | [wayfolk-forestry-and-replant](wayfolk-forestry-and-replant.md) | in-progress | high | minds, client_adapter | Pure forestry reducer/tests; physical acceptance and merge pending |
+| [fabric-26-3-adapter](fabric-26-3-adapter.md) | ready | high | adapter, driver | Fabric 26.3 / Java 25 server adapter, shared adapter-core & pluggable Host SPI |
+| [wayfolk-forestry-and-replant](wayfolk-forestry-and-replant.md) | proposed | high | minds, client_adapter | Whole-tree forestry with build protection, dirt-pillar cleanup & replanting |
 | [wayfolk-craft-chain-and-smelting](wayfolk-craft-chain-and-smelting.md) | proposed | high | minds, client_adapter | Recursive craft-chain planner & stateful furnace batching |
-| [wayfolk-bounded-resource-discovery](wayfolk-bounded-resource-discovery.md) | proposed | high | minds, client_adapter | Bounded resource discovery with walked return graphs & support protection |
 | [wayfolk-storage-reservations-and-capacity](wayfolk-storage-reservations-and-capacity.md) | shipped | high | minds | Owner-wide reservations, coordinate-only multi-chest routing & exact observed transfer recovery (opt-in reference seam) |
+| [wayfolk-bounded-resource-discovery](wayfolk-bounded-resource-discovery.md) | shipped | high | minds | Pure bounded discovery, walked-only return edges, protected supports; [host contract](../../minds/core/discovery.README.md) |
 | [wayfolk-site-survey-and-roads](wayfolk-site-survey-and-roads.md) | proposed | medium | minds | Safe site survey, explicit build defaults & grade-aware walkable roads |
 | [wayfolk-job-custody-and-pause-resume](wayfolk-job-custody-and-pause-resume.md) | proposed | high | minds, connector | Durable job custody, interrupted-job reconciliation & explicit pause/resume |
 | [wayfolk-owner-delegation](wayfolk-owner-delegation.md) | proposed | medium | adapter, spec, minds | Host-gated owner delegation with dual-checkpoint rechecks & work parking |
 | [wayfolk-browser-voice-pairing](wayfolk-browser-voice-pairing.md) | proposed | medium | connector, adapter, examples | Zero-client-mod browser-paired voice sidecar for helpers |
-| [wayfolk-mc-knowledgebase-and-prompt-hygiene](wayfolk-mc-knowledgebase-and-prompt-hygiene.md) | proposed | medium | minds, docs | Version-pinned MC 1.21.8 knowledgebase, schema-generated tool docs & reasoning split |
+| [wayfolk-mc-knowledgebase-and-prompt-hygiene](wayfolk-mc-knowledgebase-and-prompt-hygiene.md) | shipped | medium | minds, docs | Version-pinned MC 1.21.8 knowledgebase, schema-generated tool docs & reasoning split |
