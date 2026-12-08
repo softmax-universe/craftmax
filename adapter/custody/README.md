@@ -6,7 +6,71 @@ an operator server or merge it as completion of the custody prerequisite.
 qualification override, environment flag or late-attach mode. Its separate jar
 is not packaged into the adapter, image or frozen product configuration.
 
-## Admission/commit-preparation checkpoint (still NOT completion)
+## Transactional chunk/section checkpoint (still NOT completion)
+
+Required invariant: useful COMPLETE native world/inventory/equipment/PDC custody,
+including lifecycle/retained aliases and exact live epoch/generation/sequence
+consumption by the actual helper resume-authority check. This remains unfinished.
+The following are suggested mechanism building blocks, NOT production authority:
+
+- `BindingPlan` separates mutable storage closures, fixed exact owner fields,
+  and fixed storage identities (such as a section array). A fixed reference edge
+  does not whole-object-bind its moving entity/chunk/section referent. Writes to
+  fixed ancestry revoke even inside a terminal-storage helper permit; neither
+  equal replacement nor a helper-selected writer check can bless a new owner.
+- `WriteBoundary.bindAndAcquire` reads the server-owned plan under the ledger
+  lock, preflights ALL roots, graph policies and capacities, then publishes
+  bindings and the lease only after admission/overlap/generation checks. Reader,
+  capacity, overlap and qualification failures publish none of the outer plan
+  and consume no generation. Mutation stamps and binding versions reject stale
+  preflight after completed reentrant writes/binding changes, not just in-flight
+  writes. Unexpected failures after publication begins permanently stop the
+  epoch; old storage/owning-edge identities remain retained after replacement.
+- `PaperChunkSectionPlan` pins real chunk/access/section/position definitions,
+  validates coordinates and a loaded native world, watches section-array and
+  chunk lifecycle/coordinate/interpretation edges, and binds selected palettes
+  plus authoritative section counts. `nonEmptyBlockCount` controls AIR shortcuts
+  in real LevelChunk reads; it is NOT unrelated to a complete world binding.
+  The older `unrelated-section-counts` control below remains palette-only.
+
+Executed verification: 194 custody tests with pinned layout input; 600 adapter
+tests plus jar, zero failures/errors/skips. The new 25 unit regressions cover
+transaction failure/reentry, fixed ancestry/array authority, layout/coordinate
+denials and authoritative counts. An independent narrow reviewer compiled in
+scratch and ran 35 existing/selected checks plus five additional edge probes;
+those five are retained as ordinary tests. No full-producer approval is claimed.
+Fast gate: 135 metrics PASS (jobs/stories NOT RUN); doctor: 125 checks PASS with
+three existing notes-section warnings.
+
+`evidence/native-transactional-chunk-paper.json` is actual pinned Paper, not a
+stripped layout: all prior ProtectionFixture identical-content replacements,
+PDC/item/palette/owner/alias controls plus six transactional chunk controls pass.
+Equal section-array reference/entry, loaded-lifecycle and authoritative count
+writes revoke synchronously; unrelated dirty-flag writes retain custody; exact
+helper count commit advances sequence and stale expected-receipt commit refuses
+before mutation. All 88 captured inputs match; all three owned ports close.
+This uses a separate TEST ledger. Production acquisitions remain OFF.
+
+Still required on this SAME PR: full world/chunk registration and holder ancestry,
+block-entity/container lifecycle (both chest halves), helper registration/handle/
+equipment/PDC lifecycle, ordinary items/canonical metadata, remaining writer/
+definition coverage, private helper commit anchors and authenticated resume
+consumption. A loaded-looking detached chunk is not production custody. Neither
+changing the admission predicate nor combining partial probes qualifies it.
+No deployment, signing, soak or frozen config/job/wire schema changed. Final
+exact-head cold review, CI and merge remain required before card closeout.
+
+Concrete next registration boundary, inspected in pinned Paper bytecode:
+`ServerLevel.chunkSource -> ServerChunkCache.fullChunks` uses Moonrise's
+`ConcurrentLong2ReferenceChainedHashTable`, not merely vanilla ChunkMap. Its
+`table[]` and TableEntry `key/value/next` storage need complete projection;
+neither existing JDK nor fastutil readers handle this table. Also watch the
+holder's `currentChunk/unloaded/currentFullChunkStatus` and its registration
+ancestry. Do not recurse table values into whole moving chunks/entities. The
+plan's fixed-storage/edge entries can protect explicit registration storage;
+the server binder must enumerate its complete alias/resize closure first.
+
+## Earlier admission/commit-preparation checkpoint (historical)
 
 Required invariant: useful COMPLETE native world/inventory/equipment/PDC custody,
 including lifecycle/retained aliases and exact live epoch/generation/sequence

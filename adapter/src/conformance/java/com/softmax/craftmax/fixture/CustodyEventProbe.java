@@ -397,6 +397,50 @@ final class CustodyEventProbe {
         nativeCall("disarm");
         nativeHashPaletteChecks(palette);
         nativeSectionOwnerChecks(section);
+        nativeChunkSectionChecks(chunk,sectionIndex);
+    }
+
+    private void nativeChunkSectionChecks(Object chunk, int sectionIndex) throws Exception {
+        Class<?> access = chunk.getClass().getSuperclass();
+        var sectionsField = access.getDeclaredField("sections"); sectionsField.setAccessible(true);
+        var dirty = access.getDeclaredField("unsaved"); dirty.setAccessible(true);
+        Object[] sections = (Object[])sectionsField.get(chunk); Object section = sections[sectionIndex];
+        var count = section.getClass().getDeclaredField("nonEmptyBlockCount"); count.setAccessible(true);
+        var loaded = chunk.getClass().getDeclaredField("loaded"); loaded.setAccessible(true);
+        Class<?> support = Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null);
+        var acquire = support.getMethod("acquireChunk",Object.class,int.class);
+        acquire.invoke(null,chunk,sectionIndex);
+        dirty.setBoolean(chunk,dirty.getBoolean(chunk)); nativeCall("requireHeld");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-chunk=unrelated-dirty-flag " + nativeCall("result"));
+        count.setShort(section,count.getShort(section)); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-chunk=authoritative-identical-count " + nativeCall("result"));
+        nativeCall("disarm");
+
+        acquire.invoke(null,chunk,sectionIndex);
+        sectionsField.set(chunk,sections); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-chunk=identical-sections-edge " + nativeCall("result"));
+        nativeCall("disarm");
+        acquire.invoke(null,chunk,sectionIndex);
+        sections[sectionIndex]=sections[sectionIndex]; nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-chunk=identical-section-array-entry " + nativeCall("result"));
+        nativeCall("disarm");
+        acquire.invoke(null,chunk,sectionIndex);
+        loaded.setBoolean(chunk,loaded.getBoolean(chunk)); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-chunk=identical-loaded-lifecycle-edge " + nativeCall("result"));
+        nativeCall("disarm");
+
+        acquire.invoke(null,chunk,sectionIndex);
+        short original = count.getShort(section);
+        support.getMethod("chunkCountHelper",Class.class,Runnable.class).invoke(null,CustodyEventProbe.class,
+            (Runnable) () -> nativeChunkCountCommit(section,count,original));
+        nativeCall("requireHeld");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-chunk=helper-count-and-stale-denial " + nativeCall("result"));
+        nativeCall("disarm");
+    }
+
+    private static void nativeChunkCountCommit(Object section, java.lang.reflect.Field count, short value) {
+        try { count.setShort(section,value); }
+        catch (IllegalAccessException e) { throw new IllegalStateException(e); }
     }
 
     private void nativePdcOwnerChecks(IronGolem body) throws Exception {

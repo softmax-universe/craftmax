@@ -60,6 +60,7 @@ public final class CustodyLedger {
     // Conservative global admission barrier: also count writes whose destination
     // was not yet bound. Otherwise binding/acquisition can race their late store.
     private long inFlight;
+    private long mutationStamp;
     private boolean stopped;
 
     /* Package-private: production qualification belongs to the boundary runtime,
@@ -81,6 +82,11 @@ public final class CustodyLedger {
     }
 
     public synchronized Lease acquire(String owner, Collection<Resource> resources) {
+        return acquireBound(owner, resources, () -> {});
+    }
+
+    /** Boundary-owned, callback-free publication after all admission checks. */
+    synchronized Lease acquireBound(String owner, Collection<Resource> resources, Runnable publishBindings) {
         requireLive();
         if (inFlight != 0) throw new IllegalStateException("native mutations are still in flight");
         if (owner == null || owner.isBlank()) throw new IllegalArgumentException("owner required");
@@ -109,6 +115,7 @@ public final class CustodyLedger {
             versions.add(new Version(resource, increment(generations.getOrDefault(resource, 0L))));
         Lease lease = new Lease(this, owner, leaseGeneration, versions);
         // Nothing is published until the whole set has passed preflight.
+        Objects.requireNonNull(publishBindings).run();
         nextLeaseGeneration = leaseGeneration;
         for (Version version : versions) {
             generations.put(version.resource(), version.generation());
@@ -213,6 +220,7 @@ public final class CustodyLedger {
     }
 
     synchronized Write beginWrite(Collection<Resource> resources, String site) {
+        mutationStamp = increment(mutationStamp);
         Write write = new Write(this, resources);
         inFlight = increment(inFlight);
         try { write.authorized = beforeWrite(resources, site); }
@@ -230,6 +238,7 @@ public final class CustodyLedger {
      * Deliberate over-revocation is safe; silently skipping stores is not.
      */
     synchronized Write beginOpaque(String site) {
+        mutationStamp = increment(mutationStamp);
         Write write = new Write(this, Set.of());
         inFlight = increment(inFlight);
         try {
@@ -255,6 +264,21 @@ public final class CustodyLedger {
     synchronized void requireQuiescent() {
         requireLive();
         if (inFlight != 0) throw new IllegalStateException("native mutations are still in flight");
+    }
+
+    synchronized long bindingStamp() { requireQuiescent(); return mutationStamp; }
+
+    synchronized void requireBindingStamp(long expected) {
+        requireQuiescent();
+        if (mutationStamp != expected) throw new IllegalStateException("native mutation during binding preflight");
+    }
+
+    /** Fixed ancestry cannot be changed by a terminal-storage helper permit. */
+    synchronized void bindingInvalidated(Collection<Resource> resources, String site) {
+        for (Resource resource : resources) {
+            Lease lease = held.get(resource);
+            if (lease != null) lose(lease, "native owning edge changed at " + site);
+        }
     }
 
     synchronized void bindingChanged(Collection<Resource> resources) {

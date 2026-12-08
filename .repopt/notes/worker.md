@@ -116,4 +116,4 @@
 - Voice: `examples/voice-companion/`.
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- Custody: `adapter/custody/README.md`; admission≠liveness/revocation. Prepare/serialize outside native permits; no replay of failed commits. Grants OFF pending full binder/resume.
+- Custody: `adapter/custody/README.md`; bind+acquire transactionally, project ancestry, fence authoritative counts. Prepare outside permits; grants OFF pending full lifecycle/resume.

@@ -14,6 +14,34 @@ public final class NativeProbeSupport {
     private static final CustodyLedger.Resource API_RESOURCE = new CustodyLedger.Resource("probe", "native-api-targets");
     private static final CustodyLedger.Resource ITEM_RESOURCE = new CustodyLedger.Resource("probe", "native-item-storage");
     private static final CustodyLedger.Resource PALETTE_RESOURCE = new CustodyLedger.Resource("probe", "native-palette-storage");
+    private static final CustodyLedger.Resource CHUNK_RESOURCE = new CustodyLedger.Resource("probe", "native-chunk-section-ownership");
+    private static PaperChunkSectionPlan chunkPlan;
+    public static void acquireChunk(Object chunk, int sectionIndex) throws Exception {
+        if (lease != null) { LEDGER.release(lease); lease = null; }
+        if (chunkPlan == null) chunkPlan = new PaperChunkSectionPlan(chunk,64);
+        Class<?> access = chunk.getClass().getSuperclass();
+        var x = access.getDeclaredField("locX"); var z = access.getDeclaredField("locZ");
+        x.setAccessible(true); z.setAccessible(true);
+        int expectedX = x.getInt(chunk), expectedZ = z.getInt(chunk);
+        retryBinding(() -> {
+            lease = BOUNDARY.bindAndAcquire("test-helper", () -> chunkPlan.read(chunk,expectedX,expectedZ,List.of(sectionIndex),CHUNK_RESOURCE));
+        });
+        old = LEDGER.receipt(lease); requireHeld();
+    }
+    public static void chunkCountHelper(Class<?> anchor, Runnable commit) throws Exception {
+        var provenance = new WriterProvenance(anchor,"nativeChunkCountCommit",
+            "(Ljava/lang/Object;Ljava/lang/reflect/Field;S)V",List.of());
+        var prior = LEDGER.receipt(lease);
+        LEDGER.helperWrite(lease,prior,List.of(CHUNK_RESOURCE),provenance,commit::run);
+        old = LEDGER.receipt(lease); requireHeld();
+        if (LEDGER.validate(prior) || old.sequence() <= prior.sequence()) throw new AssertionError("chunk count sequence did not advance");
+        try {
+            LEDGER.helperWrite(lease,prior,List.of(CHUNK_RESOURCE),provenance,
+                () -> { throw new AssertionError("stale chunk receipt executed native commit"); });
+            throw new AssertionError("stale chunk receipt refreshed");
+        } catch (IllegalStateException expected) { }
+        requireHeld();
+    }
     private static NativeGraph paletteGraph;
     public static void bindPalette(Object palette) throws Exception {
         if (paletteGraph == null) paletteGraph = new NativeGraph(new PaperPaletteGraph(palette,8192),32768,65536);

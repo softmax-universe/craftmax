@@ -142,6 +142,14 @@ def main():
                                          ("published-new-section-alias", "state=LOST oldValid=false")):
                 if not any(f"native-owner={owner_case} {expected}" in line for line in lines):
                     raise AssertionError("missing actual native owner-edge proof: " + owner_case)
+            for chunk_case, expected in (("unrelated-dirty-flag", "state=HELD oldValid=true"),
+                                         ("authoritative-identical-count", "state=LOST oldValid=false"),
+                                         ("identical-sections-edge", "state=LOST oldValid=false"),
+                                         ("identical-section-array-entry", "state=LOST oldValid=false"),
+                                         ("identical-loaded-lifecycle-edge", "state=LOST oldValid=false"),
+                                         ("helper-count-and-stale-denial", "state=HELD oldValid=true")):
+                if not any(f"native-chunk={chunk_case} {expected}" in line for line in lines):
+                    raise AssertionError("missing actual transactional chunk ownership proof: " + chunk_case)
         result = {"result": "partial-native-fences-with-pdc-graph" if args.native else "event-only-custody-disproved", "productionGrants": False,
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(state)}
