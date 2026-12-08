@@ -224,7 +224,8 @@ class HostSurface(Surface):
         super().__init__(*args, **kwargs)
 
     def _emit(self, *args, **kwargs):
-        self.checkpoint(force=True)
+        if kwargs.get('event_authority') is not None:
+            self.checkpoint(force=True)
         return super()._emit(*args, **kwargs)
 
 
