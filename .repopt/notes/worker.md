@@ -1,21 +1,27 @@
 # Worker notes
 
-- `minds/model-port/README.md`: token refresh; no partial recordings.
+- Villager: `coglets/minecraft-villager/README.md`; model: `minds/model-port/`.
+- Learning: `minds/programs/LEARNING.md`; confirm demos pre-export/replay.
+- Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix prompts/schema/grounding + eval, not regex routers; retain safety/auth.
 - Golem: `docs/demo/adapter.md`.
+- `minds/model-port/README.md`: token refresh; no partial recordings.
 - `coglets/minecraft-villager/README.md`.
 - Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
 - Hygiene: source `<1,000` LOC, minds500; `python3 scripts/file_size_ratchet.py`. Fix model behavior via prompts/schemas/grounding + eval, not regex routers; safety/auth stay coded.
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
-- Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
+- Owner-wall: `product-owner-wall` captures clarification/receipts/nested core before effects; receive faults latch flush.
 
 - Compose: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
-- Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md` (fresh output).
-- Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
+- Survival/kit: `docs/survival-body-ops.md`, `demo/kit-selftest.md`.
+- Away: `minds/away/README.md`; durable replay captures controls/checkpoints. Admission≠route appearance; reference≠product.
 
+- TLS: `OutboxTest`/`SecureEndpointTest`: ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. WSS: `demo/close-diagnostic.md`.
 - TLS: `OutboxTest`, `SecureEndpointTest`; drain250ms, independent close, force-close250ms; one pending ping. WSS audit: `demo/close-diagnostic.md`.
 
 - Image: `ops/image/PRODUCT.md`: Paper vs synthetic checks, socket-only EPIPE fencing.
+
+- Micro: `evals/micro/README.md`.
 
 - Gate: driver/minds/evals deps; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. PR physical: fresh fixture (known prose-only cheap pass); bad refs/unknown paths fail closed. Workflows: actionlint, no job-env runner context.
 
@@ -62,7 +68,7 @@
 - Operator: README≠delivery; dry-run release default; tags/private assets≠certification. Java tests: driver+connector deps. Setup/landing: `session-gotchas.md`.
 - **AIDE & MCP:**
   - FL-1: flatten with `oneOf`/`not` intact; strict wire. Long idle command: `connector/README.md`.
-  - Scale: `ops/aide-scale/README.md`, `node --test ops/aide-scale/*.test.mjs`; `surface.event` ack=start≠completion. Dedicated-cgroup CPU includes bwrap descendants; retain failures/stops. Pre-pointing audit wire rev:`a9a1f31bda61bcf9602aeae132365c38727b76b2`.
+  - Scale: `ops/aide-scale/README.md`; `surface.event` ack=start≠completion. Cgroup CPU includes bwrap descendants; retain failures/stops.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
 - Replies replay: strict reference policy, pre-effect ack order, unsent-text retirement. Limits: project notes.
@@ -98,4 +104,6 @@
 - Guard: move real visitor; observe exit before re-entry. `helper-guard` captures pre-effect state/receipts; close fences late replies. `--run-ready`≠full readiness.
 - NBR02/03/OWN19: no reducer. Source-pinned private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
 - Voice: `examples/voice-companion/`.
-- OWN15: DirectMindHost/core replay. NBR04: `product-owner-replies`; keep assertions/text gate.
+- OWN15: DirectMindHost/core captures failed routes, Stops and replan before effects; product text rendering mandatory. Never change fixture assertions.
+- Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
+- NBR04: `product-owner-replies`; keep assertions/text gate.
