@@ -92,9 +92,10 @@ export async function idleState(f) {
 export async function restart(f) {
   assert.ok(config.restart?.stop && config.restart?.start,'config needs explicit operator restart commands');
   f.c.close();f.o.quit();f.r.close();
-  for(const command of [config.restart.stop,config.restart.start]) {
+  for(const [phase, command] of [['stop',config.restart.stop],['start',config.restart.start]]) {
+    const started=Date.now();
     const r=spawnSync(command[0],command.slice(1),{cwd:root,env:process.env,encoding:'utf8',timeout:120000});
-    assert.equal(r.status,0,`restart command failed: ${r.stderr}`);
+    assert.equal(r.status,0,`restart ${phase} failed after ${Date.now()-started}ms: ${JSON.stringify({status:r.status,signal:r.signal,error:r.error?.message,stdout:r.stdout,stderr:r.stderr})}`);
   }
   f.r=await rcon();f.o=await owner();f.c=await connector();
 }
