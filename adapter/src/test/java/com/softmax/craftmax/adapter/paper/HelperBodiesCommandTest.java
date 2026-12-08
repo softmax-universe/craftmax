@@ -172,11 +172,13 @@ class HelperBodiesCommandTest {
         var classes=new YamlConfiguration();classes.set(id.toString(),"adult");
         classes.save(directory.resolve("classes.yml").toFile());
         config.set("voice.enabled",true);config.set("voice.allow-adults",true);
+        when(owner.isOnline()).thenReturn(true);when(owner.getWorld()).thenReturn(world);
+        bukkit.when(()->Bukkit.getPlayer(id)).thenReturn(owner);
+        Chunk chunk=mock(Chunk.class);when(chunk.getWorld()).thenReturn(world);
+        when(world.getChunkAt(any(Location.class))).thenReturn(chunk);
         HelperBodies helpers=new HelperBodies(plugin);
         command(helpers,owner,"spawn","Pip");
         String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
-        when(owner.isOnline()).thenReturn(true);when(owner.getWorld()).thenReturn(world);
-        bukkit.when(()->Bukkit.getPlayer(id)).thenReturn(owner);
         bukkit.when(Bukkit::getOnlineMode).thenReturn(true);
         var tasks=new ConcurrentLinkedQueue<Runnable>();
         var scheduled=new CountDownLatch(1);

@@ -18,8 +18,9 @@ ws.on('message',data=>{const m=JSON.parse(data);if(m.type==='paired')ws.send(Buf
 await once(ws,'open');ws.send(JSON.stringify({type:'session',token:s.token}));
 console.log(JSON.stringify({url:`ws://127.0.0.1:${port}/adapter`,token,code:s.code}));
 const timeout=setTimeout(()=>process.exit(2),25000);
+const input=createInterface({input:process.stdin});
 try {
-  for await(const line of createInterface({input:process.stdin})) {
+  for await(const line of input) {
     const wire=JSON.parse(line),body=wire.params.body,owner=wire.params.data.player;
     assert.equal(wire.method,'mc.heard');assert.equal(wire.params.data.text,'How can I build?');
     assert.equal(wire.params.data.data_class,'adult');
@@ -32,4 +33,4 @@ try {
     assert.ok(Object.keys(out.memory.filterCounts).length>0);
     console.log(JSON.stringify(out.actions[0].payload));break;
   }
-} finally {clearTimeout(timeout);ws.terminate();await app.close();}
+} finally {input.close();process.stdin.pause();clearTimeout(timeout);ws.terminate();await app.close();}
