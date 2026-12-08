@@ -1,6 +1,6 @@
 # Worker notes
 
-- `minds/model-port/`
+- Streaming limits/tests: `minds/model-port/README.md`; token-only refresh, no partial recordings.
 
 - Tickets: no POST retry; `connector/README.md`.
 - Tickets: no uncertain POST retry (`connector/README.md`).

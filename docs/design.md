@@ -609,6 +609,18 @@ distinguish mind storage from the server's required private audit.
 
 `minds/model-port/index.js` is host-side I/O, not mind code. A pure step emits `{kind: "llm.complete", correlation_id, payload: {purpose, prompt, schema}}`; the host awaits `port.dispatch(action)` and queues the resulting `llm.reply` for a later step with the same ID. Its payload contains either `reply` (validated JSON) or `error`; invalid replies never reach the mind as data. Ajv checks draft 2020-12 schemas without coercion or network reference loading; unsupported schemas fail closed. The default `recorded` backend reads `evals/recordings/<sha256>.json`, keyed by canonical JSON of purpose, prompt and schema (not the correlation ID). Missing recordings throw with the prompt. `scripted` accepts a test function. `modelPortFromConfig` selects `live` only via host config or `CRAFTMAX_MODEL_BACKEND=live` and loads an external ESM adapter from `CRAFTMAX_MODEL_ADAPTER`, exporting `default {complete(request)}`. No provider SDK or model is selected here. `CRAFTMAX_MODEL_RECORD=1` (or `config.record: true`) records validated live replies only. The host owns sequencing and logical time; `T-MIND-modelport` runs a pure scripted mind exchange twice against recordings and compares canonical JSONL bytes with networking disabled. See `minds/README.md` for commands and the configuration seam.
 
+Live model calls additionally support normalized token streams with
+activity-refreshed `inactivityTimeoutMs` (default30s, maximum120s) and an
+independent hard `maxWallMs` (default10min, maximum1h). Output, reasoning and
+tool-argument chunks refresh inactivity; metadata/keepalives do not. Deadline
+failures produce `model_inactivity_timeout` or `model_max_wall_timeout` without
+partial replies/recordings. Complete-only live adapters receive a wall cap;
+recorded/scripted complete behavior stays clock-free. Host abort and injected
+monotonic test clocks never enter reducer state or recording identity. The
+opt-in `connector/model-stream.mjs` chat SSE adapter shares these bounds and
+releases its reader on abort; default demos remain recorded. See the
+[stream contract](../minds/model-port/README.md#streaming-deadlines-host-io-only).
+
 ### Golems and allays: fast loop and slow path
 
 Both are built on `sdk/fast-loop`'s guarded controller:

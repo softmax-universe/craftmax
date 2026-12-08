@@ -1,0 +1,118 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { streamingModelBackend } from '../model-stream.mjs';
+import { FakeClock } from '../../minds/test-support/stream-clock.js';
+import { createModelPort } from '../../minds/model-port/index.js';
+
+const request = { purpose: 'test', prompt: 'JSON', schema: { type: 'object' }, reasoningEffort: 'high' };
+function fixture(options = {}) {
+  const clock = new FakeClock();
+  let input, init, cancelled = 0, controller;
+  const body = new ReadableStream({ start(c) { controller = c; }, cancel() { cancelled++; } });
+  const backend = streamingModelBackend({ url: 'https://example.com/chat/completions', model: 'test', clock,
+    inactivityTimeoutMs: 10, maxWallMs: 50, headers: { authorization: 'Bearer host-only' },
+    fetchImpl: async (u, o) => { input = u; init = o; return new Response(body, { headers: { 'content-type': 'text/event-stream' } }); }, ...options });
+  return { clock, backend,
+    bytes(text) { controller.enqueue(new TextEncoder().encode(text)); },
+    delta(delta) { this.bytes(`data: ${JSON.stringify({ choices: [{ index: 0, delta }] })}\r\n\r\n`); },
+    done() { this.bytes('data: [DONE]\r\n\r\n'); },
+    get init() { return init; }, get cancelled() { return cancelled; }, get input() { return input; } };
+}
+
+for (const type of ['content', 'reasoning_content', 'reasoning', 'arguments']) {
+  test(`SSE ${type} token activity permits slow completion`, async () => {
+    const f = fixture(); const pending = f.backend.complete(request);
+    for (let i = 0; i < 4; i++) {
+      await f.clock.advance(8);
+      const text = ['{', '"ok"', ':true', '}'][i];
+      f.delta(type === 'arguments' ? { tool_calls: [{ index: 0, function: { arguments: text } }] }
+        : { [type]: type.startsWith('reasoning') ? 'thinking' : text });
+    }
+    if (type.startsWith('reasoning')) f.delta({ content: '{"ok":true}' });
+    f.done();
+    assert.deepEqual(await pending, { ok: true });
+    assert.equal(f.clock.now(), 32);
+    assert.equal(f.clock.timers.size, 0);
+    assert.ok(f.cancelled > 0);
+    assert.equal(f.init.signal.aborted, true);
+    assert.equal(f.init.redirect, 'error');
+    const sent = JSON.parse(f.init.body);
+    assert.equal(sent.stream, true); assert.equal(sent.reasoning_effort, 'high');
+    assert.equal(sent.model, 'test');
+  });
+}
+
+test('silent SSE stalls release reader, abort request, return structured timeout without partial output', async () => {
+  const f = fixture();
+  const port = createModelPort({ mode: 'live', backend: f.backend, clock: f.clock, inactivityTimeoutMs: 10, maxWallMs: 50 });
+  const pending = port.dispatch({ kind: 'llm.complete', correlation_id: 'c', payload: request });
+  await f.clock.flush(); f.delta({ content: '{"private":' });
+  await f.clock.advance(10);
+  assert.equal((await pending).payload.error.code, 'model_inactivity_timeout');
+  assert.equal(f.init.signal.aborted, true);
+  assert.ok(f.cancelled > 0);
+  assert.equal(f.clock.timers.size, 0);
+});
+
+test('hard wall terminates continuous reasoning even after valid JSON', async () => {
+  const f = fixture({ maxWallMs: 25 }); const pending = f.backend.complete(request);
+  const rejected = assert.rejects(pending, { code: 'model_max_wall_timeout' });
+  await f.clock.flush(); f.delta({ content: '{"ok":true}' });
+  for (let i = 0; i < 3; i++) { await f.clock.advance(8); f.delta({ reasoning_content: 'more' }); }
+  await f.clock.advance(1); await rejected;
+  assert.equal(f.clock.timers.size, 0); assert.equal(f.init.signal.aborted, true); assert.ok(f.cancelled > 0);
+});
+
+test('comments, usage, role, tool names and fragmented bytes do not count as progress', async () => {
+  for (const text of [': ping\n\n', 'data: {"usage":{"tokens":1}}\n\n',
+    'data: {"choices":[{"index":0,"delta":{"role":"assistant","content":""}}]}\n\n',
+    'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"name":"reply"}}]}}]}\n\n',
+    'data: {"choices":']) {
+    const f = fixture(); const pending = f.backend.complete(request);
+    const rejected = assert.rejects(pending, { code: 'model_inactivity_timeout' });
+    await f.clock.advance(7); f.bytes(text); await f.clock.advance(3); await rejected;
+    assert.equal(f.clock.timers.size, 0); assert.ok(f.cancelled > 0);
+  }
+});
+
+test('arbitrarily fragmented CRLF SSE/UTF8 completes; no network chunk is a token', async () => {
+  const f = fixture(); const pending = f.backend.complete(request);
+  const text = `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: '{"word":"café"}' } }] })}\r\n\r\ndata: [DONE]\r\n\r\n`;
+  for (const char of text) { f.bytes(char); await f.clock.flush(); }
+  assert.deepEqual(await pending, { word: 'café' });
+  assert.equal(f.clock.timers.size, 0);
+});
+
+test('fetch headers stall, cancellation, and late fetch response are bounded', async () => {
+  const clock = new FakeClock(); let signal;
+  const backend = streamingModelBackend({ url: 'https://example.com/api', model: 'test', clock, inactivityTimeoutMs: 10,
+    fetchImpl: (_url, o) => { signal = o.signal; return new Promise(() => {}); } });
+  const pending = backend.complete(request); const rejected = assert.rejects(pending, { code: 'model_inactivity_timeout' });
+  await clock.advance(10); await rejected;
+  assert.equal(signal.aborted, true); assert.equal(clock.timers.size, 0);
+  const f = fixture(), controller = new AbortController();
+  const cancelled = f.backend.complete(request, { signal: controller.signal });
+  const cancellation = assert.rejects(cancelled, /cancelled/);
+  await f.clock.flush(); controller.abort(); await cancellation;
+  await f.clock.flush(); assert.ok(f.cancelled > 0); assert.equal(f.clock.timers.size, 0);
+});
+
+test('malformed JSON, ambiguous/multiple outputs and missing terminator fail closed', async () => {
+  for (const text of ['data: private malformed text\n\n',
+    'data: {"choices":[{"index":1,"delta":{"content":"{}"}}]}\n\n',
+    'data: {"choices":[{"index":0,"delta":{"content":"{}","tool_calls":[{"index":0,"function":{"arguments":"{}"}}]}}]}\n\ndata: [DONE]\n\n',
+    'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{}"}},{"index":1,"function":{"arguments":"{}"}}]}}]}\n\n']) {
+    const f = fixture(); const pending = f.backend.complete(request); const rejected = assert.rejects(pending);
+    await f.clock.flush(); f.bytes(text); await rejected;
+    assert.equal(f.clock.timers.size, 0); assert.ok(f.cancelled > 0);
+  }
+});
+
+test('reject unsafe endpoint and unbounded deadlines before fetch', () => {
+  for (const url of ['http://example.com/api', 'https://u:p@example.com/api', 'https://example.com/api?token=x']) {
+    assert.throws(() => streamingModelBackend({ url, model: 'test' }), /Invalid/);
+  }
+  for (const opts of [{ inactivityTimeoutMs: 0 }, { maxWallMs: Infinity }, { inactivityTimeoutMs: 120_001 }]) {
+    assert.throws(() => streamingModelBackend({ url: 'https://example.com/api', model: 'test', ...opts }), /Invalid/);
+  }
+});

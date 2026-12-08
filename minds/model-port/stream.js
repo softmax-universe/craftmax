@@ -1,0 +1,103 @@
+// Host I/O only: deadlines never enter reducer state or recording keys.
+export const systemClock = Object.freeze({
+  now: () => performance.now(),
+  setTimeout: (fn, ms) => setTimeout(fn, ms),
+  clearTimeout: timer => clearTimeout(timer),
+});
+
+export class ModelTimeoutError extends Error {
+  constructor(code) {
+    super(code === 'model_inactivity_timeout' ? 'Model stream made no token progress' : 'Model call exceeded wall limit');
+    this.code = code;
+  }
+}
+
+export function modelLimits({ inactivityTimeoutMs = 30_000, maxWallMs = 600_000, clock = systemClock } = {}) {
+  for (const [name, value, cap] of [['inactivityTimeoutMs', inactivityTimeoutMs, 120_000], ['maxWallMs', maxWallMs, 3_600_000]]) {
+    if (!Number.isSafeInteger(value) || value < 1 || value > cap) throw new TypeError(`Invalid ${name}`);
+  }
+  if (!['now', 'setTimeout', 'clearTimeout'].every(key => typeof clock?.[key] === 'function')) throw new TypeError('Invalid clock');
+  return { inactivityTimeoutMs, maxWallMs, clock };
+}
+
+/** stream(request,{signal}) -> async iterable of {type,text}.
+ * Token types: output_text, reasoning, tool_call_arguments (one JSON tool).
+ * Other chunks (usage, keepalive, role) are not progress. Only full JSON escapes.
+ */
+export async function completeModel(backend, request, options = {}) {
+  const { inactivityTimeoutMs, maxWallMs, clock } = modelLimits(options);
+  const controller = new AbortController();
+  const parent = options.signal;
+  let wallTimer, idleTimer, iterator, failure;
+  let rejectFailure;
+  const failed = new Promise((_, reject) => { rejectFailure = reject; });
+  // Install before any backend call, including synchronous errors/reentrancy.
+  failed.catch(() => {});
+  const fail = error => {
+    if (failure) return;
+    failure = error;
+    rejectFailure(error);
+    controller.abort(error);
+  };
+  const cancel = () => fail(new Error('Model call cancelled'));
+  const start = clock.now();
+  let lastActivity = start;
+  const streaming = typeof backend.stream === 'function';
+  const check = () => {
+    if (failure) throw failure;
+    if (clock.now() - start >= maxWallMs) fail(new ModelTimeoutError('model_max_wall_timeout'));
+    else if (streaming && clock.now() - lastActivity >= inactivityTimeoutMs) fail(new ModelTimeoutError('model_inactivity_timeout'));
+    if (failure) throw failure;
+  };
+  const refresh = () => {
+    lastActivity = clock.now();
+    clock.clearTimeout(idleTimer);
+    idleTimer = clock.setTimeout(() => fail(new ModelTimeoutError('model_inactivity_timeout')), inactivityTimeoutMs);
+  };
+  const wait = async operation => {
+    check();
+    const result = await Promise.race([Promise.resolve().then(() => { check(); return operation(); }), failed]);
+    check();
+    return result;
+  };
+  try {
+    if (parent?.aborted) cancel();
+    else parent?.addEventListener('abort', cancel, { once: true });
+    check();
+    wallTimer = clock.setTimeout(() => fail(new ModelTimeoutError('model_max_wall_timeout')), maxWallMs);
+    if (!streaming) return await wait(() => backend.complete(request, { signal: controller.signal }));
+    refresh();
+    await wait(async () => {
+      const stream = await backend.stream(request, { signal: controller.signal });
+      const acquired = stream[Symbol.asyncIterator]();
+      // Acquisition can resolve after the deadline race has already returned.
+      if (controller.signal.aborted) {
+        try { Promise.resolve(acquired.return?.()).catch(() => {}); } catch { /* cleanup */ }
+        return;
+      }
+      iterator = acquired;
+    });
+    let output = '', argumentsText = '', size = 0;
+    while (true) {
+      const chunk = await wait(() => iterator.next());
+      if (chunk.done) break;
+      const { type, text } = chunk.value ?? {};
+      if (!['output_text', 'reasoning', 'tool_call_arguments'].includes(type) || typeof text !== 'string' || !text.length) continue;
+      refresh();
+      size += text.length;
+      if (size > 4_194_304) throw new Error('Model stream exceeds size limit');
+      if (type === 'output_text') output += text;
+      if (type === 'tool_call_arguments') argumentsText += text;
+    }
+    // Ambiguous dual outputs must not quietly select a different response.
+    if (output && argumentsText) throw new Error('Ambiguous model output');
+    return JSON.parse(output || argumentsText);
+  } finally {
+    clock.clearTimeout(wallTimer);
+    clock.clearTimeout(idleTimer);
+    parent?.removeEventListener('abort', cancel);
+    controller.abort();
+    // An uncooperative iterator must not keep dispatch pending past its deadline.
+    try { Promise.resolve(iterator?.return?.()).catch(() => {}); } catch { /* best-effort cleanup */ }
+  }
+}

@@ -22,6 +22,34 @@ comes from the admitted JSON snapshot, never by re-reading caller args or getter
 It changes neither results nor wire messages; unknown/local results return undefined.
 Metrics consume it after completion and never expose body/click as labels.
 
+## Optional streaming model adapter
+
+`model-stream.mjs` exports `streamingModelBackend({url, model, headers,
+inactivityTimeoutMs, maxWallMs, clock, fetchImpl})`, a host-supplied live
+model-port adapter. Import it explicitly and pass it as `backend` to
+`createModelPort({mode: 'live', backend})`; it is not selected by default and
+does not change the Minecraft `Connector`, AIDE bridge, or recorded demos.
+Only the host supplies credentials; no automatic retry or redirects are allowed.
+HTTPS is required except on loopback, and URLs cannot contain credentials,
+queries, or fragments. Keep secrets in host headers, never prompts/logs.
+
+The adapter requests OpenAI-compatible chat-completions SSE and strict JSON
+schema output. It recognizes `content`, `reasoning`/`reasoning_content`, and
+single-tool `function.arguments` deltas. Only parsed nonempty token fields
+refresh inactivity, not network bytes, SSE comments, role/name/usage frames, or
+empty deltas. `[DONE]` is mandatory; truncated/malformed or multiple-choice/tool
+streams fail closed. It buffers bounded output and returns JSON only after full
+completion; the model port still applies the requested schema before delivery.
+
+Required invariant: inactivity defaults to 30s (maximum 120s), with a separate
+absolute wall cap defaulting to 10min (maximum 1h). Timeout codes are
+`model_inactivity_timeout` and `model_max_wall_timeout`; failed calls expose no
+partial output. Abort releases the reader and request; all timers are per-call.
+Suggested mechanism: use the shared host deadline implementation described in
+[`minds/model-port/README.md`](../minds/model-port/README.md). Standalone adapter
+`complete(request, {signal})` calls are also bounded. No live models in tests:
+`node --test connector/test/model-stream.test.mjs`.
+
 ## AIDE 2 app bridge
 
 `aide2.mjs` is the app-facing AIDE 2 entrypoint. It uses `aide.2`, authenticates
