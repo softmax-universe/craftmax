@@ -12418,9 +12418,9 @@
   },
   "evals/stories/product-job.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "251cb96b10a33d37d42553b119239fca873c7328784082cccfbb20332c4b0ebb",
-    "callsSignature": "15369ab3cebe06d67ebe5a94fe27486f74bfc0320d7f8a72f1040bd100761677",
-    "callCount": 116,
+    "executableSignature": "985d1da9f96c3b710175a9dc7b24b51d924e931a21e607d735def110bcc41087",
+    "callsSignature": "592fe2e567980861d6bc66e907647ed53705b959f24c8e66bcc043286e9e4f95",
+    "callCount": 120,
     "sendSites": [],
     "imports": [
       {
@@ -12494,6 +12494,12 @@
         "specifier": "node:util",
         "target": null,
         "signature": "618967bd51776941557f799363d84149b9a45ba29872e3608473c19243092333"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./story-wire-trace.mjs",
+        "target": "evals/stories/story-wire-trace.mjs",
+        "signature": "bf2a51f411195b60e3e0e57b8ca1cf73dd9b1890b1b6780c20ab26922929b892"
       }
     ]
   },
@@ -12938,15 +12944,15 @@
   },
   "evals/stories/product-recovery-child.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "edde3d30a11e8402ff26a58a2ec68247b1074e9878de4111849c7b300875889b",
-    "callsSignature": "ffc1fd8b37728188d96910511def5e508612458c5c5d7a133f72225f0fda9ea0",
-    "callCount": 20,
+    "executableSignature": "8fb7c5dec2939b38f837d9e8ffa23c951771aab2c112e3e82c8a60f0521d5436",
+    "callsSignature": "ee4b0a31054fe50b205aaf942ad2a90a0f9e8d845e0d627280e9f09ff6b69507",
+    "callCount": 23,
     "sendSites": [
       {
         "context": "<module>",
         "callee": "process.send",
         "type": "CallExpression",
-        "signature": "30d290aafbe50bdf0537b9a6247bc1494b473563ff8634ebcdad87e8aa2141b3"
+        "signature": "c7af7a7bd35e3447bf723d46bb4b2768f1b44464ae15b5a40146557cc990e8a5"
       },
       {
         "context": "<module>",
@@ -12967,13 +12973,19 @@
         "specifier": "../replay/recovery-capture.mjs",
         "target": "evals/replay/recovery-capture.mjs",
         "signature": "39882f27482cf172edf22e944abddbb7179a1d76de8f30a70bf0357087d67e19"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./story-wire-trace.mjs",
+        "target": "evals/stories/story-wire-trace.mjs",
+        "signature": "22b4513bcf0ef987704f6d84bef35a9236bf0d72a9783e512e36403e16073943"
       }
     ]
   },
   "evals/stories/product-recovery.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "73df7820287b98463924120e2048c1d899fea0cd0667ff8732c97ee663017f2d",
-    "callsSignature": "60f978087ff2130d9345a648e2e24697989baba43701524e0cd799c574e1b284",
+    "executableSignature": "93aa38810005320161033a38fca2e45284c4e736179408735582b57494b87996",
+    "callsSignature": "f70f6149caefc1d5a656ee6ae1248dab461992a262c772fe7012af6533b8844b",
     "callCount": 141,
     "sendSites": [
       {
@@ -13079,6 +13091,12 @@
         "specifier": "../replay/recovery-capture.mjs",
         "target": "evals/replay/recovery-capture.mjs",
         "signature": "bd9117de9e86783bf3463ea4bd528d3eaa5d48f3499adf1a3adac64064e5f68b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./story-wire-trace.mjs",
+        "target": "evals/stories/story-wire-trace.mjs",
+        "signature": "297701122300eb52caa376e9a86dc7fb569557689096be4b7fc23bc6db96b07b"
       }
     ]
   },
@@ -13314,6 +13332,27 @@
         "specifier": "./catalog.mjs",
         "target": "evals/stories/catalog.mjs",
         "signature": "dda7671c5db5e1032d5095c08e2418d20815cafe1a4e7225f1030776ae4f9fe2"
+      }
+    ]
+  },
+  "evals/stories/story-wire-trace.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "dc647911371a1bd47f765318c7400b55413ea7c0e9792791743d88105d35121b",
+    "callsSignature": "0bfffffbb2cfe0bec9676cfcaabfc4f607e459095b29081de8c81c7652c71fbd",
+    "callCount": 30,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "54efaa958ff61476030ab3a4f76979bf19001c3aed6591925f4160f38c480e27"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
       }
     ]
   },

@@ -113,5 +113,4 @@
 - Voice: `examples/voice-companion/`.
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- Voice: `examples/voice-companion/`.
 - Low-eye: surface visibility≠action LOS; restart rotates delegation epoch. Long story traces rotate before SDK cap.
