@@ -29,11 +29,18 @@ export function actionTools(names = opNames(), lookup = actionSchema) {
   return names.map(op => {
     const schema = lookup(op);
     const args = inlineSchema(schema.properties.args, schema.$id);
-    if ('body' in args.properties || 'deadline_s' in args.properties) throw new Error(`reserved MCP argument in ${op}`);
-    return { name: op.replaceAll('.', '_'), description: schema.description ?? op,
-      inputSchema: { ...args, properties: { ...args.properties,
-        body: { ...inlineSchema(schema.properties.body, schema.$id), description: 'Helper ID; optional only when exactly one helper is available.' },
-        deadline_s: { ...inlineSchema(schema.properties.deadline_s, schema.$id), default: 10 } } } };
+    const envelope={
+      body: { ...inlineSchema(schema.properties.body, schema.$id), description: 'Helper ID; optional only when exactly one helper is available.' },
+      deadline_s: { ...inlineSchema(schema.properties.deadline_s, schema.$id), default: 10 },
+    };
+    // Discriminated root object unions still need body/deadline accepted by
+    // each closed branch. Do not loosen additionalProperties or nested terms.
+    const extend=value=>{
+      if ('body' in (value.properties??{}) || 'deadline_s' in (value.properties??{})) throw new Error(`reserved MCP argument in ${op}`);
+      return {...value,type:'object',properties:{...value.properties,...envelope},
+        ...(value.oneOf?{oneOf:value.oneOf.map(extend)}:{})};
+    };
+    return { name: op.replaceAll('.', '_'), description: schema.description ?? op, inputSchema: extend(args) };
   });
 }
 const observationTools = [

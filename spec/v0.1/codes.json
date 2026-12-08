@@ -31,7 +31,8 @@
       "slept",
       "fed",
       "bred",
-      "given"
+      "given",
+      "traded"
     ],
     "rejected": [
       "unknown_body",
@@ -119,7 +120,8 @@
     "mc.sleep": "slept",
     "mc.feed": "fed",
     "mc.breed": "bred",
-    "mc.give": "given"
+    "mc.give": "given",
+    "mc.trade": "traded"
   },
   "jsonrpc_errors": [
     {

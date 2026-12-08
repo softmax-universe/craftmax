@@ -1,0 +1,43 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.trade",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "trade-buy",
+    "result": {
+      "status": "done",
+      "code": "traded",
+      "note": "",
+      "evidence": {
+        "mode": "buy",
+        "offers": [
+          {
+            "index": 0,
+            "give": [
+              {
+                "item": "minecraft:emerald",
+                "count": 2
+              }
+            ],
+            "get": {
+              "item": "minecraft:bread",
+              "count": 3
+            },
+            "remaining": 10
+          }
+        ],
+        "delta": [
+          {
+            "item": "minecraft:bread",
+            "count": 3
+          },
+          {
+            "item": "minecraft:emerald",
+            "count": -2
+          }
+        ]
+      }
+    }
+  }
+}
