@@ -27,7 +27,10 @@ export function furnaceBatchStep(event, memory) {
   const b=copy(memory), actions=[];
   const block=code=>{b.status='blocked';b.blocker={code};};
   const read=()=>{b.readId=`furnace:${++b.sequence}`;actions.push({kind:'mc.view_container',correlation_id:b.readId,payload:copy(b.furnacePos)});};
-  if (event.kind === 'disconnect') { b.status='disconnected';b.readId=null;return {memory:b,actions}; }
+  if (event.kind === 'disconnect') {
+    if (!['done','blocked'].includes(b.status)) b.status='disconnected';
+    b.readId=null;return {memory:b,actions};
+  }
   if (event.kind === 'resume' || event.kind === 'poll') {
     if (b.status==='done' || b.status==='blocked' || b.readId) return {memory:b,actions};
     if (event.kind==='poll' && (b.pending || b.status==='disconnected')) return {memory:b,actions};

@@ -92,3 +92,13 @@ for (const phase of ['input','fuel']) test(`late ${phase} ACK cannot bypass disc
   assert.equal(h.memory.status,'disconnected');assert.equal(h.memory.pending.id,a.correlation_id);
   assert.equal(h.send({kind:'resume',quiescent:true}).kind,'mc.view_container');
 });
+
+test('disconnect never resets blocked or completed journal status',()=>{
+  const h=harness();h.send({kind:'resume',quiescent:true});h.view([],carried(),{exclusive:false});
+  const blocked=h.memory.blocker;
+  h.send({kind:'disconnect'});h.send({kind:'resume',quiescent:true});
+  assert.equal(h.memory.status,'blocked');assert.deepEqual(h.memory.blocker,blocked);assert.equal(h.actions.length,0);
+  const done={...fresh(),status:'done',submittedCount:9,collectedCount:9};
+  const out=furnaceBatchStep({kind:'disconnect'},done);
+  assert.equal(out.memory.status,'done');assert.equal(furnaceBatchStep({kind:'resume',quiescent:true},out.memory).actions.length,0);
+});
