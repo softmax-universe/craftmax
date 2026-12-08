@@ -197,6 +197,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (!active.getAsBoolean() || check(a, original) != null || !cargo.matches(oldCargo)
             || !level().getBlockState(p).equals(before)
             || supporting != null && (!nativeInteraction(supporting) || !level().getBlockState(supporting).equals(supportBefore))) return interrupted("world changed during callback");
+        // check() invokes the host ClaimPolicy. It can cancel/kill this task or
+        // spend its remaining deadline, so custody must be checked AFTER it too.
+        if (!active.getAsBoolean()) return interrupted("cancelled during validation");
         BlockState after = dig ? Blocks.AIR.defaultBlockState() : requested(a).defaultBlockState();
         if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
         else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);
@@ -310,15 +313,15 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         for(BlockPos part:original.positions()) {
             if(!useAllowed(part, Direction.UP)) return Result.rejected("not_in_claim", "protected container");
             if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original)
-                || !cargo.matches(originalCargo) || !sameContents(c,originalItems)) return interrupted("container changed during callback");
+                || !cargo.matches(originalCargo) || !sameContents(c,originalItems) || !active.getAsBoolean()) return interrupted("container changed during callback");
         }
         if(!FabricContainerEvents.BEFORE.invoker().allow(FabricContainerEvents.Phase.OPEN,actor(),level(),p,c,a)) return interrupted("container open denied");
         if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original)
-            || !cargo.matches(originalCargo) || !sameContents(c,originalItems)) return interrupted("container changed during open");
+            || !cargo.matches(originalCargo) || !sameContents(c,originalItems) || !active.getAsBoolean()) return interrupted("container changed during open");
         if(!a.op().equals("mc.view_container")
             && !FabricContainerEvents.BEFORE.invoker().allow(FabricContainerEvents.Phase.TRANSFER,actor(),level(),p,c,a)) return interrupted("container transfer denied");
         if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original)
-            || !cargo.matches(originalCargo) || !sameContents(c,originalItems)) return interrupted("container changed during callback");
+            || !cargo.matches(originalCargo) || !sameContents(c,originalItems) || !active.getAsBoolean()) return interrupted("container changed during callback");
         for(ItemStack item:originalItems) if(item.getCount()>64) return Result.rejected("unsupported","container stack exceeds wire limit");
         if(a.op().equals("mc.view_container")) {
             List<Map<String,Object>> items=new ArrayList<>();
@@ -357,6 +360,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         }
         if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original) || !cargo.matches(originalCargo)
             || !sameContents(c,originalItems)) return interrupted("container changed");
+        // The final policy/snapshot pass is callback-capable, just like OPEN/TRANSFER.
+        if(!active.getAsBoolean()) return interrupted("cancelled during validation");
         for(int i=0;i<next.length;i++) c.setItem(i,next[i]); c.setChanged(); cargo.write(nextCargo);
         Map<String,Object> evidence=new LinkedHashMap<>(); evidence.put("item",requested); evidence.put("count",moved); evidence.put("held",held());
         return new Result("done",take?"taken":"stored","",evidence);

@@ -3,7 +3,17 @@ FB-3 verification
 Exact Fabric acceptance (Java 25):
   export JAVA_HOME="$(demo/jdk.sh --major 25 home)"
   (cd adapter/fabric && ./gradlew --no-daemon check test jar)
-Result: exit 0; 86 tests, 0 failures, 0 errors, 0 skipped (--rerun-tasks).
+Result: exit 0; 96 tests, 0 failures, 0 errors, 0 skipped (--rerun-tasks).
+
+Late host-callback custody remediation:
+  ClaimPolicy is callback-capable, including during final validation after native
+  protection callbacks. Recheck active task generation, policy refusal and deadline
+  after that validation, before block/cargo/container effects or container disclosure.
+  Ten parameterized regression cases cover late kill and deterministic deadline
+  crossing in place, dig, take, store and view. Before the repair, six of the initial
+  eight mutation cases failed (block kill and all four deadline cases); after the
+  repair the full 96-test acceptance passes. These use real native blocks/items,
+  real SPI dispatch and mocked server ports, not full real-client conformance.
 
 Golem cargo review remediation:
   Nine slots (vanilla hand + eight persistent Fabric attachment reserves), while
