@@ -3,7 +3,33 @@ FB-3 verification
 Exact Fabric acceptance (Java 25):
   export JAVA_HOME="$(demo/jdk.sh --major 25 home)"
   (cd adapter/fabric && ./gradlew --no-daemon check test jar)
-Result: exit 0; 78 tests, 0 failures, 0 errors, 0 skipped.
+Result: exit 0; 86 tests, 0 failures, 0 errors, 0 skipped (--rerun-tasks).
+
+Golem cargo review remediation:
+  Nine slots (vanilla hand + eight persistent Fabric attachment reserves), while
+  Allay capacity stays one. Mixed materials and distinct component variants use
+  free reserves; store/place select requested material; dig uses reserve capacity.
+  Transfers remain bounded to 64 and recheck detached full-cargo snapshots after
+  every native use/open/transfer callback, as do protected block mutations.
+  Eight regression tests cover these invariants, advertised/query capacity,
+  capacity exhaustion/partial transfer, component-sensitive whole-cargo fences,
+  cancellation, codec recovery and re-adoption. Plain JUnit mocks attachment
+  registration/target methods (Fabric's registry needs mixin accessors); the real
+  production API/serialization path is separately exercised by the native probe.
+  Removed the inherited checkpoint's generated scripts/__pycache__ binaries.
+
+Packaged native cargo restart proof (disposable loopback Fabric 26.3,
+loader 0.20.1, Fabric API 0.169.0+26.3):
+  Production adapter + separate protection fixture + disposable probe mod loaded.
+  Probe created a native helper with nine component-bearing slots, counts 1..9
+  (total 45), distinct custom names and mixed stone/dirt; forced its chunk and
+  called native saveEverything. First process emitted FB3_NATIVE_CARGO_SAVED.
+  A second fresh Java process loaded the same world and helper identity; the
+  real adapter re-adopted it and matched every native stack/count/component.
+  Emitted FB3_NATIVE_CARGO_RESTART_PASS; both server processes exited 0.
+  This proves native entity-NBT persistence and recovery, not live-client
+  conformance or cross-server mesh handoff. Host mesh must preserve equipment
+  and Fabric attachments; the existing host SPI does not auto-replicate bodies.
 
 Review remediation (2026-12-08):
   Kill/rollout exclusion disables and closes old menu choices permanently;

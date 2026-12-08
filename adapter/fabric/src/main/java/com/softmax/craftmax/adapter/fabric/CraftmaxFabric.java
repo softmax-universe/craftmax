@@ -20,6 +20,7 @@ public final class CraftmaxFabric implements DedicatedServerModInitializer {
         return FabricCommands.whisper(source,command,()->runtime);
     }
     @Override public void onInitializeServer() {
+        FabricCargo.register();
         FabricChunkRetention.register();
         net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player,world,hand,entity,hit)->{
             if(entity.entityTags().contains("craftmax.helper"))return net.minecraft.world.InteractionResult.FAIL;

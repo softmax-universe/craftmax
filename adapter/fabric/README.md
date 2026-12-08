@@ -125,6 +125,20 @@ collision/claim checks, never a flying shortcut or unattended native AI path.
 Arrival checks include supported points where the requested sphere intersects a
 cell corner, not just cell centers; an elevated goal never causes an air snap.
 
+Golems advertise nine cargo stacks: vanilla main-hand equipment plus eight
+component-preserving reserve slots in the persistent Fabric attachment
+craftmax:golem_reserve. Attachment registration runs during mod initialization,
+before entity NBT loads. Native save/restart and helper re-adoption retain all
+slots; host-owned mesh custody must carry both vanilla equipment and Fabric
+attachments with the entity, not just the wire inventory summary. CraftMax does
+not provide automatic mesh replication. Allays still have exactly one slot.
+Queries/state report every occupied stack; store/place select the requested
+material from reserves without replacing unrelated equipment. Transfers move at
+most 64 items, merge only identical native components, and fence the entire cargo
+and container after protection callbacks. Digging uses free reserve capacity.
+Snapshot and attachment values are detached; no process-local cargo cache can
+override a reloaded entity.
+
 Staff can enroll NPCs with /villager spawn <name> <x> <y> <z> [mobile] and remove
 loaded enrolled NPCs with /villager clear. Tagged native villagers persist normally.
 Their default bounds are x/z -32..32, y 48..96; configure villagers.min-x/min-y/
