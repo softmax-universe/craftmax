@@ -1,0 +1,8 @@
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+0 !== 1
+
+    at run (file:///tmp/hermes-work/41318cbd-7027-45fb-a23d-eaa8d274dea6/work/craftmax/evals/stories/product-roof.mjs:53:187)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async Object.collect (file:///tmp/hermes-work/41318cbd-7027-45fb-a23d-eaa8d274dea6/work/craftmax/evals/stories/product-roof.mjs:63:116)
+    at async file:///tmp/hermes-work/41318cbd-7027-45fb-a23d-eaa8d274dea6/work/roof-diagnose.mjs:8:17

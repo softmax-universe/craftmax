@@ -22,11 +22,14 @@ final class FabricState {
             return dimension.equals(other.dimension) && Math.abs((long)x - other.x) < 16 && Math.abs((long)z - other.z) < 16;
         }
     }
-    record Helper(String id, UUID owner, String name, UUID entity, String dimension, int chunkX, int chunkZ) {
-        Helper(String id,UUID owner,String name,UUID entity,String dimension) {this(id,owner,name,entity,dimension,0,0);}
+    record Helper(String id, UUID owner, String name, UUID entity, String dimension, String kind, int chunkX, int chunkZ) {
+        Helper(String id, UUID owner, String name, UUID entity, String dimension) {this(id,owner,name,entity,dimension,"allay",0,0);}
+        Helper(String id, UUID owner, String name, UUID entity, String dimension, String kind) {this(id,owner,name,entity,dimension,kind,0,0);}
+        Helper(String id, UUID owner, String name, UUID entity, String dimension, int chunkX, int chunkZ) {this(id,owner,name,entity,dimension,"allay",chunkX,chunkZ);}
+        Helper {if(kind==null)kind="allay";if(!Set.of("allay","golem").contains(kind))throw new IllegalArgumentException("invalid helper kind");}
     }
     record Snapshot(Map<UUID, Claim> claims, Map<String, Helper> helpers, Map<UUID, String> classes,
-                    boolean globalKill, Set<String> killed) {}
+                    boolean globalKill, Set<String> killed, Map<UUID,Boolean> away) {}
     private final Path directory;
     private final boolean demoOverlappingClaims;
     private final byte[] key;
@@ -34,6 +37,7 @@ final class FabricState {
     final Map<UUID, Claim> claims = new LinkedHashMap<>();
     final Map<String, Helper> helpers = new LinkedHashMap<>();
     final Map<UUID, String> classes = new LinkedHashMap<>();
+    final Map<UUID, Boolean> away = new LinkedHashMap<>();
     KillSwitch kills = new KillSwitch(false, Set.of());
     StagedOpening opening;
     FabricState(Path directory) throws IOException {
@@ -81,6 +85,10 @@ final class FabricState {
                 if (s.classes.values().stream().anyMatch(v -> !Set.of("minor", "adult").contains(v))
                     || s.killed.stream().anyMatch(v -> !v.matches("h_[a-zA-Z0-9_-]+"))) throw new IllegalArgumentException();
                 claims.putAll(s.claims); helpers.putAll(s.helpers); classes.putAll(s.classes);
+                if(s.away!=null) {
+                    if(s.away.containsKey(null) || s.away.containsValue(null)) throw new IllegalArgumentException();
+                    away.putAll(s.away);
+                }
                 kills = new KillSwitch(s.globalKill, s.killed);
             } catch (RuntimeException e) { throw new IOException("invalid state; refusing to unlock", e); }
         }
@@ -119,7 +127,7 @@ final class FabricState {
     void opening(StagedOpening next) throws IOException { next.save(directory.resolve("opening.txt")); opening = next; }
     void save() throws IOException { save(kills); }
     private void save(KillSwitch snapshot) throws IOException {
-        atomic(directory.resolve("state.json"), JSON.writeValueAsBytes(new Snapshot(claims, helpers, classes, snapshot.global(), snapshot.helpers())));
+        atomic(directory.resolve("state.json"), JSON.writeValueAsBytes(new Snapshot(claims, helpers, classes, snapshot.global(), snapshot.helpers(), away)));
     }
     static void atomic(Path path, byte[] data) throws IOException {
         Path tmp = path.resolveSibling(path.getFileName() + ".tmp");

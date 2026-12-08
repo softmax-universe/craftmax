@@ -18,6 +18,7 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testRuntimeOnly 'org.slf4j:slf4j-nop:2.0.16'
 }
+java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 sourceSets {
     conformance {
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
@@ -25,12 +26,12 @@ sourceSets {
     }
 }
 tasks.register('protectionFixtureJar', Jar) {
-    dependsOn conformanceClasses
-    from sourceSets.conformance.output
+    dependsOn tasks.named('conformanceClasses')
     archiveFileName = 'craftmax-fabric-protection-fixture.jar'
+    from sourceSets.conformance.output
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
 }
-tasks.named('jar') { dependsOn 'protectionFixtureJar' }
-java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 tasks.withType(JavaCompile).configureEach { options.release = 25; options.encoding = 'UTF-8' }
 processResources {
     inputs.property 'version', project.version
@@ -39,11 +40,14 @@ processResources {
 }
 test {
     useJUnitPlatform()
+    // Native registry bootstrap plus reentrant host-hook mocks exceed the 512 MiB default.
+    maxHeapSize = '1g'
+    dependsOn 'protectionFixtureJar'
     dependsOn 'shadowJar'
     systemProperty 'craftmax.jar', layout.buildDirectory.file('libs/craftmax-fabric-adapter.jar').get().asFile.absolutePath
     systemProperty 'craftmax.root', rootDir.toPath().resolve('../..').normalize().toString()
 }
-jar { archiveFileName = 'craftmax-fabric-adapter-plain.jar'; finalizedBy 'shadowJar' }
+jar { archiveFileName = 'craftmax-fabric-adapter-plain.jar'; finalizedBy 'shadowJar', 'protectionFixtureJar' }
 shadowJar {
     archiveFileName = 'craftmax-fabric-adapter.jar'
     configurations = [project.configurations.bundled]

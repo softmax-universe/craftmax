@@ -1,0 +1,17 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "give-1",
+    "method": "mc.give",
+    "params": {
+      "body": "h_pip",
+      "deadline_s": 10,
+      "args": {
+        "item": "minecraft:dirt",
+        "count": 12
+      }
+    }
+  }
+}

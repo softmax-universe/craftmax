@@ -88,11 +88,9 @@ export function smallJobsStep(event, memory) {
     else if (j.kind === 'follow') follow();
     else if (j.kind === 'come') send('mc.goto', { player: m.config.owner, r: 2 }, 'come');
     else if (j.kind === 'give') {
-      // Optional, not a drop/fly fallback. No schema/result contract is invented here.
-      m.job.status = 'unsupported';
-      say(m.config.ops.includes('mc.give')
-        ? 'Handing items over is waiting for adapter integration.'
-        : 'This helper does not report the give action. I will keep the items.');
+      if (!m.config.ops.includes('mc.give') || m.config.ownerDelivery !== true) {
+        m.job.status = 'unsupported';
+      } else send('mc.goto', { player: m.config.owner, r: 2 }, 'give-return');
     } else {
       m.job.collected = 0; m.job.visited = [];
       if (!m.config.claim.length) fail('I need trusted claim bounds before collecting.');
@@ -137,7 +135,7 @@ export function smallJobsStep(event, memory) {
     }
   } else if (event.kind === 'mc.result' && !m.stop && m.pending && event.correlation_id === m.pending.action.correlation_id) {
     const p = m.pending, r = event.payload, e = r?.evidence, job = m.job;
-    const codes = { follow: 'deadline_reached', come: 'arrived', return: 'arrived', approach: 'arrived', dig: 'broken', baseline: 'queried', inventory: 'queried', scan: 'queried' };
+    const codes = { follow: 'deadline_reached', come: 'arrived', return: 'arrived', 'give-return': 'arrived', give: 'given', approach: 'arrived', dig: 'broken', baseline: 'queried', inventory: 'queried', scan: 'queried' };
     if (r?.status !== 'done' || r.code !== codes[p.phase] || !object(e)) {
       // A follow's wire deadline is also a normal renewal boundary, not a failure.
       if (p.phase === 'follow' && r?.status === 'timed_out' && r.code === 'deadline' && position(e?.pos)) {
@@ -146,7 +144,7 @@ export function smallJobsStep(event, memory) {
       } else fail('The job did not finish safely. I stopped; please help me.');
       return { actions, memory: m };
     }
-    if (['follow', 'come', 'return', 'approach'].includes(p.phase) && !position(e.pos)) {
+    if (['follow', 'come', 'return', 'give-return', 'approach'].includes(p.phase) && !position(e.pos)) {
       fail('I could not confirm where I arrived. Please help me.'); return { actions, memory: m };
     }
     // Keep the failed action until every prediction below has been checked.
@@ -191,11 +189,32 @@ export function smallJobsStep(event, memory) {
         || at(changed[0].pos) !== at(job.target) || changed[0].from !== job.params.block || changed[0].to !== 'minecraft:air') {
         fail('I could not confirm the collected block. Please help me.');
       } else { complete(); send('mc.query', { what: 'inventory' }, 'inventory'); }
-    } else if (p.phase === 'return') {
-      complete(); job.status = 'done';
+    } else if (p.phase === 'return' || p.phase === 'give-return') {
+      complete();
+      if (job.kind === 'collect' && m.config.ownerDelivery !== true) {
+        job.status = 'done';
+        say(`I collected ${job.collected} of ${job.params.count} ${job.params.block.replace(/^minecraft:/, '')}.`
+          + (job.collected < job.params.count ? ' That is all I could collect from the visible blocks in your claim.' : ''));
+        m.idle = true; follow();
+      } else if (job.kind === 'collect' && job.collected === 0) {
+        job.status = 'done';
+        say(`I collected 0 of ${job.params.count} oak_log. That is all I could collect from the visible blocks in your claim.`);
+      } else send('mc.give', {item: job.params.item ?? job.params.block, count: job.kind === 'collect' ? job.collected : job.params.count}, 'give');
+    } else if (p.phase === 'give') {
+      const requested = p.action.payload;
+      if (e.item !== requested.item || !Number.isInteger(e.given) || e.given < 0 || e.given > requested.count) {
+        fail('The job did not finish safely. I stopped; please help me.'); return {actions, memory:m};
+      }
+      complete(); job.given = e.given;
+      if (e.given !== requested.count) {
+        fail('The job did not finish safely. I stopped; please help me.'); return {actions, memory:m};
+      }
+      job.status = 'done';
+      if (job.kind === 'give') return {actions, memory:m};
       say(`I collected ${job.collected} of ${job.params.count} ${job.params.block.replace(/^minecraft:/, '')}.`
         + (job.collected < job.params.count ? ' That is all I could collect from the visible blocks in your claim.' : ''));
-      m.idle = true; follow();
+      // Product delivery is terminal; only explicit follow admission enables
+      // following. The legacy held-inventory path above retains idle follow.
     }
   }
   return { actions, memory: m };

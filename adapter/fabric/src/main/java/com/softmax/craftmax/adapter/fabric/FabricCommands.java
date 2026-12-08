@@ -33,6 +33,25 @@ final class FabricCommands {
             root.then(node);
         }
         dispatcher.register(root);
+        dispatcher.register(Commands.literal("villager").requires(FabricCommands::staff)
+            .then(Commands.argument("args",StringArgumentType.greedyString()).executes(c->{
+                var source=c.getSource();var r=runtime.get();if(r==null || !staff(source))return 0;
+                source.getServer().execute(()->{
+                    try {
+                        String raw=StringArgumentType.getString(c,"args").strip();
+                        String[] quest=raw.split("\\s+",3);
+                        if(quest.length==3 && quest[0].equals("quest")) {
+                            var player=r.server.getPlayerList().getPlayerByName(quest[1]);
+                            r.villagers.quest(player,quest[2]);source.sendSuccess(()->Component.literal("villager: quest state set"),false);return;
+                        }
+                        String[] a=raw.split("\\s+");
+                        if(a.length==1 && a[0].equals("clear")){r.villagers.clear();source.sendSuccess(()->Component.literal("villager: cleared"),false);return;}
+                        if((a.length!=5 && a.length!=6)||!a[0].equals("spawn") || a.length==6 && !a[5].equals("mobile"))throw new IllegalArgumentException("villager spawn <name> <x> <y> <z> [mobile] | clear");
+                        String id=r.villagers.spawn(source.getLevel(),a[1],Double.parseDouble(a[2]),Double.parseDouble(a[3]),Double.parseDouble(a[4]),a.length==6);
+                        source.sendSuccess(()->Component.literal("villager: spawned "+id),false);
+                    }catch(Exception e){source.sendFailure(Component.literal(Objects.toString(e.getMessage(),"villager command failed")));}
+                });return 1;
+            })));
     }
     static int execute(CommandSourceStack source,String op,String args,Supplier<FabricRuntime> supplier) {
         if(source.getServer().isSameThread()) return executeOnServer(source,op,args,supplier);
@@ -63,11 +82,12 @@ final class FabricCommands {
                         message="helper: claimed 16 x 16 plot, full world height. Existing claims cannot be moved.";
                     }
                     case "spawn" -> {
-                        if(p==null || a.length>2 || a.length==2 && !a[1].equals("allay")) throw new IllegalArgumentException("spawn [name] [allay]");
+                        if(p==null || a.length>2 || a.length==2 && !Set.of("allay","golem").contains(a[1])) throw new IllegalArgumentException("spawn [name] [allay|golem]");
                         if(r.state.helpers.values().stream().anyMatch(h->h.owner().equals(owner))) throw new IllegalArgumentException("helper: already has a helper (limit 1)");
                         String name=r.state.approvedName(a.length==0?null:a[0]);
                         if(name==null) throw new IllegalArgumentException("helper: name not approved");
-                        r.spawn(p,name);message="helper: spawned [AI] "+name;
+                        if(a.length==2 && a[1].equals("golem")) r.spawn(p,name,"golem"); else r.spawn(p,name);
+                        message="helper: spawned [AI] "+name;
                     }
                     case "dismiss" -> {
                         if(p==null || a.length>1) throw new IllegalArgumentException("dismiss [name]");
@@ -78,11 +98,12 @@ final class FabricCommands {
                         else r.dismiss(r.resolveHelper(owner,a[0],false));
                         message="helper: dismissed";
                     }
+
                     case "status" -> message="CraftMax: "+(r.endpoint.connected()?"connected":"disconnected")+", safety="+(r.healthy && r.audit.healthy()?"healthy":"locked")+", helpers="+r.state.helpers.values().stream().filter(h->staff(source) || h.owner().equals(owner)).map(h->h.name()+" ("+h.id()+")"+(r.state.kills.killed(h.id())?" killed":"")).toList();
-                    case "away" -> {if(p==null || a.length!=1 || !a[0].equals("off")) throw new IllegalArgumentException("Allay MVP supports away off only; offline work is disabled");message="Away work off";}
+                    case "away" -> {if(p==null || a.length!=1 || !Set.of("on","off").contains(a[0])) throw new IllegalArgumentException("away on|off");r.away(owner,a[0].equals("on"));message="Away work "+a[0];}
                     case "kill", "release" -> {
                         if(a.length!=1) throw new IllegalArgumentException(op+" <name|id|all>");
-                        String id=a[0].equals("all")?"all":r.resolveHelper(owner,a[0],true).id();r.kill(id,op.equals("kill"));message=op+" persisted";
+                        String id=a[0].equals("all")?"all":r.villagers.villagers.containsKey(a[0])?a[0]:r.resolveHelper(owner,a[0],true).id();r.kill(id,op.equals("kill"));message=op+" persisted";
                     }
                     case "class" -> {
                         if(a.length!=2 || !Set.of("minor","adult").contains(a[1])) throw new IllegalArgumentException("class <player|uuid> minor|adult");
