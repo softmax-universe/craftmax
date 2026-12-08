@@ -17647,8 +17647,6 @@
         "signature": "439e8b38f0d552794e03f83dbfccfd93f43f9ab8c7b71a26e0a9637a65186784"
       }
     ]
-<<<<<<< HEAD
-=======
   },
   "driver/src/recoverable-build-transition.mjs": {
     "classification": "reviewed-runtime",
@@ -17724,6 +17722,5 @@
         "signature": "de3fd31c05f9aae1b75300b011ec2bf63c66229cf94186cda8856486b8d1361b"
       }
     ]
->>>>>>> origin/main
   }
 }
