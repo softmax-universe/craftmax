@@ -42,6 +42,15 @@ Suggested mechanism advanced:
   revokes at its internal VarHandle store. An unrelated dirty flag remains HELD.
   Its captured input hashes and owned-port cleanup are checked by the harness.
 
+Final integration in this checkpoint incorporates upstream main `08aad7d` (give,
+merchant and TLS changes preserved). Post-integration adapter test/jar: 622 tests,
+zero failures/errors/skips; custody: 213. Fast gate: 135 metrics PASS with jobs
+and stories NOT RUN. Doctor: 125 checks PASS, zero warnings; merged duplicate
+notes were condensed within their original budgets. File-size ratchet: 1,112
+sources PASS. Native proof was rerun after integration: all 90 captured source
+hashes match and all three owned ports close. Pre-integration native output was
+not reused as final-source proof. No full-producer approval is claimed.
+
 Still required: full world/server registration and lookup alternatives (including
 holder completion arrays), block-entity/container and helper lifecycle, ordinary
 item/canonical metadata, remaining writer/definition coverage, private commits

@@ -9,18 +9,18 @@
 
 - Duplex helper: `coglets/minecraft-helper/README.md`; isolated WASI guest, command-seat/actuator links; `bash coglets/minecraft-helper/check.sh`.
 
-- Survival: `docs/survival-body-ops.md`; kit/CI partitions: `demo/kit-selftest.md` (required gates unchanged).
+- Survival/kit: `docs/survival-body-ops.md`, `demo/kit-selftest.md`; gates unchanged.
 
 - Away: `minds/away/README.md`; current OWN17 uses full `product-away` replay, historical `reference-away` keeps durable projection. Stop/summary, no stale outbox. Product custody #296/#71.
-- Village: `minds/village-director/README.md`; one-use moderated ledger, no raw player memory/production host.
+- Village: `minds/village-director/README.md`; one-use moderated ledger, no raw memory/production host.
 
-- Helper UX: permission-aware `/helper help`/Tab; spawn uses configured spelling (empty allowlist rejects). `HelperBodies` retains authorization/staff-only status. Adapter: `./gradlew test --tests '*HelperCommandTest'`.
+- Helper UX: `/helper help`/Tab enforce permissions; empty allowlists reject spawn. `HelperBodies` retains staff/owner gates. Test: `HelperCommandTest`.
 
-- Owner collective (#90): `minds/core/owner-team.README.md`; combined real basement/high-wall5/5, same two-scene shared1 vs independent2 recorded calls/instruction. Pure owner/hub reference seam, separate body receipts/custody; no production host/mesh/restart or live model. Crowd handoff: `minds/villager/crowd.README.md`; timed identity-free roster, whole-memory quiet erasure, not ordinary town movement.
+- Owner collective (#90): `minds/core/owner-team.README.md`; reference basement/high-wall5/5, shared1 vs independent2 recorded calls. Separate receipts/custody; no production/mesh/restart/live-model claim. Crowd: `minds/villager/crowd.README.md`; identity-free timed roster/whole-memory erasure, not town movement.
 
 - Regression (#70): `evals/gate/README.md`, `bash scripts/check.sh fast`. Required CI: `OPTIMIZE.md`; physical full384 runs on fresh owned Paper for non-prose/unknown diffs; known prose-only reports success. Main protection/demo require it.
 
-- AIDE 2 app: `connector/aide2.mjs`, usage/limits in `connector/README.md`; `aide.2`/frontend first-frame auth, live-capability hello; underscore names; FL-1 discovery pulls/flat acts default30; strict wire. Workspace-exclusive lifecycle; chat pins body+owner, no history/uncertain replay. `AIDE2_HARNESS=../aide-harness node --test connector/test/aide2-upstream.test.mjs` pins unmodified aed968b relay/parser (hosting stub/backend peer, not Paper/inference).
+- AIDE 2: `connector/aide2.mjs`, `connector/README.md`; first-frame auth/capability hello, FL-1 default30/strict wire. Exclusive workspace, body+owner chat, no uncertain replay. `AIDE2_HARNESS=../aide-harness node --test connector/test/aide2-upstream.test.mjs`: unmodified aed968b relay/parser, not Paper/inference.
 - Legacy AIDE shim (partial #42): `connector/runtime/aide-shim.md`; stateless mapping/bounded session, real backend/Paper two-action block move. Guest/adapter-kill boxes open.
 - **Menu jobs (#59):** `minds/menu/README.md`; fixed labels, capability/page/owner gates, typed skill dispatch. Paper US-OWN-08 is click-only; trusted immutable body acts/claim/materials/delivery bindings, not production discovery.
 
@@ -98,5 +98,3 @@
 - Follow start observations are not terminal receipts (connector/README.md).
 - Voice: `examples/voice-companion/`.
 - Custody WIP: `adapter/custody/README.md`; pinned fullChunks/holder table closure and ancestry pass native equal-store controls, not complete world custody. Fixed ancestry differs from mutable storage; counts control reads. Grants OFF pending full lifecycle/private commits/resume.
-- Follow start≠receipt (`connector/README.md`).
-- Voice: `examples/voice-companion/`.

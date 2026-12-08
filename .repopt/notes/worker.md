@@ -1,7 +1,6 @@
 # Worker notes
 
 - Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Story status imports latest completed main only.
-- Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
 - `minds/model-port/README.md`: token refresh; no partial recordings.
 - `coglets/minecraft-villager/README.md`.
 
@@ -14,8 +13,6 @@
 - Forestry: `minds/core/forestry.README.md`.
 
 
-- Learning: `minds/programs/LEARNING.md`; full privacy tags, durable typed expiry; confirm export/replay.
-- Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix prompts/schema/grounding + eval, not regex routers; retain safety/auth.
 
 - Golem: `docs/demo/adapter.md`.
 
@@ -24,7 +21,6 @@
 
 
 - Compose: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
-- Survival/kit: `docs/survival-body-ops.md`, `demo/kit-selftest.md`.
 - Away: `minds/away/README.md`; `product-away` full pre-effect capture; only `reference-away` projects durable checkpoints. Admission≠route appearance.
 
 - TLS: `OutboxTest`/`SecureEndpointTest`: ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. WSS: `demo/close-diagnostic.md`.
@@ -33,7 +29,7 @@
 
 - Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA. Preserve ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. Physical: fresh fixture, prose-only cheap pass; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
 
-- Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; decoder fuzz `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact credentials, including historical mesh tokens. CVEs: #212.
+- Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; fuzz: `connector/security/fuzz.mjs`. Redact credentials, including historical mesh tokens. CVEs: #212.
 
 - Wire: `spec/v0.1/` schemas/examples/codes together; Node22+, networknt draft2020-12 subset. Product `act/request/sendRaw` requires trusted `textSafety`; raw probes use fixture-client. Client/import edits require extracted-kit and `driver/test/text-safety.test.mjs` proof.
 - Text hosts (#71): mandatory shared `~/.craftmax-text-safety`/no tool templates. AgentSession validates before next()/last-hop, fences session/body ABA; logical≠wire IDs. Click≠revocation lease; too_late terminal, no retry. Persist facts only; recovery needs live producer. Non-demo packs/vocabulary fail closed. Review AST delta before refresh; tests never refresh.
@@ -99,13 +95,13 @@
 
 
 
-- Reports: `ops/report/README.md`; unit `node --test ops/report/report.test.mjs`; Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs`. Preserve private in-window joins/escaping/full36k gate.
+- Reports: `ops/report/README.md`; unit/Paper commands there. Preserve private in-window joins/escaping/full36k gate.
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
 - Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
-- Fleet: `ops/fleet/README.md`; bounded last-known roster, exact route/generation fences, watchdog<=10s/1s. `node --test ops/fleet/*.test.mjs`:1,000 simulated helpers, no Paper/model.
-- Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.
+- Fleet: `ops/fleet/README.md`; bounded roster/route/generation fences, watchdog<=10s/1s. Unit scale≠Paper/model.
+- Load: `ops/load/README.md`; fixed Stop probes≠jobs/halt proof. Capture refuses overwrite and pins hashes; short samples≠24h stability.
 - Metrics: `ops/metrics/README.md`; synthetic `ops/load/run.sh --scenario alerts`.
 
 ## Physical stories and recovery
@@ -123,7 +119,7 @@
 
 - Client proof/continuation fences: `judge.md`, `docs/evidence/client-adapter/`; require real effects, attribution and permanent retirement on uncertainty; no synthetic collect/cache replacement.
 - Product replay: `evals/replies/story-map.json`; private AgentSession/both classes; Stop before inference/quotas. Preserve receipts/custody, fail-closed capture, restock facts. Source drift requires real CLI requalification, never hash-only refresh.
-- Basement/collective: `minds/core/{basement,owner-team}.README.md`, `minds/basement-{owner,mesh}/README.md`; separate `--only basement|owner-team|basement-owner|golem` exams. Basement: dirt5x5x3/access/escape/haul, FULL inventory, headroom3. Collective: empty audit=0, dismiss extra body. Mesh: `adapter/fixture-terrain.md`; shadows≠digs/items, no runtime RCON excavation/crash recovery.
+- Basement/collective: `minds/core/{basement,owner-team}.README.md`, `minds/basement-{owner,mesh}/README.md`; separate physical exams, FULL inventory/headroom3, empty audit=0. Mesh: `adapter/fixture-terrain.md`; shadows≠digs/items, no RCON excavation/crash claim.
 - Walking haul: `minds/core/walk-haul.README.md`; reconcile every transfer with FULL inventory, not selected hand. `--only walk-haul` proves nine-slot level-ground cargo, not basement/mesh.
 
 ## Custody and product qualification
