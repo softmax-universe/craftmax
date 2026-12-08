@@ -6,14 +6,16 @@
 - `coglets/minecraft-villager/README.md`.
 
 - Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
-- Fabric: `adapter/fabric/README.md`.
+- Fabric callback fences: `adapter/fabric/README.md`.
 
 - Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
-- Learning: `minds/programs/LEARNING.md`; privacy tags, durable expiry, confirm export/replay.
+
 - Forestry: `minds/core/forestry.README.md`.
 
 
+- Villager: `coglets/minecraft-villager/README.md`; model: `minds/model-port/`.
+- Learning: `minds/programs/LEARNING.md`; full privacy tags, durable typed expiry; confirm export/replay.
 
 - Golem: `docs/demo/adapter.md`.
 
@@ -31,6 +33,7 @@
 - Gate: `scripts/check.sh fast|full`, driver/minds/evals deps, `CRAFTMAX_GATE_BASE`=base SHA. Preserve ratchets. Full: owned Paper/explicit jobs consent; `notRun`≠pass. Prose-only cheap pass; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
 
 - Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; fuzz: `connector/security/fuzz.mjs`. Redact credentials, including historical mesh tokens. CVEs: #212.
+- Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; fuzz: `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact all credentials. CVEs: #212.
 
 - Wire: `spec/v0.1/` schemas/examples/codes together; Node22+, networknt draft2020-12 subset. Product `act/request/sendRaw` requires trusted `textSafety`; raw probes use fixture-client. Client/import edits require extracted-kit and `driver/test/text-safety.test.mjs` proof.
 - Text hosts (#71): shared `~/.craftmax-text-safety`, no tool templates. AgentSession validates before next()/last-hop; session/body ABA fences, logical≠wire IDs. Click≠lease; too_late terminal/no retry. Facts only; recovery needs live producer. Unsupported packs/vocabulary deny. Review AST refresh; tests never refresh.
@@ -90,7 +93,7 @@
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
 - Replies replay: strict policy, pre-effect ACK order, unsent-text retirement.
 - Aggregate replay: retain all-ID/both-class journals/exact guarded commands; exclude failed prefixes; never reconstruct tapes. Check CI ceil(chars/4) note budget plus doctor.
-- Replay: `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`. Census≠execution, script≠reducer, prefix≠story/world pass. Private tapes outside Git/artifacts; no-network tests; fence late replies. World: Linux ownership/shared lease, pinned scenes, exact results/plot/pose/health, TRUE final NBT clone.
+- Replay: `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`. Census≠execution≠world pass. Private tapes outside Git/artifacts; no-network tests; fence late replies. World: Linux/shared lease, pinned scenes, exact results/plot/pose/health, final NBT clone.
 
 - Timeline/inspector: `ops/{timeline,inspector}/README.md`; trusted journals/digests, refusals≠job failures; prose withheld, roof capture≠world replay.
 - Remaining recovery: `minds/core/remaining-resume.README.md` owns fresh-session stop/hazard/invalidation and source-vantage query fences. Fixed baselines; offline JSON restoration≠SIGKILL.
@@ -132,7 +135,7 @@
 
 - Give: pure StackSlots.transfer; ContainerWorld rechecks both inventories after protection callbacks. TransferInteraction skips only our helper-click UI, not protection. Full owner storage never writes/drops. Admit product collection only with delivery capabilities; close controller before grading Stop to prevent follow renewal.
 - NBR02/03/OWN19: no reducer. Source-pinned private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
-- Voice: `examples/voice-companion/`.
+
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
 - Custody: `adapter/custody/README.md`; atomic registry/holder completion arrays, canonical status indices, delegates and counts. Prepare outside permits; grants OFF pending full producer/resume. Fixed bindings are absent from `boundObjects()`; test failed-publication effects directly.

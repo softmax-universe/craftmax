@@ -18,16 +18,19 @@ import net.minecraft.world.entity.animal.allay.Allay;
 
 /** The endpoint owns parsing, authentication, deduplication and limits; this host owns native effects. */
 final class FabricRuntime implements ActionHandler {
-    static final List<String> OPS = List.of("mc.goto","mc.follow","mc.stop","mc.dig","mc.place","mc.take","mc.store","mc.view_container","mc.query","mc.reply");
+    static final List<String> OPS = List.of("mc.goto","mc.follow","mc.stop","mc.dig","mc.place","mc.take","mc.store","mc.view_container","mc.pickup","mc.query","mc.reply");
     final MinecraftServer server;
     final FabricState state;
     final ActionAudit audit;
     final Endpoint endpoint;
     final Map<String,FabricBody> bodies = new LinkedHashMap<>();
+    final FabricChunks chunks=new FabricChunks();
+    int protectionCallbackDepth;
     private final Set<Entity> orphanCandidates = Collections.newSetFromMap(new IdentityHashMap<>());
     final Set<FabricGolemRig> retiredRigs=Collections.newSetFromMap(new IdentityHashMap<>());
     final Moderator moderator;
     final CraftmaxHostSpi host;
+    final CraftmaxHostSpi.ClaimPolicy defaultClaims;
     final long awayMillis;
     final int awayActions;
     final List<String> operations;
@@ -37,6 +40,7 @@ final class FabricRuntime implements ActionHandler {
     Object connection;
     boolean healthy = true;
     private String sessionId;
+    final String delegationEpoch=UUID.randomUUID().toString();
     private int ticks;
     private boolean stopping;
     FabricRuntime(MinecraftServer server, Path dir, Properties config) throws IOException {
@@ -44,10 +48,12 @@ final class FabricRuntime implements ActionHandler {
     }
     FabricRuntime(MinecraftServer server, Path dir, Properties config, java.util.function.UnaryOperator<CraftmaxHostSpi> integration) throws IOException {
         this.server=server; state=new FabricState(dir);
-        host=Objects.requireNonNull(integration.apply(new CraftmaxHostSpi(
+        var reference=new CraftmaxHostSpi(
             (owner,world,target)->state.claimed(UUID.fromString(owner),world,target.x(),target.z()),
-            new DemoModerator(120,300,List.of("fuck","shit","discord.gg")),
-            owner->state.dataClass(UUID.fromString(owner)),null,null)));
+            new DemoModerator(120,300,List.of("badword","fuck","shit","discord.gg")),
+            owner->state.dataClass(UUID.fromString(owner)),null,null);
+        defaultClaims=reference.claims();
+        host=Objects.requireNonNull(integration.apply(reference));
         moderator=host.moderator();
         villagers=new FabricVillagers(this,config);
         awayMillis=Long.parseLong(config.getProperty("away.max-seconds","300"))*1000L;
@@ -129,13 +135,16 @@ final class FabricRuntime implements ActionHandler {
         if(allay==null) throw new IllegalStateException("cannot create helper");
         allay.snapTo(owner.getX()+1,owner.getY()+(kind.equals("allay")?1:0),owner.getZ());
         String id="h_"+UUID.randomUUID().toString().replace("-","");
-        var h=new FabricState.Helper(id,owner.getUUID(),name,allay.getUUID(),level.dimension().identifier().toString(),kind);
+        var h=new FabricState.Helper(id,owner.getUUID(),name,allay.getUUID(),level.dimension().identifier().toString(),kind,allay.chunkPosition().x(),allay.chunkPosition().z());
         FabricBody body=new FabricBody(this,h,allay);
         if(!body.canRoam(body.position()) || body.blocked(body.position())) throw new IllegalArgumentException("spawn obstructed or outside claim");
         state.helpers.put(id,h);
         try { state.save(); } catch(IOException e) { state.helpers.remove(id); throw e; }
-        if(!level.addFreshEntity(allay)) { state.helpers.remove(id); state.save(); throw new IllegalStateException("entity spawn refused"); }
-        bodies.put(id,body); appeared(body); state(body);
+        // ENTITY_LOAD may run inline during addFreshEntity. Publish one body/runner
+        // before insertion so adoption cannot replace it or announce it twice.
+        bodies.put(id,body);
+        if(!level.addFreshEntity(allay)) { bodies.remove(id); state.helpers.remove(id); state.save(); throw new IllegalStateException("entity spawn refused"); }
+        appeared(body); state(body);
     }
     FabricState.Helper resolveHelper(UUID owner,String name,boolean staff) {
         List<FabricState.Helper> found=state.helpers.values().stream().filter(h->(staff || h.owner().equals(owner)) && (h.name().equalsIgnoreCase(name) || h.id().equals(name))).toList();
@@ -155,6 +164,7 @@ final class FabricRuntime implements ActionHandler {
         try { state.kill(id,value); } catch(IOException e) { healthy=false; bodies.values().forEach(b->b.cancel("killed")); throw e; }
         if(value)villagers.killed(id);
         for(FabricBody b:bodies.values()) if(id.equals("all") || id.equals(b.helper.id())) {
+            b.clearSelection();
             if(value) { b.cancel("killed"); menus.closeBody(b.helper.id()); }
             visibilityChanged(b,before.getOrDefault(b.helper.id(),false),"killed");
         }
@@ -173,6 +183,7 @@ final class FabricRuntime implements ActionHandler {
         assertThread(); Map<String,Boolean> before=visibility(); state.opening(next);
         villagers.killed("all");
         for(FabricBody b:bodies.values()) {
+            b.clearSelection();
             if(!next.allows(b.helper.owner())) { b.cancel("switched_off"); menus.closeBody(b.helper.id()); }
             visibilityChanged(b,before.getOrDefault(b.helper.id(),false),"switched_off");
         }
@@ -181,16 +192,29 @@ final class FabricRuntime implements ActionHandler {
     void emit(String method,FabricBody b,Map<String,Object> data) { if(connection!=null) endpoint.event(method,b.helper.id(),data); }
     void appeared(FabricBody b) {
         if(!visible(b)) return;
-        emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting()),"pos",TaskRunner.pos(b.position()),"capabilities",Map.of("moves",b.walks()?"walk":"fly","inventory_stacks",b.cargo.capacity(),"ops",operations,"handoff",false,"data_class",true)));
+        emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",Map.of("moves",b.walks()?"walk":"fly","inventory_stacks",b.cargo.capacity(),"ops",operations,"handoff",false,"data_class",true)));
     }
-    void state(FabricBody b) { if(connection != null && visible(b)) b.cadence.publish(endpoint.statePerSMax(), () -> emit("mc.state",b,b.state())); }
+    boolean current(FabricBody b) {
+        var h=state.helpers.get(b.helper.id());
+        return bodies.get(b.helper.id())==b && !b.entity.isRemoved() && h!=null && h.entity().equals(b.helper.entity());
+    }
+    void state(FabricBody b) {
+        if(connection != null && visible(b) && current(b)) b.cadence.publish(endpoint.statePerSMax(), () -> {
+            Object origin=connection; long generation=b.generation();
+            var snapshot=b.state(); // Host age-class callbacks can retire this body.
+            if(connection==origin && b.generation()==generation && current(b) && visible(b)) emit("mc.state",b,snapshot);
+        });
+    }
     @Override public void opened(Object c) {
-        assertThread(); menus.closeAll(); villagers.disconnected(); for(FabricBody b:bodies.values()) b.cancel("disconnected");
+        assertThread(); menus.closeAll(); villagers.disconnected(); for(FabricBody b:bodies.values()) {b.clearSelection();b.cancel("disconnected");}
         connection=c; sessionId=UUID.randomUUID().toString(); for(FabricBody b:bodies.values()) { b.cadence.reset(); appeared(b); state(b); }
     }
     @Override public void closed(Object c) {
         assertThread(); if(connection!=c) return; connection=null; menus.disconnected(); villagers.disconnected();
-        for(FabricBody b:bodies.values()) b.cancel("disconnected");
+        for(FabricBody b:bodies.values()) {
+            b.clearSelection(); b.cancel("disconnected");
+            if(visible(b) && b.owner()!=null) b.owner().sendSystemMessage(Component.literal("[AI] "+b.helper.name()+": resting while disconnected."));
+        }
     }
     @Override public void handle(Action a,Consumer<Result> done) {
         assertThread(); FabricBody b=bodies.get(a.body()); String session=sessionId;
@@ -244,9 +268,30 @@ final class FabricRuntime implements ActionHandler {
         }
         for(FabricBody b:List.copyOf(bodies.values())) {
             if(b.entity.isRemoved()) { unloaded(b.entity); continue; }
-            b.refreshOwner(); b.configure(); b.tickTasks(); b.tickBody(); if(ticks%20==0 && connection!=null) state(b);
+            b.refreshOwner(); b.configure(); b.tickTasks();
+            // Native protection callbacks may synchronously dismiss/replace this body.
+            // Never resurrect its durable roster after the callback retired custody.
+            var current=state.helpers.get(b.helper.id());
+            if(bodies.get(b.helper.id())!=b || b.entity.isRemoved() || current==null || !current.entity().equals(b.helper.entity())) continue;
+            b.tickBody();
+            if(bodies.get(b.helper.id())!=b || b.entity.isRemoved() || !state.helpers.containsKey(b.helper.id())) continue;
+            if(ticks%20==0 && connection!=null) state(b);
+            if(!current(b)) continue;
+            if(b.owner()==null) b.clearSelection();
+            var h=b.helper; var pos=b.entity.chunkPosition();
+            state.helpers.put(h.id(),new FabricState.Helper(h.id(),h.owner(),h.name(),h.entity(),h.dimension(),h.kind(),pos.x(),pos.z()));
         }
+        // Bootstrap missing native entities, but do not let roster restoration
+        // tickets bypass the independently capped offline-work retention policy.
+        chunks.refresh(server,restorationHelpers());
         retention.update(bodies.values());
+    }
+    List<FabricState.Helper> restorationHelpers() {
+        return state.helpers.values().stream().filter(h->{
+            var owner=server.getPlayerList().getPlayer(h.owner());
+            return healthy && audit.healthy() && !state.kills.killed(h.id()) && state.opening.allows(h.owner())
+                && owner!=null && owner.level().dimension().identifier().toString().equals(h.dimension());
+        }).toList();
     }
     static Map<String,Object> lookingAt(ServerPlayer player) {
         var eye=player.getEyePosition();
@@ -277,11 +322,35 @@ final class FabricRuntime implements ActionHandler {
             String lower=text.toLowerCase(Locale.ROOT), name=b.helper.name().toLowerCase(Locale.ROOT);
             if(whisper!=null ? !b.helper.name().equalsIgnoreCase(whisper) : !lower.startsWith(name+",") && !lower.startsWith(name+":")) continue;
             Map<String,Object> data=new LinkedHashMap<>(); data.put("player",b.ownerId()); data.put("data_class",dataClass(player.getUUID())); data.put("text",text); data.put("owner_pos",FabricBody.pos(player.blockPosition())); data.put("looking_at",lookingAt(player));
+            if(b.region!=null) data.put("region",b.region.wire());
             emit("mc.heard",b,data);
+            b.region=null;
         }
+    }
+    void clearSelection(UUID owner) {for(var b:bodies.values())if(b.helper.owner().equals(owner))b.clearSelection();}
+    void clicked(ServerPlayer player,Entity entity) {
+        assertThread();
+        for(var b:bodies.values()) if(b.entity==entity && b.owner()==player && visible(b) && b.entity.distanceToSqr(player)<=16*16) {
+            Map<String,Object> data=new LinkedHashMap<>();data.put("player",b.ownerId());data.put("data_class",dataClass(player.getUUID()));
+            data.put("owner_pos",FabricBody.pos(player.blockPosition()));data.put("looking_at",lookingAt(player));emit("mc.clicked",b,data);
+        }
+    }
+    boolean select(ServerPlayer player,net.minecraft.core.BlockPos pos) {
+        assertThread();
+        if(protectionCallbackDepth!=0) return false;
+        for(var b:bodies.values()) if(b.owner()==player && visible(b) && connection!=null) {
+            var c=state.claims.get(player.getUUID()); if(c==null)return false;
+            var point=new RegionSelection.Point(pos.getX(),pos.getY(),pos.getZ());
+            if(b.corner==null) {b.region=null;b.corner=point;player.sendSystemMessage(Component.literal("helper: first corner selected"));}
+            else {b.region=RegionSelection.clip(b.corner,point,new RegionSelection.Box(new RegionSelection.Point(c.x()-8,b.level().getMinY(),c.z()-8),new RegionSelection.Point(c.x()+7,b.level().getMaxY(),c.z()+7)));b.corner=null;
+                player.sendSystemMessage(Component.literal(b.region==null?"helper: region empty or exceeds 96 blocks":"helper: region selected"));}
+            return true;
+        }
+        return false;
     }
     void stop() {
         assertThread(); stopping=true; connection=null; retention.close(); menus.closeAll(); villagers.disconnected(); villagers.windows.clear(); bodies.values().forEach(b->{b.cancel("disconnected");b.removeRig();});
+        chunks.close();
         for(FabricGolemRig rig:List.copyOf(retiredRigs))rig.close();retiredRigs.clear();
         try { state.save(); }
         catch(IOException e) { throw new IllegalStateException("cannot save Fabric state",e); }

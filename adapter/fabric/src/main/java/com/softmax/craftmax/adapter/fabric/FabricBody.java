@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.animal.allay.Allay;
+
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
@@ -44,6 +44,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     private BooleanSupplier tickCustody;
     private ServerPlayer protectionActor;
     final StateCadence cadence = new StateCadence(System::nanoTime);
+    RegionSelection.Point corner;
+    RegionSelection.Box region;
+    void clearSelection() {corner=null;region=null;}
     FabricBody(FabricRuntime runtime, FabricState.Helper helper, net.minecraft.world.entity.Mob entity) {
         this.runtime = runtime; this.helper = helper; this.entity = entity;
         cargo=new FabricCargo(entity,helper.kind().equals("golem"));
@@ -144,7 +147,15 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     @Override public boolean claimedBlock(AreaWork.Cell c) { return claimed(new BlockPos(c.x(), c.y(), c.z())); }
     @Override public boolean canRoam(Vec3 to) {
-        return to != null && claimed(BlockPos.containing(to.x(), to.y(), to.z()));
+        if(to==null) return false;
+        if(runtime.host.claims()!=runtime.defaultClaims) return claimed(BlockPos.containing(to.x(),to.y(),to.z()));
+        FabricState.Claim c=runtime.state.claims.get(helper.owner());
+        if(to==null || c==null || !c.dimension().equals(dimension())) return false;
+        int margin=owner()==null?0:16;
+        BlockPos p=BlockPos.containing(to.x(),to.y(),to.z());
+        if(owner()==null) return claimed(p);
+        return to.x()>=c.x()-8-margin && to.x()<c.x()+8+margin && to.z()>=c.z()-8-margin && to.z()<c.z()+8+margin
+            && level().isInWorldBounds(p) && level().hasChunkAt(p) && level().getWorldBorder().isWithinBounds(p);
     }
     @Override public boolean blocked(Vec3 at) {
         if (!canRoam(at)) return true;
@@ -236,9 +247,12 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     @Override public void progress(Action a, float fraction) { if (claimed(at(a))) level().destroyBlockProgress(entity.getId(), at(a), fraction <= 0 ? -1 : Math.min(9,(int)(fraction*10))); }
     boolean useAllowed(BlockPos p, Direction face) {
-        return net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(
-            actor(), level(), net.minecraft.world.InteractionHand.MAIN_HAND,
-            new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(p), face, p, false)) == net.minecraft.world.InteractionResult.PASS;
+        runtime.protectionCallbackDepth++;
+        try {
+            return net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(
+                actor(), level(), net.minecraft.world.InteractionHand.MAIN_HAND,
+                new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(p), face, p, false)) == net.minecraft.world.InteractionResult.PASS;
+        } finally {runtime.protectionCallbackDepth--;}
     }
     @Override public Result commit(Action a, String original, BooleanSupplier active) {
         runtime.assertThread(); String gate = check(a, original); if (gate != null) return interrupted(gate);
@@ -268,7 +282,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     List<Map<String,Object>> scan(int radius, int max) {
         List<Map<String,Object>> out = new ArrayList<>(); BlockPos origin = entity.blockPosition();
         for (BlockPos p : BlockPos.betweenClosed(origin.offset(-radius,-radius,-radius), origin.offset(radius,radius,radius))) {
-            if (!claimed(p) || entity.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(p)) > radius*radius) continue;
+            // Observation is bounded by loaded chunks and actual sight, not mutation claims.
+            if (!level().isInWorldBounds(p) || !level().hasChunkAt(p) || entity.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(p)) > radius*radius) continue;
             BlockState s = level().getBlockState(p);
             if (!s.isAir() && visible(net.minecraft.world.phys.Vec3.atCenterOf(p),p,radius)) out.add(Map.of("pos",pos(p),"block",blockId(s)));
             if (out.size() == max) break;
@@ -297,7 +312,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         Map<String,Object> owner = new LinkedHashMap<>(); owner.put("online",owner()!=null); owner.put("away_work",away.setting());
         if(owner()!=null && visible(owner().getEyePosition(),null,16)) owner.put("pos",TaskRunner.pos(ownerPosition()));
         refreshOwner(); boolean online=owner()!=null || away.runningRefusal()==null;
-        result.put("owner",owner); result.put("near",online?scan(4,128):List.of()); result.put("scan",online?scan(16,256):List.of()); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;
+        owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);
+        result.put("owner",owner); result.put("near",online?scan(4,128):List.of()); result.put("scan",online?scan(16,Integer.MAX_VALUE):List.of()); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;
     }
     private BaseContainerBlockEntity container(BlockPos p) {
         BlockEntity be = level().getBlockEntity(p);
@@ -314,8 +330,17 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return List.of(p);
     }
     @Override public String check(Action a) {
+        if(a.op().equals("mc.pickup")) {
+            String gate=workRefusal(); if(gate!=null) return gate;
+            if(!claimed(entity.blockPosition())) return "not_in_claim";
+            for(ItemStack stack:cargo.snapshot()) if(stack.isEmpty() || stack.getCount()<Math.min(64,stack.getMaxStackSize())) return null;
+            return "inventory_full";
+        }
         BlockPos p=at(a); String gate=access(p); if(gate!=null) return gate;
         List<BlockPos> positions=containerPositions(p);
+        // Finish every callback-capable claim before inspecting native inventories.
+        // A later half's policy may lock or add pending loot to an earlier half.
+        for(BlockPos part:positions) if(!claimed(part)) return "not_in_claim";
         for(BlockPos part:positions) {
             gate=containerCheck(part); if(gate!=null) return gate;
             if(positions.size()==2) {
@@ -327,7 +352,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return null;
     }
     String containerCheck(BlockPos p) {
-        String gate = access(p); if (gate != null) return gate;
+        if(!nativeInteraction(p)) return "not_in_claim";
         BaseContainerBlockEntity c = container(p); if(c == null) return "not_a_container";
         // getItem/isEmpty can generate pending loot, even while merely snapshotting.
         // Leave unopened loot containers untouched rather than impersonating a player open.
@@ -355,29 +380,47 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if(!containerPositions(p).equals(before.positions())) return false;
         for(int i=0;i<before.positions().size();i++) {
             BlockPos part=before.positions().get(i);
-            if(container(part)!=before.parts().get(i) || !level().getBlockState(part).equals(before.blocks().get(i))) return false;
+            if(container(part)==null || !level().getBlockState(part).equals(before.blocks().get(i))) return false;
         }
         return true;
+    }
+    boolean containerUnchanged(Action a,BlockPos p,ContainerAccess original,ItemStack[] originalCargo,
+            ItemStack[] originalItems,BooleanSupplier active) {
+        // Equal native tile replacement is allowed, but detached inventories never
+        // authorize a commit: compare the live contents and resolve again for writes.
+        return active.getAsBoolean() && check(a)==null && unchanged(p,original)
+            && cargo.matches(originalCargo) && sameContents(containerAccess(p).contents(),originalItems)
+            && active.getAsBoolean();
     }
     @Override public Result commit(Action a, BooleanSupplier active) {
         runtime.assertThread(); String gate = check(a); if(gate != null) return Result.rejected(gate,"container refused");
         if(!active.getAsBoolean()) return interrupted("cancelled");
+        if(a.op().equals("mc.pickup")) return pickup(active);
         BlockPos p=at(a); ContainerAccess original=containerAccess(p); Container c=original.contents();
+        // Callback targets start at the addressed half; inventory slots retain
+        // vanilla RIGHT-first ordering. The fixture's -other mode must replace
+        // the actual other half, not accidentally the addressed tile.
+        List<BlockPos> callbackPositions=new ArrayList<>();callbackPositions.add(p);
+        for(BlockPos part:original.positions())if(!part.equals(p))callbackPositions.add(part);
         ItemStack[] originalCargo=cargo.snapshot();
         ItemStack[] originalItems=new ItemStack[c.getContainerSize()];
         for(int i=0;i<originalItems.length;i++) originalItems[i]=c.getItem(i).copy();
-        for(BlockPos part:original.positions()) {
+        for(BlockPos part:callbackPositions) {
             if(!useAllowed(part, Direction.UP)) return Result.rejected("not_in_claim", "protected container");
-            if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original)
-                || !cargo.matches(originalCargo) || !sameContents(c,originalItems) || !active.getAsBoolean()) return interrupted("container changed during callback");
+            if(!containerUnchanged(a,p,original,originalCargo,originalItems,active)) return interrupted("container changed during callback");
         }
+        for(BlockPos part:callbackPositions) {
+            if(!FabricContainerEvents.OPEN.invoker().allow(actor(),part)) return interrupted("protected open");
+            if(!containerUnchanged(a,p,original,originalCargo,originalItems,active)) return interrupted("container changed during open");
+        }
+        c=containerAccess(p).contents();
         if(!FabricContainerEvents.BEFORE.invoker().allow(FabricContainerEvents.Phase.OPEN,actor(),level(),p,c,a)) return interrupted("container open denied");
-        if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original)
-            || !cargo.matches(originalCargo) || !sameContents(c,originalItems) || !active.getAsBoolean()) return interrupted("container changed during open");
+        if(!containerUnchanged(a,p,original,originalCargo,originalItems,active)) return interrupted("container changed during open");
+        c=containerAccess(p).contents();
         if(!a.op().equals("mc.view_container")
             && !FabricContainerEvents.BEFORE.invoker().allow(FabricContainerEvents.Phase.TRANSFER,actor(),level(),p,c,a)) return interrupted("container transfer denied");
-        if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original)
-            || !cargo.matches(originalCargo) || !sameContents(c,originalItems) || !active.getAsBoolean()) return interrupted("container changed during callback");
+        if(!containerUnchanged(a,p,original,originalCargo,originalItems,active)) return interrupted("container changed during callback");
+        c=containerAccess(p).contents();
         for(ItemStack item:originalItems) if(item.getCount()>64) return Result.rejected("unsupported","container stack exceeds wire limit");
         if(a.op().equals("mc.view_container")) {
             List<Map<String,Object>> items=new ArrayList<>();
@@ -385,7 +428,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             return new Result("done","container_viewed","",Map.of("items",items));
         }
         boolean take=a.op().equals("mc.take"); String requested=(String)a.args().get("item");
-        int wanted=Math.min(64,((Number)a.args().get("count")).intValue());
+        int wanted=(int)Math.min(64,((Number)a.args().get("count")).doubleValue());
         ItemStack[] nextCargo=cargo.snapshot(); ItemStack[] next=new ItemStack[c.getContainerSize()];
         for(int i=0;i<next.length;i++) next[i]=c.getItem(i).copy();
         int moved=0;
@@ -414,12 +457,68 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             }
             if(moved==0) return Result.rejected("container_full","nothing transferable");
         }
-        if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original) || !cargo.matches(originalCargo)
-            || !sameContents(c,originalItems)) return interrupted("container changed");
+        for(BlockPos part:callbackPositions) {
+            if(!FabricContainerEvents.TRANSFER.invoker().allow(actor(),part)) return interrupted("protected transfer");
+            if(!containerUnchanged(a,p,original,originalCargo,originalItems,active)) return interrupted("container changed during transfer");
+        }
+        if(!containerUnchanged(a,p,original,originalCargo,originalItems,active)) return interrupted("container changed");
+        c=containerAccess(p).contents();
         // The final policy/snapshot pass is callback-capable, just like OPEN/TRANSFER.
         if(!active.getAsBoolean()) return interrupted("cancelled during validation");
         for(int i=0;i<next.length;i++) c.setItem(i,next[i]); c.setChanged(); cargo.write(nextCargo);
         Map<String,Object> evidence=new LinkedHashMap<>(); evidence.put("item",requested); evidence.put("count",moved); evidence.put("held",held());
         return new Result("done",take?"taken":"stored","",evidence);
+    }
+    private boolean eligible(net.minecraft.world.entity.item.ItemEntity item, ServerPlayer player) {
+        var position=item.position();var world=item.level();ItemStack stack=item.getItem().copy();
+        UUID target=((com.softmax.craftmax.adapter.fabric.mixin.ItemEntityAccessor)item).craftmax$target();
+        return player!=null && world==level() && item.isAlive() && !item.hasPickUpDelay() && (target==null || target.equals(player.getUUID()))
+            && claimed(item.blockPosition()) && visible(position,null,8)
+            && dropUnchanged(item,world,position,target,stack);
+    }
+    private static boolean dropUnchanged(net.minecraft.world.entity.item.ItemEntity item,net.minecraft.world.level.Level world,
+            net.minecraft.world.phys.Vec3 position,UUID target,ItemStack stack) {
+        return item.isAlive() && !item.hasPickUpDelay() && item.level()==world && item.position().equals(position)
+            && Objects.equals(target,((com.softmax.craftmax.adapter.fabric.mixin.ItemEntityAccessor)item).craftmax$target())
+            && ItemStack.matches(stack,item.getItem());
+    }
+    private Result pickup(BooleanSupplier active) {
+        var originPosition=entity.position();var originLevel=level();
+        ServerPlayer player=actor(); ItemStack[] before=cargo.snapshot(), next=cargo.snapshot(); ItemStack exemplar=ItemStack.EMPTY;
+        var candidates=level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,entity.getBoundingBox().inflate(8))
+            .stream().sorted(Comparator.comparing(e->e.getUUID().toString())).toList();
+        var selected=new ArrayList<net.minecraft.world.entity.item.ItemEntity>(); var originals=new ArrayList<ItemStack>(); var amounts=new ArrayList<Integer>();
+        var positions=new ArrayList<net.minecraft.world.phys.Vec3>();var targets=new ArrayList<UUID>();
+        int moved=0;
+        for(var item:candidates) {
+            if(!eligible(item,player)) continue;
+            ItemStack stack=item.getItem();
+            if(!exemplar.isEmpty() && !ItemStack.isSameItemSameComponents(exemplar,stack)) continue;
+            int n=FabricCargo.insert(next,stack,Math.min(stack.getCount(),64-moved)); if(n<=0) continue;
+            if(exemplar.isEmpty()) exemplar=stack.copy();
+            selected.add(item); originals.add(stack.copy()); positions.add(item.position());
+            targets.add(((com.softmax.craftmax.adapter.fabric.mixin.ItemEntityAccessor)item).craftmax$target());
+            amounts.add(n); moved+=n; if(moved==64) break;
+        }
+        if(moved==0) return Result.rejected("no_item","nothing eligible");
+        for(var item:selected) if(!FabricContainerEvents.PICKUP.invoker().allow(player,item)) return interrupted("protected pickup");
+        if(!active.getAsBoolean() || workRefusal()!=null || actor()!=player || !cargo.matches(before)
+            || !claimed(entity.blockPosition())) return interrupted("pickup custody changed");
+        for(int i=0;i<selected.size();i++) if(!eligible(selected.get(i),player) || !ItemStack.matches(originals.get(i),selected.get(i).getItem())) return interrupted("drop changed");
+        if(!active.getAsBoolean() || actor()!=player || !cargo.matches(before)) return interrupted("pickup custody changed during validation");
+        // No more host callbacks after this pass: a later candidate's claim hook
+        // can mutate an earlier candidate, so recheck every captured native drop.
+        if(level()!=originLevel || !entity.position().equals(originPosition)) return interrupted("body moved during validation");
+        for(int i=0;i<selected.size();i++) if(!dropUnchanged(selected.get(i),originLevel,positions.get(i),targets.get(i),originals.get(i))) return interrupted("drop changed during validation");
+        for(int i=0;i<selected.size();i++) {
+            ItemStack rest=originals.get(i).copyWithCount(originals.get(i).getCount()-amounts.get(i));
+            // discard synchronously invokes Fabric ENTITY_UNLOAD listeners. Clearing
+            // the native stack defers vanilla removal until the next entity tick,
+            // after all drops and cargo have committed without host callbacks.
+            selected.get(i).setItem(rest);
+        }
+        cargo.write(next);
+        Map<String,Object> evidence=new LinkedHashMap<>(); evidence.put("item",itemId(exemplar)); evidence.put("count",moved); evidence.put("held",held());
+        return new Result("done","picked_up","",evidence);
     }
 }

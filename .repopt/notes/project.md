@@ -1,9 +1,9 @@
 # CraftMax project notes
 
-- Fabric FB-2: `adapter/fabric/README.md`.
+- Fabric Allay: `adapter/fabric/README.md` (atomic pickup, callback custody; separate fixture, FB-4 bridge).
 
 - Tickets/CM-1: sinks/digest: `connector/README.md`.
-- `docs/knowledge/`
+
 - Forestry reference/guard/custody: `minds/core/forestry.README.md`.
 - Learning: `minds/programs/LEARNING.md` (reference only).
 
@@ -99,3 +99,5 @@
 - Follow start observations are not terminal receipts (connector/README.md).
 - Voice: `examples/voice-companion/`.
 - Custody WIP: `adapter/custody/README.md`; pinned registries, holder completion/status lookup and counts are partial native boundaries, not complete world custody. Fixed ancestry differs from mutable storage. Grants OFF pending full world/container/helper lifecycle, canonical metadata/private commits/resume.
+
+- Voice: `examples/voice-companion/`.
