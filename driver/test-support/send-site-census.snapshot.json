@@ -13738,17 +13738,38 @@
   },
   "minds/core/build-shapes.js": {
     "classification": "pure-reducer",
-    "executableSignature": "7eb306ed06e2d74dba377a8d8527b316c80d619070a676a034e108aad8c46a0e",
-    "callsSignature": "bad031289a7e3cbb61be2201911bc2342bbcbb1f536823f6d7a62294722157dc",
-    "callCount": 45,
+    "executableSignature": "fd951860248c1d97b165b7c71d0b83872c9814da5988b4015b2390a2f8c4d88b",
+    "callsSignature": "ffe589ef6d481cb198989bc0c3c83ec3f425e8bd76ee15a73f8f565ee892a6eb",
+    "callCount": 46,
     "sendSites": [],
     "imports": []
   },
+  "minds/core/build-survey.js": {
+    "classification": "pure-reducer",
+    "executableSignature": "e2503d81a62004f2719c46a0b46577dd522dbb61b130cb89d155f83090dc9de3",
+    "callsSignature": "3ea3d3b758993cda69a468af114d810224a0d408f9148fd792b8695e6d537b76",
+    "callCount": 122,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./build-shapes.js",
+        "target": "minds/core/build-shapes.js",
+        "signature": "0dde141267a1bb2e536f1ceb75a629c964ddeed3afb62e73951027ce633022e5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./build-access.js",
+        "target": "minds/core/build-access.js",
+        "signature": "5be26bb142821d61427182de0bce0b5cc7b55947b843844b5c67f79e4ec24f84"
+      }
+    ]
+  },
   "minds/core/build.js": {
     "classification": "pure-reducer",
-    "executableSignature": "dfa25a018bf5250f78c6349b5b84c1e8462d5607813bb1cddad40ee1096622da",
-    "callsSignature": "415710fb42d0bacd842f70b3ef2c4bce2d5599829115a0dd63491573c4c79932",
-    "callCount": 226,
+    "executableSignature": "9389a7a3dedd2433632f0b0789e8444c6d17572809b80d9f9977a58b90146c5d",
+    "callsSignature": "abaebeed3a8c1934a3a305897c8560373baa2f782e3791ccddf3eefaecd35fd9",
+    "callCount": 238,
     "sendSites": [
       {
         "context": "<module>/buildStep/approach",
@@ -13767,6 +13788,18 @@
         "callee": "dispatch",
         "type": "CallExpression",
         "signature": "1dccc4fc5bf36f8849f6ceda8d78c55d791075e5e3c842a2f124c4bda22c7c23"
+      },
+      {
+        "context": "<module>/buildStep",
+        "callee": "dispatch",
+        "type": "CallExpression",
+        "signature": "8efea2d7405c44d98963a7a1d7a8131b002402ac8acb2c293cebd23a90ea1111"
+      },
+      {
+        "context": "<module>/buildStep",
+        "callee": "dispatch",
+        "type": "CallExpression",
+        "signature": "a520f101ade863d8469b458dc7c628dbad4e50bbe29c4dffe37760d71901a04c"
       },
       {
         "context": "<module>/buildStep",
@@ -13841,6 +13874,12 @@
         "specifier": "./build-access.js",
         "target": "minds/core/build-access.js",
         "signature": "398baa91249b34e68a25ddb6ebde9deef420e7b326e6ec9729ab38dc20797f1f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./build-survey.js",
+        "target": "minds/core/build-survey.js",
+        "signature": "615831cf4ede2839789929c51fb2f12bc2540366d88eb7738a3b9b4de130b305"
       }
     ]
   },
@@ -13989,9 +14028,9 @@
   },
   "minds/core/index.js": {
     "classification": "pure-reducer",
-    "executableSignature": "762693e61e0d8fe3a50fa9aaeff9025ea9a04c16e376ef8a1e589235ff83b230",
-    "callsSignature": "a139f0b77c8090642796dc8423ef2d886d79c5e80aa3ca0d26a6fab3af5ebedc",
-    "callCount": 171,
+    "executableSignature": "bbdbee15ef692eb4dbba7f744391eadf2f94335efba0c447037e6b748e61f641",
+    "callsSignature": "611742abea54f0f37e3df33aa8528e361469839c09905aad59f295b61437f941",
+    "callCount": 175,
     "sendSites": [],
     "imports": [
       {
@@ -14053,6 +14092,12 @@
         "specifier": "./build-shapes.js",
         "target": "minds/core/build-shapes.js",
         "signature": "75ee8f367ab3ce4f1aa3045d7b223131a8af9c7ae6438ef57b745b29a4d11606"
+      },
+      {
+        "kind": "ExportNamedDeclaration",
+        "specifier": "./build-survey.js",
+        "target": "minds/core/build-survey.js",
+        "signature": "28dda5489645bb9db52dae9e4324181e9e4a37b865ea84eac813948842ac1d24"
       },
       {
         "kind": "ImportDeclaration",
