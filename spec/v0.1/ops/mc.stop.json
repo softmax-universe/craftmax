@@ -21,6 +21,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {}
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "$defs": {

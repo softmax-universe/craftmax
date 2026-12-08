@@ -11,7 +11,7 @@ function arrived(p, g) {
   const d = ['x', 'y', 'z'].reduce((n, k) => n + Math.max(p[k] - g[k], g[k] - (p[k] + 1), 0) ** 2, 0);
   return d < 1 || d === 1 && ['x', 'y', 'z'].every(k => g[k] < p[k] + 1);
 }
-export function initialStorageMemory({owner, session, claimRevision, custodyRevision, claim, members, sources, destinations, stackLimits}) {
+export function initialStorageMemory({owner, session, claimRevision, custodyRevision, claim, members, sources, destinations, stackLimits, delegation}) {
   if (![owner, session, claimRevision, custodyRevision].every(token) || !keys(claim, ['min', 'max'])
     || !point(claim.min) || !point(claim.max) || !['x','y','z'].every(k => claim.min[k] <= claim.max[k])
     || !Array.isArray(members) || !members.length || members.length > 8 || new Set(members.map(h => h.body)).size !== members.length
@@ -25,6 +25,7 @@ export function initialStorageMemory({owner, session, claimRevision, custodyRevi
     || Object.keys(stackLimits).length > 128 || !Object.entries(stackLimits).every(([i,n]) => itemId(i) && [1,16,64].includes(n))) throw TypeError('trusted owner storage context required');
   return {version:1, owner, session, sessions:[session], claimRevision, custodyRevision, claim:copy(claim), members:copy(members),
     sources:copy(sources), destinations:copy(destinations), stackLimits:copy(stackLimits), index:{}, reservations:{}, jobs:[],
+    ...(delegation ? {delegation:copy(delegation)} : {}),
     active:null, sequence:0, status:'idle', connected:true, pending:null, scan:null, stops:[]};
 }
 export function storageDispatchable(action, m) {
@@ -35,8 +36,14 @@ export function storageDispatchable(action, m) {
 export function storageStep(event, memory) {
   const m = copy(memory), actions = [];
   const active = () => m.jobs.find(j => j.id === m.active);
+  const authorized = player => player === m.owner || typeof player === 'string' && m.delegation?.enabled === true
+    && typeof m.delegation.epoch === 'string' && m.delegation.epoch.length > 0
+    && (m.delegation.dataClass === 'adult' || m.delegation.allowMinors === true)
+    && m.delegation.delegates?.includes(player);
   const emit = (kind, body, payload) => {
-    const a = {kind, body, correlation_id:`storage:${m.session.length}:${m.session}:${++m.sequence}`, payload:copy(payload)};
+    const j=active();
+    const a = {kind, body, correlation_id:`storage:${m.session.length}:${m.session}:${++m.sequence}`, payload:copy(payload),
+      ...(kind!=='mc.stop' && j?.player && j.player!==m.owner ? {delegation:{player:j.player,epoch:j.epoch}} : {})};
     actions.push(a); return a;
   };
   const send = (kind, body, payload, phase) => { m.phase = phase; m.pending = emit(kind, body, payload); };
@@ -94,6 +101,49 @@ export function storageStep(event, memory) {
     send('mc.query', j.body, {what:'inventory'}, 'inventory');
   };
   if (!event || event.owner !== m.owner || event.session !== m.session) return {actions, memory:m};
+  if (event.kind === 'storage.authority') {
+    // Authenticated host snapshot only, never a storage/model instruction.
+    m.delegation = copy(event.payload);
+    for (const j of m.jobs) if ((!authorized(j.player ?? m.owner) || j.player && j.player!==m.owner && j.epoch!==m.delegation?.epoch) && ['queued','suspended','running'].includes(j.status)) {
+      j.status='parked'; j.reason='authority-revoked'; release(j);
+      if (m.active === j.id) {
+        j.uncertainAction=copy(m.pending); j.receipts ??= []; j.reconciliation='required'; j.stopConfirmedSession=null;
+        m.pending=null; m.scan=null; m.status='parked';
+        if(m.connected && !m.stops.length) m.stops.push(emit('mc.stop',j.body,{}));
+      }
+    }
+    return {actions,memory:m};
+  }
+  // A parked act's late receipt/state is evidence, never permission to advance.
+  for (const j of m.jobs.filter(j=>j.status==='parked' && j.uncertainAction)) {
+    if(event.kind==='mc.result' && event.correlation_id===j.uncertainAction.correlation_id && event.body===j.body
+      && !(j.receipts ?? []).some(r=>r.correlation_id===event.correlation_id)) (j.receipts ??= []).push(copy(event));
+    if(event.kind==='mc.state' && event.body===j.body) {j.freshState=copy(event.payload); j.reconciliation='observed-needs-review';}
+  }
+  if (event.kind === 'storage.reconcile') {
+    // Host-only observations collected AFTER the revocation stop acknowledgement.
+    // Never accept receipt totals as inventory, and never resume the parked job.
+    const p=event.payload, j=m.jobs.find(j=>j.id===p?.id && j.status==='parked');
+    const h=m.members.find(h=>h.body===j?.body), containers=[...m.sources,...m.destinations];
+    if (m.connected && !m.stops.length && j?.stopConfirmedSession===m.session
+      && j?.baseline && inventory(p.inventory,h.inventoryStacks,m.stackLimits)
+      && Array.isArray(p.containers) && p.containers.length===containers.length) {
+      const index={};
+      try {
+        for(const c of containers) {
+          const matches=p.containers.filter(v=>same(v.pos,c.pos));
+          if(matches.length!==1) throw TypeError('missing fresh container');
+          observe(index,c,matches[0].items,m.stackLimits);
+        }
+        const ledger=reconcile({...m,index},j,p.inventory);
+        if(ledger) {
+          j.reconciled={ledger,inventory:copy(p.inventory),containers:copy(index)};
+          j.reconciliation='reconciled';
+        } else j.reconciliation='uncertain';
+      } catch { j.reconciliation='uncertain'; }
+    }
+    return {actions,memory:m};
+  }
   if (event.kind === 'storage.reconnect') {
     const p = event.payload;
     if (m.status !== 'disconnected' || !keys(p, ['session','claimRevision','custodyRevision']) || !token(p.session)
@@ -113,7 +163,10 @@ export function storageStep(event, memory) {
   if (event.kind === 'transport.disconnected') {
     // Retire dispatch authority even when revocation already made work terminal.
     m.connected = false; m.pending = null; m.scan = null; m.stops = [];
-    if (['idle','ready','running','refreshing','recovering'].includes(m.status)) {
+    for (const j of m.jobs.filter(j=>j.status==='parked' && Object.hasOwn(j,'stopConfirmedSession'))) {
+      j.stopConfirmedSession=null; j.reconciliation='required';
+    }
+    if (['idle','ready','running','refreshing','recovering','parked'].includes(m.status)) {
       m.status = 'disconnected';
     }
     return {actions, memory:m};
@@ -130,21 +183,25 @@ export function storageStep(event, memory) {
     m.status = 'refreshing'; scan(m.members[0].body);
   } else if (event.kind === 'storage.admit' && ['ready','running'].includes(m.status) && !m.scan && !active()?.mutation) {
     const p = event.payload;
-    if (keys(p, ['id','body','supplies']) && token(p.id) && m.members.some(h => h.body === p.body)
+    if (keys(p, ['id','body','supplies',...(Object.hasOwn(p ?? {},'player') ? ['player'] : [])])
+      && authorized(p.player ?? m.owner) && token(p.id) && m.members.some(h => h.body === p.body)
       && m.jobs.length < 128 && !m.jobs.some(j => j.id === p.id) && reserve(m, p.id, p.supplies)) {
-      m.jobs.push({id:p.id, body:p.body, supplies:copy(p.supplies), status:'queued', baseline:null, observed:null,
+      m.jobs.push({id:p.id, body:p.body, ...(p.player ? {player:p.player,epoch:m.delegation?.epoch ?? null} : {}), supplies:copy(p.supplies), status:'queued', baseline:null, observed:null,
         ledger:p.supplies.map(s => ({item:s.item, intendedCount:s.count, confirmedTaken:0, confirmedStored:0})), cargo:[], blockedStores:[], mutation:null});
     }
   } else if (event.kind === 'storage.run' && m.status === 'ready' && !m.active && !m.pending) {
-    const j = m.jobs.find(j => j.status === 'queued'); if (j) start(j);
+    const queued=m.jobs.filter(j=>j.status==='queued' && authorized(j.player ?? m.owner));
+    const j=queued.find(j=>(j.player ?? m.owner)===m.owner) ?? queued[0]; if(j) start(j);
   } else if (event.kind === 'mc.result') {
     const stop = m.stops.find(a => a.body === event.body && a.correlation_id === event.correlation_id);
     if (stop) {
       if (event.payload?.status !== 'done' || event.payload.code !== 'stopped') { halt('stop-failed'); return {actions, memory:m}; }
       m.stops = m.stops.filter(a => a !== stop);
+      for (const j of m.jobs.filter(j=>j.status==='parked' && j.body===stop.body && Object.hasOwn(j,'stopConfirmedSession'))) j.stopConfirmedSession=m.session;
       if (!m.stops.length && m.status === 'recovering') {
         const j = active();
-        if (j) start(j); else { m.status = 'refreshing'; scan(m.members[0].body); }
+        if (j?.status === 'parked') m.status = 'parked';
+        else if (j) start(j); else { m.status = 'refreshing'; scan(m.members[0].body); }
       }
       return {actions, memory:m};
     }

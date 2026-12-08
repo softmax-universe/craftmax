@@ -27,6 +27,7 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage("/helper claim - claim a 16 x 16 plot here");
             sender.sendMessage("/helper spawn [name] [allay|golem] - summon your helper");
             sender.sendMessage("/helper dismiss - remove your helper");
+            sender.sendMessage("/helper delegate add|remove <player> - host-gated trusted friend control");
             sender.sendMessage("/helper away <on|off> - allow work while away");
             sender.sendMessage("/helper pair <ABCD-EFGH> [helperName] | unpair - opt-in adult browser voice");
             sender.sendMessage("/helper help - show this help; Tab completes names and options");
@@ -45,13 +46,17 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
         boolean staff = sender.hasPermission("craftmax.staff");
         List<String> options = List.of();
         if (args.length == 1) {
-            options = new ArrayList<>(List.of("spawn", "dismiss", "claim", "away", "status", "help", "pair", "unpair"));
+            options = new ArrayList<>(List.of("spawn", "dismiss", "claim", "away", "status", "help", "pair", "unpair", "delegate"));
             if (staff) options.addAll(List.of("class", "kill", "release", "open"));
         } else {
             switch (args[0]) {
                 case "spawn" -> {
                     if (args.length == 2) options = names.get();
                     else if (args.length == 3) options = List.of("allay", "golem");
+                }
+                case "delegate" -> {
+                    if (args.length == 2) options = List.of("add", "remove");
+                    else if (args.length == 3) options = players.get();
                 }
                 case "pair" -> { if (args.length == 3) options = names.get(); }
                 case "away" -> { if (args.length == 2) options = List.of("on", "off"); }

@@ -63,7 +63,11 @@ test('global and per-helper latches and data class survive restart without phant
   await assert.rejects(f.c.next(m=>m.method==='body.appeared' && m.params.body===f.body,{timeoutMs:300}),/no matching message/);
   await control(f,'release','Pip');
   const appeared=await f.c.next(m=>m.method==='body.appeared' && m.params.body===f.body);
-  assert.deepEqual(appeared.params.data.owner,{player,data_class:'adult',online:true,away_work:f.data.owner.away_work});
+  const {delegates,delegation_epoch,...owner}=appeared.params.data.owner;
+  assert.deepEqual(owner,{player,data_class:'adult',online:true,away_work:f.data.owner.away_work});
+  assert.deepEqual(delegates,[]);
+  assert.equal(typeof delegation_epoch,'string');
+  assert.notEqual(delegation_epoch,f.data.owner.delegation_epoch,'restart fences old delegation epochs');
   await until(()=>f.o.entityByUuid(f.e.uuid));
   await agree(f,at,0.15);
   assert.deepEqual(f.c.violations,[]);

@@ -374,17 +374,17 @@ export class Connector {
    * @param {K} op
    * @param {string} body
    * @param {import('./protocol.d.ts').OpArgsMap[K]} args
-   * @param {{deadline_s?: number, id?: string, timeoutMs?: number, admit?: () => boolean}} [options]
+   * @param {{deadline_s?: number, id?: string, timeoutMs?: number, admit?: () => boolean, delegation?: {player: string, epoch: string}}} [options]
    * @returns {Promise<import('./protocol.d.ts').OpResponse<K>>}
    */
   /**
    * @param {string} op
    * @param {string} body
    * @param {any} args
-   * @param {{deadline_s?: number, id?: string, timeoutMs?: number, admit?: () => boolean}} options
+   * @param {{deadline_s?: number, id?: string, timeoutMs?: number, admit?: () => boolean, delegation?: {player: string, epoch: string}}} options
    */
-  act(op, body, args = {}, { deadline_s = 10, id = `${op}-${++this.n}`, timeoutMs, admit = () => true } = {}) {
-    const msg = this.#snapshot({ jsonrpc:'2.0', id, method:op, params:{ body, deadline_s, args } });
+  act(op, body, args = {}, { deadline_s = 10, id = `${op}-${++this.n}`, timeoutMs, admit = () => true, delegation } = {}) {
+    const msg = this.#snapshot({ jsonrpc:'2.0', id, method:op, params:{ body, deadline_s, args, ...(delegation === undefined ? {} : {delegation}) } });
     // A host may only RESTRICT final admission, never grant text authority.
     // This runs after pacing and again after the reentrant outgoing trace.
     return this.#route(msg, timeoutMs ?? (deadline_s + 5) * 1000, true, true, admit);

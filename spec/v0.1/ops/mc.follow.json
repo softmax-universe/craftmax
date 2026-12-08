@@ -41,6 +41,9 @@
         "dist",
         "seconds"
       ]
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "$defs": {
