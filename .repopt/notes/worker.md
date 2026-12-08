@@ -4,10 +4,6 @@
 - Learning: `minds/programs/LEARNING.md`; confirm demos pre-export/replay.
 - Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix prompts/schema/grounding + eval, not regex routers; retain safety/auth.
 - Golem: `docs/demo/adapter.md`.
-- `coglets/minecraft-villager/README.md`.
-- `minds/model-port/`
-- Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
-- Hygiene: source `<1,000` LOC; `minds/` review at 500; `python3 scripts/file_size_ratchet.py`. Trace → prompt/schema/grounding + eval, not regex intent routers; retain safety/auth guards.
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Owner-wall: `product-owner-wall` captures clarification/receipts/nested core before effects; receive faults latch flush.
@@ -22,7 +18,6 @@
 
 - Micro: `evals/micro/README.md`.
 
-- Gate: `evals/gate/README.md`; install driver/minds/evals. `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify ratchets. Full/physical: fresh owned Paper (known prose skips); `notRun`≠pass, bad refs/unknown paths fail closed. actionlint; no runner context in job env.
 - Gate: driver/minds/evals deps; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. PR physical: fresh fixture (known prose-only cheap pass); bad refs/unknown paths fail closed. Workflows: actionlint, no job-env runner context.
 
 - Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; decoder fuzz `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact credentials, including historical mesh tokens. CVEs: #212.
