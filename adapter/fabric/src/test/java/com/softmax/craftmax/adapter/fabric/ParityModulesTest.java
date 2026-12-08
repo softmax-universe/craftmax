@@ -1,0 +1,156 @@
+package com.softmax.craftmax.adapter.fabric;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import com.softmax.craftmax.adapter.core.*;
+import com.softmax.craftmax.adapter.fabric.mixin.*;
+import com.softmax.craftmax.adapter.wire.Endpoint;
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.atomic.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.*;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Native types on controlled ports. No claim of live client conformance. */
+class ParityModulesTest {
+    @TempDir Path dir;
+    NativePortTest f;
+    FabricRuntime r;
+    FabricBody b;
+    ServerPlayer p;
+    Endpoint original;
+    Object session=new Object();
+    @BeforeAll static void bootstrap(){NativePortTest.bootstrap();}
+    @BeforeEach void setup() throws Exception {
+        f=new NativePortTest();f.dir=dir;f.setup();r=f.runtime;b=f.body;p=b.owner();
+        when(p.getUUID()).thenReturn(b.helper.owner());when(p.blockPosition()).thenReturn(new BlockPos(3,64,0));
+        original=r.endpoint;Endpoint endpoint=mock(Endpoint.class);
+        var field=FabricRuntime.class.getDeclaredField("endpoint");field.setAccessible(true);field.set(r,endpoint);
+        when(endpoint.connected(session)).thenReturn(true);when(endpoint.statePerSMax()).thenReturn(4);r.connection=session;r.bodies.put(b.helper.id(),b);b.refreshOwner();
+        when(f.entity.getX()).thenReturn(.5);when(f.entity.getY()).thenReturn(64.0);when(f.entity.getZ()).thenReturn(.5);
+        when(f.entity.getBbWidth()).thenReturn(.6f);when(f.entity.entityTags()).thenReturn(Set.of());
+        doReturn(List.of()).when(b).scan(anyInt(),anyInt());doReturn(List.of()).when(b).entities();
+    }
+    @AfterEach void cleanup() throws Exception{original.shutdown();}
+    Result act(String op,Map<String,Object> args){var results=new ArrayList<Result>();r.handle(new Action("parity",op,b.helper.id(),30,args),results::add);return results.isEmpty()?null:results.getFirst();}
+    @Test void optionalActsAreNotAdvertisedOrAdmittedByDefault(){
+        for(String op:List.of("mc.collect","mc.clear_area","mc.fill_area","mc.blueprint")){
+            assertFalse(r.operations.contains(op));assertEquals("unsupported",act(op,Map.of()).code());
+        }
+    }
+    @Test void configuredAreaActsRunThroughNativeProtectedPrimitives() throws Exception {
+        Properties cfg=new Properties();cfg.setProperty("port","0");cfg.setProperty("optional-area-acts","true");
+        var enabled=new FabricRuntime(r.server,dir,cfg);
+        try {
+            assertTrue(enabled.operations.containsAll(List.of("mc.collect","mc.clear_area","mc.fill_area","mc.blueprint")));
+            // The same FabricBody/TaskRunner is used, no separate unrestricted bulk writer.
+            f.allowed(true);f.hand.set(new ItemStack(Items.DIRT,4));
+            var at=new BlockPos(1,64,0);when(f.level.getBlockState(at)).thenReturn(Blocks.AIR.defaultBlockState());
+            var work=new AreaWork(b,new Action("area","mc.fill_area",b.helper.id(),30,Map.of("x",1,"y",64,"z",0,"x2",1,"y2",64,"z2",0,"block","minecraft:dirt")));
+            assertNull(work.tick(0,()->true));var result=work.tick(1,()->true);
+            assertEquals("area_filled",result.code());assertEquals(3,f.hand.get().getCount());
+            verify(f.level).setBlock(eq(at),eq(Blocks.DIRT.defaultBlockState()),anyInt());
+        }finally{enabled.endpoint.shutdown();}
+    }
+    @Test void awayStatePersistsAndCannotAuthorizeRestartedOfflineActor() throws Exception {
+        r.away(b.helper.owner(),true);assertEquals(true,new FabricState(dir).away.get(b.helper.owner()));
+        doReturn(null).when(b).owner();b.refreshOwner();assertNull(b.away.runningRefusal());assertSame(p,b.actor());
+        when(r.server.getPlayerList().getPlayer(b.helper.owner())).thenReturn(null);
+        var cold=new FabricBody(r,b.helper,f.entity);assertEquals("away_cap",cold.away.runningRefusal());assertNull(cold.actor());
+        r.away(b.helper.owner(),false);assertEquals("owner_away",b.away.runningRefusal());
+    }
+    @Test void awayBudgetDoesNotRefillOnToggleAndFinalActionCanFinish(){
+        AtomicLong time=new AtomicLong();var away=new AwayWork(true,true,100,1,time::get);away.left(false);
+        assertNull(away.admit());assertNull(away.runningRefusal());assertEquals("away_cap",away.admit());away.setting(false);away.setting(true);assertEquals("away_cap",away.admit());
+        time.set(100);assertEquals("away_cap",away.runningRefusal());away.returned();away.left(false);assertNull(away.admit());
+    }
+    @Test void retentionUsesPrivateNonPersistentTicketsAndDropsAtKill() {
+        var chunks=mock(ServerChunkCache.class);when(f.level.getChunkSource()).thenReturn(chunks);
+        r.retention.update(List.of(b));verify(chunks).addTicketWithRadius(eq(FabricChunkRetention.TYPE),any(),eq(2));
+        assertFalse(FabricChunkRetention.TYPE.persist());assertTrue(FabricChunkRetention.TYPE.doesSimulate());
+        r.state.kills.set(b.helper.id(),true);r.retention.update(List.of(b));verify(chunks).removeTicketWithRadius(eq(FabricChunkRetention.TYPE),any(),eq(2));
+    }
+    @Test void golemKindPersistsAndLegacyHelpersDefaultToAllay() throws Exception {
+        var golem=new FabricState.Helper("h_golem",b.helper.owner(),"Quartz",UUID.randomUUID(),"minecraft:overworld","golem");
+        r.state.helpers.put(golem.id(),golem);r.state.save();assertEquals("golem",new FabricState(dir).helpers.get(golem.id()).kind());
+        assertEquals("allay",FabricState.JSON.readValue("{\"id\":\"h_old\",\"owner\":\""+b.helper.owner()+"\",\"name\":\"Old\",\"entity\":\""+UUID.randomUUID()+"\",\"dimension\":\"minecraft:overworld\"}",FabricState.Helper.class).kind());
+        assertThrows(IllegalArgumentException.class,()->new FabricState.Helper("h_bad",b.helper.owner(),"Bad",UUID.randomUUID(),"world","dragon"));
+    }
+    FabricBody golem(){
+        var attr=mock(net.minecraft.world.entity.ai.attributes.AttributeInstance.class);when(f.entity.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE)).thenReturn(attr);
+        var h=new FabricState.Helper("h_golem",b.helper.owner(),"Quartz",UUID.randomUUID(),"minecraft:overworld","golem");
+        FabricBody g=new FabricBody(r,h,f.entity);verify(attr).setBaseValue(.5);return g;
+    }
+    @Test void quartzRigTracksBodyAndCleansEveryPartWithVisibleFallback(){
+        FabricBody g=golem();assertTrue(g.walks());var displays=new ArrayList<Display.BlockDisplay>();
+        when(f.level.addFreshEntity(any())).thenReturn(true);
+        var rig=new FabricGolemRig(g,()->{var d=mock(Display.BlockDisplay.class,withSettings().extraInterfaces(DisplayAccess.class,BlockDisplayAccess.class));displays.add(d);return d;});
+        rig.tick();assertEquals(6,displays.size());verify(f.entity).setInvisible(true);
+        for(var d:displays){assertTrue(rig.owns(d));verify((BlockDisplayAccess)d).craftmax$block(Blocks.QUARTZ_BLOCK.defaultBlockState());verify((DisplayAccess)d).craftmax$transform(any());verify(d,atLeastOnce()).snapTo(.5,64,.5);}
+        rig.close();for(var d:displays)verify(d).discard();verify(f.entity).setInvisible(false);
+    }
+    @Test void failedRigLeavesScaledVanillaBodyVisible(){
+        FabricBody g=golem();var rig=new FabricGolemRig(g,()->null);rig.tick();assertTrue(rig.parts.isEmpty());verify(f.entity,never()).setInvisible(true);verify(f.entity).setInvisible(false);
+    }
+    @Test void groundNavigationNeverFliesOrCrossesClaimAndRechecksGeneration(){
+        when(f.level.noCollision(any(),any(AABB.class))).thenReturn(true);when(f.level.getBlockState(any())).thenAnswer(i->((BlockPos)i.getArgument(0)).getY()==63?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState());
+        var nav=new FabricGroundNavigation(f.entity,v->v.x()>=0 && v.x()<4 && v.z()>=0 && v.z()<4);
+        assertTrue(nav.supported(new GroundRoute.Cell(1,64,0)));assertFalse(nav.supported(new GroundRoute.Cell(1,65,0)));assertFalse(nav.clear(new Vec3(4,64,0)));
+        assertFalse(nav.edge(new GroundRoute.Cell(0,64,0),new GroundRoute.Cell(1,66,0)));
+        AtomicInteger checks=new AtomicInteger();nav.tick(new Vec3(1.5,64,.5),.1,0,()->checks.incrementAndGet()==1);verify(f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+        nav.stop();nav.tick(new Vec3(1.5,64,.5),.1,200,()->true);verify(f.entity).snapTo(1.5,64,.5);
+    }
+    FabricMenus.JobMenu menu(){
+        var inv=mock(net.minecraft.world.entity.player.Inventory.class);var contents=new SimpleContainer(27);
+        var m=r.menus.new JobMenu(1,inv,contents,b,p,session,Map.of(0,new FabricMenus.Choice("dig",Map.of())));
+        r.menus.menus.put(p.getUUID(),m);p.containerMenu=m;return m;
+    }
+    @Test void menuChoiceIsSingleUseSessionBoundAndAllInventoryMutationsInert(){
+        var m=menu();m.clicked(0,0,ContainerInput.QUICK_MOVE,p);assertFalse(m.consumed);assertTrue(m.quickMoveStack(p,0).isEmpty());
+        m.clicked(0,0,ContainerInput.PICKUP,p);assertTrue(m.consumed);m.clicked(0,0,ContainerInput.PICKUP,p);
+        verify(r.endpoint,times(1)).event(eq("menu.chosen"),eq(b.helper.id()),anyMap());
+        m=menu();r.connection=new Object();m.clicked(0,0,ContainerInput.PICKUP,p);assertFalse(m.consumed);
+    }
+    @Test void staleMenuStopStillCancelsWithoutEmittingAJob(){
+        var done=new ArrayList<Result>();b.runner.submit(new Action("moving","mc.goto",b.helper.id(),30,Map.of("x",2,"y",64,"z",0)),done::add);
+        var m=menu();r.menus.disconnected();r.connection=new Object();m.clicked(26,0,ContainerInput.PICKUP,p);
+        assertEquals("stopped",done.getFirst().code());assertNull(b.runner.activeId());verify(r.endpoint,never()).event(eq("menu.chosen"),anyString(),anyMap());
+    }
+    @Test void menuReservedStopCannotBeOverwritten(){
+        assertEquals("unsupported",act("menu.open",Map.of("title","Jobs","items",List.of(Map.of("slot",26,"icon","minecraft:stone","label","Replace Stop","job","dig","params",Map.of())))).code());
+    }
+    Villager villager(boolean mobile){
+        Villager v=mock(Villager.class);when(v.level()).thenReturn(f.level);when(v.getNavigation()).thenReturn(mock(net.minecraft.world.entity.ai.navigation.PathNavigation.class));
+        when(v.entityTags()).thenReturn(mobile?Set.of(FabricVillagers.TAG,FabricVillagers.ID+"h_villager",FabricVillagers.NAME+"Ada",FabricVillagers.MOBILE):Set.of(FabricVillagers.TAG,FabricVillagers.ID+"h_villager",FabricVillagers.NAME+"Ada"));
+        when(v.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(0,65,0));when(v.getBoundingBox()).thenReturn(new AABB(0,64,0,.6,66,.6));when(v.getBbWidth()).thenReturn(.6f);
+        when(f.level.players()).thenReturn(List.of(p));when(r.server.getPlayerList().getPlayers()).thenReturn(List.of(p));r.adopt(v);return v;
+    }
+    Result villagerAct(String op,Map<String,Object> args){var results=new ArrayList<Result>();r.handle(new Action("v",op,"h_villager",30,args),results::add);return results.isEmpty()?null:results.getFirst();}
+    @Test void clickTokensBindPlayerBodyAndSessionAndConsumeOnlyOnce(){
+        Villager v=villager(false);assertEquals(InteractionResult.FAIL,r.villagers.click(p,InteractionHand.OFF_HAND,v));assertEquals(0,r.villagers.windows.size());
+        r.villagers.click(p,InteractionHand.MAIN_HAND,v);var data=org.mockito.ArgumentCaptor.forClass(Map.class);verify(r.endpoint).event(eq("villager.clicked"),eq("h_villager"),data.capture());String click=(String)data.getValue().get("click");
+        var args=Map.<String,Object>of("villager","h_villager","player",b.ownerId(),"click",click,"text","Hello");
+        assertEquals("shown",villagerAct("villager.say",args).code());assertEquals("too_late",villagerAct("villager.say",args).code());
+        String old=r.villagers.windows.open("h_villager",b.ownerId(),session,()->{});Object replacement=new Object();r.connection=replacement;when(r.endpoint.connected(replacement)).thenReturn(true);
+        assertEquals("too_late",villagerAct("villager.say",Map.of("villager","h_villager","player",b.ownerId(),"click",old,"text","Hello")).code());
+    }
+    @Test void villagersUseMinorBroadcastAndStationaryMoveRefuses(){
+        Villager v=villager(false);assertEquals("unsupported",villagerAct("villager.move",Map.of("x",1,"y",64,"z",1)).code());
+        assertEquals("shown",villagerAct("villager.say_local",Map.of("text","Welcome")).code());verify(p).sendSystemMessage(argThat(c->c.getString().contains("[AI] Ada: Welcome")));
+        assertEquals("looked",villagerAct("villager.look",Map.of("target",b.ownerId())).code());var eye=p.getEyePosition();verify(v).lookAt(any(),eq(eye));
+        assertEquals("out_of_reach",villagerAct("villager.look",Map.of("target","h_absent")).code());
+    }
+    @Test void mobileVillagerTasksCancelOnDisconnectAndKill() throws Exception {
+        villager(true);assertNull(villagerAct("villager.move",Map.of("x",1,"y",64,"z",1)));var w=r.villagers.villagers.get("h_villager");assertEquals("v",w.runner.activeId());
+        r.closed(session);assertNull(w.runner.activeId());r.connection=session;assertNull(villagerAct("villager.move",Map.of("x",1,"y",64,"z",1)));r.kill("all",true);assertNull(w.runner.activeId());assertEquals("killed",villagerAct("villager.say_local",Map.of("text","No")).code());
+    }
+}

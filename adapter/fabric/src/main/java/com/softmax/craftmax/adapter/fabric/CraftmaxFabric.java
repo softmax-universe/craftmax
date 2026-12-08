@@ -20,9 +20,14 @@ public final class CraftmaxFabric implements DedicatedServerModInitializer {
         return FabricCommands.whisper(source,command,()->runtime);
     }
     @Override public void onInitializeServer() {
-        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player,world,hand,entity,hit)->
-            entity.entityTags().contains("craftmax.helper") ? net.minecraft.world.InteractionResult.FAIL : net.minecraft.world.InteractionResult.PASS);
+        FabricChunkRetention.register();
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player,world,hand,entity,hit)->{
+            if(entity.entityTags().contains("craftmax.helper"))return net.minecraft.world.InteractionResult.FAIL;
+            if(entity.entityTags().contains(FabricVillagers.TAG))return runtime!=null && player instanceof net.minecraft.server.level.ServerPlayer p?runtime.villagers.click(p,hand,entity):net.minecraft.world.InteractionResult.FAIL;
+            return net.minecraft.world.InteractionResult.PASS;
+        });
         CommandRegistrationCallback.EVENT.register((dispatcher,registries,environment)->FabricCommands.register(dispatcher,()->runtime));
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{if(runtime!=null)runtime.villagers.quit(handler.player);});
         ServerLifecycleEvents.SERVER_STARTED.register(server -> server.execute(() -> {
             try {
                 Path dir=FabricLoader.getInstance().getConfigDir().resolve("craftmax"); Files.createDirectories(dir);

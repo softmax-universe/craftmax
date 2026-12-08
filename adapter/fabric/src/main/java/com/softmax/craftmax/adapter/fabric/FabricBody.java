@@ -30,13 +30,16 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         "diamond_block", "gold_block", "iron_block", "emerald_block", "deepslate", "netherrack");
     final FabricRuntime runtime;
     final FabricState.Helper helper;
-    final Allay entity;
+    final net.minecraft.world.entity.Mob entity;
+    final FabricGroundNavigation navigation;
+    FabricGolemRig rig;
     final TaskRunner runner;
     final AwayWork away;
     private ServerPlayer protectionActor;
     final StateCadence cadence = new StateCadence(System::nanoTime);
-    FabricBody(FabricRuntime runtime, FabricState.Helper helper, Allay entity) {
+    FabricBody(FabricRuntime runtime, FabricState.Helper helper, net.minecraft.world.entity.Mob entity) {
         this.runtime = runtime; this.helper = helper; this.entity = entity;
+        navigation=new FabricGroundNavigation(entity,this::canRoam);
         protectionActor=owner();
         away=new AwayWork(runtime.state.away.getOrDefault(helper.owner(),false),protectionActor!=null,
             runtime.awayMillis,runtime.awayActions,()->System.nanoTime()/1_000_000);
@@ -48,7 +51,15 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         entity.setCanPickUpLoot(false); entity.setPersistenceRequired(); entity.setPermanentlyInvulnerable(true); entity.setSilent(true);
         entity.setCustomName(net.minecraft.network.chat.Component.literal("[AI] " + helper.name())); entity.setCustomNameVisible(true);
         entity.getNavigation().stop(); entity.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        if(walks()) {
+            var scale=entity.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+            if(scale!=null)scale.setBaseValue(.5);
+        }
     }
+    @Override public boolean walks(){return helper.kind().equals("golem");}
+    @Override public void navigate(Vec3 target,double radius,long now,BooleanSupplier active){navigation.tick(target,radius,now,active);}
+    void tickBody(){if(walks()){if(workRefusal()==null)navigation.fall();if(rig==null)rig=new FabricGolemRig(this);rig.tick();}}
+    void removeRig(){if(rig!=null){runtime.retiredRigs.add(rig);rig=null;}}
     ServerLevel level() { return (ServerLevel)entity.level(); }
     String dimension() { return level().dimension().identifier().toString(); }
     ServerPlayer owner() {
@@ -91,7 +102,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     @Override public BlockWork.Port blocks() { return this; }
     @Override public ContainerWork.Port containers() { return this; }
-    @Override public void stopNavigation() { entity.getNavigation().stop(); entity.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }
+    @Override public void stopNavigation() { navigation.stop(); entity.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }
     static BlockPos at(Action a) { return new BlockPos(((Number)a.args().get("x")).intValue(), ((Number)a.args().get("y")).intValue(), ((Number)a.args().get("z")).intValue()); }
     static Map<String,Object> pos(BlockPos p) { return Map.of("x",p.getX(),"y",p.getY(),"z",p.getZ()); }
     static String blockId(BlockState s) { return BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString(); }

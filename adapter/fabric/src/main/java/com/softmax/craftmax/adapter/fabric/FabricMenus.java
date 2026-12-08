@@ -22,7 +22,7 @@ final class FabricMenus {
     FabricMenus(FabricRuntime runtime) {this.runtime=runtime;}
     boolean valid(FabricBody body,ServerPlayer player,Object session) {
         return session!=null && runtime.connection==session && runtime.endpoint.connected(session)
-            && runtime.bodies.get(body.helper.id())==body && runtime.visible(body) && body.owner()==player;
+            && runtime.bodies.get(body.helper.id())==body && !body.entity.isRemoved() && body.entity.isAlive() && runtime.visible(body) && body.owner()==player;
     }
     @SuppressWarnings("unchecked")
     Result open(Action action,FabricBody body) {
@@ -59,6 +59,7 @@ final class FabricMenus {
         if(menu!=null && menu.player.containerMenu==menu) menu.player.closeContainer();
     }
     void disconnected() {menus.values().forEach(menu->menu.enabled=false);}
+    void closeBody(String body){for(JobMenu menu:List.copyOf(menus.values()))if(menu.body.helper.id().equals(body))close(menu.player.getUUID());}
     void closeAll() {for(UUID owner:List.copyOf(menus.keySet()))close(owner);}
     final class JobMenu extends ChestMenu {
         final FabricBody body;

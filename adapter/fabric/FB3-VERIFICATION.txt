@@ -1,0 +1,28 @@
+FB-3 verification
+
+Exact Fabric acceptance (Java 25):
+  export JAVA_HOME="$(demo/jdk.sh --major 25 home)"
+  (cd adapter/fabric && ./gradlew --no-daemon check test jar)
+Result: exit 0; 69 tests, 0 failures, 0 errors, 0 skipped.
+
+Packaged native smoke (disposable loopback Fabric 26.3 / loader 0.20.1):
+  Production adapter + Fabric API + separate protection fixture loaded.
+  Registered the CraftMax ticket type before registry freeze.
+  Adopted a persisted Golem and observed real tagged BlockDisplay rig entities.
+  Spawned a mobile enrolled NPC via the real Brigadier command.
+  Authenticated WebSocket hello and sent villager.move.
+  Receipt: done / arrived, evidence pos x=2, y=64, z=2.
+  Native console observation: NPC Pos [2.5d, 64.0d, 2.5d].
+  Protection fixture cmprotect status responded mode=off.
+  Global kill/release persisted; server shutdown exited 0.
+  This is native rig/movement/startup proof, not full owner/client conformance.
+
+Paper regression attempt (Java 21):
+  First run: 551 tests, 4 failed. Connector/driver node dependencies were absent;
+  two failures explicitly reported missing ws / @softmax/craftmax-client. Other
+  failures: browser bridge returned null content; SecureEndpoint subprocess failed.
+  After npm ci in connector and driver, rerun exceeded the 120-second command
+  budget. No passing Paper regression is claimed. No Paper/core sources changed.
+
+Remaining review:
+  Cold review and CI/merge required. Complete real-client conformance is FB-4.

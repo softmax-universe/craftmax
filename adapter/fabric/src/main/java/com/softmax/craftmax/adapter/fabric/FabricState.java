@@ -22,7 +22,10 @@ final class FabricState {
             return dimension.equals(other.dimension) && Math.abs((long)x - other.x) < 32 && Math.abs((long)z - other.z) < 32;
         }
     }
-    record Helper(String id, UUID owner, String name, UUID entity, String dimension) {}
+    record Helper(String id, UUID owner, String name, UUID entity, String dimension, String kind) {
+        Helper(String id, UUID owner, String name, UUID entity, String dimension) {this(id,owner,name,entity,dimension,"allay");}
+        Helper {if(kind==null)kind="allay";if(!Set.of("allay","golem").contains(kind))throw new IllegalArgumentException("invalid helper kind");}
+    }
     record Snapshot(Map<UUID, Claim> claims, Map<String, Helper> helpers, Map<UUID, String> classes,
                     boolean globalKill, Set<String> killed, Map<UUID,Boolean> away) {}
     private final Path directory;
