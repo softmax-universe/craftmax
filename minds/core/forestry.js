@@ -98,7 +98,7 @@ export function forestryStep(event,memory) {
       &&(allowScaffold||!j.pillar_blocks.some(b=>same(b.pos,p)));
   };
   const go=(p,phase)=>send('mc.goto',{...p,r:1},phase);
-  const finish=()=>{const j=m.job;if(j.pillar_blocks.length||j.uncertain){halt('pending-cleanup');return;}j.status=j.intent==='run'?'done':j.intent==='cancel'?'cancelled':'paused';j.phase='settled';};
+  const finish=()=>{const j=m.job;if(j.pillar_blocks.length||j.uncertain){halt('pending-cleanup');return;}j.status=j.intent==='run'?'done':j.intent==='cancel'?'cancelled':'paused';j.phase='settled';if(j.status!=='paused')m.needsContext=true;};
   const eligibleScaffold=()=>m.job.pillar_blocks.filter(b=>b.state==='placed'
     &&!(m.job.cleanupSkipped??[]).includes(key(b.pos))
     &&!m.job.pillar_blocks.some(other=>same(other.pos,at(b.pos,0,1))));
@@ -233,24 +233,37 @@ export function forestryStep(event,memory) {
   };
   if(event?.body!==m.body)return {actions,memory:m};
   const j=m.job;
+  if(event.kind==='body.gone') {
+    if(j&&!['done','cancelled'].includes(j.status)){
+      if(m.inFlight&&['mc.dig','mc.place'].includes(m.inFlight.kind))j.uncertain={...copy(m.inFlight),phase:j.phase};
+      j.status='needs-help';j.reason='body-gone';j.pos=null;j.proof=null;
+    }
+    m.available=false;m.retired=true;m.inFlight=null;m.stop=null;
+    return {actions,memory:m};
+  }
+  if(m.retired)return {actions,memory:m};
   if(event.kind==='forestry.context') {
-    if(!j&&!m.inFlight&&!m.stop&&validContext(event.payload))m.context=copy(event.payload);
+    if((!j||['done','cancelled'].includes(j.status)&&!j.pillar_blocks.length&&!j.uncertain)
+      &&!m.inFlight&&!m.stop&&validContext(event.payload)){m.context=copy(event.payload);m.needsContext=false;m.available=true;}
   } else if(event.kind==='job.start') {
     const p=event.payload;
-    if(!m.context||!m.available||m.inFlight||m.stop||j&&!['done','cancelled'].includes(j.status)||j?.pillar_blocks.length
+    if(!m.context||m.needsContext||!m.available||m.inFlight||m.stop||j&&!['done','cancelled'].includes(j.status)||j?.pillar_blocks.length
       ||p?.kind!=='forestry'||typeof p.id!=='string'||!p.id||m.seenJobs.includes(p.id)||!point(p.params?.base)||!inside(p.params.base,m.context.claim))return {actions,memory:m};
     m.seenJobs.push(p.id);m.job={id:p.id,kind:'forestry',base:copy(p.params.base),pos:copy(m.context.pos),status:'running',intent:'run',steps:0,pillar_blocks:[],uncertain:null,planted:0};observe('discover');
-  } else if(event.kind==='forestry.custody_lost'&&j&&!['done','cancelled'].includes(j.status)) {
+  } else if(event.kind==='forestry.custody_lost') {
     // The trusted host must fence competing writers BEFORE they can replace a
     // scaffold cell. Material equality is not a block-identity/ownership proof.
-    m.context.scaffoldCustody=false;
+    if(m.context)m.context.scaffoldCustody=false;
+    if(!j||['done','cancelled'].includes(j.status))return {actions,memory:m};
     for(const b of j.pillar_blocks)b.state='custody-lost';
     j.cleanupOnly=true;j.cleanupReason='scaffold-custody-lost';halt('scaffold-custody-lost');
-  } else if(['job.pause','job.cancel','transport.lost','body.gone'].includes(event.kind)&&j&&!['done','cancelled'].includes(j.status)) {
+  } else if(event.kind==='transport.lost'&&(!j||['done','cancelled'].includes(j.status))){
+    m.available=false;
+  } else if(['job.pause','job.cancel','transport.lost'].includes(event.kind)&&j&&!['done','cancelled'].includes(j.status)) {
     j.intent=j.intent==='cancel'||event.kind==='job.cancel'?'cancel':event.kind==='job.pause'?'pause':j.intent;
     if(m.inFlight&&['mc.dig','mc.place'].includes(m.inFlight.kind))j.uncertain={...copy(m.inFlight),phase:j.phase};
     j.status='interrupted';j.pos=null;j.proof=null;m.inFlight=null;
-    if(['transport.lost','body.gone'].includes(event.kind)){m.available=false;m.stop=null;if(event.kind==='body.gone')m.retired=true;}
+    if(event.kind==='transport.lost'){m.available=false;m.stop=null;}
     else if(!m.stop&&m.available)m.stop=emit('mc.stop',{});
   } else if(event.kind==='job.resume'&&j&&!m.retired&&['interrupted','paused','needs-help'].includes(j.status)&&!m.stop) {
     // A trusted fresh-session host reattaches the SAME body only after its

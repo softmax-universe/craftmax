@@ -1,6 +1,7 @@
 # craftmax Project Notes (`.repopt/notes/project.md`)
 
 - `docs/knowledge/`
+- Forestry: `minds/core/forestry.README.md`; opt-in pure reducer, not chat/menu. Paper guard is atomic after callbacks; scaffold needs trusted exclusive writer custody, not merely an owner claim. Native/production lease producer remains separate.
 
 - Tickets: `connector/README.md`.
 

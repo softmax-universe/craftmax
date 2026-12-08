@@ -196,6 +196,24 @@ test('body loss is terminal; a replacement cannot inherit old cleanup authority'
  assert.equal(r.send('job.resume',{pos:r.pos}).actions.length,0);assert.equal(r.memory.retired,true);
  assert.deepEqual(r.memory.job.pillar_blocks,before);
 });
+test('idle and settled body retirement cannot be bypassed by a new context/job',()=>{
+ for(const settled of [false,true]){
+  const r=rig();if(settled){r.start();r.run();}
+  const context=cp(r.memory.context);r.send('body.gone');
+  r.send('forestry.context',context);
+  assert.equal(r.send('job.start',{id:'two',kind:'forestry',params:{base}}).actions.length,0);
+  assert.equal(r.memory.retired,true);assert.equal(r.memory.available,false);
+ }
+});
+test('settled jobs require fresh context and honor between-job custody revocation',()=>{
+ const r=rig({height:6});r.start();r.run();r.send('forestry.custody_lost');
+ assert.equal(r.memory.context.scaffoldCustody,false);
+ const start={id:'two',kind:'forestry',params:{base}};
+ assert.equal(r.send('job.start',start).actions.length,0,'old context cannot admit another job');
+ for(let y=64;y<70;y++)r.set({x:0,y,z:0},'minecraft:oak_log');
+ r.send('forestry.context',{...r.memory.context,pos:r.pos});r.send('job.start',start);const before=r.mutations.length;r.run();
+ assert.equal(r.memory.job.reason,'exclusive-scaffold-custody-required');assert.equal(r.mutations.length,before);
+});
 test('partial claim-edge scan cannot masquerade as single spruce',()=>{
   const r=rig({species:'spruce'}),blocks=[...r.world.values()].filter(b=>b.pos.x<=0);
   assert.equal(forestryTree(blocks,base,{min:claim.min,max:{...claim.max,x:0}}),null);

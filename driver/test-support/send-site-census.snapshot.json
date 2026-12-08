@@ -13440,6 +13440,96 @@
       }
     ]
   },
+  "minds/core/discovery.js": {
+    "classification": "pure-reducer",
+    "executableSignature": "e03d517ef246188f02c4026f91e34bce9337e05d9f26b820e1431c696b9ebed9",
+    "callsSignature": "c647f1aad8218a3342f25a9e6179c2dba3ae5080a0a501042c50b63be63068a6",
+    "callCount": 213,
+    "sendSites": [
+      {
+        "context": "<module>/discoveryStep/query",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "fb0b71f5cc17768c181f3991715c8a0f47aef4d7e15876d98b006412cf2f09d8"
+      },
+      {
+        "context": "<module>/discoveryStep/returnHome",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "38608227ecca7a70d08ed8103b3c324277a96992eb4b68980abb5f7f78f848e8"
+      },
+      {
+        "context": "<module>/discoveryStep/next",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "8d95274def3bd9dddd6b315c95593021fcee18026e2d0f74908b7c1c54d90758"
+      },
+      {
+        "context": "<module>/discoveryStep",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "5691f2b500ba62f8da8e90a00af182e29332230263e47b93732d1100374dcc68"
+      }
+    ],
+    "imports": []
+  },
+  "minds/core/forestry.js": {
+    "classification": "pure-reducer",
+    "executableSignature": "a0753804fa061fa549147defcdd7d1832239fd7c637396db00b8cb893bb09444",
+    "callsSignature": "5aa2923eda93d7f8d564588f160918cd10cfdce88705f637d8ab892f93cf95fc",
+    "callCount": 492,
+    "sendSites": [
+      {
+        "context": "<module>/forestryStep/query",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "7c895366295158154bcc74dc237026ee52023ff6ab86a8fe76752c9ea1f7450c"
+      },
+      {
+        "context": "<module>/forestryStep/inv",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "8b5c8cade1a1fb0225b453c99a76fd4c8d37e117cd616d593b88e88012bbe508"
+      },
+      {
+        "context": "<module>/forestryStep/go",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "b9c174be019eb988dbb707e9e6e106f64ed426b05dd8f5aa6293d6346aca34b2"
+      },
+      {
+        "context": "<module>/forestryStep/cleanup",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "2b0242400eabab95c38ff6579ba1c548a897971d4d17479ca98139e979403054"
+      },
+      {
+        "context": "<module>/forestryStep/next",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "251e9616d76903e5ea725a3e45b716cd578e695340764d755e7fc7d78ddf5067"
+      },
+      {
+        "context": "<module>/forestryStep/sow",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "5d861184aeecef808844dc8df8c996a8a1ab1d8d1393c4d39fad27549dfa7257"
+      },
+      {
+        "context": "<module>/forestryStep",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "89778b0716594669f029389e7d9dee553bde7a44bc0d2ad6e838a1022c39f595"
+      },
+      {
+        "context": "<module>/forestryStep",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "26acaa4bd148fbc4291f96d49fda90c65ea259f2bd7650a30c43f3a3885f3305"
+      }
+    ],
+    "imports": []
+  },
   "minds/core/guard.js": {
     "classification": "pure-reducer",
     "executableSignature": "4aa926afd3e2f5c909b5776da433366214e32d0c8dcbbd614d452c61176c3d4f",
@@ -13550,42 +13640,9 @@
     ],
     "imports": []
   },
-  "minds/core/discovery.js": {
-    "classification": "pure-reducer",
-    "executableSignature": "e03d517ef246188f02c4026f91e34bce9337e05d9f26b820e1431c696b9ebed9",
-    "callsSignature": "c647f1aad8218a3342f25a9e6179c2dba3ae5080a0a501042c50b63be63068a6",
-    "callCount": 213,
-    "sendSites": [
-      {
-        "context": "<module>/discoveryStep/query",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "fb0b71f5cc17768c181f3991715c8a0f47aef4d7e15876d98b006412cf2f09d8"
-      },
-      {
-        "context": "<module>/discoveryStep/returnHome",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "38608227ecca7a70d08ed8103b3c324277a96992eb4b68980abb5f7f78f848e8"
-      },
-      {
-        "context": "<module>/discoveryStep/next",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "8d95274def3bd9dddd6b315c95593021fcee18026e2d0f74908b7c1c54d90758"
-      },
-      {
-        "context": "<module>/discoveryStep",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "5691f2b500ba62f8da8e90a00af182e29332230263e47b93732d1100374dcc68"
-      }
-    ],
-    "imports": []
-  },
   "minds/core/index.js": {
     "classification": "pure-reducer",
-    "executableSignature": "762693e61e0d8fe3a50fa9aaeff9025ea9a04c16e376ef8a1e589235ff83b230",
+    "executableSignature": "5445dff059e4082e3bb65bc19402b487f48c960893af5ee51d33328329e0202b",
     "callsSignature": "a139f0b77c8090642796dc8423ef2d886d79c5e80aa3ca0d26a6fab3af5ebedc",
     "callCount": 171,
     "sendSites": [],
@@ -13679,6 +13736,12 @@
         "specifier": "./mine.js",
         "target": "minds/core/mine.js",
         "signature": "e79199d156bc64720bb793e74fdd07fdf0a3b18f8bd5658dc9dc9e577fc03bdc"
+      },
+      {
+        "kind": "ExportNamedDeclaration",
+        "specifier": "./forestry.js",
+        "target": "minds/core/forestry.js",
+        "signature": "626437d11b6b7faeb45c3369cd36112ef7836c3ecf04975b8e3fc6eb12fd0f31"
       },
       {
         "kind": "ExportNamedDeclaration",

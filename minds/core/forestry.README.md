@@ -34,7 +34,11 @@ Host protocol:
    `forestry.custody_lost`, await Stop, and retain the ledger for owner help.
    The reducer permanently fences those entries, including identical dirt
    replacements; it cannot discover silent ABA edits from block material.
-2. Submit `job.start` with `{id,kind:'forestry',params:{base:{x,y,z}}}`. Base is a
+2. Submit `job.start` with `{id,kind:'forestry',params:{base:{x,y,z}}}`. Every
+   new job after completion/cancellation requires a fresh trusted context with
+   current position, claim and custody assertions. Revocation applies even
+   between jobs; body retirement also applies before the first job.
+   Base is a
    positively observed bottom log, not an arbitrary mining box. Feed correlated
    normalized `mc.result` and `mc.state` events back to the step.
 3. Persist the WHOLE returned memory atomically before dispatching actions,

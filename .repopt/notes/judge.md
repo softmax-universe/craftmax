@@ -1,4 +1,5 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
+- Forestry: require real admitted in-flight pause/disconnect, server/client scaffold air and dirt conservation, matching sapling, and a non-cancelled break callback inserting a marker. Custody/retirement revocation applies at idle/settled boundaries too; material equality cannot prove ABA ownership.
 
 - Prompt hygiene: test schema/action/shared-def/catalog drift, hint routing plus legacy/new recording separation, and reflection disk reopen/world-prose projection. Reflection hints may evict; never clear controller bans/dedupe to manufacture repeated-failure tests. Mechanics sources must exclude later-version copper tools.
 
