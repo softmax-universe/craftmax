@@ -2,12 +2,12 @@
 
 Current aggregate qualification: [20 supported IDs / both classes, 40 real
 successful captures and guarded replays](../../docs/evidence/replay-aggregate-b6.md).
-US-OWN-18 adds the bounded recovery binding below; US-OWN-19 is separately
-qualified below. Three current product hosts remain unsupported; every-story
+US-OWN-18 and US-OWN-22 add the bindings below; US-OWN-19 is separately
+qualified below. One current product host remains unsupported; every-story
 acceptance is OPEN pending separate aggregate QA. The linked aggregate is historical.
 
 `node evals/replay/run.mjs mind TAPE --body ID` re-executes the current allowlisted helper
-reducer (core, click-menu, owner-replies, owner-wall, small-job product, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
+reducer (core, click-menu, owner-replies, owner-wall, owner-storage, small-job product, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
 emitted action and the canonical hash of full returned memory. The first
 mismatch is reported as a one-based `step` and `field` (`actions` or `memory`).
 Exit codes: 0 = complete match, 1 = divergence, 2 = invalid/unsupported input.
@@ -50,7 +50,7 @@ never continue claiming complete capture.
 
 The NDJSON format is separate from `spec/v0.1/log/` and Connector `WireLog`:
 
-- Header: `format: craftmax-mind-tape`, `version: 1`, `mind: helper-core`, `helper-menu`, `demo-villager`, `demo-villager-product`, `product-owner-replies`, `product-limits`, `product-owner-wall`, `helper-guard`, `small-jobs-product` or `reference-away`, exact
+- Header: `format: craftmax-mind-tape`, `version: 1`, `mind: helper-core`, `helper-menu`, `demo-villager`, `demo-villager-product`, `product-owner-replies`, `product-limits`, `product-owner-wall`, `product-owner-storage`, `helper-guard`, `small-jobs-product` or `reference-away`, exact
   `body` and `initial_memory` (fresh or explicit checkpoint). `product-recovery`
   selects the actual recoverable-build transition, including initialization.
 - Step: `type: step`, contiguous one-based `seq`, exact `event` and `actions`,
@@ -121,7 +121,7 @@ queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
 build/core state), not the bare core. The flag is explicit and accepts any one
-of the twenty-four supported executable stories (the five no-mind probes use the
+of the twenty-five supported executable stories (the five no-mind probes use the
 separate script format below). Manual stories, batch and
 coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
@@ -208,8 +208,8 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 27 executable (twenty-four have supported bindings) and
-48 `mode: manual` deferrals. The supported set has nineteen `mode: mind` hosts and
+entries: 27 executable (twenty-six have supported bindings) and
+48 `mode: manual` deferrals. The supported set has twenty-one `mode: mind` hosts and
 five `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -219,8 +219,7 @@ membership is not execution. Remaining capture support is a separate follow-up;
 every-story offline acceptance stays open. Counts reflect the current catalog,
 including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
-The three named unsupported product hosts are US-NBR-04,
-US-OWN-17 and US-OWN-22. Census membership is not execution
+The one named unsupported product host is US-OWN-17. Census membership is not execution
 evidence; the separate aggregate still owns every-story offline qualification.
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
@@ -283,6 +282,18 @@ No private tape/observation values are published. Unit negatives additionally
 cover failed assertions, timeouts, poisoning, readback substitution and late close.
 
 Manual/deferred stories remain explicit non-execution, never replay passes.
+
+## Environmental-injection product capture (US-NBR-04)
+
+`node evals/stories/run.mjs --id US-NBR-04 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(and `--data-class adult`) uses the actual OwnerRepliesMindHost and fixed
+`product-owner-replies` binding, exactly as US-OWN-02. It captures normalized
+owner/state/model/adapter inputs before effects, retaining the mandatory product
+text gate and unchanged injection-surface assertions. Keep private tapes outside
+Git/artifacts, exclusive 0600 under 0700; stop owned Paper and verify closed ports
+before executing each exact saved command with the absolute no-network guard.
+See [bounded qualification](../../docs/evidence/replay-nbr04-b6.md).
+Every-story/world acceptance remains open for separate aggregate QA.
 
 ## Recorded product-job story capture (bounded follow-up)
 
@@ -487,7 +498,7 @@ the subsequent nested transitions retain all actual emitted adapter actions.
 Detached synchronous observers compare full outputs and fsync before commit or
 effects. Observer faults, returned promises and reentrancy poison the controller;
 notification failures latch for `flush()` rather than escaping the socket callback.
-Close fences late receipts. The storage mode/US-OWN-22 remains unsupported.
+Close fences late receipts. The storage mode/US-OWN-22 has its separate continuous binding below.
 No assertions, deadlines, model recordings or world expectations are changed.
 
 Owned disposable Paper qualification passed all three unchanged story views under
@@ -698,6 +709,67 @@ first assertion divergence, actual semantic mutations, source/sequence/order fen
 poisoning before next probe and failed prefixes. Those tests are NOT Paper proof.
 A matching failed assertion or interrupted prefix remains diagnostic, never a
 successful story. Replay rechecks recorded observations, not external delivery,
-world restoration or a second physical execution. Current census: 27 executable =
-18 mind + five script + four unsupported. The aggregate re-QA/every-story and
+world restoration or a second physical execution. At that leaf's qualification,
+the census was 27 executable = 17 mind + five script + five unsupported. The aggregate re-QA/every-story and
 world-replay acceptance remain OPEN; the earlier 40-tape report is historical.
+
+## Product storage alias capture (US-OWN-22, Part of #74)
+
+`node evals/stories/run.mjs --id US-OWN-22 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(and `--data-class adult`) binds `product-owner-storage` to the actual
+AgentSession/OwnerJobsHost storage transition and nested DirectMindHost. The
+shared pure transition records the normalized authenticated owner decision,
+host-generated reply/job IDs, alias-write intent, actual fsynced AliasStore
+readback, direct start/state/receipt inputs and full outputs, acknowledgement
+receipt and settlement. No model port is selected or invoked.
+
+One continuous tape spans both real sessions. `storage.close` fences late work;
+`storage.open` resets only the fresh session's ephemeral direct memory and must
+match the prior owner and exact persisted aliases read from disk. It cannot
+replace a per-step checkpoint or manufacture an alias-recall input. Capture
+observes detached values synchronously, rejects async/reentrant observers and
+compares/fsyncs full actions and memory before commit or effects. Observer faults
+latch for `flush()` and fence persistence/dispatch, including receive callbacks.
+The mandatory product text gate and all existing three-view assertions remain.
+The first host claims the timeline's only writer capability, retained in a
+module-private WeakMap across clean-session replacement. A retained public
+timeline cannot inject inputs or reclaim that writer; returned state is detached.
+
+Owned disposable Paper qualification passed all three views under both classes:
+minor recorded 26 inputs, adult 25; each emitted 10 transition outputs (one alias
+write intent, one fresh-job admission, one alias acknowledgement and seven nested
+reducer actions). Each tape contains two opens/two closes, two owner decisions,
+one alias readback, one shown acknowledgement, one settlement, one direct start
+and seven actual direct receipts. State notifications account for the timing
+variation: nine minor, eight adult. These are actual counts, not target fixtures.
+After stopping the owned Paper and independently verifying MC/RCON/adapter ports
+closed, each EXACT saved shell-quoted command ran from `/` with the absolute
+`minds/test-support/no-network.cjs` preload: exit 0, respectively 26/25 steps,
+zero action or full-memory divergence. Tapes remained 0600 in a 0700 private
+directory outside Git/artifacts. An initial invocation lacked fixture environment
+exports and failed before capture; it is not successful-story evidence.
+
+Unit controls cover persisted-alias mismatch on reopen, full-output divergence,
+observer mutation/throw/async/reentrancy, receive fault latching, actual nested
+receipt failure, pending-receipt Stop and late acknowledgement/direct receipt
+success/rejection. Synthetic transports are not Paper proof. This adds only
+US-OWN-22; every-story offline and world replay acceptance remain open. The prior
+aggregate report is historical; successor re-QA owns the current aggregate.
+At storage qualification: 27 executable = 21 mind + five script + one unsupported.
+
+## Product away capture (US-OWN-17)
+
+The current `paper-product-instruction` fixture uses the fixed `product-away`
+binding, not historical `reference-away`. The actual AgentSession/AwayBuildHost
+observes each normalized context, typed start with actual job ID, state and
+receipt before memory commit or effects. Full policy/core memory and discard/
+dropText controls are compared; replay opens no adapter or model. Detached
+synchronous observer faults poison the host; late receipts cannot extend tapes.
+
+Capture either class with `node evals/stories/run.mjs --id US-OWN-17 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(or `--data-class adult`). Keep tapes 0600 under 0700 outside Git/artifacts.
+Stop the owned Paper, independently prove all ports closed, then run the exact
+saved quoted command from `/` under the absolute no-network preload. Failed
+prefixes are diagnostic only. See [both-class physical qualification](../../docs/evidence/replay-own17-b6.md).
+Current census: 27 executable = 22 mind + five script + zero unsupported.
+The aggregate report is historical; this leaf leaves every-story/world acceptance open.

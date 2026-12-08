@@ -30,7 +30,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private static final List<String> OPS = List.of("mc.goto", "mc.follow", "mc.stop", "mc.dig", "mc.place", "mc.query", "mc.reply", "mc.take", "mc.store", "mc.view_container", "mc.pickup", "menu.open");
     private final AdapterPlugin plugin;
     private final int maxHelpersPerOwner;
-    private final NamespacedKey idKey, ownerKey, nameKey;
+    private final NamespacedKey idKey, ownerKey, nameKey, partKey;
+    private final GolemVisual.Mode golemVisual;
     private final Map<String, Body> bodies = new LinkedHashMap<>();
     private final YamlConfiguration index;
     private final java.io.File indexFile;
@@ -45,6 +46,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private final AiVillagers villagers;
     private final ActionAudit audit;
     private VoiceBridge voice;
+    private final DelegationCommands delegation;
     private String sessionId;
     private Endpoint endpoint;
     private Object connection;
@@ -59,6 +61,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         this.plugin = plugin;
         maxHelpersPerOwner = plugin.getConfig().getInt("max-helpers-per-owner", 1);
         if (maxHelpersPerOwner < 1) throw new IllegalArgumentException("max-helpers-per-owner must be positive");
+        golemVisual = GolemVisual.Mode.parse(plugin.getConfig().getString("golem.visual", "display"));
+        partKey = new NamespacedKey(plugin, "golem_part");
         idKey = new NamespacedKey(plugin, "helper_id");
         ownerKey = new NamespacedKey(plugin, "owner");
         nameKey = new NamespacedKey(plugin, "helper_name");
@@ -106,6 +110,11 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 throw new IOException("invalid safety snapshot; refusing to start unlocked");
         }
         classes = YamlConfiguration.loadConfiguration(classesFile);
+        delegation = new DelegationCommands(plugin, this::dataClass, owner -> {
+            for (Body b : bodies.values()) if (b.owner.equals(owner)) {
+                if (!b.delegatedAction.isEmpty()) b.runner.cancel("authority_revoked"); state(b);
+            }
+        });
         kills = new KillSwitch(safety.getBoolean("global"), new HashSet<>(safety.getStringList("helpers")));
         java.io.File moderationFile = new java.io.File(plugin.getDataFolder(), "moderation.yml");
         if (!moderationFile.exists()) plugin.saveResource("moderation.yml", false);
@@ -161,7 +170,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             }
         }
         plugin.getCommand("cmvillager").setExecutor(villagers);
-        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        // Register after initial chunk loading: load callbacks must not create rigs
+        // that the startup stale-part sweep would immediately remove.
         plugin.getServer().getPluginManager().registerEvents(menus, plugin);
 
         // Load known chunks so hello can announce all helpers, including ones far from spawn.
@@ -171,6 +181,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             World w = Bukkit.getWorld(UUID.fromString(index.getString(path + ".world")));
             if (w != null) w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
         }
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        for (World w : Bukkit.getWorlds()) sweepParts(w.getEntities());
         for (World w : Bukkit.getWorlds()) for (Entity e : w.getEntities()) adopt(e);
     }
     VoiceBridge.Port voicePort() {
@@ -215,13 +227,19 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             return "p_" + HexFormat.of().formatHex(mac.doFinal(uuid.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         } catch (java.security.GeneralSecurityException e) { throw new IllegalStateException(e); }
     }
-    @EventHandler public void loaded(EntitiesLoadEvent event) { for (Entity e : event.getEntities()) adopt(e); }
+    private void sweepParts(List<Entity> entities) {
+        for (Entity e : entities) if (GolemVisual.isPart(e, partKey)) e.remove();
+    }
+    @EventHandler public void loaded(EntitiesLoadEvent event) {
+        sweepParts(event.getEntities());
+        for (Entity e : event.getEntities()) adopt(e);
+    }
     @EventHandler public void unloaded(org.bukkit.event.world.EntitiesUnloadEvent event) {
         for (Entity e : event.getEntities()) {
             String id = e.getPersistentDataContainer().get(idKey, PersistentDataType.STRING);
             Body b = id == null ? null : bodies.get(id);
             if (b == null || b.entity != e) continue;
-            menus.closeBody(id); b.runner.cancel("body_gone"); b.untrack(); bodies.remove(id);
+            menus.closeBody(id); b.runner.cancel("body_gone"); b.closeVisual(); b.untrack(); bodies.remove(id);
             // Entity and index remain persistent. The next chunk load adopts the same ID.
             emit("body.gone", b, Map.of("reason", "removed"));
         }
@@ -234,7 +252,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (id == null) return;
         Body previous = bodies.get(id);
         if (previous != null && previous.entity.isValid()) return;
-        if (previous != null) { previous.runner.cancel("body_gone"); previous.untrack(); bodies.remove(id); }
+        if (previous != null) { previous.runner.cancel("body_gone"); previous.closeVisual(); previous.untrack(); bodies.remove(id); }
         if (mesh != null) {
             var custody = mesh.get(id);
             if (custody == null || !serverName.equals(custody.path("server").asText())) { allay.remove(); return; }
@@ -255,6 +273,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         al.customName(Component.text("[AI] " + name)); al.setCustomNameVisible(true);
         al.setAware(false); al.setGravity(al instanceof IronGolem); al.setCanPickupItems(false);
         if(al instanceof Allay allay) allay.setCanDuplicate(false);
+        if(al instanceof IronGolem golem) GolemVisual.configure(golem, golemVisual);
         al.setInvulnerable(al instanceof Allay); al.setPersistent(true); al.setRemoveWhenFarAway(false); al.setSilent(true);
     }
     private void emit(String op, Body b, Map<String, Object> data) {
@@ -270,7 +289,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (!terrainReady()) return;
         if (kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy()) return;
         emit("body.appeared", b, Map.of("kind", b.kind(), "name", "[AI] " + b.name,
-            "owner", Map.of("player", b.ownerId(), "data_class", dataClass(b.owner), "online", b.away.online(), "away_work", b.away.setting()), "pos", b.wirePos(),
+            "owner", Map.of("player", b.ownerId(), "data_class", dataClass(b.owner), "online", b.away.online(), "away_work", b.away.setting(), "delegates", delegation.roster(b.owner,this::playerId), "delegation_epoch", delegation.epoch(b.owner)), "pos", b.wirePos(),
             "capabilities", Map.of("moves", b.walker()?"walk":"fly", "inventory_stacks", b.walker()?9:1, "ops", advertisedOps(b), "handoff", mesh != null, "data_class", true)));
     }
     private void state(Body b) {
@@ -311,6 +330,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (terrain != null && (a.op().equals("mc.place") || AreaWork.supports(a.op()) || SurvivalWork.OPS.contains(a.op()))) {
             audited.accept(Result.rejected("unsupported", "terrain fixture supports ordinary dirt digs only")); return;
         }
+        if (a.op().startsWith("villager.") && !a.delegation().isEmpty()) { audited.accept(Result.rejected("authority_revoked","villager delegation unsupported")); return; }
         if (a.op().startsWith("villager.")) { villagers.act(a, r -> audit.finish(a, (String)a.args().get("player"), auditSession, r, done)); return; }
         if (mesh != null) {
             var custody = mesh.get(a.body());
@@ -334,6 +354,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 audited.accept(Result.rejected(code, "offline helper is unloaded"));
             } else audited.accept(Result.rejected("unknown_body", "no such helper"));
             return;
+        }
+        if (!delegation.valid(b.owner,a.delegation(),this::playerId)) { audited.accept(Result.rejected("authority_revoked", "delegation revoked")); return; }
+        if (!a.delegation().isEmpty() && b.runner.activeId()!=null && b.delegatedAction.isEmpty()) {
+            audited.accept(Result.rejected("busy", "owner has priority")); return;
         }
         if (kills.killed(b.id) || !audit.healthy()) { audited.accept(Result.rejected("killed", "safety lock is latched")); return; }
         if (!opening.allows(b.owner)) { audited.accept(Result.rejected("switched_off", "owner outside staged opening")); return; }
@@ -362,7 +386,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         // still-open old Stop button must not cancel one step of a newer job
         // while leaving its external multi-step continuation alive.
         if (a.op().equals("mc.stop")) menus.closeBody(b.id);
+        // Never relabel an executing task with a rejected incoming action.
+        if (a.op().equals("mc.stop") || b.runner.activeId()==null) b.delegatedAction=a.delegation();
         b.runner.submit(a, audited);
+        if (a.id().equals(b.runner.activeId())) b.visualAction = a.op();
     }
     @Override public void refused(Action action, Result refusal, Consumer<Result> done) {
         Body b = bodies.get(action.body());
@@ -380,16 +407,18 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         ticks++;
         for (Body b : List.copyOf(bodies.values())) {
             // Unloaded persistent entities are not dead. Never erase their index.
-            if (!b.entity.isValid() && !b.entity.isDead()) continue;
+            if (!b.entity.isValid() && !b.entity.isDead()) { b.closeVisual(); continue; }
             if (b.entity.isDead()) {
                 menus.closeBody(b.id); b.runner.cancel("body_gone"); emit("body.gone", b, Map.of("reason", "died"));
-                bodies.remove(b.id); index.set("helpers." + b.id, null); b.untrack(); if (mesh != null) mesh.remove(b.id, serverName); save(); continue;
+                b.closeVisual(); bodies.remove(b.id); index.set("helpers." + b.id, null); b.untrack(); if (mesh != null) mesh.remove(b.id, serverName); save(); continue;
             }
             if (b.walker()) b.ground.fall();
+            boolean working = b.runner.activeId() != null && Set.of("mc.dig", "mc.place").contains(b.visualAction);
             if (!audit.healthy()) b.runner.cancel("killed");
             else if (!opening.allows(b.owner)) b.runner.cancel("switched_off");
             else if (b.workRefusal() != null) b.runner.cancel(b.workRefusal());
             else b.runner.tick();
+            if (b.visual != null && bodies.containsKey(b.id)) b.visual.tick(working && b.workRefusal() == null && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy());
             if (!bodies.containsKey(b.id)) continue;
             if (!b.walker() && b.runner.activeId() == null && b.entity.getLocation().distanceSquared(b.anchor) > 0.0001)
                 b.entity.teleport(b.anchor);
@@ -419,7 +448,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         // following cancellation/removal; the peer can act only on its own entity.
         mesh.transfer(b.id, serverName, meshPeer, snapshot);
         b.runner.cancel("crossing"); b.clearSelection(); menus.closeBody(b.id);
-        b.entity.remove(); bodies.remove(b.id); b.untrack();
+        b.closeVisual(); b.entity.remove(); bodies.remove(b.id); b.untrack();
         index.set("helpers." + b.id, null); save();
         emit("body.departed", b, Map.of("server", meshPeer));
         mesh.release(b.id, serverName);
@@ -476,11 +505,12 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
     }
     void shutdown() {
+        delegation.close();
         if (voice != null) voice.shutdown();
         villagers.shutdown();
         menus.closeAll();
         connection = null;
-        for (Body b : bodies.values()) { b.runner.cancel("disconnected"); b.untrack(); }
+        for (Body b : bodies.values()) { b.runner.cancel("disconnected"); b.closeVisual(); b.untrack(); }
         save(); // Never remove persistent helper entities on shutdown.
     }
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
@@ -489,6 +519,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (!(sender instanceof Player player)) { sender.sendMessage("helper: player command"); return true; }
         Body existing = bodies.values().stream().filter(b -> b.owner.equals(player.getUniqueId())).findFirst().orElse(null);
         switch (args[0]) {
+            case "delegate" -> { return delegation.command(player,args); }
             case "unpair" -> {
                 if (args.length != 1) return false;
                 if (voice != null) voice.unpair(player.getUniqueId());
@@ -551,7 +582,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             case "dismiss" -> {
                 if (existing == null) break;
                 menus.closeBody(existing.id); existing.runner.cancel("body_gone"); emit("body.gone", existing, Map.of("reason", "removed"));
-                existing.entity.remove(); existing.untrack(); bodies.remove(existing.id);
+                existing.closeVisual(); existing.entity.remove(); existing.untrack(); bodies.remove(existing.id);
                 index.set("helpers." + existing.id, null); if (mesh != null) mesh.remove(existing.id, serverName); save(); player.sendMessage("helper: dismissed");
             }
             default -> { return false; }
@@ -572,6 +603,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (player == null) { sender.sendMessage("helper: player must be online"); return true; }
             if (voice != null) voice.unpair(player.getUniqueId());
             classes.set(player.getUniqueId().toString(), args[2]);
+            delegation.rotate(player.getUniqueId());
+            for (Body b : bodies.values()) if (b.owner.equals(player.getUniqueId())) {
+                if (!b.delegatedAction.isEmpty()) b.runner.cancel("authority_revoked"); state(b);
+            }
             try { classes.save(classesFile); } catch (IOException e) { throw new IllegalStateException("cannot save classes", e); }
             sender.sendMessage("helper: class " + args[2]); return true;
         }
@@ -728,14 +763,14 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         String[] words = event.getMessage().split("\\s+", 3);
         if (words.length != 3 || !Set.of("/msg", "/tell", "/w").contains(words[0].toLowerCase(Locale.ROOT))) return;
         UUID owner = event.getPlayer().getUniqueId();
-        boolean addressed = bodies.values().stream().anyMatch(b -> b.owner.equals(owner) && b.name.equalsIgnoreCase(words[1]));
+        boolean addressed = bodies.values().stream().anyMatch(b -> delegation.allowed(b.owner,owner) && b.name.equalsIgnoreCase(words[1]));
         if (addressed) { event.setCancelled(true); heard(owner, words[1], words[2]); }
     }
     private void heard(UUID owner, String whisper, String text) { heard(owner, whisper, text, null); }
     private void heard(UUID owner, String whisper, String text, String onlyBody) {
         for (Body b : bodies.values()) {
             if (onlyBody != null && !onlyBody.equals(b.id)) continue;
-            if (!b.owner.equals(owner) || kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy() || b.player() == null) continue;
+            if (!delegation.allowed(b.owner,owner) || kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy() || b.player() == null) continue;
             if (whisper == null && !text.matches("(?is)^" + java.util.regex.Pattern.quote(b.name) + "(?:[,:]\\s*|\\s+).+")) continue;
             if (whisper != null && !b.name.equalsIgnoreCase(whisper)) continue;
             if (text.isBlank()) continue;
@@ -745,7 +780,16 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             // interaction for a future connection, even when this is a whisper.
             if (connection == null) { resting(b); continue; }
             Map<String, Object> data = grounding(b); data.put("text", bounded);
-            if (b.region != null) { data.put("region", b.region.wire()); b.region = null; }
+            Player speaker = Bukkit.getPlayer(owner);
+            if (speaker == null || !speaker.getWorld().equals(b.entity.getWorld())) continue;
+            data.put("player", playerId(owner));
+            data.put("owner_pos", point(speaker.getLocation()).wire());
+            var ray = speaker.rayTraceBlocks(6, FluidCollisionMode.NEVER);
+            var hit = ray == null ? null : ray.getHitBlock();
+            Map<String,Object> looking = hit == null ? null : new LinkedHashMap<>(point(hit.getLocation()).wire());
+            if (looking != null) looking.put("block",hit.getType().getKey().toString());
+            data.put("looking_at",looking);
+            if (b.owner.equals(owner) && b.region != null) { data.put("region", b.region.wire()); b.region = null; }
             emit("mc.heard", b, data);
         }
     }
@@ -759,10 +803,14 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         final UUID owner;
         final Mob entity;
         final HelperInventory inventory;
+        final GolemVisual visual;
+        String visualAction = "";
+        void closeVisual() { if (visual != null) visual.close(); }
         final GroundNavigation ground;
         boolean walker() { return entity instanceof IronGolem; }
         String kind() { return walker()?"golem":"allay"; }
         final TaskRunner runner;
+        Map<String,String> delegatedAction=Map.of();
         final AwayWork away;
         Player actor; // attribution only: never use this retained offline reference for UI/presence.
         final BlockWorld blockWorld;
@@ -798,6 +846,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 terrain, terrainPort, HelperBodies.this::terrainFailed);
             runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000L,
                 (task, pos) -> emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
+            visual = entity instanceof IronGolem golem ? new GolemVisual(plugin, golem, id, golemVisual) : null;
         }
         public Vec3 position() { Location l = entity.getLocation(); return new Vec3(l.getX(), l.getY(), l.getZ()); }
         public boolean walks() { return walker(); }
@@ -824,7 +873,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         public String ownerId() { return playerId(owner); }
         Player player() { return away.online() ? Bukkit.getPlayer(owner) : null; }
         Player protectionActor() { return workRefusal() == null ? (player() != null ? player() : actor) : null; }
-        public String workRefusal() { return terrainHealthy ? away.runningRefusal() : "killed"; }
+        public String workRefusal() {
+            if (!delegation.valid(owner,delegatedAction,HelperBodies.this::playerId)) return "authority_revoked";
+            return terrainHealthy ? away.runningRefusal() : "killed";
+        }
         public Vec3 ownerPosition() {
             Player p = player();
             if (p == null || !p.getWorld().equals(entity.getWorld())) return null;
@@ -858,6 +910,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             var hand = entity.getEquipment().getItemInMainHand();
             state.put("inventory", inventory.wire());
             Map<String, Object> ownerState = new LinkedHashMap<>(); ownerState.put("online", away.online()); ownerState.put("away_work", away.setting());
+            ownerState.put("delegates", delegation.roster(owner,HelperBodies.this::playerId));
+            ownerState.put("delegation_epoch", delegation.epoch(owner));
             boolean observe = retainChunk();
             Vec3 op = ownerPosition();
             if (observe && op != null && blockWorld.visible(player())) ownerState.put("pos", TaskRunner.pos(op));

@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.dig",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "delegated-action",
+    "result": {
+      "status": "rejected",
+      "code": "authority_revoked",
+      "note": "delegate authority changed",
+      "evidence": {}
+    }
+  }
+}

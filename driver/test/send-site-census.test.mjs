@@ -37,6 +37,16 @@ test('browser voice runtime is inventoried as product ingress, Java bridge fixtu
   assert(!census.reachable.has('connector/test-support/voice-java.mjs'));
 });
 
+test('village voice ingress is reviewed and cannot acquire disposable fixture capabilities', () => {
+  for (const name of ['client','duplex','provider','routing','server','spatial','turns','village-host']) {
+    const file=`examples/voice-companion/${name}.mjs`;
+    assert.equal(census.modules.get(file)?.classification,'reviewed-runtime');
+    assert(census.reachable.has(file));
+  }
+  const changed=mutate({'examples/voice-companion/village-host.mjs':'import "../demo-village.mjs";'});
+  assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+});
+
 test('hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable', () => {
   for (const file of ['driver/test-support/fixture-client.mjs', 'driver/conformance/talk.test.mjs',
     'connector/runtime/fixture.mjs', 'connector/runtime/paper_echo.mjs', 'minds/memory/index.js', 'minds/memory/recovery.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']) {
@@ -83,6 +93,19 @@ for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','exa
     assert(changed.errors.some(e=>e.includes('product reaches fixture-only:')));
     assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
   });
+
+test('Cogent demo files stay inventoried and product-unreachable even after snapshot refresh',()=>{
+  const files=['run','live','offline','aide-loopback','demo-scenarios','support'].map(n=>`examples/cogent-e2e/${n}.mjs`);
+  for(const file of files){
+    assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
+    assert(!census.reachable.has(file),file);
+    assert(reviewed[file],`missing exact inventory: ${file}`);
+  }
+  const changed=mutate({[host]:files.map(file=>`import '../../${file}';`).join('\n')});
+  assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+  const changedSender=mutate({'examples/cogent-e2e/aide-loopback.mjs':'export const escaped = socket => socket.send("unreviewed");'});
+  rejected(changedSender,/unreviewed calls: examples\/cogent-e2e\/aide-loopback.mjs/);
+});
 
 test('load capture and stop-probe send sites remain fixture-only and product-unreachable', () => {
   for (const file of ['ops/load/capture.mjs', 'ops/load/fleet.mjs']) {

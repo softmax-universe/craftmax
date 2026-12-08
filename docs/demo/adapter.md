@@ -249,7 +249,27 @@ is a reference test control, not the host server's production opening policy.
 
 ## Walking reference golem (#37)
 
-`/helper spawn Pip golem` selects an iron golem; omit `golem` for the existing
+`golem.visual: display` (default, restart to apply) uses an invisible IronGolem
+with ten non-colliding vanilla BlockDisplay parts: smooth quartz torso/head/limbs,
+an observer eye behind a blue glass visor, redstone belt and copper trim. No
+client resource pack is needed. `golem.visual: scaled-iron` uses one visible
+IronGolem and no extra entities for tight server budgets. Both set Paper
+`Attribute.SCALE` to 0.4: the vanilla 1.4 × 2.7 hitbox becomes 0.56 × 1.08 blocks
+(0.55 would be too wide). The cosmetic silhouette is 0.6 × 1.75 blocks.
+
+The base mob is the only durable identity, inventory and interaction target.
+Displays carry `helper_id` and `golem_part` PDC keys and are nonpersistent: unload,
+death, dismissal, shutdown and mesh departure remove the live rig; adoption and
+mesh arrival build a fresh rig. Startup/chunk-load sweeps discard legacy tagged
+parts before adoption, so crashes cannot accumulate saved rigs. Transforms follow
+base position/yaw, interpolate transforms over two ticks and navigation steps over
+four ticks, and swing limbs
+when walking or doing ordinary dig/place work. Budget: 11 entities per display
+helper including its base, or one in scaled-iron mode. Helper caps count bodies,
+not cosmetic parts; hosts should account for that multiplier.
+
+
+`/helper spawn Pip golem` selects a Silicon Golem; omit `golem` for the existing
 allay. Both expose the same actions and AI naming/owner/safety gates. The golem
 advertises `kind: golem`, `moves: walk`, `inventory_stacks: 9`; it is damageable,
 unaware and has no combat goals. Slot zero is equipment; eight reserve slots are

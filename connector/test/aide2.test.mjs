@@ -60,6 +60,8 @@ async function setup(t, options = {}) {
     assert.equal(validateMessage('to_adapter', m).ok, true);
     const result = m.method === 'mc.query'
       ? { status: 'done', code: 'queried', note: '', evidence: { what: m.params.args.what, inventory: [] } }
+      : m.method === 'mc.goto'
+        ? { status: 'done', code: 'arrived', note: '', evidence: { pos: { x: 1, y: 78, z: 2 } } }
       : m.method === 'mc.reply'
         ? { status: 'done', code: 'shown', note: '', evidence: { shown: m.params.args.text, moderation: 'passed' } }
         : { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } };
@@ -76,6 +78,128 @@ async function setup(t, options = {}) {
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
 
+test('discovery pulls expose live metadata and latest filtered state, pruning gone/disconnected/reset bodies', async t => {
+  const { r, e, b, c } = await setup(t);
+  const pull = async (sensor, args = {}) => (await r.request('pull', { sensor, args })).result.value.bodies;
+  const first = (await pull('mc_bodies'))[0];
+  const data = example('body.appeared').params.data;
+  assert.deepEqual(first, { server: 'a', body: bodyId(1), name: data.name,
+    kind: data.kind, owner: data.owner, capabilities: data.capabilities });
+  assert.deepEqual(await pull('mc_state'), []);
+  event(e, 'mc.state', p => { p.data.pos.x = 7; });
+  await until(() => b.states.has(bodyId(1)));
+  assert.equal((await pull('mc_state', { body: bodyId(1) }))[0].data.pos.x, 7);
+  assert.deepEqual(await pull('mc_state', { body: bodyId(99) }), []);
+  assert.deepEqual(await pull('mc_state'), await pull('mc_state', { body: bodyId(1) }));
+  const schema = requests(r).at(-1).params.sensors.find(s => s.name === 'mc_state');
+  assert.equal(new Ajv({ strict: false }).compile(schema.value)({ bodies: await pull('mc_state') }), true);
+  // A helper on another endpoint survives a withdrawal on the first endpoint.
+  const other = await endpoint(t, { id: 'b', bodies: [bodyId(2)] });
+  c.reconcileServers([e.config, other.config]);
+  await until(() => b.bodies.size === 2 && b.ready);
+  e.gone(e.latest, bodyId(1));
+  await until(() => b.bodies.size === 1 && b.ready);
+  assert.deepEqual((await pull('mc_bodies')).map(x => x.body), [bodyId(2)]);
+  assert.deepEqual(await pull('mc_state'), []);
+  other.latest.terminate();
+  await until(() => b.bodies.size === 0 && b.ready);
+  assert.deepEqual(await pull('mc_bodies'), []);
+  b.stop();
+  assert.equal(b.bodies.size, 0); assert.equal(b.states.size, 0);
+  b.start();
+  await until(() => b.ready && b.bodies.size === 2);
+  assert.deepEqual(await pull('mc_state'), []);
+});
+
+test('pull arguments match published schemas and reject null, arrays, unknown fields and invalid IDs', async t => {
+  const { r } = await setup(t);
+  for (const sensor of ['mc_bodies', 'mc_state']) {
+    const schema = requests(r).at(-1).params.sensors.find(s => s.name === sensor).pull.args;
+    const valid = new Ajv({ strict: false }).compile(schema);
+    assert.equal(valid({}), true);
+    assert.ok((await r.request('pull', { sensor })).result);
+    for (const args of [null, [], { extra: 1 }, { body: 'bad' }, { body: 'h_' + 'a'.repeat(71) }]) {
+      assert.equal(valid(args), false);
+      assert.equal((await r.request('pull', { sensor, args })).error.data.code, 'invalid');
+    }
+  }
+});
+
+test('ergonomic act schemas and dispatch accept canonical/defaulted/flat args without weakening wire validation', async t => {
+  const { r, e, c } = await setup(t);
+  event(e, 'body.appeared', p => { p.data.capabilities.ops = ['mc.stop', 'mc.goto']; });
+  await until(() => requests(r).at(-1).params.actuators.some(a => a.name === 'mc_goto'));
+  // Compile every advertised op, including nested oneOf/not argument constraints.
+  const reg = registration({ routes: new Map([['all', { capabilities: { ops: opNames() } }]]) });
+  const ajv = new Ajv({ strict: false });
+  for (const a of reg.actuators) assert.equal(typeof ajv.compile(a.args), 'function');
+  const validate = name => ajv.compile(reg.actuators.find(a => a.name === name).args);
+  for (const [actuator, args, deadline] of [
+    ['mc_stop', { body: bodyId(1), deadline_s: 12, args: {} }, 12],
+    ['mc_stop', { body: bodyId(1), args: {} }, 30],
+    ['mc_stop', { body: bodyId(1) }, 30],
+    ['mc_goto', { body: bodyId(1), x: 1, y: 78, z: 2 }, 30],
+    ['mc_goto', { body: bodyId(1), deadline_s: 9, x: 1, y: 78, z: 2 }, 9],
+  ]) {
+    assert.equal(validate(actuator)(args), true);
+    await new Promise(resolve => setTimeout(resolve, 65));
+    const reply = await r.request('act', { actuator, args });
+    assert.equal(reply.result.result.source, 'adapter');
+    const sent = e.applications.at(-1);
+    assert.equal(sent.params.deadline_s, deadline);
+    assert.equal(validateMessage('to_adapter', sent).ok, true);
+    assert.deepEqual(Object.keys(sent.params).sort(), ['args', 'body', 'deadline_s']);
+  }
+  const before = e.applications.length;
+  for (const args of [
+    null, [], {}, { body: bodyId(1), args: {}, x: 1 },
+    { body: bodyId(1), token: 'forged' },
+    ...[null, 0, -1, 61, '30'].map(deadline_s => ({ body: bodyId(1), deadline_s })),
+  ]) {
+    assert.equal(validate('mc_stop')(args), false);
+    assert.equal((await r.request('act', { actuator: 'mc_stop', args })).error.data.code, 'invalid');
+  }
+  for (const args of [
+    { body: bodyId(1), x: 1, z: 2 },
+    { body: bodyId(1), x: 1, y: 78, z: 2, player: 'p_test' },
+    { body: bodyId(1), args: { x: 1, y: 78, z: 2 }, x: 1 },
+  ]) {
+    assert.equal(validate('mc_goto')(args), false);
+    assert.equal((await r.request('act', { actuator: 'mc_goto', args })).error.data.code, 'invalid');
+  }
+  // Normalization never supplies body authority, changes limits or bypasses capabilities.
+  assert.equal((await r.request('act', { actuator: 'mc_stop', args: { body: bodyId(99) } })).error.data.code, 'not_found');
+  c.servers.get('a').hello.limits.deadline_s_max = 20;
+  const limited = await r.request('act', { actuator: 'mc_stop', args: { body: bodyId(1) } });
+  assert.equal(limited.result.result.result.code, 'limit_exceeded');
+  assert.equal(e.applications.length, before);
+});
+
+test('idle ping/pong keeps registration stable; missing pong still enters backoff', async t => {
+  // Default is a fast real-socket regression. Set 310000 for a >5 minute run
+  // with production Connector ping/silence intervals and no application events.
+  const duration = Number(process.env.CRAFTMAX_AIDE_IDLE_MS ?? 400);
+  assert.ok(Number.isSafeInteger(duration) && duration >= 400);
+  const long = duration >= 300000;
+  const { c, b, r, e } = await setup(t, { connector: long ? {} : { pingMs: 10, silenceMs: 120 } });
+  const status = [];
+  c.on('status', s => status.push(s));
+  let pings = 0;
+  e.latest.on('ping', () => pings++);
+  await until(() => b.ready && !b.registering);
+  const initial = requests(r).length;
+  await new Promise(resolve => setTimeout(resolve, duration));
+  assert.ok(pings >= (long ? 30 : 3));
+  assert.equal(status.filter(s => s.state === 'backoff').length, 0);
+  assert.equal(requests(r).length - initial, 0, 'no registration.changed producer flaps');
+  assert.equal(e.connections, 1); assert.equal(c.routes.size, 1); assert.equal(b.ready, true);
+  assert.equal(e.applications.length, 0, 'no action used to keep the connection alive');
+  // Negative control: a half-open adapter must still be fenced on silence.
+  e.latest._autoPong = false;
+  await until(() => status.some(s => s.state === 'backoff'), long ? 45000 : 2000);
+  assert.equal(c.routes.size, 0);
+});
+
 test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration', async t => {
   assert.equal(AIDE_VERSION, '2'); assert.equal(AIDE_SUBPROTOCOL, 'aide.2');
   assert.equal(relayURL('https://platform.example', 'abc'), 'wss://platform.example/v2/workspaces/abc/aide/2/frontend');
@@ -83,9 +207,11 @@ test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration
   assert.throws(() => relayURL('https://platform.example', '../escape'));
   const { c, r } = await setup(t);
   const reg = requests(r).at(-1).params;
-  assert.deepEqual(reg.sensors.map(s => s.name), ['mc_state', 'mc_heard', 'menu_chosen', 'villager_clicked', 'body_appeared', 'body_gone', 'mc_query']);
+  assert.deepEqual(reg.sensors.map(s => s.name), ['mc_state', 'mc_heard', 'menu_chosen', 'villager_clicked', 'body_appeared', 'body_gone', 'mc_bodies', 'mc_query']);
   assert.equal(reg.sensors[0].subscribe.reports, 'state');
+  assert.deepEqual(Object.keys(reg.sensors[0].pull.args.properties), ['body']);
   assert.ok(reg.sensors.slice(1, 6).every(s => s.subscribe.reports === 'events'));
+  assert.deepEqual(reg.sensors[6].pull.args.properties, {});
   assert.deepEqual(reg.sensors.at(-1).pull.args.properties.args.properties.what, actionSchema('mc.query').properties.args.properties.what);
   assert.ok(!JSON.stringify(reg).includes('$ref'));
   const ajv = new Ajv({ strict: false });
@@ -108,9 +234,17 @@ test('act/pull preserve adapter receipt, validate args and never replay duplicat
   const q = await r.request('pull', { sensor: 'mc_query', args: args({ what: 'inventory' }) });
   assert.equal(q.result.value.source, 'adapter');
   assert.deepEqual(q.result.value.result.evidence, { what: 'inventory', inventory: [] });
+  const bodies = await r.request('pull', { sensor: 'mc_bodies', args: {} });
+  assert.equal(bodies.result.value.bodies.length, 1);
+  assert.equal(bodies.result.value.bodies[0].body, bodyId(1));
+  assert.equal(bodies.result.value.bodies[0].name, '[AI] Pip');
+  const stEmpty = await r.request('pull', { sensor: 'mc_state', args: {} });
+  assert.deepEqual(stEmpty.result.value.bodies, []);
   for (const [method, params, code] of [
     ['act', { actuator: 'mc_query', args: args() }, 'not_found'],
-    ['pull', { sensor: 'mc_state', args: args() }, 'not_found'],
+    ['pull', { sensor: 'mc_heard', args: {} }, 'not_found'],
+    ['pull', { sensor: 'mc_state', args: { body: 'bad' } }, 'invalid'],
+    ['pull', { sensor: 'mc_bodies', args: { extra: 1 } }, 'invalid'],
     ['pull', { sensor: 'mc_query', args: args({ what: 'xray' }) }, 'invalid'],
     ['act', { actuator: 'mc_stop', args: args({}, bodyId(99)) }, 'not_found'],
     ['act', { actuator: 'mc_stop', args: { ...args(), token: 'forged' } }, 'invalid'],
@@ -330,4 +464,63 @@ test('capability changes during in-flight hello converge once; unchanged events 
   assert.deepEqual(requests(r).at(-1).params, registration(b.connector));
   await new Promise(resolve => setTimeout(resolve, 40));
   assert.equal(requests(r).length, before + 2);
+});
+
+for (const flat of [false, true]) test(`follow start confirmation (${flat ? 'flat' : 'nested'}) requires matching adapter task, keeps terminal custody and never replays`, async t => {
+  const { r, e, c } = await setup(t);
+  e.hold = true;
+  const params = { actuator: 'mc_follow', args: { ...args({ player: example('body.appeared').params.data.owner.player, dist: 3, seconds: 60 }), deadline_s: 60, wait_for: 'started' } };
+  if (flat) {
+    const { args: fields, ...envelope } = params.args;
+    params.args = { ...envelope, ...fields };
+  }
+  const schema = registration(c).actuators.find(a => a.name === 'mc_follow').args;
+  assert.equal(new Ajv({ strict: false }).compile(schema)(params.args), true);
+  const began = performance.now();
+  const response = r.request('act', params, 'follow-start');
+  await until(() => e.applications.length === 1);
+  const action = e.applications[0];
+  assert.equal(action.params.wait_for, undefined, 'bridge option never escapes onto the adapter wire');
+  event(e, 'mc.state', p => { p.data.task = 'another-action'; });
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(r.messages.some(m => m.id === 'follow-start'), false);
+  const state = event(e, 'mc.state', p => { p.data.task = action.id; });
+  const reply = await response;
+  assert.ok(performance.now() - began < 2000);
+  assert.deepEqual(reply.result.result, { id: action.id, source: 'observation', status: 'started', body: bodyId(1), state: state.params });
+  assert.equal(c.health()[0].pending, 1, 'start is not terminal completion');
+  assert.deepEqual(await r.request('act', params, 'follow-start'), reply);
+  assert.equal(e.applications.length, 1);
+  e.latest.send(JSON.stringify({ jsonrpc: '2.0', id: action.id, result: { status: 'done', code: 'deadline_reached', note: '', evidence: { pos: { x: 1, y: 64, z: 1 } } } }));
+  await until(() => c.health()[0].pending === 0);
+  assert.deepEqual(await r.request('act', params, 'follow-start'), reply, 'late terminal does not rewrite start receipt');
+  assert.equal(e.applications.length, 1);
+});
+
+test('follow start refuses a too-short duration deadline and preserves pre-start refusal', async t => {
+  const { r, e } = await setup(t);
+  const params = { actuator: 'mc_follow', args: { ...args({ player: example('body.appeared').params.data.owner.player, dist: 3, seconds: 60 }), wait_for: 'started' } };
+  assert.equal((await r.request('act', params)).error.data.code, 'invalid');
+  assert.equal(e.applications.length, 0);
+  e.respond = (ws, m) => ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { status: 'rejected', code: 'busy', note: '', evidence: {} } }));
+  params.args.deadline_s = 60;
+  const reply = await r.request('act', params);
+  assert.equal(reply.result.result.source, 'adapter');
+  assert.equal(reply.result.result.result.code, 'busy');
+});
+
+
+test('same-connection body replacement cannot confirm an old follow start', async t => {
+  const {r,e,c,b}=await setup(t); e.hold=true;
+  const starts=[];
+  const terminal=c.act('mc.follow',bodyId(1),{player:example('body.appeared').params.data.owner.player,dist:3,seconds:60},{deadline_s:60,onStarted:s=>starts.push(s)});
+  await until(()=>e.applications.length===1);
+  const action=e.applications[0];
+  event(e,'body.gone'); event(e,'body.appeared');
+  await until(()=>b.ready && c.routes.size===1);
+  event(e,'mc.state',p=>{p.data.task=action.id;});
+  await new Promise(resolve=>setTimeout(resolve,30));
+  assert.equal(starts.length,0);
+  assert.equal(c.health()[0].pending,1);
+  c.stop(); await terminal;
 });

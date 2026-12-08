@@ -1,4 +1,10 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
+- Forestry: require real in-flight pause/disconnect, server/client scaffold air, dirt conservation, matching sapling and non-cancelled marker callback. Test capacity reservation, unsent cleanup and idle/active/settled custody revocation; material equality alone cannot prove block identity.
+
+- Follow-start: reject wrong task/replaced route; observations are not terminal receipts; retain duplicate-ID no replay.
+- Scoped memory: verify projection before tag removal, author-only private reads (including delegates), legacy authorless quarantine and exact shared scope matching. Reflection consolidation must not mix authors or promote visibility; checkpoints are not prompt APIs.
+- Fabric: require private relocated dependencies and jar-only schema load; no copied core/wire. Fence exact originating Endpoint session during transport/server callback gaps, including after protection callbacks; validate stuck reason and state cadence. Fabric callbacks supplement, not replace, native owner-attributed mayInteract/spawn protection (target + placement support, before/after callbacks). Defer orphan discard beyond native tracking traversal and recheck custody; Stop must respect kill/opening latches. Native mock-port tests and packaged boot/hello are not physical Allay conformance (FB-4).
+- FL-1: discovery must prune/reset and preserve live metadata; flat registration schemas must accept the same forms as dispatch without dropping wire constraints. Idle proof needs unchanged registration plus a missing-pong negative control, not merely an open socket.
 
 - Learning: test scope-preserving reflection reopen, shared owner scan caps, busy/away refusal and exact demo confirmation revocation; synthetic attestations are not native owner-edit proof.
 
@@ -8,6 +14,8 @@
 
 
 - Product image review requires config-only actual backend/Paper execution, matching image IDs and packaged source hashes for both placements, full inventory/owner/claim/audit/receipt attribution. Startup/canary stop does not prove US-SRV-06 mid-job or US-OPS-05 rollback/no-lost-job; recovery remains product-unreachable.
+- OWN17 capture: distinguish current `product-away` full volatile checkpoints from historical `reference-away` durable projection. Require both classes, real return summary, then stopped ports and exact guarded commands; matching failed prefixes are not story passes.
+
 - Quickstart: prove fresh Compose/all54 cells/source counts, not mock construction. Owner-wide class/presence revocation stops physical work; explicit Stop survives class changes, not body replacement. Plain build never picks up drops; recheck source type after navigation. Remote HTTP refused. D1 CLIs have deterministic stdout: retain real capture-run output alongside refreshed hashes, never rewrite hashes alone.
 
 - Offline multi-helper Paper fixtures must explicitly provision host capacity; team construction needs cap 2 because its third spawn is a refusal control. Keep host default 1 / Village 3 and never bypass caps through spawn-team. Follow position witnesses must parse signed scientific exponents, including near-zero E-4 SNBT doubles.
@@ -30,5 +38,9 @@
 - SDK changes require isolated production tarball install + strict installed-package TypeScript tests (without @types/ws), driver safety/kit tests, and SDK-aware send census. Inspect package-export traversal and exact snapshot delta: moving send sites must not hide them behind the npm boundary. Image context must include SDK runtime exports/schemas.
 - Readiness: a passing legacy YAML runner is not product custody. Require explicit reviewed product readiness plus every selected ID under both classes with zero skips; default story-map CLI fails known deferrals before starting Paper. Preserve all exact remaining IDs on partial closeout. Away replay must preserve normalized receipts and durable checkpoint continuity, including discard/dropText controls; per-step arbitrary state resets are not chained replay.
 - Limits replay must compare full shard accounts/receipts/candidates/barriers and recorded time, not just one helper grounding memory; test restoration during pending cross-helper replacement and Stop.
+- Cogent E2E: deterministic provider is not live inference; require shown receipts and real registration refresh.
 - Wall replay must retain clarification and nested build checkpoints, real receipts and host IDs, not core-only output.
 - Recovery replay must preserve killed-process prefixes before effects and real initialization inputs, never splice arbitrary checkpoints or invent receipts for deliberately undispatched decisions.
+- Voice: interleave tool-receipt responses with new VAD input, delay native rounds beyond two seconds, and enqueue fresh ambient audio during user speech; none may drop Stop, lose accepted input or restart TTS over the speaker.
+- Limits replay compares full shard/time, not one helper. Storage replay must include real alias write/readback and clean-session continuity plus nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
+- Readiness: a passing legacy YAML runner is not product custody. Require explicit reviewed product readiness plus every selected ID under both classes with zero skips; default story-map CLI fails known deferrals before starting Paper. Preserve all exact remaining IDs on partial closeout.

@@ -10,11 +10,13 @@ import {joinOwner} from '../../driver/src/owner.mjs';
 import {until,sleep} from '../../driver/conformance/fixture.mjs';
 import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs';
 import {ownerChest} from '../../driver/conformance/haul-owner-fixture.mjs';
+import {ownerRepliesCapture} from '../replay/owner-replies-capture.mjs';
+import {OwnerStorageTimeline} from '../../driver/src/owner-storage-transition.mjs';
 import {ownerJobStories} from './product-owner-jobs-contract.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 export function productOwnerJobsSession(story,{dataClass='minor',replayPath}={}){
- if(replayPath!==undefined&&story.id!=='US-OWN-11')throw Error('owner-wall replay supports US-OWN-11 only');
- const capture=ownerWallCapture(replayPath);
+ if(replayPath!==undefined&&!['US-OWN-11','US-OWN-22'].includes(story.id))throw Error('owner jobs capture unsupported');
+ const capture=story.id==='US-OWN-22'?ownerRepliesCapture(replayPath,'product-owner-storage'):ownerWallCapture(replayPath);
  const cleanup=[];let preparation,closed=false,activeHost;
  const run=async signal=>{
   const p=ownerJobStories[story.id];assert(p);signal.throwIfAborted();
@@ -30,7 +32,7 @@ export function productOwnerJobsSession(story,{dataClass='minor',replayPath}={})
   await f.r.run('setblock -3 78 0 chest');await f.r.run('setblock 3 78 0 chest');
   const count=p.mode==='wall'?4:3;
   await f.r.run(`data merge block -3 78 0 {Items:[{Slot:0b,id:"minecraft:stone",count:${count}}]}`);
-  const options={observeTransition:capture.observeTransition,mode:p.mode,claim:{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}},allowed_blocks:['minecraft:stone']};
+  const options={...(p.mode==='storage'?{storageTimeline:new OwnerStorageTimeline(f.body,capture.observeTransition)}:{observeTransition:capture.observeTransition}),mode:p.mode,claim:{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}},allowed_blocks:['minecraft:stone']};
   let host=await session.createOwnerJobsHost(f.body,options),restarts=0;
   activeHost=host;if(closed){host.close();throw Error('owner jobs story closed');}
   if(p.mode==='wall'){
@@ -86,5 +88,5 @@ export function productOwnerJobsSession(story,{dataClass='minor',replayPath}={})
  };
  return {async collect(step,{signal}){if(closed)throw Error('owner jobs story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;const errors=[];try{activeHost?.close();}catch(error){errors.push(error);}try{await preparation;}catch{}for(const fn of cleanup.reverse()){try{await fn();}catch(error){errors.push(error);}}
  try{capture.finish();}catch(error){errors.push(error);}
- if(errors.length)throw new AggregateError(errors,'owner-wall cleanup/capture failed');},replay:()=>capture.info()};
+ if(errors.length)throw new AggregateError(errors,'owner jobs cleanup/capture failed');},replay:()=>capture.info()};
 }

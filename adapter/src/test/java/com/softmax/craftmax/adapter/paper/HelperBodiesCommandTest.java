@@ -36,11 +36,14 @@ class HelperBodiesCommandTest {
     private Player owner;
     private MockedStatic<Bukkit> bukkit;
     private final List<Mob> spawned = new ArrayList<>();
+    private final List<BlockDisplay> displays = new ArrayList<>();
 
     @BeforeEach @SuppressWarnings({"unchecked", "rawtypes"}) void setup() throws Exception {
+        PaperAttributes.initialize();
         plugin = mock(AdapterPlugin.class);
         config = new YamlConfiguration();
         config.set("names", List.of("Pip", "Dot", "Zip"));
+        config.set("golem.visual", "scaled-iron");
         when(plugin.getConfig()).thenReturn(config);
         when(plugin.getDataFolder()).thenReturn(directory.toFile());
         when(plugin.getName()).thenReturn("CraftmaxAdapter");
@@ -58,9 +61,11 @@ class HelperBodiesCommandTest {
         owner = player("00000000-0000-0000-0000-000000000002");
         // Offline lookup keeps this fixture out of unrelated chunk-ticket/observation work.
         bukkit = mockStatic(Bukkit.class);
+        bukkit.when(() -> Bukkit.createBlockData(any(Material.class))).thenReturn(mock(org.bukkit.block.data.BlockData.class));
         doAnswer(call -> {
-            Class<? extends Mob> type = call.getArgument(1);
-            Mob body = mock(type);
+            Class<? extends Entity> type = call.getArgument(1);
+            Entity body = mock(type);
+            if (body instanceof Mob mob) when(mob.getAttribute(org.bukkit.attribute.Attribute.SCALE)).thenReturn(mock(org.bukkit.attribute.AttributeInstance.class));
             Map<NamespacedKey, Object> values = new HashMap<>();
             PersistentDataContainer data = mock(PersistentDataContainer.class);
             when(data.get(any(NamespacedKey.class), eq(PersistentDataType.STRING)))
@@ -72,9 +77,11 @@ class HelperBodiesCommandTest {
             Location at = call.getArgument(0);
             when(body.getLocation()).thenAnswer(get -> at.clone());
             when(body.isValid()).thenReturn(true);
+            when(data.has(any(NamespacedKey.class), eq(PersistentDataType.STRING))).thenAnswer(get -> values.containsKey(get.getArgument(0)));
             Consumer configure = call.getArgument(2);
             configure.accept(body);
-            spawned.add(body);
+            if (body instanceof Mob mob) spawned.add(mob);
+            else displays.add((BlockDisplay)body);
             return body;
         }).when(world).spawn(any(Location.class), any(Class.class), any(Consumer.class));
     }
@@ -156,6 +163,53 @@ class HelperBodiesCommandTest {
         verify(owner).sendMessage("helper: already has a helper (limit 3)");
     }
 
+    @Test void defaultDisplayLifecycleNeverLeavesPartsBehind() throws Exception {
+        config.set("golem.visual", null); // actual default, not test override
+        HelperBodies helpers = new HelperBodies(plugin);
+        command(helpers, owner, "spawn", "Dot", "golem");
+        Mob mob = spawned.getFirst();
+        verify(mob, atLeastOnce()).setInvisible(true);
+        verify(mob.getAttribute(org.bukkit.attribute.Attribute.SCALE), atLeastOnce()).setBaseValue(.4);
+        assertEquals(10, displays.size());
+        for (BlockDisplay d : displays) {
+            verify(d).setPersistent(false);
+            assertNotNull(d.getPersistentDataContainer().get(new NamespacedKey(plugin, "helper_id"), PersistentDataType.STRING));
+            assertNotNull(d.getPersistentDataContainer().get(new NamespacedKey(plugin, "golem_part"), PersistentDataType.STRING));
+        }
+        helpers.unloaded(new EntitiesUnloadEvent(mock(Chunk.class), List.of(mob)));
+        for (BlockDisplay d : displays) verify(d).remove();
+        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(mock(Chunk.class), List.of(mob)));
+        assertEquals(20, displays.size());
+        helpers.shutdown();
+        for (BlockDisplay d : displays) verify(d).remove();
+        helpers = new HelperBodies(plugin);
+        // Include an old tagged part as a crash/legacy artifact; sweep precedes adoption.
+        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(mock(Chunk.class), List.of(mob, displays.getFirst())));
+        assertEquals(30, displays.size());
+        verify(displays.getFirst(), times(2)).remove();
+        command(helpers, owner, "dismiss");
+        for (BlockDisplay d : displays.subList(20, 30)) verify(d).remove();
+        verify(mob).remove();
+    }
+
+    @Test void deathRemovesTheRigAndDurableIndex() throws Exception {
+        config.set("golem.visual", "display");
+        HelperBodies helpers = new HelperBodies(plugin);
+        command(helpers, owner, "spawn", "Dot", "golem");
+        when(spawned.getFirst().isDead()).thenReturn(true);
+        helpers.tick();
+        for (BlockDisplay d : displays) verify(d).remove();
+        assertTrue(persisted().getConfigurationSection("helpers").getKeys(false).isEmpty());
+    }
+
+    @Test void scaledIronIsVisibleAndCreatesNoDisplays() throws Exception {
+        HelperBodies helpers = new HelperBodies(plugin);
+        command(helpers, owner, "spawn", "Dot", "golem");
+        verify(spawned.getFirst(), atLeastOnce()).setInvisible(false);
+        verify(spawned.getFirst().getAttribute(org.bukkit.attribute.Attribute.SCALE), atLeastOnce()).setBaseValue(.4);
+        assertTrue(displays.isEmpty());
+    }
+
     private static void field(Object target, String name, Object value) throws Exception {
         var f=target.getClass().getDeclaredField(name);f.setAccessible(true);f.set(target,value);
     }
@@ -228,6 +282,76 @@ class HelperBodiesCommandTest {
             port.heard(id,body,"late transcript");assertNull(event.get(),"fresh host policy fences emission");
             assertTrue(node.waitFor(5,TimeUnit.SECONDS));assertEquals(0,node.exitValue());
         } finally {if(bridge!=null)bridge.shutdown();node.destroyForcibly();async.shutdownNow();}
+    }
+
+    @Test @Timeout(20) @SuppressWarnings("unchecked")
+    void delegationCommandDurabilityRevocationEpochAndOwnerPriority() throws Exception {
+        UUID id=owner.getUniqueId();
+        var classes=new YamlConfiguration();classes.set(id.toString(),"adult");
+        classes.save(directory.resolve("classes.yml").toFile());
+        config.set("delegation.enabled",true);
+        Player friend=player("00000000-0000-0000-0000-000000000003");
+        bukkit.when(()->Bukkit.getPlayerExact("Friend")).thenReturn(friend);
+        var tasks=new ConcurrentLinkedQueue<Runnable>();
+        var server=mock(Server.class);var scheduler=mock(BukkitScheduler.class);
+        when(plugin.isEnabled()).thenReturn(true);when(plugin.getServer()).thenReturn(server);
+        when(plugin.getLogger()).thenReturn(java.util.logging.Logger.getAnonymousLogger());
+        when(server.getScheduler()).thenReturn(scheduler);
+        doAnswer(c->{tasks.add(c.getArgument(1));return null;}).when(scheduler).runTask(eq(plugin),any(Runnable.class));
+        HelperBodies helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        var df=HelperBodies.class.getDeclaredField("delegation");df.setAccessible(true);
+        DelegationCommands delegation=(DelegationCommands)df.get(helpers);
+        command(helpers,owner,"delegate","add","Friend");
+        pump(tasks,()->!delegation.roster(id,UUID::toString).isEmpty() && tasks.isEmpty());
+        // Complete the main-thread durable callback before taking its advertised epoch.
+        long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);
+        while(tasks.isEmpty() && System.nanoTime()<until) Thread.sleep(5);
+        Runnable task;while((task=tasks.poll())!=null)task.run();
+        assertTrue(Files.readString(directory.resolve("delegates.txt")).contains(friend.getUniqueId().toString()));
+        var playerId=HelperBodies.class.getDeclaredMethod("playerId",UUID.class);playerId.setAccessible(true);
+        String principal=(String)playerId.invoke(helpers,friend.getUniqueId());
+        var grant=Map.of("player",principal,"epoch",delegation.epoch(id));
+        assertTrue(delegation.valid(id,grant,u->{try{return (String)playerId.invoke(helpers,u);}catch(Exception e){throw new RuntimeException(e);}}));
+        var bf=HelperBodies.class.getDeclaredField("bodies");bf.setAccessible(true);
+        Object b=((Map<String,Object>)bf.get(helpers)).get(body);
+        var runner=mock(com.softmax.craftmax.adapter.core.TaskRunner.class);
+        when(runner.activeId()).thenReturn("owner-movement");field(b,"runner",runner);
+        var result=new AtomicReference<Result>();
+        helpers.handle(new Action("delegate-stop","mc.stop",body,5,Map.of(),grant),result::set);
+        assertEquals("busy",result.get().code(),"delegate must never stop an owner's active movement");
+        verify(runner,never()).submit(any(),any());
+        // Real runner: rejected owner submissions and synchronous queries must
+        // not replace the authority of the accepted delegated movement.
+        var port=mock(com.softmax.craftmax.adapter.core.BodyPort.class);
+        when(port.canRoam(any())).thenReturn(true);
+        when(port.position()).thenReturn(new com.softmax.craftmax.adapter.core.Vec3(0,77,0));
+        var active=new com.softmax.craftmax.adapter.core.TaskRunner(port,()->0L,(taskId,pos)->{});
+        field(b,"runner",active);
+        var away=b.getClass().getDeclaredField("away");away.setAccessible(true);
+        ((com.softmax.craftmax.adapter.core.AwayWork)away.get(b)).returned();
+        when(owner.isOnline()).thenReturn(true);
+        bukkit.when(()->Bukkit.getPlayer(id)).thenReturn(owner);
+        var movement=new AtomicReference<Result>();
+        helpers.handle(new Action("delegate-move","mc.goto",body,5,Map.of("x",0,"y",77,"z",0),grant),movement::set);
+        assertEquals("delegate-move",active.activeId(),String.valueOf(movement.get()));
+        helpers.handle(new Action("owner-busy","mc.goto",body,5,Map.of("x",1,"y",77,"z",0)),result::set);
+        assertEquals("busy",result.get().code());
+        helpers.handle(new Action("owner-query","mc.query",body,5,Map.of("what","inventory")),result::set);
+        assertEquals("delegate-move",active.activeId());
+        var binding=b.getClass().getDeclaredField("delegatedAction");binding.setAccessible(true);
+        assertEquals(grant,binding.get(b));
+        command(helpers,owner,"delegate","remove","Friend");
+        pump(tasks,()->movement.get()!=null);
+        assertEquals("authority_revoked",movement.get().code());
+        assertNull(active.activeId());
+        assertFalse(delegation.allowed(id,friend.getUniqueId()),"revocation is synchronous");
+        pump(tasks,()->{try {return Files.exists(directory.resolve("delegates.txt"))
+            && !Files.readString(directory.resolve("delegates.txt")).contains(friend.getUniqueId().toString())
+            && !Files.exists(directory.resolve("delegates.txt.poison"));} catch(java.io.IOException e){return false;}});
+        helpers.handle(new Action("stale-dispatch","mc.stop",body,5,Map.of(),grant),result::set);
+        assertEquals("authority_revoked",result.get().code());
+        delegation.close();
     }
 
     @Test void invalidNonPositiveCapsFailBeforeSpawning() {

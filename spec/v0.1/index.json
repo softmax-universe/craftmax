@@ -160,6 +160,16 @@
       "kind": "task",
       "done_code": "slept"
     },
+    "mc.feed": {
+      "file": "ops/mc.feed.json",
+      "kind": "task",
+      "done_code": "fed"
+    },
+    "mc.breed": {
+      "file": "ops/mc.breed.json",
+      "kind": "task",
+      "done_code": "bred"
+    },
     "mc.trade": {
       "file": "ops/mc.trade.json",
       "kind": "task",

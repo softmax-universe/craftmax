@@ -47,7 +47,19 @@ export function mineStep(event,memory) {
     const y=Math.max(...j.remaining.map(p=>p.y));
     const candidates=j.remaining.filter(p=>p.y===y).map(p=>observed.find(b=>same(b.pos,p))).filter(Boolean)
       .sort((a,b)=>distance(a.pos,j.pos)-distance(b.pos,j.pos)||a.pos.x-b.pos.x||a.pos.z-b.pos.z);
-    if(!candidates.length){help('Some box cells are not visible. Can you expose or confirm them before I dig?');return;}
+    if(!candidates.length){
+      // A walker cannot inspect an entire top layer from one side of a pillar.
+      // Move around observed box solids, never treat a missing cell as air or
+      // dig an unobserved target. Each inspection goal is tried at most once.
+      if(walking()&&observed.some(b=>b.block!=='minecraft:air'&&inside(b.pos,j.box))){
+        const target=j.remaining.filter(p=>p.y===y).sort((a,b)=>distance(a,j.pos)-distance(b,j.pos)||a.x-b.x||a.z-b.z)[0];
+        const tried=j.inspectionGoals??=[];
+        const goal=mineWalkAccess(target,m.mineContext,j.pos,observed,palette,false,j.remaining,tried);
+        if(goal){tried.push(copy(goal));j.approachTarget=null;j.phase='inspect';dispatch('mc.goto',{...goal,r:1});return;}
+      }
+      help('Some box cells are not visible. Can you expose or confirm them before I dig?');return;
+    }
+    j.inspectionGoals=[];
     const target=j.approachTarget ? observed.find(b=>same(b.pos,j.approachTarget.pos)) : candidates[0];
     if(!target){help('The selected block is no longer visible. Can you check the box?');return;}
     // Never infer air from a visibility-bounded scan omission.

@@ -40,6 +40,17 @@ the ingress. Each transcript enters ordinary `mc.heard` grounding and
 `minds/reply-filter/`; mandatory Paper moderation is unchanged. Revocation,
 expiry and disconnect fence late recognition. See [setup and evidence limits](../connector/voice/README.md).
 
+## Surveyed build planning
+
+The pure reference build controller supports job-bound empty-site surveys, finite
+safe dimension defaults confirmed by the exact owner-only shown receipt, and
+additive one-block-wide roads with cardinal ≤1-block grade transitions.
+[Typed contract and limits](../minds/core/build-survey.README.md): explicit visible
+air/natural support plus player-build exclusions; unknown cells fail closed.
+This adds no production survey producer or chat grounding; capped non-air
+observations alone cannot establish a whole empty site. Ordinary adapter
+claim/occupancy/support authority remains unchanged.
+
 ## Source engineering hygiene
 
 Hand-written source is decomposed by responsibility before 1,000 LOC (`minds/` review trigger: 500). The [source-size probe](../scripts/file_size_ratchet.py) enforces physical-line ceilings with [shrink-only allowances](../.repopt/file-size-allowlist.json), excluding generated/vendor code, JSON and locks. [AGENTS.md](../AGENTS.md#source-hygiene) defines the fix-model-at-source policy: improve prompts/schemas/grounding from traces and evals, not regex intent routers; deterministic safety and authorization remain coded guards.
@@ -630,6 +641,18 @@ distinguish mind storage from the server's required private audit.
 
 `minds/model-port/index.js` is host-side I/O, not mind code. A pure step emits `{kind: "llm.complete", correlation_id, payload: {purpose, prompt, schema}}`; the host awaits `port.dispatch(action)` and queues the resulting `llm.reply` for a later step with the same ID. Its payload contains either `reply` (validated JSON) or `error`; invalid replies never reach the mind as data. Ajv checks draft 2020-12 schemas without coercion or network reference loading; unsupported schemas fail closed. The default `recorded` backend reads `evals/recordings/<sha256>.json`, keyed by canonical JSON of purpose, prompt and schema (not the correlation ID). Missing recordings throw with the prompt. `scripted` accepts a test function. `modelPortFromConfig` selects `live` only via host config or `CRAFTMAX_MODEL_BACKEND=live` and loads an external ESM adapter from `CRAFTMAX_MODEL_ADAPTER`, exporting `default {complete(request)}`. No provider SDK or model is selected here. `CRAFTMAX_MODEL_RECORD=1` (or `config.record: true`) records validated live replies only. The host owns sequencing and logical time; `T-MIND-modelport` runs a pure scripted mind exchange twice against recordings and compares canonical JSONL bytes with networking disabled. See `minds/README.md` for commands and the configuration seam.
 
+Live model calls additionally support normalized token streams with
+activity-refreshed `inactivityTimeoutMs` (default30s, maximum120s) and an
+independent hard `maxWallMs` (default10min, maximum1h). Output, reasoning and
+tool-argument chunks refresh inactivity; metadata/keepalives do not. Deadline
+failures produce `model_inactivity_timeout` or `model_max_wall_timeout` without
+partial replies/recordings. Complete-only live adapters receive a wall cap;
+recorded/scripted complete behavior stays clock-free. Host abort and injected
+monotonic test clocks never enter reducer state or recording identity. The
+opt-in `connector/model-stream.mjs` chat SSE adapter shares these bounds and
+releases its reader on abort; default demos remain recorded. See the
+[stream contract](../minds/model-port/README.md#streaming-deadlines-host-io-only).
+
 ### Golems and allays: fast loop and slow path
 
 Both are built on `sdk/fast-loop`'s guarded controller:
@@ -657,6 +680,23 @@ This is an opt-in pure host seam, not native/client or production integration:
 plain wire goto endpoints cannot supply its required traversal evidence. See
 [the host contract](../minds/core/discovery.README.md) and offline discovery tests.
 
+### Whole-tree forestry (reference)
+
+`minds/core/forestry.js` is a separate opt-in pure reducer, exported but not
+routed from owner chat/menu or production jobs. Positive soil/trunk/foliage
+coverage selects single or 2x2 trunks; bounded ordinary wire acts cut every
+selected log, clean at most four live plain-dirt scaffold blocks, then replant
+carried matching saplings. Pending/confirmed `pillar_blocks` persist in host
+checkpoints across Stop, pause/cancel and same-generation reconnect. Unknown
+ownership is retained for help, never inferred from matching dirt. Every new
+job needs a fresh trusted context. Required invariants are a qualified atomic
+log/build-marker guard, exclusive scaffold custody through cleanup and exclusive
+trunk/root-soil custody through recovery/replant commit;
+the reference Paper guard runs after protection callbacks, while the disposable
+fixture supplies single-writer custody. There is no production lease producer
+or native-client parity in this slice. See [the host contract](../minds/core/forestry.README.md)
+and `evals/jobs/forestry-paper.test.mjs` for physical qualification.
+
 ### Offline micro-scenario fixtures
 
 `evals/micro/` defines six versioned declarative scenes with one snapshot invariant
@@ -665,6 +705,7 @@ fast gate. Storage routing and discovery checkpoint return exercise real pure
 minds; furnace and tree/forestry cases are test-only reference models, not new
 production skills or physical proof. Paper jobs and story shards remain separate.
 See [format, commands and evidence boundary](../evals/micro/README.md).
+
 
 ### Villagers
 
@@ -810,3 +851,56 @@ shipped haul reducer; a new-process Paper test proves the chest transfer without
 questions. Current claim/capability checks fence every physical delivery and
 restart replay. Host fencing, cancellation of already-in-flight work and durable
 receipt deduplication remain required; this is not the production shim.
+
+
+### Owner delegation (host opt-in)
+
+The adapter defaults `delegation.enabled` and `delegation.allow-minors` to false.
+Only an authenticated owner can `/helper delegate add|remove <player>`; offline
+removal accepts a canonical UUID. Grants activate after background atomic write
+and file/directory fsync; revocation is immediate, including pending grants.
+Roster changes rotate a per-owner epoch. Persistence failure fences delegation
+and leaves a poison marker; failed removal durability requires operator storage
+repair before restart (no disk can promise a durable revoke before an async write).
+Writes are coalesced/capped; saturation cannot delay an in-memory revocation.
+
+Delegation is trusted host authority, not a model-selected action parameter.
+Owner requests outrank delegates across registered helpers, including pending
+clarifications. The opt-in instruction/limits runtime rechecks at model arrival,
+post-stop job release, and final transport admission via `dispatchInstruction`
+(`minds/limits/dispatch.js`). SDK and Connector preserve `{player,epoch}` envelope
+metadata; omission remains legacy owner authority. Hosts must route delegated
+work through this boundary, never strip its attribution or send raw reducer acts.
+
+Revocation parks queued/suspended/active delegate work without deleting controller,
+ledger, receipts or inventory; reservations release. Stops fence uncertain acts;
+late receipts and fresh observations are evidence, never permission to replay.
+Storage's authenticated `storage.reconcile` takes full fresh inventory and every
+configured container after stop confirmation, records a separately reconciled
+ledger only when conservation checks pass, and never resumes the parked job.
+Insufficient/conflicting observations remain uncertain for explicit host review.
+This is an opt-in reference library, not enablement of existing owner-only hosts.
+### Scoped memory privacy
+
+Memory facts (places, preferences, failure hints) carry an authenticated `p_*`
+`authorId` and explicit `owner_private`, `plot_shared` or `village_public` visibility.
+Reader-scoped positive projection precedes model/status/listing use; private facts
+are readable only by their author, never by delegates. Shared reads require an
+exact host-authenticated plot/village scope match. Missing or malformed visibility
+is private; legacy authorless rows are unreadable, not adopted. Checkpoints and
+controller outboxes remain trusted host-only APIs, not prompt inputs. See the
+[privacy contract](../minds/memory/README.md#scoped-fact-privacy).
+
+
+### Reference craft-chain and furnace controller
+
+`minds/crafting/` resolves bounded recursive recipes against exact plain inventory
+and authorized chest slots, preserving the original goal and concrete blockers.
+Workstations require current in-claim authorization. Hosts must not lower exact
+source allocations to item-type-only consumption. The furnace JSON journal
+reconciles fresh container and inventory reads with pre-effect durable intents;
+coal debits count even on the immediate burn tick. The adapter exports the same
+controller via `runSmeltBatch`. Slot-aware execution and durable storage are host
+callbacks, not new wire ops; old writers must be quiescent before resume. Legacy
+monolithic native smelting retains its interruption fence. See
+[minds/crafting/furnace.README.md](../minds/crafting/furnace.README.md).
