@@ -1,0 +1,174 @@
+package com.softmax.craftmax.adapter.fabric;
+
+import com.softmax.craftmax.adapter.core.*;
+import com.softmax.craftmax.adapter.wire.*;
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.*;
+import java.util.function.Consumer;
+import java.util.logging.Logger;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.allay.Allay;
+
+/** The endpoint owns parsing, authentication, deduplication and limits; this host owns native effects. */
+final class FabricRuntime implements ActionHandler {
+    static final List<String> OPS = List.of("mc.goto","mc.follow","mc.stop","mc.dig","mc.place","mc.take","mc.store","mc.view_container","mc.query","mc.reply");
+    final MinecraftServer server;
+    final FabricState state;
+    final ActionAudit audit;
+    final Endpoint endpoint;
+    final Map<String,FabricBody> bodies = new LinkedHashMap<>();
+    final Moderator moderator;
+    Object connection;
+    boolean healthy = true;
+    private String sessionId;
+    private int ticks;
+    private boolean stopping;
+    FabricRuntime(MinecraftServer server, Path dir, Properties config) throws IOException {
+        this.server=server; state=new FabricState(dir);
+        moderator=new DemoModerator(120,300,List.of("fuck","shit","discord.gg"));
+        ActionLog log=new ActionLog(dir.resolve("actions.jsonl"));
+        audit=new ActionAudit((a,owner,session,r)->log.record(System.currentTimeMillis(),session,a,owner,r), e->healthy=false);
+        String auth=config.getProperty("auth","token"), transport=config.getProperty("transport","ws");
+        if(!Set.of("ws","wss","tls").contains(transport) || !Set.of("token","mtls").contains(auth) || transport.equals("ws") && auth.equals("mtls")) throw new IOException("invalid transport/auth");
+        Path token=resolve(dir,config.getProperty("token-file","token"));
+        String secret=auth.equals("mtls")?"mtls-no-bearer":TokenFile.read(token).getFirst();
+        EndpointConfig ec=EndpointConfig.of(config.getProperty("bind","127.0.0.1"),Integer.parseInt(config.getProperty("port","25680")),secret,config.getProperty("server-name","fabric-a"));
+        endpoint=new Endpoint(ec,Schemas.load(), r->server.execute(()->{if(!stopping) r.run();}),this,Logger.getLogger("CraftMaxFabric"));
+        if(auth.equals("token")) endpoint.tokenVerifier(new TokenFile(token));
+        if(!transport.equals("ws")) {
+            try { endpoint.secure(TlsConfig.load(resolve(dir,config.getProperty("tls.key-store","")),resolve(dir,config.getProperty("tls.password-file","")),resolve(dir,config.getProperty("tls.trust-store",""))), transport.equals("tls"),auth.equals("mtls")); }
+            catch(Exception e) { throw new IOException("cannot initialize TLS",e); }
+        }
+    }
+    static Path resolve(Path base,String value) { Path p=Path.of(value); return p.isAbsolute()?p:base.resolve(p); }
+    void assertThread() { if(!server.isSameThread()) throw new IllegalStateException("CraftMax native access off server thread"); }
+    void start() { assertThread(); for(ServerLevel level:server.getAllLevels()) for(Entity e:level.getAllEntities()) adopt(e); endpoint.start(); }
+    void adopt(Entity e) {
+        assertThread(); if(!(e instanceof Allay allay)) return;
+        FabricState.Helper h=state.helpers.values().stream().filter(v->v.entity().equals(e.getUUID())).findFirst().orElse(null);
+        if(h==null) return;
+        FabricBody previous=bodies.get(h.id()); if(previous!=null && previous.entity==e) return;
+        if(previous!=null) previous.runner.cancel("body_gone");
+        FabricBody b=new FabricBody(this,h,allay); bodies.put(h.id(),b); appeared(b);
+    }
+    void unloaded(Entity e) {
+        assertThread();
+        for(FabricBody b:List.copyOf(bodies.values())) if(b.entity==e) {
+            b.runner.cancel("body_gone"); bodies.remove(b.helper.id()); emit("body.gone",b,Map.of("reason",e.isAlive()?"removed":"died"));
+        }
+    }
+    void spawn(ServerPlayer owner,String name) throws IOException {
+        assertThread();
+        if(!FabricState.validName(name)) throw new IllegalArgumentException("name must be 1..24 ASCII letters/digits (start with a letter)");
+        if(!state.opening.allows(owner.getUUID()) || state.kills.global() || !healthy || !audit.healthy()) throw new IllegalArgumentException("helpers switched off");
+        if(state.helpers.values().stream().anyMatch(h->h.owner().equals(owner.getUUID()))) throw new IllegalArgumentException("one helper per owner");
+        ServerLevel level=(ServerLevel)owner.level();
+        if(!state.claimed(owner.getUUID(),level.dimension().identifier().toString(),owner.getX(),owner.getZ())) throw new IllegalArgumentException("claim here first");
+        Allay allay=EntityTypes.ALLAY.create(level,EntitySpawnReason.COMMAND);
+        if(allay==null) throw new IllegalStateException("cannot create Allay");
+        allay.snapTo(owner.getX()+1,owner.getY()+1,owner.getZ());
+        String id="h_"+UUID.randomUUID().toString().replace("-","");
+        var h=new FabricState.Helper(id,owner.getUUID(),name,allay.getUUID(),level.dimension().identifier().toString());
+        FabricBody body=new FabricBody(this,h,allay);
+        if(!body.canRoam(body.position()) || body.blocked(body.position())) throw new IllegalArgumentException("spawn obstructed or outside claim");
+        state.helpers.put(id,h);
+        try { state.save(); } catch(IOException e) { state.helpers.remove(id); throw e; }
+        if(!level.addFreshEntity(allay)) { state.helpers.remove(id); state.save(); throw new IllegalStateException("entity spawn refused"); }
+        bodies.put(id,body); appeared(body); state(body);
+    }
+    FabricState.Helper resolveHelper(UUID owner,String name,boolean staff) {
+        List<FabricState.Helper> found=state.helpers.values().stream().filter(h->(staff || h.owner().equals(owner)) && (h.name().equalsIgnoreCase(name) || h.id().equals(name))).toList();
+        if(found.size()!=1) throw new IllegalArgumentException("unknown or ambiguous helper"); return found.getFirst();
+    }
+    void dismiss(FabricState.Helper h) throws IOException {
+        assertThread(); FabricBody b=bodies.get(h.id());
+        if(b==null) throw new IllegalArgumentException("helper unloaded; visit its chunk before dismissing");
+        b.runner.cancel("body_gone"); state.helpers.remove(h.id());
+        try { state.save(); } catch(IOException e) { state.helpers.put(h.id(),h); throw e; }
+        bodies.remove(h.id()); b.entity.discard(); emit("body.gone",b,Map.of("reason","removed"));
+    }
+    void kill(String id,boolean value) throws IOException {
+        assertThread();
+        // A failed persistence attempt locks this process, never resumes uncertain work.
+        try { state.kill(id,value); } catch(IOException e) { healthy=false; bodies.values().forEach(b->b.runner.cancel("killed")); throw e; }
+        for(FabricBody b:bodies.values()) if(id.equals("all") || id.equals(b.helper.id())) {
+            if(value) { b.runner.cancel("killed"); emit("body.gone",b,Map.of("reason","killed")); }
+            else { appeared(b); state(b); }
+        }
+    }
+    boolean visible(FabricBody b) { return healthy && audit.healthy() && !state.kills.killed(b.helper.id()) && state.opening.allows(b.helper.owner()); }
+    void emit(String method,FabricBody b,Map<String,Object> data) { if(connection!=null) endpoint.event(method,b.helper.id(),data); }
+    void appeared(FabricBody b) {
+        if(!visible(b)) return;
+        emit("body.appeared",b,Map.of("kind","allay","name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",state.dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work","off"),"pos",TaskRunner.pos(b.position()),"capabilities",Map.of("moves","fly","inventory_stacks",1,"ops",OPS,"handoff",false,"data_class",true)));
+    }
+    void state(FabricBody b) { if(visible(b)) emit("mc.state",b,b.state()); }
+    @Override public void opened(Object c) {
+        assertThread(); for(FabricBody b:bodies.values()) b.runner.cancel("disconnected");
+        connection=c; sessionId=UUID.randomUUID().toString(); for(FabricBody b:bodies.values()) { appeared(b); state(b); }
+    }
+    @Override public void closed(Object c) {
+        assertThread(); if(connection!=c) return; connection=null;
+        for(FabricBody b:bodies.values()) b.runner.cancel("disconnected");
+    }
+    @Override public void handle(Action a,Consumer<Result> done) {
+        assertThread(); FabricBody b=bodies.get(a.body()); String session=sessionId;
+        Consumer<Result> terminal=r->audit.finish(a,b==null?null:b.ownerId(),session,r,done);
+        if(b==null) { terminal.accept(Result.rejected(state.kills.killed(a.body())?"killed":"unknown_body","helper unavailable")); return; }
+        String gate=b.workRefusal();
+        if(gate!=null && !a.op().equals("mc.stop")) { terminal.accept(Result.rejected(gate,"host policy refused")); return; }
+        if(!OPS.contains(a.op())) { terminal.accept(Result.rejected("unsupported","not advertised")); return; }
+        if(a.op().equals("mc.reply")) {
+            ServerPlayer owner=b.owner(); if(owner==null) { terminal.accept(Result.rejected("no_owner_online","owner unavailable")); return; }
+            Moderator.Decision decision;
+            try { decision=moderator.moderate((String)a.args().get("text"),state.dataClass(b.helper.owner())); }
+            catch(RuntimeException e) { terminal.accept(Result.rejected("moderation_dropped","moderator unavailable")); return; }
+            if(decision==null || decision.dropped()) { terminal.accept(Result.rejected("moderation_dropped","line refused")); return; }
+            // Private system message only; never broadcast helper replies.
+            owner.sendSystemMessage(Component.literal("[AI] "+b.helper.name()+": "+decision.text()));
+            terminal.accept(new Result("done","shown","",Map.of("shown",decision.text(),"moderation",decision.status()))); return;
+        }
+        b.runner.submit(a,terminal);
+    }
+    @Override public void refused(Action a,Result refusal,Consumer<Result> done) {
+        FabricBody b=bodies.get(a.body()); audit.finish(a,b==null?null:b.ownerId(),sessionId,refusal,done);
+    }
+    @Override public void afterResult(Action a) { FabricBody b=bodies.get(a.body()); if(b!=null) state(b); }
+    void tick() {
+        assertThread(); ticks++;
+        for(FabricBody b:List.copyOf(bodies.values())) {
+            if(b.entity.isRemoved()) { unloaded(b.entity); continue; }
+            b.configure(); b.runner.tick(); if(ticks%20==0 && connection!=null) state(b);
+        }
+    }
+    static Map<String,Object> lookingAt(ServerPlayer player) {
+        var hit=player.pick(6,0,false);
+        if(!(hit instanceof net.minecraft.world.phys.BlockHitResult block) || hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK) return null;
+        var p=block.getBlockPos();
+        if(!player.level().hasChunkAt(p)) return null;
+        return Map.of("pos",FabricBody.pos(p),"block",FabricBody.blockId(player.level().getBlockState(p)));
+    }
+    void heard(ServerPlayer player,String text) {
+        assertThread(); if(text==null || text.length()>256) return;
+        for(FabricBody b:bodies.values()) {
+            if(!visible(b) || b.owner()!=player || !b.entity.level().equals(player.level()) || b.entity.distanceToSqr(player)>16*16) continue;
+            String lower=text.toLowerCase(Locale.ROOT), name=b.helper.name().toLowerCase(Locale.ROOT);
+            if(!lower.startsWith(name+",") && !lower.startsWith(name+":")) continue;
+            Map<String,Object> data=new LinkedHashMap<>(); data.put("player",b.ownerId()); data.put("data_class",state.dataClass(player.getUUID())); data.put("text",text); data.put("owner_pos",FabricBody.pos(player.blockPosition())); data.put("looking_at",lookingAt(player));
+            emit("mc.heard",b,data);
+        }
+    }
+    void stop() {
+        assertThread(); stopping=true; connection=null; bodies.values().forEach(b->b.runner.cancel("disconnected"));
+        try { state.save(); endpoint.shutdown(); }
+        catch(IOException e) { throw new IllegalStateException("cannot save Fabric state",e); }
+        catch(InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
+}

@@ -1,0 +1,103 @@
+package com.softmax.craftmax.adapter.fabric;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.softmax.craftmax.adapter.core.KillSwitch;
+import com.softmax.craftmax.adapter.core.StagedOpening;
+import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.file.*;
+import java.security.SecureRandom;
+import java.util.*;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+/** Server-thread snapshots. Malformed safety/claim data never becomes an unlocked default. */
+final class FabricState {
+    static final ObjectMapper JSON = new ObjectMapper();
+    record Claim(String dimension, int x, int z) {
+        boolean contains(String world, double px, double pz) {
+            return dimension.equals(world) && px >= x - 16 && px < x + 16 && pz >= z - 16 && pz < z + 16;
+        }
+        boolean overlaps(Claim other) {
+            return dimension.equals(other.dimension) && Math.abs((long)x - other.x) < 32 && Math.abs((long)z - other.z) < 32;
+        }
+    }
+    record Helper(String id, UUID owner, String name, UUID entity, String dimension) {}
+    record Snapshot(Map<UUID, Claim> claims, Map<String, Helper> helpers, Map<UUID, String> classes,
+                    boolean globalKill, Set<String> killed) {}
+    private final Path directory;
+    private final byte[] key;
+    final Map<UUID, Claim> claims = new LinkedHashMap<>();
+    final Map<String, Helper> helpers = new LinkedHashMap<>();
+    final Map<UUID, String> classes = new LinkedHashMap<>();
+    KillSwitch kills = new KillSwitch(false, Set.of());
+    StagedOpening opening;
+    FabricState(Path directory) throws IOException {
+        this.directory = directory;
+        Files.createDirectories(directory);
+        Path keyFile = directory.resolve("player-key");
+        if (!Files.exists(keyFile)) {
+            byte[] random = new byte[32]; new SecureRandom().nextBytes(random);
+            atomic(keyFile, random);
+        }
+        key = Files.readAllBytes(keyFile);
+        if (key.length != 32) throw new IOException("invalid player-key");
+        Path file = directory.resolve("state.json");
+        if (Files.exists(file)) {
+            try {
+                var root = JSON.readTree(file.toFile());
+                if (!root.isObject() || !root.path("globalKill").isBoolean()
+                    || !root.path("claims").isObject() || !root.path("helpers").isObject()
+                    || !root.path("classes").isObject() || !root.path("killed").isArray()) throw new IllegalArgumentException();
+                Snapshot s = JSON.treeToValue(root, Snapshot.class);
+                if (s.claims == null || s.helpers == null || s.classes == null || s.killed == null) throw new IllegalArgumentException();
+                for (var e : s.claims.entrySet()) {
+                    Claim c = e.getValue();
+                    if (e.getKey() == null || c == null || c.dimension == null || c.dimension.isBlank()) throw new IllegalArgumentException();
+                }
+                for (var e : s.helpers.entrySet()) {
+                    Helper h = e.getValue();
+                    if (h == null || !e.getKey().equals(h.id) || !h.id.matches("h_[a-zA-Z0-9_-]+") || h.owner == null || h.entity == null
+                        || h.dimension == null || !validName(h.name)) throw new IllegalArgumentException();
+                }
+                if (s.classes.values().stream().anyMatch(v -> !Set.of("minor", "adult").contains(v))
+                    || s.killed.stream().anyMatch(v -> !v.matches("h_[a-zA-Z0-9_-]+"))) throw new IllegalArgumentException();
+                claims.putAll(s.claims); helpers.putAll(s.helpers); classes.putAll(s.classes);
+                kills = new KillSwitch(s.globalKill, s.killed);
+            } catch (RuntimeException e) { throw new IOException("invalid state; refusing to unlock", e); }
+        }
+        opening = StagedOpening.load(directory.resolve("opening.txt"));
+    }
+    static boolean validName(String name) { return name != null && name.matches("[A-Za-z][A-Za-z0-9_-]{0,23}"); }
+    String dataClass(UUID owner) { return classes.getOrDefault(owner, "minor"); }
+    String playerId(UUID owner) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(key, "HmacSHA256"));
+            return "p_" + HexFormat.of().formatHex(mac.doFinal(owner.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)), 0, 16);
+        } catch (java.security.GeneralSecurityException e) { throw new IllegalStateException(e); }
+    }
+    boolean claimed(UUID owner, String dimension, double x, double z) {
+        Claim c = claims.get(owner); return c != null && c.contains(dimension, x, z);
+    }
+    void claim(UUID owner, Claim proposed) throws IOException {
+        if (claims.containsKey(owner)) throw new IllegalArgumentException("claim already exists");
+        if (claims.values().stream().anyMatch(proposed::overlaps)) throw new IllegalArgumentException("claim overlaps another owner");
+        claims.put(owner, proposed);
+        try { save(); } catch (IOException e) { claims.remove(owner); throw e; }
+    }
+    void kill(String id, boolean value) throws IOException {
+        KillSwitch next = new KillSwitch(kills.global(), kills.helpers()); next.set(id, value);
+        save(next); kills = next;
+    }
+    void opening(StagedOpening next) throws IOException { next.save(directory.resolve("opening.txt")); opening = next; }
+    void save() throws IOException { save(kills); }
+    private void save(KillSwitch snapshot) throws IOException {
+        atomic(directory.resolve("state.json"), JSON.writeValueAsBytes(new Snapshot(claims, helpers, classes, snapshot.global(), snapshot.helpers())));
+    }
+    static void atomic(Path path, byte[] data) throws IOException {
+        Path tmp = path.resolveSibling(path.getFileName() + ".tmp");
+        Files.write(tmp, data, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+        try (FileChannel f = FileChannel.open(tmp, StandardOpenOption.WRITE)) { f.force(true); }
+        Files.move(tmp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    }
+}

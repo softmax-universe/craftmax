@@ -1,0 +1,40 @@
+package com.softmax.craftmax.adapter.fabric;
+
+import static org.junit.jupiter.api.Assertions.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.file.*;
+import java.util.*;
+import java.util.jar.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class PackagingTest {
+    @TempDir Path dir;
+    @Test void relocatedSchemasLoadWithOnlyPackagedDependencies() throws Exception {
+        Path probe=dir.resolve("Probe.java");
+        Files.writeString(probe,"class Probe { public static void main(String[] args) throws Exception { var schemas=com.softmax.craftmax.adapter.wire.Schemas.load(); if(schemas==null)throw new AssertionError(); System.out.println(\"SCHEMAS_OK\"); } }");
+        String slf4j=Path.of(org.slf4j.LoggerFactory.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toString();
+        var p=new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","java").toString(),"--class-path",System.getProperty("craftmax.jar")+java.io.File.pathSeparator+slf4j,probe.toString()).redirectErrorStream(true).start();
+        assertTrue(p.waitFor(30,java.util.concurrent.TimeUnit.SECONDS)); String output=new String(p.getInputStream().readAllBytes());
+        assertEquals(0,p.exitValue(),output); assertTrue(output.contains("SCHEMAS_OK"),output);
+    }
+    @Test void serverOnlyNativeModWithPrivateDependencyNamespaces() throws Exception {
+        try(JarFile jar=new JarFile(System.getProperty("craftmax.jar"))) {
+            var mod=new ObjectMapper().readTree(jar.getInputStream(jar.getJarEntry("fabric.mod.json")));
+            assertEquals("server",mod.path("environment").asText()); assertFalse(mod.path("entrypoints").has("client"));
+            assertEquals("26.3",mod.path("depends").path("minecraft").asText());
+            for(String file:List.of("FabricBody","FabricRuntime","FabricCommands","CraftmaxFabric")) assertNotNull(jar.getJarEntry("com/softmax/craftmax/adapter/fabric/"+file+".class"));
+            for(String file:List.of("core/TaskRunner.class","wire/Endpoint.class")) assertNotNull(jar.getJarEntry("com/softmax/craftmax/adapter/"+file));
+            for(String prefix:List.of("org/java_websocket/","com/networknt/","com/fasterxml/","org/yaml/snakeyaml/","org/slf4j/","net/minecraft/","net/fabricmc/"))
+                assertFalse(jar.stream().anyMatch(e->e.getName().startsWith(prefix)),prefix);
+            for(String file:List.of("java_websocket/WebSocket.class","networknt/schema/JsonSchema.class","fasterxml/jackson/databind/ObjectMapper.class","snakeyaml/Yaml.class"))
+                assertNotNull(jar.getJarEntry("com/softmax/craftmax/adapter/fabric/shaded/"+file),file);
+            assertNotNull(jar.getJarEntry("craftmax.mixins.json")); assertNotNull(jar.getJarEntry("spec/v0.1/files.txt"));
+            Set<String> names=new HashSet<>(); jar.stream().forEach(e->assertTrue(names.add(e.getName()),e.getName()));
+            byte[] entry=jar.getInputStream(jar.getJarEntry("com/softmax/craftmax/adapter/fabric/CraftmaxFabric.class")).readAllBytes();
+            assertEquals(69,((entry[6]&255)<<8)|(entry[7]&255));
+            byte[] core=jar.getInputStream(jar.getJarEntry("com/softmax/craftmax/adapter/core/TaskRunner.class")).readAllBytes();
+            assertEquals(65,((core[6]&255)<<8)|(core[7]&255));
+        }
+    }
+}
