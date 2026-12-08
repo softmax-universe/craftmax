@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {CustodiedJobRuntime} from '../memory/custody.js';
+import {ObservedJobRuntime} from '../memory/recovery.js';
 import {configuration,endpoint,body} from '../test-support/recovery-endpoint.js';
 function setup(t,kind='move-block') {
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'custody-'));
@@ -31,7 +32,7 @@ test('durable admission, interrupted reopen, fresh-state gate and observed delta
   assert.ok(landed);assert.equal(rt.status().status,'interrupted');
   const next=new CustodiedJobRuntime(root,body,options);
   assert.equal(next.status().status,'interrupted');next.connect(c.admission);
-  await next.drain(()=>assert.fail('no work before fresh state'));
+  await next.drain(a=>{assert.equal(a.kind,'mc.stop','only observation request before fresh state');return ep.apply(a);});
   next.observe({});await next.drain(()=>assert.fail('invalid state is not a witness'));
   await settle(next,c,ep);
   assert.equal(next.status().status,'done');
@@ -185,4 +186,16 @@ test('blocked material wait cannot be released by a tick without explicit observ
   assert.throws(()=>rt.accept({kind:'job.tick',body,payload:{}}),/explicit resume/);
   rt.observe(ep.state());await rt.drain(a=>ep.apply(a));assert.deepEqual(rt.snapshot(),before);
   rt.resume(c.admission);await settle(rt,c,ep);assert.equal(rt.status().status,'done');
+});
+
+test('completed legacy observed checkpoint upgrades without losing terminal public disposition',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'legacy-custody-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const options={authorize:()=>true},c=configuration('come'),ep=endpoint('come'),legacy=new ObservedJobRuntime(root,body,options);
+  legacy.connect(c.admission);legacy.accept({body,...c.context});legacy.accept({body,...c.event});
+  for(let n=0;n<5 && legacy.snapshot().core.job.status!=='done';n++) {
+    legacy.observe(ep.state());await legacy.drain(a=>ep.apply(a));
+  }
+  assert.equal(legacy.snapshot().core.job.status,'done');
+  const next=new CustodiedJobRuntime(root,body,options);assert.equal(next.status().status,'done');
+  next.connect(c.admission);await next.drain(a=>ep.apply(a));next.observe(ep.state());assert.equal(next.status().status,'done');
 });

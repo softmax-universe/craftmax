@@ -44,8 +44,10 @@ test('route loss is interrupted, a new generation requires fresh state, old mode
   let reply;const pending=host.admitGrounded('p_owner',()=>new Promise(r=>{reply=r;}),c.context);
   connector.routes.delete(body);connector.emit('status',{server:'fixture',state:'backoff'});
   assert.equal(host.snapshot().custody.status,'interrupted');
-  connector.routes.set(body,{server:'fixture',generation:2});host.connect();
-  const count=ep.sent.length;await host.drain();assert.equal(ep.sent.length,count);
+  connector.routes.set(body,{server:'fixture',generation:2});
+  // Paper can publish its initial state before the supervisor binds this host.
+  connector.emit('notification',{message:{method:'mc.state',params:{body,data:ep.state()}}});host.connect();
+  const count=ep.sent.length;await host.drain();assert.deepEqual(ep.sent.slice(count).map(a=>a.kind),['mc.stop']);
   reply({...c.event.payload,id:'late-job'});assert.deepEqual(await pending,{disposition:'superseded'});
   connector.emit('notification',{message:{method:'mc.state',params:{body,data:ep.state()}}});
   await host.drain();assert.equal(host.snapshot().custody.status,'done');

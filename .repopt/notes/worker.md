@@ -7,11 +7,7 @@
 - `minds/model-port/README.md`: token refresh; no partial recordings.
 
 - Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Model fixes: prompts/schema/grounding + eval; safety/auth stay coded.
-- Villager: `coglets/minecraft-villager/README.md`.
-- Golem: `docs/demo/adapter.md`.
-- `minds/model-port/README.md`: token refresh; no partial recordings.
-- Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
-- Hygiene: source `<1,000` LOC, minds500; `python3 scripts/file_size_ratchet.py`. Fix model behavior via prompts/schemas/grounding + eval, not regex routers; safety/auth stay coded.
+
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Owner-wall: `product-owner-wall` captures clarification/receipts/nested core before effects; receive faults latch flush.
@@ -85,7 +81,7 @@
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
-- Custody controls: use `CustodiedJobRuntime` / `connector/reference/job-custody.mjs`; status/stock never enter accept/drain. Stock reads a synchronous host projection, never an on-demand query (Paper also emits state after results). Resume waits for newer state; pause/cancel retire old outbox and model epochs before independent stop. Recheck route/epoch/outbox after synchronous authorization hooks: they can reenter controls.
+- Custody: `minds/memory/custody.README.md`. Status/stock bypass accept/drain; synchronous stock only (query also emits state). Reconnect/resume request fresh state. Controls fence epochs/outbox before stop; recheck after reentrant authorization.
 - Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
 - Fleet: `ops/fleet/README.md`; bounded last-known roster, exact route/generation fences, watchdog<=10s/1s. `node --test ops/fleet/*.test.mjs`:1,000 simulated helpers, no Paper/model.
 - Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.
@@ -108,4 +104,4 @@
 - NBR02/03/OWN19: no reducer. Source-pinned private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
 - OWN15: DirectMindHost/core captures failed routes, Stops and replan before effects; product text rendering mandatory. Never change fixture assertions.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- OWN15: DirectMindHost/core replay. NBR04: `product-owner-replies`; keep assertions/text gate.
+- NBR04: `product-owner-replies`; keep assertions/text gate.

@@ -15,6 +15,9 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
     super(root,body,options);
     this.awaitingState = null;
     const s = this.snapshot();
+    if(s.core.job && !s.custody && terminal.has(s.core.job.status)) {
+      s.custody={jobId:s.core.job.id,status:s.core.job.status,epoch:0};this.save(s);
+    }
     if (s.core.job && !terminal.has(s.custody?.status ?? s.core.job.status)
       && !suspended.has(s.custody?.status)) {
       // Reopening disk is an interruption, not a failed job or permission to send.
@@ -89,7 +92,11 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
       this.awaitingState=null;
       return this.live({kind:'custody.control',body:s.helperId,payload:{status:s.custody.status}});
     }
-    return s;
+    // The new route's initial state may precede host binding. Explicitly ask
+    // for a newer observation even when the stationary adapter stays silent.
+    const next=this.live({kind:'custody.control',body:s.helperId,payload:{status:'interrupted'}});
+    this.awaitingState=copy(admission);
+    return next;
   }
   observe(payload) {
     const s=this.snapshot();
