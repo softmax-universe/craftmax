@@ -5,7 +5,7 @@ Required invariants
 - `mc.feed` and `mc.breed` are opt-in player capabilities, not Paper helper capabilities. They are advertised only with an enabled native implementation. Paper claim rules are unchanged.
 - Args are exactly `{animal: "cow" | "sheep" | "pig" | "chicken" | "rabbit"}`. Feed confirms one adult; breed confirms two distinct adults entered love mode. Neither promises an offspring.
 - Restrict to stationary survival actors, safe carried hotbar food, unnamed adult farm animals, ordinary perception, line of sight and 2.75-block reach. No navigation or extra block/inventory mutation authority.
-- Recheck target identity, policy over actor/target volume, deadline, and cancellation before actual native packets, including after async look/equip. Confirm inbound status 18 plus exact selected-slot food decrement. Uncertain sent effects fence actor reuse.
+- Recheck survival mode, target identity, policy over actor/target volume, deadline, and cancellation before actual native packets, including after async look/equip. Select a sufficient safe hotbar stack even when earlier matching inventory stacks are ineligible. Confirm inbound status 18 plus exact selected-slot food decrement. Uncertain sent effects fence actor reuse.
 
 Suggested verification mechanism
 

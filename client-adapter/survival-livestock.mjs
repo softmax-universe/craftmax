@@ -36,13 +36,16 @@ export async function runNativeLivestock({bot,kernel,op,args,options,observe,nea
  if(kernel.livestockExecution)throw new PortError('busy','feeding owns actor');
  const rejected=code=>({receipt:{status:'rejected',code,cleanup:'released'}});
  const count=op==='mc.breed'?2:1,origin=bot.entity.position.clone();
- const food=bot.inventory.items().find(s=>foods[args.animal]?.includes(s.name));
- if(!food || food.count<count)return rejected('missing_materials');
+ const available=bot.inventory.items().filter(s=>foods[args.animal]?.includes(s.name)&&s.count>=count);
+ if(!available.length)return rejected('missing_materials');
+ const food=available.find(s=>s.slot>=36&&s.slot<45&&bot.inventory.slots[s.slot]===s&&supportedComponents(s));
+ if(!food)return rejected('unsupported');
  const safeFood=s=>s?.name===food.name && s.slot>=36&&s.slot<45&&bot.inventory.slots[s.slot]===s&&supportedComponents(s);
  if(!safeFood(food)||bot.currentWindow||bot.inventory.slots.slice(0,5).some(Boolean)||bot.inventory.slots[45]||bot.game.gameMode!=='survival')return rejected('unsupported');
  if(!bot.entity.onGround)return rejected('out_of_reach');
  let error,target,sent=false,hearts=false,nativeCount,foodCount,fed=0;
  const live=()=>{if(error)throw error;if(now()>=options.expiresAt)throw new PortError('deadline','feeding deadline expired');
+  if(bot.game.gameMode!=='survival')throw new PortError('unsupported','feeding requires survival mode');
   if(bot.health<=0||bot.interrupt_code||bot.currentWindow)throw new PortError('body_gone','feeding actor unavailable');
   if(bot.vehicle||bot.entity.elytraFlying||bot.usingHeldItem||!bot.entity.onGround||origin.distanceTo(bot.entity.position)>.05)throw new PortError('out_of_reach','feeding requires stationary actor');};
  const allowed=p=>{live();const yes=options.validateEffect({...p});live();if(yes!==true)throw new PortError('not_in_claim','feeding policy revoked');};

@@ -593,9 +593,9 @@
   },
   "client-adapter/survival-livestock.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9356985e6d386a6ff52274bb5c88e690272f26b7145f120b28d20dc16d1e6f48",
-    "callsSignature": "7e4d819a81164fadadba7f9b162920d60bcb1d528d38cbeae42075961e0caa9d",
-    "callCount": 155,
+    "executableSignature": "abc48884cb1779d49f69bb7829bc2632a89ce4bf6ad56cfdc0e05fa94c133333",
+    "callsSignature": "e33a95a5f43b67fc1505f90daf3b6789ced43d14f61e8ecdb996838fc31f9441",
+    "callCount": 159,
     "sendSites": [
       {
         "context": "<module>/installLivestockFence",

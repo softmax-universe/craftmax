@@ -47,6 +47,20 @@ test('preflight pair rejects named second animal without consuming first food',a
 test('hotbar, survival, vanilla components, reachable and visible target are mandatory',async()=>{
  for(const change of [f=>{f.bot.inventory.slots[37].components=[{type:'food',data:{}}];},f=>{f.bot.game.gameMode='creative';},f=>{f.bot.inventory.slots[45]={name:'wheat'};},f=>{f.bot.world.raycast=()=>({});}]){const f=fixture();change(f);try{const r=await f.run();assert.notEqual(r.receipt.status,'done');}catch(e){assert(e.code);}assert.equal(f.sends,0);}
 });
+test('eligible hotbar food is selected past earlier unusable or insufficient stacks',async()=>{
+ for(const slot of [9,36]){const f=fixture({op:'mc.breed'});f.bot.inventory.slots[slot]={name:'wheat',count:slot===9?64:1,slot};
+  assert.deepEqual((await f.run()).evidence,{animal:'cow',fed:2});assert.equal(f.sends,2);assert.equal(f.bot.inventory.slots[slot].count,slot===9?64:1);
+ }
+});
+test('late survival-mode loss sends nothing, releases cleanly and permits reuse',async()=>{
+ const f=fixture({look:f=>{f.bot.game.gameMode='creative';}});
+ await assert.rejects(f.run(),e=>e.code==='unsupported');assert.equal(f.sends,0);assert.equal(f.kernel.livestockExecution,null);assert.notEqual(f.kernel.fenced,true);
+ f.bot.game.gameMode='survival';f.bot.lookAt=async()=>{};assert.equal((await f.run()).receipt.status,'done');assert.equal(f.sends,1);
+});
+test('final packet callback revalidates survival mode before any native effect',async()=>{
+ const f=fixture({look:f=>{const prior=f.ctx.options.validateEffect;f.ctx.options.validateEffect=p=>{f.bot.game.gameMode='creative';return prior(p);};}});
+ await assert.rejects(f.run(),e=>e.code==='unsupported');assert.equal(f.sends,0);assert.equal(f.kernel.livestockExecution,null);
+});
 test('physics and navigation cannot extend feeding authority',async()=>{
  const f=fixture({look:f=>{assert.throws(()=>f.bot.pathfinder.goto({}),e=>e.code==='unsupported');const s=f.bot.physics.simulatePlayer();s.pos.x++;s.apply(f.bot);assert.equal(f.bot.entity.position.x,.5);}});await assert.rejects(f.run());assert.equal(f.sends,0);
 });
