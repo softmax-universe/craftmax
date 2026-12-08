@@ -71,9 +71,11 @@ demo/server.sh up
 eval "$(demo/server.sh env)"
 # Bound leaked fixture sockets as well as individual action deadlines. Linux/CI
 # uses coreutils timeout; kill the entire npm/Node group before tearing Paper down.
-# All 26 shipped suites remain selected. Their physical builds, fault holds,
-# haul jobs and server/mesh restarts exceed the old 15-minute aggregate bound.
-run_step --budget 30m npm --prefix driver run conformance -- --config conformance/config.demo.json
+# All 26 shipped suites remain selected. A measured serial run took 30 minutes
+# through check 159 (27.5 minutes in checks, the rest in fixture overhead), with
+# six checks still pending. Allow 40 minutes for the complete catalog and host
+# variance; individual action deadlines and the other 15-minute bounds stay put.
+run_step --budget 40m npm --prefix driver run conformance -- --config conformance/config.demo.json
 run_step node driver/demo/allay-demo.mjs
 if [ "$HOLD" = true ]; then
   OWN=false
