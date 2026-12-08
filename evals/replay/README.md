@@ -2,8 +2,9 @@
 
 Current aggregate qualification: [20 supported IDs / both classes, 40 real
 successful captures and guarded replays](../../docs/evidence/replay-aggregate-b6.md).
-Four current product hosts remain unsupported; every-story acceptance is OPEN.
-US-OWN-19 is separately qualified below; the linked aggregate is historical.
+US-OWN-18 adds the bounded recovery binding below; US-OWN-19 is separately
+qualified below. Three current product hosts remain unsupported; every-story
+acceptance is OPEN pending separate aggregate QA. The linked aggregate is historical.
 
 `node evals/replay/run.mjs mind TAPE --body ID` re-executes the current allowlisted helper
 reducer (core, click-menu, owner-replies, owner-wall, small-job product, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
@@ -50,7 +51,8 @@ never continue claiming complete capture.
 The NDJSON format is separate from `spec/v0.1/log/` and Connector `WireLog`:
 
 - Header: `format: craftmax-mind-tape`, `version: 1`, `mind: helper-core`, `helper-menu`, `demo-villager`, `demo-villager-product`, `product-owner-replies`, `product-limits`, `product-owner-wall`, `helper-guard`, `small-jobs-product` or `reference-away`, exact
-  `body` and `initial_memory` (fresh or explicit checkpoint).
+  `body` and `initial_memory` (fresh or explicit checkpoint). `product-recovery`
+  selects the actual recoverable-build transition, including initialization.
 - Step: `type: step`, contiguous one-based `seq`, exact `event` and `actions`,
   canonical `memory_sha256`. Object key order is insignificant, array order is not.
 - Footer: `type: end`, positive `steps`, `sha256` of all preceding UTF-8 bytes
@@ -119,7 +121,7 @@ queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
 build/core state), not the bare core. The flag is explicit and accepts any one
-of the twenty-three supported executable stories (the five no-mind probes use the
+of the twenty-four supported executable stories (the five no-mind probes use the
 separate script format below). Manual stories, batch and
 coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
@@ -206,8 +208,8 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 27 executable (twenty-three have supported bindings) and
-48 `mode: manual` deferrals. The supported set has eighteen `mode: mind` hosts and
+entries: 27 executable (twenty-four have supported bindings) and
+48 `mode: manual` deferrals. The supported set has nineteen `mode: mind` hosts and
 five `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -217,8 +219,8 @@ membership is not execution. Remaining capture support is a separate follow-up;
 every-story offline acceptance stays open. Counts reflect the current catalog,
 including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
-The four named unsupported product hosts are US-NBR-04,
-US-OWN-17, US-OWN-18 and US-OWN-22. Census membership is not execution
+The three named unsupported product hosts are US-NBR-04,
+US-OWN-17 and US-OWN-22. Census membership is not execution
 evidence; the separate aggregate still owns every-story offline qualification.
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
@@ -506,6 +508,52 @@ commands across its seven IDs/both classes, retaining fresh outputs and source
 hashes. That source-custody check is not the separate aggregate replay campaign.
 Earlier successful captures (57/63 inputs) and an interrupted requalification
 remain private diagnostics; they were not relabeled as final-source proof.
+
+## Product recovery capture (US-OWN-18)
+
+`node evals/stories/run.mjs --id US-OWN-18 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(and `--data-class adult`) records the actual shipped RecoverableBuildHost across
+the uninterrupted, runtime-SIGKILL, dropped-connection and Paper-restart cases.
+The fixed `product-recovery` binding runs the same pure transition as the host.
+Its explicit `recovery.initialize` input performs the real fresh-memory reset
+with the actual generated build-session ID; it cannot supply arbitrary restored
+memory. Subsequent build context, job, disconnect, appearance (including recorded
+time/new session) and actual adapter receipts preserve their complete order.
+Resume's deliberately undispatched initial inventory decision is retained as
+reducer output, not claimed as an adapter request or fabricated receipt.
+
+The parent owns one tape through all seven child runtime processes. Each child
+synchronously publishes a detached bounded observation into an exclusive 0600
+private mailbox, then waits for acknowledgement. The parent checks per-process
+before-memory continuity, recomputes full action/memory parity and fsyncs the tape
+BEFORE acknowledging; only then may the real host commit memory or dispatch.
+Atomic mailbox publication avoids depending on an IPC flush while the child is
+synchronously blocked. Capture faults/timeout, asynchronous or reentrant host
+observers permanently fence effects; late closed-host receipts cannot enter the
+observer. Child SIGKILL does not require a child footer: the parent drains its
+published prefix before recording the next actual runtime initialization.
+Normal teardown seals a diagnostic prefix even after a story assertion failure;
+capture faults invalidate it and never produce a usable saved command.
+
+Private tapes remain exclusive 0600 under a 0700 directory outside Git/artifacts.
+The per-run mailbox directories are 0700 and removed during finalization. No
+credentials, live models, restored world, uncertain text/action outbox or new
+production-custody acceptance is introduced. The unchanged physical story still
+requires four unique placements and stock/hand/drop conservation in all four
+cases, exact fresh owner summaries and audit/receipt equality. Successful offline
+decision parity is not world restoration or proof that every action was delivered.
+
+Owned disposable Paper qualification passed all three views for both classes.
+Each actual capture contains 170 normalized transitions, 149 reducer actions,
+seven real initializations and zero model replies. Counts describe these runs,
+not timing targets. After stopping the owned fixture and independently checking
+MC/RCON/adapter ports closed, both exact saved shell-quoted commands ran from `/`
+under the absolute no-network guard: exit 0, `{"status":"passed","steps":170}`,
+zero action/memory divergence. Repeat with each result's saved command as above.
+The separate aggregate report remains historical 20-ID/40-replay evidence;
+this leaf does not run the aggregate or close every-story acceptance.
+The [qualification record](../../docs/evidence/replay-own18-b6-qualification.json)
+retains actual D1 campaign/replacement command outcomes and qualified source hashes.
 
 ## Owned reference-world replay (T-REPLAY-adapter)
 

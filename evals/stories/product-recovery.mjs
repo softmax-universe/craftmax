@@ -13,8 +13,10 @@ import {endpointConfig} from '../../driver/src/client.mjs';
 import {owner,rcon,until,sleep} from '../../driver/conformance/fixture.mjs';
 import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs';
 import {ownerChest} from '../../driver/conformance/haul-owner-fixture.mjs';
+import {recoveryCapture} from '../replay/recovery-capture.mjs';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
-export function productRecoverySession(story,{dataClass='minor'}={}){
+export function productRecoverySession(story,{dataClass='minor',replayPath}={}){
+ const capture=recoveryCapture(replayPath);
  const cleanup=[];let preparation,closed=false,stage='setup';
  const run=async signal=>{
   assert.equal(story.id,'US-OWN-18');assert.ok(process.env.CRAFTMAX_STATE,'restarts require an explicitly owned disposable Paper state');signal.throwIfAborted();
@@ -28,9 +30,11 @@ export function productRecoverySession(story,{dataClass='minor'}={}){
   const cases=['uninterrupted','runtime-kill','connection-drop','server-restart'],reports=[],allLines=[];
   const observeOwner=()=>f.o.bot.on('messagestr',l=>{if(l.startsWith(`${f.data.name}: `))allLines.push(l);});observeOwner();
   const child=(mode,options)=>{
-   const messages=[],p=fork(new URL('./product-recovery-child.mjs',import.meta.url),[f.body,mode,JSON.stringify(options)],{env:{...process.env,CRAFTMAX_PROXY_URL:proxy.url},stdio:['ignore','pipe','pipe','ipc']});
+   const relay=capture.begin();
+   const messages=[],p=fork(new URL('./product-recovery-child.mjs',import.meta.url),[f.body,mode,JSON.stringify({...options,...(relay?{captureDirectory:relay.directory}:{})})],{env:{...process.env,CRAFTMAX_PROXY_URL:proxy.url},stdio:['ignore','pipe','pipe','ipc']});
    let stderr='';p.stderr.on('data',b=>{stderr+=b;});p.stdout.resume();p.on('message',m=>messages.push(m));
-   const ended=once(p,'exit').then(([code,signal])=>({code,signal,messages,stderr}));
+   const ended=once(p,'close').then(([code,signal])=>{relay?.close();return {code,signal,messages,stderr};});
+   ended.catch(()=>{}); // teardown owns failure even if an earlier assertion exits
    cleanup.push(async()=>{if(p.exitCode===null&&p.signalCode===null){p.kill('SIGKILL');await ended;}});return {p,ended,messages};
   };
   for(const scenario of cases){
@@ -76,5 +80,9 @@ export function productRecoverySession(story,{dataClass='minor'}={}){
   }
   return {wire:{product:true,cases:4,runtimeKills:1,connectionDrops:1,serverRestarts:1,freshSummaries:4,violations:0},owner:{exactFeedback:true,worldMatchesUninterrupted:true,handEmpty:true},server:{auditMatches:true,conservedItems:12,uniquePlacements:4,noDrops:true}};
  };
- return {async collect(step,{signal}){if(closed)throw Error('recovery story closed');preparation??=run(signal).catch(e=>{throw Error(`${e.message} at ${stage}`);});return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}for(const fn of cleanup.reverse())await fn();}};
+ return {async collect(step,{signal}){if(closed)throw Error('recovery story closed');preparation??=run(signal).catch(e=>{throw Error(`${e.message} at ${stage}`);});return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}
+  const errors=[];for(const fn of cleanup.reverse()){try{await fn();}catch(e){errors.push(e);}}
+  try{capture.finish();}catch(e){errors.push(e);}
+  if(errors.length)throw new AggregateError(errors,'recovery cleanup/capture failed');
+ },replay:()=>capture.info()};
 }
