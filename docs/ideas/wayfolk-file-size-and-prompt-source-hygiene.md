@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: shipped
 priority: medium
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (AGENTS.md)
@@ -28,6 +28,12 @@ No bulk decomposition of existing files, generated-source caps, or replacement o
 
 ## Acceptance Criteria
 
-- [ ] `.repopt/repo-loop.yaml` includes the ratchet file-size probe and `repopt doctor . --run-probes` passes cleanly on `main`.
-- [ ] `AGENTS.md` and `.repopt/notes/worker.md` encode the file-size cap and fix-model-at-source rule concisely (keeping `.repopt/notes/worker.md <= 4,000` tokens).
-- [ ] `docs_and_partner_boundary_check` and `bash scripts/check.sh fast` pass.
+- [x] `.repopt/repo-loop.yaml` includes the ratchet file-size probe and `repopt doctor . --run-probes` passes cleanly (also required on merged `main`).
+- [x] `AGENTS.md` and `.repopt/notes/worker.md` encode the file-size cap and fix-model-at-source rule concisely (keeping `.repopt/notes/worker.md <= 4,000` tokens).
+- [x] `docs_and_partner_boundary_check` and `bash scripts/check.sh fast` pass.
+
+## Shipped Design & Verification
+
+- `source_file_size_ratchet` runs stdlib Python negative controls plus `scripts/file_size_ratchet.py`. Physical lines include comments/blanks and an unterminated last line. The engineering target is `<1,000`; the probe rejects `>1,000` (all `minds/` source, including tests/host glue: `>500`). It scans tracked and nonignored untracked source extensions, excluding generated/vendor/build paths, `*.generated.*`, JSON/JSONL and locks. A `@generated` comment alone grants no exemption.
+- `.repopt/file-size-allowlist.json` maps grandfathered paths to exact current LOC. The initial census needs no exemptions (the oversized vendored generated binding is excluded). Lower ceilings with every shrink, remove entries at/below the limit or on deletion; never add entries or raise ceilings. The probe compares against `--base-ref` / `CRAFTMAX_GATE_BASE` (default `origin/main`); missing history fails closed. First adoption can only grandfather already-oversized base files.
+- `python3 -m unittest discover -s scripts -p 'test_file_size_ratchet.py' -v`: 14 real-Git tests cover boundaries, new/modified files, shrink/regrowth, exemption injection, missing history, exclusions and source symlinks. `repopt doctor . --run-probes --quiz`: 123 checks pass; `bash scripts/check.sh fast`: 135 recorded metrics pass (jobs/stories not run). No model/runtime behavior or safety guards changed.
