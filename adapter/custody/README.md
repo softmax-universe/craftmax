@@ -6,6 +6,47 @@ an operator server or merge it as completion of the custody prerequisite.
 qualification override, environment flag or late-attach mode. Its separate jar
 is not packaged into the adapter, image or frozen product configuration.
 
+## Hidden-definition boundary (still NOT production qualification)
+
+Required invariant is unchanged: useful complete world/inventory custody and
+generation-fenced resume consumption. Production admission is still OFF; the
+BlockWorld/HelperInventory private commits and real resume consumer are not wired.
+Do not mark this draft ready or merge it as the prerequisite's completion.
+
+The hidden-writer counterexample is now a checked-in regression rather than an
+unretained scratch file. The Java 21 startup agent retransforms the exact native
+byte-array operand in Lookup's ClassDefiner, before class initialization. It covers
+both public hidden definitions, reflective/dynamic Lookup invocation, and runtime
+LambdaMetafactory application writers retained before binding. Ordinary class
+definitions still use Instrumentation. Caller arrays, lookup privileges, flags,
+options and class data are preserved. Unsupported layout/module readability
+refuses definition/startup, never falls back to raw bytes. Later boundary
+retransformation permanently stops the epoch. Bootstrap/platform code remains a
+separate coverage obligation, not an application-namespace exemption.
+
+A narrow independent review reproduced an earlier-agent hidden writer retained
+before installation. Startup now rejects preexisting application code (including
+hidden code), except the exact already-running startup-agent class. A real
+two-agent regression observes the retained hidden class and then refuses startup.
+
+Instrumented non-native method-handle targets keep their own write barriers.
+Actual supported adaptations performed by the bootstrap bridge retain target
+provenance; field setters, constructors, native/bootstrap targets and unknown
+combinators remain opaque. This is not a caller-selected helper permission.
+Reader grants remain valid; identical stores in the target revoke synchronously.
+
+Executed unit verification with pinned Paper/concurrentutil inputs: 230 custody
+tests, zero failures/errors/skips. Ordinary adapter test/jar: 622 tests, zero
+failures/errors/skips. No frozen config/job schemas, deployment, signing or soak.
+Native proof `evidence/native-hidden-definition-paper.json` passes on unchanged
+source: all 92 captured hashes match and all owned ports close. It retains the
+actual ProtectionFixture equal replacements, native alias/owner/registry controls
+and useful TEST helper commits. The first native attempt exposed Paper's hidden
+MethodHandle event executor as an opaque callback; its failed log is preserved as
+`evidence/native-hidden-unclassified-handle-failure.log`. Actual instrumented-method
+adaptation provenance fixes that regression without blanket-exempting callbacks.
+Neither these tests nor the granting TEST ledger enable production acquisition.
+
 ## Registry/holder ancestry checkpoint (still NOT completion)
 
 Required invariant: useful continuous exclusive world/inventory custody, with
@@ -54,8 +95,9 @@ not reused as final-source proof. No full-producer approval is claimed.
 Still required: full world/server registration and lookup alternatives (including
 holder completion arrays), block-entity/container and helper lifecycle, ordinary
 item/canonical metadata, remaining writer/definition coverage, private commits
-and resume authority integration. The existing hidden-definition counterexample
-remains unresolved. No deployment, signing, soak or frozen config/job changes.
+and resume authority integration. The hidden-definition regression is addressed
+in the section above; this does not qualify the complete production producer.
+No deployment, signing, soak or frozen config/job changes.
 
 ## Transactional chunk/section checkpoint (still NOT completion)
 

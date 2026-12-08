@@ -174,6 +174,21 @@ final class StoreTransformer {
                     }
                     @Override public void visitMethodInsn(int opcode, String owner, String method,
                                                            String desc, boolean isInterface) {
+                        if (opcode == INVOKEVIRTUAL && owner.equals("java/lang/invoke/MethodHandle")
+                                && handleAdaptation(method, desc)) {
+                            super.visitMethodInsn(INVOKESTATIC, HOOK.getInternalName(), "handle" + method,
+                                "(Ljava/lang/invoke/MethodHandle;" + desc.substring(1), false);
+                            return;
+                        }
+                        if (opcode == INVOKEVIRTUAL && hiddenDefinition(owner, method)) {
+                            // Hidden definitions never reach ClassFileTransformer.
+                            // Keep the actual caller's Lookup (including its full
+                            // privilege/package) but transform a private byte copy
+                            // in the bootstrap helper before the JVM can define it.
+                            super.visitMethodInsn(INVOKESTATIC, HOOK.getInternalName(), method,
+                                "(Ljava/lang/invoke/MethodHandles$Lookup;" + desc.substring(1), false);
+                            return;
+                        }
                         int destination = staticDestination(owner, method);
                         boolean collection = opcode != INVOKESTATIC && owner.startsWith("java/util/")
                             && COLLECTION_WRITES.contains(method);
@@ -203,6 +218,9 @@ final class StoreTransformer {
                                 dup(); loadLocal(locals[0], args[0]); loadLocal(locals[1], args[1]);
                                 push(callSite);
                                 invokeStatic(HOOK, new Method("beforeInvocation", "(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;"));
+                            } else if (owner.equals("java/lang/invoke/MethodHandle") && method.startsWith("invoke")) {
+                                dup(); push(callSite);
+                                invokeStatic(HOOK, new Method("beforeHandle", "(Ljava/lang/invoke/MethodHandle;Ljava/lang/String;)Ljava/lang/Object;"));
                             } else if (opaque) {
                                 push(callSite);
                                 invokeStatic(HOOK, new Method("opaque", "(Ljava/lang/String;)Ljava/lang/Object;"));
@@ -230,8 +248,27 @@ final class StoreTransformer {
         return writer.toByteArray();
     }
 
+    private static boolean handleAdaptation(String name, String descriptor) {
+        return switch (name + descriptor) {
+            case "asType(Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/MethodHandle;",
+                 "bindTo(Ljava/lang/Object;)Ljava/lang/invoke/MethodHandle;",
+                 "asFixedArity()Ljava/lang/invoke/MethodHandle;",
+                 "asVarargsCollector(Ljava/lang/Class;)Ljava/lang/invoke/MethodHandle;",
+                 "asSpreader(Ljava/lang/Class;I)Ljava/lang/invoke/MethodHandle;",
+                 "asCollector(Ljava/lang/Class;I)Ljava/lang/invoke/MethodHandle;" -> true;
+            default -> false;
+        };
+    }
+    private static boolean hiddenDefinition(String owner, String method) {
+        return owner.equals("java/lang/invoke/MethodHandles$Lookup")
+            && (method.equals("defineHiddenClass") || method.equals("defineHiddenClassWithClassData"));
+    }
+
     static boolean bootstrapWriter(String owner, String method) {
-        return staticDestination(owner, method) >= 0 || opaqueInvocation(owner, method)
+        // The existing indirect bridge must also cover retained Lookup method
+        // references and LDC handles: fencing only the factory's execution is
+        // insufficient when its hidden writer is used after a later admission.
+        return hiddenDefinition(owner, method) || staticDestination(owner, method) >= 0 || opaqueInvocation(owner, method)
             || (owner.equals("java/lang/reflect/Method") && method.equals("invoke"))
             || (owner.startsWith("java/util/") && COLLECTION_WRITES.contains(method))
             || (owner.equals("java/lang/reflect/Field") && method.startsWith("set") && !method.equals("setAccessible"));

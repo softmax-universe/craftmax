@@ -32,7 +32,7 @@ shadowJar {
     reproducibleFileOrder = true
     relocate 'org.objectweb.asm', 'com.softmax.craftmax.custody.shaded.asm'
     manifest { attributes('Premain-Class': 'com.softmax.craftmax.custody.agent.CustodyAgent',
-        'Can-Redefine-Classes': 'false', 'Can-Retransform-Classes': 'false') }
+        'Can-Redefine-Classes': 'false', 'Can-Retransform-Classes': 'true') }
 }
 test {
     dependsOn shadowJar
@@ -54,7 +54,7 @@ tasks.register('nativeProbeJar', Jar) {
     preserveFileTimestamps = false
     reproducibleFileOrder = true
     manifest { attributes('Premain-Class': 'com.softmax.craftmax.custody.probe.NativeProbeAgent',
-        'Can-Redefine-Classes': 'false', 'Can-Retransform-Classes': 'false') }
+        'Can-Redefine-Classes': 'false', 'Can-Retransform-Classes': 'true') }
 }
 
 // Opt-in real pinned input; never download/run a server from unit tests.

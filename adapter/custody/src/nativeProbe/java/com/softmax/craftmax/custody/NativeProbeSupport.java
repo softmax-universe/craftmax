@@ -168,6 +168,9 @@ public final class NativeProbeSupport {
     public static void start(Instrumentation instrumentation) {
         if (NativeProbeSupport.class.getClassLoader() != null) throw new IllegalStateException("not bootstrap");
         JdkStorageGraph.open(instrumentation);
+        MonitorRuntime.requireStartupCensus(instrumentation, "com.softmax.craftmax.custody.probe.NativeProbeAgent");
+        try { HiddenDefinitions.install(instrumentation, () -> LEDGER.stop("probe hidden-definition coverage lost")); }
+        catch (Exception failure) { throw new IllegalStateException("probe hidden-definition interception failed", failure); }
         BoundaryHooks.install(BOUNDARY);
         PaperSemanticTransformer semantic = new PaperSemanticTransformer();
         StoreTransformer stores = new StoreTransformer();

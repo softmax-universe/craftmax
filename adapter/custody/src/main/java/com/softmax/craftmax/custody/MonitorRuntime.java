@@ -30,6 +30,13 @@ public final class MonitorRuntime {
             throw new IllegalStateException("custody runtime must be bootstrap owned");
         if (installed) throw new IllegalStateException("custody runtime already installed");
         JdkStorageGraph.open(instrumentation);
+        requireStartupCensus(instrumentation, "com.softmax.craftmax.custody.agent.CustodyAgent");
+        try { HiddenDefinitions.install(instrumentation, () -> {
+            enforcementHealthy = false;
+            failures.incrementAndGet();
+            LEDGER.stop("hidden-definition boundary coverage lost");
+        }); }
+        catch (Exception failure) { throw new IllegalStateException("hidden-definition interception failed", failure); }
         for (Class<?> type : instrumentation.getAllLoadedClasses()) {
             String name = type.getName();
             if (name.startsWith("net.minecraft.") || name.startsWith("org.bukkit.craftbukkit."))
@@ -88,6 +95,16 @@ public final class MonitorRuntime {
                     && owner.getName().equals("sun.reflect.misc.MethodUtil")) return false;
         }
         return true;
+    }
+    static void requireStartupCensus(Instrumentation instrumentation, String agentName) {
+        Class<?> agent;
+        try { agent = Class.forName(agentName, false, ClassLoader.getSystemClassLoader()); }
+        catch (ClassNotFoundException failure) { throw new IllegalStateException("missing startup agent identity", failure); }
+        for (Class<?> type : instrumentation.getAllLoadedClasses()) {
+            ClassLoader loader = type.getClassLoader();
+            if (loader == null || loader == ClassLoader.getPlatformClassLoader() || type.isArray() || type == agent) continue;
+            throw new IllegalStateException("application code predates write-boundary installation: " + type.getName());
+        }
     }
     public static Status status() {
         return new Status(installed, false, transformed.get(), failures.get(), UNQUALIFIED);

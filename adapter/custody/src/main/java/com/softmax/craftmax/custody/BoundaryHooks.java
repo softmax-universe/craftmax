@@ -8,6 +8,64 @@ public final class BoundaryHooks {
         if (boundary != null) throw new IllegalStateException("write boundary already installed");
         boundary = java.util.Objects.requireNonNull(value);
     }
+    /** Hidden classes bypass instrumentation's ordinary definition callback.
+     * Transform before definition, even before a boundary/lease exists: a hidden
+     * writer can be retained indefinitely and used after future admissions.
+     * Never fall back to the original bytes if transformation is unsupported.
+     * The transformer's bytecode hierarchy is seeded with these supplied bytes,
+     * so self references need no (nonexistent) loader resource for the hidden class. */
+    public static java.lang.invoke.MethodHandles.Lookup defineHiddenClass(
+            java.lang.invoke.MethodHandles.Lookup lookup, byte[] bytes, boolean initialize,
+            java.lang.invoke.MethodHandles.Lookup.ClassOption[] options) throws IllegalAccessException {
+        java.util.Objects.requireNonNull(lookup);
+        byte[] transformed = HiddenDefinitions.installed() ? bytes
+            : new StoreTransformer().transform(bytes.clone(), lookup.lookupClass().getClassLoader());
+        return lookup.defineHiddenClass(transformed, initialize, options);
+    }
+    public static java.lang.invoke.MethodHandles.Lookup defineHiddenClassWithClassData(
+            java.lang.invoke.MethodHandles.Lookup lookup, byte[] bytes, Object classData, boolean initialize,
+            java.lang.invoke.MethodHandles.Lookup.ClassOption[] options) throws IllegalAccessException {
+        java.util.Objects.requireNonNull(lookup);
+        byte[] transformed = HiddenDefinitions.installed() ? bytes
+            : new StoreTransformer().transform(bytes.clone(), lookup.lookupClass().getClassLoader());
+        return lookup.defineHiddenClassWithClassData(transformed, classData, initialize, options);
+    }
+
+    /** The Java 21 native-definition byte operand, including reflection, dynamic
+     * handles and JDK application factories. Ordinary definitions retain their
+     * standard Instrumentation transform. Flag 2 is the pinned HIDDEN flag. */
+    public static byte[] hiddenDefinitionBytes(byte[] bytes, java.lang.invoke.MethodHandles.Lookup lookup, int flags) {
+        ClassLoader loader = lookup.lookupClass().getClassLoader();
+        if ((flags & 2) == 0 || loader == null || loader == ClassLoader.getPlatformClassLoader()) return bytes;
+        // Instrumentation adds monitor readability for ordinary transformed
+        // classes. Hidden definitions bypass that service; never define a body
+        // whose first barrier would fail linkage after a raw mutation prefix.
+        if (!lookup.lookupClass().getModule().canRead(BoundaryHooks.class.getModule()))
+            throw new IllegalStateException("hidden application module cannot read the custody boundary");
+        return new StoreTransformer().transform(bytes.clone(), loader);
+    }
+
+    public static Object beforeHandle(java.lang.invoke.MethodHandle handle, String site) {
+        return InstrumentedHandles.safe(handle) ? null : opaque(site);
+    }
+    public static java.lang.invoke.MethodHandle handleasType(java.lang.invoke.MethodHandle source, java.lang.invoke.MethodType type) {
+        return InstrumentedHandles.asType(source,type);
+    }
+    public static java.lang.invoke.MethodHandle handlebindTo(java.lang.invoke.MethodHandle source, Object value) {
+        return InstrumentedHandles.bindTo(source,value);
+    }
+    public static java.lang.invoke.MethodHandle handleasFixedArity(java.lang.invoke.MethodHandle source) {
+        return InstrumentedHandles.asFixedArity(source);
+    }
+    public static java.lang.invoke.MethodHandle handleasVarargsCollector(java.lang.invoke.MethodHandle source, Class<?> array) {
+        return InstrumentedHandles.asVarargsCollector(source,array);
+    }
+    public static java.lang.invoke.MethodHandle handleasSpreader(java.lang.invoke.MethodHandle source, Class<?> array, int length) {
+        return InstrumentedHandles.asSpreader(source,array,length);
+    }
+    public static java.lang.invoke.MethodHandle handleasCollector(java.lang.invoke.MethodHandle source, Class<?> array, int length) {
+        return InstrumentedHandles.asCollector(source,array,length);
+    }
     public static Object before(Object storage, Object newReference, String site) {
         WriteBoundary current = boundary;
         return current == null ? null : current.before(storage, newReference, site);

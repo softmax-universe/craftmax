@@ -4,7 +4,8 @@ import java.lang.instrument.Instrumentation;
 import java.nio.file.Path;
 import java.util.jar.JarFile;
 
-/** Startup only. No agentmain, late attach, retransform or plugin-local hook copy. */
+/** Startup only. No agentmain, late attach or plugin-local hook copy. The runtime
+ * retransforms only the Java 21 hidden-definition boundary during startup. */
 public final class CustodyAgent {
     private CustodyAgent() {}
     public static void premain(String arguments, Instrumentation instrumentation) throws Exception {
