@@ -40,7 +40,7 @@ export async function runLive(opts) {
     const port = Number(process.env.FAST_LOOP_PORT ?? 28800);
     const origin = `http://127.0.0.1:${port}`;
     console.log(`Join Paper 1.21.8 at 127.0.0.1:${process.env.MC_PORT}; /helper claim then /helper spawn Pip. Open ${origin}`);
-    session = await createSession({ serverConfig: config, body: opts.body, player: opts.player, port,
+    session = await createSession({ serverConfig: config, body: opts.body, player: opts.player, port, discoveryTimeout: 600000,
       handler: async (req, res) => {
         const json = (status, data) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(data)); };
         try {

@@ -94,7 +94,9 @@ export async function liveBackend({ server, url, workspace, token, reading, sess
           const current = JSON.stringify([tasks, session.metrics.builder_wakes, session.metrics.registration_changed]);
           quiet = current === previous ? quiet + 1 : 0; previous = current;
           await delay(500);
-          return tasks.every(t => ['done', 'failed', 'cancelled'].includes(t.status)) && quiet >= 4;
+          // No-model registration study ends blocked after bounded failures.
+          // Blocked is non-workable in Factory, unlike pending/in_progress.
+          return tasks.every(t => ['done', 'blocked', 'cancelled'].includes(t.status)) && quiet >= 4;
         }, 90000);
       },
       async close() {

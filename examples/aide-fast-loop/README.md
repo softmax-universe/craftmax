@@ -97,6 +97,13 @@ measurement. Idle uses Connector's production ping/pong, never synthetic helper
 actions. Warm pulls and the live body route are checked after idle. Dig receipts
 are checked against an independent Mineflayer block observation.
 
+The no-model startup study can end `blocked` after bounded credential refusals;
+that is a non-workable Factory state, not a benchmark action failure. It remains
+visible in startup counts. The bridge keeps all request deduplication entries:
+the demo fails closed at 90,000 requests and requires restart/reconciliation,
+rather than evicting IDs or replaying work. Relay loss also latches the session
+unhealthy; automatic reconnect is not evidence of a restored subscription.
+
 Offline mode exercises the same policy, runner, schemas, real loopback
 WebSockets, Connector and bridge with an explicitly synthetic adapter/backend;
 it does not exercise v4, Minecraft physics, LLMs or prove five-minute physical

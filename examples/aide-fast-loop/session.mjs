@@ -16,7 +16,7 @@ export async function until(predicate, timeout = 20000) {
 
 // The offline backend is explicitly a protocol fixture, not a v4 substitute in
 // live acceptance. Both modes use production Connector + Aide2Bridge over WS.
-export async function createSession({ offline = false, serverConfig, body, player, port = 0, handler, onWire = () => {} } = {}) {
+export async function createSession({ offline = false, serverConfig, body, player, port = 0, handler, discoveryTimeout = 20000, onWire = () => {} } = {}) {
   const s = new EventEmitter();
   Object.assign(s, { latest: new Map(), receipts: [], registration: null,
     metrics: { registration_changed: 0, builder_wakes: 0, disconnects: 0, senses: 0 }, pending: new Map() });
@@ -88,10 +88,24 @@ export async function createSession({ offline = false, serverConfig, body, playe
         s.metrics.disconnects++; s.latest.clear();
       }
     });
-    bridge = s.bridge = new Aide2Bridge({ connector, platformURL: url, workspaceId: workspace, token });
+    // Retain deduplication for the full session; never evict IDs to make room.
+    // Budget covers 1,000 triplets plus bounded post-receipt polling.
+    bridge = s.bridge = new Aide2Bridge({ connector, platformURL: url, workspaceId: workspace, token, maxRequests: 100000 });
     bridge.on('status', status => { if (status.state !== 'ready') s.latest.clear(); });
     bridge.start();
-    await until(() => bridge.ready && connector.routes.size > 0 && (offline ? s.registration?.actuators.length : backend.address()));
+    let transportLost = false;
+    bridge.ws.once('close', () => {
+      if (closed) return;
+      transportLost = true; s.metrics.disconnects++; s.latest.clear();
+    });
+    const request = s.call;
+    let requests = 0;
+    s.call = (method, params) => {
+      assert.ok(!transportLost, 'Relay lost: restart and reconcile; subscriptions are no longer live');
+      assert.ok(++requests <= 90000, 'Demo session request budget exhausted: restart and reconcile');
+      return request(method, params);
+    };
+    await until(() => bridge.ready && connector.routes.size > 0 && (offline ? s.registration?.actuators.length : backend.address()), discoveryTimeout);
     if (!offline) s.registration = backend.registration();
     await until(() => !bridge.registering);
     await s.call('subscribe', { sensor: 'mc_state', interval_ms: 50 });
@@ -102,7 +116,7 @@ export async function createSession({ offline = false, serverConfig, body, playe
     await until(() => s.latest.has(s.selected.body));
     const pulled = (await s.call('pull', { sensor: 'mc_state', args: { body: s.selected.body } })).value.bodies;
     assert.ok(pulled.some(b => b.body === s.selected.body && b.server === s.selected.server));
-    s.healthy = () => !closed && bridge.ready && connector.routes.get(s.selected.body)?.server === s.selected.server;
+    s.healthy = () => !closed && !transportLost && bridge.ready && connector.routes.get(s.selected.body)?.server === s.selected.server;
     s.backend = backend;
     return s;
   } catch (e) { await s.close(); throw e; }
