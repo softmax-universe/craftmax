@@ -133,8 +133,6 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 | [wayfolk-mc-knowledgebase-and-prompt-hygiene](wayfolk-mc-knowledgebase-and-prompt-hygiene.md) | shipped | medium | minds, docs | Version-pinned MC 1.21.8 knowledgebase, schema-generated tool docs & reasoning split |
 | [wayfolk-zero-llm-upkeep](wayfolk-zero-llm-upkeep.md) | proposed | high | minds | Zero-LLM background homestead upkeep with modest stock ceilings |
 | [wayfolk-scoped-memory-privacy](wayfolk-scoped-memory-privacy.md) | shipped | high | minds | Reader-scoped typed memory; private facts never pass to delegates or anonymous turns |
-| [wayfolk-token-activity-timeout](wayfolk-token-activity-timeout.md) | proposed | high | minds, connector | Token-activity inactivity timeout for streaming LLM calls |
-| [wayfolk-scoped-memory-privacy](wayfolk-scoped-memory-privacy.md) | proposed | high | minds | Scoped memory privacy (`owner_private` vs. `plot_shared` vs. `village_public`) |
 | [wayfolk-token-activity-timeout](wayfolk-token-activity-timeout.md) | shipped | high | minds, connector | Token-activity inactivity timeout for streaming LLM calls |
 | [wayfolk-sleep-consolidation-and-demo-learning](wayfolk-sleep-consolidation-and-demo-learning.md) | shipped | medium | minds | Opt-in scoped idle consolidation and owner-confirmed structural demonstration drafts |
 | [wayfolk-death-recovery-and-survival-skills](wayfolk-death-recovery-and-survival-skills.md) | proposed | medium | client_adapter, minds | Client-adapter death drop recovery, pastures, villager trading & bounded Nether round-trips |
