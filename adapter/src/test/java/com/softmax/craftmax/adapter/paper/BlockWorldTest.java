@@ -20,6 +20,30 @@ import static org.mockito.Mockito.*;
 
 class BlockWorldTest {
     @Test
+    void logGuardRechecksEveryFaceIncludingPreviouslyOccludedMarkers() {
+        Block log = mock(Block.class), neighbor = mock(Block.class);
+        when(log.getType()).thenReturn(Material.OAK_LOG);
+        for (var face : List.of(org.bukkit.block.BlockFace.DOWN, org.bukkit.block.BlockFace.UP,
+            org.bukkit.block.BlockFace.NORTH, org.bukkit.block.BlockFace.SOUTH,
+            org.bukkit.block.BlockFace.EAST, org.bukkit.block.BlockFace.WEST)) {
+            Block air = mock(Block.class);
+            when(air.getType()).thenReturn(Material.AIR);
+            when(log.getRelative(face)).thenReturn(air);
+        }
+        assertFalse(BlockWorld.protectedLog(log));
+        when(log.getRelative(org.bukkit.block.BlockFace.EAST)).thenReturn(neighbor);
+        for (Material marker : List.of(Material.OAK_PLANKS, Material.STONE_SLAB, Material.OAK_STAIRS,
+            Material.OAK_DOOR, Material.TORCH, Material.WALL_TORCH, Material.GLASS,
+            Material.RED_STAINED_GLASS, Material.GLASS_PANE, Material.CHEST)) {
+            when(neighbor.getType()).thenReturn(marker);
+            assertTrue(BlockWorld.protectedLog(log), marker.name());
+        }
+        when(neighbor.getType()).thenReturn(Material.OAK_LEAVES);
+        assertFalse(BlockWorld.protectedLog(log));
+        when(neighbor.getType()).thenReturn(Material.GLASS);
+        assertTrue(BlockWorld.protectedLog(log), "prior safe observation never authorizes a later unsafe commit");
+    }
+    @Test
     void onlyNearestBlocksReportsVisibleAirBesideLogsAndRecentMutations() {
         World world = mock(World.class);
         Mob mob = mock(Mob.class);

@@ -76,6 +76,34 @@ function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk'
     get memory(){return memory;},get queue(){return queue;},get pos(){return pos;},
     start:()=>send('job.start',{id:'one',kind:'forestry',params:{base}})};
 }
+test('pause during scaffold-soil discovery resumes discovery before access-plan use',()=>{
+ const r=rig({height:6,visible:(b,pos,phase)=>key(b.pos)!=='-3,63,0'||phase!=='discover'||pos.x!==-1});
+ r.start();r.next();assert.ok(r.memory.job.tree);assert.equal(r.memory.job.coverageVerified,false);
+ r.send('job.pause');while(r.queue[0]?.kind!=='mc.stop')r.queue.shift();r.run();
+ assert.equal(r.memory.job.status,'paused');
+ r.send('job.resume',{pos:r.pos});r.run();clean(r,{logs:6,planted:1});
+});
+for(const commands of [['job.cancel','job.pause'],['job.pause','job.cancel']])test(`cancel is monotonic across ${commands.join(' then ')}`,()=>{
+ const r=rig({height:6});r.start();r.until(()=>r.memory.job.phase==='cut-scan');
+ for(const command of commands)r.send(command);
+ while(r.queue[0]?.kind!=='mc.stop')r.queue.shift();r.run();
+ assert.equal(r.memory.job.status,'cancelled');assert.deepEqual(r.memory.job.pillar_blocks,[]);
+ const cuts=r.mutations.length;r.send('job.resume',{pos:r.pos});r.run();assert.equal(r.mutations.length,cuts);
+});
+test('wide scaffold preflights the staging waypoint before any placement',()=>{
+ const r=rig({height:5,bodyWidth:1.4,ownerClaim:{min:{...claim.min,x:-3},max:claim.max}});
+ r.start();r.run();assert.equal(r.mutations.length,0);assert.equal(r.memory.job.reason,'no-bounded-scaffold');
+});
+test('multi-view old air cannot authorize a cut without a trusted atomic log guard',()=>{
+ let cutViews=0;
+ const r=rig({visible:(b,pos,phase)=>{
+   if(phase!=='cut-scan')return true;
+   if(key(b.pos)==='0,66,0')cutViews++;
+   return key(b.pos)!==(cutViews===1?'1,66,0':'-1,66,0');
+ }});
+ r.start();r.run();assert.equal(r.memory.job.reason,'cut-target-not-safe');
+ assert.equal(r.mutations.length,0);
+});
 test('wide walking body plans an offset platform without cutting first',()=>{
  const r=rig({height:5,bodyWidth:1.4});r.start();r.next();
  assert.equal(r.memory.job.wide,true);

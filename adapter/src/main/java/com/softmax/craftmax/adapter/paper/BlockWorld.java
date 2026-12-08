@@ -94,6 +94,19 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         Player p=owner.get();
         return p==null || !p.getWorld().equals(entity.getWorld()) ? "no_owner_online" : null;
     }
+    // A restrictive reference-adapter guard, not a hidden-block observation.
+    // check() runs at admission, each dig tick and again AFTER protection callbacks
+    // on the server thread, immediately before mutation. Multi-view clients cannot
+    // make this atomic safety decision from stale ray-visible scans alone.
+    static boolean protectedLog(Block block) {
+        if (!block.getType().name().endsWith("_LOG")) return false;
+        for (BlockFace face : FACES) {
+            String name = block.getRelative(face).getType().name();
+            if (name.matches(".*(_PLANKS|_SLAB|_STAIRS|_DOOR|_TRAPDOOR|TORCH|GLASS(_PANE)?)$")
+                || name.matches(".*(WATER|LAVA|CHEST|BARREL|SHULKER|HOPPER|FURNACE).*")) return true;
+        }
+        return false;
+    }
     public String check(Action a,String original) {
         if(!validHeight(a)) return "not_in_claim";
         Block b=at(a); Location center=b.getLocation().add(.5,.5,.5);
@@ -103,7 +116,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         ItemStack h=hand();
         if(a.op().equals("mc.dig")) {
             if(a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(block(a))) return "target_changed";
-            if(!simple(b.getType())) return "unbreakable";
+            if(!simple(b.getType()) || protectedLog(b)) return "unbreakable";
             if(HelperInventory.receive(inventory.snapshot(),new ItemStack(b.getType()),1)!=1) return "inventory_full";
         } else {
             Material requested=Material.matchMaterial((String)a.args().get("block"));

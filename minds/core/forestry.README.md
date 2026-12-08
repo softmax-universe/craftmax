@@ -15,6 +15,13 @@ Host protocol:
    `mc.query`, `mc.goto`, `mc.dig`, `mc.place`, `mc.pickup`, `mc.stop`. Context is
    not model output. The host retains normal live claim, owner and capability
    enforcement at every dispatch; a stored claim is not a lease.
+   `atomicLogGuard: true` is an optional TRUSTED host assertion, only for an
+   adapter that atomically refuses log digs adjacent to build markers/hazards
+   at commit (including after protection callbacks). The reference Paper
+   `BlockWorld.check` supplies that restrictive guard for ALL log digs using
+   existing `unbreakable` refusal; no hidden neighbor values are disclosed.
+   Never set this for an unqualified/native adapter. Without it, every cut
+   requires all neighbors in the same current observation, not merged old air.
 2. Submit `job.start` with `{id,kind:'forestry',params:{base:{x,y,z}}}`. Base is a
    positively observed bottom log, not an arbitrary mining box. Feed correlated
    normalized `mc.result` and `mc.state` events back to the step.
@@ -44,6 +51,8 @@ refusals; there is no hidden-block search or inference that omitted cells are ai
 
 Walking access uses a three-block stair for narrow bodies; the wide-body plan
 uses four dirt blocks, including a side-attached upper platform extension.
+The bound is four live ledger entries; pause cleans and may rebuild access
+on resume, so cumulative placement receipts can exceed four.
 Every navigation receipt is checked from its actual floored cell, not treated
 as an exact arrival. Reach, observed footing and fresh target/neighbor coverage
 still gate cuts. Confirmed dirt is removed in reverse supported order. Flying

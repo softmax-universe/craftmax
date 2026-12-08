@@ -25,6 +25,7 @@ const required=['mc.query','mc.goto','mc.dig','mc.place','mc.pickup','mc.stop'];
 function validContext(c) {
   return c&&point(c.pos)&&point(c.claim?.min)&&point(c.claim?.max)&&['x','y','z'].every(k=>c.claim.min[k]<=c.claim.max[k])&&inside(c.pos,c.claim)
     &&(c.width===undefined||Number.isFinite(c.width)&&c.width>=.4&&c.width<=1.4)
+    &&(c.atomicLogGuard===undefined||typeof c.atomicLogGuard==='boolean')
     &&['walk','fly'].includes(c.moves)&&Number.isFinite(c.reach)&&c.reach>=3&&c.reach<=4&&Array.isArray(c.ops)&&required.every(op=>c.ops.includes(op));
 }
 // Positive, local heuristic, not a provenance oracle. A hidden/omitted log is
@@ -109,7 +110,7 @@ export function forestryStep(event,memory) {
       j.status='needs-help';j.reason=j.cleanupReason??'pending-cleanup';return;
     }
     if(j.intent!=='run'){finish();return;}
-    if(j.afterCleanup&&j.remaining.length) {
+    if(j.afterCleanup&&j.remaining.length&&j.coverageVerified) {
       j.afterCleanup=false;j.scaffold=copy(j.scaffoldPlan);j.vantage=copy(j.vantagePlan);
       inv('supplies');return;
     }
@@ -153,7 +154,7 @@ export function forestryStep(event,memory) {
   };
   const plan=(blocks,tree,origin)=>{
     const j=m.job;
-    j.tree=tree;j.coverageVerified=true;j.remaining=copy(tree.logs);j.replant=copy(tree.roots);
+    j.tree=tree;j.coverageVerified=false;j.remaining=copy(tree.logs);j.replant=copy(tree.roots);
     const map=new Map(blocks.map(b=>[key(b.pos),b.block]));
     // Three-block, two-step scaffold, NOT jump/place at occupied feet. Every
     // ascent is one block, every placement has a solid bottom support.
@@ -174,14 +175,14 @@ export function forestryStep(event,memory) {
           if(!anotherView('discover',j.base))halt('scaffold-soil-unobserved');
           return;
         }
-        if(![low,high,top,ground,j.groundApproach,vantage,j.approach,at(vantage,0,1)].every(p=>inside(p,m.context.claim))
+        if(![low,high,top,ground,j.groundApproach,vantage,j.approach,at(vantage,0,1),...(wide?[at(root,-4),at(top,0,0,-1)]:[])].every(p=>inside(p,m.context.claim))
           ||![low,high,ground].every(p=>soil.has(map.get(key(at(p,0,-1)))))
           ||[low,high,top,at(low,0,1),vantage,at(vantage,0,1)].some(p=>map.has(key(p))&&map.get(key(p))!==air)
           ||!tree.logs.every(p=>reachable(p,vantage))){halt('no-bounded-scaffold');return;}
         j.ground=ground;j.vantage=vantage;j.scaffold=wide?[low,high,top,at(top,0,0,-1)]:[low,high,top];
       }
     }
-    j.proof=null;
+    j.coverageVerified=true;j.proof=null;
     j.scaffoldPlan=copy(j.scaffold);j.vantagePlan=j.vantage?copy(j.vantage):null;
     inv('supplies');
   };
@@ -236,7 +237,7 @@ export function forestryStep(event,memory) {
       ||p?.kind!=='forestry'||typeof p.id!=='string'||!p.id||m.seenJobs.includes(p.id)||!point(p.params?.base)||!inside(p.params.base,m.context.claim))return {actions,memory:m};
     m.seenJobs.push(p.id);m.job={id:p.id,kind:'forestry',base:copy(p.params.base),pos:copy(m.context.pos),status:'running',intent:'run',steps:0,pillar_blocks:[],uncertain:null,planted:0};observe('discover');
   } else if(['job.pause','job.cancel','transport.lost','body.gone'].includes(event.kind)&&j&&!['done','cancelled'].includes(j.status)) {
-    j.intent=event.kind==='job.cancel'?'cancel':event.kind==='job.pause'?'pause':j.intent;
+    j.intent=j.intent==='cancel'||event.kind==='job.cancel'?'cancel':event.kind==='job.pause'?'pause':j.intent;
     if(m.inFlight&&['mc.dig','mc.place'].includes(m.inFlight.kind))j.uncertain={...copy(m.inFlight),phase:j.phase};
     j.status='interrupted';j.pos=null;j.proof=null;m.inFlight=null;
     if(['transport.lost','body.gone'].includes(event.kind)){m.available=false;m.stop=null;}
@@ -321,6 +322,11 @@ export function forestryStep(event,memory) {
             if(unsafeNeighbor){halt('cut-target-not-safe');}
             else if(neighbors.some(q=>!map.has(key(q)))){
               if(!anotherView('cut-scan',p))halt('cut-target-not-safe');
+            } else if(!m.context.atomicLogGuard&&neighbors.some(q=>!current.has(key(q)))){
+              // Separate views cannot prove that an earlier safe cell is STILL
+              // safe. Only a trusted adapter's commit-time log guard can close
+              // that gap; otherwise require one complete current observation.
+              halt('cut-target-not-safe');
             } else if(current.get(key(p))===j.tree.log&&reachable(p)&&!same(j.pos,p)&&supported(current)){
               j.proof=null;send('mc.dig',{...p,expectedBlock:j.tree.log},'cut');
             } else if(!proof.returning&&!same(j.pos,proof.origin)){
@@ -329,7 +335,7 @@ export function forestryStep(event,memory) {
           }
         }
         else if(j.phase==='recover') {
-          if(!j.tree) {
+          if(!j.coverageVerified) {
             if(j.cleanupOnly)cleanup();else if(j.intent==='run')observe('discover');else finish();
             return {actions,memory:m};
           }
