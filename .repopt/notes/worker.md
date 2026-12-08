@@ -1,6 +1,6 @@
 # Worker notes
 
-- Golem: `docs/demo/adapter.md`; villager: `coglets/minecraft-villager/README.md`; model tokens: `minds/model-port/README.md` (no partial recordings).
+- Golem: `docs/demo/adapter.md`; villager: `coglets/minecraft-villager/README.md`; model token refresh: `minds/model-port/README.md` (no partial recordings).
 
 - Learning: `minds/programs/LEARNING.md`; full privacy tags, durable typed expiry; confirm export/replay.
 
@@ -8,13 +8,7 @@
 - Fabric: `adapter/fabric/README.md`. Session-create/save failures: reconcile unknown outcomes and read back existing WIP/PR effects before resuming; no blind resend or speculative storage/process repair (`session-gotchas.md`).
 - Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
-- `minds/model-port/README.md`: token refresh; no partial recordings.
-- Villager: `coglets/minecraft-villager/README.md`; model: `minds/model-port/`.
-- Learning: `minds/programs/LEARNING.md`; full privacy tags, durable typed expiry; confirm export/replay.
-- Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix prompts/schema/grounding + eval, not regex routers; retain safety/auth.
-- Villager: `coglets/minecraft-villager/README.md`.
-- Golem: `docs/demo/adapter.md`.
-- Fabric: `adapter/fabric/README.md`.
+
 
 
 
@@ -108,10 +102,7 @@
 - **Client invariant:** Real effects/attribution; no upstream patch, synthetic success or six-suite waiver. Uncertain withdrawal fences reuse; no cache replacement/forged collect. Native checks: `judge.md` “Client proof”; `docs/evidence/client-adapter/`.
 - Product stories: `evals/stories/product-*.mjs`; private hosts, real receipts/audit/client/world. Follow: vanilla walking/client+server travel/multiple deadlines. Reviewed ask/decline prose only; other shapes redirect before normalization. Preserve legacy corpus. `until(fn,timeout)` numeric; request→envelope, act→result.
 - Follow: `small-jobs-product` records checkpoint/event/ack ID; sync/non-reentrant observers; sealed tapes fence late receipts. Recovery: parent fsync/ACK before child effects; real initialization, not IPC flush.
-- Stories: `evals/stories/product-*.mjs`; private receipt/audit/client/world proof. Preserve corpus; reviewed ask/decline only, otherwise redirect. `until(fn,timeout)` numeric; request→envelope, act→result.
-- Follow: `small-jobs-product` records checkpoint/event/ack ID. Recovery: parent fsync/ACK before child effects; real initialization, not IPC flush. Fence late receipts.
 
-- **Client invariant:** Real player/window/item effects/attribution; no upstream patch, synthetic success or six-suite waiver. Withdrawal uncertainty fences reuse; never replace caches/synthesize collect. Native proof/continuation checks: `judge.md` “Client proof”; evidence: `docs/evidence/client-adapter/`.
 - Product replay: `evals/replies/story-map.json`; private AgentSession/both classes. Stop precedes inference/quotas; restock owns shortage facts/custody fences. Away≠product. Never forge receipts/delete custody. Capture failure fences dispatch. Full evals pins host hashes: requalify real CLIs, never hashes alone.
 - Basement/collective: `minds/core/{basement,owner-team}.README.md`, `minds/basement-{owner,mesh}/README.md`; distinct `--only basement|owner-team|basement-owner|golem` exams. Basement: dirt5x5x3/access/escape/surface haul, FULL inventory, three-cell headroom. Collective: empty audit=0 rows; dismiss extra body before close. Mesh: `adapter/fixture-terrain.md`; shadows≠digs/items, no runtime RCON excavation/crash recovery.
 - Walking haul: `minds/core/walk-haul.README.md`; reconcile every transfer with FULL inventory, not selected hand. `--only walk-haul` proves nine-slot level-ground cargo, not basement/mesh.
