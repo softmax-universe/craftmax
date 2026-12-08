@@ -14396,9 +14396,9 @@
   },
   "examples/cogent-e2e/live.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "87e57456c3876ee6c196afa3fe3736073a5a56b7b0ba059d4ce6c8ee1820fd0d",
-    "callsSignature": "873129696190aed099a80b23cfdc4718e2570d9abae8a90c1f08ba9c7d7295b6",
-    "callCount": 64,
+    "executableSignature": "e741e2190deea1e49bcbfbf60c9fd68eb48816fb40f15b3612e463446787dfb2",
+    "callsSignature": "7ff9bc03aeffe958970298e89d6973b5a7ef57ecb6f671d8a265b92d34fbe53d",
+    "callCount": 70,
     "sendSites": [
       {
         "context": "<module>/createLive/command",
