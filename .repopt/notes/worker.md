@@ -14,6 +14,7 @@
 - Forestry: `minds/core/forestry.README.md`.
 
 - Golem: `docs/demo/adapter.md`.
+- Fabric: `adapter/fabric/README.md`.
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Owner-wall: `product-owner-wall` captures clarification/receipts/nested core before effects; receive faults latch flush.
@@ -51,6 +52,11 @@
 ## Clients and minds
 
 - Merchant: closed MCP unions; clone Vec3 snapshots.
+- Connector: `connector/{README.md,runtime/README.md}`.
+  - SIGUSR1 stops/reaps; durable kill/cancellation persist. `poll_child`: mask polls only, restore in `finally`, check detachment. No masking DB/fsync/queues/waits or swallowing `TimeoutExpired`. Test locked poll/send + EOF stderr.
+  - String hold IDs; revoke on fresh-generation health, no drain cancellation. Ready lease≤grant; post-fsync fence. Expiry regression: early dispatch, wire-fsync stall, entered<expiry≤released.
+  - Faults: arm at `mc.state.task`; separate dedup/replay; live proxy/closes.
+  - `npm --prefix connector run paper:restart`: force-load plots; jitter1–2s→2–4s (hello reset), recovery10s/no replay.
 - **Client adapter (`client-adapter/README.md`):**
   - `startEndpoint`: shared `reference-limits.json` budgets/state caps; replay before admission; `afterResult` observes refusals without execution; cleanup failure/>5s fences permanently.
   - LAB≠claims; await release/unwind, never reopen quarantine; stale bridges must not release new ownership. Require server target updates, not predicted air; gate actual windows before clicks; raycast pickup targets; read scalar per-slot RCON paths (`inventory[0]` ≠ selected hand).
