@@ -1,4 +1,4 @@
-# Fabric server adapter (Allay v1 / FB-2)
+# Fabric server adapter (full-contract parity / FB-3)
 
 Build independently from Paper:
 
@@ -24,13 +24,12 @@ token/mtls. TLS paths use tls.key-store, tls.password-file and tls.trust-store.
 Never expose an offline-mode disposable development server publicly.
 
 /helper claim creates a non-overlapping 32x32 full-height reference plot centered
-on the player. /helper spawn <name> creates one Allay per owner; dismiss removes
+on the player. /helper spawn <name> [allay|golem] creates one helper per owner; dismiss removes
 it. /helper status and help describe availability. Administrative open/class/
 kill/release require native gamemaster permission. Minor is the persisted default
 data class. Allay vanilla AI, interaction/duplication and pickup are fenced only
 for tagged CraftMax helpers; wild Allays remain vanilla. Tagged bodies enforce
-[AI] names and hold one stack. Helpers only work while the owner is online in
-the same dimension; /helper away off is the only MVP away mode.
+[AI] names and hold one stack. Away work is off by default; see the opt-in policy below.
 
 Replies are private owner system messages through the shared deterministic demo
 moderator. This hook is mandatory but is not a production classifier. Claims,
@@ -53,7 +52,10 @@ Native break operations invoke Fabric's owner-attributed BEFORE break veto;
 placement invokes the block-use veto at the supporting face; container view and
 transfers invoke block-use before disclosure or mutation. A non-PASS use result
 fails closed. Native locks and canOpen also apply. Callback custody, block/hand
-and container snapshots are rechecked before effects. Double chests authorize
+and container snapshots are rechecked before effects. Passive ground falling and
+private replies also retain the originating socket, registered body identity and
+monotonic cancellation generation across host callbacks; kill/release or rollout
+exclusion/restoration cannot renew a pending effect's authority. Double chests authorize
 both halves (claim, reach, visibility, locks, obstruction and native use veto),
 with stable vanilla slot ordering and post-callback topology/content fencing.
 Spectator/adventure owners cannot authorize native block or container work;
@@ -61,9 +63,8 @@ this MVP conservatively requires Survival or Creative mode.
 Unresolved loot tables are refused before slot reads (which would generate loot).
 Containers with stacks above the wire's 64-item cap are refused without disclosure;
 stores never grow a slot above 64. Native chest obstruction includes sitting cats.
-The richer pluggable host SPI, walking bodies, villagers, menus and offline/optional
-acts belong to FB-3. Other protection mods must subscribe to these standard Fabric
-events; the MVP does not emulate every possible mod's custom mixin policy.
+Other protection mods must subscribe to these standard Fabric events or the
+FabricContainerEvents veto phases; the adapter cannot emulate every mod's custom mixins.
 
 All endpoint work marshals through MinecraftServer.execute. A small shared
 Endpoint.connected(session) query exposes transport custody without duplicating
@@ -92,3 +93,106 @@ an authenticated hello and audited an unknown-body refusal; console kill persist
 and clean shutdown exited zero. This is startup/transport proof, not physical
 Allay/client conformance. The full disposable fixture and 26.3 owner connectivity
 are FB-4; do not label unit/mock or startup evidence as that conformance gate.
+
+## Host integration
+
+External server mods may call FabricHostIntegration.register(CraftmaxHostSpi)
+during their server initializer, before SERVER_STARTED. Alternatively implement
+FabricHostProvider and list its fully qualified implementation class in
+META-INF/services/com.softmax.craftmax.adapter.fabric.FabricHostProvider.
+Declare a dependency on the craftmax mod so its API is available; do not bundle
+another copy of its core classes. Programmatic registration wins over discovery.
+Duplicate registration, multiple discovered providers and registration after
+startup fail closed. The bundle replaces all five hooks; null hooks use core's
+conservative defaults, not the demo defaults. With no provider the reference
+claims, deterministic moderator and persisted minor/adult classes remain active.
+
+ClaimPolicy and AgeClassProvider receive the authenticated owner's UUID string;
+claim world IDs are dimension identifiers such as minecraft:overworld. Moderator
+is used for private replies, menu text and NPC speech. Unknown age classes become
+minor; policy exceptions deny claims/drop text. KillSwitchListener runs only after
+the latch is persisted and affected tasks cancelled. Listener failure is reported
+without undoing the latch. CraftmaxFabric.handoff(helper, source, target) invokes
+MeshBridge only on the server thread for an eligible idle body. It never retries,
+spawns a destination or deletes the source. The host must implement mesh custody.
+Automatic border crossing is not implied and handoff is not advertised as a wire act.
+
+## Golems, villagers and menus
+
+Golems use a persistent half-scale vanilla IronGolem as the authoritative body,
+with six vanilla quartz BlockDisplay parts. A display spawn failure leaves the
+scaled IronGolem visible. Displays are disposable, recovered without duplication,
+and removed on dismissal/unload/shutdown; tracking callbacks defer rig disposal
+until end-of-tick. Movement uses bounded supported cardinal routes and swept
+collision/claim checks, never a flying shortcut or unattended native AI path.
+Arrival checks include supported points where the requested sphere intersects a
+cell corner, not just cell centers; an elevated goal never causes an air snap.
+
+Golems advertise nine cargo stacks: vanilla main-hand equipment plus eight
+component-preserving reserve slots in the persistent Fabric attachment
+craftmax:golem_reserve. Attachment registration runs during mod initialization,
+before entity NBT loads. Native save/restart and helper re-adoption retain all
+slots; host-owned mesh custody must carry both vanilla equipment and Fabric
+attachments with the entity, not just the wire inventory summary. CraftMax does
+not provide automatic mesh replication. Allays still have exactly one slot.
+Queries/state report every occupied stack; store/place select the requested
+material from reserves without replacing unrelated equipment. Transfers move at
+most 64 items, merge only identical native components, and fence the entire cargo
+and container after protection callbacks. Digging uses free reserve capacity.
+Snapshot and attachment values are detached; no process-local cargo cache can
+override a reloaded entity.
+
+Staff can enroll NPCs with /villager spawn <name> <x> <y> <z> [mobile] and remove
+loaded enrolled NPCs with /villager clear. Tagged native villagers persist normally.
+Their default bounds are x/z -32..32, y 48..96; configure villagers.min-x/min-y/
+min-z/max-x/max-y/max-z before starting (maximum extents 128/64/128). Legacy
+stationary NPCs refuse villager.move; mobile NPCs use the same ground router.
+villager.look resolves nearby enrolled bodies and authenticated player IDs.
+No client mod is required. Ordinary villagers retain vanilla behavior.
+Staff may set an online player's opaque quest context with
+/villager quest <player-name> <JSON object>. Snapshots are limited to 8192
+characters, 32 top-level keys and depth 16, and are removed on quit/clear.
+Nested values are passed in villager.clicked without exposing a runtime quest-write
+act; every event gets a detached snapshot. Invalid replacements leave the prior
+context unchanged.
+
+Right-clicks suppress vanilla trades/item interactions and emit villager.clicked
+for the main hand only. Responses must match the villager, player, single-use
+click token and originating connection identity. Expiration uses System.nanoTime,
+not wall-clock time. Configure villagers.window-ms (100..30000, default 3000),
+villagers.speech-radius (1..32, default 16), and villagers.scripted-line. Expired
+unanswered clicks use moderated scripted fallback; reconnection cannot answer old
+clicks. Quit/kill removes outstanding authority. Local speech always uses minor
+moderation, even if every current listener is adult. All NPC actions are audited.
+
+menu.open renders a vanilla 27-slot chest UI with adapter-owned Stop at slot 26.
+Choices bind to inventory identity, body, owner and transport session, not client
+item data. Drag/shift/number-key/drop and bottom-inventory mutations are inert.
+Choices emit menu.chosen once; a stale socket disables job choices while the local
+Stop button remains effective. Kill and rollout exclusion permanently invalidate
+old choices, even after release/reopening. A replacement runtime connection closes
+all old views; socket loss alone retains local Stop. A wire mc.stop closes that
+body's old menu.
+
+## Away and optional acts
+
+/helper away on|off persists consent. away.max-seconds defaults to 300 (maximum
+86400) and away.max-actions to 100 (maximum 10000). Budgets use a monotonic clock;
+toggle/reconnect cannot replenish an offline episode. Only owner return does.
+An in-flight final admitted action may finish, but elapsed time still fences its
+commit. Offline construction after restart refuses until the owner returns: no
+protection actor is invented. Retained native owner attribution still passes all
+claim, native protection and callback snapshot checks. Adapter-private expiring
+chunk tickets retain eligible work, and are released on cap/kill/shutdown.
+
+Set optional-area-acts=true to advertise mc.collect, mc.clear_area, mc.fill_area
+and mc.blueprint. The default is false and unadvertised acts are refused. These
+use shared core AreaWork and the same protected Fabric block primitives, inventory,
+96-cell bounds and task slot; no bulk writer bypasses callbacks or deadlines.
+
+The independent build also emits build/libs/craftmax-fabric-protection-fixture.jar.
+Install it only on disposable conformance servers alongside the adapter. Its
+operator-only /cmprotect modes are off/status, open-deny/click-deny,
+open-replace/click-replace, open-replace-other/click-replace-other, mutate, kill
+and slow. It subscribes to real container OPEN/TRANSFER veto phases and is never
+bundled into the production jar. FB-4 owns the complete client conformance run.
