@@ -389,7 +389,12 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         // Never relabel an executing task with a rejected incoming action.
         if (a.op().equals("mc.stop") || b.runner.activeId()==null) b.delegatedAction=a.delegation();
         b.runner.submit(a, audited);
-        if (a.id().equals(b.runner.activeId())) b.visualAction = a.op();
+        if (a.id().equals(b.runner.activeId())) {
+            b.visualAction = a.op();
+            // Publish accepted task identity on the next tick (after runner.tick),
+            // through the existing cadence cap, not the one-second background diff.
+            b.statePending = true;
+        }
     }
     @Override public void refused(Action action, Result refusal, Consumer<Result> done) {
         Body b = bodies.get(action.body());
