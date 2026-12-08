@@ -163,7 +163,7 @@ export function storageStep(event, memory) {
   if (event.kind === 'transport.disconnected') {
     // Retire dispatch authority even when revocation already made work terminal.
     m.connected = false; m.pending = null; m.scan = null; m.stops = [];
-    for (const j of m.jobs.filter(j=>j.status==='parked')) {
+    for (const j of m.jobs.filter(j=>j.status==='parked' && Object.hasOwn(j,'stopConfirmedSession'))) {
       j.stopConfirmedSession=null; j.reconciliation='required';
     }
     if (['idle','ready','running','refreshing','recovering','parked'].includes(m.status)) {
@@ -197,7 +197,7 @@ export function storageStep(event, memory) {
     if (stop) {
       if (event.payload?.status !== 'done' || event.payload.code !== 'stopped') { halt('stop-failed'); return {actions, memory:m}; }
       m.stops = m.stops.filter(a => a !== stop);
-      for (const j of m.jobs.filter(j=>j.status==='parked' && j.body===stop.body)) j.stopConfirmedSession=m.session;
+      for (const j of m.jobs.filter(j=>j.status==='parked' && j.body===stop.body && Object.hasOwn(j,'stopConfirmedSession'))) j.stopConfirmedSession=m.session;
       if (!m.stops.length && m.status === 'recovering') {
         const j = active();
         if (j?.status === 'parked') m.status = 'parked';
