@@ -851,6 +851,17 @@ shipped haul reducer; a new-process Paper test proves the chest transfer without
 questions. Current claim/capability checks fence every physical delivery and
 restart replay. Host fencing, cancellation of already-in-flight work and durable
 receipt deduplication remain required; this is not the production shim.
+
+
+Memory facts (places, preferences, failure hints) carry an authenticated `p_*`
+`authorId` and explicit `owner_private`, `plot_shared` or `village_public` visibility.
+Reader-scoped positive projection precedes model/status/listing use; private facts
+are readable only by their author, never by delegates. Shared reads require an
+exact host-authenticated plot/village scope match. Missing or malformed visibility
+is private; legacy authorless rows are unreadable, not adopted. Checkpoints and
+controller outboxes remain trusted host-only APIs, not prompt inputs. See the
+[privacy contract](../minds/memory/README.md#scoped-fact-privacy).
+
 ### Reference craft-chain and furnace controller
 
 `minds/crafting/` resolves bounded recursive recipes against exact plain inventory

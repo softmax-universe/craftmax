@@ -1,5 +1,6 @@
 // Positive projection, not a blacklist of suspicious prose. Unknown fields never
 // cross the model boundary, even when nested in positions or remembered jobs.
+import {canRead} from '../memory/privacy.js';
 const registry = v => typeof v === 'string' && /^[a-z0-9_]+:[a-z0-9_]+$/.test(v) ? v : null;
 const point = p => p && ['x','y','z'].every(k => typeof p[k] === 'number' && Number.isFinite(p[k]))
   ? {x:p.x,y:p.y,z:p.z} : null;
@@ -12,6 +13,10 @@ export function promptInput(input) {
   // These are owner-defined memory aliases, not names discovered on world objects.
   // Include only aliases explicitly used in the authenticated owner's text.
   const named_places = Object.fromEntries(Object.entries(input.named_places ?? {})
+    // Check tagged durable records before coordinates lose their privacy tags.
+    // Untagged entries are trusted turn-local observations, not persisted facts;
+    // legacy memory must be read through memoryForReader first.
+    .filter(([,p]) => !p || !['authorId','visibility','plotId','villageId'].some(k => Object.hasOwn(p,k)) || canRead(p,input))
     .filter(([name,p]) => name.length > 0 && name.length <= 80 && lines.includes(name.toLowerCase()) && point(p))
     .map(([name,p]) => [name,point(p)]));
   return {claim:box(input.claim),capabilities:(input.capabilities ?? []).filter(v=>v==='move-block'),
