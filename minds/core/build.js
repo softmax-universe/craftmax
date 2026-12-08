@@ -1,6 +1,7 @@
 // Pure build controller; its host serializes receipts and supplies job.tick polls.
 import { expandBuild, buildPosition, buildBlock, cellKey, cell } from './build-shapes.js';
 import {inClaim,walkAccess,validBuildContext} from './build-access.js';
+import {validSurvey,prepareSurveyBuild} from './build-survey.js';
 const copy = v => JSON.parse(JSON.stringify(v));
 const canonical = v => Array.isArray(v) ? `[${v.map(canonical).join(',')}]` : v && typeof v==='object'
   ? `{${Object.keys(v).sort().map(k=>`${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}` : JSON.stringify(v);
@@ -91,6 +92,12 @@ export function buildStep(event,memory) {
   if(event?.body!==m.body) return {actions,memory:m};
   // Trusted host metadata, not an action/wire field or model-controlled input.
   // Bind it when admitting the job; later context cannot rewrite its age/claim.
+  if(event.kind==='build.survey') {
+    if(m.available&&!m.inFlight&&!m.stop&&!m.model&&!m.recovery
+      && (!m.job||['done','stopped','needs-help'].includes(m.job.status)))
+      m.buildSurvey=validSurvey(event.payload)?copy(event.payload):null;
+    return {actions,memory:m};
+  }
   if(event.kind==='build.context') {
     const p=event.payload;
     if(m.available&&!m.inFlight&&!m.stop&&!m.model&&!m.recovery && !['running','waiting-material','stopping-material'].includes(m.job?.status)
@@ -157,14 +164,26 @@ export function buildStep(event,memory) {
     const p=event.payload;
     if(!m.available||m.inFlight||m.stop||m.model||['running','waiting-material','stopping-material'].includes(m.job?.status)
       || !p||p.kind!=='build'||typeof p.id!=='string'||!p.id||m.seenJobs.includes(p.id)) return {actions,memory:m};
-    let placements;try{placements=expandBuild(p.params);}catch{return {actions,memory:m};}
+    let placements, surveyed=null;
+    const survey=m.buildSurvey; m.buildSurvey=null; // Job-bound, single-use evidence.
+    const needsSurvey=survey?.jobId===p.id || p.params?.origins || p.params?.shape==='road'
+      || p.params?.shape && !Object.hasOwn(p.params,'size');
+    try {
+      if(needsSurvey) {
+        if(survey?.jobId!==p.id)throw new TypeError('fresh job-bound survey required');
+        surveyed=prepareSurveyBuild(p.params,survey);placements=surveyed.placements;
+        if(m.buildContext && canonical(m.buildContext.claim)!==canonical(survey.claim))throw new TypeError('claim mismatch');
+      } else placements=expandBuild(p.params);
+    }catch{return {actions,memory:m};}
     if(m.buildContext && (!inClaim(p.params.source,m.buildContext.claim)
       || placements.some(q=>!inClaim(q,m.buildContext.claim)||!m.buildContext.reserved.some(r=>cellKey(r)===cellKey(q)))))return {actions,memory:m};
     m.seenJobs.push(p.id);
     m.job={id:p.id,kind:'build',source:copy(p.params.source),placements,cruiseY:Math.max(p.params.source.y+2,...placements.map(p=>p.y+2)),completed:[],placed:0,skipped:0,held:null,pos:copy(m.buildPos??m.buildContext?.pos??p.params.source),status:'running',phase:'inventory',missingReported:false};
-    if(m.buildRecoveryContext)m.job.recoveryBinding=copy(m.buildRecoveryContext);
+    if(surveyed)m.job.surveyed=true;
+    if(m.buildRecoveryContext&&!surveyed)m.job.recoveryBinding=copy(m.buildRecoveryContext);
     m.resumeEligible=false;
-    dispatch('mc.query',{what:'inventory'},'inventory');
+    if(surveyed?.announcement)dispatch('mc.reply',{text:surveyed.announcement},'announce-defaults');
+    else dispatch('mc.query',{what:'inventory'},'inventory');
   } else if(event.kind==='job.tick' && m.available && m.job?.status==='waiting-material' && !m.stop && !m.inFlight) {
     // A host timer is a read trigger, never authority to replay a mutation.
     m.job.status='running';approachSource();
@@ -185,7 +204,10 @@ export function buildStep(event,memory) {
         else stop({code:typeof r.code==='string'?r.code:'invalid_result'});
       } else {
         m.inFlight=null;
-        if(a.kind==='mc.goto') {
+        if(phase==='announce-defaults') {
+          if(e?.shown!==a.payload.text)stop({code:'dimensions_not_shown'},false,null);
+          else dispatch('mc.query',{what:'inventory'},'inventory');
+        } else if(a.kind==='mc.goto') {
           const p=a.payload;
           if(arrived(e?.pos,p,p.r)){j.pos=cell(e.pos);m.buildPos=cell(e.pos);}
           // Receipt position is a floored cell; exact arrival is adapter-enforced.

@@ -30,6 +30,11 @@
     "I am replacing the previous job with this instruction.",
     "I am stopping the job.",
     "No game job is running.",
+    "Build defaults: floor; width 5, depth 5 blocks.",
+    "Build defaults: wall; width 5, height 3 blocks.",
+    "Build defaults: pillar; height 3 blocks.",
+    "Build defaults: hut; width 5, depth 5, height 3 blocks.",
+    "Build defaults: pyramid; width 5, depth 5, height 3 blocks.",
     "Build is paused for missing material. Please check the source chest.",
     "Build needs help. Please check the route, support and destination. Held items are preserved."
   ],

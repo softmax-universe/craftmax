@@ -126,7 +126,7 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 | [wayfolk-craft-chain-and-smelting](wayfolk-craft-chain-and-smelting.md) | proposed | high | minds, client_adapter | Recursive craft-chain planner & stateful furnace batching |
 | [wayfolk-storage-reservations-and-capacity](wayfolk-storage-reservations-and-capacity.md) | shipped | high | minds | Owner-wide reservations, coordinate-only multi-chest routing & exact observed transfer recovery (opt-in reference seam) |
 | [wayfolk-bounded-resource-discovery](wayfolk-bounded-resource-discovery.md) | shipped | high | minds | Pure bounded discovery, walked-only return edges, protected supports; [host contract](../../minds/core/discovery.README.md) |
-| [wayfolk-site-survey-and-roads](wayfolk-site-survey-and-roads.md) | proposed | medium | minds | Safe site survey, explicit build defaults & grade-aware walkable roads |
+| [wayfolk-site-survey-and-roads](wayfolk-site-survey-and-roads.md) | shipped | medium | minds | Job-bound empty-site surveys, confirmed safe defaults and additive ≤1-step roads; [typed host contract](../../minds/core/build-survey.README.md) |
 | [wayfolk-job-custody-and-pause-resume](wayfolk-job-custody-and-pause-resume.md) | proposed | high | minds, connector | Durable job custody, interrupted-job reconciliation & explicit pause/resume |
 | [wayfolk-owner-delegation](wayfolk-owner-delegation.md) | proposed | medium | adapter, spec, minds | Host-gated owner delegation with dual-checkpoint rechecks & work parking |
 | [wayfolk-browser-voice-pairing](wayfolk-browser-voice-pairing.md) | shipped | medium | connector, adapter, examples | Zero-client-mod browser-paired voice sidecar for helpers |
