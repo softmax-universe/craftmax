@@ -80,7 +80,11 @@ for(const interruption of ['none','pause','disconnect','inflight-pause','infligh
    memory=JSON.parse(readFileSync(checkpoint,'utf8'));send('job.resume');
   }
  }
- if(interruptedCut)tape.push(await interruptedCut);
+ if(interruptedCut){
+  const row=await interruptedCut;tape.push(row);
+  if(interruption==='inflight-pause'){assert.equal(row.result?.status,'cancelled');assert.equal(row.result?.code,'stopped');}
+  else assert.ok(row.error||row.result?.status==='cancelled','disconnect must not deliver a completed cut');
+ }
  assert.equal(memory.job.status,'done',JSON.stringify(memory.job));
  assert.deepEqual(memory.job.pillar_blocks,[]);
  const placed=tape.filter(row=>row.action.kind==='mc.place'&&row.action.payload.block==='minecraft:dirt');

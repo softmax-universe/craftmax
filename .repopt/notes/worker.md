@@ -1,7 +1,7 @@
 # Worker notes
 
 - `minds/model-port/`
-- Forestry: `minds/core/forestry.README.md`; persist pending ledger before dispatch, fresh Stop/state before cleanup, exact dirt receipts, at most four live blocks. `CRAFTMAX_FORESTRY_PAPER=1 node --test evals/jobs/forestry-paper.test.mjs` requires owned Paper. Refresh D1 via real fourteen CLI runs after core/Java edits.
+- Forestry: `minds/core/forestry.README.md` (gates).
 
 - Tickets: no POST retry; `connector/README.md`.
 

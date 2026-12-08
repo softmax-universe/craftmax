@@ -72,9 +72,17 @@ export function initialForestryMemory(body) {
 export function forestryStep(event,memory) {
   const m=copy(memory),actions=[];
   const emit=(kind,payload)=>{const a={body:m.body,kind,correlation_id:`${m.body}:forestry:${++m.sequence}`,payload:copy(payload)};actions.push(a);return a;};
+  const rememberUncertain=(a,phase)=>{
+    const j=m.job;
+    if(j.uncertain&&j.uncertain.correlation_id!==a.correlation_id){
+      const retained=j.unresolved_effects??=[];
+      if(!retained.some(v=>v.correlation_id===j.uncertain.correlation_id))retained.push(copy(j.uncertain));
+    }
+    j.uncertain={...copy(a),phase};
+  };
   const halt=reason=>{
     if(!m.job)return;
-    if(m.inFlight&&['mc.dig','mc.place'].includes(m.inFlight.kind))m.job.uncertain={...copy(m.inFlight),phase:m.job.phase};
+    if(m.inFlight&&['mc.dig','mc.place'].includes(m.inFlight.kind))rememberUncertain(m.inFlight,m.job.phase);
     m.job.status='needs-help';m.job.reason=reason;if(!m.stop&&m.available)m.stop=emit('mc.stop',{});
   };
   const send=(kind,payload,phase)=>{
@@ -98,7 +106,7 @@ export function forestryStep(event,memory) {
       &&(allowScaffold||!j.pillar_blocks.some(b=>same(b.pos,p)));
   };
   const go=(p,phase)=>send('mc.goto',{...p,r:1},phase);
-  const finish=()=>{const j=m.job;if(j.pillar_blocks.length||j.uncertain){halt('pending-cleanup');return;}j.status=j.intent==='run'?'done':j.intent==='cancel'?'cancelled':'paused';j.phase='settled';if(j.status!=='paused')m.needsContext=true;};
+  const finish=()=>{const j=m.job;if(j.pillar_blocks.length||j.uncertain||j.unresolved_effects?.length){halt('pending-cleanup');return;}j.status=j.intent==='run'?'done':j.intent==='cancel'?'cancelled':'paused';j.phase='settled';if(j.status!=='paused')m.needsContext=true;};
   const eligibleScaffold=()=>m.job.pillar_blocks.filter(b=>b.state==='placed'
     &&!(m.job.cleanupSkipped??[]).includes(key(b.pos))
     &&!m.job.pillar_blocks.some(other=>same(other.pos,at(b.pos,0,1))));
@@ -107,7 +115,7 @@ export function forestryStep(event,memory) {
     if(eligibleScaffold().length) {
       query('cleanup-scan');return;
     }
-    if(j.pillar_blocks.length||j.uncertain||j.cleanupOnly){
+    if(j.pillar_blocks.length||j.uncertain||j.unresolved_effects?.length||j.cleanupOnly){
       j.status='needs-help';j.reason=j.cleanupReason??'pending-cleanup';return;
     }
     if(j.intent!=='run'){finish();return;}
@@ -235,7 +243,7 @@ export function forestryStep(event,memory) {
   const j=m.job;
   if(event.kind==='body.gone') {
     if(j&&!['done','cancelled'].includes(j.status)){
-      if(m.inFlight&&['mc.dig','mc.place'].includes(m.inFlight.kind))j.uncertain={...copy(m.inFlight),phase:j.phase};
+      if(m.inFlight&&['mc.dig','mc.place'].includes(m.inFlight.kind))rememberUncertain(m.inFlight,j.phase);
       j.status='needs-help';j.reason='body-gone';j.pos=null;j.proof=null;
     }
     m.available=false;m.retired=true;m.inFlight=null;m.stop=null;
@@ -261,7 +269,7 @@ export function forestryStep(event,memory) {
     m.available=false;
   } else if(['job.pause','job.cancel','transport.lost'].includes(event.kind)&&j&&!['done','cancelled'].includes(j.status)) {
     j.intent=j.intent==='cancel'||event.kind==='job.cancel'?'cancel':event.kind==='job.pause'?'pause':j.intent;
-    if(m.inFlight&&['mc.dig','mc.place'].includes(m.inFlight.kind))j.uncertain={...copy(m.inFlight),phase:j.phase};
+    if(m.inFlight&&['mc.dig','mc.place'].includes(m.inFlight.kind))rememberUncertain(m.inFlight,j.phase);
     j.status='interrupted';j.pos=null;j.proof=null;m.inFlight=null;
     if(event.kind==='transport.lost'){m.available=false;m.stop=null;}
     else if(!m.stop&&m.available)m.stop=emit('mc.stop',{});
@@ -307,7 +315,7 @@ export function forestryStep(event,memory) {
           if(j.phase==='pillar-place')j.pillar_blocks=j.pillar_blocks.filter(b=>!same(b.pos,a.payload));
           if(j.phase==='cleanup-dig')(j.cleanupSkipped??=[]).push(key(a.payload));
         } else if(['mc.place','mc.dig'].includes(a.kind)){
-          j.uncertain={...copy(a),phase:j.phase};
+          rememberUncertain(a,j.phase);
           if(j.phase==='cleanup-dig')j.pillar_blocks.find(b=>same(b.pos,a.payload)).state='uncertain-removal';
         }
         halt(r?.code??'unconfirmed-result');
@@ -389,6 +397,7 @@ export function forestryStep(event,memory) {
             }
             j.uncertain=null;
           }
+          if(j.unresolved_effects?.length){j.cleanupOnly=true;j.cleanupReason='unconfirmed-effects';}
           if(j.cleanupOnly){cleanup();}
           else if(j.intent==='run') {
             // A new-session stop and a fresh read fence every reused support.
@@ -427,7 +436,7 @@ export function forestryStep(event,memory) {
         }
       } else if(a.kind==='mc.place') {
         const from=e?.changed?.[0]?.from;
-        if(![air,'minecraft:cave_air','minecraft:void_air'].includes(from)||!changed(e,a.payload,from,a.payload.block)){j.uncertain={...copy(a),phase:j.phase};halt('unconfirmed-place');}
+        if(![air,'minecraft:cave_air','minecraft:void_air'].includes(from)||!changed(e,a.payload,from,a.payload.block)){rememberUncertain(a,j.phase);halt('unconfirmed-place');}
         else if(j.phase==='pillar-place') {
           j.pillar_blocks.at(-1).state='placed';j.scaffold.shift();
           // First rise to the low step, then place the higher block from it.
@@ -437,7 +446,7 @@ export function forestryStep(event,memory) {
         } else {j.planted++;j.plantApproached=false;j.replant.shift();inv('plant-supplies');}
       } else if(a.kind==='mc.dig') {
         if(!changed(e,a.payload,a.payload.expectedBlock,air)){
-          j.uncertain={...copy(a),phase:j.phase};
+          rememberUncertain(a,j.phase);
           if(j.phase==='cleanup-dig')j.pillar_blocks.find(b=>same(b.pos,a.payload)).state='uncertain-removal';
           halt('unconfirmed-dig');
         }

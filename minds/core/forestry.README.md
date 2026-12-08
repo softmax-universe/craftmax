@@ -97,6 +97,10 @@ a reconnect to the same live body; adapter/body replacement or occlusion may
 still require owner assistance. The cache is not a durable receipt journal. Unknown/removal/replacement obligations are retained rather
 than reported cleaned, and prevent another job from overwriting the ledger.
 There is no automatic claim that uncertain native work was undone.
+If cleanup itself becomes uncertain while another effect is still unresolved,
+the earlier full action/correlation/phase is retained in `unresolved_effects`.
+Known scaffold may still be cleaned, but these additional obligations require
+owner reconciliation and block completion, further harvesting and new jobs.
 
 Physical qualification is opt-in: `CRAFTMAX_FORESTRY_PAPER=1 node --test
 evals/jobs/forestry-paper.test.mjs` on an owned disposable Paper server. It

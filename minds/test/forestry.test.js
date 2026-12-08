@@ -251,6 +251,19 @@ test('an omitted neighbor in every pre-cut view cannot authorize a dig',()=>{
   r.start();r.run();assert.equal(r.memory.job.reason,'cut-target-not-safe');
   assert.equal(r.mutations.length,0);
 });
+test('cleanup uncertainty never overwrites an earlier unresolved cut across another reconnect',()=>{
+ const r=rig({height:6});r.start();r.until(()=>r.queue[0]?.kind==='mc.dig');
+ const cut=r.next(false);r.world.delete(key(cut.payload));r.disconnect();
+ r.until(()=>r.memory.job.phase==='cleanup-dig');const removal=r.queue.shift();
+ r.send('mc.result',{status:'failed',code:'interrupted'},removal.correlation_id);r.run();
+ assert.equal(r.memory.job.status,'needs-help');
+ assert.equal(r.memory.job.uncertain.correlation_id,removal.correlation_id);
+ assert.deepEqual(r.memory.job.unresolved_effects.map(v=>v.correlation_id),[cut.correlation_id]);
+ assert.equal(r.memory.job.unresolved_effects[0].phase,'cut');
+ r.disconnect();r.run();
+ assert.equal(r.memory.job.status,'needs-help');assert.equal(r.memory.job.unresolved_effects[0].correlation_id,cut.correlation_id);
+ assert.equal(r.send('job.start',{id:'two',kind:'forestry',params:{base}}).actions.length,0);
+});
 test('rejected second placement clears the pending entry and cleans the first',()=>{
   const r=rig({height:6,reject:(a,mutations)=>a.kind==='mc.place'&&mutations.length===1});
   r.start();r.run();assert.equal(r.memory.job.status,'needs-help');
