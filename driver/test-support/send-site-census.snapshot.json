@@ -336,9 +336,9 @@
   },
   "client-adapter/player.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "092975d5c3847800e37163a1aaf0cacc10560efd4cb0dc9dee88c7c9391751c9",
-    "callsSignature": "f6bc6e7f448f6616c27ee6a7b8cd0b0234bcf2fd09b2fc0178757bc2e6be08fa",
-    "callCount": 104,
+    "executableSignature": "50a1386a3db2931a90380b341c791ea75bab611f2c57e1cbeff05f4f2fdd7dfd",
+    "callsSignature": "10e359b5b8c47ad16fc79eb6a72976bbec70e76601f4d8299a871e9643d599f5",
+    "callCount": 107,
     "sendSites": [],
     "imports": [
       {
@@ -810,9 +810,9 @@
   },
   "client-adapter/survival-skills.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "6effb23fa216985a357cf8bfbb949a5eb324cd9bec75d81e53c1a27cea813344",
-    "callsSignature": "826b7fd6e643405425fb2d82be6d9bd3bbd5a97cd9d69eea124bf6465426ca87",
-    "callCount": 236,
+    "executableSignature": "38e63cfe38c8941a190409488f1247370fdf42fc970f454d0a5a95a1639f2c47",
+    "callsSignature": "b89771afafde4c9462a5f48c1057358474ed66518baa890735b531a88096f5fe",
+    "callCount": 246,
     "sendSites": [
       {
         "context": "<module>/createSurvivalSkills/act/r",

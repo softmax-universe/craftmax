@@ -232,3 +232,49 @@ test('missing native equipment view is captured unresolved, not inferred empty',
   const h=harness();await h.skills.recordDeath({pos:p,dimension:'minecraft:overworld',inventory:[dirt],custody:{confirmed:false,unsupported:[],cursor:null},job:{id:'unknown'}});
   assert.equal(h.saves.at(-1).death.status,'unresolved');await assert.rejects(h.skills.recover());
 });
+for(const phase of ['cleanup','factory','publish'])test(`death during session ${phase} cannot publish a replacement before durable capture`,async()=>{
+  const bot=Object.assign(new EventEmitter(),{inventory:{slots:[]},player:{uuid:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},health:20,entity:{position:new Vec3(1,64,1),onGround:true},game:{dimension:'overworld'},entities:{},world:{raycast:()=>null},blockAt:()=>({name:'air'})});
+  let release,entered,captured=0,bridges=0,created=0,quits=0;
+  const waiting=new Promise(resolve=>{entered=resolve;});
+  const held=new Promise(resolve=>{release=resolve;});
+  const die=()=>{bot.health=0;bot.emit('death');bot.health=20;bot.emit('spawn');};
+  const player=await createPlayerLifecycle({ownerUuid:'11111111-2222-3333-4444-555555555555',upstream:{},events:{},authorize:()=>true,deathRecovery:{timeoutMs:1000,capture:async()=>{captured++;}}},{
+    joinOwner:async()=>({bot,quit:()=>{quits++;}}),
+    createBridge:async()=>{
+      bridges++;if(bridges===2&&phase==='factory'){entered();await held;}
+      return {observe:()=>({connected:true,own:{dead:false},inventory:[]}),inspectDrops:()=>[],close:async()=>{}};
+    },
+    createSession:({bridge})=>{
+      created++;if(created===2&&phase==='publish')die();
+      const first=created===1;
+      return {close:async()=>{if(first&&phase==='cleanup'){entered();await held;}await bridge.close();}};
+    }
+  });
+  await player.createSession();const replacement=player.createSession();
+  const refused=assert.rejects(replacement,/superseded/);
+  if(phase!=='publish'){await waiting;die();release();}
+  await refused;
+  await player.createSession();assert.equal(captured,1);assert.equal(player.closed,false);
+  await player.close();assert.equal(quits,1);
+});
+for(const phase of ['observation','completion-save'])for(const cancel of ['stop','expiry'])test(`portal ${phase} ${cancel} retains the open return obligation`,async()=>{
+  let legs=0,seq=0,triggered=false,h;
+  const cancelNow=async()=>{
+    if(triggered)return;triggered=true;
+    if(cancel==='stop')await h.skills.stop();else h.setTime(60001);
+  };
+  h=harness({effect:async(req,f)=>{
+    if(req.method==='mc.goto'){
+      legs++;f.pos={x:req.params.args.x,y:req.params.args.y,z:req.params.args.z};
+      if(legs===1)f.dimension='minecraft:the_nether';if(legs===3)f.dimension='minecraft:overworld';
+    }
+  },options:{observe:async cells=>{
+    if(phase==='observation'&&legs===4)await cancelNow();
+    return {...structuredClone(h.f),sequence:++seq,blocks:cells.map(pos=>({pos,visible:true,block:pos.y===63?'minecraft:obsidian':pos.x>=p.x&&pos.x<=p.x+1&&pos.z===p.z?'minecraft:nether_portal':'minecraft:air',solid:pos.y===63}))};
+  },persist:async s=>{
+    h.saves.push(structuredClone(s));
+    if(phase==='completion-save'&&legs===4&&s.returnTo===null)await cancelNow();
+  }}});
+  await assert.rejects(h.skills.visitPortal({entry:p,axis:'x'}),cancel==='stop'?/fenced/:/deadline/);
+  assert.equal(triggered,true);assert.deepEqual(h.saves.at(-1).returnTo.portal,p);assert.equal(h.saves.at(-1).returnTo.status,'open');
+});

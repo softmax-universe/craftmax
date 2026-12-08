@@ -39,7 +39,8 @@ async function makePlayer({ connection, ownerUuid, upstream, events, authorize, 
   const actor = await joinOwner({ ...connection, createBot: upstream.createBot });
   const bot = actor.bot;
   let stopped = false, active = null, closing, fence, tail = Promise.resolve();
-  let nativeBridge=null,lastLive=null,recovering=false,deathWait=null;
+  let nativeBridge=null,lastLive=null,recovering=false,deathWait=null,generation=0;
+  const superseded=new Error('player session superseded by death');
   const observeSurvival=createSurvivalObserver(bot,()=>nativeBridge,lifecycleBody);
   function lifecycleBody(){return lifecycle.bodyId;}
   const sample=()=>{
@@ -51,10 +52,11 @@ async function makePlayer({ connection, ownerUuid, upstream, events, authorize, 
       if (fence) throw fence;
       return fn();
     });
-    tail = pending.catch(error => { fence ??= error; });
+    tail = pending.catch(error => { if(error!==superseded)fence ??= error; });
     return pending;
   };
-  const available = () => {
+  const available = epoch => {
+    if(epoch!==undefined&&(epoch!==generation||recovering))throw superseded;
     if (stopped || bot.health <= 0) throw new Error('player lifecycle closed');
   };
   const release = async () => {
@@ -67,7 +69,7 @@ async function makePlayer({ connection, ownerUuid, upstream, events, authorize, 
   const died=()=>{
     if(!deathRecovery)return ended();
     if(recovering||stopped||!lastLive)return ended();
-    recovering=true;
+    recovering=true;generation++;
     const snapshot=structuredClone(lastLive);lastLive=null;
     snapshot.pos=Object.fromEntries(['x','y','z'].map(k=>[k,Math.floor(bot.entity.position[k])]));
     const dimension=bot.game?.dimension;
@@ -97,18 +99,21 @@ async function makePlayer({ connection, ownerUuid, upstream, events, authorize, 
     get closed() { return stopped; },
     observeSurvival(cells){return observeSurvival(cells);},
     createSession() {
+      const epoch=generation;
       return queue(async () => {
-        available();
+        available(epoch);
         await release();
-        available();
+        available(epoch);
         const bridge = await createBridge(bot, upstream, {
           events, controls: { guiOpen: true },
           isOwnerUuid: uuid => typeof uuid === 'string' && uuid.toLowerCase() === linkedUuid,
         }, { protection: 'cogent-guard', survivalOps, survivalProfiles });
+        let session;
         try {
-          available();
+          available(epoch);
           nativeBridge=bridge;
-          const session = createSession({ bridge, bodyId: lifecycle.bodyId, name: '[AI] Player', owner, authorize, reply });
+          session = createSession({ bridge, bodyId: lifecycle.bodyId, name: '[AI] Player', owner, authorize, reply });
+          available(epoch);
           let disposal;
           active = { ...session, get closed() { return session.closed; }, close() {
             if (!disposal) {
@@ -120,7 +125,8 @@ async function makePlayer({ connection, ownerUuid, upstream, events, authorize, 
           sample();
           return active;
         } catch (error) {
-          await bridge.close();
+          await (session?session.close():bridge.close());
+          if(nativeBridge===bridge)nativeBridge=null;
           throw error;
         }
       });

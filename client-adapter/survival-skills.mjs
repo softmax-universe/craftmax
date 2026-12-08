@@ -11,7 +11,8 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
   if(state.version!==1||state.body!==bodyId||!Number.isSafeInteger(state.serial)||state.serial<0
     ||!Object.hasOwn(state,'pending')||!Object.hasOwn(state,'death')||!Object.hasOwn(state,'returnTo'))throw new Error('invalid_checkpoint');
   capabilities=[...capabilities];
-  let busy=false,fenced=!!state.pending||state.blocked===true,stopped=state.stopped===true;
+  let busy=false,fenced=!!state.pending||state.blocked===true,stopped=state.stopped===true,returnCommit=null;
+  const retainReturn=()=>{if(returnCommit){state.returnTo=copy(returnCommit);state.returnTo.status='open';returnCommit=null;}};
   const save=async()=>{try{await persist(copy(state));}catch(e){fenced=true;throw e;}};
   const read=async cells=>{
     const f=await observe(cells??[]);
@@ -35,6 +36,7 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
     if(required.some(op=>!capabilities.includes(op)))throw new Error('unsupported');
     const ctx={end:now()+budget};check(ctx);busy=true;
     try{return await fn(ctx);}catch(e){
+      retainReturn();
       fenced=true;state.blocked=true;state.error=String(e.message).slice(0,128);
       try {await session().act({jsonrpc:'2.0',id:`survival-stop:${++state.serial}`,method:'mc.stop',params:{body:bodyId,args:{},deadline_s:5}});} catch {}
       await save();throw e;
@@ -53,7 +55,7 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
   return Object.freeze({
     checkpoint:()=>copy(state),
     async stop(){
-      stopped=true;state.stopped=true;
+      stopped=true;state.stopped=true;retainReturn();
       const id=`survival-stop:${++state.serial}`;
       // Persist the terminal latch, not just the native Stop receipt. A failed
       // disk write must not suppress immediate native cancellation.
@@ -110,7 +112,7 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
       // Persist callback uncertainty too; restoration must not duplicate resume.
       d.status='resuming';await save();check(ctx);await lease(d);check(ctx);
       await resumeJob(copy(d.job),{key:d.id,inventory:copy(before.inventory),pos:copy(before.pos)});
-      d.status='resumed';await save();return copy(d);
+      d.status='resumed';await save();check(ctx);return copy(d);
     },budget);},
     pasture({pen,mob,count=1,breed=false,cap=8,budget=30000}) {return run(['mc.interact',breed?'mc.breed':'mc.feed'],async ctx=>{
       if(!['cow','sheep','chicken'].includes(mob)||!Number.isSafeInteger(count)||count<1||count>8)throw new Error('invalid_care');
@@ -128,7 +130,7 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
         frame=await fresh(frame,cells);verifyPen(pen,frame,cap);
       }
       for(const gate of initial.gates)await act(ctx,'mc.interact',{...gate,open:false},'interacted');
-      verifyPen(pen,await read(cells),cap);return {cared:count,closed:true};
+      const final=await read(cells);check(ctx);verifyPen(pen,final,cap);return {cared:count,closed:true};
     },budget);},
     trade({give,get,count=1,budget=30000}) {return run(['mc.trade'],async ctx=>{
       if(!Number.isSafeInteger(count)||count<1||count>8)throw new Error('invalid_trade');
@@ -138,7 +140,7 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
         const unchanged=await fresh(before);
         if(!equalManifest(manifest(before.inventory),manifest(unchanged.inventory)))throw new Error('inventory_changed');
         const e=await act(ctx,'mc.trade',{mode:'buy',index:offer.index,times:1,expected:offer},'traded');
-        const after=await fresh(unchanged);verifyTrade(before.inventory,after.inventory,offer,e.delta);
+        const after=await fresh(unchanged);check(ctx);verifyTrade(before.inventory,after.inventory,offer,e.delta);
       }
       return {traded:count};
     },budget);},
@@ -152,7 +154,7 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
         await act(ctx,'mc.place',{...p,block:'minecraft:obsidian'},'placed');
       }
       await act(ctx,'mc.ignite',{...origin,axis},'ignited');
-      return {built:true};
+      check(ctx);return {built:true};
     },budget);},
     visitPortal({entry,axis,budget=60000}) {return run(['mc.goto','mc.stop'],async ctx=>{
       const cells=portalCells(entry,axis);let f=await read(cells.interior);
@@ -183,8 +185,12 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
       if(Math.hypot(f.pos.x-obligation.portal.x,f.pos.y-obligation.portal.y,f.pos.z-obligation.portal.z)>3)throw new Error('wrong_return_portal');
       await act(ctx,'mc.goto',{...obligation.pos,r:1},'arrived');
       f=await read([obligation.pos,{...obligation.pos,y:obligation.pos.y-1},{...obligation.pos,y:obligation.pos.y+1}]);
+      check(ctx);
       if(f.dimension!==obligation.dimension||!same(f.pos,obligation.pos)||!supportedExit(f))throw new Error('return_unconfirmed');
-      state.returnTo=null;await save();return {returned:true};
+      // Cancellation while the completion write is pending restores the open
+      // obligation before Stop/error persistence; no late success is reported.
+      returnCommit=copy(obligation);state.returnTo=null;
+      await save();check(ctx);returnCommit=null;return {returned:true};
     },budget);},
   });
 }
