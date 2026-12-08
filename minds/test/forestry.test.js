@@ -5,7 +5,7 @@ const cp=v=>JSON.parse(JSON.stringify(v)),key=p=>`${p.x},${p.y},${p.z}`;
 const base={x:0,y:64,z:0},air='minecraft:air',dirt='minecraft:dirt';
 const claim={min:{x:-10,y:60,z:-10},max:{x:10,y:85,z:10}};
 const ops=['mc.query','mc.goto','mc.dig','mc.place','mc.pickup','mc.stop'];
-function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk',bodyWidth=.6,ownerClaim=claim,visible=()=>true,arrival=p=>p,reject=()=>false}={}) {
+function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk',bodyWidth=.6,atomicLogGuard=true,scaffoldCustody=true,ownerClaim=claim,visible=()=>true,arrival=p=>p,reject=()=>false}={}) {
   const world=new Map(),set=(p,block)=>world.set(key(p),{pos:cp(p),block});
   for(let x=-5;x<=3;x++)for(let z=-3;z<=3;z++)set({x,y:63,z},'minecraft:grass_block');
   for(let x=0;x<width;x++)for(let z=0;z<width;z++) {
@@ -50,6 +50,7 @@ function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk'
     const from=world.get(key(p))?.block??air;
     const dist=Math.hypot(...['x','y','z'].map(k=>pos[k]-(p[k]+.5)));assert.ok(dist<=4,`physical feet reach ${dist}`);
     if(a.kind==='mc.dig') {
+      if(from.endsWith('_log')&&[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].some(([x,y,z])=>/glass|planks|stairs|slab|door|torch/.test(world.get(key({x:p.x+x,y:p.y+y,z:p.z+z}))?.block)))return {status:'rejected',code:'unbreakable'};
       assert.equal(from,a.payload.expectedBlock);assert.notDeepEqual(p,pos,'never dig occupied feet');
       set(p,air);adjust(from,1);
     } else {
@@ -71,7 +72,7 @@ function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk'
   const run=()=>{let n=0;while(queue.length){assert.ok(++n<1000,'bounded');next();}return memory;};
   const until=predicate=>{let n=0;while(!predicate()){assert.ok(++n<1000);next();}};
   const disconnect=()=>{send('transport.lost');queue=[];memory=cp(memory);send('job.resume',{pos:cp(pos)});};
-  send('forestry.context',{claim:ownerClaim,pos:cp(pos),moves,width:bodyWidth,reach:4,ops});
+  send('forestry.context',{claim:ownerClaim,pos:cp(pos),moves,width:bodyWidth,reach:4,atomicLogGuard,scaffoldCustody,ops});
   return {send,next,run,until,disconnect,world,set,mutations,trace,snapshots,stacks,
     get memory(){return memory;},get queue(){return queue;},get pos(){return pos;},
     start:()=>send('job.start',{id:'one',kind:'forestry',params:{base}})};
@@ -94,14 +95,9 @@ test('wide scaffold preflights the staging waypoint before any placement',()=>{
  const r=rig({height:5,bodyWidth:1.4,ownerClaim:{min:{...claim.min,x:-3},max:claim.max}});
  r.start();r.run();assert.equal(r.mutations.length,0);assert.equal(r.memory.job.reason,'no-bounded-scaffold');
 });
-test('multi-view old air cannot authorize a cut without a trusted atomic log guard',()=>{
- let cutViews=0;
- const r=rig({visible:(b,pos,phase)=>{
-   if(phase!=='cut-scan')return true;
-   if(key(b.pos)==='0,66,0')cutViews++;
-   return key(b.pos)!==(cutViews===1?'1,66,0':'-1,66,0');
- }});
- r.start();r.run();assert.equal(r.memory.job.reason,'cut-target-not-safe');
+test('forestry refuses an adapter without a trusted atomic log guard before mutation',()=>{
+ const r=rig({height:6,atomicLogGuard:false});
+ r.start();r.run();assert.equal(r.memory.job.reason,'atomic-log-guard-required');
  assert.equal(r.mutations.length,0);
 });
 test('wide walking body plans an offset platform without cutting first',()=>{
@@ -141,6 +137,12 @@ test('disconnect mid-cut preserves ledger, stop-barriers, resumes remaining logs
   const digs=r.mutations.filter(a=>a.kind==='mc.dig'&&a.payload.expectedBlock.endsWith('_log'));assert.equal(new Set(digs.map(a=>key(a.payload))).size,20,'no confirmed log replay');
   assert.equal(r.mutations.filter(a=>a.kind==='mc.place'&&a.payload.block===dirt).length,3,'no scaffold replay');
 });
+test('reconnect with occluded lower support cleans and rebuilds instead of reusing unseen footing',()=>{
+ const r=rig({height:6,visible:(b,pos,phase)=>phase!=='recover'||key(b.pos)!=='-2,64,0'});
+ r.start();r.until(()=>r.mutations.some(a=>a.kind==='mc.dig'&&a.payload.expectedBlock.endsWith('_log')));
+ r.disconnect();r.run();assert.equal(r.memory.job.status,'done',JSON.stringify({job:r.memory.job,trace:r.trace.slice(-15)}));clean(r,{logs:6,planted:1});
+ assert.equal(r.mutations.filter(a=>a.kind==='mc.place'&&a.payload.block===dirt).length,6);
+});
 test('lost cut receipt reconciles explicit air, but never treats scan omission as air',()=>{
   for(const omit of [false,true]){const r=rig({height:6});r.start();r.until(()=>r.queue[0]?.kind==='mc.dig');const a=r.next(false);if(omit)r.world.delete(key(a.payload));r.disconnect();r.run();if(omit){assert.equal(r.memory.job.reason,'unconfirmed-cut');assert.equal(r.memory.job.pillar_blocks.length,0,'confirmed scaffold still cleaned');}else clean(r,{logs:6,planted:1});}
 });
@@ -150,6 +152,16 @@ for(const command of ['job.pause','job.cancel'])test(`${command} durably cleans 
   while(r.queue[0]?.kind!=='mc.stop')r.queue.shift();r.run();
   assert.equal(r.memory.job.status,command==='job.pause'?'paused':'cancelled');assert.deepEqual(r.memory.job.pillar_blocks,[]);
   if(command==='job.pause'){r.send('job.resume',{pos:r.pos});r.run();clean(r,{logs:6,planted:1});}
+});
+test('discarded queued placement clears only on explicit post-Stop air, then pause can resume',()=>{
+ const r=rig({height:6});r.start();r.until(()=>r.queue[0]?.kind==='mc.place');
+ const discarded=r.queue.shift(),{x,y,z}=discarded.payload;r.set({x,y,z},air);
+ r.send('job.pause');r.run();assert.equal(r.memory.job.status,'paused');assert.deepEqual(r.memory.job.pillar_blocks,[]);
+ r.send('job.resume',{pos:r.pos});r.run();clean(r,{logs:6,planted:1});
+});
+test('commit-time guard catches a build marker placed after the final cut scan',()=>{
+ const r=rig();r.start();r.until(()=>r.queue[0]?.kind==='mc.dig');
+ r.set({x:1,y:66,z:0},'minecraft:glass');r.run();assert.equal(r.mutations.length,0);assert.equal(r.memory.job.reason,'unbreakable');
 });
 test('uncertain scaffold placement is retained, never inferred owned from visible dirt',()=>{
   const r=rig({height:6});r.start();r.until(()=>r.queue[0]?.kind==='mc.place');const a=r.next(false);r.disconnect();r.run();
@@ -161,9 +173,29 @@ test('cleanup never removes a replacement block, nor forgets its obligation',()=
   const r=rig({height:6});r.start();r.until(()=>r.memory.job.phase==='cleanup-scan');const b=r.memory.job.pillar_blocks.at(-1);r.set(b.pos,'minecraft:stone');r.run();
   assert.equal(r.memory.job.reason,'pillar-not-confirmed-dirt');assert.equal(r.memory.job.pillar_blocks.length,2);assert.equal(r.world.get(key(b.pos)).block,'minecraft:stone');
 });
+test('scaffold requires trusted exclusive writer custody before any placement',()=>{
+ const r=rig({height:6,scaffoldCustody:false});r.start();r.run();
+ assert.equal(r.memory.job.reason,'exclusive-scaffold-custody-required');assert.equal(r.mutations.length,0);
+});
+test('custody loss fences identical replacement dirt and retains the cleanup obligation',()=>{
+ const r=rig({height:6});r.start();r.until(()=>r.memory.job.phase==='cleanup-scan');
+ const b=r.memory.job.pillar_blocks.at(-1);r.send('forestry.custody_lost');
+ r.set(b.pos,air);r.set(b.pos,dirt); // Same material is not continued ownership.
+ while(r.queue[0]?.kind!=='mc.stop')r.queue.shift();r.run();
+ assert.equal(r.memory.job.reason,'scaffold-custody-lost');assert.equal(r.world.get(key(b.pos)).block,dirt);
+ assert.equal(r.memory.job.pillar_blocks.length,3);
+ r.send('job.resume',{pos:r.pos});r.run();assert.equal(r.world.get(key(b.pos)).block,dirt);
+ assert.ok(r.memory.job.pillar_blocks.every(b=>b.state==='custody-lost'));
+});
 test('new marker after discovery stops the next cut',()=>{const r=rig();r.start();r.until(()=>r.memory.job.phase==='cut-scan');r.set({x:1,y:66,z:0},'minecraft:glass');r.run();assert.equal(r.mutations.filter(a=>a.kind==='mc.dig').length,0);});
 test('wrong-body, stale result and invalid input do not advance the skill',()=>{const r=rig();const before=cp(r.memory);assert.deepEqual(forestryStep({body:'other',kind:'job.start'},r.memory).memory,before);r.start();const n=r.memory.sequence;r.send('mc.result',{status:'done',code:'queried',evidence:{what:'nearest_blocks',blocks:[]}},'stale');assert.equal(r.memory.sequence,n);});
 test('disconnect before discovery restarts observation rather than crashing',()=>{const r=rig();r.start();r.disconnect();r.run();clean(r,{logs:3,planted:1});});
+test('body loss is terminal; a replacement cannot inherit old cleanup authority',()=>{
+ const r=rig({height:6});r.start();r.until(()=>r.memory.job.pillar_blocks.length===3);
+ r.send('body.gone');r.queue.length=0;const before=cp(r.memory.job.pillar_blocks);
+ assert.equal(r.send('job.resume',{pos:r.pos}).actions.length,0);assert.equal(r.memory.retired,true);
+ assert.deepEqual(r.memory.job.pillar_blocks,before);
+});
 test('partial claim-edge scan cannot masquerade as single spruce',()=>{
   const r=rig({species:'spruce'}),blocks=[...r.world.values()].filter(b=>b.pos.x<=0);
   assert.equal(forestryTree(blocks,base,{min:claim.min,max:{...claim.max,x:0}}),null);

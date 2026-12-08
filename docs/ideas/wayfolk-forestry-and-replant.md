@@ -20,15 +20,21 @@ Add a pure-step forestry skill in `minds/` (and optional parity helper in `clien
 
 1. **Natural-tree vs. player-build heuristic:** Only select candidate trunks grounded on natural soil (`dirt`, `grass_block`, `podzol`, `moss_block`, `rooted_dirt`) with contiguous vertical logs and adjacent leaf canopy; refuse logs adjacent to player-build markers (planks, slabs, stairs, doors, torches, glass).
 2. **Single & 2×2 trunk completion:** Detect 2×2 trunks (spruce/jungle/dark oak) and cut all columns cleanly before marking the tree complete.
-3. **Bounded dirt-pillar scaffold + cleanup ledger:** Allow placing up to 4 plain `minecraft:dirt` blocks to reach tall crowns, recording every placed scaffold coordinate in durable job memory (`pillar_blocks`). Tear down every recorded block and collect drops before finishing—and retain pending cleanup across pauses, disconnects, or cancellations.
+3. **Bounded dirt-pillar scaffold + cleanup ledger:** Allow up to 4 simultaneously outstanding plain `minecraft:dirt` blocks to reach tall crowns, recording every placed scaffold coordinate in durable job memory (`pillar_blocks`). Tear down every recorded block and collect drops before finishing—and retain pending cleanup across pauses, disconnects, or cancellations. A pause/reconnect may clean and reuse the same recovered dirt to rebuild access; this is a live-block/material bound, not a cumulative receipt bound.
 4. **Matching-sapling replanting:** After clearing the trunk base and collecting drops, replant a matching sapling on the original soil cell when available in inventory.
 
 All block cuts/placements remain strictly inside the owner's claim via existing `mc.dig`/`mc.place` wire acts.
+Required runtime invariants: a qualified adapter atomically guards log cuts against
+adjacent build markers after protection callbacks; scaffolding requires a trusted
+exclusive-writer lease over its cells through cleanup, not just a claim. The pure
+reference skill refuses missing assertions, fences custody loss and retains
+unresolved obligations. The disposable fixture supplies exclusive writer custody;
+a production host/lease producer and native-client parity are not part of this slice.
 
 ## Acceptance Criteria
 
 - [x] Pure-step unit tests in `minds/test/` prove natural trees are harvested while wooden cabins/planks adjacent to logs are refused without breaking a block.
-- [ ] Pure-step and physical Paper/client-adapter tests prove a tall tree uses ≤4 temporary dirt blocks, removes 100% of recorded pillar blocks on normal completion and after mid-cut interruption/resume, and replants a matching sapling.
+- [ ] Pure-step and physical Paper/client-adapter tests prove a tall tree uses ≤4 live temporary dirt blocks, removes 100% of recorded pillar blocks on normal completion and after mid-cut interruption/resume, and replants a matching sapling.
 - [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
 
 ## Implementation progress (not shipped)

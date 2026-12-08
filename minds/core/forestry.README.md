@@ -15,13 +15,25 @@ Host protocol:
    `mc.query`, `mc.goto`, `mc.dig`, `mc.place`, `mc.pickup`, `mc.stop`. Context is
    not model output. The host retains normal live claim, owner and capability
    enforcement at every dispatch; a stored claim is not a lease.
-   `atomicLogGuard: true` is an optional TRUSTED host assertion, only for an
+   `atomicLogGuard: true` is a required TRUSTED host assertion, only for an
    adapter that atomically refuses log digs adjacent to build markers/hazards
    at commit (including after protection callbacks). The reference Paper
    `BlockWorld.check` supplies that restrictive guard for ALL log digs using
    existing `unbreakable` refusal; no hidden neighbor values are disclosed.
-   Never set this for an unqualified/native adapter. Without it, every cut
-   requires all neighbors in the same current observation, not merged old air.
+   Never set this for an unqualified/native adapter. Without it, forestry
+   refuses before any mutation: even one complete scan can become stale.
+   Required invariant for scaffolding: `scaffoldCustody: true` means the host
+   holds exclusive writer custody over every scaffold cell until cleanup is
+   confirmed, across pause/disconnect. An owner claim or matching dirt alone
+   does NOT establish this. Without that assertion the skill refuses any job
+   needing a scaffold before placement. The disposable single-writer fixture
+   supplies this condition; a production lease/protection producer is NOT
+   implemented here. Suggested mechanism: a trusted host lease that fences
+   all competing writers (including player edits and protection callbacks).
+   Before releasing/losing that lease, discard the old dispatch queue, send
+   `forestry.custody_lost`, await Stop, and retain the ledger for owner help.
+   The reducer permanently fences those entries, including identical dirt
+   replacements; it cannot discover silent ABA edits from block material.
 2. Submit `job.start` with `{id,kind:'forestry',params:{base:{x,y,z}}}`. Base is a
    positively observed bottom log, not an arbitrary mining box. Feed correlated
    normalized `mc.result` and `mc.state` events back to the step.
@@ -36,7 +48,13 @@ Host protocol:
 5. On `transport.lost`, discard the former session queue. Reattach only the same
    authenticated body/generation with trusted `job.resume {pos}`. Stop is the
    first new-session action; fresh observations gate reuse of confirmed dirt.
-   Do not resume a replacement body by reusing its display name.
+   If lower supports are occluded, clean with individual fresh receipts first,
+   then rebuild under the same exclusive custody, rather than reuse unseen
+   footing. A pending placement clears only on explicit air after Stop; visible
+   dirt remains uncertain and never becomes owned just because it matches.
+   Do not resume a replacement body by reusing its display name. `body.gone`
+   permanently retires this memory; unresolved cleanup remains an owner-help
+   obligation, never authority transferred to a replacement body.
 
 The heuristic requires natural soil, at least two vertical same-species logs,
 and matching leaves next to the column tops. It refuses adjacent planks, slabs,
@@ -76,6 +94,10 @@ still require owner assistance. The cache is not a durable receipt journal. Unkn
 than reported cleaned, and prevent another job from overwriting the ledger.
 There is no automatic claim that uncertain native work was undone.
 
-Physical integration still requires a reference Paper forestry fixture and
-exact-head CI/review before this proposal can be marked shipped. The native
-client adapter's restricted placement palette is not widened by this module.
+Physical qualification is opt-in: `CRAFTMAX_FORESTRY_PAPER=1 node --test
+evals/jobs/forestry-paper.test.mjs` on an owned disposable Paper server. It
+checks server/client blocks, restored host checkpoints, admitted in-flight cuts,
+scaffold conservation and matching replanting; RCON is setup/grading only.
+This is reference evidence under exclusive scaffold custody, not a production
+host/protection lease producer. The native client adapter's restricted placement
+palette is not widened by this module.

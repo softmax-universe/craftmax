@@ -26,6 +26,7 @@ function validContext(c) {
   return c&&point(c.pos)&&point(c.claim?.min)&&point(c.claim?.max)&&['x','y','z'].every(k=>c.claim.min[k]<=c.claim.max[k])&&inside(c.pos,c.claim)
     &&(c.width===undefined||Number.isFinite(c.width)&&c.width>=.4&&c.width<=1.4)
     &&(c.atomicLogGuard===undefined||typeof c.atomicLogGuard==='boolean')
+    &&(c.scaffoldCustody===undefined||typeof c.scaffoldCustody==='boolean')
     &&['walk','fly'].includes(c.moves)&&Number.isFinite(c.reach)&&c.reach>=3&&c.reach<=4&&Array.isArray(c.ops)&&required.every(op=>c.ops.includes(op));
 }
 // Positive, local heuristic, not a provenance oracle. A hidden/omitted log is
@@ -111,7 +112,7 @@ export function forestryStep(event,memory) {
     }
     if(j.intent!=='run'){finish();return;}
     if(j.afterCleanup&&j.remaining.length&&j.coverageVerified) {
-      j.afterCleanup=false;j.scaffold=copy(j.scaffoldPlan);j.vantage=copy(j.vantagePlan);
+      j.afterCleanup=false;j.cleanupApproached=false;j.scaffold=copy(j.scaffoldPlan);j.vantage=copy(j.vantagePlan);
       inv('supplies');return;
     }
     send('mc.pickup',{},'pickup');
@@ -154,6 +155,7 @@ export function forestryStep(event,memory) {
   };
   const plan=(blocks,tree,origin)=>{
     const j=m.job;
+    if(m.context.atomicLogGuard!==true){halt('atomic-log-guard-required');return;}
     j.tree=tree;j.coverageVerified=false;j.remaining=copy(tree.logs);j.replant=copy(tree.roots);
     const map=new Map(blocks.map(b=>[key(b.pos),b.block]));
     // Three-block, two-step scaffold, NOT jump/place at occupied feet. Every
@@ -166,6 +168,7 @@ export function forestryStep(event,memory) {
         const top=at(tree.roots[0],-1,Math.max(...tree.logs.map(p=>p.y))-j.base.y);
         if(!inside(top,m.context.claim)){halt('tree-too-tall');return;}j.vantage=top;
       } else {
+        if(m.context.scaffoldCustody!==true){halt('exclusive-scaffold-custody-required');return;}
         const root=tree.roots[0],wide=(m.context.width??.6)>1;
         const low=at(root,wide?-3:-2,0,wide?1:0),high=at(root,wide?-2:-1),top=at(high,0,1);
         const ground=wide?at(root,-3,0,-2):at(low,-1),vantage=at(high,0,2);
@@ -191,6 +194,7 @@ export function forestryStep(event,memory) {
     if(j.intent!=='run'){cleanup();return;}
     if(!j.coverageVerified){halt('tree-coverage-unverified');return;}
     if(j.scaffold.length) {
+      if(m.context.scaffoldCustody!==true){halt('scaffold-custody-lost');return;}
       const p=j.scaffold[0];
       // Intent is durable before placement is dispatched. Only an exact placed
       // receipt promotes it to owned dirt eligible for automatic cleanup.
@@ -236,13 +240,19 @@ export function forestryStep(event,memory) {
     if(!m.context||!m.available||m.inFlight||m.stop||j&&!['done','cancelled'].includes(j.status)||j?.pillar_blocks.length
       ||p?.kind!=='forestry'||typeof p.id!=='string'||!p.id||m.seenJobs.includes(p.id)||!point(p.params?.base)||!inside(p.params.base,m.context.claim))return {actions,memory:m};
     m.seenJobs.push(p.id);m.job={id:p.id,kind:'forestry',base:copy(p.params.base),pos:copy(m.context.pos),status:'running',intent:'run',steps:0,pillar_blocks:[],uncertain:null,planted:0};observe('discover');
+  } else if(event.kind==='forestry.custody_lost'&&j&&!['done','cancelled'].includes(j.status)) {
+    // The trusted host must fence competing writers BEFORE they can replace a
+    // scaffold cell. Material equality is not a block-identity/ownership proof.
+    m.context.scaffoldCustody=false;
+    for(const b of j.pillar_blocks)b.state='custody-lost';
+    j.cleanupOnly=true;j.cleanupReason='scaffold-custody-lost';halt('scaffold-custody-lost');
   } else if(['job.pause','job.cancel','transport.lost','body.gone'].includes(event.kind)&&j&&!['done','cancelled'].includes(j.status)) {
     j.intent=j.intent==='cancel'||event.kind==='job.cancel'?'cancel':event.kind==='job.pause'?'pause':j.intent;
     if(m.inFlight&&['mc.dig','mc.place'].includes(m.inFlight.kind))j.uncertain={...copy(m.inFlight),phase:j.phase};
     j.status='interrupted';j.pos=null;j.proof=null;m.inFlight=null;
-    if(['transport.lost','body.gone'].includes(event.kind)){m.available=false;m.stop=null;}
+    if(['transport.lost','body.gone'].includes(event.kind)){m.available=false;m.stop=null;if(event.kind==='body.gone')m.retired=true;}
     else if(!m.stop&&m.available)m.stop=emit('mc.stop',{});
-  } else if(event.kind==='job.resume'&&j&&['interrupted','paused','needs-help'].includes(j.status)&&!m.stop) {
+  } else if(event.kind==='job.resume'&&j&&!m.retired&&['interrupted','paused','needs-help'].includes(j.status)&&!m.stop) {
     // A trusted fresh-session host reattaches the SAME body only after its
     // former dispatch queue is discarded. No old action is ever re-emitted.
     if(event.payload?.pos!==undefined&&(!point(event.payload.pos)||!inside(event.payload.pos,m.context.claim)))return {actions,memory:m};
@@ -254,8 +264,7 @@ export function forestryStep(event,memory) {
     if(j.phase==='post-stop-position'&&m.available&&!m.stop&&j.status==='interrupted'
       &&point(p)&&inside(p,m.context.claim)) {
       j.pos=copy(p);j.status='running';
-      if(j.uncertain?.kind==='mc.place')cleanup();
-      else query('recover');
+      query('recover');
     } else if(validBlocks(bs)&&m.inFlight?.kind==='mc.dig'&&j.phase==='cut'
       &&bs.some(b=>unsafe(b.block)&&adjacent(m.inFlight.payload).some(p=>same(p,b.pos))))halt('build-marker-appeared');
   } else if(event.kind==='mc.result') {
@@ -322,11 +331,6 @@ export function forestryStep(event,memory) {
             if(unsafeNeighbor){halt('cut-target-not-safe');}
             else if(neighbors.some(q=>!map.has(key(q)))){
               if(!anotherView('cut-scan',p))halt('cut-target-not-safe');
-            } else if(!m.context.atomicLogGuard&&neighbors.some(q=>!current.has(key(q)))){
-              // Separate views cannot prove that an earlier safe cell is STILL
-              // safe. Only a trusted adapter's commit-time log guard can close
-              // that gap; otherwise require one complete current observation.
-              halt('cut-target-not-safe');
             } else if(current.get(key(p))===j.tree.log&&reachable(p)&&!same(j.pos,p)&&supported(current)){
               j.proof=null;send('mc.dig',{...p,expectedBlock:j.tree.log},'cut');
             } else if(!proof.returning&&!same(j.pos,proof.origin)){
@@ -338,6 +342,18 @@ export function forestryStep(event,memory) {
           if(!j.coverageVerified) {
             if(j.cleanupOnly)cleanup();else if(j.intent==='run')observe('discover');else finish();
             return {actions,memory:m};
+          }
+          if(j.uncertain) {
+            if(j.uncertain.kind==='mc.place'){
+              const p=j.uncertain.payload,b=e.blocks.find(b=>same(b.pos,p));
+              // Stop has fenced all prior native work. Explicit air discharges
+              // a physical obligation, without claiming an unseen place failed.
+              if(b?.block===air){
+                j.pillar_blocks=j.pillar_blocks.filter(v=>!same(v.pos,p));
+                j.uncertain=null;j.cleanupOnly=false;j.cleanupReason=null;
+                // The unconfirmed place was never consumed from the plan.
+              } else {j.cleanupOnly=true;j.cleanupReason='uncertain-placement';cleanup();return {actions,memory:m};}
+            }
           }
           if(j.uncertain) {
             if(j.uncertain.phase==='cleanup-dig'){
@@ -365,7 +381,14 @@ export function forestryStep(event,memory) {
             // A new-session stop and a fresh read fence every reused support.
             // Reuse confirmed scaffold, not its old action queue; rebuilding
             // would needlessly spend another three blocks on each disconnect.
-            if(j.pillar_blocks.some(b=>b.state!=='placed'||!e.blocks.some(v=>same(v.pos,b.pos)&&v.block===dirt)))halt('pillar-not-confirmed-dirt');
+            if(j.pillar_blocks.some(b=>b.state!=='placed'||e.blocks.some(v=>same(v.pos,b.pos)&&v.block!==dirt)))halt('pillar-not-confirmed-dirt');
+            else if(j.pillar_blocks.some(b=>!e.blocks.some(v=>same(v.pos,b.pos)&&v.block===dirt))){
+              // A platform occludes its own lower supports from the top. Do
+              // not reuse unobserved footing or mistake omission for loss.
+              // Descend and remove each confirmed block on fresh evidence,
+              // then rebuild only after all cleanup receipts are confirmed.
+              j.afterCleanup=true;j.scaffold=[];j.vantage=null;cleanup();
+            }
             else if(j.afterCleanup||!j.remaining.length)cleanup();else next();
           } else {j.scaffold=[];j.vantage=null;j.afterCleanup=true;cleanup();}
         } else if(j.phase==='cleanup-scan') {
