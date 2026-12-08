@@ -1040,7 +1040,7 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7217c63ad1b1619046e3ceb4108e82f3a74b69cfbf86b0094e19cdaaa287f25b",
+    "executableSignature": "a4a9e7dea33dd54cafdb8b9bbce3c9cc28886367ff3aef65e40b993cb198286a",
     "callsSignature": "402e154e3f245377b84c5a6b78f326e0298f7c53b63727b64843530e3b030280",
     "callCount": 261,
     "sendSites": [
@@ -1696,15 +1696,15 @@
   },
   "connector/reference/job-custody.mjs": {
     "classification": "legacy-callback",
-    "executableSignature": "7c978853db2c77339db5ce16a8c816ce5281f76dc02a038f3d96b28723cda6c5",
-    "callsSignature": "d73742b8c35ed21b27a0a47a36d82487a889264587a8ef25cc12d44228ae37c8",
+    "executableSignature": "f6c2bd2533800928e3455c5ec5342968b7e2953f7a7de7704bb474ef4ab08495",
+    "callsSignature": "6df0d16866dffbbff15f587f1126fb6e607c3f4f608d275399604fdaf5af6cc3",
     "callCount": 68,
     "sendSites": [
       {
         "context": "<module>/JobCustody/constructor/r",
         "callee": "connector.act",
         "type": "CallExpression",
-        "signature": "435365335b0e8b8741864ece21c31ed7c56d2b21ee540a8dcd7e6bb7533199f4"
+        "signature": "f90a355cd31fc040d5184587da66c2bb73b6f965594159012f062dc872a173df"
       },
       {
         "context": "<module>/JobCustody/stock/r",

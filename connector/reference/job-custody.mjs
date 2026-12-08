@@ -14,7 +14,7 @@ export class JobCustody {
     this.#authorize=authorize;
     this.#runtime=new CustodiedJobRuntime(root,body,{authorize:(a,s)=>this.#current() && authorize(a,s)===true});
     this.#dispatch=deliver ?? (async (a,admit)=>{
-      const r=await connector.act(a.kind,body,a.payload,{admit});
+      const r=await connector.act(a.kind,body,a.payload,{admit,safetyStop:a.kind==='mc.stop'});
       if(r.source!=='adapter')throw Error(`uncertain job delivery: ${r.result?.code ?? 'protocol'}`);
       return {kind:'mc.result',body,correlation_id:a.correlation_id,payload:r.result};
     });

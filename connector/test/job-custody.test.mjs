@@ -70,7 +70,8 @@ test('Connector sends an out-of-band stop despite a full ordinary pending slot',
   t.after(()=>c.stop());c.start();await until(()=>c.routes.size===1);
   c.routes.get(bodyId(1)).capabilities.ops.push('mc.query');
   const task=c.act('mc.query',bodyId(1),{what:'inventory'});await until(()=>ep.applications.length===1);
-  const stop=c.act('mc.stop',bodyId(1));await until(()=>ep.applications.length===2);
+  const stop=c.act('mc.stop',bodyId(1),{},{safetyStop:true});await until(()=>ep.applications.length===2);
+  assert.equal((await c.act('mc.stop',bodyId(1),{},{safetyStop:true})).result.code,'paced','reserved slot is bounded');
   ep.respond(ep.latest,ep.applications[1]);assert.equal((await stop).source,'adapter');
   c.stop();assert.equal((await task).source,'local');
 });
