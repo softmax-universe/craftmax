@@ -164,6 +164,15 @@ def main():
                 matches = [line for line in lines if line.startswith(f"native-completion={completion_case} {expected}")]
                 if len(matches) != 1:
                     raise AssertionError("missing/duplicate native completion proof: " + completion_case)
+            for membership_case in ("actual-readers", "identical-map-put-left", "identical-map-put-right",
+                                    "retained-entry-identical", "identical-entity-level", "identical-entity-worldPosition",
+                                    "identical-entity-remove", "identical-entity-blockState", "identical-blockEntities",
+                                    "identical-pendingBlockEntities", "identical-capturedTileEntities", "retained-key-view-remove",
+                                    "retained-iterator-remove", "fixture-replace-left", "fixture-replace-right"):
+                expected = "state=HELD oldValid=true" if membership_case == "actual-readers" else "state=LOST oldValid=false"
+                matches = [line for line in lines if line.startswith(f"native-membership={membership_case} {expected}")]
+                if len(matches) != 1:
+                    raise AssertionError("missing/duplicate native membership proof: " + membership_case)
         result = {"result": "partial-native-fences-with-pdc-graph" if args.native else "event-only-custody-disproved", "productionGrants": False,
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(state)}

@@ -174,6 +174,7 @@ final class CustodyEventProbe {
                 nativeItemStorageChecks(handle.getClass().getMethod("getMainHandItem").invoke(handle));
                 nativePaletteStorageChecks(left);
                 nativePdcOwnerChecks(body);
+                nativeBlockEntityChecks(left,right);
                 plugin.getLogger().info("CUSTODY_EVENT_PROBE native-transformed=" + nativeCall("transformed"));
             }
             complete = true;
@@ -516,6 +517,77 @@ final class CustodyEventProbe {
         }
         nativeCall("requireHeld");
         plugin.getLogger().info("CUSTODY_EVENT_PROBE native-completion=actual-holder-readers " + nativeCall("result")); nativeCall("disarm");
+    }
+
+    @SuppressWarnings("unchecked")
+    private void nativeBlockEntityChecks(org.bukkit.block.Block left, org.bukkit.block.Block right) throws Exception {
+        Object world=left.getWorld().getClass().getMethod("getHandle").invoke(left.getWorld());
+        Object chunk=world.getClass().getMethod("getChunk",int.class,int.class).invoke(world,left.getX()>>4,left.getZ()>>4);
+        var acquire=Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null)
+            .getMethod("acquireBlockEntities",Object.class,Object[].class);
+        Object[] entities={nativeInventory(((Chest)left.getState()).getBlockInventory()),nativeInventory(((Chest)right.getState()).getBlockInventory())};
+        var membersField=memberField(chunk,"blockEntities");
+        Map<Object,Object> members=(Map<Object,Object>)membersField.get(chunk);
+        Class<?> base=Class.forName("net.minecraft.world.level.block.entity.BlockEntity",false,chunk.getClass().getClassLoader());
+        var position=base.getDeclaredField("worldPosition"); position.setAccessible(true);
+        Object lp=position.get(entities[0]), rp=position.get(entities[1]);
+        // Retain aliases BEFORE publication. A direct node store must not rely
+        // on the owning map's public mutator being called again.
+        Map.Entry<Object,Object> retained=members.entrySet().stream().filter(e -> e.getKey().equals(lp)).findFirst().orElseThrow();
+        acquire.invoke(null,chunk,entities);
+        require(members.get(lp)==entities[0] && members.get(rp)==entities[1],"membership map readers disagree");
+        Class<?> posType=lp.getClass();
+        require(world.getClass().getMethod("getBlockEntity",posType).invoke(world,lp)==entities[0]
+            && chunk.getClass().getMethod("getBlockEntity",posType).invoke(chunk,rp)==entities[1],"actual native membership readers disagree");
+        nativeCall("requireHeld"); membershipResult("actual-readers",false);
+        for (int i=0;i<entities.length;i++) {
+            acquire.invoke(null,chunk,entities); members.put(i==0?lp:rp,entities[i]);
+            membershipResult(i==0?"identical-map-put-left":"identical-map-put-right",true);
+        }
+        acquire.invoke(null,chunk,entities); retained.setValue(retained.getValue()); membershipResult("retained-entry-identical",true);
+        for (String name:List.of("level","worldPosition","remove","blockState")) {
+            var f=base.getDeclaredField(name); f.setAccessible(true);
+            acquire.invoke(null,chunk,entities); f.set(entities[1],f.get(entities[1])); membershipResult("identical-entity-"+name,true);
+        }
+        for (String name:List.of("blockEntities","pendingBlockEntities")) {
+            var f=memberField(chunk,name); acquire.invoke(null,chunk,entities); f.set(chunk,f.get(chunk)); membershipResult("identical-"+name,true);
+        }
+        var captured=memberField(world,"capturedTileEntities");
+        acquire.invoke(null,chunk,entities); captured.set(world,captured.get(world)); membershipResult("identical-capturedTileEntities",true);
+        var keys=members.keySet();
+        acquire.invoke(null,chunk,entities); require(keys.remove(rp),"retained view did not remove selected entity");
+        membershipResult("retained-key-view-remove",true); members.put(rp,entities[1]);
+        var iterator=members.entrySet().iterator(); Object removedKey=null, removedValue=null;
+        while (iterator.hasNext()) { var e=iterator.next(); if (e.getKey().equals(lp)) { removedKey=e.getKey(); removedValue=e.getValue(); break; } }
+        require(removedKey!=null,"retained iterator target absent");
+        acquire.invoke(null,chunk,entities); iterator.remove(); membershipResult("retained-iterator-remove",true); members.put(removedKey,removedValue);
+        for (boolean other:List.of(false,true)) {
+            Inventory combined=((Chest)left.getState()).getInventory();
+            var doubleChest=(org.bukkit.block.DoubleChest)combined.getHolder();
+            var selected=(org.bukkit.block.Container)(other?doubleChest.getRightSide():doubleChest.getLeftSide());
+            var selectedBlock=selected.getBlock();
+            Object selectedBefore=nativeInventory(((Chest)selectedBlock.getState()).getBlockInventory());
+            ItemStack[] before=Arrays.stream(combined.getStorageContents()).map(i -> i==null?null:i.clone()).toArray(ItemStack[]::new);
+            Object[] original={nativeInventory(((Chest)left.getState()).getBlockInventory()),nativeInventory(((Chest)right.getState()).getBlockInventory())};
+            plugin.replaceInventory(combined,other,() -> {
+                try { acquire.invoke(null,chunk,original); }
+                catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+            });
+            nativeCall("requireLost");
+            require(Arrays.equals(before,((Chest)left.getState()).getInventory().getStorageContents()),"replacement changed contents");
+            require(selectedBefore!=nativeInventory(((Chest)selectedBlock.getState()).getBlockInventory()),"replacement retained identity");
+            membershipResult(other?"fixture-replace-right":"fixture-replace-left",true);
+        }
+    }
+    private static java.lang.reflect.Field memberField(Object owner,String name) throws Exception {
+        for (Class<?> c=owner.getClass();c!=null;c=c.getSuperclass()) {
+            try { var f=c.getDeclaredField(name); f.setAccessible(true); return f; } catch (NoSuchFieldException ignored) {}
+        }
+        throw new NoSuchFieldException(name);
+    }
+    private void membershipResult(String name,boolean lost) {
+        nativeCall(lost?"requireLost":"requireHeld");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-membership="+name+" "+nativeCall("result")); nativeCall("disarm");
     }
 
     private static void nativeChunkCountCommit(Object section, java.lang.reflect.Field count, short value) {

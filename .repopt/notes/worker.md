@@ -81,7 +81,7 @@
   - `evals` links driver (`install-links=true`); rerun `npm --prefix evals ci` after driver edits. Pre-login `bot.quit` may be absent (`joinOwner` closes socket). Optimistic clicks: bounded RCON chest polling; fresh `forcedMove` before each RCON teleport/container open. Never retry transfers.
   - Stories: coverage≠execution; status accepts completed main pushes and `(stories)` owner only. Claims mutation: only US-NBR-01 fails; 10m/catalog, 35m CI, unchanged <=180s/story; timeout retains phase/output.
   - Counterfactuals: `evals/counterfactual/README.md` owns trial/stock/rescue/late-receipt invariants. Bad trials harmful; trusted errors invalidate/abort; never repair recordings.
-  - Saved jobs: disposable loopback, no endpoint overrides/retries. One connector,1..4 slots; force-load, scoped reset/drops/body cleanup, leased follow plot. Drain/serialize. `CRAFTMAX_ISOLATION_PAPER=1` proves isolation. Product give uses required `mc.give`/`ownerDelivery`, not legacy unsupported give.
+  - Saved jobs: disposable loopback; no endpoint overrides/retries. One connector,1..4 slots; scoped reset/cleanup, leased follow plot. Drain/serialize; `CRAFTMAX_ISOLATION_PAPER=1`. Product give=`mc.give`/`ownerDelivery`.
 
 ## Operators and replay
 
@@ -138,5 +138,5 @@
 
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- Custody: `adapter/custody/README.md`; atomic registry/holder completion arrays, canonical status indices, delegates and counts. Prepare outside permits; grants OFF pending full producer/resume. Fixed bindings are absent from `boundObjects()`; test failed-publication effects directly.
+- Custody: `adapter/custody/README.md`; grants OFF pending full producer/resume. Fixed maps need alias-owner resolution (views/decorators/iterators), not value recursion. Test failed-publication effects; `boundObjects()` excludes fixed bindings.
 - Low-eye: surface visibility≠action LOS. Basement cuts nearest-first; walking occlusion uses bounded ground inspection, never blind digs. TLS NDJSON: one line/write + TCP_NODELAY; preserve close/drain tests. Restart rotates delegation epoch; story traces rotate before SDK cap.

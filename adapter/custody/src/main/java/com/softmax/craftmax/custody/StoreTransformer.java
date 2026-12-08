@@ -26,7 +26,8 @@ final class StoreTransformer {
         "put", "putAll", "putIfAbsent", "replace", "replaceAll", "compute", "computeIfAbsent",
         "computeIfPresent", "merge", "sort", "setValue", "poll", "pollFirst", "pollLast",
         "offer", "offerFirst", "offerLast", "push", "pop", "addFirst", "addLast",
-        "removeFirst", "removeLast", "removeFirstOccurrence", "removeLastOccurrence");
+        "removeFirst", "removeLast", "removeFirstOccurrence", "removeLastOccurrence",
+        "putFirst", "putLast", "pollFirstEntry", "pollLastEntry");
 
     byte[] transform(byte[] original) { return transform(original, StoreTransformer.class.getClassLoader()); }
 

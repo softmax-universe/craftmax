@@ -28,6 +28,7 @@ final class WriteBoundary {
     private int fieldCount;
     private long bindingVersion;
     private BlockAddressIndex blockAddresses;
+    private JdkMapOwners fixedMapOwners;
 
     /** Preflight every terminal closure and fixed ancestry edge, then publish
      * bindings + the lease under one ledger lock. No partial plan may survive
@@ -48,6 +49,13 @@ final class WriteBoundary {
             var stagedFields = new IdentityHashMap<Object, Map<FieldKey, Set<Resource>>>();
             var stagedFixed = new IdentityHashMap<Object, Map<FieldKey, Set<Resource>>>();
             Map<Resource, NativeGraph> stagedGraphs = new HashMap<>();
+            JdkMapOwners stagedMapOwners = fixedMapOwners;
+            if (stagedMapOwners == null && plan.fixedStorage().stream().anyMatch(root ->
+                    root.root().getClass() == HashMap.class || root.root().getClass() == LinkedHashMap.class)) {
+                try { stagedMapOwners = new JdkMapOwners(); }
+                catch (ReflectiveOperationException e) { throw new IllegalArgumentException("unsupported fixed map alias layout", e); }
+            }
+            final JdkMapOwners admittedMapOwners = stagedMapOwners;
             for (BindingPlan.Storage root : plan.storage())
                 stageGraph(root.root(), root.resources(), root.graph(), stagedBindings, stagedGraphs);
             for (BindingPlan.FixedStorage root : plan.fixedStorage())
@@ -83,6 +91,7 @@ final class WriteBoundary {
                 requireBindingVersion(version);
                 try {
                     graphs.putAll(stagedGraphs);
+                    fixedMapOwners = admittedMapOwners;
                     for (var entry : stagedBindings.entrySet()) bind(entry.getKey(), entry.getValue(), true);
                     for (var entry : stagedFixedBindings.entrySet())
                         fixedBindings.computeIfAbsent(entry.getKey(), ignored -> new HashSet<>()).addAll(entry.getValue());
@@ -312,11 +321,24 @@ final class WriteBoundary {
                         fixedAttempts.addAll(invalidated);
                     }
                     // Exact JDK view/iterator links, not foreign virtual getters.
+                    if (fixedMapOwners != null) {
+                        Object owner = fixedMapOwners.owner(storage);
+                        if (owner != null) {
+                            identities.add(owner);
+                            discovered.addAll(bindings.getOrDefault(owner, Set.of()));
+                            Set<Resource> invalidated = fixedBindings.getOrDefault(owner, Set.of());
+                            ledger.bindingInvalidated(invalidated, site);
+                            discovered.addAll(invalidated); fixedAttempts.addAll(invalidated);
+                        }
+                    }
                     for (NativeGraph graph : policies) {
                         Object owner = graph.owner(storage);
                         if (owner != null) {
                             identities.add(owner);
                             discovered.addAll(bindings.getOrDefault(owner, Set.of()));
+                            Set<Resource> invalidated = fixedBindings.getOrDefault(owner, Set.of());
+                            ledger.bindingInvalidated(invalidated, site);
+                            discovered.addAll(invalidated); fixedAttempts.addAll(invalidated);
                         }
                     }
                     // CraftBlock wrappers are ephemeral. Resolve their exact

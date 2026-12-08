@@ -47,6 +47,38 @@ public final class NativeProbeSupport {
         }));
         old = LEDGER.receipt(lease); requireHeld();
     }
+    public static void acquireBlockEntities(Object chunk, Object[] entities) throws Exception {
+        if (lease != null) { LEDGER.release(lease); lease = null; }
+        var membership = new PaperBlockEntityPlan(chunk,262144,65536);
+        var registration = new PaperChunkRegistrationPlan(chunk,262144,65536);
+        if (chunkPlan == null) chunkPlan = new PaperChunkSectionPlan(chunk,64);
+        Class<?> access = chunk.getClass().getSuperclass();
+        var x=access.getDeclaredField("locX"); var z=access.getDeclaredField("locZ");
+        var min=chunk.getClass().getDeclaredField("minSection");
+        var level=chunk.getClass().getDeclaredField("level");
+        for (var f:List.of(x,z,min,level)) f.setAccessible(true);
+        Object world=level.get(chunk); int cx=x.getInt(chunk), cz=z.getInt(chunk), minSection=min.getInt(chunk);
+        ClassLoader loader=chunk.getClass().getClassLoader();
+        var pos=Class.forName("net.minecraft.world.level.block.entity.BlockEntity",false,loader).getDeclaredField("worldPosition"); pos.setAccessible(true);
+        Class<?> vec=Class.forName("net.minecraft.core.Vec3i",false,loader);
+        var px=vec.getDeclaredField("x"); var py=vec.getDeclaredField("y"); var pz=vec.getDeclaredField("z");
+        for (var f:List.of(px,py,pz)) f.setAccessible(true);
+        List<PaperBlockEntityPlan.Target> targets=new ArrayList<>(); Set<Integer> sections=new TreeSet<>();
+        for (Object entity:entities) {
+            Object p=pos.get(entity); int y=py.getInt(p);
+            targets.add(new PaperBlockEntityPlan.Target(new PaperBlockEntityPlan.Position(px.getInt(p),y,pz.getInt(p)),entity));
+            sections.add((y>>4)-minSection);
+        }
+        retryBinding(() -> lease=BOUNDARY.bindAndAcquire("test-helper",() -> {
+            BindingPlan a=chunkPlan.read(chunk,cx,cz,sections,CHUNK_RESOURCE);
+            BindingPlan b=registration.read(chunk,world,cx,cz,CHUNK_RESOURCE);
+            BindingPlan c=membership.read(chunk,world,targets,CHUNK_RESOURCE);
+            List<BindingPlan.Edge> edges=new ArrayList<>(a.edges()); edges.addAll(b.edges()); edges.addAll(c.edges());
+            List<BindingPlan.FixedStorage> fixed=new ArrayList<>(a.fixedStorage()); fixed.addAll(b.fixedStorage()); fixed.addAll(c.fixedStorage());
+            return new BindingPlan(a.storage(),edges,fixed);
+        }));
+        old=LEDGER.receipt(lease); requireHeld();
+    }
     public static void chunkCountHelper(Class<?> anchor, Runnable commit) throws Exception {
         var provenance = new WriterProvenance(anchor,"nativeChunkCountCommit",
             "(Ljava/lang/Object;Ljava/lang/reflect/Field;S)V",List.of());

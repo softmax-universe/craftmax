@@ -6,6 +6,56 @@ an operator server or merge it as completion of the custody prerequisite.
 qualification override, environment flag or late-attach mode. Its separate jar
 is not packaged into the adapter, image or frozen product configuration.
 
+## Block-entity membership boundary (still NOT production qualification)
+
+Required invariant: useful COMPLETE world/inventory custody, value-independent
+foreign-write loss and exact live epoch/generation/sequence consumption by the
+real helper resume consumer. Production admission remains OFF; these tests are
+not a producer or permission to mark the draft ready.
+
+Suggested mechanism: `PaperBlockEntityPlan` projects the actual chunk membership,
+pending promotion and captured-tile override maps in the same atomic plan as
+registered chunk/section ancestry. Selected pending/captured entries refuse even
+when their value matches the live entity. Both chest halves must retain their
+original identities, native positions, world and nonremoved lifecycle. Fixed
+map/key/table/node storage is separate from moving entity values and terminal
+inventory/item storage; no native map/getter/hash/equals callback runs in readers.
+
+The actual pinned constructor uses fastutil Object2ObjectOpenHashMap for live
+membership, HashMap for pending entries and LinkedHashMap for captured overrides.
+The fastutil reader pins HashCommon and the inherited default-return storage,
+checks whole arrays, linear-probe placement, size/mask/load factor/defaults and
+null/duplicate/spare slots. Bootstrap maps validate buckets/chains and linked
+order without recursively binding other block entities. Unsupported layouts deny.
+
+A narrow independent review reproduced retained map-view/iterator writes which
+left a fixed-only receipt valid. `JdkMapOwners` now projects exact bootstrap
+view/decorator/iterator links, published transactionally with fixed bindings.
+Checked entries and Java21 reversed/sequenced views are included; fixed-owner
+writes cannot borrow terminal permits. A follow-up review found separate terminal
+resources on the same resolved owner were omitted; a retained regression was
+observed red, then fixed. Actual transformed mutation tests cover equal entry
+stores, real removals, nested checked/synchronized decorators, sequenced methods
+and a writer method reference captured before acquisition. These reviews are
+narrow technical checks, NOT blind-first full-producer approval.
+
+Verification of this slice: pinned custody suite 260 tests, zero failures/errors/
+skips; fast gate 135 metrics PASS (jobs/stories NOT RUN), file-size ratchet PASS
+and doctor 125 checks PASS. The expanded native run reached actual reader/equal
+map/node/lifecycle/retained-view controls successfully, then FAILED its replacement
+identity assertion: fixture left/right order was incorrectly equated with physical
+block order. The assertion now resolves the fixture's selected DoubleChest side;
+this final fixture-only correction has NOT been rerun. Raw failed native output is
+`evidence/native-block-entity-fixture-failure.log`; do not claim final native pass.
+The chained full ordinary adapter test run did not execute after that failure.
+
+Remaining: full server/world and lookup alternatives (including Imposter section
+storage), helper registration/equipment/PDC lifecycle, terminal containers/items
+and canonical metadata, remaining supported writer coverage, private exact helper
+commits and the real resume consumer. Do not replace the production admission
+predicate with a constant true or confuse this separate TEST ledger with a grant.
+No frozen configVersion2/job schemaVersion1, deployment, signing or soak changes.
+
 ## Holder-completion lookup boundary (still NOT production qualification)
 
 Required invariant: useful complete world/inventory custody, value-independent
