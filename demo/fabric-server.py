@@ -9,6 +9,7 @@ import secrets
 import shlex
 import shutil
 import signal
+import select
 import socket
 import subprocess
 import sys
@@ -96,21 +97,42 @@ def identity(pid):
     return subprocess.check_output(['ps', '-p', str(pid), '-o', 'lstart=', '-o', 'command='], text=True).strip()
 
 
+def require_pidfds():
+    if not hasattr(os, 'pidfd_open') or not hasattr(signal, 'pidfd_send_signal'):
+        raise RuntimeError('Linux with Python pidfd support is required for race-free process custody')
+
+
 def stop():
     for name in ['proxy', 'fabric']:
         pid = process(name)
-        if pid and alive(pid):
-            os.kill(pid, signal.SIGTERM)
-            deadline = time.monotonic() + 45
-            while alive(pid) and time.monotonic() < deadline:
-                time.sleep(.2)
-            if alive(pid):
-                os.kill(pid, signal.SIGKILL)
-                deadline = time.monotonic() + 10
-                while alive(pid) and time.monotonic() < deadline:
-                    time.sleep(.1)
-                if alive(pid):
-                    raise RuntimeError(f'{name} did not exit; retaining custody record and refusing wipe')
+        if pid:
+            require_pidfds()
+            try:
+                fd = os.pidfd_open(pid)
+            except ProcessLookupError:
+                fd = None
+            if fd is not None:
+                try:
+                    # Acquire the stable handle BEFORE validating identity again:
+                    # exit/PID reuse during this interval cannot authorize a signal.
+                    exited = lambda timeout, handle=fd: bool(select.select([handle], [], [], timeout)[0])
+                    if not exited(0):
+                        record = json.loads((STATE / (name + '.pid')).read_text())
+                        if identity(pid) != record['identity']:
+                            raise RuntimeError(f'{name} PID custody lost; retaining record')
+                        try:
+                            signal.pidfd_send_signal(fd, signal.SIGTERM)
+                        except ProcessLookupError:
+                            pass
+                        if not exited(45):
+                            try:
+                                signal.pidfd_send_signal(fd, signal.SIGKILL)
+                            except ProcessLookupError:
+                                pass
+                            if not exited(10):
+                                raise RuntimeError(f'{name} did not exit; retaining custody record and refusing wipe')
+                finally:
+                    os.close(fd)
         (STATE / (name + '.pid')).unlink(missing_ok=True)
 
 
@@ -140,6 +162,7 @@ def up():
         raise InterruptedError('fixture launch terminated')
 
     signal.signal(signal.SIGTERM, terminated)
+    require_pidfds()
     if os.environ.get('BIND', '127.0.0.1') != '127.0.0.1':
         raise RuntimeError('Fabric fixture is offline-mode and loopback-only; BIND must be 127.0.0.1')
     p = ports()

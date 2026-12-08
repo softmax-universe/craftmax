@@ -119,16 +119,14 @@ class FixtureTests(unittest.TestCase):
     def test_owned_child_is_stopped_before_record_removal(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
             child = fixture.launch('fabric', [sys.executable, '-c', 'import time; time.sleep(60)'], tmp)
-            kill = os.kill
+            send_signal = fixture.signal.pidfd_send_signal
             unlink = Path.unlink
             signals = []
 
-            def signalled(pid, sig):
-                if sig != 0:
-                    self.assertEqual(pid, child.pid)
-                    self.assertTrue((Path(tmp) / 'fabric.pid').exists(), 'custody must survive until exit')
-                    signals.append(sig)
-                return kill(pid, sig)
+            def signalled(fd, sig):
+                self.assertTrue((Path(tmp) / 'fabric.pid').exists(), 'custody must survive until exit')
+                signals.append(sig)
+                return send_signal(fd, sig)
 
             def removed(path, *args, **kwargs):
                 if path.name == 'fabric.pid':
@@ -137,7 +135,7 @@ class FixtureTests(unittest.TestCase):
 
             try:
                 self.assertEqual(fixture.process('fabric'), child.pid)
-                with patch.object(fixture.os, 'kill', side_effect=signalled), patch.object(Path, 'unlink', removed):
+                with patch.object(fixture.signal, 'pidfd_send_signal', side_effect=signalled), patch.object(Path, 'unlink', removed):
                     fixture.stop()
                 self.assertEqual(signals, [fixture.signal.SIGTERM])
                 child.wait(timeout=5)
@@ -147,6 +145,46 @@ class FixtureTests(unittest.TestCase):
                 if child.poll() is None:
                     child.kill()
                 child.wait(timeout=5)
+
+    def test_pid_reuse_after_term_never_signals_replacement(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
+            record = Path(tmp) / 'fabric.pid'
+            record.write_text(json.dumps({'pid': 1234, 'identity': 'owned'}))
+            with patch.object(fixture, 'process', side_effect=[None, 1234]), \
+                 patch.object(fixture.os, 'pidfd_open', return_value=99), \
+                 patch.object(fixture, 'identity', return_value='owned') as identity, \
+                 patch.object(fixture, 'alive', return_value=True), \
+                 patch.object(fixture.os, 'kill') as numeric_signal, \
+                 patch.object(fixture.os, 'close') as close, \
+                 patch.object(fixture.select, 'select', side_effect=[([], [], []), ([99], [], [])]), \
+                 patch.object(fixture.signal, 'pidfd_send_signal') as send:
+                # The stable owned handle exits after TERM; numeric PID now refers
+                # to a different, live process. Escalation must not use that PID.
+                def terminated(fd, sig):
+                    self.assertTrue(record.exists())
+                    identity.return_value = 'replacement'
+                send.side_effect = terminated
+                fixture.stop()
+                send.assert_called_once_with(99, fixture.signal.SIGTERM)
+                numeric_signal.assert_not_called()
+                close.assert_called_once_with(99)
+            self.assertFalse(record.exists())
+
+    def test_reuse_before_handle_validation_retains_custody_and_refuses_signal(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
+            record = Path(tmp) / 'fabric.pid'
+            record.write_text(json.dumps({'pid': 1234, 'identity': 'owned'}))
+            with patch.object(fixture, 'process', side_effect=[None, 1234]), \
+                 patch.object(fixture.os, 'pidfd_open', return_value=99), \
+                 patch.object(fixture, 'identity', return_value='replacement'), \
+                 patch.object(fixture.os, 'close') as close, \
+                 patch.object(fixture.select, 'select', return_value=([], [], [])), \
+                 patch.object(fixture.signal, 'pidfd_send_signal') as send:
+                with self.assertRaisesRegex(RuntimeError, 'custody lost'):
+                    fixture.stop()
+                send.assert_not_called()
+                close.assert_called_once_with(99)
+            self.assertTrue(record.exists())
 
     def test_pid_record_failure_reaps_new_child(self):
         children = []

@@ -2,7 +2,8 @@
 
 This is an offline-mode, loopback-only test server, not a production launcher.
 It accepts the Minecraft EULA for this disposable fixture. Do not point it at
-an existing world. Python 3, curl (JDK bootstrap), and Java 25 are required.
+an existing world. Linux with Python 3 pidfd support, curl (JDK bootstrap), and
+Java 25 are required; unsupported process-handle platforms fail closed.
 Run from the repository root:
 
     export JAVA_HOME="$(demo/jdk.sh --major 25 home)"
@@ -35,8 +36,9 @@ Use `FABRIC_XMX` to bound heap (default 2G).
 
 Required invariant: installation, restart, shutdown and wipe affect only this
 marked disposable fixture; no foreign process may be signalled. The launcher
-serializes state writers with a file lock and verifies recorded PID identity
-before shutdown. Shared artifact downloads use unique temporary inodes, verify
+serializes state writers with a file lock, acquires a stable Linux pidfd, then
+revalidates recorded identity before signalling. Exit detection and escalation
+use that same handle, never a recycled numeric PID. Shared artifact downloads use unique temporary inodes, verify
 SHA-256 before atomic publication, and rehash cached files on every use.
 
 ## Pinned owner bridge and native fixtures
