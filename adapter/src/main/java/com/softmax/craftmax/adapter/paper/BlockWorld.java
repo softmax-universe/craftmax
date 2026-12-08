@@ -75,7 +75,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     // Exclude tile entities, multi-block/gravity/stateful mechanics: no hidden storage may be destroyed.
     private boolean simple(Material m) {
         return Set.of(Material.DIRT,Material.STONE,Material.COBBLESTONE,Material.GRASS_BLOCK,
-            Material.OAK_LOG,Material.OAK_PLANKS,Material.GLASS,Material.DIAMOND_BLOCK,Material.GOLD_BLOCK,
+            Material.OAK_LOG,Material.SPRUCE_LOG,Material.BIRCH_LOG,Material.JUNGLE_LOG,
+            Material.ACACIA_LOG,Material.DARK_OAK_LOG,Material.CHERRY_LOG,
+            Material.OAK_PLANKS,Material.GLASS,Material.DIAMOND_BLOCK,Material.GOLD_BLOCK,
             Material.IRON_BLOCK,Material.EMERALD_BLOCK,Material.DEEPSLATE,Material.NETHERRACK).contains(m);
     }
     public String observeCheck(Action a) {
@@ -99,9 +101,15 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             if(HelperInventory.receive(inventory.snapshot(),new ItemStack(b.getType()),1)!=1) return "inventory_full";
         } else {
             Material requested=Material.matchMaterial((String)a.args().get("block"));
-            if(requested==null || !simple(requested)) return "no_item";
+            boolean sapling=requested!=null && Set.of(Material.OAK_SAPLING,Material.SPRUCE_SAPLING,
+                Material.BIRCH_SAPLING,Material.JUNGLE_SAPLING,Material.ACACIA_SAPLING,
+                Material.DARK_OAK_SAPLING,Material.CHERRY_SAPLING).contains(requested);
+            if(requested==null || (!simple(requested) && !sapling)) return "no_item";
             if(HelperInventory.find(inventory.snapshot(),requested,true)<0) return "no_item";
             if(!b.getType().isAir()) return "occupied";
+            if(sapling && (!a.args().getOrDefault("face","top").equals("top") || !Set.of(
+                Material.DIRT,Material.GRASS_BLOCK,Material.PODZOL,Material.MOSS_BLOCK,Material.ROOTED_DIRT)
+                .contains(b.getRelative(BlockFace.DOWN).getType()))) return "no_support";
             BoundingBox box=new BoundingBox(b.getX(),b.getY(),b.getZ(),b.getX()+1,b.getY()+1,b.getZ()+1);
             if(entity.getWorld().getNearbyEntities(box,e->e.getBoundingBox().overlaps(box)).size()>0) return "occupied";
             if(support(a,b)==null) return "no_support";

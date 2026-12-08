@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: in-progress
 priority: high
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (native/tree_skills/)
@@ -27,6 +27,20 @@ All block cuts/placements remain strictly inside the owner's claim via existing 
 
 ## Acceptance Criteria
 
-- [ ] Pure-step unit tests in `minds/test/` prove natural trees are harvested while wooden cabins/planks adjacent to logs are refused without breaking a block.
+- [x] Pure-step unit tests in `minds/test/` prove natural trees are harvested while wooden cabins/planks adjacent to logs are refused without breaking a block.
 - [ ] Pure-step and physical Paper/client-adapter tests prove a tall tree uses ≤4 temporary dirt blocks, removes 100% of recorded pillar blocks on normal completion and after mid-cut interruption/resume, and replants a matching sapling.
 - [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+
+## Implementation progress (not shipped)
+
+The opt-in pure reducer is `minds/core/forestry.js`, documented in
+`minds/core/forestry.README.md`. Its simulated-world tests cover natural/build
+classification, all four 2x2 columns, a three-block supported staircase,
+confirmed-scaffold cleanup, pause/cancel, JSON restoration/reconnect and saplings.
+Uncertain placement entries remain durable obligations, never inferred owned
+from visible dirt. Known scaffold is cleaned even when another effect is unknown.
+
+Physical forestry acceptance, final exact-head test gates/review and PR merge
+remain open. Paper log/sapling palette changes are included but not yet exercised
+against a real server; the native client palette remains unchanged. Do not treat
+the simulation or the ordinary physical regression gate as forestry-world proof.
