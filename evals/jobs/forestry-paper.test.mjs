@@ -39,7 +39,7 @@ for(const interruption of ['none','pause','disconnect','inflight-pause','infligh
  const send=(kind,payload={},correlation_id)=>{const out=forestryStep({kind,body:f.body,payload,correlation_id},memory);memory=JSON.parse(JSON.stringify(out.memory));assert.ok((memory.job?.pillar_blocks.length??0)<=4);writeFileSync(checkpoint+'.tmp',JSON.stringify(memory));renameSync(checkpoint+'.tmp',checkpoint);queue.push(...out.actions);};
  // This disposable server has one helper writer; the observing owner does not
  // edit scaffold cells. A production claim alone is NOT such a custody lease.
- send('forestry.context',{claim:{min:{x:-8,y:70,z:-8},max:{x:7,y:95,z:7}},pos:arrival.result.evidence.pos,moves:'walk',width:1.4,reach:4,atomicLogGuard:true,scaffoldCustody:true,treeCustody:true,ops:['mc.query','mc.goto','mc.dig','mc.place','mc.pickup','mc.stop']});
+ send('forestry.context',{claim:{min:{x:-8,y:70,z:-8},max:{x:7,y:95,z:7}},pos:arrival.result.evidence.pos,moves:'walk',width:1.4,reach:4,atomicLogGuard:true,scaffoldCustody:true,treeCustody:true,inventorySlots:9,ops:['mc.query','mc.goto','mc.dig','mc.place','mc.pickup','mc.stop']});
  send('job.start',{id:'physical-tree',kind:'forestry',params:{base}});
  while(queue.length){
   const a=queue.shift();

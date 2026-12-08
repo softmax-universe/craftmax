@@ -5,7 +5,7 @@ const cp=v=>JSON.parse(JSON.stringify(v)),key=p=>`${p.x},${p.y},${p.z}`;
 const base={x:0,y:64,z:0},air='minecraft:air',dirt='minecraft:dirt';
 const claim={min:{x:-10,y:60,z:-10},max:{x:10,y:85,z:10}};
 const ops=['mc.query','mc.goto','mc.dig','mc.place','mc.pickup','mc.stop'];
-function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk',bodyWidth=.6,atomicLogGuard=true,scaffoldCustody=true,treeCustody=true,ownerClaim=claim,visible=()=>true,arrival=p=>p,reject=()=>false}={}) {
+function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk',bodyWidth=.6,atomicLogGuard=true,scaffoldCustody=true,treeCustody=true,inventorySlots=9,ownerClaim=claim,visible=()=>true,arrival=p=>p,reject=()=>false}={}) {
   const world=new Map(),set=(p,block)=>world.set(key(p),{pos:cp(p),block});
   for(let x=-5;x<=3;x++)for(let z=-3;z<=3;z++)set({x,y:63,z},'minecraft:grass_block');
   for(let x=0;x<width;x++)for(let z=0;z<width;z++) {
@@ -21,7 +21,7 @@ function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk'
   let memory=initialForestryMemory('tree-body'),queue=[],pos={x:-1,y:64,z:0};
   const mutations=[],trace=[],snapshots=[];
   const count=item=>stacks.filter(s=>s.item===item).reduce((n,s)=>n+s.count,0);
-  const adjust=(item,n)=>{let s=stacks.find(s=>s.item===item);if(!s){s={item,count:0};stacks.push(s);}s.count+=n;assert.ok(s.count>=0);if(!s.count)stacks.splice(stacks.indexOf(s),1);};
+  const adjust=(item,n)=>{let s=stacks.find(s=>s.item===item);if(!s){s={item,count:0};stacks.push(s);}s.count+=n;assert.ok(s.count>=0);if(!s.count)stacks.splice(stacks.indexOf(s),1);assert.ok(stacks.length<=inventorySlots,'physical inventory capacity');};
   const send=(kind,payload={},correlation_id)=>{
     const before=cp(memory),event={body:'tree-body',kind,payload,...(correlation_id?{correlation_id}:{})};
     const out=forestryStep(event,memory);assert.deepEqual(memory,before,'pure: input memory unchanged');
@@ -72,7 +72,7 @@ function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk'
   const run=()=>{let n=0;while(queue.length){assert.ok(++n<1000,'bounded');next();}return memory;};
   const until=predicate=>{let n=0;while(!predicate()){assert.ok(++n<1000);next();}};
   const disconnect=()=>{send('transport.lost');queue=[];memory=cp(memory);send('job.resume',{pos:cp(pos)});};
-  send('forestry.context',{claim:ownerClaim,pos:cp(pos),moves,width:bodyWidth,reach:4,atomicLogGuard,scaffoldCustody,treeCustody,ops});
+  send('forestry.context',{claim:ownerClaim,pos:cp(pos),moves,width:bodyWidth,reach:4,atomicLogGuard,scaffoldCustody,treeCustody,inventorySlots,ops});
   return {send,next,run,until,disconnect,world,set,mutations,trace,snapshots,stacks,
     get memory(){return memory;},get queue(){return queue;},get pos(){return pos;},
     start:()=>send('job.start',{id:'one',kind:'forestry',params:{base}})};
@@ -213,6 +213,25 @@ for(const picked of [false,true])test(`confirmed pickup stage (${picked}) is not
 test('wide preflight refuses its occupied fourth scaffold cell before any mutation',()=>{
  const r=rig({height:5,bodyWidth:1.4});r.set({x:-2,y:65,z:-1},'minecraft:stone');
  r.start();r.run();assert.equal(r.memory.job.reason,'no-bounded-scaffold');assert.equal(r.mutations.length,0);
+});
+test('inventory preflight reserves harvest slots without spending scaffold recovery room',()=>{
+ const r=rig({height:5,bodyWidth:1.4,dirtCount:4});
+ for(const item of ['stone','cobblestone','sand','gravel','granite','andesite','diorite'])r.stacks.push({item:`minecraft:${item}`,count:64});
+ assert.equal(r.stacks.length,9);r.start();r.run();
+ assert.equal(r.memory.job.reason,'need-inventory-room');assert.equal(r.mutations.length,0);
+ assert.deepEqual(r.memory.job.pillar_blocks,[]);
+});
+test('unused revoked context cannot admit the first job without fresh authority',()=>{
+ const r=rig();r.send('forestry.custody_lost');assert.equal(r.memory.needsContext,true);
+ assert.deepEqual(r.start().actions,[]);assert.equal(r.memory.job,null);
+ r.send('forestry.context',{...r.memory.context,pos:r.pos,treeCustody:true,scaffoldCustody:true});
+ r.start();r.run();clean(r,{logs:3,planted:1});
+});
+test('one reserved harvest slot preserves room to return every scaffold dirt block',()=>{
+ const r=rig({height:6});
+ for(const item of ['stone','cobblestone','sand','gravel','granite','andesite'])r.stacks.push({item:`minecraft:${item}`,count:64});
+ r.start();r.run();clean(r,{logs:6,planted:1});
+ assert.equal(r.stacks.find(s=>s.item===dirt).count,3);
 });
 test('disconnect mid-cut preserves ledger, stop-barriers, resumes remaining logs and cleans',()=>{
   const r=rig({height:5,width:2,species:'spruce'});r.start();r.until(()=>r.mutations.some(a=>a.kind==='mc.dig'&&a.payload.expectedBlock.endsWith('_log')));

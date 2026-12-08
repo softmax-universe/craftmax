@@ -8,7 +8,12 @@ simulated block/inventory world; that is not physical Paper/client evidence.
 
 Host protocol:
 
-1. Supply trusted `forestry.context` with `{claim:{min,max},pos,moves,reach,ops}`.
+1. Supply trusted `forestry.context` with `{claim:{min,max},pos,moves,reach,inventorySlots,ops}`.
+   `inventorySlots` is the body's actual carried-slot capacity (1..36), not a
+   model guess. Supplies preflight reserves empty slots for every remaining log
+   while retaining original dirt/sapling room for full scaffold recovery. It
+   conservatively avoids assuming opaque existing log stacks can merge; a tight
+   inventory on resume can therefore require unloading before further cutting.
    Walking hosts may also supply `width` (0.4..1.4, default 0.6); golem fixtures
    use 1.4 to select the offset, four-block platform rather than a narrow stair.
    `moves` is `walk` or `fly`; `reach` is 3..4. Required advertised operations are
@@ -46,6 +51,8 @@ Host protocol:
    fences/discards queued work before any competing edit, then retains memory.
    Revocation permanently retires that job's mutation authority, even without
    scaffold entries; Stop, checkpoint restore or same-body resume cannot renew it.
+   Revocation before the first job also invalidates cached admission context;
+   a new job requires fresh trusted authority, never the revoked context.
 2. Submit `job.start` with `{id,kind:'forestry',params:{base:{x,y,z}}}`. Every
    new job after completion/cancellation requires a fresh trusted context with
    current position, claim and custody assertions. Revocation applies even

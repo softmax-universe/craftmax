@@ -13607,9 +13607,9 @@
   },
   "minds/core/forestry.js": {
     "classification": "pure-reducer",
-    "executableSignature": "e10af27578ad478473437f67e3282b109143b7f42bc689ba4205435d3ea1f946",
-    "callsSignature": "ecfc813f2799d08bf57b5ee91f14f0a0c485f1f356b423c980099f76ba8c420c",
-    "callCount": 512,
+    "executableSignature": "fd7b9be5abe53ae2b9790da4200d4b62a31de9ca4e3a9c865b283a652f66afa0",
+    "callsSignature": "28e21b9fb6b9df2f9075e8ec25ef8485edd746db08b6ac8e571f19d6b88fa633",
+    "callCount": 515,
     "sendSites": [
       {
         "context": "<module>/forestryStep/query",

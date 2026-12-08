@@ -24,6 +24,7 @@ const changed=(e,p,from,to)=>Array.isArray(e?.changed)&&e.changed.length===1&&sa
 const required=['mc.query','mc.goto','mc.dig','mc.place','mc.pickup','mc.stop'];
 function validContext(c) {
   return c&&point(c.pos)&&point(c.claim?.min)&&point(c.claim?.max)&&['x','y','z'].every(k=>c.claim.min[k]<=c.claim.max[k])&&inside(c.pos,c.claim)
+    &&Number.isSafeInteger(c.inventorySlots)&&c.inventorySlots>=1&&c.inventorySlots<=36
     &&(c.width===undefined||Number.isFinite(c.width)&&c.width>=.4&&c.width<=1.4)
     &&(c.atomicLogGuard===undefined||typeof c.atomicLogGuard==='boolean')
     &&(c.scaffoldCustody===undefined||typeof c.scaffoldCustody==='boolean')
@@ -263,7 +264,7 @@ export function forestryStep(event,memory) {
   } else if(event.kind==='forestry.custody_lost') {
     // The trusted host must fence competing writers BEFORE they can replace a
     // scaffold cell. Material equality is not a block-identity/ownership proof.
-    if(m.context){m.context.scaffoldCustody=false;m.context.treeCustody=false;}
+    if(m.context){m.context.scaffoldCustody=false;m.context.treeCustody=false;}m.needsContext=true;
     if(!j||['done','cancelled'].includes(j.status))return {actions,memory:m};
     j.custodyLost=true;
     for(const b of j.pillar_blocks)b.state='custody-lost';
@@ -329,10 +330,14 @@ export function forestryStep(event,memory) {
       } else if(a.kind==='mc.query') {
         if(e?.what!==a.payload.what){halt('invalid-query');}
         else if(e.what==='inventory') {
-          if(!inventory(e.inventory)){halt('invalid-inventory');}
+          if(!inventory(e.inventory)||e.inventory.length>m.context.inventorySlots){halt('invalid-inventory');}
           else {j.inventory=copy(e.inventory);
             if(j.phase==='supplies') {
               if(j.scaffold.length&&j.inventory.filter(s=>s.item===dirt).reduce((n,s)=>n+s.count,0)<j.scaffold.length)halt('need-plain-dirt');
+              // Reserve empty slots for ALL remaining logs while keeping the
+              // original dirt/sapling slots for scaffold recovery. Do not
+              // assume opaque carried stacks can merge with plain log drops.
+              else if(j.inventory.length+Math.ceil(j.remaining.length/64)>m.context.inventorySlots)halt('need-inventory-room');
               else if(j.scaffold.length)go(j.groundApproach??j.ground,'scaffold-arrival');else next();
             } else query('plant-scan');
           }

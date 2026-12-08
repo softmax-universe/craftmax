@@ -4,7 +4,6 @@
 - Forestry: `minds/core/forestry.README.md`; custody/preflight/replay gates.
 
 - Tickets: no POST retry; `connector/README.md`.
-- Tickets: no uncertain POST retry (`connector/README.md`).
 - Compose: getting-started.md. Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
 
 
