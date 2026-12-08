@@ -51,7 +51,7 @@
 ## Clients and minds
 
 - Merchant: closed MCP unions; clone Vec3 snapshots.
-- Gate/portal: `client-adapter/README.md`. Preserve resting gravity; decode raw native states; retire pending looks.
+- Gate/portal: `client-adapter/README.md`; preserve gravity, raw states and pending-look retirement.
 - **Client adapter (`client-adapter/README.md`):**
   - `startEndpoint`: shared `reference-limits.json` budgets/state caps; replay before admission; `afterResult` observes refusals without execution; cleanup failure/>5s fences permanently.
   - LAB≠claims; await release/unwind, never reopen quarantine; stale bridges must not release new ownership. Require server target updates, not predicted air; gate actual windows before clicks; raycast pickup targets; read scalar per-slot RCON paths (`inventory[0]` ≠ selected hand).
@@ -90,7 +90,7 @@
 
 
 
-- Reports: `ops/report/README.md`, `report.test.mjs`/opted-in `paper.test.mjs`; retain private joins/escaping/full36k gate.
+- Reports: `ops/report/README.md`; retain private joins/escaping/full36k gate.
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
