@@ -13,7 +13,7 @@
 - Living Village: `minds/village-director/README.md`; five-persona disposable `demo/village.sh up`, external model selects finite reviewed lines through one-use village provenance + ordinary text ledger/minor moderation. Raw player data never enters model memory; no production host.
 - Away (#57): `minds/away/README.md`; stuck Stop/return summary, no stale outbox. Both-class US-OWN-17 uses reference-away replay with durable-checkpoint continuity. Production custody/routing remain #296/#71.
 
-- Helper UX: permission-aware `/helper help`, approved Tab options, canonical spawn names (empty allowlist rejects). `HelperBodies` retains staff authorization. Adapter test: `./gradlew test --tests '*HelperCommandTest'`.
+- Helper UX: permission-aware help/Tab; canonical spawn names (empty allowlist rejects). Tests: `HelperCommandTest`; authorization: `HelperBodies`.
 
 - Owner collective (#90): `minds/core/owner-team.README.md`; combined real basement/high-wall5/5, same two-scene shared1 vs independent2 recorded calls/instruction. Pure owner/hub reference seam, separate body receipts/custody; no production host/mesh/restart or live model. Crowd handoff: `minds/villager/crowd.README.md`; timed identity-free roster, whole-memory quiet erasure, not ordinary town movement.
 
