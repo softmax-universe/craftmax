@@ -1,8 +1,8 @@
 // Opt-in host maintenance. Hints only: never rewrite core, outbox or safety IDs.
 import {projectReflections, REFLECTION_LIMIT} from './reflections.js';
+import {privacyTags} from './privacy.js';
 const DAY = 86400000;
-const scope = row => row.scope ?? 'owner_private';
-const same = (a,b) => scope(a) === scope(b) && a.code === b.code
+const same = (a,b) => JSON.stringify(privacyTags(a)) === JSON.stringify(privacyTags(b)) && a.code === b.code
   && ['x','y','z'].every(k => a.pos[k] === b.pos[k]);
 const integer = n => Number.isSafeInteger(n) && n >= 0;
 
@@ -25,7 +25,7 @@ export function consolidateMemory(snapshot, {enabled = false, now, ownerOnline =
   }
   // Only explicitly expiring low-value notes are eligible. Legacy preferences,
   // unrecognized scopes and pinned notes remain unchanged, never promoted.
-  const retained = notes.filter(n => !(n && ['owner_private','plot_shared'].includes(scope(n))
+  const retained = notes.filter(n => !(n && ['owner_private','plot_shared'].includes(privacyTags(n).visibility)
     && n.lowValue === true && integer(n.expiresAt) && n.expiresAt <= now));
   return {snapshot:{...snapshot, ...(snapshot.reflections === undefined ? {} : {reflections}), notes:retained}, worked};
 }
