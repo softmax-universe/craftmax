@@ -6,7 +6,7 @@
 - Native shutdown: `coglets/minecraft-villager/README.md` (ACK after teardown; retain OS-exit proof).
 
 - Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
-- Fabric callback fences: `adapter/fabric/README.md`.
+- Fabric fixture/bridge: `demo/fabric-server.md` (never log env).
 
 - Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
