@@ -2,8 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { joinOwner } from '../src/owner.mjs';
-import { fixture, connector, agree, serverPos, sleep, until, command } from './fixture.mjs';
+import { fixture, connector, agree, serverPos, sleep, until, command, owner } from './fixture.mjs';
 
 const config=JSON.parse(readFileSync(process.env.CRAFTMAX_CONFIG ?? new URL('./config.demo.json',import.meta.url),'utf8'));
 const expand=p=>p.replace(/^~(?=\/)/,homedir());
@@ -20,7 +19,7 @@ async function classCommand(f,value) {
   await f.r.run(template.replaceAll('{player}','Owner').replaceAll('{class}',value));
 }
 async function stranger(t,f) {
-  const s=await joinOwner({host:process.env.MC_HOST ?? config.host ?? '127.0.0.1',port:Number(process.env.MC_PORT ?? config.minecraft?.port ?? 25665),username:'Stranger'});
+  const s=await owner({username:'Stranger'});
   t.after(()=>s.quit());
   await f.r.run('gamemode creative Stranger');
   await f.r.run('tp Stranger 1 78 0');

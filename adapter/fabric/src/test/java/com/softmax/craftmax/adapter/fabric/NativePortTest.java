@@ -92,6 +92,21 @@ class NativePortTest {
         assertSame(runner,runtime.bodies.get(body.helper.id()).runner);
         assertNotNull(body.corner);
     }
+    @Test void disconnectNotifiesOnlyVisibleOwnerAndIgnoresStaleConnection() throws Exception {
+        runtime.bodies.put(body.helper.id(),body);
+        Object active=new Object(); runtime.connection=active;
+        body.corner=new RegionSelection.Point(1,64,1);
+        runtime.closed(new Object());
+        assertSame(active,runtime.connection); assertNotNull(body.corner);
+        verify(body.owner(),never()).sendSystemMessage(any());
+        runtime.closed(active);
+        assertNull(runtime.connection); assertNull(body.corner);
+        verify(body.owner()).sendSystemMessage(argThat(c->c.getString().contains("resting")));
+        clearInvocations(body.owner());
+        runtime.state.kill(body.helper.id(),true); runtime.connection=active;
+        runtime.closed(active);
+        verify(body.owner(),never()).sendSystemMessage(any());
+    }
     @Test void ownerSelectionClearingDoesNotAffectOtherOwners() {
         runtime.bodies.put(body.helper.id(),body);
         body.corner=new RegionSelection.Point(1,64,1);
