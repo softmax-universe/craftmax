@@ -3,7 +3,8 @@ import {createServer} from 'node:http';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync,writeFileSync,readFileSync,symlinkSync,chmodSync,cpSync} from 'node:fs';
 import {resolve,join,dirname} from 'node:path';
-import {fileURLToPath,pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
 import {randomUUID,createHash} from 'node:crypto';
 import {createInterface} from 'node:readline';
 import {EventEmitter} from 'node:events';
@@ -99,7 +100,12 @@ try{
  const platformURL=`http://127.0.0.1:${server.address().port}`;
  const bootstrap=join(boot,'bootstrap.json');writeFileSync(bootstrap,JSON.stringify({workspace_id:workspace,platform_url:platformURL,credential,aide_version:'2'}),{mode:0o600});
  process.env.AIDE_BOOTSTRAP=bootstrap;
- const {Controller}=await import(pathToFileURL(join(source,'controller/controller.ts')));
+ // Expose the hash-verified external Controller as a named package boundary.
+ // The source pin above, not a computed import exemption, owns its identity.
+ const dependencies=join(boot,'node_modules');mkdirSync(dependencies);
+ symlinkSync(join(source,'controller'),join(dependencies,'aide-product-controller'));
+ const require=createRequire(join(boot,'package.json'));
+ const {Controller}=require('aide-product-controller/controller.ts');
  controller=new Controller(state);
  const end=Date.now()+30000;
  while(!relay.ready){if(fatal||closing||Date.now()>end)throw Error('backend unavailable');await sleep(10);}
