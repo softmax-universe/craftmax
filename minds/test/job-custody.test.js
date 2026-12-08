@@ -55,7 +55,7 @@ test('pause is independent of unresolved task, retains ledger, survives reopen; 
   // scheduling. The next observation, not this callback, accounts for that effect.
   late();await new Promise(r=>setImmediate(r));assert.deepEqual(rt.snapshot(),before);
   rt.interrupt();const next=new CustodiedJobRuntime(root,body,options);next.connect(c.admission);
-  assert.equal(next.status().status,'paused');next.resume(c.admission);
+  assert.equal(next.status().status,'paused');await next.drain(a=>ep.apply(a));next.resume(c.admission);
   const start=ep.sent.length;await next.drain(()=>assert.fail('resume needs a newer state'));
   await settle(next,c,ep);
   const actions=ep.sent.slice(start);assert.equal(actions[0].kind,'mc.stop');
@@ -105,4 +105,16 @@ test('pure custody control transition fences a pending model correlation without
   assert.equal(after.custody.status,'paused');assert.equal(after.outbox.length,0);
   assert.deepEqual(after.core.job,paused.core.job);
   assert.equal(before.core.model.correlation_id,'delayed-model','pure transition leaves input untouched');
+});
+
+test('pause with lost stop receipt reconnects through a fresh barrier rather than stranding resume',async t=>{
+  const {rt,c,ep,root,options}=setup(t);
+  rt.pause();const oldStop=rt.snapshot().custody.stopId;
+  rt.interrupt();const reopened=new CustodiedJobRuntime(root,body,options);
+  reopened.connect(c.admission);
+  assert.equal(reopened.status().status,'paused');assert.notEqual(reopened.snapshot().custody.stopId,oldStop);
+  assert.throws(()=>reopened.resume(c.admission),/stop must be confirmed/);
+  await reopened.drain(a=>ep.apply(a));reopened.resume(c.admission);
+  await settle(reopened,c,ep);assert.equal(reopened.status().status,'done');
+  assert.equal(ep.sent.some(a=>a.correlation_id===oldStop),false);
 });

@@ -71,6 +71,12 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
     // an old receipt is never a restart reconciliation witness.
     this.awaitingState=copy(admission);
     this.connected=true;this.epoch++;
+    if (suspended.has(s.custody?.status)) {
+      // The old stop may have been lost with its route. Replace its identity
+      // with a fresh persisted barrier, without releasing the retained goal.
+      this.awaitingState=null;
+      return this.live({kind:'custody.control',body:s.helperId,payload:{status:s.custody.status}});
+    }
     return s;
   }
   observe(payload) {
