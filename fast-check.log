@@ -1,0 +1,1 @@
+T-EVAL-gate PASS tier=fast metrics=135 elapsedMs=5442 notRun=jobs,stories scorecard=/tmp/hermes-work/1cfa1788-bff7-47f8-ac3e-97c405412652/work/evals/out/scorecard.json
