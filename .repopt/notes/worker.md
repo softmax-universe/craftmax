@@ -2,9 +2,9 @@
 
 - Golem: `docs/demo/adapter.md`.
 - `minds/model-port/README.md`: token refresh; no partial recordings.
-- Villager: `coglets/minecraft-villager/README.md`; model: `minds/model-port/`.
+- Villager: `coglets/minecraft-villager/README.md`.
 - Learning: `minds/programs/LEARNING.md`; scoped hints, full privacy tags, durable typed expiry; confirm export/replay.
-- Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
+- Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
 - Fabric: `adapter/fabric/README.md`.
 - Micro: `evals/micro/README.md`.
 
@@ -26,6 +26,7 @@
 - Wire: update schemas/examples/codes together in `spec/v0.1/` (Node22+); `npm --prefix driver ci && npm --prefix driver test`. README: Java/networknt draft2020-12 subset. `act/request/sendRaw` needs trusted `textSafety` (`docs/demo/driver.md`); raw probes: `driver/test-support/fixture-client.mjs`. Client/import edits: extracted-kit boundary + `driver/test/text-safety.test.mjs`.
 - **Text hosts (#71):** `AgentSession`: shared durable `~/.craftmax-text-safety`, no tool-granted templates. Validated events before `next()`/last-hop; ABA-safe session/body grants, logical≠wire IDs. Click≠silent-revocation lease; `too_late` terminal/no retry. Persist facts not text; recovery needs live producer. Non-demo packs/unreviewed vocabulary fail closed. Review AST deltas before refresh; tests never refresh.
 - **Paper lifecycle:** `demo/run.sh [--hold]` owns isolated `CRAFTMAX_STATE`/ports, tears down on failure/signal. Nonloopback `BIND`=local tailnet IP + valid `WHITELIST` (offline whitelist≠auth). Register cleanup before RCON/join. State: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`, not root; `os.homedir()` can differ from `$HOME`. Never stage state/credentials. `prismarine-viewer`1.33.0 incompatible with Paper1.21.8 (`driver/spike/viewer-support.mjs`).
+- Cogent: `examples/cogent-e2e/README.md` (state fences/cleanup).
 - **Paper conformance:**
   - Drain initial `mc.state` before result/replay assertions. RCON: await first response before marker; read slots individually (whole-inventory SNBT truncates); compare structurally.
   - Containers: separate protection fixture `./gradlew jar`, never bundled in `craftmax-adapter.jar`. Paper1.21.8: lowercase `lock`, integer summons center `+0.5`. Resolve live inventory after final snapshot/access/deadline gates for no-callback transfers (tile replacement trap).

@@ -94,6 +94,19 @@ for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','exa
     assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
   });
 
+test('Cogent demo files stay inventoried and product-unreachable even after snapshot refresh',()=>{
+  const files=['run','live','offline','aide-loopback','demo-scenarios','support'].map(n=>`examples/cogent-e2e/${n}.mjs`);
+  for(const file of files){
+    assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
+    assert(!census.reachable.has(file),file);
+    assert(reviewed[file],`missing exact inventory: ${file}`);
+  }
+  const changed=mutate({[host]:files.map(file=>`import '../../${file}';`).join('\n')});
+  assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+  const changedSender=mutate({'examples/cogent-e2e/aide-loopback.mjs':'export const escaped = socket => socket.send("unreviewed");'});
+  rejected(changedSender,/unreviewed calls: examples\/cogent-e2e\/aide-loopback.mjs/);
+});
+
 test('load capture and stop-probe send sites remain fixture-only and product-unreachable', () => {
   for (const file of ['ops/load/capture.mjs', 'ops/load/fleet.mjs']) {
     const module = census.modules.get(file);
