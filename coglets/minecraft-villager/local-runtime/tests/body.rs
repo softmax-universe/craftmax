@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use std::{
     fs,
     io::{BufRead, BufReader, Read, Write},
-    path::Path,
+    path::{Path, PathBuf},
     process::{Child, ChildStdin, Command, Stdio},
     sync::mpsc::{self, Receiver},
     thread,
@@ -14,6 +14,7 @@ struct Body {
     child: Child,
     input: ChildStdin,
     lines: Receiver<Value>,
+    state: PathBuf,
 }
 impl Body {
     fn open(args: &[&str]) -> Self {
@@ -50,6 +51,7 @@ impl Body {
             child,
             input,
             lines,
+            state: PathBuf::from(args[7]),
         }
     }
     fn receive(&self) -> Value {
@@ -65,6 +67,17 @@ impl Body {
     }
     fn shutdown(&mut self) {
         assert_eq!(self.send(json!({"op":"shutdown"}))["stopped"], true);
+        // A terminal receipt must follow native teardown, not merely the guest
+        // event. Keep the separate bounded, successful OS-exit proof below.
+        let wal = fs::File::open(self.state.join("guest/runtime.wal")).unwrap();
+        wal.try_lock()
+            .expect("shutdown acknowledged before guest WAL release");
+        for seat in ["origin", "executor"] {
+            assert!(
+                !self.state.join(format!("work/{seat}.db-wal")).exists(),
+                "shutdown acknowledged before {seat} SQLite teardown"
+            );
+        }
         for _ in 0..200 {
             if let Some(status) = self.child.try_wait().unwrap() {
                 assert!(status.success());

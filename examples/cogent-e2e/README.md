@@ -11,7 +11,8 @@ Node 22+, and adjacent public checkouts:
 
 ```sh
 git clone https://github.com/softmax-universe/coglet ../coglet
-# Tested contract: 5e2a4a6f1fddfcfdeccfe89b4dc9fbf93bcf57bc
+# Tested contract (includes strict owner delegation metadata):
+git -C ../coglet checkout 5bd57a9d4ac5b315f18dc849ce1aa91e6c87b00d
 npm --prefix driver ci
 npm --prefix connector ci
 npm --prefix minds ci --ignore-scripts
@@ -64,7 +65,11 @@ demo/server.sh down
 
 Start with `CRAFTMAX_COLLECT=false`; a completed scripted run leaves it enabled.
 Stop and start with the false setting before another run. The scripted owner is a
-real vanilla-protocol client; helper actions use only the bridge/Connector, while
+real vanilla-protocol client. During refresh the fixture stops adapter discovery
+until that owner has rejoined, so the new catalog cannot wake ticket chat while
+its recipient is offline. A failed rejoin stays stopped; rejected chat is never
+retried. This is fixture sequencing, not a production reconnect guarantee.
+Helper actions use only the bridge/Connector, while
 RCON is confined to disposable setup and independent observations. Interactive
 CLI lines are sent as this owner in-world, not injected as privileged policy tasks.
 The demo selects adult blocklist moderation for its disposable owner; it does not

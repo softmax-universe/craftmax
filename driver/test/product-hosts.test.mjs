@@ -83,6 +83,22 @@ async function mcp(t,f) {
   const client=new Client({name:'host-test',version:'1'});
   await client.connect(transport);t.after(()=>client.close());return client;
 }
+for(const dataClass of ['minor','adult'])test(`roof observer fault ${dataClass} survives actual AgentSession with zero sends`,async t=>{
+ const f=await fixture(t,dataClass);f.extraOps=['mc.take','mc.fill_area'];
+ const r=await subprocess(f,['--input-type=module','-e',`
+  import assert from 'node:assert/strict';
+  import {AgentSession} from './driver/src/agent-session.mjs';
+  const s=await new AgentSession().connect();
+  try{
+   while(!s.helpers.size)await s.events({op:'body.appeared',wait_s:2});
+   const h=await s.createRoofHost(s.body(),{observeTransition(){throw Error('roof capture unavailable');}});
+   await assert.rejects(h.start(),/roof capture unavailable/);
+   await assert.rejects(h.start());
+   assert.doesNotThrow(()=>s.close());
+  }finally{s.close();}
+ `]);
+ assert.equal(r.code,0,r.err);assert.deepEqual(f.frames,[]);
+});
 for(const dataClass of ['minor','adult'])test(`guard observer fault ${dataClass} closes actual session without sending`,async t=>{
  const f=await fixture(t,dataClass);
  const r=await subprocess(f,['--input-type=module','-e',`
