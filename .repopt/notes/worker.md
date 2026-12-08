@@ -2,9 +2,9 @@
 
 - Cogent E2E: fence pre-dispatch state (Paper state may precede replies); fresh output; join all writers.
 
+- `minds/model-port/README.md`: token refresh; no partial recordings.
 - Golem: `docs/demo/adapter.md`.
 - `coglets/minecraft-villager/README.md`.
-- `minds/model-port/`
 - Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
 - Hygiene: source `<1,000` LOC; `minds/` review at 500; `python3 scripts/file_size_ratchet.py`. Trace → prompt/schema/grounding + eval, not regex intent routers; retain safety/auth guards.
 
