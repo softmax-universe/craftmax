@@ -65,21 +65,20 @@
   - Limits (`minds/test/limits.test.js`, `evals/limits/run.mjs`): one runtime per owner shard; reserve pre-dispatch including replans; keep cross-helper stop fences.
   - Programs (`minds/test/programs.test.js`, `program-owner.test.js`, `evals/programs/`): `mc.goto` receipts are floored cells (validate half-open-cell/sphere intersection); whisper to `Pip`, not `[AI] Pip`; parse before kit/claim gates; latch kill/exhaustion; reject FIFOs via nonblocking open + fd-type gate.
   - Memory (`minds/memory/README.md`): atomic IDs/caps; never evict bans/dedupe. Facts need `p_*` author and reader projection; shared membership gates authors too. Authorless legacy unreadable, checkpoints host-only. Test: `scoped-memory-privacy.test.js`.
-  - Memory/storage: `minds/test/memory.test.js`, `minds/memory/README.md`, `evals/jobs/storage-paper.test.mjs`; atomic IDs, capacity pre-admit, no ban/consumed-ID eviction.
   - Villager packs & evals: `node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/`; `node evals/villager/run.mjs` (minds deps, offline guard); require exact coordinate-backed directions/citations.
 - **Simulated owners, stories & saved jobs (`evals/jobs/README.md`):**
   - `evals` links driver (`install-links=true`); rerun `npm --prefix evals ci` after driver edits. Pre-login `bot.quit` may be absent (`joinOwner` closes socket). Optimistic clicks: bounded RCON chest polling; fresh `forcedMove` before each RCON teleport/container open. Never retry transfers.
   - Stories: coverage≠execution; status accepts completed main pushes and `(stories)` owner only. Claims mutation: only US-NBR-01 fails; 10m/catalog, 35m CI, unchanged <=180s/story; timeout retains phase/output.
   - Counterfactuals: `evals/counterfactual/README.md` owns trial/stock/rescue/late-receipt invariants. Bad trials harmful; trusted errors invalidate/abort; never repair recordings.
-  - Saved jobs: explicit disposable loopback only, no endpoint overrides/retries. ONE connector, 1..4 claimed owner/body slots for all families. Force-load first; scoped reset/drop/comparison and body-ID kill/release (never shared name). Follow views use leased plot. Drain before close; serialize JSON. `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation; legacy fixtures stay serial. Give deferred #180.
-- Operator: README≠delivery; release dry-run; tags/private assets≠certification. Java tests need driver+connector deps. See `session-gotchas.md`.
+  - Saved jobs: disposable loopback only; no endpoint overrides/retries. ONE connector,1..4 claimed owner/body slots/all families. Force-load; scoped reset/drop/comparison, body-ID kill/release (never name). Follow: leased plot. Drain before close; serialize JSON. `CRAFTMAX_ISOLATION_PAPER=1`: foreign isolation; legacy fixtures serial. Give deferred#180.
+- Operator/release: `session-gotchas.md`; README≠delivery, tags≠certification; dry-run default. Java tests need driver+connector deps.
 - **AIDE & MCP:**
   - FL-1: flatten with `oneOf`/`not` intact; strict wire. Long idle command: `connector/README.md`.
   - Scale: `ops/aide-scale/README.md`; `surface.event` ack=start≠completion. Cgroup CPU includes bwrap descendants; retain failures/stops.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
 - Replies replay: strict reference policy, pre-effect ack order, unsent-text retirement. Limits: project notes.
-- Aggregate replay: retain all-ID/both-class journals and exact guarded commands; exclude failed prefixes. Never reconstruct tapes. Check notes against CI's ceil(chars/4) budget as well as doctor.
+- Aggregate replay: retain all-ID/both-class journals/exact guarded commands; exclude failed prefixes; never reconstruct tapes. Check CI ceil(chars/4) note budget plus doctor.
 - Replay: `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`. Census≠execution, script≠reducer, prefix≠story/world pass. Private tapes outside Git/artifacts; no-network tests; fence late replies. World: Linux ownership/shared lease, pinned scenes, exact results/plot/pose/health, TRUE final NBT clone.
 
 - Timeline/inspector: `ops/{timeline,inspector}/README.md`; queue needs trusted journal, refusals≠job failures; plans match decision digests. Prose withheld; roof capture≠operator provenance/world replay.
