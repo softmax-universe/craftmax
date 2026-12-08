@@ -2,6 +2,7 @@
 
 - `docs/knowledge/`
 - Forestry: `minds/core/forestry.README.md`; reference only, atomic guard + scaffold custody.
+- Learning: `minds/programs/LEARNING.md` (reference only).
 
 - Tickets: `connector/README.md`.
 
