@@ -27,6 +27,7 @@ function validContext(c) {
     &&(c.width===undefined||Number.isFinite(c.width)&&c.width>=.4&&c.width<=1.4)
     &&(c.atomicLogGuard===undefined||typeof c.atomicLogGuard==='boolean')
     &&(c.scaffoldCustody===undefined||typeof c.scaffoldCustody==='boolean')
+    &&(c.treeCustody===undefined||typeof c.treeCustody==='boolean')
     &&['walk','fly'].includes(c.moves)&&Number.isFinite(c.reach)&&c.reach>=3&&c.reach<=4&&Array.isArray(c.ops)&&required.every(op=>c.ops.includes(op));
 }
 // Positive, local heuristic, not a provenance oracle. A hidden/omitted log is
@@ -123,7 +124,7 @@ export function forestryStep(event,memory) {
       j.afterCleanup=false;j.cleanupApproached=false;j.scaffold=copy(j.scaffoldPlan);j.vantage=copy(j.vantagePlan);
       inv('supplies');return;
     }
-    send('mc.pickup',{},'pickup');
+    if(j.pickupComplete)inv('plant-supplies');else send('mc.pickup',{},'pickup');
   };
   // Each proof starts afresh, merging only positively observed cells. The
   // newest observation of a cell wins. No observation survives a stop or cut.
@@ -188,7 +189,7 @@ export function forestryStep(event,memory) {
         }
         if(![low,high,top,ground,j.groundApproach,vantage,j.approach,at(vantage,0,1),...(wide?[at(root,-4),at(top,0,0,-1)]:[])].every(p=>inside(p,m.context.claim))
           ||![low,high,ground].every(p=>soil.has(map.get(key(at(p,0,-1)))))
-          ||[low,high,top,at(low,0,1),vantage,at(vantage,0,1)].some(p=>map.has(key(p))&&map.get(key(p))!==air)
+          ||[low,high,top,...(wide?[at(top,0,0,-1)]:[]),at(low,0,1),vantage,at(vantage,0,1)].some(p=>map.has(key(p))&&map.get(key(p))!==air)
           ||!tree.logs.every(p=>reachable(p,vantage))){halt('no-bounded-scaffold');return;}
         j.ground=ground;j.vantage=vantage;j.scaffold=wide?[low,high,top,at(top,0,0,-1)]:[low,high,top];
       }
@@ -223,6 +224,7 @@ export function forestryStep(event,memory) {
   const sow=blocks=>{
     const j=m.job,p=j.replant[0];if(!p){finish();return;}
     if(!j.inventory.some(s=>s.item===j.tree.sapling&&s.count>0)){j.replant=[];finish();return;}
+    if(m.context.treeCustody!==true){halt('exclusive-tree-custody-required');return;}
     const map=new Map(blocks.map(b=>[key(b.pos),b.block]));
     if(!map.has(key(at(p,0,-1)))&&!j.plantApproached&&j.replantStance) {
       j.plantApproached=true;go(j.replantStance,'plant-arrival');return;
@@ -261,7 +263,7 @@ export function forestryStep(event,memory) {
   } else if(event.kind==='forestry.custody_lost') {
     // The trusted host must fence competing writers BEFORE they can replace a
     // scaffold cell. Material equality is not a block-identity/ownership proof.
-    if(m.context)m.context.scaffoldCustody=false;
+    if(m.context){m.context.scaffoldCustody=false;m.context.treeCustody=false;}
     if(!j||['done','cancelled'].includes(j.status))return {actions,memory:m};
     for(const b of j.pillar_blocks)b.state='custody-lost';
     j.cleanupOnly=true;j.cleanupReason='scaffold-custody-lost';halt('scaffold-custody-lost');
@@ -269,7 +271,11 @@ export function forestryStep(event,memory) {
     m.available=false;
   } else if(['job.pause','job.cancel','transport.lost'].includes(event.kind)&&j&&!['done','cancelled'].includes(j.status)) {
     j.intent=j.intent==='cancel'||event.kind==='job.cancel'?'cancel':event.kind==='job.pause'?'pause':j.intent;
-    if(m.inFlight&&['mc.dig','mc.place','mc.pickup'].includes(m.inFlight.kind))rememberUncertain(m.inFlight,j.phase);
+    // Trusted host disposition only: the named action was durably removed
+    // from its unsent queue and could never have reached a native endpoint.
+    const unsent=m.inFlight&&event.payload?.undispatched===m.inFlight.correlation_id;
+    if(unsent&&j.phase==='pillar-place')j.pillar_blocks=j.pillar_blocks.filter(b=>!same(b.pos,m.inFlight.payload));
+    if(!unsent&&m.inFlight&&['mc.dig','mc.place','mc.pickup'].includes(m.inFlight.kind))rememberUncertain(m.inFlight,j.phase);
     j.status='interrupted';j.pos=null;j.proof=null;m.inFlight=null;
     if(event.kind==='transport.lost'){m.available=false;m.stop=null;}
     else if(!m.stop&&m.available)m.stop=emit('mc.stop',{});
@@ -309,7 +315,7 @@ export function forestryStep(event,memory) {
       }
     } else if(a&&event.correlation_id===a.correlation_id&&j?.status==='running'&&!m.stop) {
       m.inFlight=null;
-      if(a.kind==='mc.pickup'&&r?.code==='no_item'&&['rejected','failed'].includes(r.status)){inv('plant-supplies');}
+      if(a.kind==='mc.pickup'&&r?.code==='no_item'&&['rejected','failed'].includes(r.status)){j.pickupComplete=true;inv('plant-supplies');}
       else if(r?.status!=='done'||r.code!==({'mc.query':'queried','mc.goto':'arrived','mc.dig':'broken','mc.place':'placed','mc.pickup':'picked_up'})[a.kind]) {
         if(r?.status==='rejected'){
           if(j.phase==='pillar-place')j.pillar_blocks=j.pillar_blocks.filter(b=>!same(b.pos,a.payload));
@@ -399,6 +405,10 @@ export function forestryStep(event,memory) {
             } else if(j.uncertain.phase==='cleanup-dig'){
               // Matching dirt could be a replacement after a committed dig.
               j.cleanupOnly=true;j.cleanupReason='unconfirmed-removal';cleanup();return {actions,memory:m};
+            } else if(m.context.treeCustody!==true){
+              // Material equality alone cannot distinguish a replacement log
+              // from an original cut that did not commit. Never replay it.
+              j.cleanupOnly=true;j.cleanupReason='unconfirmed-cut';cleanup();return {actions,memory:m};
             }
             j.uncertain=null;
           }
@@ -465,7 +475,7 @@ export function forestryStep(event,memory) {
         else {j.remaining.shift();if(!j.remaining.length)j.replantStance=copy(j.pos);next();}
       } else if(a.kind==='mc.pickup') {
         if(!resource(e?.item)||!Number.isSafeInteger(e?.count)||e.count<=0){rememberUncertain(a,j.phase);halt('invalid-pickup');}
-        else inv('plant-supplies');
+        else {j.pickupComplete=true;inv('plant-supplies');}
       }
     }
   }

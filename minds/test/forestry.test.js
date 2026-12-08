@@ -5,7 +5,7 @@ const cp=v=>JSON.parse(JSON.stringify(v)),key=p=>`${p.x},${p.y},${p.z}`;
 const base={x:0,y:64,z:0},air='minecraft:air',dirt='minecraft:dirt';
 const claim={min:{x:-10,y:60,z:-10},max:{x:10,y:85,z:10}};
 const ops=['mc.query','mc.goto','mc.dig','mc.place','mc.pickup','mc.stop'];
-function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk',bodyWidth=.6,atomicLogGuard=true,scaffoldCustody=true,ownerClaim=claim,visible=()=>true,arrival=p=>p,reject=()=>false}={}) {
+function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk',bodyWidth=.6,atomicLogGuard=true,scaffoldCustody=true,treeCustody=true,ownerClaim=claim,visible=()=>true,arrival=p=>p,reject=()=>false}={}) {
   const world=new Map(),set=(p,block)=>world.set(key(p),{pos:cp(p),block});
   for(let x=-5;x<=3;x++)for(let z=-3;z<=3;z++)set({x,y:63,z},'minecraft:grass_block');
   for(let x=0;x<width;x++)for(let z=0;z<width;z++) {
@@ -72,7 +72,7 @@ function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk'
   const run=()=>{let n=0;while(queue.length){assert.ok(++n<1000,'bounded');next();}return memory;};
   const until=predicate=>{let n=0;while(!predicate()){assert.ok(++n<1000);next();}};
   const disconnect=()=>{send('transport.lost');queue=[];memory=cp(memory);send('job.resume',{pos:cp(pos)});};
-  send('forestry.context',{claim:ownerClaim,pos:cp(pos),moves,width:bodyWidth,reach:4,atomicLogGuard,scaffoldCustody,ops});
+  send('forestry.context',{claim:ownerClaim,pos:cp(pos),moves,width:bodyWidth,reach:4,atomicLogGuard,scaffoldCustody,treeCustody,ops});
   return {send,next,run,until,disconnect,world,set,mutations,trace,snapshots,stacks,
     get memory(){return memory;},get queue(){return queue;},get pos(){return pos;},
     start:()=>send('job.start',{id:'one',kind:'forestry',params:{base}})};
@@ -166,6 +166,43 @@ test('replant refuses a different allowed soil rather than accepting set members
  r.set({x:0,y:63,z:0},'minecraft:podzol');r.run();
  assert.equal(r.memory.job.reason,'original-soil-changed');
  assert.equal(r.mutations.filter(a=>a.kind==='mc.place').length,0);
+});
+test('a replacement log after an uncertain cut is never retried without tree custody',()=>{
+ const r=rig({treeCustody:false});r.start();r.until(()=>r.queue[0]?.kind==='mc.dig');
+ const a=r.next(false);r.set({x:a.payload.x,y:a.payload.y,z:a.payload.z},'minecraft:oak_log');
+ r.disconnect();r.run();assert.equal(r.memory.job.reason,'unconfirmed-cut');
+ assert.equal(r.mutations.filter(b=>b.kind==='mc.dig'&&key(b.payload)===key(a.payload)).length,1);
+ assert.equal(r.memory.job.uncertain.correlation_id,a.correlation_id);
+});
+test('sapling placement requires original tree/soil custody through commit',()=>{
+ const r=rig({treeCustody:false});r.start();r.run();
+ assert.equal(r.memory.job.reason,'exclusive-tree-custody-required');
+ assert.equal(r.mutations.filter(a=>a.kind==='mc.place').length,0);
+});
+test('tree custody loss after a plant scan fences the queued sapling before soil edits',()=>{
+ const r=rig();r.start();r.until(()=>r.memory.job.phase==='plant');
+ r.send('forestry.custody_lost');while(r.queue[0]?.kind!=='mc.stop')r.queue.shift();
+ r.set({x:0,y:63,z:0},'minecraft:podzol');r.run();
+ assert.equal(r.memory.context.treeCustody,false);
+ assert.equal(r.mutations.filter(a=>a.kind==='mc.place').length,0);
+ assert.equal(r.memory.job.status,'needs-help');
+});
+for(const cmd of ['job.pause','job.cancel','transport.lost'])test(`trusted unsent cleanup disposition permits cleanup after ${cmd}`,()=>{
+ const r=rig({height:6});r.start();r.until(()=>r.memory.job.phase==='cleanup-dig');
+ const a=r.queue.shift();r.send(cmd,{undispatched:a.correlation_id});
+ if(cmd==='transport.lost')r.send('job.resume',{pos:r.pos});
+ r.run();assert.deepEqual(r.memory.job.pillar_blocks,[]);
+ assert.equal(r.memory.job.status,cmd==='job.pause'?'paused':cmd==='job.cancel'?'cancelled':'done');
+});
+for(const picked of [false,true])test(`confirmed pickup stage (${picked}) is not repeated on reconnect`,()=>{
+ const r=rig();r.start();r.until(()=>r.memory.job.phase==='pickup');const a=r.queue.shift();
+ r.send('mc.result',picked?{status:'done',code:'picked_up',evidence:{item:'minecraft:oak_sapling',count:1}}:{status:'rejected',code:'no_item'},a.correlation_id);
+ assert.equal(r.memory.job.pickupComplete,true);r.disconnect();r.run();
+ assert.equal(r.memory.job.status,'done');assert.equal(r.trace.filter(a=>a.kind==='mc.pickup').length,0);
+});
+test('wide preflight refuses its occupied fourth scaffold cell before any mutation',()=>{
+ const r=rig({height:5,bodyWidth:1.4});r.set({x:-2,y:65,z:-1},'minecraft:stone');
+ r.start();r.run();assert.equal(r.memory.job.reason,'no-bounded-scaffold');assert.equal(r.mutations.length,0);
 });
 test('disconnect mid-cut preserves ledger, stop-barriers, resumes remaining logs and cleans',()=>{
   const r=rig({height:5,width:2,species:'spruce'});r.start();r.until(()=>r.mutations.some(a=>a.kind==='mc.dig'&&a.payload.expectedBlock.endsWith('_log')));

@@ -1,7 +1,7 @@
 # Project notes
 
 - `docs/knowledge/`
-- Forestry: `minds/core/forestry.README.md`; reference only, qualified guard + exclusive scaffold custody.
+- Forestry: `minds/core/forestry.README.md`; reference only, atomic guard + scaffold custody.
 
 - Tickets: `connector/README.md`.
 

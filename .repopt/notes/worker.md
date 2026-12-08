@@ -1,7 +1,7 @@
 # Worker notes
 
 - `minds/model-port/`
-- Forestry: `minds/core/forestry.README.md` (gates).
+- Forestry: `minds/core/forestry.README.md`; custody/preflight/replay gates.
 
 - Tickets: no POST retry; `connector/README.md`.
 - Tickets: no uncertain POST retry (`connector/README.md`).

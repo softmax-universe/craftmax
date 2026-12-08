@@ -34,6 +34,16 @@ Host protocol:
    `forestry.custody_lost`, await Stop, and retain the ledger for owner help.
    The reducer permanently fences those entries, including identical dirt
    replacements; it cannot discover silent ABA edits from block material.
+   `treeCustody: true` separately asserts exclusive writer custody over the
+   observed trunk and original root-soil cells from discovery through planting,
+   including reconnect and native protection callbacks. It is required for
+   replanting and for retrying an uncertain cut when the original log is still
+   observed. Without it, equal log material remains uncertain, never replayable,
+   and replanting refuses. This prevents soil changes between scan and commit;
+   material checks alone are not an identity/stability guarantee. The same
+   disposable single-writer fixture establishes this; no production producer is
+   provided. `forestry.custody_lost` revokes BOTH custody assertions; the host
+   fences/discards queued work before any competing edit, then retains memory.
 2. Submit `job.start` with `{id,kind:'forestry',params:{base:{x,y,z}}}`. Every
    new job after completion/cancellation requires a fresh trusted context with
    current position, claim and custody assertions. Revocation applies even
@@ -49,6 +59,12 @@ Host protocol:
    Cleanup waits for its acknowledgement AND a subsequently received `mc.state`
    position; never feed a queued pre-Stop state as that fresh observation. Cancel
    never continues harvesting or replants; pause cleans up before settling.
+   A trusted interrupt payload may name `undispatched: <correlation_id>` ONLY
+   when the host durably removed that exact current action from its unsent queue
+   before native admission. This distinguishes safely discarded cleanup from a
+   genuinely lost receipt. Never assert it for sent/possibly sent work, from
+   model output, or merely because no receipt arrived. With no such proof the
+   default retains mutation uncertainty. Ledger changes still precede dispatch.
 5. On `transport.lost`, discard the former session queue. Reattach only the same
    authenticated body/generation with trusted `job.resume {pos}`. Stop is the
    first new-session action; fresh observations gate reuse of confirmed dirt.
@@ -104,6 +120,8 @@ There is no automatic claim that uncertain native work was undone. A lost,
 failed or malformed pickup receipt is an unresolved inventory mutation, not a
 reason to emit another untargeted pickup. Its original action identity remains
 in memory and requires owner reconciliation; cell scans cannot settle it.
+The confirmed pickup/no-item stage is also durable: reconnect resumes inventory
+and planting rather than issuing another untargeted collection.
 If cleanup itself becomes uncertain while another effect is still unresolved,
 the earlier full action/correlation/phase is retained in `unresolved_effects`.
 Known scaffold may still be cleaned, but these additional obligations require
