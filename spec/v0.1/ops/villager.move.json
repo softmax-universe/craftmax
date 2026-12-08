@@ -42,6 +42,9 @@
           "maximum": 10000
         }
       }
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "$defs": {

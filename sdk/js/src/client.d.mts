@@ -119,20 +119,24 @@ export declare class Connector {
      * @param {K} op
      * @param {string} body
      * @param {import('./protocol.d.ts').OpArgsMap[K]} args
-     * @param {{deadline_s?: number, id?: string, timeoutMs?: number, admit?: () => boolean}} [options]
+     * @param {{deadline_s?: number, id?: string, timeoutMs?: number, admit?: () => boolean, delegation?: {player: string, epoch: string}}} [options]
      * @returns {Promise<import('./protocol.d.ts').OpResponse<K>>}
      */
     /**
      * @param {string} op
      * @param {string} body
      * @param {any} args
-     * @param {{deadline_s?: number, id?: string, timeoutMs?: number, admit?: () => boolean}} options
+     * @param {{deadline_s?: number, id?: string, timeoutMs?: number, admit?: () => boolean, delegation?: {player: string, epoch: string}}} options
      */
     act<K extends keyof import('./protocol.d.ts').OpArgsMap>(op: K, body: string, args: import('./protocol.d.ts').OpArgsMap[K], options?: {
         deadline_s?: number;
         id?: string;
         timeoutMs?: number;
         admit?: () => boolean;
+        delegation?: {
+            player: string;
+            epoch: string;
+        };
     }): Promise<import('./protocol.d.ts').OpResponse<K>>;
     /** Takes the first queued message matching `pred`, waiting up to `timeoutMs`.
      * Raw inbox is intentionally dynamic; schemas validate before public typed APIs.

@@ -68,6 +68,9 @@
           "default": false
         }
       }
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "$defs": {

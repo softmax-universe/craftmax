@@ -224,7 +224,8 @@
             "blocked",
             "not_night",
             "hostile_near",
-            "already_satisfied"
+            "already_satisfied",
+            "authority_revoked"
           ]
         }
       }
@@ -260,7 +261,8 @@
             "body_gone",
             "switched_off",
             "owner_away",
-            "away_cap"
+            "away_cap",
+            "authority_revoked"
           ]
         }
       }
