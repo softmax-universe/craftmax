@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { initialMemory, step } from '../core/index.js';
 import { projectReflections, reflectFailure, REFLECTION_BYTES } from './reflections.js';
 export { failureLessons } from './reflections.js';
+export { OwnerConsolidator, consolidateMemory } from './consolidation.js';
 
 export const CAPS = Object.freeze({ job: 262144, places: 16384, notes: 4096 });
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -109,6 +110,11 @@ export class HelperRuntime {
   }
   idle() { if (this.draining) throw new Error('helper delivery in progress'); }
   snapshot() { return this.store.load(); }
+  consolidate(consolidator, options) {
+    this.idle();
+    const result = consolidator.run(this.snapshot(), options);
+    return result.worked ? this.store.save(result.snapshot) : result.snapshot;
+  }
   rememberPlace(name, position) {
     this.idle();
     if (!nameOK(name) || !xyz(position)) throw new TypeError('invalid named place');
@@ -126,12 +132,15 @@ export class HelperRuntime {
     s.seenInstructions = [...seen,id]; s.places[name] = clone(position);
     return this.store.save(s);
   }
-  rememberPreference(key, value) {
+  rememberPreference(key, value, metadata = {}) {
     this.idle();
     if (!((key === 'material' && typeof value === 'string' && /^minecraft:[a-z0-9_]{1,48}$/.test(value))
       || (key === 'reply-style' && ['brief', 'normal'].includes(value)))) throw new TypeError('invalid owner preference');
+    if (metadata.scope !== undefined && !['owner_private','plot_shared'].includes(metadata.scope)) throw new TypeError('invalid preference scope');
+    if (metadata.expiresAt !== undefined && (!Number.isSafeInteger(metadata.expiresAt) || metadata.expiresAt < 0)) throw new TypeError('invalid preference expiry');
     const s = this.snapshot();
-    s.notes.push({ key, value });
+    s.notes.push({ key, value, ...(metadata.scope === undefined ? {} : {scope:metadata.scope}),
+      ...(metadata.expiresAt === undefined ? {} : {expiresAt:metadata.expiresAt,lowValue:true}) });
     while (bytes(s.notes) > CAPS.notes) s.notes.shift();
     return this.store.save(s);
   }

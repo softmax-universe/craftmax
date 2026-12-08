@@ -1,8 +1,8 @@
 # Worker notes
 
 - `minds/model-port/`
+- Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
 
-- Tickets: no POST retry; `connector/README.md`.
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Compose: getting-started.md. Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
 
