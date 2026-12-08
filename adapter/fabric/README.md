@@ -56,6 +56,9 @@ Verification includes native Minecraft item/block/container types on mocked
 server ports (claims, native use/break vetoes, callback snapshot fences, conservation,
 thread guard, pending-work disconnect, persisted kill), commands, persisted state,
 JDK selection/platform URLs, and shaded-jar-only schema loading/packaging checks.
+Native unit item stacks need VanillaRegistries.createWorldLookup and
+BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(lookup), applying each pending
+component set after Bootstrap (see NativePortTest).
 A disposable real dedicated server was also booted with the packaged jar, completed
 an authenticated hello and audited an unknown-body refusal; console kill persisted
 and clean shutdown exited zero. This is startup/transport proof, not physical

@@ -1,8 +1,7 @@
 # Project notes
 
-- Fabric Allay MVP: `adapter/fabric/README.md`; isolated Gradle9/Java25, shared Java21 core/wire, server-only MC26.3. Native block-use/break vetoes and session custody fence effects. FB-3 owns parity/SPI; FB-4 owns physical/client conformance.
+- Fabric FB-2: `adapter/fabric/README.md`.
 
-- `docs/knowledge/`
 - Learning: `minds/programs/LEARNING.md` (reference only).
 
 - Tickets: `connector/README.md`.

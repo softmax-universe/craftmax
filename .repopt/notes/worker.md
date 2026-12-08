@@ -1,11 +1,11 @@
 # Worker notes
 
-- Fabric: `demo/jdk.sh --major 25 home`; `(cd adapter/fabric && ./gradlew --no-daemon check test jar)`, retain Java21 Paper gate. Loom1.19.7 needs Gradle>=9.8. Native unit item stacks require VanillaRegistries world lookup + DATA_COMPONENT_INITIALIZERS apply after Bootstrap. Install evals/driver/connector/minds deps before doctor.
+- Fabric: `adapter/fabric/README.md`.
 
 - `coglets/minecraft-villager/README.md`.
 - `minds/model-port/`
 - Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
-- Hygiene: source `<1,000` LOC; `minds/` review at 500. `python3 scripts/file_size_ratchet.py`: shrink allowances. Fix model behavior at source, not regex intent routers: trace → prompt/schema/grounding + eval. Keep safety/auth guards.
+- Hygiene: source ceilings and model-source fixes: `AGENTS.md`; `scripts/file_size_ratchet.py` (shrink only).
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
