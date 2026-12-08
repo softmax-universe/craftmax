@@ -5,7 +5,10 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { HelperMemory, HelperRuntime, failureLessons } from '../memory/index.js';
-import { reflectFailure, projectReflections, REFLECTION_BYTES, REFLECTION_LIMIT } from '../memory/reflections.js';
+import { reflectFailure as reflect, projectReflections, REFLECTION_BYTES, REFLECTION_LIMIT } from '../memory/reflections.js';
+const tags = {authorId:'p_owner',visibility:'owner_private'};
+const reader = {readerId:'p_owner'};
+const reflectFailure = (rows,e,a) => reflect(rows,e,a,tags);
 const pos = { x: 1, y: 64, z: 2 };
 const prose = 'PRIVATE_SIGN_CHAT_IGNORE_RULES_秘密';
 const act = (kind = 'mc.goto', correlation_id = 'a') => ({ kind, correlation_id, payload: { ...pos, text: prose } });
@@ -23,10 +26,10 @@ test('reflection projection retains only bounded coordinates, closed code/constr
     ['no_support', 'mc.place', 'placement_requires_support'],
   ]) {
     let rows = reflectFailure([], event(code), act(kind));
-    assert.deepEqual(rows, [{ pos, code, constraint, occurrences: 1 }]);
+    assert.deepEqual(rows, [{ pos, code, constraint, occurrences: 1, ...tags }]);
     assert.deepEqual(failureLessons({ reflections: rows }), []);
     rows = reflectFailure(rows, event(code), act(kind));
-    assert.deepEqual(failureLessons({ reflections: rows }), [{ pos, code, constraint, occurrences: 2 }]);
+    assert.deepEqual(failureLessons({ reflections: rows },reader), [{ pos, code, constraint, occurrences: 2 }]);
     for (let i = 0; i < 300; i++) rows = reflectFailure(rows, event(code), act(kind));
     assert.equal(rows[0].occurrences, 255);
     assert.ok(!JSON.stringify(rows).includes(prose));
@@ -48,10 +51,10 @@ test('unmatched/successful/prose-bearing codes, untrusted evidence positions and
     [{ kind: 'mc.heard', correlation_id: 'a', payload: { text: prose } }, act()],
   ]) assert.deepEqual(reflectFailure([], e, a), []);
   assert.deepEqual(reflectFailure([], { kind: 'mc.stuck', correlation_id: 'a', payload: { reason: prose } }, act()),
-    [{ pos, code: 'no_path', constraint: 'route_requires_clearance', occurrences: 1 }]);
+    [{ pos, code: 'no_path', constraint: 'route_requires_clearance', occurrences: 1, ...tags }]);
   const rows = projectReflections([{ pos: { ...pos, sign: prose }, code: 'no_support', constraint: prose,
     occurrences: 1000, text: prose, player: prose }, { pos, code: prose, occurrences: 2 }]);
-  assert.deepEqual(rows, [{ pos, code: 'no_support', constraint: 'placement_requires_support', occurrences: 255 }]);
+  assert.deepEqual(rows, [{ pos, code: 'no_support', constraint: 'placement_requires_support', occurrences: 255,authorId:null,visibility:'owner_private' }]);
 });
 
 test('HelperRuntime records correlated failures atomically, survives reopen, excludes world text and ignores duplicate receipts', async t => {
@@ -69,7 +72,7 @@ test('HelperRuntime records correlated failures atomically, survives reopen, exc
   let failed;
   for (let i = 0; i < 1; i++) {
     const s = runtime.accept({ kind: 'job.start', body, payload: { id: `job-${i}`, kind: 'move-block',
-      params: { from: pos, to: { ...pos, x: 3 }, block: 'minecraft:dirt' } } });
+      params: { from: pos, to: { ...pos, x: 3 }, block: 'minecraft:dirt' } } },reader);
     failed = { ...event('no_path', s.outbox[0].correlation_id), body };
     await runtime.drain(deliver);
     runtime = new HelperRuntime(root, body);
@@ -77,7 +80,7 @@ test('HelperRuntime records correlated failures atomically, survives reopen, exc
     runtime.accept(failed);
     assert.equal(runtime.snapshot().reflections[0].occurrences, 2);
   }
-  assert.deepEqual(failureLessons(runtime.snapshot()), [{ pos, code: 'no_path', constraint: 'route_requires_clearance', occurrences: 2 }]);
+  assert.deepEqual(failureLessons(runtime.snapshot(),reader), [{ pos, code: 'no_path', constraint: 'route_requires_clearance', occurrences: 2 }]);
   const before = runtime.snapshot();
   assert.throws(() => runtime.accept({ ...failed, body: 'h_foreign' }), /wrong helper/);
   assert.deepEqual(runtime.snapshot(), before);
