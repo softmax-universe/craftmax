@@ -150,6 +150,13 @@ def main():
                                          ("helper-count-and-stale-denial", "state=HELD oldValid=true")):
                 if not any(f"native-chunk={chunk_case} {expected}" in line for line in lines):
                     raise AssertionError("missing actual transactional chunk ownership proof: " + chunk_case)
+            for registration_case in ("unrelated-dirty-flag", "identical-holder-chunk", "identical-unloaded",
+                                      "identical-currentFullChunkStatus", "identical-world-cache",
+                                      "identical-registry-table", "identical-bucket", "identical-native-map-put"):
+                expected = "state=HELD oldValid=true" if registration_case == "unrelated-dirty-flag" else "state=LOST oldValid=false"
+                matches = [line for line in lines if line.startswith(f"native-registration={registration_case} {expected}")]
+                if len(matches) != 1:
+                    raise AssertionError("missing/duplicate native registration proof: " + registration_case)
         result = {"result": "partial-native-fences-with-pdc-graph" if args.native else "event-only-custody-disproved", "productionGrants": False,
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(state)}

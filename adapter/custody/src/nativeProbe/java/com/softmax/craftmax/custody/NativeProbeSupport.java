@@ -28,6 +28,25 @@ public final class NativeProbeSupport {
         });
         old = LEDGER.receipt(lease); requireHeld();
     }
+    public static void acquireRegisteredChunk(Object chunk, int sectionIndex) throws Exception {
+        if (lease != null) { LEDGER.release(lease); lease = null; }
+        if (chunkPlan == null) chunkPlan = new PaperChunkSectionPlan(chunk,64);
+        var registration = new PaperChunkRegistrationPlan(chunk,262144,65536);
+        var level = chunk.getClass().getDeclaredField("level"); level.setAccessible(true);
+        Object world = level.get(chunk);
+        Class<?> access = chunk.getClass().getSuperclass();
+        var x = access.getDeclaredField("locX"); var z = access.getDeclaredField("locZ");
+        x.setAccessible(true); z.setAccessible(true);
+        int expectedX = x.getInt(chunk), expectedZ = z.getInt(chunk);
+        retryBinding(() -> lease = BOUNDARY.bindAndAcquire("test-helper", () -> {
+            BindingPlan sections = chunkPlan.read(chunk,expectedX,expectedZ,List.of(sectionIndex),CHUNK_RESOURCE);
+            BindingPlan ancestry = registration.read(chunk,world,expectedX,expectedZ,CHUNK_RESOURCE);
+            List<BindingPlan.Edge> edges = new ArrayList<>(sections.edges()); edges.addAll(ancestry.edges());
+            List<BindingPlan.FixedStorage> fixed = new ArrayList<>(sections.fixedStorage()); fixed.addAll(ancestry.fixedStorage());
+            return new BindingPlan(sections.storage(),edges,fixed);
+        }));
+        old = LEDGER.receipt(lease); requireHeld();
+    }
     public static void chunkCountHelper(Class<?> anchor, Runnable commit) throws Exception {
         var provenance = new WriterProvenance(anchor,"nativeChunkCountCommit",
             "(Ljava/lang/Object;Ljava/lang/reflect/Field;S)V",List.of());

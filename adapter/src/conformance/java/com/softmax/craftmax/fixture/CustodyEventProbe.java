@@ -398,6 +398,7 @@ final class CustodyEventProbe {
         nativeHashPaletteChecks(palette);
         nativeSectionOwnerChecks(section);
         nativeChunkSectionChecks(chunk,sectionIndex);
+        nativeChunkRegistrationChecks(chunk,sectionIndex);
     }
 
     private void nativeChunkSectionChecks(Object chunk, int sectionIndex) throws Exception {
@@ -436,6 +437,48 @@ final class CustodyEventProbe {
         nativeCall("requireHeld");
         plugin.getLogger().info("CUSTODY_EVENT_PROBE native-chunk=helper-count-and-stale-denial " + nativeCall("result"));
         nativeCall("disarm");
+    }
+
+    private void nativeChunkRegistrationChecks(Object chunk, int sectionIndex) throws Exception {
+        var levelField = chunk.getClass().getDeclaredField("level"); levelField.setAccessible(true);
+        Object world = levelField.get(chunk);
+        var sourceField = world.getClass().getDeclaredField("chunkSource"); sourceField.setAccessible(true);
+        Object source = sourceField.get(world);
+        var registryField = source.getClass().getDeclaredField("fullChunks"); registryField.setAccessible(true);
+        Object registry = registryField.get(source);
+        var tableField = registry.getClass().getDeclaredField("table"); tableField.setAccessible(true);
+        Object[] table = (Object[])tableField.get(registry);
+        var holderField = chunk.getClass().getDeclaredField("chunkAndHolder"); holderField.setAccessible(true);
+        Object holder = holderField.get(chunk);
+        var current = holder.getClass().getDeclaredField("currentChunk"); current.setAccessible(true);
+        var unload = holder.getClass().getDeclaredField("unloaded"); unload.setAccessible(true);
+        var status = holder.getClass().getDeclaredField("currentFullChunkStatus"); status.setAccessible(true);
+        var dirty = chunk.getClass().getSuperclass().getDeclaredField("unsaved"); dirty.setAccessible(true);
+        var access = chunk.getClass().getSuperclass();
+        var x = access.getDeclaredField("locX"); var z = access.getDeclaredField("locZ"); x.setAccessible(true); z.setAccessible(true);
+        long key = (x.getInt(chunk)&0xffffffffL) | ((z.getInt(chunk)&0xffffffffL)<<32);
+        var acquire = Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null)
+            .getMethod("acquireRegisteredChunk",Object.class,int.class);
+        acquire.invoke(null,chunk,sectionIndex);
+        dirty.setBoolean(chunk,dirty.getBoolean(chunk)); nativeCall("requireHeld");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-registration=unrelated-dirty-flag " + nativeCall("result"));
+        current.set(holder,chunk); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-registration=identical-holder-chunk " + nativeCall("result")); nativeCall("disarm");
+        for (var field : List.of(unload,status)) {
+            acquire.invoke(null,chunk,sectionIndex); field.set(holder,field.get(holder)); nativeCall("requireLost");
+            plugin.getLogger().info("CUSTODY_EVENT_PROBE native-registration=identical-"+field.getName()+" " + nativeCall("result")); nativeCall("disarm");
+        }
+        acquire.invoke(null,chunk,sectionIndex); sourceField.set(world,source); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-registration=identical-world-cache " + nativeCall("result")); nativeCall("disarm");
+        acquire.invoke(null,chunk,sectionIndex); tableField.set(registry,table); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-registration=identical-registry-table " + nativeCall("result")); nativeCall("disarm");
+        acquire.invoke(null,chunk,sectionIndex); table[0]=table[0]; nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-registration=identical-bucket " + nativeCall("result")); nativeCall("disarm");
+        acquire.invoke(null,chunk,sectionIndex);
+        // The actual pinned implementation writes value through a VarHandle even
+        // when put publishes the exact same registered native chunk identity.
+        registry.getClass().getMethod("put",long.class,Object.class).invoke(registry,key,chunk); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-registration=identical-native-map-put " + nativeCall("result")); nativeCall("disarm");
     }
 
     private static void nativeChunkCountCommit(Object section, java.lang.reflect.Field count, short value) {

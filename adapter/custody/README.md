@@ -6,6 +6,48 @@ an operator server or merge it as completion of the custody prerequisite.
 qualification override, environment flag or late-attach mode. Its separate jar
 is not packaged into the adapter, image or frozen product configuration.
 
+## Registry/holder ancestry checkpoint (still NOT completion)
+
+Required invariant: useful continuous exclusive world/inventory custody, with
+value-independent foreign-write loss and generation-fenced records consumable by
+helper resume authority. Production admission remains hard-disabled. No partial
+TEST-ledger grant below is a complete producer or permission to merge.
+
+Suggested mechanism advanced:
+
+- `PaperLongRegistryPlan` projects pinned concurrentutil table ownership, the
+  entire bucket array and every reachable node's key/value/next/resize edges.
+  It pins the actual `HashUtil` dependency, validates native bucket placement,
+  and compares primitive keys plus native value identity without callbacks.
+  Active resize, forwarding markers (including interior ones), duplicate keys,
+  shared/cyclic chains, null values, unsupported capacity and bounds deny before
+  publication. Values are not recursively whole-bound moving chunks/holders.
+- `PaperChunkRegistrationPlan` checks exact world/cache/scheduler/manager and
+  holder/vanilla-holder backlinks, coordinates, full status, current chunk and
+  unload state. It validates both fullChunks and chunkHolders identities and
+  publishes their fixed ancestry together with terminal section storage using
+  the existing atomic plan-reader transaction. Fixed registration cannot borrow
+  terminal helper permits. Whole-table structural writes conservatively revoke
+  even for an unrelated registration; ordinary owner counters remain writable.
+- Nineteen new tests cover those layouts, real unmodified concurrentutil lookup,
+  seeded 1,000-key signed/hash/resize comparisons, retained aliases, same/null
+  writes, in-flight initial writers, wrong roots, detach/unload and atomic deny.
+  Custody suite: 213 tests, zero failures/errors/skips. Independent narrow review
+  executed the original 17 tests plus additional probes; no concrete defect.
+  This is not exact-final-head full-producer review.
+- `evidence/native-registration-paper.json` records actual pinned Paper: prior
+  ProtectionFixture identical-content and storage/owner controls plus eight new
+  registration controls pass. Same currentChunk, unload/status, world cache,
+  table reference and bucket entry revoke; real same-identity native map.put
+  revokes at its internal VarHandle store. An unrelated dirty flag remains HELD.
+  Its captured input hashes and owned-port cleanup are checked by the harness.
+
+Still required: full world/server registration and lookup alternatives (including
+holder completion arrays), block-entity/container and helper lifecycle, ordinary
+item/canonical metadata, remaining writer/definition coverage, private commits
+and resume authority integration. The existing hidden-definition counterexample
+remains unresolved. No deployment, signing, soak or frozen config/job changes.
+
 ## Transactional chunk/section checkpoint (still NOT completion)
 
 Required invariant: useful COMPLETE native world/inventory/equipment/PDC custody,

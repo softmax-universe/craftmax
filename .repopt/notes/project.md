@@ -82,4 +82,4 @@
 - Product image live-only slice: `ops/image/PRODUCT.md`, configVersion2/job schemaVersion1 in `connector/runtime/product/CONTRACT.md`. Actual pinned backend and recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements; updates drain-only.
 - Follow start observations are not terminal receipts (connector/README.md).
 - Voice: `examples/voice-companion/`.
-- Custody WIP: `adapter/custody/README.md`; transactional chunk/section ownership checks pass, not full registered-world custody. Fixed ancestry differs from mutable storage; section counts are authoritative. Grants OFF pending full lifecycle/private commits/authenticated resume.
+- Custody WIP: `adapter/custody/README.md`; pinned fullChunks/holder table closure and ancestry pass native equal-store controls, not complete world custody. Fixed ancestry differs from mutable storage; counts control reads. Grants OFF pending full lifecycle/private commits/resume.
