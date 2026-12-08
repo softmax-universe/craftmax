@@ -1,15 +1,6 @@
 # Worker notes
 
-- Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted attribution/final admission, durable grants/revocation; parked work/no uncertain replay.
-
-- `minds/model-port/README.md`: token refresh; no partial recordings.
-
-- Forestry: `minds/core/forestry.README.md`.
-
-- Villager: `coglets/minecraft-villager/README.md`; model: `minds/model-port/`.
-- Learning: `minds/programs/LEARNING.md`; scoped hints/privacy, typed expiry, export/replay checks.
-- Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix prompts/schema/grounding + eval, not regex routers; retain safety/auth.
-- Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Story status imports latest completed main only.
+- Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Story status: latest completed main only.
 - Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
 - `minds/model-port/README.md`: token refresh; no partial recordings.
 - `coglets/minecraft-villager/README.md`.
@@ -35,11 +26,6 @@
 
 - Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; decoder fuzz `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact credentials, including historical mesh tokens. CVEs: #212.
 
-- Wire: update schemas/examples/codes together in `spec/v0.1/` (Node22+); `npm --prefix driver ci && npm --prefix driver test`. README: Java/networknt draft2020-12 subset. `act/request/sendRaw` needs trusted `textSafety` (`docs/demo/driver.md`); raw probes: `driver/test-support/fixture-client.mjs`. Client/import edits: extracted-kit boundary + `driver/test/text-safety.test.mjs`.
-- **Text hosts (#71):** `AgentSession`: shared durable `~/.craftmax-text-safety`, no tool-granted templates. Validated events before `next()`/last-hop; ABA-safe session/body grants, logical≠wire IDs. Click≠silent-revocation lease; `too_late` terminal/no retry. Persist facts not text; recovery needs live producer. Non-demo packs/unreviewed vocabulary fail closed. Review AST deltas before refresh; tests never refresh.
-- **Paper lifecycle:** `demo/run.sh [--hold]` owns isolated `CRAFTMAX_STATE`/ports, tears down on failure/signal. Nonloopback `BIND`=local tailnet IP + valid `WHITELIST` (offline whitelist≠auth). Register cleanup before RCON/join. State: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`, not root; `os.homedir()` can differ from `$HOME`. Never stage state/credentials. `prismarine-viewer`1.33.0 incompatible with Paper1.21.8 (`driver/spike/viewer-support.mjs`).
-- Cogent: `examples/cogent-e2e/README.md` (state fences/cleanup).
-- **Paper conformance:**
 - Wire: `spec/v0.1/` schemas/examples/codes together; Node22+, networknt draft2020-12 subset. Product `act/request/sendRaw` requires trusted `textSafety`; raw probes use fixture-client. Client/import edits require extracted-kit and `driver/test/text-safety.test.mjs` proof.
 - Text hosts (#71): mandatory shared `~/.craftmax-text-safety`/no tool templates. AgentSession validates before next()/last-hop, fences session/body ABA; logical≠wire IDs. Click≠revocation lease; too_late terminal, no retry. Persist facts only; recovery needs live producer. Non-demo packs/vocabulary fail closed. Review AST delta before refresh; tests never refresh.
 
@@ -79,24 +65,19 @@
   - Limits (`minds/test/limits.test.js`, `evals/limits/run.mjs`): one runtime per owner shard; reserve pre-dispatch including replans; keep cross-helper stop fences.
   - Programs (`minds/test/programs.test.js`, `program-owner.test.js`, `evals/programs/`): `mc.goto` receipts are floored cells (validate half-open-cell/sphere intersection); whisper to `Pip`, not `[AI] Pip`; parse before kit/claim gates; latch kill/exhaustion; reject FIFOs via nonblocking open + fd-type gate.
   - Memory (`minds/memory/README.md`): atomic IDs/caps; never evict bans/dedupe. Facts need `p_*` author and reader projection; shared membership gates authors too. Authorless legacy unreadable, checkpoints host-only. Test: `scoped-memory-privacy.test.js`.
-  - Storage: `evals/jobs/storage-paper.test.mjs`; capacity pre-admit.
   - Villager packs & evals: `node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/`; `node evals/villager/run.mjs` (minds deps, offline guard); require exact coordinate-backed directions/citations.
 - **Simulated owners, stories & saved jobs (`evals/jobs/README.md`):**
   - `evals` links driver (`install-links=true`); rerun `npm --prefix evals ci` after driver edits. Pre-login `bot.quit` may be absent (`joinOwner` closes socket). Optimistic clicks: bounded RCON chest polling; fresh `forcedMove` before each RCON teleport/container open. Never retry transfers.
   - Stories: coverage≠execution; status accepts completed main pushes and `(stories)` owner only. Claims mutation: only US-NBR-01 fails; 10m/catalog, 35m CI, unchanged <=180s/story; timeout retains phase/output.
   - Counterfactuals: `evals/counterfactual/README.md` owns trial/stock/rescue/late-receipt invariants. Bad trials harmful; trusted errors invalidate/abort; never repair recordings.
-  - Saved jobs: disposable loopback only; no endpoint overrides/retries. ONE connector,1..4 claimed owner/body slots/all families. Force-load; scoped reset/drop/comparison, body-ID kill/release (never name). Follow: leased plot. Drain before close; serialize JSON. `CRAFTMAX_ISOLATION_PAPER=1`: foreign isolation; legacy fixtures serial. Give deferred#180.
-- Release: `session-gotchas.md`; dry-run default; Java needs driver+connector deps.
   - Saved jobs: disposable loopback only, no endpoint overrides/retries. One connector,1..4 owner/body slots; force-load, scoped reset/drops, body-ID cleanup, follow leased plot. Drain/serialize. `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation. Legacy give unsupported; product uses required `mc.give`/`ownerDelivery` custody.
 
 ## Operators and replay
 
 - Operator: README≠delivery; dry-run release default; tags/private assets≠certification. Java tests: driver+connector deps. Setup/landing: `session-gotchas.md`.
 - **AIDE & MCP:**
-  - AIDE0.6/FL-1: UUID notice dispatch by method; UUID sense; catalog hello retains subscriptions, presence resets. Flatten without losing `oneOf`/`not`; strict wire. V4/idle: `connector/README.md`.
+  - AIDE0.6/FL-1: method-first UUID notices/sense; catalog hello retains subscriptions, presence resets. Strict flat schemas. V4/idle: `connector/README.md`.
   - Scale: `ops/aide-scale/README.md`; `surface.event` ack=start≠completion. Cgroup CPU includes bwrap descendants; retain failures/stops.
-
-
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
 - Replies replay: strict reference policy, pre-effect ack order, unsent-text retirement. Limits: project notes.
@@ -108,14 +89,12 @@
 
 
 
-
-- Reports: `ops/report/README.md`; `node --test ops/report/report.test.mjs`; Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs`. Project notes: private joins, in-window results, escaping/full36k latency.
 - Reports: `ops/report/README.md`; unit `node --test ops/report/report.test.mjs`; Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs`. Preserve private in-window joins/escaping/full36k gate.
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
 - Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
-- Fleet: `ops/fleet/README.md`; bounded last-known roster/route fences, watchdog<=10s/1s; tests:1,000 simulated helpers, no Paper/model.
+- Fleet: `ops/fleet/README.md`; bounded roster/route/generation fences, watchdog<=10s/1s; tests:1,000 simulated helpers, no Paper/model.
 - Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.
 - Metrics: `ops/metrics/README.md`; synthetic `ops/load/run.sh --scenario alerts`.
 
@@ -132,9 +111,6 @@
 - Stories: `evals/stories/product-*.mjs`; private receipt/audit/client/world proof, intact corpus. Reviewed ask/decline else redirect. `until` timeout numeric; request→envelope, act→result.
 - Follow: `small-jobs-product` records checkpoints/event/ack IDs. Recovery: real init+parent fsync/ACK before child effects; fence late receipts.
 
-- Client: `judge.md` “Client proof”, `docs/evidence/client-adapter/`; real effects/attribution, no upstream patch/synthetic success/suite waiver. Withdrawal uncertainty fences reuse; never replace caches/synthesize collect.
-- Product replay: `evals/replies/story-map.json`; private AgentSession/both classes. Stop precedes inference/quotas; restock owns shortage facts/custody fences. Away≠product. Never forge receipts/delete custody. Capture failure fences dispatch. Full evals pins host hashes: requalify real CLIs, never hashes alone.
-- Basement/collective: `minds/core/{basement,owner-team}.README.md`, `minds/basement-{owner,mesh}/README.md`; distinct `--only basement|owner-team|basement-owner|golem` exams. Basement: dirt5x5x3/access/escape/surface haul, FULL inventory, three-cell headroom. Collective: empty audit=0 rows; dismiss extra body before close. Mesh: `adapter/fixture-terrain.md`; shadows≠digs/items, no runtime RCON excavation/crash recovery.
 - Client proof/continuation fences: `judge.md`, `docs/evidence/client-adapter/`; require real effects, attribution and permanent retirement on uncertainty; no synthetic collect/cache replacement.
 - Product replay: `evals/replies/story-map.json`; private AgentSession/both classes; Stop before inference/quotas. Preserve receipts/custody, fail-closed capture, restock facts. Source drift requires real CLI requalification, never hash-only refresh.
 - Basement/collective: `minds/core/{basement,owner-team}.README.md`, `minds/basement-{owner,mesh}/README.md`; separate `--only basement|owner-team|basement-owner|golem` exams. Basement: dirt5x5x3/access/escape/haul, FULL inventory, headroom3. Collective: empty audit=0, dismiss extra body. Mesh: `adapter/fixture-terrain.md`; shadows≠digs/items, no runtime RCON excavation/crash recovery.
