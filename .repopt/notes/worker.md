@@ -2,10 +2,8 @@
 
 - `coglets/minecraft-villager/README.md`.
 - `minds/model-port/`
-- Forestry: `minds/core/forestry.README.md`; custody/preflight/replay gates.
+- Forestry: `minds/core/forestry.README.md`.
 
-- Tickets: no POST retry; `connector/README.md`.
-- Compose: getting-started.md. Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
 - Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
 - Hygiene: source `<1,000` LOC; `minds/` review at 500. `python3 scripts/file_size_ratchet.py`: shrink allowances. Fix model behavior at source, not regex intent routers: trace → prompt/schema/grounding + eval. Keep safety/auth guards.
 
@@ -28,7 +26,7 @@
 
 - Wire: update `spec/v0.1/` schemas/examples/codes together (Node22+); `npm --prefix driver ci && npm --prefix driver test`. Follow README draft2020-12 Java/networknt subset. `act/request/sendRaw`: trusted `textSafety` (`docs/demo/driver.md`); raw probes: `driver/test-support/fixture-client.mjs`. Client/import edits require extracted-kit boundary + `driver/test/text-safety.test.mjs`.
 - **Trusted text hosts (#71):** `AgentSession` shares durable `~/.craftmax-text-safety`; tools cannot grant templates. Ingest validated events before `next()`/last-hop. Grants bind session/body epochs (ABA-safe); logical≠wire IDs. Click≠silent-revocation lease; `too_late` terminal/no retry. Persist facts, not text; recovery requires live producer. Non-demo packs/unreviewed vocabulary fail closed. Review AST census deltas before refresh; tests never refresh.
-- **Demo & Paper lifecycle:** `demo/run.sh [--hold]` owns isolated state/ports and failure/signal teardown. Nonloopback `BIND`=local tailnet IP + valid `WHITELIST` (offline whitelist≠auth). Cleanup before RCON/join. State: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; `os.homedir()` may differ from `$HOME`. Never stage state/credentials. Viewer1.33.0 incompatible with Paper1.21.8 (`driver/spike/viewer-support.mjs`).
+- Lifecycle: `demo/run.sh [--hold]` owns state/ports/teardown. Nonloopback `BIND`=local tailnet IP + valid `WHITELIST` (not auth). Cleanup before RCON/join. State: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; `os.homedir()` may differ from `$HOME`. Never stage state/credentials. Viewer limits: `driver/spike/viewer-support.mjs`.
 - **Paper conformance:**
   - Drain initial `mc.state` before result/replay assertions. RCON: await first response before marker; read slots individually (whole-inventory SNBT truncates); compare structurally.
   - `--suite containers` requires the separate protection fixture jar from `./gradlew jar` (never bundled in `craftmax-adapter.jar`). Paper 1.21.8 uses lowercase `lock` predicates; integer summons center at `+0.5`. After final snapshot/access/deadline gating, resolve live inventory for no-callback transfers (tile-entity replacement trap).
