@@ -33,7 +33,7 @@ test('T-MIND-memory: SIGKILL after each of five external effects before receipt 
 });
 test('T-MIND-memory: owner-grounded storage survives a new process/session without asking', t => {
   const dir = temp(t);
-  new HelperRuntime(dir, 'helper-memory').rememberPlace('storage', { x: 4, y: 64, z: 1 });
+  new HelperRuntime(dir, 'helper-memory', {authorId:'p_owner'}).rememberPlace('storage', { x: 4, y: 64, z: 1 });
   const result = success(run(dir, '', 0, 'storage'));
   assert.equal(result.status, 'done');
   assert.deepEqual(result.world.blocks, { '4,64,1': 'minecraft:stone' });
@@ -50,7 +50,7 @@ test('T-MIND-memory: copying only helper directory to another host resumes mid-j
   assert.deepEqual(success(run(second)), success(run(temp(t))));
 });
 test('atomic generation selects all three files; orphan/torn snapshots ignored, corrupt committed data fails closed', t => {
-  const rt = new HelperRuntime(temp(t), 'h');
+  const rt = new HelperRuntime(temp(t), 'h', {authorId:'p_owner'});
   rt.rememberPlace('storage', { x: 1, y: 2, z: 3 });
   const s = rt.snapshot();
   const orphan = path.join(rt.store.directory, 'g-00000000-0000-0000-0000-000000000000');
@@ -62,7 +62,7 @@ test('atomic generation selects all three files; orphan/torn snapshots ignored, 
   assert.throws(() => rt.snapshot(), SyntaxError);
 });
 test('helper isolation, path-like IDs, per-file caps and bounded oldest-first preferences', t => {
-  const root = temp(t), a = new HelperRuntime(root, '../h'), b = new HelperRuntime(root, 'h');
+  const root = temp(t), a = new HelperRuntime(root, '../h', {authorId:'p_owner'}), b = new HelperRuntime(root, 'h');
   a.rememberPlace('storage', { x: 1, y: 2, z: 3 }); assert.deepEqual(b.snapshot().places, {});
   assert.equal(path.dirname(a.store.directory), root);
   for (let i = 0; i < 200; i++) a.rememberPreference('material', `minecraft:block_${i}`);
@@ -120,7 +120,7 @@ test('bounded admission reserves receipt/escalation headroom; namespaced evidenc
   assert.throws(() => rt.accept(start), /admission capacity/);
 });
 test('drain excludes concurrent memory writes for the whole awaited delivery', async t => {
-  const rt = new HelperRuntime(temp(t), 'h');
+  const rt = new HelperRuntime(temp(t), 'h', {authorId:'p_owner'});
   rt.accept({ kind: 'job.start', body: 'h', payload: { id: 'j', kind: 'move-block', params: { from: { x: 0, y: 0, z: 0 }, to: { x: 1, y: 0, z: 0 }, block: 'minecraft:stone' } } });
   let release;
   const delivery = rt.drain(() => new Promise((resolve, reject) => { release = () => reject(new Error('paused')); }));
@@ -131,7 +131,7 @@ test('drain excludes concurrent memory writes for the whole awaited delivery', a
   assert.doesNotThrow(() => rt.rememberPreference('reply-style', 'brief'));
 });
 test('SIGKILL within cleanup, generation writes, fsync and pointer publication selects old or complete new snapshot', t => {
-  const dir = temp(t), rt = new HelperRuntime(dir, 'commit-helper');
+  const dir = temp(t), rt = new HelperRuntime(dir, 'commit-helper', {authorId:'p_owner'});
   rt.rememberPlace('storage', { x: 4, y: 64, z: 1 });
   rt.rememberPreference('reply-style', 'normal');
   const old = rt.snapshot();
@@ -144,7 +144,7 @@ test('SIGKILL within cleanup, generation writes, fsync and pointer publication s
   for (let boundary = 1; boundary <= count; boundary++) {
     const copy = temp(t); fs.cpSync(dir, copy, { recursive: true });
     assert.equal(invoke(copy, boundary).signal, 'SIGKILL', `commit operation ${boundary}`);
-    const recovered = new HelperRuntime(copy, 'commit-helper');
+    const recovered = new HelperRuntime(copy, 'commit-helper', {authorId:'p_owner'});
     const observed = recovered.snapshot();
     assert.ok(JSON.stringify(observed) === JSON.stringify(old) || JSON.stringify(observed) === JSON.stringify(updated), `torn checkpoint at operation ${boundary}`);
     recovered.rememberPreference('reply-style', 'brief');
