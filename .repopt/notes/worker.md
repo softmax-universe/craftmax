@@ -1,5 +1,6 @@
 # Worker notes
 
+- `coglets/minecraft-villager/README.md`.
 - `minds/model-port/`
 - Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
 - Hygiene: source `<1,000` LOC; `minds/` review at 500. `python3 scripts/file_size_ratchet.py`: shrink allowances. Fix model behavior at source, not regex intent routers: trace → prompt/schema/grounding + eval. Keep safety/auth guards.
