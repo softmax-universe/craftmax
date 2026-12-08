@@ -57,6 +57,7 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
             if (event.error) throw new Error('Model stream failed');
             for (const choice of event.choices ?? []) {
               if (choice.index !== 0) throw new Error('Multiple model choices unsupported');
+              if (choice.finish_reason != null && !['stop', 'tool_calls'].includes(choice.finish_reason)) throw new Error('Incomplete model output');
               const delta = choice.delta ?? {};
               if (typeof delta.content === 'string') yield { type: 'output_text', text: delta.content };
               for (const field of ['reasoning', 'reasoning_content']) {
@@ -83,7 +84,9 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
     }
   }
   return {
-    // All callers, not only model-port hosts, receive the same bounded semantics.
+    // Model-port owns deadlines when consuming this normalized stream. The
+    // standalone complete wrapper below uses the adapter's own configured limits.
+    stream,
     complete(request, { signal } = {}) { return completeModel({ stream }, request, { ...limits, signal }); },
   };
 }

@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { streamingModelBackend } from '../model-stream.mjs';
 import { FakeClock } from '../../minds/test-support/stream-clock.js';
-import { createModelPort } from '../../minds/model-port/index.js';
+import { createModelPort, modelPortFromConfig } from '../../minds/model-port/index.js';
 
 const request = { purpose: 'test', prompt: 'JSON', schema: { type: 'object' }, reasoningEffort: 'high' };
 function fixture(options = {}) {
@@ -16,6 +19,7 @@ function fixture(options = {}) {
     bytes(text) { controller.enqueue(new TextEncoder().encode(text)); },
     delta(delta) { this.bytes(`data: ${JSON.stringify({ choices: [{ index: 0, delta }] })}\r\n\r\n`); },
     done() { this.bytes('data: [DONE]\r\n\r\n'); },
+    end() { controller.close(); },
     get init() { return init; }, get cancelled() { return cancelled; }, get input() { return input; } };
 }
 
@@ -106,6 +110,44 @@ test('malformed JSON, ambiguous/multiple outputs and missing terminator fail clo
     await f.clock.flush(); f.bytes(text); await rejected;
     assert.equal(f.clock.timers.size, 0); assert.ok(f.cancelled > 0);
   }
+});
+
+test('port config alone controls connector inactivity, without nested adapter timers', async () => {
+  const f = fixture({ inactivityTimeoutMs: 120_000, maxWallMs: 600_000 });
+  const port = await modelPortFromConfig({ env: {}, adapter: f.backend,
+    config: { backend: 'live', clock: f.clock, inactivityTimeoutMs: 10, maxWallMs: 50 } });
+  const pending = port.dispatch({ kind: 'llm.complete', correlation_id: 'host-config', payload: request });
+  await f.clock.advance(9);
+  assert.equal(f.clock.timers.size, 2);
+  await f.clock.advance(1);
+  assert.equal((await pending).payload.error.code, 'model_inactivity_timeout');
+  assert.equal(f.init.signal.aborted, true);
+  assert.equal(f.clock.timers.size, 0);
+  assert.ok(f.cancelled > 0);
+});
+
+test('provider truncation and filtering never deliver or record even valid buffered JSON', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'sse-model-recordings-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  for (const reason of ['length', 'content_filter', 'unknown']) {
+    const f = fixture();
+    const port = createModelPort({ mode: 'live', backend: f.backend, record: true, directory, clock: f.clock, inactivityTimeoutMs: 10, maxWallMs: 50 });
+    const pending = port.dispatch({ kind: 'llm.complete', correlation_id: 'terminal', payload: request });
+    await f.clock.flush();
+    f.bytes(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: '{"ok":true}' }, finish_reason: reason }] })}\n\n`);
+    f.done();
+    assert.deepEqual((await pending).payload, { error: { code: 'MODEL_FAILURE', message: 'Model backend failed to produce JSON' } });
+    assert.equal(f.clock.timers.size, 0);
+    assert.ok(f.cancelled > 0);
+  }
+  assert.deepEqual(await readdir(directory), []);
+});
+
+test('EOF without SSE terminator discards valid JSON', async () => {
+  const f = fixture(); const pending = f.backend.complete(request);
+  const rejected = assert.rejects(pending, /Truncated/);
+  await f.clock.flush(); f.delta({ content: '{"ok":true}' }); f.end();
+  await rejected; assert.equal(f.clock.timers.size, 0);
 });
 
 test('reject unsafe endpoint and unbounded deadlines before fetch', () => {

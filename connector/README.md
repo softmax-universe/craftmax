@@ -47,7 +47,10 @@ absolute wall cap defaulting to 10min (maximum 1h). Timeout codes are
 partial output. Abort releases the reader and request; all timers are per-call.
 Suggested mechanism: use the shared host deadline implementation described in
 [`minds/model-port/README.md`](../minds/model-port/README.md). Standalone adapter
-`complete(request, {signal})` calls are also bounded. No live models in tests:
+`complete(request, {signal})` calls are also bounded by adapter options. The
+model port consumes its normalized `stream` instead, so port/config limits are
+authoritative without nested timers. Provider `length`/`content_filter` or
+unknown finish reasons fail closed even if the buffered JSON parses. No live models in tests:
 `node --test connector/test/model-stream.test.mjs`.
 
 ## AIDE 2 app bridge
