@@ -142,6 +142,15 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 2
+        },
+        "mode": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/mode"
+        },
+        "offers": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/offers"
+        },
+        "delta": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/delta"
         }
       }
     }
@@ -182,7 +191,8 @@
             "eaten",
             "slept",
             "fed",
-            "bred"
+            "bred",
+            "traded"
           ]
         }
       }

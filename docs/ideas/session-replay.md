@@ -31,7 +31,7 @@ AIDE gives no deterministic replay. Because the mind is a pure step and the wire
 
 ## Acceptance Criteria
 
-- [ ] `T-REPLAY-offline`: every story's log replays with zero divergence. Current census: 21 executable IDs, twelve supported bindings and nine named unsupported product/away hosts (see census). Four product-job hosts now have real three-view capture and zero-divergence offline replay; the two no-mind probes recheck observations, not fabricated reducer steps. 54 manual deferrals remain non-execution; membership is not execution.
+- [x] `T-REPLAY-offline`: all 27 current executable IDs under both classes: 54 real successful captures and exact guarded offline replays with zero divergence after owned Paper shutdown/closed ports. Current census: 22 mind + five script, zero unsupported; 48 manual deferrals remain non-execution. Script probes recheck actual observations, not fabricated reducer steps. [Successor aggregate commands/counts and excluded failed diagnostic](../evidence/replay-aggregate-b6.md).
 - [x] `T-REPLAY-adapter`: replayed actions give the same results and the same final world.
 - [x] A mind change that alters a decision shows up as a divergence at the right step.
 

@@ -44,6 +44,21 @@ test('Silicon rig fits a one-by-two doorway and stays out of perception', async 
   assert.match(await f.r.run(`execute if entity @e[type=minecraft:block_display,nbt={BukkitValues:{\"craftmaxadapter:helper_id\":\"${f.body}\"}}]`), /Test passed/);
 });
 
+test('low-eye walker sees exposed floor surfaces but not buried blocks; action LOS stays strict',async t=>{
+  const f=await fixture(t,{kind:'golem'});
+  await f.r.run(`tp ${f.e.uuid} 0.5 78 0.5`);
+  await until(async()=>distance(await serverPos(f),{x:.5,y:78,z:.5})<.05);
+  await f.r.run('setblock 0 75 0 diamond_block');
+  const observed=(await act(f,'mc.query',{what:'nearest_blocks'})).evidence.blocks;
+  await f.r.run('setblock 0 75 0 stone');
+  assert.ok(observed.some(b=>b.pos.x===4&&b.pos.y===77&&b.pos.z===0&&b.block==='minecraft:stone'),
+    'exposed top face supplies actual frontier support evidence');
+  assert.ok(!observed.some(b=>b.pos.x===0&&b.pos.y===75&&b.pos.z===0),'surface sampling must not reveal buried material');
+  const refused=(await f.c.act('mc.dig',f.body,{x:4,y:77,z:0,expectedBlock:'minecraft:stone'})).result;
+  assert.equal(refused.status,'rejected');assert.equal(refused.code,'out_of_reach');
+  assert.match(await f.r.run('execute if block 4 77 0 stone'),/Test passed/);
+});
+
 test('walker advertises ordinary operations and walks on supported terrain, never into the air',async t=>{
   const f=await fixture(t,{kind:'golem'});
   assert.equal(f.data.kind,'golem'); assert.equal(f.data.capabilities.moves,'walk');
