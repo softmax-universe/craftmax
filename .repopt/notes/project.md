@@ -21,6 +21,7 @@
 
 - Regression (#70): `evals/gate/README.md`, `bash scripts/check.sh fast`. Required CI: `OPTIMIZE.md`; physical full384 runs on fresh owned Paper for non-prose/unknown diffs; known prose-only reports success. Main protection/demo require it.
 
+- AIDE 2: `connector/aide2.mjs`, `connector/README.md`; workspace-exclusive first-frame auth, live schemas, owner-pinned chat, no uncertain replay. Follow starts require exact task + original route; observation is not terminal. `AIDE2_HARNESS=../aide-harness node --test connector/test/aide2-upstream.test.mjs` pins aed968b relay/parser, not Paper/inference.
 - AIDE 2 app: `connector/aide2.mjs`, usage/limits in `connector/README.md`; `aide.2`/frontend first-frame auth, live-capability hello; underscore names; FL-1 discovery pulls/flat acts default30; strict wire. Workspace-exclusive lifecycle; chat pins body+owner, no history/uncertain replay. `AIDE2_HARNESS=../aide-harness node --test connector/test/aide2-upstream.test.mjs` pins unmodified aed968b relay/parser (hosting stub/backend peer, not Paper/inference).
 - Legacy AIDE shim (partial #42): `connector/runtime/aide-shim.md`; stateless mapping/bounded session, real backend/Paper two-action block move. Guest/adapter-kill boxes open.
 - **Menu jobs (#59):** `minds/menu/README.md`; fixed labels, capability/page/owner gates, typed skill dispatch. Paper US-OWN-08 is click-only; trusted immutable body acts/claim/materials/delivery bindings, not production discovery.
@@ -79,4 +80,5 @@
 - #71: `story-map.mjs` requires explicit product readiness + both-class passes; `--inventory` is schema-only. Legacy away/basement/team remain deferred; GOL03 uses the private guard.
 
 - Product image live-only slice: `ops/image/PRODUCT.md`, configVersion2/job schemaVersion1 in `connector/runtime/product/CONTRACT.md`. Actual pinned backend and recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements; updates drain-only.
+- Follow start observations are not terminal receipts (connector/README.md).
 - Voice: `examples/voice-companion/`.
