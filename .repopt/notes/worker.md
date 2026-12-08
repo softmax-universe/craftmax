@@ -2,7 +2,6 @@
 
 - Streaming limits/tests: `minds/model-port/README.md`; token-only refresh, no partial recordings.
 
-- Tickets: no POST retry; `connector/README.md`.
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Compose: getting-started.md. Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
 
