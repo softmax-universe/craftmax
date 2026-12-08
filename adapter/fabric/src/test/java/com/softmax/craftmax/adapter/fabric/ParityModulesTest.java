@@ -109,6 +109,40 @@ class ParityModulesTest {
         AtomicInteger checks=new AtomicInteger();nav.tick(new Vec3(1.5,64,.5),.1,0,()->checks.incrementAndGet()==1);verify(f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
         nav.stop();nav.tick(new Vec3(1.5,64,.5),.1,200,()->true);verify(f.entity).snapTo(1.5,64,.5);
     }
+    void flatFloor() {
+        when(f.level.noCollision(any(),any(AABB.class))).thenReturn(true);
+        when(f.level.getBlockState(any())).thenAnswer(i->((BlockPos)i.getArgument(0)).getY()==63?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState());
+    }
+    AtomicReference<Vec3> track(net.minecraft.world.entity.Mob entity) {
+        var pos=new AtomicReference<>(new Vec3(.5,64,.5));
+        when(entity.getX()).thenAnswer(i->pos.get().x());when(entity.getY()).thenAnswer(i->pos.get().y());when(entity.getZ()).thenAnswer(i->pos.get().z());
+        doAnswer(i->{pos.set(new Vec3(i.getArgument(0),i.getArgument(1),i.getArgument(2)));return null;}).when(entity).snapTo(anyDouble(),anyDouble(),anyDouble());
+        return pos;
+    }
+    @Test void golemReachesSupportedCornerOfElevatedArrivalSphere() {
+        flatFloor();golem();var pos=track(f.entity);
+        var nav=new FabricGroundNavigation(f.entity,v->v.x()>=0 && v.x()<8 && v.z()>=0 && v.z()<8);
+        Vec3 goal=new Vec3(5,65,5);
+        for(int i=0;i<50 && pos.get().distance(goal)>1;i++)nav.tick(goal,1,i*200,()->true);
+        assertTrue(pos.get().distance(goal)<=1,()->"did not arrive: "+pos.get());
+        assertEquals(64,pos.get().y());assertTrue(nav.supported(pos.get()));
+    }
+    @Test void villagerMoveDefaultRadiusArrivesOnSupportedFloorBelowGoal() throws Exception {
+        flatFloor();Villager v=villager(true);var pos=track(v);var w=r.villagers.villagers.get("h_villager");
+        AtomicLong now=new AtomicLong();var runner=new TaskRunner(w,now::get,(id,at)->{});var done=new ArrayList<Result>();
+        var field=w.getClass().getDeclaredField("runner");field.setAccessible(true);field.set(w,runner);
+        r.handle(new Action("walk","villager.move",w.id,30,Map.of("x",5,"y",65,"z",5)),done::add);
+        for(int i=0;i<50 && done.isEmpty();i++){now.set(i*200);runner.tick();}
+        assertEquals(1,done.size());assertEquals("arrived",done.getFirst().code());
+        assertEquals(64,pos.get().y());assertTrue(pos.get().distance(new Vec3(5,65,5))<=1);
+    }
+    @Test void arrivalNeverSnapsUpIntoUnsupportedAirOrAcrossPolicyBoundary() {
+        flatFloor();var pos=track(f.entity);var nav=new FabricGroundNavigation(f.entity,v->v.x()>=0 && v.x()<3 && v.z()>=0 && v.z()<3);
+        for(int i=0;i<20;i++)nav.tick(new Vec3(5,65,5),1,i*200,()->true);
+        assertEquals(new Vec3(.5,64,.5),pos.get());
+        for(int i=20;i<40;i++)nav.tick(new Vec3(2,66,2),1,i*200,()->true);
+        assertEquals(new Vec3(.5,64,.5),pos.get());
+    }
     FabricMenus.JobMenu menu(){
         var inv=mock(net.minecraft.world.entity.player.Inventory.class);var contents=new SimpleContainer(27);
         var m=r.menus.new JobMenu(1,inv,contents,b,p,session,Map.of(0,new FabricMenus.Choice("dig",Map.of())));
@@ -124,6 +158,28 @@ class ParityModulesTest {
         var done=new ArrayList<Result>();b.runner.submit(new Action("moving","mc.goto",b.helper.id(),30,Map.of("x",2,"y",64,"z",0)),done::add);
         var m=menu();r.menus.disconnected();r.connection=new Object();m.clicked(26,0,ContainerInput.PICKUP,p);
         assertEquals("stopped",done.getFirst().code());assertNull(b.runner.activeId());verify(r.endpoint,never()).event(eq("menu.chosen"),anyString(),anyMap());
+    }
+    @Test void killReleaseNeverRevivesOldMenuChoices() throws Exception {
+        for(String id:List.of(b.helper.id(),"all")) {
+            var m=menu();r.kill(id,true);assertFalse(m.enabled);assertTrue(r.menus.menus.isEmpty());
+            verify(p,atLeastOnce()).closeContainer();r.kill(id,false);
+            m.clicked(0,0,ContainerInput.PICKUP,p);assertFalse(m.consumed);
+        }
+        verify(r.endpoint,never()).event(eq("menu.chosen"),anyString(),anyMap());
+        var fresh=menu();fresh.clicked(0,0,ContainerInput.PICKUP,p);
+        verify(r.endpoint).event(eq("menu.chosen"),eq(b.helper.id()),anyMap());
+    }
+    @Test void openingExclusionIrreversiblyInvalidatesMenu() throws Exception {
+        var m=menu();r.opening(new StagedOpening("none",0,Set.of()));
+        assertFalse(m.enabled);assertTrue(r.menus.menus.isEmpty());verify(p).closeContainer();
+        r.opening(new StagedOpening("all",0,Set.of()));m.clicked(0,0,ContainerInput.PICKUP,p);
+        verify(r.endpoint,never()).event(eq("menu.chosen"),anyString(),anyMap());
+    }
+    @Test void runtimeReplacementClosesViewsButSocketLossRetainsLocalStop() {
+        var m=menu();r.closed(session);assertFalse(m.enabled);assertSame(m,r.menus.menus.get(p.getUUID()));
+        verify(p,never()).closeContainer();Object replacement=new Object();when(r.endpoint.connected(replacement)).thenReturn(true);
+        r.opened(replacement);verify(p).closeContainer();assertTrue(r.menus.menus.isEmpty());
+        m.clicked(0,0,ContainerInput.PICKUP,p);verify(r.endpoint,never()).event(eq("menu.chosen"),anyString(),anyMap());
     }
     @Test void menuReservedStopCannotBeOverwritten(){
         assertEquals("unsupported",act("menu.open",Map.of("title","Jobs","items",List.of(Map.of("slot",26,"icon","minecraft:stone","label","Replace Stop","job","dig","params",Map.of())))).code());
@@ -148,6 +204,49 @@ class ParityModulesTest {
         assertEquals("shown",villagerAct("villager.say_local",Map.of("text","Welcome")).code());verify(p).sendSystemMessage(argThat(c->c.getString().contains("[AI] Ada: Welcome")));
         assertEquals("looked",villagerAct("villager.look",Map.of("target",b.ownerId())).code());var eye=p.getEyePosition();verify(v).lookAt(any(),eq(eye));
         assertEquals("out_of_reach",villagerAct("villager.look",Map.of("target","h_absent")).code());
+    }
+    @Test void questSnapshotsRoundTripNestedOpaqueContextAndCleanOnQuit() throws Exception {
+        Villager v=villager(false);
+        String json="{\"stage\":\"find apples\",\"nested\":{\"count\":2,\"flags\":[true,null,\"x\"]}}";
+        r.villagers.quest(p,json);r.villagers.click(p,InteractionHand.MAIN_HAND,v);
+        var data=org.mockito.ArgumentCaptor.forClass(Map.class);verify(r.endpoint).event(eq("villager.clicked"),eq("h_villager"),data.capture());
+        assertEquals(FabricState.JSON.readTree(json),FabricState.JSON.valueToTree(data.getValue().get("quest_state")));
+        // Mutating an emitted snapshot cannot grant the runtime quest-write authority.
+        ((Map<?,?>)data.getValue().get("quest_state")).clear();
+        assertEquals("find apples",r.villagers.questSnapshot(p.getUUID()).get("stage"));
+        assertTrue(r.villagers.questSnapshot(UUID.randomUUID()).isEmpty());
+        r.villagers.quit(p);assertTrue(r.villagers.questSnapshot(p.getUUID()).isEmpty());assertEquals(0,r.villagers.windows.size());
+        r.villagers.quest(p,json);r.villagers.clear();assertTrue(r.villagers.questSnapshot(p.getUUID()).isEmpty());
+    }
+    @Test void staffQuestCommandIsPermissionGatedAndPreservesJsonWhitespace() throws Exception {
+        var source=mock(net.minecraft.commands.CommandSourceStack.class);
+        var permissions=mock(net.minecraft.server.permissions.PermissionSet.class);
+        when(source.permissions()).thenReturn(permissions);when(source.getServer()).thenReturn(r.server);
+        when(r.server.getPlayerList().getPlayerByName("Owner")).thenReturn(p);
+        doAnswer(i->{((Runnable)i.getArgument(0)).run();return null;}).when(r.server).execute(any(Runnable.class));
+        var dispatcher=new com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack>();
+        FabricCommands.register(dispatcher,()->r);
+        String command="villager quest Owner {\"stage\": \"find apples\", \"nested\": {\"n\": 2}}";
+        assertThrows(com.mojang.brigadier.exceptions.CommandSyntaxException.class,()->dispatcher.execute(command,source));
+        assertTrue(r.villagers.questSnapshot(p.getUUID()).isEmpty());
+        when(permissions.hasPermission(any())).thenReturn(true);assertEquals(1,dispatcher.execute(command,source));
+        assertEquals(Map.of("stage","find apples","nested",Map.of("n",2)),r.villagers.questSnapshot(p.getUUID()));
+        when(permissions.hasPermission(any())).thenReturn(false);
+        var node=dispatcher.getRoot().getChild("villager").getChild("args");
+        // Even a previously parsed command cannot execute after permission revocation.
+        var context=new com.mojang.brigadier.context.CommandContextBuilder<>(dispatcher,source,dispatcher.getRoot(),0);
+        context.withArgument("args",new com.mojang.brigadier.context.ParsedArgument<>(0,2,"quest Owner {}"));
+        assertEquals(0,node.getCommand().run(context.build("villager quest Owner {}")));
+        assertEquals("find apples",r.villagers.questSnapshot(p.getUUID()).get("stage"));
+    }
+    @Test void questSnapshotBoundsRejectWithoutOverwritingTrustedContext() throws Exception {
+        r.villagers.quest(p,"{\"stage\":1}");
+        for(String invalid:List.of("null","[]","true","{} {}","{bad}","{\"x\":\""+"a".repeat(8192)+"\"}","{\"x\":"+"[".repeat(17)+"0"+"]".repeat(17)+"}"))
+            assertThrows(Exception.class,()->r.villagers.quest(p,invalid));
+        Map<String,Object> tooMany=new HashMap<>();for(int i=0;i<33;i++)tooMany.put("k"+i,i);
+        assertThrows(IllegalArgumentException.class,()->r.villagers.quest(p,FabricState.JSON.writeValueAsString(tooMany)));
+        assertEquals(Map.of("stage",1),r.villagers.questSnapshot(p.getUUID()));
+        when(p.hasDisconnected()).thenReturn(true);assertThrows(IllegalArgumentException.class,()->r.villagers.quest(p,"{}"));
     }
     @Test void mobileVillagerTasksCancelOnDisconnectAndKill() throws Exception {
         villager(true);assertNull(villagerAct("villager.move",Map.of("x",1,"y",64,"z",1)));var w=r.villagers.villagers.get("h_villager");assertEquals("v",w.runner.activeId());

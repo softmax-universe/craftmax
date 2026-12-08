@@ -47,9 +47,30 @@ final class FabricVillagers {
     boolean connected(Object session){return session!=null && runtime.connection==session && runtime.endpoint.connected(session);}
     void disconnected(){villagers.values().forEach(w->w.runner.cancel("disconnected"));}
     void killed(String id){windows.clear();villagers.values().stream().filter(w->id.equals("all") || w.id.equals(id)).forEach(w->w.runner.cancel("killed"));}
-    void quit(ServerPlayer player){windows.cancelPlayer(runtime.state.playerId(player.getUUID()));}
+    private final Map<UUID,com.fasterxml.jackson.databind.JsonNode> quests=new HashMap<>();
+    void quest(ServerPlayer player,String text) throws java.io.IOException {
+        runtime.assertThread();
+        if(player==null || player.hasDisconnected() || runtime.server.getPlayerList().getPlayer(player.getUUID())!=player)
+            throw new IllegalArgumentException("online player required");
+        if(text.length()>8192)throw new IllegalArgumentException("quest snapshot exceeds 8192 characters");
+        var value=FabricState.JSON.reader().with(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(text);
+        if(value==null || !value.isObject() || value.size()>32 || !boundedQuest(value,0))
+            throw new IllegalArgumentException("quest snapshot must be an object with at most 32 keys and depth 16");
+        if(!quests.containsKey(player.getUUID()) && quests.size()>=4096)throw new IllegalArgumentException("quest snapshot capacity reached");
+        quests.put(player.getUUID(),value);
+    }
+    private static boolean boundedQuest(com.fasterxml.jackson.databind.JsonNode node,int depth) {
+        if(depth>16)return false;
+        for(var child:node)if(!boundedQuest(child,depth+1))return false;
+        return true;
+    }
+    Map<String,Object> questSnapshot(UUID player) {
+        var value=quests.get(player);
+        return value==null?Map.of():FabricState.JSON.convertValue(value,new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){});
+    }
+    void quit(ServerPlayer player){quests.remove(player.getUUID());windows.cancelPlayer(runtime.state.playerId(player.getUUID()));}
     void tick(){windows.expire();for(Walker w:List.copyOf(villagers.values())){if(w.entity.isRemoved()){unload(w.entity);continue;}w.configure();w.runner.tick();if(w.workRefusal()==null)w.navigation.fall();}}
-    void clear(){windows.clear();for(Walker w:List.copyOf(villagers.values())){w.runner.cancel("body_gone");w.entity.discard();}villagers.clear();}
+    void clear(){quests.clear();windows.clear();for(Walker w:List.copyOf(villagers.values())){w.runner.cancel("body_gone");w.entity.discard();}villagers.clear();}
     String spawn(ServerLevel level,String name,double x,double y,double z,boolean mobile){
         runtime.assertThread();
         if(!FabricState.validName(name) || villagers.size()>=256 || !Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z)
@@ -67,7 +88,7 @@ final class FabricVillagers {
         Runnable fallback=()->showFallback(w,player);
         if(windows.size()>=4096){fallback.run();return InteractionResult.FAIL;}
         String click=windows.open(w.id,pid,session,fallback);
-        if(connected(session))runtime.endpoint.event("villager.clicked",w.id,Map.of("villager",w.id,"player",pid,"data_class",runtime.dataClass(player.getUUID()),"quest_state",Map.of(),"click",click));
+        if(connected(session))runtime.endpoint.event("villager.clicked",w.id,Map.of("villager",w.id,"player",pid,"data_class",runtime.dataClass(player.getUUID()),"quest_state",questSnapshot(player.getUUID()),"click",click));
         return InteractionResult.FAIL; // Including off-hand: never open vanilla trades or apply items.
     }
     private void showFallback(Walker w,ServerPlayer player){

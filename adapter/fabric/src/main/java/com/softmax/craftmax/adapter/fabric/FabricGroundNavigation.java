@@ -29,13 +29,14 @@ final class FabricGroundNavigation {
             }
         return level().noCollision(entity,entity.getBoundingBox().move(p.x()-entity.getX(),p.y()-entity.getY(),p.z()-entity.getZ()));
     }
-    boolean supported(GroundRoute.Cell at) {
-        if(!clear(at.center()))return false;
-        double hw=entity.getBbWidth()/2-.001; Vec3 p=at.center();
+    boolean supported(GroundRoute.Cell at) {return supported(at.center());}
+    boolean supported(Vec3 p) {
+        if(!clear(p))return false;
+        double hw=entity.getBbWidth()/2-.001;
         for(int x=(int)Math.floor(p.x()-hw);x<=Math.floor(p.x()+hw);x++)
             for(int z=(int)Math.floor(p.z()-hw);z<=Math.floor(p.z()+hw);z++) {
-                BlockPos below=new BlockPos(x,at.y()-1,z);
-                if(!level().hasChunkAt(below) || !roam.test(new Vec3(x,at.y()-1,z)))continue;
+                BlockPos below=BlockPos.containing(x,p.y()-1,z);
+                if(!level().hasChunkAt(below) || !roam.test(new Vec3(x,p.y()-1,z)))continue;
                 if(level().getBlockState(below).isFaceSturdy(level(),below,Direction.UP))return true;
             }
         return false;
@@ -51,16 +52,42 @@ final class FabricGroundNavigation {
         }
         return true;
     }
+    // A sphere can touch a supported floor only at a cell corner, with no center inside.
+    // Keep the shared bounded route search; remember reachable terminal cells at native edges.
+    private Vec3 arrival(GroundRoute.Cell at,Vec3 goal,double radius) {
+        Vec3 p=new Vec3(Math.clamp(goal.x(),at.x(),at.x()+1.),at.y(),Math.clamp(goal.z(),at.z(),at.z()+1.));
+        return p.distance(goal)<=radius && supported(p) && sweep(at.center(),p)?p:null;
+    }
+    private boolean sweep(Vec3 from,Vec3 to) {
+        if(Math.abs(from.y()-to.y())>.001)return false;
+        for(int i=0;i<=8;i++) {
+            double t=i/8.;
+            if(!supported(new Vec3(from.x()+(to.x()-from.x())*t,from.y(),from.z()+(to.z()-from.z())*t)))return false;
+        }
+        return true;
+    }
+    private List<GroundRoute.Cell> find(GroundRoute.Cell start,Vec3 goal,double radius) {
+        // Cheap common case: any intersecting cell center is at most half a diagonal
+        // farther from the sphere. Accept it only after checking the actual arrival point.
+        var nearby=GroundRoute.find(start,goal,radius+Math.sqrt(.5),4096,this::supported,this::edge);
+        if(!nearby.isEmpty() && arrival(nearby.getLast(),goal,radius)!=null)return nearby;
+        var terminals=new LinkedHashSet<GroundRoute.Cell>();
+        var direct=GroundRoute.find(start,goal,radius,4096,this::supported,(from,to)->{
+            if(!edge(from,to))return false;
+            if(arrival(to,goal,radius)!=null)terminals.add(to);
+            return true;
+        });
+        if(!direct.isEmpty() || terminals.isEmpty())return direct;
+        return GroundRoute.find(start,terminals.getFirst().center(),.001,4096,this::supported,this::edge);
+    }
     void tick(Vec3 goal,double radius,long now,BooleanSupplier active) {
         if(!active.getAsBoolean() || entity.isRemoved() || now<nextStep)return;
         nextStep=now+200; Vec3 actual=position();GroundRoute.Cell start=cell(actual);
-        if(Math.abs(actual.y()-goal.y())<.1 && actual.distance(goal)<=1.5 && supported(cell(goal))) {
-            boolean swept=true;
-            for(int i=0;i<=8;i++) {double t=i/8.;Vec3 p=new Vec3(actual.x()+(goal.x()-actual.x())*t,goal.y(),actual.z()+(goal.z()-actual.z())*t);if(!clear(p)||!supported(cell(p)))swept=false;}
-            if(swept && active.getAsBoolean()){move(goal);return;}
-        }
+        if(actual.distance(goal)<=radius)return;
+        Vec3 finish=arrival(start,goal,radius);
+        if(finish!=null && sweep(actual,finish) && active.getAsBoolean()){move(finish);return;}
         if(target==null || target.distance(goal)>.25 || route.isEmpty()) {
-            target=goal;route=GroundRoute.find(start,goal,Math.max(radius,.72),4096,this::supported,this::edge);
+            target=goal;route=find(start,goal,radius);
         }
         if(route.isEmpty())return;
         GroundRoute.Cell next=route.getFirst();

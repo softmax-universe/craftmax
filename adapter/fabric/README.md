@@ -122,6 +122,8 @@ scaled IronGolem visible. Displays are disposable, recovered without duplication
 and removed on dismissal/unload/shutdown; tracking callbacks defer rig disposal
 until end-of-tick. Movement uses bounded supported cardinal routes and swept
 collision/claim checks, never a flying shortcut or unattended native AI path.
+Arrival checks include supported points where the requested sphere intersects a
+cell corner, not just cell centers; an elevated goal never causes an air snap.
 
 Staff can enroll NPCs with /villager spawn <name> <x> <y> <z> [mobile] and remove
 loaded enrolled NPCs with /villager clear. Tagged native villagers persist normally.
@@ -130,6 +132,12 @@ min-z/max-x/max-y/max-z before starting (maximum extents 128/64/128). Legacy
 stationary NPCs refuse villager.move; mobile NPCs use the same ground router.
 villager.look resolves nearby enrolled bodies and authenticated player IDs.
 No client mod is required. Ordinary villagers retain vanilla behavior.
+Staff may set an online player's opaque quest context with
+/villager quest <player-name> <JSON object>. Snapshots are limited to 8192
+characters, 32 top-level keys and depth 16, and are removed on quit/clear.
+Nested values are passed in villager.clicked without exposing a runtime quest-write
+act; every event gets a detached snapshot. Invalid replacements leave the prior
+context unchanged.
 
 Right-clicks suppress vanilla trades/item interactions and emit villager.clicked
 for the main hand only. Responses must match the villager, player, single-use
@@ -144,7 +152,10 @@ menu.open renders a vanilla 27-slot chest UI with adapter-owned Stop at slot 26.
 Choices bind to inventory identity, body, owner and transport session, not client
 item data. Drag/shift/number-key/drop and bottom-inventory mutations are inert.
 Choices emit menu.chosen once; a stale socket disables job choices while the local
-Stop button remains effective. A wire mc.stop closes that body's old menu.
+Stop button remains effective. Kill and rollout exclusion permanently invalidate
+old choices, even after release/reopening. A replacement runtime connection closes
+all old views; socket loss alone retains local Stop. A wire mc.stop closes that
+body's old menu.
 
 ## Away and optional acts
 

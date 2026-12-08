@@ -56,7 +56,7 @@ final class FabricMenus {
     }
     void close(UUID owner) {
         JobMenu menu=menus.remove(owner);
-        if(menu!=null && menu.player.containerMenu==menu) menu.player.closeContainer();
+        if(menu!=null) { menu.enabled=false; if(menu.player.containerMenu==menu) menu.player.closeContainer(); }
     }
     void disconnected() {menus.values().forEach(menu->menu.enabled=false);}
     void closeBody(String body){for(JobMenu menu:List.copyOf(menus.values()))if(menu.body.helper.id().equals(body))close(menu.player.getUUID());}

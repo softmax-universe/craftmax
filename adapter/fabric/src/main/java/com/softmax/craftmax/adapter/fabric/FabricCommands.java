@@ -35,7 +35,13 @@ final class FabricCommands {
                 var source=c.getSource();var r=runtime.get();if(r==null || !staff(source))return 0;
                 source.getServer().execute(()->{
                     try {
-                        String[] a=StringArgumentType.getString(c,"args").strip().split("\\s+");
+                        String raw=StringArgumentType.getString(c,"args").strip();
+                        String[] quest=raw.split("\\s+",3);
+                        if(quest.length==3 && quest[0].equals("quest")) {
+                            var player=r.server.getPlayerList().getPlayerByName(quest[1]);
+                            r.villagers.quest(player,quest[2]);source.sendSuccess(()->Component.literal("villager: quest state set"),false);return;
+                        }
+                        String[] a=raw.split("\\s+");
                         if(a.length==1 && a[0].equals("clear")){r.villagers.clear();source.sendSuccess(()->Component.literal("villager: cleared"),false);return;}
                         if((a.length!=5 && a.length!=6)||!a[0].equals("spawn") || a.length==6 && !a[5].equals("mobile"))throw new IllegalArgumentException("villager spawn <name> <x> <y> <z> [mobile] | clear");
                         String id=r.villagers.spawn(source.getLevel(),a[1],Double.parseDouble(a[2]),Double.parseDouble(a[3]),Double.parseDouble(a[4]),a.length==6);

@@ -155,7 +155,7 @@ final class FabricRuntime implements ActionHandler {
         try { state.kill(id,value); } catch(IOException e) { healthy=false; bodies.values().forEach(b->b.runner.cancel("killed")); throw e; }
         if(value)villagers.killed(id);
         for(FabricBody b:bodies.values()) if(id.equals("all") || id.equals(b.helper.id())) {
-            if(value) b.runner.cancel("killed");
+            if(value) { b.runner.cancel("killed"); menus.closeBody(b.helper.id()); }
             visibilityChanged(b,before.getOrDefault(b.helper.id(),false),"killed");
         }
         // Failure reports notification loss but never rolls back a persisted kill.
@@ -173,7 +173,7 @@ final class FabricRuntime implements ActionHandler {
         assertThread(); Map<String,Boolean> before=visibility(); state.opening(next);
         villagers.killed("all");
         for(FabricBody b:bodies.values()) {
-            if(!next.allows(b.helper.owner())) b.runner.cancel("switched_off");
+            if(!next.allows(b.helper.owner())) { b.runner.cancel("switched_off"); menus.closeBody(b.helper.id()); }
             visibilityChanged(b,before.getOrDefault(b.helper.id(),false),"switched_off");
         }
     }
@@ -185,7 +185,7 @@ final class FabricRuntime implements ActionHandler {
     }
     void state(FabricBody b) { if(connection != null && visible(b)) b.cadence.publish(endpoint.statePerSMax(), () -> emit("mc.state",b,b.state())); }
     @Override public void opened(Object c) {
-        assertThread(); menus.disconnected(); villagers.disconnected(); for(FabricBody b:bodies.values()) b.runner.cancel("disconnected");
+        assertThread(); menus.closeAll(); villagers.disconnected(); for(FabricBody b:bodies.values()) b.runner.cancel("disconnected");
         connection=c; sessionId=UUID.randomUUID().toString(); for(FabricBody b:bodies.values()) { b.cadence.reset(); appeared(b); state(b); }
     }
     @Override public void closed(Object c) {

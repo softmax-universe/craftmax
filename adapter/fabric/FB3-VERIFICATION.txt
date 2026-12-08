@@ -3,9 +3,23 @@ FB-3 verification
 Exact Fabric acceptance (Java 25):
   export JAVA_HOME="$(demo/jdk.sh --major 25 home)"
   (cd adapter/fabric && ./gradlew --no-daemon check test jar)
-Result: exit 0; 69 tests, 0 failures, 0 errors, 0 skipped.
+Result: exit 0; 78 tests, 0 failures, 0 errors, 0 skipped.
 
-Packaged native smoke (disposable loopback Fabric 26.3 / loader 0.20.1):
+Review remediation (2026-12-08):
+  Kill/rollout exclusion disables and closes old menu choices permanently;
+  replacement runtime closes views, while socket loss retains local Stop.
+  Ground routes reach supported arrival-sphere intersections even when no cell
+  center fits (goal 5,65,5, r=1, floor at feet Y=64), without air snaps.
+  /villager quest <online-player-name> <JSON object> supplies bounded opaque
+  server-owned context, with nested values, detached snapshots and quit cleanup.
+  Nine added regression tests cover these invariants including permission checks.
+  Independent source review found no blockers; exact-final-head cold review and
+  required hosted CI remain necessary before merge.
+  A preliminary test run exceeded the default mock-test heap on exhaustive route
+  search. The verified final implementation tries a checked near-sphere route
+  first and retains bounded core-search fallback; no heap increase or skipped test.
+
+Prior packaged native smoke (disposable loopback Fabric 26.3 / loader 0.20.1):
   Production adapter + Fabric API + separate protection fixture loaded.
   Registered the CraftMax ticket type before registry freeze.
   Adopted a persisted Golem and observed real tagged BlockDisplay rig entities.
