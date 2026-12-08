@@ -1,0 +1,221 @@
+package com.softmax.craftmax.custody;
+
+import java.util.*;
+import java.util.function.BooleanSupplier;
+
+/**
+ * Server-owned custody ledger. A receipt is evidence, never a write capability.
+ * All state transitions and receipt validation share the boundary-hook lock.
+ * No wall-clock timeout, snapshot comparison or plugin event can create custody.
+ */
+public final class CustodyLedger {
+    public enum State { HELD, LOST, RELEASED }
+    public record Resource(String kind, String id) implements Comparable<Resource> {
+        public Resource {
+            if (kind == null || kind.isBlank() || id == null || id.isBlank())
+                throw new IllegalArgumentException("resource must have a kind and immutable identity");
+        }
+        public int compareTo(Resource other) {
+            int c = kind.compareTo(other.kind);
+            return c == 0 ? id.compareTo(other.id) : c;
+        }
+    }
+    public record Version(Resource resource, long generation) {}
+    public record Receipt(UUID serverEpoch, UUID leaseId, String owner, long leaseGeneration,
+                          List<Version> resources, long sequence, long helperWrites,
+                          long foreignAttempts, State state, String reason) {
+        public Receipt { resources = List.copyOf(resources); }
+    }
+    /** Kept exclusively by the server binder; never serialized or sent to a helper. */
+    public static final class Lease {
+        private final CustodyLedger ledger;
+        private final UUID id = UUID.randomUUID();
+        private final String owner;
+        private final long generation;
+        private final List<Version> versions;
+        private final Thread thread;
+        private State state = State.HELD;
+        private long sequence, helperWrites, foreignAttempts;
+        private String reason = "acquired";
+        private Lease(CustodyLedger ledger, String owner, long generation, List<Version> versions) {
+            this.ledger = ledger; this.owner = owner; this.generation = generation;
+            this.versions = List.copyOf(versions); this.thread = Thread.currentThread();
+        }
+    }
+    @FunctionalInterface public interface Mutation { void run() throws Exception; }
+    /** Boundary-specific provenance, not a caller-selected owner string. */
+    @FunctionalInterface public interface WriterCheck { boolean authorized(); }
+    private record Permit(Lease lease, Set<Resource> resources, WriterCheck writer) {}
+
+    private final UUID epoch = UUID.randomUUID();
+    private final BooleanSupplier enforcementLive;
+    private final int maxResources;
+    private final Map<Resource, Long> generations = new HashMap<>();
+    private final Map<Resource, Lease> held = new HashMap<>();
+    private final Map<UUID, Lease> leases = new HashMap<>();
+    private final ThreadLocal<Permit> permit = new ThreadLocal<>();
+    private long nextLeaseGeneration;
+    private boolean stopped;
+
+    /* Package-private: production qualification belongs to the boundary runtime,
+       not an arbitrary public BooleanSupplier provided by a plugin. */
+    CustodyLedger(BooleanSupplier enforcementLive, int maxResources) {
+        this.enforcementLive = Objects.requireNonNull(enforcementLive);
+        if (maxResources <= 0) throw new IllegalArgumentException("positive resource bound required");
+        this.maxResources = maxResources;
+    }
+
+    public synchronized Lease acquire(String owner, Collection<Resource> resources) {
+        requireLive();
+        if (owner == null || owner.isBlank()) throw new IllegalArgumentException("owner required");
+        TreeSet<Resource> unique = new TreeSet<>(resources);
+        if (unique.isEmpty() || unique.size() != resources.size())
+            throw new IllegalArgumentException("nonempty, unique resources required");
+        // Retain generations after release so release/reacquire cannot produce ABA.
+        long newKeys = unique.stream().filter(r -> !generations.containsKey(r)).count();
+        if ((long)generations.size() + newKeys > maxResources)
+            throw new IllegalStateException("custody generation table full; refusing admission");
+        for (Resource resource : unique) if (held.containsKey(resource))
+            throw new IllegalStateException("overlapping custody: " + resource);
+        long leaseGeneration = increment(nextLeaseGeneration);
+        List<Version> versions = new ArrayList<>();
+        for (Resource resource : unique)
+            versions.add(new Version(resource, increment(generations.getOrDefault(resource, 0L))));
+        Lease lease = new Lease(this, owner, leaseGeneration, versions);
+        // Nothing is published until the whole set has passed preflight.
+        nextLeaseGeneration = leaseGeneration;
+        for (Version version : versions) {
+            generations.put(version.resource(), version.generation());
+            held.put(version.resource(), lease);
+        }
+        leases.put(lease.id, lease);
+        return lease;
+    }
+
+    public synchronized Receipt receipt(Lease lease) {
+        own(lease);
+        refreshLiveness();
+        return snapshot(lease);
+    }
+
+    /** Exact live receipt validation for resume-authority consumers. */
+    public synchronized boolean validate(Receipt receipt) {
+        refreshLiveness();
+        if (stopped || receipt == null || !epoch.equals(receipt.serverEpoch())) return false;
+        Lease lease = leases.get(receipt.leaseId());
+        if (lease == null || lease.state != State.HELD || !snapshot(lease).equals(receipt)) return false;
+        for (Version version : lease.versions)
+            if (held.get(version.resource()) != lease
+                || !Objects.equals(generations.get(version.resource()), version.generation())) return false;
+        return true;
+    }
+
+    /**
+     * Open only around an exact native commit, AFTER protection callbacks. The
+     * boundary-specific writer check runs again on every attempted mutation.
+     * Do not run events, scheduler dispatch or arbitrary callbacks inside here.
+     */
+    public void helperWrite(Lease lease, Collection<Resource> resources, WriterCheck writer,
+                            Mutation mutation) throws Exception {
+        Objects.requireNonNull(writer); Objects.requireNonNull(mutation);
+        Set<Resource> exact = Set.copyOf(resources);
+        synchronized (this) {
+            own(lease); requireLive();
+            if (Thread.currentThread() != lease.thread) throw new IllegalStateException("wrong writer thread");
+            if (lease.state != State.HELD || permit.get() != null || exact.isEmpty())
+                throw new IllegalStateException("invalid or nested helper commit");
+            for (Resource r : exact) if (held.get(r) != lease)
+                throw new IllegalStateException("commit exceeds leased resources");
+            permit.set(new Permit(lease, exact, writer));
+        }
+        try { mutation.run(); }
+        catch (Exception | Error failure) {
+            synchronized (this) { lose(lease, "helper commit failed"); }
+            throw failure;
+        } finally { permit.remove(); }
+    }
+
+    /**
+     * Called BEFORE a mandatory server write, even for equal replacement values.
+     * Returns false after synchronously revoking every affected lease. A monitor
+     * can then allow the native write, or deny it at an API transaction boundary.
+     */
+    public synchronized boolean beforeWrite(Collection<Resource> resources, String site) {
+        refreshLiveness();
+        Set<Lease> affected = Collections.newSetFromMap(new IdentityHashMap<>());
+        Permit current = permit.get();
+        boolean authorized = current != null && current.lease().state == State.HELD;
+        if (authorized) {
+            try { authorized = current.writer().authorized(); }
+            catch (RuntimeException | Error failure) {
+                lose(current.lease(), "writer provenance unavailable");
+                authorized = false;
+            }
+        }
+        for (Resource resource : resources) {
+            Lease lease = held.get(resource);
+            if (lease == null) continue;
+            if (authorized && current.lease() == lease && current.resources().contains(resource)) {
+                affected.add(lease);
+            } else {
+                lease.foreignAttempts = increment(lease.foreignAttempts);
+                lose(lease, "foreign write at " + Objects.requireNonNull(site));
+                affected.add(lease);
+            }
+        }
+        boolean allAuthorized = true;
+        for (Lease lease : affected) {
+            if (lease.state == State.HELD) {
+                lease.helperWrites = increment(lease.helperWrites);
+                lease.sequence = increment(lease.sequence);
+                lease.reason = "helper write";
+            } else allAuthorized = false;
+        }
+        return allAuthorized;
+    }
+
+    public synchronized void release(Lease lease) {
+        own(lease);
+        if (lease.state == State.HELD) transition(lease, State.RELEASED, "released");
+        // The caller may retain Lease for its terminal receipt. The server index
+        // need not retain completed leases; old receipts fail lookup validation.
+        leases.remove(lease.id);
+    }
+
+    public synchronized void stop(String reason) {
+        if (stopped) return;
+        stopped = true;
+        for (Lease lease : List.copyOf(leases.values())) lose(lease, reason);
+    }
+
+    private static long increment(long value) {
+        if (value == Long.MAX_VALUE) throw new IllegalStateException("custody generation exhausted");
+        return value + 1;
+    }
+    private void own(Lease lease) {
+        if (lease == null || lease.ledger != this) throw new IllegalArgumentException("foreign lease");
+    }
+    private void refreshLiveness() {
+        if (stopped) return;
+        boolean live;
+        try { live = enforcementLive.getAsBoolean(); }
+        catch (RuntimeException | Error failure) { live = false; }
+        if (!live) stop("write-boundary enforcement unavailable");
+    }
+    private void requireLive() {
+        refreshLiveness();
+        if (stopped) throw new IllegalStateException("write-boundary enforcement unavailable");
+    }
+    private void lose(Lease lease, String reason) {
+        if (lease.state == State.HELD) transition(lease, State.LOST, reason);
+    }
+    private void transition(Lease lease, State state, String reason) {
+        lease.state = state; lease.reason = Objects.requireNonNull(reason);
+        lease.sequence = increment(lease.sequence);
+        for (Version version : lease.versions) held.remove(version.resource(), lease);
+    }
+    private Receipt snapshot(Lease lease) {
+        return new Receipt(epoch, lease.id, lease.owner, lease.generation, lease.versions,
+            lease.sequence, lease.helperWrites, lease.foreignAttempts, lease.state, lease.reason);
+    }
+}
