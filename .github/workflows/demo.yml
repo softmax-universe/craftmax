@@ -223,7 +223,7 @@ jobs:
             driver/package-lock.json
             connector/package-lock.json
       - name: Connector transport tests (fake endpoints, not runtime conformance)
-        run: npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix connector test
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix connector test
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -303,7 +303,7 @@ jobs:
           cache: npm
           cache-dependency-path: driver/package-lock.json
       - name: Install driver and mesh Connector for Java endpoint integration
-        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund
       - name: Adapter tests
         run: |
           export JAVA_HOME="$(demo/jdk.sh home)"
