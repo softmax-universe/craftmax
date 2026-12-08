@@ -62,7 +62,7 @@ class NativePortTest {
         UUID owner=UUID.randomUUID(); var helper=new FabricState.Helper("h_native",owner,"Pip",UUID.randomUUID(),"minecraft:overworld");
         runtime.state.claim(owner,new FabricState.Claim("minecraft:overworld",0,0));
         body=spy(new FabricBody(runtime,helper,entity)); doReturn(null).when(body).workRefusal();
-        ServerPlayer player=mock(ServerPlayer.class); when(player.getMainHandItem()).thenReturn(ItemStack.EMPTY);
+        ServerPlayer player=mock(ServerPlayer.class); when(player.gameMode()).thenReturn(net.minecraft.world.level.GameType.SURVIVAL); when(player.getMainHandItem()).thenReturn(ItemStack.EMPTY);
         when(player.level()).thenReturn(level);
         var players=mock(net.minecraft.server.players.PlayerList.class); when(server.getPlayerList()).thenReturn(players); when(players.getPlayer(owner)).thenReturn(player);
         doReturn(player).when(body).owner();
@@ -72,6 +72,67 @@ class NativePortTest {
     @AfterEach void cleanup() throws Exception { runtime.endpoint.shutdown(); }
     Action action(String op) { return new Action("native",op,"h_native",10,Map.of("x",1,"y",64,"z",0,"item","minecraft:dirt","count",8)); }
     void allowed(boolean allowed) { doReturn(allowed).when(body).useAllowed(any(),any()); }
+    @Test void restrictedGameModesCannotEditEvenAfterCallbackModeChanges() {
+        when(level.getBlockState(target)).thenReturn(Blocks.DIRT.defaultBlockState());
+        for(var mode:List.of(net.minecraft.world.level.GameType.SPECTATOR,net.minecraft.world.level.GameType.ADVENTURE)) {
+            when(body.owner().gameMode()).thenReturn(mode);
+            assertEquals("not_in_claim",body.check(action("mc.dig"),null));
+            assertEquals("interrupted",body.commit(action("mc.dig"),null,()->true).code());
+        }
+        when(body.owner().gameMode()).thenReturn(net.minecraft.world.level.GameType.SURVIVAL);
+        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((world,player,p,s,be)->{
+            if(world==level) when(player.gameMode()).thenReturn(net.minecraft.world.level.GameType.SPECTATOR); return true;
+        });
+        assertEquals("interrupted",body.commit(action("mc.dig"),null,()->true).code());
+        verify(level,never()).setBlock(any(),any(),anyInt());
+    }
+    @Test void shulkerBoxesCannotBeStoredInsideShulkerBoxes() {
+        var state=Blocks.SHULKER_BOX.defaultBlockState();
+        var box=new net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity(target,state);
+        when(level.getBlockState(target)).thenReturn(state); when(level.getBlockEntity(target)).thenReturn(box);
+        hand.set(new ItemStack(Blocks.SHULKER_BOX)); allowed(true);
+        var store=new Action("shulker","mc.store",body.helper.id(),10,Map.of("x",1,"y",64,"z",0,"item","minecraft:shulker_box","count",1));
+        assertEquals("container_full",body.commit(store,()->true).code()); assertEquals(1,hand.get().getCount()); assertTrue(box.isEmpty());
+    }
+    @Test void permanentRemovalRetiresPersistedHelperButChunkUnloadPreservesIt() throws Exception {
+        runtime.bodies.put(body.helper.id(),body); runtime.state.helpers.put(body.helper.id(),body.helper); runtime.state.save();
+        when(entity.getRemovalReason()).thenReturn(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+        runtime.unloaded(entity); assertNotNull(new FabricState(dir).helpers.get(body.helper.id()));
+        runtime.bodies.put(body.helper.id(),body);
+        when(entity.getRemovalReason()).thenReturn(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+        runtime.unloaded(entity); assertFalse(new FabricState(dir).helpers.containsKey(body.helper.id())); assertTrue(runtime.bodies.isEmpty());
+    }
+    void classChangeCancelsFollowWithSchemaValidReceipt() {
+        ServerPlayer player=body.owner(); UUID owner=body.helper.owner();
+        var source=mock(net.minecraft.commands.CommandSourceStack.class); var permissions=mock(net.minecraft.server.permissions.PermissionSet.class);
+        when(permissions.hasPermission(any())).thenReturn(true); when(source.permissions()).thenReturn(permissions); when(source.getServer()).thenReturn(runtime.server);
+        doAnswer(i->{((Runnable)i.getArgument(0)).run();return null;}).when(runtime.server).execute(any(Runnable.class));
+        runtime.bodies.put(body.helper.id(),body); var results=new ArrayList<Result>();
+        body.runner.submit(new Action("follow","mc.follow",body.helper.id(),60,Map.of("player",body.ownerId())),results::add);
+        assertNotNull(body.runner.activeId()); FabricCommands.execute(source,"class",owner+" adult",()->runtime);
+        assertNull(body.runner.activeId()); assertEquals(1,results.size()); assertEquals("switched_off",results.getFirst().code());
+        assertTrue(com.softmax.craftmax.adapter.wire.Schemas.load().validate("result.schema.json",new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(results.getFirst())).isEmpty());
+        verify(source,never()).sendFailure(any());
+    }
+    @Test void doubleChestAuthorizesBothHalvesAndPreservesContentsAcrossCallbacks() {
+        var right=Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.TYPE,net.minecraft.world.level.block.state.properties.ChestType.RIGHT);
+        BlockPos other=net.minecraft.world.level.block.ChestBlock.getConnectedBlockPos(target,right);
+        var left=right.setValue(net.minecraft.world.level.block.ChestBlock.TYPE,net.minecraft.world.level.block.state.properties.ChestType.LEFT);
+        var first=new net.minecraft.world.level.block.entity.ChestBlockEntity(target,right);
+        var second=new net.minecraft.world.level.block.entity.ChestBlockEntity(other,left);
+        when(level.getBlockState(target)).thenReturn(right); when(level.getBlockState(other)).thenReturn(left);
+        when(level.getBlockEntity(target)).thenReturn(first); when(level.getBlockEntity(other)).thenReturn(second);
+        when(level.getEntitiesOfClass(eq(net.minecraft.world.entity.animal.feline.Cat.class),any(AABB.class))).thenReturn(List.of());
+        second.setItem(0,new ItemStack(Blocks.DIRT,12)); allowed(true);
+        assertEquals("container_viewed",body.commit(action("mc.view_container"),()->true).code());
+        assertEquals("taken",body.commit(action("mc.take"),()->true).code()); assertEquals(4,second.getItem(0).getCount()); assertEquals(8,hand.get().getCount());
+        assertEquals("stored",body.commit(action("mc.store"),()->true).code()); assertTrue(hand.get().isEmpty());
+        when(level.mayInteract(body.owner(),other)).thenReturn(false);
+        for(String op:List.of("mc.view_container","mc.take","mc.store")) assertEquals("not_in_claim",body.commit(action(op),()->true).code());
+        when(level.mayInteract(body.owner(),other)).thenReturn(true);
+        doAnswer(i->{if(other.equals(i.getArgument(0))) second.setItem(0,new ItemStack(Blocks.DIRT,3));return true;}).when(body).useAllowed(any(),any());
+        assertEquals("interrupted",body.commit(action("mc.take"),()->true).code()); assertTrue(hand.get().isEmpty());
+    }
     @Test void unclaimedTargetsNeverReadContainer() {
         runtime.state.claims.clear();
         assertEquals("not_in_claim",body.check(action("mc.view_container")));
@@ -262,6 +323,8 @@ class NativePortTest {
             runtime.kill(body.helper.id(),true); assertEquals("killed",body.workRefusal());
             assertTrue(new FabricState(dir).kills.killed(body.helper.id()));
             doReturn(Map.of()).when(body).state(); runtime.kill(body.helper.id(),false); assertNull(body.workRefusal());
+            classChangeCancelsFollowWithSchemaValidReceipt();
+            doAnswer(i->{queue.add(i.getArgument(0));return null;}).when(runtime.server).execute(any(Runnable.class));
             var results=new ArrayList<Result>(); body.runner.submit(action("mc.take"),results::add); assertNotNull(body.runner.activeId());
             assertTrue(runtime.whisper(player,"Pip","never replay this"));
             Runnable queuedWhisper=queue.poll(5,java.util.concurrent.TimeUnit.SECONDS); assertNotNull(queuedWhisper);

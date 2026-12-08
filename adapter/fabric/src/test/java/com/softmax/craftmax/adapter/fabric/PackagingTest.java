@@ -23,6 +23,7 @@ class PackagingTest {
             var mod=new ObjectMapper().readTree(jar.getInputStream(jar.getJarEntry("fabric.mod.json")));
             assertEquals("server",mod.path("environment").asText()); assertFalse(mod.path("entrypoints").has("client"));
             assertEquals("26.3",mod.path("depends").path("minecraft").asText());
+            assertEquals(Files.readString(Path.of(System.getProperty("craftmax.root"),"LICENSE")),new String(jar.getInputStream(jar.getJarEntry("META-INF/CRAFTMAX-LICENSE")).readAllBytes(),java.nio.charset.StandardCharsets.UTF_8));
             for(String file:List.of("FabricBody","FabricRuntime","FabricCommands","CraftmaxFabric")) assertNotNull(jar.getJarEntry("com/softmax/craftmax/adapter/fabric/"+file+".class"));
             for(String file:List.of("core/TaskRunner.class","wire/Endpoint.class")) assertNotNull(jar.getJarEntry("com/softmax/craftmax/adapter/"+file));
             for(String prefix:List.of("org/java_websocket/","com/networknt/","com/fasterxml/","org/yaml/snakeyaml/","org/slf4j/","net/minecraft/","net/fabricmc/"))

@@ -59,7 +59,7 @@ final class FabricCommands {
                         if(a.length!=2 || !Set.of("minor","adult").contains(a[1])) throw new IllegalArgumentException("class <uuid> minor|adult");
                         UUID id=UUID.fromString(a[0]); String oldClass=r.state.dataClass(id); String previous=r.state.classes.put(id,a[1]);
                         try {r.state.save();} catch(java.io.IOException e) {if(previous==null)r.state.classes.remove(id);else r.state.classes.put(id,previous);throw e;}
-                        if(!oldClass.equals(a[1])) for(FabricBody b:r.bodies.values()) if(b.helper.owner().equals(id)) {b.runner.cancel("interrupted");r.appeared(b);r.state(b);}
+                        if(!oldClass.equals(a[1])) for(FabricBody b:r.bodies.values()) if(b.helper.owner().equals(id)) {b.runner.cancel("switched_off");r.appeared(b);r.state(b);}
                         message="Data class persisted";
                     }
                     case "open" -> {

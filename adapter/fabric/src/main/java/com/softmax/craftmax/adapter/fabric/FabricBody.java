@@ -96,7 +96,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     boolean nativeInteraction(BlockPos p) {
         ServerPlayer player = owner();
         // Fabric callbacks supplement, not replace, vanilla spawn protection.
-        return player != null && level().mayInteract(player, p);
+        return player != null && (player.gameMode()==net.minecraft.world.level.GameType.SURVIVAL || player.gameMode()==net.minecraft.world.level.GameType.CREATIVE)
+            && level().mayInteract(player, p);
     }
     String access(BlockPos p) {
         String policy = workRefusal(); if (policy != null) return policy;
@@ -209,16 +210,37 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (!(be instanceof ChestBlockEntity || be instanceof BarrelBlockEntity || be instanceof ShulkerBoxBlockEntity)) return null;
         return (BaseContainerBlockEntity)be;
     }
+    List<BlockPos> containerPositions(BlockPos p) {
+        BlockState s=level().getBlockState(p);
+        if(s.getBlock() instanceof ChestBlock && s.getValue(ChestBlock.TYPE)!=ChestType.SINGLE) {
+            BlockPos other=ChestBlock.getConnectedBlockPos(p,s);
+            // Stable ordering for either addressed half, matching vanilla RIGHT-first slots.
+            return s.getValue(ChestBlock.TYPE)==ChestType.RIGHT ? List.of(p,other) : List.of(other,p);
+        }
+        return List.of(p);
+    }
     @Override public String check(Action a) {
-        BlockPos p = at(a); String gate = access(p); if (gate != null) return gate;
+        BlockPos p=at(a); String gate=access(p); if(gate!=null) return gate;
+        List<BlockPos> positions=containerPositions(p);
+        for(BlockPos part:positions) {
+            gate=containerCheck(part); if(gate!=null) return gate;
+            if(positions.size()==2) {
+                BlockState s=level().getBlockState(part);
+                if(!(s.getBlock() instanceof ChestBlock) || s.getValue(ChestBlock.TYPE)==ChestType.SINGLE
+                    || !containerPositions(part).equals(positions) || s.getBlock()!=level().getBlockState(p).getBlock()) return "target_changed";
+            }
+        }
+        return null;
+    }
+    String containerCheck(BlockPos p) {
+        String gate = access(p); if (gate != null) return gate;
         BaseContainerBlockEntity c = container(p); if(c == null) return "not_a_container";
         // getItem/isEmpty can generate pending loot, even while merely snapshotting.
         // Leave unopened loot containers untouched rather than impersonating a player open.
         if(c instanceof RandomizableContainerBlockEntity random && random.getLootTable()!=null) return "not_in_claim";
         if(c.isLocked() || !c.canOpen(owner())) return "not_in_claim";
         BlockState s = level().getBlockState(p);
-        // MVP refuses double chests rather than exposing an unchecked other half.
-        if(s.getBlock() instanceof ChestBlock && s.getValue(ChestBlock.TYPE) != ChestType.SINGLE) return "not_in_claim";
+
         if(c instanceof ChestBlockEntity && ChestBlock.isChestBlockedAt(level(),p)) return "out_of_reach";
         if(c instanceof ShulkerBoxBlockEntity && !level().getBlockState(p.relative(s.getValue(net.minecraft.world.level.block.ShulkerBoxBlock.FACING))).isAir()) return "out_of_reach";
         return null;
@@ -228,15 +250,33 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         for(int i=0;i<expected.length;i++) if(!ItemStack.matches(c.getItem(i),expected[i])) return false;
         return true;
     }
+    record ContainerAccess(List<BlockPos> positions,List<BaseContainerBlockEntity> parts,List<BlockState> blocks,Container contents) {}
+    ContainerAccess containerAccess(BlockPos p) {
+        List<BlockPos> positions=containerPositions(p);
+        List<BaseContainerBlockEntity> parts=positions.stream().map(this::container).toList();
+        Container contents=parts.size()==1?parts.getFirst():new net.minecraft.world.CompoundContainer(parts.get(0),parts.get(1));
+        return new ContainerAccess(positions,parts,positions.stream().map(pos->level().getBlockState(pos)).toList(),contents);
+    }
+    boolean unchanged(BlockPos p,ContainerAccess before) {
+        if(!containerPositions(p).equals(before.positions())) return false;
+        for(int i=0;i<before.positions().size();i++) {
+            BlockPos part=before.positions().get(i);
+            if(container(part)!=before.parts().get(i) || !level().getBlockState(part).equals(before.blocks().get(i))) return false;
+        }
+        return true;
+    }
     @Override public Result commit(Action a, BooleanSupplier active) {
         runtime.assertThread(); String gate = check(a); if(gate != null) return Result.rejected(gate,"container refused");
         if(!active.getAsBoolean()) return interrupted("cancelled");
-        BlockPos p=at(a); BaseContainerBlockEntity c=container(p);
-        BlockState originalBlock=level().getBlockState(p); ItemStack originalHand=hand().copy();
+        BlockPos p=at(a); ContainerAccess original=containerAccess(p); Container c=original.contents();
+        ItemStack originalHand=hand().copy();
         ItemStack[] originalItems=new ItemStack[c.getContainerSize()];
         for(int i=0;i<originalItems.length;i++) originalItems[i]=c.getItem(i).copy();
-        if(!useAllowed(p, Direction.UP)) return Result.rejected("not_in_claim", "protected container");
-        if(!active.getAsBoolean() || check(a)!=null || container(p)!=c || !level().getBlockState(p).equals(originalBlock)
+        for(BlockPos part:original.positions()) {
+            if(!useAllowed(part, Direction.UP)) return Result.rejected("not_in_claim", "protected container");
+            if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original)) return interrupted("container changed during callback");
+        }
+        if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original)
             || !ItemStack.matches(originalHand,hand()) || !sameContents(c,originalItems)) return interrupted("container changed during callback");
         for(ItemStack item:originalItems) if(item.getCount()>64) return Result.rejected("unsupported","container stack exceeds wire limit");
         if(a.op().equals("mc.view_container")) {
@@ -250,6 +290,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         for(int i=0;i<next.length;i++) next[i]=c.getItem(i).copy();
         ItemStack exemplar=take?ItemStack.EMPTY:nextHand.copy(); int moved=0;
         if(!take && (nextHand.isEmpty() || !itemId(nextHand).equals(requested))) return Result.rejected("no_item","not held");
+        if(!take && original.parts().getFirst() instanceof ShulkerBoxBlockEntity && !nextHand.getItem().canFitInsideContainerItems()) return Result.rejected("container_full","nested container refused");
         if(take) {
             boolean found=false;
             for(int i=0;i<next.length && moved<wanted;i++) {
@@ -272,8 +313,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             if(moved==0) return Result.rejected("container_full","nothing transferable");
             nextHand.shrink(moved);
         }
-        if(!active.getAsBoolean() || check(a)!=null || container(p)!=c || !ItemStack.matches(originalHand,hand())
-            || !sameContents(c,originalItems) || !level().getBlockState(p).equals(originalBlock)) return interrupted("container changed");
+        if(!active.getAsBoolean() || check(a)!=null || !unchanged(p,original) || !ItemStack.matches(originalHand,hand())
+            || !sameContents(c,originalItems)) return interrupted("container changed");
         for(int i=0;i<next.length;i++) c.setItem(i,next[i]); c.setChanged(); hand(nextHand);
         Map<String,Object> evidence=new LinkedHashMap<>(); evidence.put("item",itemId(exemplar)); evidence.put("count",moved); evidence.put("held",held());
         return new Result("done",take?"taken":"stored","",evidence);

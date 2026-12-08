@@ -20,7 +20,11 @@ dependencies {
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 tasks.withType(JavaCompile).configureEach { options.release = 25; options.encoding = 'UTF-8' }
-processResources { inputs.property 'version', project.version; filesMatching('fabric.mod.json') { expand version: project.version } }
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+    from('../../LICENSE') { into 'META-INF'; rename { 'CRAFTMAX-LICENSE' } }
+}
 test {
     useJUnitPlatform()
     dependsOn 'shadowJar'

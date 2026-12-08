@@ -62,6 +62,10 @@ final class FabricRuntime implements ActionHandler {
         assertThread();
         for(FabricBody b:List.copyOf(bodies.values())) if(b.entity==e) {
             b.runner.cancel("body_gone"); bodies.remove(b.helper.id()); emit("body.gone",b,Map.of("reason",e.isAlive()?"removed":"died"));
+            if(e.getRemovalReason()!=null && e.getRemovalReason().shouldDestroy()) {
+                state.helpers.remove(b.helper.id());
+                try { state.save(); } catch(IOException failure) { healthy=false; throw new IllegalStateException("cannot retire removed helper",failure); }
+            }
         }
     }
     void spawn(ServerPlayer owner,String name) throws IOException {
