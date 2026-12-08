@@ -43,6 +43,13 @@ test('gaze/vocative routes all five villagers and owner helpers only within 12 b
   s.player.data_class='minor';assert.throws(()=>routeTurn({text:'hello'},s));
   assert.equal(distance(loc(),loc(1,'nether')),Infinity);
 });
+test('voice text bound matches native UTF-16 units for multilingual input',()=>{
+  const s=snapshot();
+  for(const text of ['Tavi, '+'界'.repeat(200),'界'.repeat(512),'😀'.repeat(256)])
+    assert.equal(routeTurn({text},s).text,text);
+  for(const text of ['界'.repeat(513),'😀'.repeat(257)])
+    assert.throws(()=>routeTurn({text},s),/voice unavailable/);
+});
 test('barge-in truncates spoken audio, clears spatial queue and never calls active build/follow cancellation',()=>{
   let clock=1000,cleared=0;const sent=[];const builds=new Map([['build','running'],['follow','running']]);
   const speech=new DuplexSpeech({send:e=>sent.push(e),clear:()=>cleared++,now:()=>clock});

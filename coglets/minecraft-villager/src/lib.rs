@@ -152,7 +152,10 @@ pub struct Observation {
 impl Observation {
     fn valid(&self) -> bool {
         self.voice.as_ref().is_none_or(|v| {
-            body(&v.player, "p_") && !v.text.trim().is_empty() && v.text.len() <= 512
+            // Match the JavaScript ingress's UTF-16 code-unit bound, not UTF-8 bytes.
+            body(&v.player, "p_")
+                && !v.text.trim().is_empty()
+                && v.text.encode_utf16().count() <= 512
         }) && self.nearby.as_ref().is_none_or(|s| body(s, "h_"))
             && self.said.as_ref().is_none_or(|s| {
                 hex(&s.request, 32) && body(&s.speaker, "h_") && line(&s.line).is_some()
@@ -612,6 +615,29 @@ mod tests {
         fn write_file(&mut self, p: &str, bytes: &[u8]) -> Result<(), HostError> {
             self.0.insert(p.into(), bytes.to_vec());
             Ok(())
+        }
+    }
+    #[test]
+    fn voice_limit_matches_javascript_utf16_units() {
+        for (text, valid) in [
+            (format!("Tavi, {}", "界".repeat(200)), true),
+            ("界".repeat(512), true),
+            ("界".repeat(513), false),
+            ("😀".repeat(256), true),
+            ("😀".repeat(257), false),
+        ] {
+            let observation = Observation {
+                voice: Some(Voice {
+                    player: "p_owner".into(),
+                    text,
+                }),
+                sequence: 1,
+                active: true,
+                nearby: None,
+                said: None,
+                click: None,
+            };
+            assert_eq!(observation.valid(), valid);
         }
     }
     #[test]
