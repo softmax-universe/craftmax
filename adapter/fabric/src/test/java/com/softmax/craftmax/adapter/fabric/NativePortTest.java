@@ -107,6 +107,13 @@ class NativePortTest {
         runtime.closed(active);
         verify(body.owner(),never()).sendSystemMessage(any());
     }
+    @Test void nativeDemoModerationRejectsReferenceBlockedWordAndLinksForBothClasses() {
+        for(String dataClass:List.of("minor","adult")) {
+            for(String text:List.of("badword blocked-probe","https://example.com/private-probe","fuck","shit"))
+                assertTrue(runtime.moderator.moderate(text,dataClass).dropped(),text);
+            assertFalse(runtime.moderator.moderate("Private reply.",dataClass).dropped());
+        }
+    }
     @Test void ownerSelectionClearingDoesNotAffectOtherOwners() {
         runtime.bodies.put(body.helper.id(),body);
         body.corner=new RegionSelection.Point(1,64,1);

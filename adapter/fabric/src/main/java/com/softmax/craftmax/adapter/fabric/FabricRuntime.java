@@ -36,7 +36,7 @@ final class FabricRuntime implements ActionHandler {
     private boolean stopping;
     FabricRuntime(MinecraftServer server, Path dir, Properties config) throws IOException {
         this.server=server; state=new FabricState(dir);
-        moderator=new DemoModerator(120,300,List.of("fuck","shit","discord.gg"));
+        moderator=new DemoModerator(120,300,List.of("badword","fuck","shit","discord.gg"));
         ActionLog log=new ActionLog(dir.resolve("actions.jsonl"));
         audit=new ActionAudit((a,owner,session,r)->log.record(System.currentTimeMillis(),session,a,owner,r), e->healthy=false);
         String auth=config.getProperty("auth","token"), transport=config.getProperty("transport","ws");

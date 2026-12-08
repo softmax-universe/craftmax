@@ -108,6 +108,10 @@ point-use for currently tracked targets. ViaBackwards 26.1 intentionally drops
 old generic INTERACT (vanilla clients also send INTERACT_AT); Mineflayer does not.
 The bridge changes only input encoding, never observation caches or server reach,
 claim or protection checks. The default Paper owner path remains unchanged.
+The demo moderator includes the shared reference `badword` refusal control,
+alongside its existing deny words and link filter, for both owner classes.
+Transport close cancels work before sending a private resting notice only to
+online owners of visible helpers; stale close callbacks do not affect replacements.
 Administrative class/opening commands accept online names or canonical UUIDs;
 RCON returns only after server-thread execution and response publication.
 
