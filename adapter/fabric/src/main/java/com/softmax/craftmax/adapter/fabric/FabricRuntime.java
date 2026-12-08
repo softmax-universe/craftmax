@@ -150,7 +150,10 @@ final class FabricRuntime implements ActionHandler {
     }
     @Override public void closed(Object c) {
         assertThread(); if(connection!=c) return; connection=null;
-        for(FabricBody b:bodies.values()) {b.clearSelection();b.runner.cancel("disconnected");}
+        for(FabricBody b:bodies.values()) {
+            b.clearSelection(); b.runner.cancel("disconnected");
+            if(visible(b) && b.owner()!=null) b.owner().sendSystemMessage(Component.literal("[AI] "+b.helper.name()+": resting while disconnected."));
+        }
     }
     @Override public void handle(Action a,Consumer<Result> done) {
         assertThread(); FabricBody b=bodies.get(a.body()); String session=sessionId;
