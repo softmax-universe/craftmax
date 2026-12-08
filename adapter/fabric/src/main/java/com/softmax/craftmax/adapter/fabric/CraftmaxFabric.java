@@ -28,6 +28,9 @@ public final class CraftmaxFabric implements DedicatedServerModInitializer {
                 && p.getItemInHand(hand).is(net.minecraft.world.item.Items.STICK) && runtime.select(p,hit.getBlockPos())) return net.minecraft.world.InteractionResult.FAIL;
             return net.minecraft.world.InteractionResult.PASS;
         });
+        net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player,origin,destination)-> {
+            if(runtime!=null) runtime.clearSelection(player.getUUID());
+        });
         CommandRegistrationCallback.EVENT.register((dispatcher,registries,environment)->FabricCommands.register(dispatcher,()->runtime));
         ServerLifecycleEvents.SERVER_STARTED.register(server -> server.execute(() -> {
             try {

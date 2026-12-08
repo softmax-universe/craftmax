@@ -81,6 +81,23 @@ class NativePortTest {
         when(level.getEntitiesOfClass(eq(net.minecraft.world.entity.item.ItemEntity.class),any(AABB.class))).thenReturn(List.of(item));
         return item;
     }
+    @Test void entityLoadOfAlreadyPublishedBodyPreservesItsRunnerAndSelection() {
+        when(entity.getUUID()).thenReturn(body.helper.entity());
+        runtime.state.helpers.put(body.helper.id(),body.helper);
+        runtime.bodies.put(body.helper.id(),body);
+        body.corner=new RegionSelection.Point(1,64,1);
+        var runner=body.runner;
+        runtime.adopt(entity);
+        assertSame(body,runtime.bodies.get(body.helper.id()));
+        assertSame(runner,runtime.bodies.get(body.helper.id()).runner);
+        assertNotNull(body.corner);
+    }
+    @Test void ownerSelectionClearingDoesNotAffectOtherOwners() {
+        runtime.bodies.put(body.helper.id(),body);
+        body.corner=new RegionSelection.Point(1,64,1);
+        runtime.clearSelection(UUID.randomUUID()); assertNotNull(body.corner);
+        runtime.clearSelection(body.helper.owner()); assertNull(body.corner); assertNull(body.region);
+    }
     @Test void pickupConservesPartialNativeStackAndRespectsCapacity() {
         var item=drop(3);hand.set(new ItemStack(Blocks.DIRT,63));
         assertEquals("picked_up",body.commit(action("mc.pickup"),()->true).code());

@@ -93,8 +93,11 @@ final class FabricRuntime implements ActionHandler {
         if(!body.canRoam(body.position()) || body.blocked(body.position())) throw new IllegalArgumentException("spawn obstructed or outside claim");
         state.helpers.put(id,h);
         try { state.save(); } catch(IOException e) { state.helpers.remove(id); throw e; }
-        if(!level.addFreshEntity(allay)) { state.helpers.remove(id); state.save(); throw new IllegalStateException("entity spawn refused"); }
-        bodies.put(id,body); appeared(body); state(body);
+        // ENTITY_LOAD may run inline during addFreshEntity. Publish one body/runner
+        // before insertion so adoption cannot replace it or announce it twice.
+        bodies.put(id,body);
+        if(!level.addFreshEntity(allay)) { bodies.remove(id); state.helpers.remove(id); state.save(); throw new IllegalStateException("entity spawn refused"); }
+        appeared(body); state(body);
     }
     FabricState.Helper resolveHelper(UUID owner,String name,boolean staff) {
         List<FabricState.Helper> found=state.helpers.values().stream().filter(h->(staff || h.owner().equals(owner)) && (h.name().equalsIgnoreCase(name) || h.id().equals(name))).toList();
