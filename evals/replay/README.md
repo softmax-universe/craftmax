@@ -491,13 +491,13 @@ No assertions, deadlines, model recordings or world expectations are changed.
 Owned disposable Paper qualification passed all three unchanged story views under
 both classes: exactly one clarification before any physical work, four placed wall
 cells, two private shown replies, and independent inventory/world/audit equality.
-Fresh latest-main qualification captured 58 minor inputs and 56 adult inputs;
+Fresh latest-main qualification captured 56 minor inputs and 56 adult inputs;
 each emitted 28 controller/reducer actions
 (including one internal build admission). Counts reflect actual state timing.
 After stopping the owned Paper and independently verifying MC/RCON/adapter ports
 closed, both exact saved commands ran from `/` under the absolute
 `minds/test-support/no-network.cjs` guard: exit 0, zero divergence, respectively
-`{"status":"passed","steps":58}` and `{"status":"passed","steps":56}`.
+`{"status":"passed","steps":56}` and `{"status":"passed","steps":56}`.
 Tapes stayed 0600 under a 0700 directory outside Git and artifacts. This proves
 this host's captured inputs, not world replay or every-story acceptance. The
 historical aggregate report remains unchanged; successor aggregate QA owns closure.
