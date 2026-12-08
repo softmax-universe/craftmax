@@ -6,7 +6,7 @@
 - Golem: `docs/demo/adapter.md`.
 - `minds/model-port/README.md`: token refresh; no partial recordings.
 
-- Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Prompts/schema/grounding + eval, not regex routers; safety/auth stay coded.
+- Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Model fixes: prompts/schema/grounding + eval; safety/auth stay coded.
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Owner-wall: `product-owner-wall` captures clarification/receipts/nested core before effects; receive faults latch flush.
@@ -22,7 +22,7 @@
 
 - Micro: `evals/micro/README.md`.
 
-- Gate: driver/minds/evals deps; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. PR physical: fresh fixture (known prose-only cheap pass); bad refs/unknown paths fail closed. Workflows: actionlint, no job-env runner context.
+- Gate: driver/minds/evals deps; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. PR physical: fresh fixture (prose-only cheap pass); bad refs/unknown paths fail closed. Workflows: actionlint, no job-env runner context.
 
 - Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; decoder fuzz `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact credentials, including historical mesh tokens. CVEs: #212.
 
