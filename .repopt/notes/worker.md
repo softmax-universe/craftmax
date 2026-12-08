@@ -41,8 +41,6 @@
   - Restart (`npm --prefix connector run paper:restart`): force-load plots; jitter1–2s then2–4s (hello reset), recovery10s/no replay.
 - Merchant: extend closed MCP unions; clone Vec3 packet snapshots.
 - **Client adapter (`client-adapter/README.md`):**
-  - `startEndpoint` enforces shared `reference-limits.json` rolling budgets + state caps; replay precedes admission; `afterResult` observes refusals without executing them; cleanup failure/>5s fences permanently.
-  - Await unwind; never reopen quarantine or release new bridge ownership. Require server target updates, not prediction; gate native windows/clicks and raycast pickups. Read scalar RCON slots (`inventory[0]`≠hand).
   - `startEndpoint`: shared `reference-limits.json` budgets/state caps; replay before admission; `afterResult` observes refusals without execution; cleanup failure/>5s fences permanently.
   - LAB≠claims; await release/unwind, never reopen quarantine; stale bridges must not release new ownership. Require server target updates, not predicted air; gate actual windows before clicks; raycast pickup targets; read scalar per-slot RCON paths (`inventory[0]` ≠ selected hand).
 - Discovery: `minds/core/discovery.README.md`; test resume budgets, walked edges, fresh inventory/LOS, exhausted returns.
