@@ -7,6 +7,8 @@ import { uniformComponents, componentDelta } from './components.mjs';
 import { validateMessage, validateResult, validateEvent, schemas } from '../driver/src/schema.mjs';
 import { performance } from 'node:perf_hooks';
 import { PortError } from './task-port.mjs';
+import { isDeepStrictEqual } from 'node:util';
+import { offerDelta } from './survival-trade.mjs';
 import { smeltOutput } from './survival-profiles.mjs';
 
 const clone = x => structuredClone(x);
@@ -94,6 +96,7 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
   if (bridge.survivalOps?.includes('mc.smelt') && typeof bridge.runSmelt==='function') sessionOps.push('mc.smelt');
   if (bridge.survivalOps?.includes('mc.craft') && typeof bridge.runCraft==='function') sessionOps.push('mc.craft');
   if (bridge.survivalOps?.includes('mc.till_sow') && typeof bridge.runTillSow==='function') sessionOps.push('mc.till_sow');
+  if(bridge.survivalOps?.includes('mc.trade') && typeof bridge.runTrade==='function')sessionOps.push('mc.trade');
   const replies = new Map();
   function observe() { return clone(bridge.observe()); }
   function live(o) { return o.connected === true && o.own && !o.own.dead; }
@@ -241,7 +244,7 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
       cancelled = interrupted(op, record); if (cancelled) return cancelled;
       if (allowed !== true) return result(op, 'rejected', allowed);
       if (performance.now() >= record.expiresAt) return result(op, 'timed_out', 'deadline');
-      if (op === 'mc.craft' || op === 'mc.smelt') {
+      if (op === 'mc.craft' || op === 'mc.smelt' || op === 'mc.trade') {
         const validateEffect = p => {
           if(closed || record.reason || performance.now()>=record.expiresAt) return false;
           const current=observe();
@@ -249,11 +252,17 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
           const permitted=permit(request,current)===true && permit({...request,method:'mc.goto',params:{...request.params,args:{...pos(p),r:1}}},current)===true;
           return permitted && !closed && !record.reason && performance.now()<record.expiresAt;
         };
-        const {receipt,evidence}=await bridge[op==='mc.craft'?'runCraft':'runSmelt'](request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        const {receipt,evidence}=await bridge[op==='mc.craft'?'runCraft':op==='mc.trade'?'runTrade':'runSmelt'](request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
         cancelled=interrupted(op,record);if(cancelled)return cancelled;
         if(bridge.port.quarantined || receipt?.cleanup!=='released')throw new PortError('cleanup_failed','craft executor not released');
         if(performance.now()>=record.expiresAt)return result(op,'timed_out','deadline');
         if(receipt.status!=='done')return rejected.has(receipt.code)&&receipt.status==='rejected'?result(op,'rejected',receipt.code):result(op,...failure(receipt));
+        if(op==='mc.trade') {
+          const valid=evidence?.mode===args.mode && Array.isArray(evidence.offers) &&
+            isDeepStrictEqual(evidence.delta,args.mode==='list'?[]:offerDelta(args.expected)) &&
+            (args.mode==='list'||isDeepStrictEqual(evidence.offers[args.index],args.expected));
+          return valid?result(op,'done','traded',evidence):result(op,'failed','interrupted');
+        }
         if(op==='mc.smelt') {
           const output=smeltOutput(args.item,bridge.survivalProfiles);
           return output && evidence?.item===output && evidence.count===args.count ? result(op,'done','smelted',evidence) : result(op,'failed','interrupted');
@@ -545,9 +554,9 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
       return result(op, 'failed', 'interrupted');
     } catch (error) {
       if (bridge.port.quarantined) throw new PortError('cleanup_failed', 'port quarantined after task rejection');
-      if(['mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt'].includes(op) && error?.code!=='cleanup_failed') { const stop=interrupted(op,record); if(stop) return stop; }
+      if(['mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt','mc.trade'].includes(op) && error?.code!=='cleanup_failed') { const stop=interrupted(op,record); if(stop) return stop; }
       if (error instanceof PortError && error.code === 'protection_refused') return result(op, 'failed', 'interrupted');
-      if (['mc.eat','mc.torch','mc.sleep','mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt'].includes(op) && error instanceof PortError && rejected.has(error.code)) return interrupted(op, record) ?? result(op, 'rejected', error.code);
+      if (['mc.eat','mc.torch','mc.sleep','mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt','mc.trade'].includes(op) && error instanceof PortError && rejected.has(error.code)) return interrupted(op, record) ?? result(op, 'rejected', error.code);
       if (error instanceof PortError && error.code === 'not_in_claim') return interrupted(op, record) ?? result(op, 'rejected', 'not_in_claim');
       if (error instanceof PortError && error.code === 'not_here') return result(op, 'rejected', 'not_here');
       if (error instanceof PortError && error.code === 'deadline') return result(op, 'timed_out', 'deadline');

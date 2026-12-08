@@ -127,6 +127,15 @@
         },
         "mob": {
           "$ref": "defs.json#/$defs/resource_id"
+        },
+        "mode": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/mode"
+        },
+        "offers": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/offers"
+        },
+        "delta": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/delta"
         }
       }
     }
@@ -165,7 +174,8 @@
             "explored",
             "attacked",
             "eaten",
-            "slept"
+            "slept",
+            "traded"
           ]
         }
       }

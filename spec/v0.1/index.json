@@ -159,6 +159,11 @@
       "file": "ops/mc.sleep.json",
       "kind": "task",
       "done_code": "slept"
+    },
+    "mc.trade": {
+      "file": "ops/mc.trade.json",
+      "kind": "task",
+      "done_code": "traded"
     }
   },
   "events": {
