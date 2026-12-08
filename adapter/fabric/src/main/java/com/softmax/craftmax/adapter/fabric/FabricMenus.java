@@ -28,6 +28,7 @@ final class FabricMenus {
     Result open(Action action,FabricBody body) {
         ServerPlayer player=body.owner(); Object session=runtime.connection;
         if(player==null || !valid(body,player,session)) return Result.rejected("no_owner_online","owner unavailable");
+        long generation=body.generation();
         var title=runtime.moderator.moderate((String)action.args().get("title"),runtime.dataClass(body.helper.owner()));
         if(title.dropped()) return Result.rejected("moderation_dropped","menu title refused");
         var choices=new HashMap<Integer,Choice>(); SimpleContainer contents=new SimpleContainer(27);
@@ -42,14 +43,14 @@ final class FabricMenus {
             choices.put(slot,new Choice((String)item.get("job"),Collections.unmodifiableMap(new LinkedHashMap<>((Map<String,Object>)item.get("params")))));
         }
         ItemStack stop=new ItemStack(Items.BARRIER);stop.set(DataComponents.CUSTOM_NAME,Component.literal("Stop"));contents.setItem(26,stop);
-        if(!valid(body,player,session)) return Result.rejected("unsupported","menu custody lost during moderation");
+        if(body.generation()!=generation || !valid(body,player,session)) return Result.rejected("unsupported","menu custody lost during moderation");
         close(player.getUUID());
         var opened=player.openMenu(new SimpleMenuProvider((id,inventory,owner)->{
             JobMenu menu=new JobMenu(id,inventory,contents,body,player,session,Map.copyOf(choices));
             menus.put(player.getUUID(),menu);return menu;
         },Component.literal(title.text())));
         JobMenu menu=menus.get(player.getUUID());
-        if(opened.isEmpty() || menu==null || player.containerMenu!=menu || !valid(body,player,session)) {
+        if(opened.isEmpty() || menu==null || player.containerMenu!=menu || body.generation()!=generation || !valid(body,player,session)) {
             close(player.getUUID());return Result.rejected("unsupported","menu open refused");
         }
         return new Result("done","menu_opened","",Map.of("slots",choices.size()));
@@ -78,17 +79,19 @@ final class FabricMenus {
             // Do not call vanilla: every inventory mutation path (including bottom slots/drag/drop) is inert.
             if(player!=this.player || this.player.containerMenu!=this || consumed || input!=ContainerInput.PICKUP || button<0 || button>1) return;
             if(slot==26) {
-                consumed=true;body.runner.cancel("stopped");close(this.player.getUUID());return;
+                consumed=true;body.cancel("stopped");close(this.player.getUUID());return;
             }
             Choice choice=choices.get(slot);
             if(!enabled || choice==null || !valid(body,this.player,session)) return;
+            long generation=body.generation();
             consumed=true;close(this.player.getUUID());
-            if(valid(body,this.player,session)) {
-                var data=new LinkedHashMap<String,Object>();data.put("job",choice.job());data.put("params",choice.params());
-                data.put("player",body.ownerId());data.put("data_class",runtime.dataClass(body.helper.owner()));
-                data.put("owner_pos",FabricBody.pos(this.player.blockPosition()));data.put("looking_at",FabricRuntime.lookingAt(this.player));
+            var data=new LinkedHashMap<String,Object>();data.put("job",choice.job());data.put("params",choice.params());
+            data.put("player",body.ownerId());data.put("data_class",runtime.dataClass(body.helper.owner()));
+            data.put("owner_pos",FabricBody.pos(this.player.blockPosition()));data.put("looking_at",FabricRuntime.lookingAt(this.player));
+            // AgeClassProvider and native view callbacks may synchronously revoke
+            // custody. No callback-derived field may follow this final fence.
+            if(body.generation()==generation && valid(body,this.player,session))
                 runtime.emit("menu.chosen",body,data);
-            }
         }
         @Override public void removed(Player player) {
             // Contents are UI-only; no vanilla extraction or drop on close.

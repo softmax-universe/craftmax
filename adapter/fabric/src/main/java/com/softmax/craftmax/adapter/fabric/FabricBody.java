@@ -36,6 +36,11 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     FabricGolemRig rig;
     final TaskRunner runner;
     final AwayWork away;
+    // Admission can invoke third-party claim/protection callbacks before TaskRunner
+    // installs its task. Idle Stop must invalidate that pending submission too.
+    private long generation;
+    private boolean admitting;
+    private String admissionCancellation;
     private ServerPlayer protectionActor;
     final StateCadence cadence = new StateCadence(System::nanoTime);
     FabricBody(FabricRuntime runtime, FabricState.Helper helper, net.minecraft.world.entity.Mob entity) {
@@ -47,6 +52,35 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             runtime.awayMillis,runtime.awayActions,()->System.nanoTime()/1_000_000);
         runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000, (task, pos) -> runtime.emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
         configure();
+    }
+    void cancel(String reason) {
+        generation++;
+        if(admitting) admissionCancellation=reason;
+        runner.cancel(reason);
+    }
+    long generation() { return generation; }
+    boolean admitting() { return admitting; }
+    void tickTasks() { if(!admitting) runner.tick(); }
+    void submit(Action action,java.util.function.Consumer<Result> done) {
+        if(action.op().equals("mc.stop")) {
+            generation++;
+            if(admitting) admissionCancellation="stopped";
+            runner.submit(action,done);
+            return;
+        }
+        if(admitting) { done.accept(Result.rejected("busy","submission already in admission")); return; }
+        long admittedGeneration=generation;
+        admitting=true; admissionCancellation=null;
+        try {
+            runner.submit(action,result->{
+                if(admitting && generation!=admittedGeneration)
+                    done.accept(new Result("cancelled",admissionCancellation,"admission invalidated",Map.of()));
+                else done.accept(result);
+            });
+            // No ticks or nested submissions may run while admitting. Invalidate
+            // a task installed after a synchronous idle Stop before it can execute.
+            if(generation!=admittedGeneration) runner.cancel(admissionCancellation);
+        } finally { admitting=false; admissionCancellation=null; }
     }
     void configure() {
         entity.addTag("craftmax.helper"); entity.setNoAi(true); entity.setNoGravity(true);

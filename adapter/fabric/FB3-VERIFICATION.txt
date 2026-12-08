@@ -3,7 +3,34 @@ FB-3 verification
 Exact Fabric acceptance (Java 25):
   export JAVA_HOME="$(demo/jdk.sh --major 25 home)"
   (cd adapter/fabric && ./gradlew --no-daemon check test jar)
-Result: exit 0; 96 tests, 0 failures, 0 errors, 0 skipped (--rerun-tasks).
+Result: exit 0; 131 tests, 0 failures, 0 errors, 0 skipped (--rerun-tasks).
+On macOS, JAVA was set to the downloaded Temurin 25 binary before this command
+so jdk.sh selects the real JDK rather than Apple's /usr/bin/java launcher shim.
+
+Reentrant host admission / parity remediation:
+  Required invariant: completed Stop invalidates in-flight admission, even when
+  there was no installed task; invalidated work cannot execute on a later tick.
+  Mechanism: Fabric-local generation fencing around TaskRunner admission; reject
+  nested admission and suppress ticks until the provisional submission is either
+  retained or synchronously cancelled. Both wire Stop and menu slot 26 advance
+  the generation, as do kill, replacement, disconnect and body retirement.
+  Stop bypasses only away-only refusal states (owner_away and away_cap). Missing
+  private reply delivery is refused before spending the offline work allowance.
+  Menu fields are assembled before a final session/body/policy/generation check;
+  moderation cannot reopen a menu after Stop or kill/release either.
+  NPC delivery requires the exact registered live walker after callbacks. Retired
+  NPC windows are removed without revoking another NPC's pending fallback. Private
+  delivery, ambient delivery and scripted fallback recheck their final custody;
+  fallback repeats live-player identity, world, radius and opening eligibility.
+  Thirty-five new cases use the real host SPI and runtime with controlled native
+  ports. They include idle Stop in block/container/movement admission, menu Stop,
+  kill/release, elapsed and cold away expiry, one-action budget conservation,
+  age-provider menu revocation, NPC removal/replacement, and fallback exclusion.
+  Socket loss with otherwise eligible fallback is a positive control.
+  Native/mock expansion hit the default test heap once; the reproducible test
+  task now explicitly uses a 1 GiB heap. No tests are skipped. Bootstrap path
+  assertions compare filesystem identity, including macOS /var symlink aliases.
+  This is native-port unit proof, not new physical-client or server smoke proof.
 
 Late host-callback custody remediation:
   ClaimPolicy is callback-capable, including during final validation after native
@@ -12,7 +39,7 @@ Late host-callback custody remediation:
   Ten parameterized regression cases cover late kill and deterministic deadline
   crossing in place, dig, take, store and view. Before the repair, six of the initial
   eight mutation cases failed (block kill and all four deadline cases); after the
-  repair the full 96-test acceptance passes. These use real native blocks/items,
+  repair the then-current 96-test acceptance passed. These use real native blocks/items,
   real SPI dispatch and mocked server ports, not full real-client conformance.
 
 Golem cargo review remediation:
@@ -53,7 +80,8 @@ Review remediation (2026-12-08):
   required hosted CI remain necessary before merge.
   A preliminary test run exceeded the default mock-test heap on exhaustive route
   search. The verified final implementation tries a checked near-sphere route
-  first and retains bounded core-search fallback; no heap increase or skipped test.
+  first and retains bounded core-search fallback; at that revision, no heap increase
+  or skipped test was needed (the later expanded suite's heap change is above).
 
 Prior packaged native smoke (disposable loopback Fabric 26.3 / loader 0.20.1):
   Production adapter + Fabric API + separate protection fixture loaded.

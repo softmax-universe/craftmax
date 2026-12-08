@@ -83,7 +83,7 @@ final class FabricRuntime implements ActionHandler {
         Boolean previous=state.away.put(owner,enabled);
         try {state.save();} catch(IOException e) {if(previous==null)state.away.remove(owner);else state.away.put(owner,previous);throw e;}
         for(FabricBody b:bodies.values()) if(b.helper.owner().equals(owner)) {
-            b.away.setting(enabled);if(!enabled && b.owner()==null)b.runner.cancel("owner_away");appeared(b);state(b);
+            b.away.setting(enabled);if(!enabled && b.owner()==null)b.cancel("owner_away");appeared(b);state(b);
         }
     }
     void adopt(Entity e) {
@@ -98,7 +98,7 @@ final class FabricRuntime implements ActionHandler {
         if(h==null) { if(e.entityTags().contains("craftmax.helper")) orphanCandidates.add(e); return; }
         if(h.kind().equals("golem") ? !(mob instanceof net.minecraft.world.entity.animal.golem.IronGolem) : !(mob instanceof Allay)) throw new IllegalStateException("helper kind/entity mismatch");
         FabricBody previous=bodies.get(h.id()); if(previous!=null && previous.entity==e) return;
-        if(previous!=null) {previous.runner.cancel("body_gone");previous.removeRig();}
+        if(previous!=null) {previous.cancel("body_gone");previous.removeRig();}
         FabricBody b=new FabricBody(this,h,mob); bodies.put(h.id(),b); appeared(b);
     }
     void unloaded(Entity e) {
@@ -106,7 +106,7 @@ final class FabricRuntime implements ActionHandler {
         villagers.unload(e);
         orphanCandidates.remove(e);
         for(FabricBody b:List.copyOf(bodies.values())) if(b.entity==e) {
-            b.runner.cancel("body_gone"); b.removeRig(); bodies.remove(b.helper.id()); emit("body.gone",b,Map.of("reason",goneReason(e)));
+            b.cancel("body_gone"); b.removeRig(); bodies.remove(b.helper.id()); emit("body.gone",b,Map.of("reason",goneReason(e)));
             if(e.getRemovalReason()!=null && e.getRemovalReason().shouldDestroy()) {
                 state.helpers.remove(b.helper.id());
                 try { state.save(); } catch(IOException failure) { healthy=false; throw new IllegalStateException("cannot retire removed helper",failure); }
@@ -143,7 +143,7 @@ final class FabricRuntime implements ActionHandler {
     }
     void dismiss(FabricState.Helper h) throws IOException {
         assertThread(); FabricBody b=bodies.get(h.id());
-        if(b!=null) b.runner.cancel("body_gone"); state.helpers.remove(h.id());
+        if(b!=null) b.cancel("body_gone"); state.helpers.remove(h.id());
         try { state.save(); } catch(IOException e) { state.helpers.put(h.id(),h); throw e; }
         bodies.remove(h.id());
         if(b!=null) { b.removeRig(); b.entity.discard(); emit("body.gone",b,Map.of("reason","removed")); }
@@ -152,10 +152,10 @@ final class FabricRuntime implements ActionHandler {
         assertThread();
         Map<String,Boolean> before=visibility();
         // A failed persistence attempt locks this process, never resumes uncertain work.
-        try { state.kill(id,value); } catch(IOException e) { healthy=false; bodies.values().forEach(b->b.runner.cancel("killed")); throw e; }
+        try { state.kill(id,value); } catch(IOException e) { healthy=false; bodies.values().forEach(b->b.cancel("killed")); throw e; }
         if(value)villagers.killed(id);
         for(FabricBody b:bodies.values()) if(id.equals("all") || id.equals(b.helper.id())) {
-            if(value) { b.runner.cancel("killed"); menus.closeBody(b.helper.id()); }
+            if(value) { b.cancel("killed"); menus.closeBody(b.helper.id()); }
             visibilityChanged(b,before.getOrDefault(b.helper.id(),false),"killed");
         }
         // Failure reports notification loss but never rolls back a persisted kill.
@@ -173,7 +173,7 @@ final class FabricRuntime implements ActionHandler {
         assertThread(); Map<String,Boolean> before=visibility(); state.opening(next);
         villagers.killed("all");
         for(FabricBody b:bodies.values()) {
-            if(!next.allows(b.helper.owner())) { b.runner.cancel("switched_off"); menus.closeBody(b.helper.id()); }
+            if(!next.allows(b.helper.owner())) { b.cancel("switched_off"); menus.closeBody(b.helper.id()); }
             visibilityChanged(b,before.getOrDefault(b.helper.id(),false),"switched_off");
         }
     }
@@ -185,12 +185,12 @@ final class FabricRuntime implements ActionHandler {
     }
     void state(FabricBody b) { if(connection != null && visible(b)) b.cadence.publish(endpoint.statePerSMax(), () -> emit("mc.state",b,b.state())); }
     @Override public void opened(Object c) {
-        assertThread(); menus.closeAll(); villagers.disconnected(); for(FabricBody b:bodies.values()) b.runner.cancel("disconnected");
+        assertThread(); menus.closeAll(); villagers.disconnected(); for(FabricBody b:bodies.values()) b.cancel("disconnected");
         connection=c; sessionId=UUID.randomUUID().toString(); for(FabricBody b:bodies.values()) { b.cadence.reset(); appeared(b); state(b); }
     }
     @Override public void closed(Object c) {
         assertThread(); if(connection!=c) return; connection=null; menus.disconnected(); villagers.disconnected();
-        for(FabricBody b:bodies.values()) b.runner.cancel("disconnected");
+        for(FabricBody b:bodies.values()) b.cancel("disconnected");
     }
     @Override public void handle(Action a,Consumer<Result> done) {
         assertThread(); FabricBody b=bodies.get(a.body()); String session=sessionId;
@@ -199,8 +199,14 @@ final class FabricRuntime implements ActionHandler {
         if(b==null) { terminal.accept(Result.rejected(state.kills.killed(a.body())?"killed":"unknown_body","helper unavailable")); return; }
         String gate=b.workRefusal();
         if("disconnected".equals(gate)) { terminal.accept(new Result("cancelled","disconnected","transport custody lost",Map.of())); return; }
-        if("owner_away".equals(gate) && a.op().equals("mc.reply")) gate="no_owner_online";
-        if(gate!=null && !(a.op().equals("mc.stop") && gate.equals("owner_away"))) { terminal.accept(Result.rejected("body_gone".equals(gate)?"unknown_body":gate,"host policy refused")); return; }
+        if(gate!=null && !(a.op().equals("mc.stop") && Set.of("owner_away","away_cap").contains(gate))
+            && !(a.op().equals("mc.reply") && Set.of("owner_away","away_cap").contains(gate))) {
+            terminal.accept(Result.rejected("body_gone".equals(gate)?"unknown_body":gate,"host policy refused")); return;
+        }
+        // Delivery refusal is read-only: an undeliverable reply must not spend the
+        // owner's physical-work allowance, including cold/expired away states.
+        if(a.op().equals("mc.reply") && b.owner()==null) { terminal.accept(Result.rejected("no_owner_online","owner unavailable")); return; }
+        if(b.admitting() && !a.op().equals("mc.stop")) { terminal.accept(Result.rejected("busy","submission already in admission")); return; }
         if(!operations.contains(a.op())) { terminal.accept(Result.rejected("unsupported","not advertised")); return; }
         if(a.op().equals("menu.open")) {terminal.accept(menus.open(a,b));return;}
         if(!a.op().equals("mc.stop")) {
@@ -220,7 +226,7 @@ final class FabricRuntime implements ActionHandler {
             terminal.accept(new Result("done","shown","",Map.of("shown",decision.text(),"moderation",decision.status()))); return;
         }
         if(a.op().equals("mc.stop"))menus.closeBody(b.helper.id());
-        b.runner.submit(a,terminal);
+        b.submit(a,terminal);
     }
     @Override public void refused(Action a,Result refusal,Consumer<Result> done) {
         FabricBody b=bodies.get(a.body()); audit.finish(a,b==null?null:b.ownerId(),sessionId,refusal,done);
@@ -237,7 +243,7 @@ final class FabricRuntime implements ActionHandler {
         }
         for(FabricBody b:List.copyOf(bodies.values())) {
             if(b.entity.isRemoved()) { unloaded(b.entity); continue; }
-            b.refreshOwner(); b.configure(); b.runner.tick(); b.tickBody(); if(ticks%20==0 && connection!=null) state(b);
+            b.refreshOwner(); b.configure(); b.tickTasks(); b.tickBody(); if(ticks%20==0 && connection!=null) state(b);
         }
         retention.update(bodies.values());
     }
@@ -274,7 +280,7 @@ final class FabricRuntime implements ActionHandler {
         }
     }
     void stop() {
-        assertThread(); stopping=true; connection=null; retention.close(); menus.closeAll(); villagers.disconnected(); villagers.windows.clear(); bodies.values().forEach(b->{b.runner.cancel("disconnected");b.removeRig();});
+        assertThread(); stopping=true; connection=null; retention.close(); menus.closeAll(); villagers.disconnected(); villagers.windows.clear(); bodies.values().forEach(b->{b.cancel("disconnected");b.removeRig();});
         for(FabricGolemRig rig:List.copyOf(retiredRigs))rig.close();retiredRigs.clear();
         try { state.save(); }
         catch(IOException e) { throw new IllegalStateException("cannot save Fabric state",e); }
