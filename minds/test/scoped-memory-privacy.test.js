@@ -60,6 +60,28 @@ test('shared facts need an authenticated reader and exact plot/village membershi
   }
 });
 
+test('shared authors need current exact membership across facts, lessons and prompt boundaries',t=>{
+  for(const [visibility,key,list] of [['plot_shared','plotId','plotIds'],['village_public','villageId','villageIds']]) {
+    const metadata={authorId,visibility,[key]:'scope_a'}, s=snapshot(metadata);
+    const store=new HelperMemory(tmp(t),'h');store.save({...store.load(),...s});
+    const loaded=store.load();
+    const event={body:'h',payload:{id:'i',line:'put it in stash',looking_at:{...other,block:'minecraft:chest'}}};
+    for(const r of [reader,{...reader,[list]:[]},{...reader,[list]:['scope_b']},{...reader,[list]:'scope_a'}]) {
+      assert.equal(canRead(metadata,r),false);
+      assert.deepEqual(memoryForReader(loaded,r),empty);
+      assert.deepEqual(failureLessons(loaded,r),[]);
+      assert.deepEqual(promptInput({line:'move stash',named_places:loaded.places,...r}).named_places,{});
+      assert.deepEqual(JSON.parse(storageRequest(event,loaded,r).payload.prompt).input.named_places,{});
+    }
+    const member={...reader,[list]:['scope_a']};
+    assert.equal(canRead(metadata,member),true);
+    assert.deepEqual(memoryForReader(loaded,member).places,{stash:pos});
+    assert.equal(failureLessons(loaded,member).length,1);
+    assert.deepEqual(promptInput({line:'move stash',named_places:loaded.places,...member}).named_places,{stash:pos});
+    assert.deepEqual(JSON.parse(storageRequest(event,loaded,member).payload.prompt).input.named_places,{stash:pos});
+  }
+});
+
 test('save/load sanitize only typed facts and tags; missing authors are quarantined, never adopted',t=>{
   const root=tmp(t), store=new HelperMemory(root,'h'), s=store.load();
   const prose='RAW_SIGN_BOOK_ENTITY_CHAT';

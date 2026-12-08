@@ -28,7 +28,7 @@ Once helpers support owner delegation, multi-player plots, or shared village spa
 
 ## What Not to Take / Non-Goals
 
-No implicit sharing, visibility promotion during consolidation, raw-world-text storage, or new delegation authority. Shared reads still require authenticated plot/village membership; missing reader or author identity denies access.
+No implicit sharing, visibility promotion during consolidation, raw-world-text storage, or new delegation authority. Shared reads require current authenticated plot/village membership even for the author; missing reader or author identity denies access.
 
 ## Acceptance Criteria
 

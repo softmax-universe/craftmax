@@ -105,8 +105,8 @@ also check `readerId` before prompt projection strips their metadata.
 `rememberPlace`, `rememberInstruction` and `rememberPreference` accept an optional
 last metadata argument overriding the constructor's `authorId`. Explicit sharing
 requires `visibility:'plot_shared', plotId` or `visibility:'village_public', villageId`;
-scope IDs are bounded opaque identifiers. The author can read their own facts;
-other readers must have that exact scope in host-authenticated `plotIds` or
+scope IDs are bounded opaque identifiers. All shared readers, including the
+author, must have that exact scope in host-authenticated `plotIds` or
 `villageIds`. Incomplete shared metadata becomes private. No model reply, chat
 claim or delegate flag supplies identity/membership/sharing authority.
 

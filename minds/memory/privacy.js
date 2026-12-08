@@ -14,7 +14,7 @@ export function privacyTags(record = {}) {
 export function canRead(record, reader = {}) {
   const tags = privacyTags(record);
   if (!playerId(reader?.readerId) || !tags.authorId) return false;
-  if (reader.readerId === tags.authorId) return true;
+  if (tags.visibility === 'owner_private') return reader.readerId === tags.authorId;
   const key = scopes[tags.visibility];
   const memberships = key === 'plotId' ? reader.plotIds : key === 'villageId' ? reader.villageIds : null;
   return !!key && Array.isArray(memberships) && memberships.includes(tags[key]);
