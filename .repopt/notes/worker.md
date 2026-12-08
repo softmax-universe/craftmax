@@ -36,6 +36,7 @@
 - **Client adapter (`client-adapter/README.md`):**
   - `startEndpoint` enforces shared `reference-limits.json` rolling budgets + state caps; replay precedes admission; `afterResult` observes refusals without executing them; cleanup failure/>5s fences permanently.
   - LAB≠claims; await release/unwind, never reopen quarantine; stale bridges must not release new ownership. Require server target updates, not predicted air; gate actual windows before clicks; raycast pickup targets; read scalar per-slot RCON paths (`inventory[0]` ≠ selected hand).
+- Discovery: `minds/core/discovery.README.md`; test resume budgets, walked edges, fresh inventory/LOS, exhausted returns.
 - **Minds, grounding, replies, limits, programs & memory:**
   - Core: `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`; keep core host-I/O-free, correlate wire IDs, await stop ack; never regenerate `pure-1000.jsonl` to mask drift.
   - Grounding (`minds/test/instructions.test.js`, `instruction-eval.test.js`): separate original/clarification rays, reject external `job.start`, recheck claim/capabilities/materials at dispatch/replan; receipt IDs use session+sequence; never regenerate `corpus-recordings/`.
@@ -64,7 +65,9 @@
 
 
 - Reports: `ops/report/README.md`; `node --test ops/report/report.test.mjs`; Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs`. Private credentials/audit; full-scope/digest joins, never unhash. In-window dispatch/receipt/owner confirmation + valid projected results required. Bulk HTML escaping; full36k-action latency gate.
-- Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/exclusive custody. JSON rollback≠SIGKILL.
+- Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
+
+
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
 - Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
 - Fleet: `ops/fleet/README.md`; bounded last-known roster, exact route/generation fencing and watchdog<=10s/1s; `node --test ops/fleet/*.test.mjs` (1,000 simulated helpers, no Paper/model).
@@ -86,4 +89,4 @@
 - Connector hour: `connector/README.md`, `paper:hour`3600s vs smoke≠hour. Shared production text gate/approved corpus, private world-wide ledger; no bypass/retry. `verify-hour.mjs`: wire/audit/owner. Detached durable host, every-exit raw evidence commit/push; not worker lease.
 - Guard: move real visitor; observe exit before re-entry. `helper-guard` captures pre-effect state/receipts; close fences late replies. `--run-ready`≠full readiness.
 - NBR02/03/OWN19: no reducer. Source-pinned private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
-- OWN15: DirectMindHost/core captures both failed routes, Stops and actual replan reply before effects; product text rendering remains mandatory. No fixture assertion changes.
+- OWN15: DirectMindHost/core captures failed routes, Stops and replan before effects; product text rendering mandatory. Never change fixture assertions.
