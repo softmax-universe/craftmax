@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture, serverPos, until, sleep, restart, distance } from './fixture.mjs';
+import { fixture, serverPos, until, sleep, restart, distance, command } from './fixture.mjs';
 
 async function agree(f,expected,radius=1.5) {
   const server=await serverPos(f);
@@ -12,7 +12,7 @@ async function act(f, op, args={}, options={}) {
   const reply=await f.c.act(op,f.body,args,options);
   assert.ok(reply.result,JSON.stringify(reply));
   const r=reply.result;
-  assert.equal(r.status,'done',`${op} ${JSON.stringify(args)}: ${JSON.stringify(r)}`);
+  assert.equal(r.status,'done',`${op} ${JSON.stringify(args)}: ${JSON.stringify(r)} at ${JSON.stringify(await serverPos(f))}`);
   return r;
 }
 async function go(f,x,y,z) {
@@ -21,11 +21,28 @@ async function go(f,x,y,z) {
 }
 async function inventory(f) { return (await act(f,'mc.query',{what:'inventory'})).evidence.inventory; }
 function count(inv) { return inv.reduce((n,s)=>n+s.count,0); }
+async function rigCount(f) {
+  const reply = await f.r.run(`execute as @e[type=minecraft:block_display,nbt={BukkitValues:{\"craftmaxadapter:helper_id\":\"${f.body}\"}}] run data get entity @s BukkitValues`);
+  return (reply.match(/craftmaxadapter:golem_part/g) ?? []).length;
+}
 async function dig(f,x,y,z) {
   await act(f,'mc.dig',{x,y,z,expectedBlock:'minecraft:dirt'});
   assert.match(await f.r.run(`execute if block ${x} ${y} ${z} air`),/Test passed/);
   await until(()=>f.o.blockAt(x,y,z)==='air');
 }
+
+test('Silicon rig fits a one-by-two doorway and stays out of perception', async t => {
+  const f = await fixture(t, {kind:'golem'});
+  assert.match(await f.r.run(`attribute ${f.e.uuid} minecraft:scale base get`), /0\.4/);
+  await f.r.run('fill 3 78 -8 3 80 7 stone');
+  await f.r.run('fill 3 78 0 3 79 0 air');
+  await f.r.run(`tp ${f.e.uuid} 0.5 78 0.5`);
+  await go(f,5,78,0);
+  assert.ok((await serverPos(f)).x > 3);
+  const observed = await act(f,'mc.query',{what:'entities'});
+  assert.ok(observed.evidence.entities.every(e => e.kind !== 'minecraft:block_display'));
+  assert.match(await f.r.run(`execute if entity @e[type=minecraft:block_display,nbt={BukkitValues:{\"craftmaxadapter:helper_id\":\"${f.body}\"}}]`), /Test passed/);
+});
 
 test('walker advertises ordinary operations and walks on supported terrain, never into the air',async t=>{
   const f=await fixture(t,{kind:'golem'});
@@ -101,12 +118,16 @@ test('walker identity, kind and reserve inventory persist through a real Paper r
     await f.r.run(`item replace block 3 78 2 container.${slot} with ${item} 64`);
     await act(f,'mc.take',{x:3,y:78,z:2,item:`minecraft:${item}`,count:64});
   }
+  assert.equal(await rigCount(f),10);
   await f.r.run('save-all flush'); await restart(f);
   const appeared=await f.c.next(m=>m.method==='body.appeared' && m.params.body===f.body);
   assert.equal(appeared.params.data.kind,'golem'); assert.deepEqual(appeared.params.data.capabilities,f.data.capabilities);
   f.e=await until(()=>f.o.entityByUuid(uuid));
   assert.equal(count(await inventory(f)),128); assert.equal((await inventory(f)).length,2);
   await go(f,5.5,78,0.5);
+  assert.equal(await rigCount(f),10,'restart rebuilds exactly one rig');
+  await command(f.o,'/helper dismiss','dismissed');
+  assert.equal(await rigCount(f),0,'dismiss removes all display parts');
 });
 
 test('golem digs a three-deep quarry and its escape ramp, then walks out without any exterior block change',{timeout:180000},async t=>{
@@ -128,12 +149,16 @@ test('golem digs a three-deep quarry and its escape ramp, then walks out without
   }
   assert.equal(count(await inventory(f)),27);
   await agree(f,{x:.5,y:75,z:.5},.35);
-  // Two-cell-deep treads accommodate the vanilla iron golem's 1.4-block width.
+  // Two-cell treads retain the original 45-block excavation/conservation exam.
+  // The narrow base must centre over the riser at x=2; unlike a full-size
+  // IronGolem, its footprint cannot stand one block early at x=1.
   for(let y=77;y>=76;y--) for(let z=-1;z<=1;z++) await dig(f,2,y,z);
-  await go(f,1,76,0);
-  for(let y=77;y>=76;y--) for(let z=-1;z<=1;z++) await dig(f,3,y,z);
+  await go(f,2,76,0);
+  // With the smaller eye height, expose the next tread's lower face first;
+  // do not ask the walker to see the upper block through the lower riser.
+  for(let y=76;y<=77;y++) for(const z of [0,-1,1]) await dig(f,3,y,z);
   await go(f,3,76,0);
-  for(let x=4;x<=5;x++) for(let z=-1;z<=1;z++) await dig(f,x,77,z);
+  for(let x=4;x<=5;x++) for(const z of [0,-1,1]) await dig(f,x,77,z);
   await go(f,5,77,0); await go(f,7,78,0);
   assert.equal(count(await inventory(f)),45,'all 45 excavated dirt blocks retained');
   assert.match(await f.r.run(`data get entity ${f.e.uuid} equipment.mainhand.count`),/45/);

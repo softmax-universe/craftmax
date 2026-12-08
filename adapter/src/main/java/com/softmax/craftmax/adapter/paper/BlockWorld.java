@@ -258,7 +258,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     List<Map<String,Object>> near() { return blocks(true, 128, false); }
     List<Map<String,Object>> stateScan() { return blocks(false, Integer.MAX_VALUE, false); }
     List<Map<String,Object>> entities() {
-        return entity.getNearbyEntities(16,16,16).stream().filter(e->e!=entity && visible(e))
+        return entity.getNearbyEntities(16,16,16).stream()
+            .filter(e -> !GolemVisual.isPart(e, new NamespacedKey(plugin, "golem_part")))
+            .filter(e->e!=entity && visible(e))
             .sorted(Comparator.comparing(e->e.getUniqueId().toString())).limit(128).map(e->{
                 Map<String,Object> data=new LinkedHashMap<>(); data.put("kind",e.getType().getKey().toString());
                 Location l=e.getLocation(); data.put("pos",Map.of("x",l.getBlockX(),"y",l.getBlockY(),"z",l.getBlockZ()));
