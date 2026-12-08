@@ -25,6 +25,12 @@ Fabric installer 1.1.2, loader 0.20.1, API 0.169.0+26.3, and ViaProxy 3.4.14
 are SHA-256 pinned in `fabric-server.py`. All cached artifacts are rechecked.
 ViaProxy includes ViaBackwards; Mineflayer stays unmodified at 1.21.8. No files
 under `client-adapter/` are changed. Direct players use vanilla 26.3.
+The Fabric config opts into `minecraft.end_client_ticks`: Mineflayer 4.39
+omits the 1.21.8 `tick_end` packet, while 26.3 rejects multiple position
+packets in an unfinished client tick. The owner wrapper frames real outgoing
+movement, including teleport responses. Physics and observation plugins stay
+enabled; primary and secondary conformance owners use the same config-aware
+factory. Paper keeps its existing default (no extra tick framing).
 
 Required invariant: all thirteen named suites execute and pass against the
 real packaged Fabric adapter, including owner/world/audit views. Neither unit
@@ -34,19 +40,27 @@ Current evidence / remaining work:
 
 - Real packaged Fabric 26.3 plus pinned proxy booted, with all four loopback
   ports open. Existing Fabric `check test jar` passed locally.
-- Mineflayer logs in through the proxy, and with physics disabled can receive
-  real command replies and spawn a native Allay. This diagnostic is NOT the
-  acceptance owner backend: suites requiring owner movement retain physics.
-- Acceptance is NOT green: the pinned proxy currently produces an invalid
-  movement disconnect shortly after physics-enabled Mineflayer login. Resolve
-  the bridge rather than disabling physics or dropping movement assertions.
+- The tick-end bridge was physically tested with both Owner and Stranger:
+  normal forward controls moved them 6.46 and 6.68 blocks respectively, with
+  matching native RCON/client positions and server-observed look rotation.
+  Both stayed connected after movement; neither disabled physics.
+- The complete thirteen-suite run executed 105 tests: 10 passed, 95 failed,
+  zero skipped/cancelled. First real dig/place conservation passed; most later
+  tests cannot reach their assertions because repeated claim is rejected.
+  This is a failed acceptance result, not thirteen-suite approval.
 - Fabric rejects repeated `/helper claim` instead of returning Paper's
   idempotent response; dismissal, class UUIDs, opening syntax/status and helper
   name policies also need explicit fixture/native compatibility work.
 - Fabric FB-2 does not implement `mc.pickup` or install a `cmprotect` fixture.
   The unchanged containers suite requires both; the config does not claim they
   exist. Implement genuine native fixture callbacks, never fake their replies.
+- Integer vanilla teleport coordinates are centered (e.g. `0` becomes `0.5`);
+  use explicit decimals when a probe requires exact integer coordinates.
 - The CI job deliberately runs all thirteen suites and is expected to fail
   until these gaps are resolved. Do not merge this work-in-progress as green.
 
-Offline fixture safety tests: `python3 demo/test_fabric_server.py`.
+Offline fixture safety tests: `python3 demo/test_fabric_server.py` (including
+isolated concurrent cache writers). Owner framing regression:
+`node --test driver/test/owner-physics.test.mjs`. These are not physical
+conformance evidence. Native prerequisite remediation belongs in the adapter
+slice; no native implementation or assertion waivers are included here.

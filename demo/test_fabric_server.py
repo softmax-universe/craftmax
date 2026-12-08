@@ -1,5 +1,6 @@
 """Offline safety regressions; these are not physical conformance evidence."""
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -42,6 +43,26 @@ class FixtureTests(unittest.TestCase):
             (Path(tmp) / 'fabric.pid').write_text(json.dumps({'pid': os.getpid(), 'identity': 'wrong process'}))
             with self.assertRaisesRegex(RuntimeError, 'custody lost'):
                 fixture.process('fabric')
+
+    def test_concurrent_cache_writers_own_separate_temporary_files(self):
+        payload = b'verified fixture artifact'
+        expected = fixture.hashlib.sha256(payload).hexdigest()
+        pins = {'api': ('https://fixture.invalid/api.jar', expected)}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'CACHE', Path(tmp)), patch.object(fixture, 'PINS', pins):
+            seen = []
+            def response(*args, **kwargs):
+                partials = set((Path(tmp) / 'fabric-downloads').glob('*.part'))
+                seen.append(partials)
+                if len(seen) == 1:
+                    fixture.download('api')
+                return io.BytesIO(payload)
+            with patch.object(fixture.urllib.request, 'urlopen', side_effect=response):
+                target = fixture.download('api')
+            self.assertEqual(target.read_bytes(), payload)
+            self.assertEqual(len(seen[0]), 1)
+            self.assertEqual(len(seen[1]), 2)
+            self.assertTrue(seen[0] < seen[1])
+            self.assertEqual(list(target.parent.glob('*.part')), [])
 
     def test_stopped_process_record_is_ignored(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):

@@ -7,11 +7,23 @@ export const MC_VERSION = '1.21.8';
 
 /**
  * Join the server and resolve once spawned.
- * @param {{host?: string, port: number, username?: string, signal?: AbortSignal, spawnTimeoutMs?: number, physicsEnabled?: boolean, viewDistance?: import('mineflayer').ViewDistance}} o
+ * @param {{host?: string, port: number, username?: string, signal?: AbortSignal, spawnTimeoutMs?: number, physicsEnabled?: boolean, viewDistance?: import('mineflayer').ViewDistance, endClientTicks?: boolean}} o
  */
-export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', signal, spawnTimeoutMs = 60_000, physicsEnabled = true, viewDistance = 'far' }) {
+export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', signal, spawnTimeoutMs = 60_000, physicsEnabled = true, viewDistance = 'far', endClientTicks = false }) {
   signal?.throwIfAborted();
   const bot = mineflayer.createBot({ host, port, username, version: MC_VERSION, auth: 'offline', hideErrors: false, physicsEnabled, viewDistance });
+  if (endClientTicks) {
+    // Mineflayer 4.39 speaks 1.21.8 but omits its tick_end packet. ViaProxy
+    // preserves that omission; 26.3 rejects a second position in the same
+    // unfinished client tick. Frame actual movement (including teleport ACK
+    // positions), never suppress physics or fabricate world observations.
+    const write = bot._client.write.bind(bot._client);
+    bot._client.write = (name, params) => {
+      const result = write(name, params);
+      if (['position', 'position_look', 'look', 'flying'].includes(name)) write('tick_end', {});
+      return result;
+    };
+  }
   // Retain errors after a disconnect too: protocol teardown can emit one after a failed spawn.
   const owner = new Owner(bot);
   await new Promise(/** @param {(value?: void) => void} resolve */ (resolve, reject) => {

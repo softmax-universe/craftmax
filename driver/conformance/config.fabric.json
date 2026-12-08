@@ -3,7 +3,7 @@
   "host": "127.0.0.1",
   "port": 25880,
   "token_file": "~/.cache/craftmax/fabric-server/adapter.token",
-  "minecraft": {"port": 25865},
+  "minecraft": {"port": 25865, "end_client_ticks": true},
   "rcon": {"port": 25875, "password_file": "~/.cache/craftmax/fabric-server/rcon.secret"},
   "action_log": "~/.cache/craftmax/fabric-server/fabric/config/craftmax/actions.jsonl",
   "moderation": {"reply_chars": {"minor": 120, "adult": 300}},

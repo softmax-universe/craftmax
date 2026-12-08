@@ -12,6 +12,7 @@ import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 
@@ -41,7 +42,11 @@ def download(name):
     target = CACHE / 'fabric-downloads' / (expected + '.jar')
     target.parent.mkdir(parents=True, exist_ok=True)
     if not target.exists():
-        part = target.with_suffix('.part')
+        # State locks do not cover downloads shared by other isolated fixtures.
+        # Each writer owns its temporary inode; only verified content is published.
+        fd, name = tempfile.mkstemp(dir=target.parent, prefix=expected + '.', suffix='.part')
+        os.close(fd)
+        part = Path(name)
         try:
             with urllib.request.urlopen(url, timeout=60) as response, part.open('wb') as out:
                 shutil.copyfileobj(response, out)
@@ -172,7 +177,7 @@ def up():
     generator = json.dumps({'layers': [{'block': 'minecraft:bedrock', 'height': 1},
                                       {'block': 'minecraft:stone', 'height': 140}], 'biome': 'minecraft:plains'})
     props = {'server-ip': '127.0.0.1', 'server-port': p['FABRIC_MC_PORT'], 'online-mode': 'false',
-             'white-list': 'false', 'enforce-whitelist': 'false',
+             'white-list': 'false', 'enforce-whitelist': 'false', 'pause-when-empty-seconds': 0,
              'enable-rcon': 'true', 'rcon.port': p['RCON_PORT'], 'rcon.password': (STATE / 'rcon.secret').read_text(),
              'broadcast-rcon-to-ops': 'false', 'enforce-secure-profile': 'false', 'spawn-protection': 0,
              'view-distance': 8, 'simulation-distance': 6, 'difficulty': 'peaceful', 'gamemode': 'survival',

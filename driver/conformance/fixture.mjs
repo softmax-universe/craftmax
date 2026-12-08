@@ -28,7 +28,7 @@ export async function rcon() {
     password:process.env.RCON_PASSWORD ?? readFileSync(expand(config.rcon?.password_file ?? '~/.cache/craftmax/server/rcon.secret'),'utf8').trim()});
 }
 export async function connector(options = {}) { const c=new Connector({...endpointConfig(config),pace:true, ...options}); await c.connect(); return c; }
-export async function owner() { return joinOwner({host:process.env.MC_HOST ?? config.host ?? '127.0.0.1',port:Number(process.env.MC_PORT ?? config.minecraft?.port ?? 25665)}); }
+export async function owner({username = 'Owner'} = {}) { return joinOwner({host:process.env.MC_HOST ?? config.host ?? '127.0.0.1',port:Number(process.env.MC_PORT ?? config.minecraft?.port ?? 25665),username,endClientTicks:config.minecraft?.end_client_ticks ?? false}); }
 export async function command(o, line, response) {
   const observed=new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>{o.bot.off('messagestr',onMessage);reject(new Error(`no response to ${line}`));},5000);
