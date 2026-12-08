@@ -9,8 +9,7 @@
 - Tickets: no uncertain POST retry.
 - `product-owner-wall`: pre-effect clarification/receipts+nested core; receive faults latch for flush.
 
-- Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
-- Hygiene: source `<1,000` LOC; `minds/` review at 500; `python3 scripts/file_size_ratchet.py`. Trace → prompt/schema/grounding + eval, not regex intent routers; retain safety/auth guards.
+
 
 
 - Compose: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.

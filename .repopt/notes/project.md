@@ -1,6 +1,6 @@
 # Project notes
 
-- Tickets/CM-1: sinks/digest: `connector/README.md`.
+- Tickets/CM-1: `connector/README.md`.
 - `docs/knowledge/`
 - Learning: `minds/programs/LEARNING.md` (reference only).
 
