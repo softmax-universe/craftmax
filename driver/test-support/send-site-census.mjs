@@ -37,6 +37,11 @@ const fixtureTools = new Set([
   // Explicit opt-in disposable village host/provider, not a product mind host.
   'examples/demo-village.mjs', 'examples/village-model.mjs',
   'examples/quickstart-sidecar.mjs',
+  // Explicit trusted local Paper/v4 demo and its offline benchmark, never product ingress.
+  'examples/aide-fast-loop/start.mjs', 'examples/aide-fast-loop/worker.mjs',
+  'examples/aide-fast-loop/bench.mjs', 'examples/aide-fast-loop/offline.mjs',
+  'examples/aide-fast-loop/session.mjs', 'examples/aide-fast-loop/policy.mjs',
+  'examples/aide-fast-loop/v4.mjs',
   'connector/runtime/paper_echo.mjs', 'connector/runtime/kill_echo.mjs',
 ]);
 const legacy = new Set(['minds/memory/index.js', 'minds/memory/recovery.js', 'minds/away/runtime.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']);
