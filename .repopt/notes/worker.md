@@ -3,7 +3,7 @@
 - Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Story status: latest completed main only.
 
 - `minds/model-port/README.md`: token refresh; no partial recordings.
-- `coglets/minecraft-villager/README.md`.
+
 
 - Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
 - Fabric callback fences: `adapter/fabric/README.md`.
@@ -32,7 +32,7 @@
 
 - Gate: `scripts/check.sh fast|full`, driver/minds/evals deps, `CRAFTMAX_GATE_BASE`=base SHA. Preserve ratchets. Full: owned Paper/explicit jobs consent; `notRun`≠pass. Prose-only cheap pass; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
 
-- Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; fuzz: `connector/security/fuzz.mjs`. Redact credentials, including historical mesh tokens. CVEs: #212.
+
 - Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; fuzz: `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact all credentials. CVEs: #212.
 
 - Wire: `spec/v0.1/` schemas/examples/codes together; Node22+, networknt draft2020-12 subset. Product `act/request/sendRaw` requires trusted `textSafety`; raw probes use fixture-client. Client/import edits require extracted-kit and `driver/test/text-safety.test.mjs` proof.

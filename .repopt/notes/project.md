@@ -96,8 +96,6 @@
 
 - Required `mc.give` supersedes #180 unsupported-only deferral: owner implicit, count1..64, done/given evidence.item+given. David authorized public contract; Softmax owns it. Physical qualification remains separate.
 - Product image live-only slice: `ops/image/PRODUCT.md`, configVersion2/job schemaVersion1 in `connector/runtime/product/CONTRACT.md`. Actual pinned backend and recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements; updates drain-only.
-- Follow start observations are not terminal receipts (connector/README.md).
+- Follow: observations≠terminal receipts (`connector/README.md`).
 - Voice: `examples/voice-companion/`.
-- Custody WIP: `adapter/custody/README.md`; pinned registries, holder completion/status lookup and counts are partial native boundaries, not complete world custody. Fixed ancestry differs from mutable storage. Grants OFF pending full world/container/helper lifecycle, canonical metadata/private commits/resume.
-
-- Voice: `examples/voice-companion/`.
+- Custody WIP: `adapter/custody/README.md`; registries/completion indices/counts≠complete world custody. Fixed ancestry≠mutable storage. Grants OFF pending full world/container/helper lifecycle, metadata/private commits/resume.
