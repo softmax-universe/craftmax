@@ -6,7 +6,6 @@
 - Villager: `coglets/minecraft-villager/README.md`; model: `minds/model-port/`.
 - Learning: `minds/programs/LEARNING.md`; full privacy tags, durable typed expiry; confirm export/replay.
 - Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix prompts/schema/grounding + eval, not regex routers; retain safety/auth.
-- Villager: `coglets/minecraft-villager/README.md`.
 - Golem: `docs/demo/adapter.md`.
 - Fabric: `adapter/fabric/README.md`.
 
@@ -77,8 +76,8 @@
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
 - Replies replay: strict reference policy, pre-effect ack order, unsent-text retirement. Limits: project notes.
-- Aggregate: retain all-ID/both-class journals/exact guarded commands; exclude failed prefixes. Never reconstruct tapes.
-- Replay: `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`. Census before totals. Private tapes outside Git/artifacts; no-network tests. Census≠execution, script≠reducer, prefix≠story/world pass. Preserve failures; fence late replies. World: Linux ownership/shared lease, pinned scenes, exact results/plot/pose/health, TRUE final NBT clone.
+- Aggregate replay: retain all-ID/both-class journals and exact guarded commands; exclude failed prefixes. Never reconstruct tapes. Check notes against CI's ceil(chars/4) budget as well as doctor.
+- Replay: `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`. Census≠execution, script≠reducer, prefix≠story/world pass. Private tapes outside Git/artifacts; no-network tests; fence late replies. World: Linux ownership/shared lease, pinned scenes, exact results/plot/pose/health, TRUE final NBT clone.
 
 - Timeline/inspector: `ops/{timeline,inspector}/README.md`; queue needs trusted journal, refusals≠job failures; plans match decision digests. Prose withheld; roof capture≠operator provenance/world replay.
 - Remaining recovery: `minds/core/remaining-resume.README.md` owns fresh-session stop/hazard/invalidation and source-vantage query fences. Fixed baselines; offline JSON restoration≠SIGKILL.
