@@ -10,11 +10,6 @@
 
 - Fabric: `adapter/fabric/README.md`.
 
-- `minds/model-port/README.md`: token refresh; no partial recordings.
-- Villager: `coglets/minecraft-villager/README.md`; model: `minds/model-port/`.
-- Learning: `minds/programs/LEARNING.md`; confirm demos pre-export/replay.
-- Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix prompts/schema/grounding + eval, not regex routers; retain safety/auth.
-- Golem: `docs/demo/adapter.md`.
 - Learning: `minds/programs/LEARNING.md`; scoped hints.
 - Source limits: `<1,000` LOC, minds500.
 
