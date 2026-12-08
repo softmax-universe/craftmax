@@ -648,6 +648,15 @@ This is an opt-in pure host seam, not native/client or production integration:
 plain wire goto endpoints cannot supply its required traversal evidence. See
 [the host contract](../minds/core/discovery.README.md) and offline discovery tests.
 
+### Offline micro-scenario fixtures
+
+`evals/micro/` defines six versioned declarative scenes with one snapshot invariant
+and an executable negative policy each, run by evals unit tests and the no-network
+fast gate. Storage routing and discovery checkpoint return exercise real pure
+minds; furnace and tree/forestry cases are test-only reference models, not new
+production skills or physical proof. Paper jobs and story shards remain separate.
+See [format, commands and evidence boundary](../evals/micro/README.md).
+
 ### Villagers
 
 `node evals/villager/run.mjs` runs the offline `T-EVAL-villager` set: pack

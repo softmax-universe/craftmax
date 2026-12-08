@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "smelt_wood_fuel",
+  "scenario": "furnace",
+  "scene": {
+    "furnace": {
+      "input": 0,
+      "fuel": 0,
+      "burn": 0,
+      "progress": 0,
+      "output": 0
+    },
+    "inventoryFuel": 1,
+    "fuel": "minecraft:oak_planks",
+    "cookTicks": 2,
+    "count": 1,
+    "maxTicks": 16
+  },
+  "invariant": {
+    "description": "An immediately consumed fuel item remains usable as burn time; finish without demanding replacement fuel.",
+    "expected": {
+      "status": "done",
+      "output": 1,
+      "inserted": 1,
+      "inventoryFuel": 0
+    }
+  },
+  "negative": "ignore-burn-time"
+}

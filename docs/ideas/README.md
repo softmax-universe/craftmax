@@ -136,5 +136,5 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 | [wayfolk-token-activity-timeout](wayfolk-token-activity-timeout.md) | shipped | high | minds, connector | Token-activity inactivity timeout for streaming LLM calls |
 | [wayfolk-sleep-consolidation-and-demo-learning](wayfolk-sleep-consolidation-and-demo-learning.md) | proposed | medium | minds | Idle sleep-time consolidation & observation-only learning by demonstration |
 | [wayfolk-death-recovery-and-survival-skills](wayfolk-death-recovery-and-survival-skills.md) | proposed | medium | client_adapter, minds | Client-adapter death drop recovery, pastures, villager trading & bounded Nether round-trips |
-| [wayfolk-micro-scenario-fixtures](wayfolk-micro-scenario-fixtures.md) | proposed | medium | evals, driver | Single-invariant micro-scenario fixtures for fast edge-case regression coverage |
+| [wayfolk-micro-scenario-fixtures](wayfolk-micro-scenario-fixtures.md) | shipped | medium | evals, driver | Six offline single-invariant fixtures with executable negative controls; reference models are not Paper proof |
 | [wayfolk-file-size-and-prompt-source-hygiene](wayfolk-file-size-and-prompt-source-hygiene.md) | proposed | medium | docs, ops | File-size decomposition ratchet probe & fix-model-at-source engineering hygiene |
