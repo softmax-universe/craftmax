@@ -36,6 +36,9 @@ kill state, player data classes and opening policy persist under config/craftmax
 An unreadable safety snapshot or failed audit locks/refuses work rather than
 silently unlocking. actions.jsonl records terminal receipts.
 
+Native access also checks owner-attributed ServerLevel.mayInteract (including
+vanilla spawn protection), including the placement support and post-callback
+rechecks. Fabric callbacks do not replace vanilla authorization.
 Native break operations invoke Fabric's owner-attributed BEFORE break veto;
 placement invokes the block-use veto at the supporting face; container view and
 transfers invoke block-use before disclosure or mutation. A non-PASS use result

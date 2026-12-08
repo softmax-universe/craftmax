@@ -47,6 +47,7 @@ class NativePortTest {
         runtime=new FabricRuntime(server,dir,config);
         level=mock(ServerLevel.class); when(level.dimension()).thenReturn(Level.OVERWORLD);
         when(level.isInWorldBounds(any())).thenReturn(true); when(level.hasChunkAt(any(BlockPos.class))).thenReturn(true);
+        when(level.mayInteract(any(),any())).thenReturn(true);
         WorldBorder border=mock(WorldBorder.class); when(level.getWorldBorder()).thenReturn(border); when(border.isWithinBounds(any(BlockPos.class))).thenReturn(true);
         when(level.getBlockState(any())).thenReturn(Blocks.AIR.defaultBlockState());
         when(level.getBlockState(target.below())).thenReturn(Blocks.STONE.defaultBlockState());
@@ -99,6 +100,37 @@ class NativePortTest {
         assertEquals(9,barrel.getItem(0).getCount());
     }
     Action place() { return new Action("place","mc.place","h_native",10,Map.of("x",1,"y",64,"z",0,"block","minecraft:dirt","face","top")); }
+    @Test void vanillaProtectionDeniesClaimedBlockAndContainerTargets() {
+        when(level.mayInteract(body.owner(),target)).thenReturn(false);
+        for (String op : List.of("mc.view_container","mc.take","mc.store")) {
+            assertEquals("not_in_claim",body.check(action(op)));
+            assertEquals("not_in_claim",body.commit(action(op),()->true).code());
+        }
+        verify(level,never()).getBlockEntity(any());
+        when(level.getBlockState(target)).thenReturn(Blocks.DIRT.defaultBlockState());
+        assertEquals("not_in_claim",body.check(action("mc.dig"),null));
+        assertEquals("interrupted",body.commit(action("mc.dig"),null,()->true).code());
+        when(level.getBlockState(target)).thenReturn(Blocks.AIR.defaultBlockState()); hand.set(new ItemStack(Blocks.DIRT,3));
+        assertEquals("not_in_claim",body.check(place(),null));
+        assertEquals("interrupted",body.commit(place(),null,()->true).code());
+        verify(level,never()).setBlock(any(),any(),anyInt()); assertEquals(3,hand.get().getCount());
+    }
+    @Test void vanillaProtectionAlsoChecksPlacementSupportAndPostCallbackRevocation() {
+        when(level.getBlockState(target)).thenReturn(Blocks.AIR.defaultBlockState()); hand.set(new ItemStack(Blocks.DIRT,3));
+        when(level.mayInteract(body.owner(),target.below())).thenReturn(false);
+        assertEquals("not_in_claim",body.check(place(),null));
+        assertEquals("interrupted",body.commit(place(),null,()->true).code());
+        when(level.mayInteract(body.owner(),target.below())).thenReturn(true);
+        doAnswer(i->{when(level.mayInteract(body.owner(),target.below())).thenReturn(false);return true;}).when(body).useAllowed(any(),any());
+        assertEquals("interrupted",body.commit(place(),null,()->true).code());
+        verify(level,never()).setBlock(any(),any(),anyInt()); assertEquals(3,hand.get().getCount());
+    }
+    @Test void nativeProtectionRevokedDuringContainerCallbackCannotDiscloseOrTransfer() {
+        barrel.setItem(0,new ItemStack(Blocks.DIRT,12));
+        doAnswer(i->{when(level.mayInteract(body.owner(),target)).thenReturn(false);return true;}).when(body).useAllowed(any(),any());
+        assertEquals("interrupted",body.commit(action("mc.view_container"),()->true).code());
+        assertEquals(12,barrel.getItem(0).getCount()); assertTrue(hand.get().isEmpty());
+    }
     @Test void protectedPlacementDoesNotConsumeOrPlace() {
         when(level.getBlockState(target)).thenReturn(Blocks.AIR.defaultBlockState()); hand.set(new ItemStack(Blocks.DIRT,3)); allowed(false);
         assertEquals("interrupted",body.commit(place(),Blocks.AIR.defaultBlockState().toString(),()->true).code());

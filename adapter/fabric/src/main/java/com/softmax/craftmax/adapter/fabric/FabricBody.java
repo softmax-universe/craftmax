@@ -93,9 +93,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         BlockHitResult hit = level().clip(new ClipContext(entity.getEyePosition(), to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, entity));
         return hit.getType() == HitResult.Type.MISS || target != null && target.equals(hit.getBlockPos());
     }
+    boolean nativeInteraction(BlockPos p) {
+        ServerPlayer player = owner();
+        // Fabric callbacks supplement, not replace, vanilla spawn protection.
+        return player != null && level().mayInteract(player, p);
+    }
     String access(BlockPos p) {
         String policy = workRefusal(); if (policy != null) return policy;
-        if (!claimed(p)) return "not_in_claim";
+        if (!claimed(p) || !nativeInteraction(p)) return "not_in_claim";
         return visible(net.minecraft.world.phys.Vec3.atCenterOf(p), p, 4) ? null : "out_of_reach";
     }
     static boolean simple(BlockState s) { Identifier id = BuiltInRegistries.BLOCK.getKey(s.getBlock()); return id.getNamespace().equals("minecraft") && SIMPLE.contains(id.getPath()); }
@@ -133,7 +138,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             Block b = requested(a);
             if (b == null || !simple(b.defaultBlockState()) || hand().isEmpty() || hand().getItem() != b.asItem()) return "no_item";
             if (!current.isAir() || !level().getEntities(entity, new AABB(p)).isEmpty() || entity.getBoundingBox().intersects(new AABB(p))) return "occupied";
-            if (support(a) == null) return "no_support";
+            BlockPos supporting = support(a);
+            if (supporting == null) return "no_support";
+            if (!nativeInteraction(supporting)) return "not_in_claim";
         }
         return null;
     }
@@ -156,7 +163,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (!dig && (supporting == null || !useAllowed(supporting, Direction.getApproximateNearest(p.getX()-supporting.getX(), p.getY()-supporting.getY(), p.getZ()-supporting.getZ())))) return interrupted("protected");
         if (!active.getAsBoolean() || check(a, original) != null || !ItemStack.matches(oldHand,hand())
             || !level().getBlockState(p).equals(before)
-            || supporting != null && !level().getBlockState(supporting).equals(supportBefore)) return interrupted("world changed during callback");
+            || supporting != null && (!nativeInteraction(supporting) || !level().getBlockState(supporting).equals(supportBefore))) return interrupted("world changed during callback");
         BlockState after = dig ? Blocks.AIR.defaultBlockState() : requested(a).defaultBlockState();
         if (!level().setBlock(p, after, Block.UPDATE_CLIENTS)) return interrupted("world refused change");
         ItemStack next = dig ? oldHand.isEmpty() ? new ItemStack(before.getBlock()) : oldHand.copyWithCount(oldHand.getCount()+1) : oldHand.copyWithCount(oldHand.getCount()-1);
