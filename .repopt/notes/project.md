@@ -17,7 +17,7 @@
 
 - Regression (#70): `evals/gate/README.md`, `bash scripts/check.sh fast`. Required CI: `OPTIMIZE.md`; physical full384 runs on fresh owned Paper for non-prose/unknown diffs; known prose-only reports success. Main protection/demo require it.
 
-- AIDE 2 app: `connector/aide2.mjs`, usage/limits in `connector/README.md`; `aide.2`/frontend first-frame auth, live-capability hello; underscore names; FL-1 discovery pulls/flat acts default30; strict wire. Workspace-exclusive lifecycle; chat pins body+owner, no history/uncertain replay. `AIDE2_HARNESS=../aide-harness node --test connector/test/aide2-upstream.test.mjs` pins unmodified aed968b relay/parser (hosting stub/backend peer, not Paper/inference).
+- AIDE 2 app: `connector/aide2.mjs`, `connector/README.md`; 0.6.0 UUID frames/method dispatch, `aide.2` auth/hello; FL-1 pulls/flat acts default30. Workspace-exclusive; chat pins body+owner, no history/uncertain replay. Slim bridge preserves ingress/stop fences; SDK history/retry unsuitable. `AIDE2_HARNESS_V4=$PWD/../aide-harness node --test connector/test/aide2-v4.test.mjs` (Node24.12) pins a95c881 actual backend/demo relay, not Paper/inference. Legacy aed968b check uses `AIDE2_HARNESS`.
 - Legacy AIDE shim (partial #42): `connector/runtime/aide-shim.md`; stateless mapping/bounded session, real backend/Paper two-action block move. Guest/adapter-kill boxes open.
 - **Menu jobs (#59):** `minds/menu/README.md`; fixed labels, capability/page/owner gates, typed skill dispatch. Paper US-OWN-08 is click-only; trusted immutable body acts/claim/materials/delivery bindings, not production discovery.
 

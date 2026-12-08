@@ -1,6 +1,6 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
 
-- FL-1: discovery must prune/reset and preserve live metadata; flat registration schemas must accept the same forms as dispatch without dropping wire constraints. Idle proof needs unchanged registration plus a missing-pong negative control, not merely an open socket.
+- AIDE0.6/FL-1: UUID chat/presence must not consume the request cache or get replies; sense needs unique UUIDs. Verify actual pinned v4 interop, not a replacement backend. Catalog hello retains subscriptions; presence revokes. Discovery prunes/reset; flat schemas retain constraints. Idle needs stable registration and missing-pong control.
 
 - Learning: test scope-preserving reflection reopen, shared owner scan caps, busy/away refusal and exact demo confirmation revocation; synthetic attestations are not native owner-edit proof.
 

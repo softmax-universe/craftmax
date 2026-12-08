@@ -1,5 +1,5 @@
 // AIDE 2 app boundary. Adapter transport and all text authority stay in Connector.
-// Contract: aide-harness aed968bd6d28cd81dd81c54accaff313a32beb89.
+// Contract: aide-sdk v0.6.0 PROTOCOL.md; aide-harness-v4 a95c881.
 import { EventEmitter } from 'node:events';
 import { createHash, randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
@@ -155,7 +155,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #request(method, params) {
     if (this.pending.size >= this.maxRequests) return Promise.reject(refusal('busy'));
-    const id = `craftmax-${randomUUID()}`;
+    const id = randomUUID();
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => { this.pending.delete(id); reject(refusal('timeout')); }, this.timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
@@ -205,12 +205,14 @@ export class Aide2Bridge extends EventEmitter {
       }
       return;
     }
+    // 0.6.0 notifications also have IDs. Method, not ID, owns dispatch.
+    if (m.method === 'chat.message') { this.#chat(m.params); return; }
+    if (m.method === 'chat.state') return; // Status carries no action authority.
     if (m.method && m.id !== undefined) {
       if (!(typeof m.id === 'string' || Number.isSafeInteger(m.id))) throw Error('id');
       this.#answer(m); return;
     }
-    if (m.method === 'chat.message') { this.#chat(m.params); return; }
-    if (m.method) return; // chat.state and unknown notifications carry no authority
+    if (m.method) return; // Tolerate legacy id-less frames without granting authority.
     const p = this.pending.get(m.id);
     if (!p) return;
     clearTimeout(p.timer); this.pending.delete(m.id);
@@ -220,7 +222,13 @@ export class Aide2Bridge extends EventEmitter {
     if (!this.bound || this.present === false || this.registering) return;
     const params = registration(this.connector, this.app), encoded = registrationDigest(params);
     if (encoded === this.registered) return;
-    this.ready = false; this.#clearSubscriptions();
+    // Catalog-only hello retains subscriptions to sensors still registered.
+    // Presence/connection changes clear them in #reset, without offline replay.
+    const sensors = new Set(params.sensors.filter(s => s.subscribe).map(s => s.name));
+    for (const [sensor, held] of this.subscriptions) if (!sensors.has(sensor)) {
+      clearTimeout(held.timer); this.subscriptions.delete(sensor);
+    }
+    this.ready = false;
     this.registering = true;
     const epoch = this.epoch;
     this.#request('hello', params).then(result => {
@@ -230,6 +238,7 @@ export class Aide2Bridge extends EventEmitter {
       this.thread = result.chat.thread;
       if (Number.isSafeInteger(result.chat.last_seq)) this.chatSeq = Math.max(this.chatSeq, result.chat.last_seq);
       this.ready = true; this.registered = encoded;
+      for (const sensor of this.subscriptions.keys()) this.#push(sensor);
       this.emit('status', { state: 'ready' });
     }).catch(e => {
       if (this.epoch !== epoch) return;
@@ -350,7 +359,7 @@ export class Aide2Bridge extends EventEmitter {
     const params = { sensor, seq: ++held.seq };
     if (sensor === 'mc_state') { params.value = { bodies: [...this.states.values()] }; held.changed = false; }
     else { params.events = held.events; params.dropped = held.dropped; held.events = []; held.dropped = 0; }
-    try { this.#send({ jsonrpc: '2.0', method: 'sense', params }); }
+    try { this.#send({ jsonrpc: '2.0', id: randomUUID(), method: 'sense', params }); }
     catch { this.#disconnect(); }
   }
   #chat(params) {

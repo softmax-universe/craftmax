@@ -1,0 +1,45 @@
+name: AIDE 2 interop
+on:
+  pull_request:
+    paths:
+      - 'connector/**'
+      - 'driver/src/**'
+      - 'spec/**'
+      - '.github/workflows/aide2.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'connector/**'
+      - 'driver/src/**'
+      - 'spec/**'
+      - '.github/workflows/aide2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  aide2-v4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: craftmax
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: softmax-universe/aide-harness-v4
+          ref: a95c88151e4b7ad1cbe33f611f37be59cb43a2a1
+          path: aide-harness
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - run: npm --prefix aide-harness/controller ci
+      - run: npm --prefix craftmax/driver ci
+      - run: npm --prefix craftmax/connector ci
+      - run: npm --prefix craftmax/minds ci --ignore-scripts
+      - name: Connector suite including actual v4 backend and demo relay
+        working-directory: craftmax
+        env:
+          AIDE2_HARNESS_V4: ${{ github.workspace }}/aide-harness
+        run: npm --prefix connector test
