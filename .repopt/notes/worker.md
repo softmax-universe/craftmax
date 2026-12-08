@@ -3,7 +3,7 @@
 - `coglets/minecraft-villager/README.md`.
 - `minds/model-port/`
 - Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
-- Hygiene: source `<1,000` LOC; `minds/` review at 500. `python3 scripts/file_size_ratchet.py`: shrink allowances. Fix model behavior at source, not regex intent routers: trace → prompt/schema/grounding + eval. Keep safety/auth guards.
+- Hygiene: source `<1,000` LOC; `minds/` review at 500; `python3 scripts/file_size_ratchet.py`. Trace → prompt/schema/grounding + eval, not regex intent routers; retain safety/auth guards.
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
