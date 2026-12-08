@@ -7,13 +7,18 @@
 - `minds/model-port/README.md`: token refresh; no partial recordings.
 
 - Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Model fixes: prompts/schema/grounding + eval; safety/auth stay coded.
+- Villager: `coglets/minecraft-villager/README.md`.
+- Golem: `docs/demo/adapter.md`.
+- `minds/model-port/README.md`: token refresh; no partial recordings.
+- Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
+- Hygiene: source `<1,000` LOC, minds500; `python3 scripts/file_size_ratchet.py`. Fix model behavior via prompts/schemas/grounding + eval, not regex routers; safety/auth stay coded.
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Owner-wall: `product-owner-wall` captures clarification/receipts/nested core before effects; receive faults latch flush.
 
 - Compose: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
 - Survival/kit: `docs/survival-body-ops.md`, `demo/kit-selftest.md`.
-- Away: `minds/away/README.md`; durable replay captures controls/checkpoints. Admission≠route appearance; reference≠product.
+- Away: `minds/away/README.md`; `product-away` full pre-effect capture; only `reference-away` projects durable checkpoints. Admission≠route appearance.
 
 - TLS: `OutboxTest`/`SecureEndpointTest`: drain<2s, encrypted replacement blocked despite pongs; drain/force-close250ms, independent close, one ping. `demo/close-diagnostic.md`.
 
