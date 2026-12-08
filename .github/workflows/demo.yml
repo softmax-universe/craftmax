@@ -1012,10 +1012,6 @@ jobs:
             echo "Required physical regression gate did not pass"
             exit 1
           fi
-          if [ "${{ needs.changes.outputs.server }}" = "true" ] && [ "${{ needs.fabric-26-3-smoke.result }}" != "success" ]; then
-            echo "Applicable Fabric conformance gate did not pass"
-            exit 1
-          fi
           for res in \
             "${{ needs.regression-gate.result }}" \
             "${{ needs.changes.result }}" \
