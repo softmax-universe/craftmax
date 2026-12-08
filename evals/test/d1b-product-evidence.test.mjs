@@ -42,6 +42,18 @@ test('D1b preserves pre-cleanup review executions without relabeling their sourc
   }
  }
 });
+test('D1b preserves pre-merchant executions at their original exact source identity',()=>{
+ const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-97b2d8f-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
+ assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
+ const hashes=new Map();
+ for(const r of rows){
+  assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
+  for(const [p,hash] of Object.entries(r.sourceSha256)){
+   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`97b2d8f5453700d565cbdd55496a00118b777ab0:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
+   assert.equal(hashes.get(p),hash,p);
+  }
+ }
+});
 test('D1b retains exact-source product executions for all three IDs and both authenticated classes',()=>{
  const manifest=execFileSync('git',['ls-files','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
