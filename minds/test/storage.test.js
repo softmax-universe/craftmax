@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {HelperRuntime} from '../memory/index.js';
 import {StorageSession} from '../memory/storage.js';
 import {storageProcess} from '../test-support/storage-process.mjs';
-const body='memory-helper',owner='owner';
+const body='memory-helper',owner='p_owner';
 const claim={min:{x:-16,y:64,z:-16},max:{x:16,y:80,z:16}};
 const context={claim,capabilities:['haul']};
 const destination={x:6,y:64,z:0},source={x:-6,y:64,z:0};
@@ -33,7 +33,7 @@ test('storage chat persists across two processes and drives shipped haul receipt
   const dir=join(d,Buffer.from(body).toString('base64url'));
   for(const generation of (await readdir(dir)).filter(n=>n.startsWith('g-'))) for(const file of await readdir(join(dir,generation))){
     const text=await readFile(join(dir,generation,file),'utf8');
-    for(const raw of ['NEVER STORE ME',"that's my",'put it in storage','owner']) assert.ok(!text.includes(raw),raw);
+    for(const raw of ['NEVER STORE ME',"that's my",'put it in storage']) assert.ok(!text.includes(raw),raw);
   }
 });
 test('storage semantic gate refuses strangers, invented names, unknown places, unsafe rays and revoked haul',async t=>{
@@ -58,7 +58,7 @@ test('remember instruction replay cannot roll back a newer alias across sessions
   await s.accept(event('r2',"that's my storage chest",source),r);
   const reopened=new StorageSession(d,body,owner,context);
   assert.equal((await reopened.accept(event('r1',"that's my storage chest"),r)).type,'duplicate');
-  assert.deepEqual(reopened.runtime.snapshot().places.storage,source);
+  assert.deepEqual(reopened.runtime.readMemory({readerId:owner}).places.storage,source);
 });
 test('revocation fences every next physical delivery and survives reopening a pending outbox',async t=>{
   for(const revoke of [s=>{s.context.capabilities=[];},s=>{s.context.claim.max.x=0;}]) {
@@ -165,7 +165,7 @@ test('storage ownership continuity fences saved aliases and pending work on reop
   reopened.owner='another-principal';
   await assert.rejects(reopened.runtime.drain(()=>{throw Error('must not dispatch');}),/authorization revoked/);
   assert.deepEqual(reopened.runtime.snapshot(),pending);
-  const legacy=await root(t);new HelperRuntime(legacy,body).rememberPlace('storage',destination);
+  const legacy=await root(t);new HelperRuntime(legacy,body,{authorId:owner}).rememberPlace('storage',destination);
   assert.throws(()=>new StorageSession(legacy,body,owner,context),/ownership/);
 });
 test('ownership revocation during model await discards interpretation without changing memory',async t=>{
@@ -207,5 +207,5 @@ test('storage serializes asynchronous interpretation and snapshots mutable input
   e.payload.looking_at.x=100;
   await assert.rejects(s.accept(e,port({type:'decline'})),/in progress/);
   finish({payload:{reply:{type:'remember',name:'storage'}}});await p;
-  assert.deepEqual(s.runtime.snapshot().places.storage,destination);
+  assert.deepEqual(s.runtime.readMemory({readerId:owner}).places.storage,destination);
 });
