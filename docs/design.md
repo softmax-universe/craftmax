@@ -40,6 +40,17 @@ the ingress. Each transcript enters ordinary `mc.heard` grounding and
 `minds/reply-filter/`; mandatory Paper moderation is unchanged. Revocation,
 expiry and disconnect fence late recognition. See [setup and evidence limits](../connector/voice/README.md).
 
+## Surveyed build planning
+
+The pure reference build controller supports job-bound empty-site surveys, finite
+safe dimension defaults confirmed by the exact owner-only shown receipt, and
+additive one-block-wide roads with cardinal ≤1-block grade transitions.
+[Typed contract and limits](../minds/core/build-survey.README.md): explicit visible
+air/natural support plus player-build exclusions; unknown cells fail closed.
+This adds no production survey producer or chat grounding; capped non-air
+observations alone cannot establish a whole empty site. Ordinary adapter
+claim/occupancy/support authority remains unchanged.
+
 ## Source engineering hygiene
 
 Hand-written source is decomposed by responsibility before 1,000 LOC (`minds/` review trigger: 500). The [source-size probe](../scripts/file_size_ratchet.py) enforces physical-line ceilings with [shrink-only allowances](../.repopt/file-size-allowlist.json), excluding generated/vendor code, JSON and locks. [AGENTS.md](../AGENTS.md#source-hygiene) defines the fix-model-at-source policy: improve prompts/schemas/grounding from traces and evals, not regex intent routers; deterministic safety and authorization remain coded guards.
