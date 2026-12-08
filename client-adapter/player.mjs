@@ -28,7 +28,7 @@ export async function createPlayerLifecycle(options, dependencies = {}) {
 async function makePlayer({ connection, ownerUuid, upstream, events, authorize, reply, dataClass = 'minor', survivalOps = [], survivalProfiles = [] },
   { joinOwner = joinPlayer, createBridge = createBodyBridge, createSession = createWireSession } = {}, reset) {
   const linkedUuid = checkedUuid(ownerUuid);
-  if (!Array.isArray(survivalOps) || survivalOps.some(op => !['mc.eat', 'mc.torch', 'mc.sleep', 'mc.explore', 'mc.attack', 'mc.harvest', 'mc.till_sow', 'mc.craft', 'mc.smelt'].includes(op))) throw new Error('unknown survival operation');
+  if (!Array.isArray(survivalOps) || survivalOps.some(op => !['mc.eat', 'mc.torch', 'mc.sleep', 'mc.explore', 'mc.attack', 'mc.harvest', 'mc.till_sow', 'mc.craft', 'mc.smelt', 'mc.feed', 'mc.breed'].includes(op))) throw new Error('unknown survival operation');
   survivalOps = [...new Set(survivalOps)];
   survivalProfiles = checkedSurvivalProfiles(survivalProfiles, survivalOps);
   if (!['minor', 'adult'].includes(dataClass)) throw new Error('invalid owner data class');
