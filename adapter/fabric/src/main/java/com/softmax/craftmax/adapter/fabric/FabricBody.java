@@ -59,6 +59,12 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         runner.cancel(reason);
     }
     long generation() { return generation; }
+    // For effects outside TaskRunner, retain both the originating socket and the
+    // monotonic cancellation generation; a kill/release ABA never renews custody.
+    boolean custody(long originGeneration,Object originSession) {
+        return runtime.bodies.get(helper.id())==this && generation==originGeneration
+            && runtime.connection==originSession && workRefusal()==null;
+    }
     boolean admitting() { return admitting; }
     void tickTasks() { if(!admitting) runner.tick(); }
     void submit(Action action,java.util.function.Consumer<Result> done) {
@@ -94,7 +100,13 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     @Override public boolean walks(){return helper.kind().equals("golem");}
     @Override public void navigate(Vec3 target,double radius,long now,BooleanSupplier active){navigation.tick(target,radius,now,active);}
-    void tickBody(){if(walks()){if(workRefusal()==null)navigation.fall();if(rig==null)rig=new FabricGolemRig(this);rig.tick();}}
+    void tickBody(){
+        if(walks()){
+            long originGeneration=generation;Object originSession=runtime.connection;
+            navigation.fall(()->custody(originGeneration,originSession));
+            if(rig==null)rig=new FabricGolemRig(this);rig.tick();
+        }
+    }
     void removeRig(){if(rig!=null){runtime.retiredRigs.add(rig);rig=null;}}
     ServerLevel level() { return (ServerLevel)entity.level(); }
     String dimension() { return level().dimension().identifier().toString(); }

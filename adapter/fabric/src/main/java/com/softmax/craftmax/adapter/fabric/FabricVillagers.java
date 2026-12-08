@@ -70,7 +70,7 @@ final class FabricVillagers {
         return value==null?Map.of():FabricState.JSON.convertValue(value,new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){});
     }
     void quit(ServerPlayer player){quests.remove(player.getUUID());windows.cancelPlayer(runtime.state.playerId(player.getUUID()));}
-    void tick(){windows.expire();for(Walker w:List.copyOf(villagers.values())){if(w.entity.isRemoved()){unload(w.entity);continue;}w.configure();w.runner.tick();if(w.workRefusal()==null)w.navigation.fall();}}
+    void tick(){windows.expire();for(Walker w:List.copyOf(villagers.values())){if(w.entity.isRemoved()){unload(w.entity);continue;}w.configure();w.runner.tick();Object session=runtime.connection;w.navigation.fall(()->connected(session) && w.workRefusal()==null);}}
     void clear(){quests.clear();windows.clear();for(Walker w:List.copyOf(villagers.values())){w.runner.cancel("body_gone");w.entity.discard();}villagers.clear();}
     String spawn(ServerLevel level,String name,double x,double y,double z,boolean mobile){
         runtime.assertThread();

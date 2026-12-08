@@ -216,11 +216,12 @@ final class FabricRuntime implements ActionHandler {
         }
         if(a.op().equals("mc.reply")) {
             ServerPlayer owner=b.owner(); if(owner==null) { terminal.accept(Result.rejected("no_owner_online","owner unavailable")); return; }
+            long originGeneration=b.generation();Object originSession=connection;
             Moderator.Decision decision;
             try { decision=moderator.moderate((String)a.args().get("text"),dataClass(b.helper.owner())); }
             catch(RuntimeException e) { terminal.accept(Result.rejected("moderation_dropped","moderator unavailable")); return; }
             if(decision==null || decision.dropped()) { terminal.accept(Result.rejected("moderation_dropped","line refused")); return; }
-            if(b.workRefusal()!=null || b.owner()!=owner){terminal.accept(Result.rejected("no_owner_online","custody lost during moderation"));return;}
+            if(!b.custody(originGeneration,originSession) || b.owner()!=owner){terminal.accept(Result.rejected("no_owner_online","custody lost during moderation"));return;}
             // Private system message only; never broadcast helper replies.
             owner.sendSystemMessage(Component.literal("[AI] "+b.helper.name()+": "+decision.text()));
             terminal.accept(new Result("done","shown","",Map.of("shown",decision.text(),"moderation",decision.status()))); return;

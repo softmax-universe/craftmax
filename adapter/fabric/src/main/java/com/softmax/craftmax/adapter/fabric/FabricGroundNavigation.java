@@ -101,10 +101,13 @@ final class FabricGroundNavigation {
         Vec3 from=position();entity.setYRot((float)Math.toDegrees(Math.atan2(from.x()-p.x(),p.z()-from.z())));
         entity.snapTo(p.x(),p.y(),p.z());
     }
-    void fall() {
+    void fall(BooleanSupplier active) {
+        if(!active.getAsBoolean())return;
         Vec3 at=position(),next=at;
         for(int i=1;i<=5;i++){Vec3 p=new Vec3(at.x(),at.y()-i*.05,at.z());if(!clear(p))break;next=p;}
-        if(next.y()<at.y())move(next);
+        // clear() calls host claim policy. Its return value cannot renew revoked
+        // custody, even if a callback restores the kill/opening state before return.
+        if(next.y()<at.y() && active.getAsBoolean())move(next);
     }
     void stop(){entity.getNavigation().stop();route=List.of();target=null;nextStep=0;}
 }

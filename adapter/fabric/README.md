@@ -52,7 +52,10 @@ Native break operations invoke Fabric's owner-attributed BEFORE break veto;
 placement invokes the block-use veto at the supporting face; container view and
 transfers invoke block-use before disclosure or mutation. A non-PASS use result
 fails closed. Native locks and canOpen also apply. Callback custody, block/hand
-and container snapshots are rechecked before effects. Double chests authorize
+and container snapshots are rechecked before effects. Passive ground falling and
+private replies also retain the originating socket, registered body identity and
+monotonic cancellation generation across host callbacks; kill/release or rollout
+exclusion/restoration cannot renew a pending effect's authority. Double chests authorize
 both halves (claim, reach, visibility, locks, obstruction and native use veto),
 with stable vanilla slot ordering and post-callback topology/content fencing.
 Spectator/adventure owners cannot authorize native block or container work;
