@@ -132,10 +132,11 @@ test('owner lookup rebind after grounding cannot admit an old model result',asyn
     if(armed){armed=false;host.connect();}
     return {owner:'p_owner',admission:c.admission};
   }});
-  t.after(()=>host.close());host.connect();
+  host.connect();
   const pending=host.admitGrounded('p_owner',()=>new Promise(r=>{reply=r;}),c.context);
   armed=true;reply(c.event.payload);assert.deepEqual(await pending,{disposition:'superseded'});
   assert.equal(host.status('p_owner').goal,null);
+  host.close();
 });
 
 test('prepared final custody predicate runs after the injected pacing clock',async t=>{
@@ -146,4 +147,35 @@ test('prepared final custody predicate runs after the injected pacing clock',asy
   t.after(()=>c.stop());c.start();await until(()=>c.routes.size===1);
   const r=await c.act('mc.stop',bodyId(1),{},{admit:()=>{armed=true;return ()=>current;}});
   assert.equal(r.result.code,'host_action_superseded');assert.equal(wire.applications.length,0);
+});
+
+for(const disposition of ['blocked','done'])test(`${disposition} goal survives unavailable explanatory text without a fabricated receipt`,async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'silent-custody-'));
+  const wire=await wireEndpoint(t),connector=new Connector({servers:[wire.config]});
+  t.after(()=>connector.stop());connector.start();await until(()=>connector.routes.size===1);
+  const id=bodyId(1),config=configuration('move-block'),world=endpoint('move-block');
+  connector.routes.get(id).capabilities.ops.push('mc.query','mc.dig','mc.place','mc.goto');
+  wire.respond=(ws,m)=>{
+    const result=world.apply({kind:m.method,body,correlation_id:m.id,payload:m.params.args}).payload;
+    result.note='';if(m.method==='mc.stop')result.evidence={cancelled:null};
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result}));
+  };
+  const host=new JobCustody({connector,root,body:id,
+    context:()=>({owner:'p_owner',admission:config.admission}),authorize:()=>true});
+  t.after(()=>{host.close();fs.rmSync(root,{recursive:true,force:true});});
+  host.connect();host.admit('p_owner',config.context,config.event.payload);
+  const goal=host.status('p_owner').goal;
+  if(disposition==='blocked') {
+    host.pause('p_owner');await host.drain();host.resume('p_owner');await host.drain();
+    world.world.held={item:'minecraft:glass',count:1};
+    connector.emit('notification',{message:{method:'mc.state',params:{body:id,data:world.state()}}});
+  }
+  await assert.rejects(host.drain(),/uncertain job delivery: text_suppressed/);
+  const state=host.snapshot();
+  assert.equal(state.custody.status,disposition);assert.deepEqual(host.status('p_owner').goal,goal);
+  if(disposition==='blocked')assert.deepEqual(host.status('p_owner').reason,{code:'reconciliation_required'});
+  assert.equal(wire.applications.some(m=>m.method==='mc.reply'),false);
+  assert.equal(state.outbox.length,0,'uncertain text is retired, not acknowledged or replayed');
+  assert.equal(world.mutations.length,disposition==='done'?2:0);
+  await assert.rejects(host.drain(),/fresh authenticated route/);
 });

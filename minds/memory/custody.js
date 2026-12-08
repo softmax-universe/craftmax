@@ -1,5 +1,6 @@
 // Retained-goal lifecycle for the observed (never outbox-replaying) host.
 import {ObservedJobRuntime} from './recovery.js';
+import {randomUUID} from 'node:crypto';
 const copy = structuredClone;
 const terminal = new Set(['done','unsupported','cancelled']);
 const suspended = new Set(['paused','cancelled']);
@@ -90,8 +91,11 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
       // A fresh stop requested this observation. It may arrive before its
       // receipt; retire that request before the family's new recovery barrier.
       if(s.custody?.stopId){delete s.custody.stopId;this.save(s);}
-      this.connected=false;
-      super.connect(admission);
+      // This is recovery on the already admitted transport, not a new connect.
+      // State may arrive during the request's drain: live() retires the awaited
+      // ID and dispatches the family's new stop independently of that receipt.
+      this.live({kind:'body.appeared',body:s.helperId,
+        payload:{...admission,session:randomUUID().replaceAll('-','')}});
     }
     return super.observe(payload);
   }

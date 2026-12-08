@@ -14783,9 +14783,9 @@
   },
   "minds/memory/custody.js": {
     "classification": "legacy-callback",
-    "executableSignature": "b70d96f0dc63ae0f6c72687060e7d60e8b5affc88452c138305b9a604fd60fc6",
-    "callsSignature": "267883fde27e0cebbf716d23ede3ff7c5469ca13063a0ef699a7b2470553b035",
-    "callCount": 59,
+    "executableSignature": "49ad888f82794a7179af234b44d4ef75eb2bee297be2cee22b09fbce2325e65c",
+    "callsSignature": "d0e1a57cf8b8a0ad93c452e1b0b83e0d0180f890428650e29e2821808f105873",
+    "callCount": 61,
     "sendSites": [],
     "imports": [
       {
@@ -14793,6 +14793,12 @@
         "specifier": "./recovery.js",
         "target": "minds/memory/recovery.js",
         "signature": "5cd07f9fc203df608f143b22ee148071124ef621bf5886627af71a5a05447237"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
       }
     ]
   },
