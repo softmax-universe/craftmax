@@ -131,6 +131,57 @@ previously failing classes. The probe asserts the whole-method hook is actually
 present on each previously oversized method, not merely a nonthrowing transform.
 It is NOT a full writer census or graph/native acceptance gate.
 
+## Indirect writers and recorded graph inputs — checkpoint
+
+Required invariant is unchanged: useful complete world/inventory custody with
+real generation-fenced helper resume consumption. This checkpoint does NOT
+qualify production grants, satisfy the prerequisite, or authorize merging.
+The binding requirement is implementation in this same PR, not a deployment,
+signing, soak or human-decision gate.
+
+Suggested mechanism advanced:
+
+- Retained bootstrap collection/bulk writer method references are redirected to
+  ordinary visible bridges before store transformation. This covers hidden
+  lambda callers even when the reference predates the lease. Preserve bound
+  receiver subtypes; a generic receiver in a static bridge breaks JVM lambda
+  capture validation. Serializable writer references and unknown writer
+  bootstraps fail transformation/stop the ledger rather than silently changing
+  serialization semantics or accepting an unmonitored caller.
+- Reflective JDK mutators resolve instance receivers or static bulk destination
+  arguments. Reflected instrumented bodies keep their own barriers; native
+  getters must not create spurious write evidence. Instance/array VarHandle
+  writes resolve the actual coordinate; unknown MethodHandle/Unsafe and static
+  VarHandle scopes remain conservative opaque fences. This is not an exhaustive
+  native/JNI or class-definition proof.
+- PDC/NBT and fastutil readers now require defining-loader input bytes actually
+  recorded after successful transformation, with no inherited-resource fallback.
+  The bounded input registry includes eligible application/server definitions.
+
+Executed verification:
+
+- 119 custody tests, 583 adapter tests: zero failures/errors/skips. Includes
+  retained pre-lease references, inherited receiver capture, reflective map/fill/
+  arraycopy, destination-isolated array/VarHandle writes, unknown-handle epoch
+  loss and serializable writer rejection.
+- Independent narrow review found reflected static sort/replaceAll shadowed by
+  the instance-collection dispatch. A transformed-fixture test reproduced HELD
+  inside the JDK comparator before the fix. The fixed test requires LOST before
+  that callback for Collections and Arrays sorts, while another receipt survives.
+  This review is not exact-final-head production approval.
+- `native-indirect-paper.json` records actual pinned Paper execution, including
+  the retained raw PDC map method-reference and reflected identical-map writes,
+  in addition to both ProtectionFixture identical-content replacements and prior
+  alias/helper/unrelated-owner cases. Source hashes are checked before/after
+  execution and owned three-port shutdown is verified by the harness.
+
+Still implement the whole-region world/chunk/palette/block-entity and equipment/
+item/component binder, exact BlockWorld/HelperInventory commits and real resume
+consumer. MonitorRuntime still has no qualified production supplier. Do not
+replace that missing proof with a true constant or promote this partial TEST
+ledger. The remaining work stays on this one draft PR; no CI polling is needed
+until the producer exists.
+
 ## Destination-scoped native attempts — current checkpoint
 
 Required invariant remains COMPLETE native world/inventory/equipment/PDC custody,

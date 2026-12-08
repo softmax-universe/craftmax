@@ -59,10 +59,7 @@ final class PaperPdcGraph implements NativeGraph.Reader {
         return field;
     }
     private static void verify(Class<?> type, String expected) throws IOException, NoSuchAlgorithmException {
-        try (InputStream in = type.getResourceAsStream("/" + type.getName().replace('.', '/') + ".class")) {
-            if (in == null || !HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(in.readAllBytes())).equals(expected))
-                throw new IllegalArgumentException("unsupported pinned PDC bytes: " + type.getName());
-        }
+        NativeInputs.verify(type, expected);
     }
     @Override public Object owner(Object value) { return jdk.owner(value); }
     @Override public List<Object> children(Object value) {

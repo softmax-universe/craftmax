@@ -8,10 +8,11 @@ import java.util.*;
  * .class resource. This does NOT certify later transformers or writer coverage. */
 final class NativeInputs {
     private static final IdentityHashMap<ClassLoader, Map<String,String>> INPUTS = new IdentityHashMap<>();
-    private static final Set<String> WATCHED = Set.of("org/bukkit/craftbukkit/block/CraftBlock",
-        "net/minecraft/core/BlockPos", "net/minecraft/core/Vec3i");
+    private static final int MAX_INPUTS = 65_536;
     private static int count;
-    static boolean watches(String name) { return WATCHED.contains(name); }
+    static boolean watches(String name) {
+        return name != null; // called only after eligible bytecode transformed successfully
+    }
     static synchronized void record(ClassLoader loader, String internalName, byte[] input) {
         String sha;
         try { sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(input)); }
@@ -22,9 +23,13 @@ final class NativeInputs {
             if (!previous.equals(sha)) throw new IllegalStateException("native input identity changed: " + internalName);
             return;
         }
-        if (count >= 256) throw new IllegalStateException("native input provenance capacity exhausted");
+        if (count >= MAX_INPUTS) throw new IllegalStateException("native input provenance capacity exhausted");
         if (byName == null) { byName = new HashMap<>(); INPUTS.put(loader,byName); }
         byName.put(internalName,sha); count++;
+    }
+    static synchronized boolean observed(Class<?> type) {
+        Map<String,String> byName = INPUTS.get(type.getClassLoader());
+        return byName != null && byName.containsKey(type.getName().replace('.', '/'));
     }
     static synchronized void verify(Class<?> type, String expected) {
         Map<String,String> byName = INPUTS.get(type.getClassLoader());

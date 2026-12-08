@@ -12,6 +12,16 @@ import com.softmax.craftmax.custody.CustodyLedger.*;
 class PinnedFastutilGraphTest {
     private PinnedFastutilGraph reader;
     private NativeGraph graph;
+    @BeforeAll static void recordInputs() throws Exception {
+        // This graph-only test has no startup transformer. Explicitly supply the
+        // exact original bytes; production has no resource-lookup fallback.
+        for (Class<?> type : List.of(Object2ObjectOpenHashMap.class,
+                Class.forName("it.unimi.dsi.fastutil.objects.AbstractObject2ObjectFunction"))) {
+            try (InputStream in = type.getResourceAsStream("/" + type.getName().replace('.', '/') + ".class")) {
+                NativeInputs.record(type.getClassLoader(), type.getName().replace('.', '/'), in.readAllBytes());
+            }
+        }
+    }
     @BeforeEach void setup() throws Exception {
         reader = new PinnedFastutilGraph(getClass().getClassLoader(), 128);
         graph = new NativeGraph(value -> {

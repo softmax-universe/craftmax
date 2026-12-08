@@ -30,6 +30,7 @@ final class StoreTransformer {
     byte[] transform(byte[] original) { return transform(original, StoreTransformer.class.getClassLoader()); }
 
     byte[] transform(byte[] original, ClassLoader loader) {
+        original = IndirectWriters.bridge(original);
         try { return transform(original, loader, false, Set.of()); }
         catch (MethodTooLargeException tooLarge) {
             // Array outlining preserves precise resource barriers when possible.
@@ -173,14 +174,34 @@ final class StoreTransformer {
                             && COLLECTION_WRITES.contains(method);
                         boolean reflective = opcode != INVOKESTATIC && owner.equals("java/lang/reflect/Field")
                             && method.startsWith("set") && !method.equals("setAccessible");
-                        if (destination >= 0 || collection || reflective) {
+                        boolean invocation = owner.equals("java/lang/reflect/Method") && method.equals("invoke");
+                        boolean varHandle = owner.equals("java/lang/invoke/VarHandle") && opaqueInvocation(owner, method);
+                        boolean opaque = opaqueInvocation(owner, method);
+                        if (destination >= 0 || collection || reflective || opaque || invocation) {
                             Type[] args = Type.getArgumentTypes(desc);
                             int[] locals = new int[args.length];
                             for (int i = args.length - 1; i >= 0; i--) {
                                 locals[i] = local("arg" + i, args[i]); storeLocal(locals[i], args[i]);
                             }
                             String callSite = site("call:" + owner + "." + method + desc);
-                            if (collection) hookReceiver(-1, callSite);
+                            if (varHandle) {
+                                dup();
+                                if (args.length == 0) visitInsn(ACONST_NULL);
+                                else { loadLocal(locals[0], args[0]); box(args[0]); }
+                                if (args.length > 0 && (args[args.length - 1].getSort() == Type.OBJECT
+                                        || args[args.length - 1].getSort() == Type.ARRAY))
+                                    loadLocal(locals[args.length - 1], args[args.length - 1]);
+                                else visitInsn(ACONST_NULL);
+                                push(callSite);
+                                invokeStatic(HOOK, new Method("beforeVarHandle", "(Ljava/lang/invoke/VarHandle;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;"));
+                            } else if (invocation) {
+                                dup(); loadLocal(locals[0], args[0]); loadLocal(locals[1], args[1]);
+                                push(callSite);
+                                invokeStatic(HOOK, new Method("beforeInvocation", "(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;"));
+                            } else if (opaque) {
+                                push(callSite);
+                                invokeStatic(HOOK, new Method("opaque", "(Ljava/lang/String;)Ljava/lang/Object;"));
+                            } else if (collection) hookReceiver(-1, callSite);
                             else if (reflective) {
                                 dup(); loadLocal(locals[0], args[0]);
                                 if (args[1].getSort() == Type.OBJECT) loadLocal(locals[1], args[1]);
@@ -204,7 +225,26 @@ final class StoreTransformer {
         return writer.toByteArray();
     }
 
+    static boolean bootstrapWriter(String owner, String method) {
+        return staticDestination(owner, method) >= 0 || opaqueInvocation(owner, method)
+            || (owner.equals("java/lang/reflect/Method") && method.equals("invoke"))
+            || (owner.startsWith("java/util/") && COLLECTION_WRITES.contains(method))
+            || (owner.equals("java/lang/reflect/Field") && method.startsWith("set") && !method.equals("setAccessible"));
+    }
+
+    private static boolean opaqueInvocation(String owner, String method) {
+        if (owner.equals("java/lang/invoke/MethodHandle"))
+            return method.startsWith("invoke");
+        if (owner.equals("java/lang/invoke/VarHandle"))
+            return !(method.equals("get") || method.startsWith("getAcquire") || method.startsWith("getOpaque")
+                || method.startsWith("getVolatile") || method.equals("coordinateTypes") || method.equals("varType")
+                || method.equals("isAccessModeSupported") || method.equals("accessModeType"));
+        if (owner.equals("sun/misc/Unsafe") || owner.equals("jdk/internal/misc/Unsafe")) return true;
+        return false;
+    }
+
     private static int staticDestination(String owner, String method) {
+        if (owner.equals("java/lang/reflect/Array") && method.startsWith("set")) return 0;
         if (owner.equals("java/lang/System") && method.equals("arraycopy")) return 2;
         if (owner.equals("java/util/Arrays") && Set.of("fill", "sort", "parallelSort", "setAll", "parallelSetAll").contains(method)) return 0;
         if (owner.equals("java/util/Collections") && Set.of("copy", "fill", "sort", "shuffle", "swap", "rotate", "reverse", "replaceAll", "addAll").contains(method)) return 0;

@@ -43,6 +43,37 @@ public final class BoundaryHooks {
             ? field.getDeclaringClass() : receiver;
         return before(storage, reference, site);
     }
+    /** Instance/array VarHandles have an exact storage coordinate. They do not
+     * execute application callbacks; equal/CAS-failed attempts are still writes.
+     * Static handles cannot reveal their declaring owner and remain opaque. */
+    public static Object beforeVarHandle(java.lang.invoke.VarHandle handle, Object coordinate,
+                                         Object reference, String site) {
+        if (handle.coordinateTypes().isEmpty()) return opaque(site);
+        return before(coordinate, reference, site);
+    }
+    /** Reflection into an instrumented body retains its ordinary barriers;
+     * bootstrap mutators need an explicit destination, and unknown execution
+     * loses the epoch before invocation rather than laundering a hidden writer. */
+    public static Object beforeInvocation(java.lang.reflect.Method method, Object receiver,
+                                          Object[] arguments, String site) {
+        Class<?> owner = method.getDeclaringClass();
+        if (owner.getClassLoader() == null && owner.getName().startsWith("com.softmax.craftmax.custody."))
+            return null; // bootstrap monitor control/read API; never a native storage writer
+        if (owner.getClassLoader() != null && NativeInputs.observed(owner)
+                && !java.lang.reflect.Modifier.isNative(method.getModifiers()))
+            return null; // actual body retains semantic + store/call barriers; readers are not writes
+        if (!java.lang.reflect.Modifier.isStatic(method.getModifiers())
+                && owner.getName().startsWith("java.util.") && StoreNames.collectionWrite(method.getName()))
+            return before(receiver, null, site);
+        if (owner == java.lang.reflect.Array.class && method.getName().startsWith("set"))
+            return before(arguments[0], null, site);
+        if (owner == System.class && method.getName().equals("arraycopy"))
+            return before(arguments[2], null, site);
+        if ((owner == java.util.Arrays.class || owner == java.util.Collections.class)
+                && StoreNames.bulkWrite(method.getName()))
+            return before(arguments[0], null, site);
+        return opaque(site);
+    }
     // JVMS 5.4.3.2: own fields, then recursively superinterfaces, then superclass.
     // Descriptor is part of identity; Java source's name-only lookup is not enough.
     private static Class<?> declaring(Class<?> owner, String name, String descriptor) {

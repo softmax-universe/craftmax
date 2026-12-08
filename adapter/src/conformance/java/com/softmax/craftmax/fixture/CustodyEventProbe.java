@@ -300,6 +300,22 @@ final class CustodyEventProbe {
         require(nativeCall("result").toString().contains("call:java/util/ListIterator.set"), "wrong list iterator loss attribution");
         plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alias-fenced=retained-list-iterator-identical " + nativeCall("result"));
         nativeCall("disarm");
+        // A retained method reference executes in a JVM hidden lambda class,
+        // not an ordinary transformed caller. Its bootstrap target must be
+        // redirected to an instrumented bridge BEFORE the lease is acquired.
+        raw.put(key + "_reference", byteTag);
+        java.util.function.BiFunction<String,Object,Object> putReference = raw::put;
+        nativeCall("arm"); putReference.apply(key + "_reference", byteTag); nativeCall("requireLost");
+        require(nativeCall("result").toString().contains("$craftmax$custody$indirect$"), "method reference bypassed its visible bridge");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alias-fenced=retained-pdc-map-reference-identical " + nativeCall("result"));
+        nativeCall("disarm");
+        Object currentTag = raw.get(key + "_reference");
+        nativeCall("arm");
+        Map.class.getMethod("put", Object.class, Object.class).invoke(raw, key + "_reference", currentTag);
+        nativeCall("requireLost");
+        require(nativeCall("result").toString().contains("call:java/lang/reflect/Method.invoke"), "reflection bypassed destination fence");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alias-fenced=reflected-pdc-map-identical " + nativeCall("result"));
+        nativeCall("disarm");
         raw.put(key + "_iterator", byteTag);
         Iterator<Map.Entry<String,Object>> iterator = raw.entrySet().iterator();
         while (iterator.hasNext()) if (iterator.next().getKey().equals(key + "_iterator")) break;

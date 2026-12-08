@@ -49,4 +49,22 @@ public class StorageWriter {
     public void callback(Runnable callback) { callback.run(); }
     public void defaultInteger() { integer = 4; }
     public Runnable referenceCallback() { return this::defaultInteger; }
+    public java.util.function.BiFunction<String,Object,Object> mapReference(Map<String,Object> map) { return map::put; }
+    public java.util.function.BiConsumer<int[],Integer> fillReference() { return Arrays::fill; }
+    public java.util.function.Consumer<Object> listReference(List<Object> list) { return list::add; }
+    public java.util.function.BiFunction<String,Object,Object> inheritedReference(NavigableMap<String,Object> map) { return map::put; }
+    public void reflectedSort(List<Object> list, Comparator<Object> comparator) throws Exception {
+        Collections.class.getMethod("sort", List.class, Comparator.class).invoke(null, list, comparator);
+    }
+    public void reflectedArraySort(Object[] array, Comparator<Object> comparator) throws Exception {
+        Arrays.class.getMethod("sort", Object[].class, Comparator.class).invoke(null, array, comparator);
+    }
+    public void reflectedMap(Map<String,Object> map) throws Exception { Map.class.getMethod("put", Object.class, Object.class).invoke(map, "key", "same"); }
+    public void reflectedFill(int[] array) throws Exception { Arrays.class.getMethod("fill", int[].class, int.class).invoke(null, array, 1); }
+    public void reflectedCopy(Object[] array) throws Exception { System.class.getMethod("arraycopy", Object.class, int.class, Object.class, int.class, int.class).invoke(null, new Object[]{"same"}, 0, array, 0, 1); }
+    public void handleWrite(java.lang.invoke.MethodHandle handle, Map<String,Object> map) throws Throwable {
+        handle.invokeExact(map, "key", (Object)"same");
+    }
+    public void varHandleWrite(java.lang.invoke.VarHandle handle, Object[] array) { handle.set(array, 0, "same"); }
+    public void reflectiveArray(Object array) { java.lang.reflect.Array.set(array, 0, "same"); }
 }

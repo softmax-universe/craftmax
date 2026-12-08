@@ -110,7 +110,8 @@ def main():
                 raise AssertionError("missing exact native helper-commit positive control")
             for alias_case in ("nested-int-array-identical", "nested-long-array-identical", "removed-old-nested-byte-array",
                                "fastutil-key-backing-array-identical", "fastutil-value-backing-array-identical",
-                               "retained-list-iterator-identical", "raw-pdc-map-iterator-remove"):
+                               "retained-list-iterator-identical", "raw-pdc-map-iterator-remove",
+                               "retained-pdc-map-reference-identical", "reflected-pdc-map-identical"):
                 if not any(f"native-alias-fenced={alias_case} state=LOST oldValid=false" in line for line in lines):
                     raise AssertionError("missing nested/retained alias fence: " + alias_case)
             if not any("native-alias-fenced=retained-pdc-byte-array-ABA state=LOST oldValid=false" in line for line in lines):

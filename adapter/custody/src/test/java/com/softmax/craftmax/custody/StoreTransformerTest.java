@@ -295,6 +295,99 @@ class StoreTransformerTest {
         lost(fresh);
         Lease after = bind(bytes); ledger.release(after);
     }
+    @Test void bootstrapMethodReferencesRetainedBeforeAdmissionStillFenceEqualWrites() throws Exception {
+        Map<String,Object> map = new HashMap<>(); map.put("key", "same");
+        @SuppressWarnings("unchecked")
+        var put = (java.util.function.BiFunction<String,Object,Object>) writerClass
+            .getMethod("mapReference", Map.class).invoke(writer, map);
+        Lease lease = bind(map);
+        assertEquals("same", put.apply("key", "same")); lost(lease);
+        @SuppressWarnings("unchecked")
+        var fill = (java.util.function.BiConsumer<int[],Integer>) writerClass.getMethod("fillReference").invoke(writer);
+        int[] array = {1}; lease = bind(array); fill.accept(array, 1); lost(lease);
+        List<Object> list = new ArrayList<>();
+        @SuppressWarnings("unchecked")
+        var add = (java.util.function.Consumer<Object>) writerClass.getMethod("listReference", List.class).invoke(writer, list);
+        lease = bind(list); add.accept("value"); assertEquals(List.of("value"), list); lost(lease);
+    }
+
+    @Test void reflectiveStaticBulkSortLosesBeforeComparatorRunsAndSparesOtherResource() throws Exception {
+        List<Object> list = new ArrayList<>(List.of("same", "same"));
+        Object[] array = {"same", "same"}, other = {"unrelated"};
+        Lease untouched = bind(other); Receipt original = ledger.receipt(untouched);
+        Lease lease = bind(list); Lease listLease = lease;
+        Comparator<Object> listComparator = (a,b) -> {
+            assertEquals(State.LOST, ledger.receipt(listLease).state(), "loss must precede JDK comparator callback");
+            return 0;
+        };
+        call("reflectedSort", new Class<?>[]{List.class, Comparator.class}, list, listComparator);
+        lost(lease); assertTrue(ledger.validate(original));
+        lease = bind(array); Lease arrayLease = lease;
+        Comparator<Object> arrayComparator = (a,b) -> {
+            assertEquals(State.LOST, ledger.receipt(arrayLease).state(), "loss must precede JDK comparator callback");
+            return 0;
+        };
+        call("reflectedArraySort", new Class<?>[]{Object[].class, Comparator.class}, array, arrayComparator);
+        lost(lease); assertTrue(ledger.validate(original)); ledger.release(untouched);
+    }
+
+    @Test void inheritedReceiverReferenceAndReflectedBootstrapWritersAreFenced() throws Exception {
+        NavigableMap<String,Object> map = new TreeMap<>(); map.put("key", "same");
+        @SuppressWarnings("unchecked")
+        var put = (java.util.function.BiFunction<String,Object,Object>) writerClass
+            .getMethod("inheritedReference", NavigableMap.class).invoke(writer, map);
+        Lease lease = bind(map); assertEquals("same", put.apply("key", "same")); lost(lease);
+        lease = bind(map); call("reflectedMap", new Class<?>[]{Map.class}, map); lost(lease);
+        int[] integers = {1}; lease = bind(integers);
+        call("reflectedFill", new Class<?>[]{int[].class}, integers); lost(lease);
+        Object[] array = {"same"}; lease = bind(array);
+        call("reflectedCopy", new Class<?>[]{Object[].class}, (Object)array); lost(lease);
+        Lease fresh = bind(array); assertTrue(ledger.validate(ledger.receipt(fresh))); ledger.release(fresh);
+    }
+
+    @Test void serializableBootstrapWriterReferenceFailsClosedRatherThanBreakingDeserialization() throws Exception {
+        try (InputStream input = StoreTransformerTest.class.getResourceAsStream("fixture/SerializableWriter.class")) {
+            IllegalStateException failure = assertThrows(IllegalStateException.class,
+                () -> new StoreTransformer().transform(input.readAllBytes()));
+            assertTrue(failure.getMessage().contains("serializable bootstrap writer"));
+        }
+    }
+
+    @Test void reflectiveArrayAndVarHandleWritesFenceOnlyTheirDestination() throws Exception {
+        Object[] array = {"same"}, unrelated = {"same"};
+        Lease lease = bind(array), other = bind(unrelated);
+        Receipt untouched = ledger.receipt(other);
+        call("reflectiveArray", new Class<?>[]{Object.class}, (Object)array);
+        assertEquals("same", array[0]); lost(lease); assertTrue(ledger.validate(untouched));
+        lease = bind(array);
+        var handle = java.lang.invoke.MethodHandles.arrayElementVarHandle(Object[].class);
+        call("varHandleWrite", new Class<?>[]{java.lang.invoke.VarHandle.class, Object[].class}, handle, array);
+        lost(lease); assertTrue(ledger.validate(untouched));
+        Lease next = bind(array); assertTrue(ledger.validate(ledger.receipt(next)));
+        ledger.release(next); ledger.release(other);
+    }
+
+    @Test void unknownMethodHandleStopsEpochBeforeSameValueMutation() throws Exception {
+        Field installed = BoundaryHooks.class.getDeclaredField("boundary"); installed.setAccessible(true);
+        CustodyLedger isolated = new CustodyLedger(() -> true, 16);
+        WriteBoundary watched = new WriteBoundary(isolated, 64);
+        Map<String,Object> map = new HashMap<>(); map.put("key", "same");
+        Resource resource = new Resource("map", "opaque");
+        watched.bind(map, List.of(resource)); Lease lease = isolated.acquire("helper", List.of(resource));
+        Receipt old = isolated.receipt(lease);
+        var handle = java.lang.invoke.MethodHandles.lookup().findVirtual(Map.class, "put",
+            java.lang.invoke.MethodType.methodType(Object.class, Object.class, Object.class))
+            .asType(java.lang.invoke.MethodType.methodType(void.class, Map.class, String.class, Object.class));
+        installed.set(null, watched);
+        try {
+            call("handleWrite", new Class<?>[]{java.lang.invoke.MethodHandle.class, Map.class}, handle, map);
+            assertEquals("same", map.get("key"));
+            assertEquals(State.LOST, isolated.receipt(lease).state());
+            assertFalse(isolated.validate(old));
+            assertThrows(IllegalStateException.class, () -> isolated.acquire("helper", List.of(resource)));
+        } finally { installed.set(null, boundary); }
+    }
+
     private void methodReferenceCommit(Runnable callback) throws Exception {
         writerClass.getMethod("callback", Runnable.class).invoke(writer, callback);
     }
