@@ -19,10 +19,11 @@ test('census classifies 75 stories: 23 supported, 4 named unsupported, 48 manual
  const rows=replayCensus(catalog);
  assert.equal(rows.length,75);assert.equal(rows.filter(r=>r.mode==='manual').length,48);
  assert.deepEqual(rows.filter(r=>r.mode==='script').map(r=>r.id),['US-NBR-01','US-NBR-02','US-NBR-03','US-OWN-19','US-SRV-07']);
- assert.equal(rows.filter(r=>r.mode==='mind').length,18);
+ assert.equal(rows.filter(r=>r.mode==='mind').length,19);
+ assert.equal(storyBinding(catalog.find(s=>s.id==='US-OWN-18')).mind,'product-recovery');
  assert.throws(()=>storyBinding({...story,id:'US-NEW-01'}),/not inventoried/);
  assert.deepEqual(rows.filter(r=>r.mode==='unsupported').map(r=>r.id),[
-  'US-NBR-04','US-OWN-17','US-OWN-18','US-OWN-22'
+  'US-NBR-04','US-OWN-17','US-OWN-22'
  ]);
  assert.equal(rows.filter(r=>r.mode!=='manual').length,27);
 

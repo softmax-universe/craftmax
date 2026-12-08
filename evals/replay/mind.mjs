@@ -12,9 +12,10 @@ import {ownerRepliesStep} from './owner-replies.mjs';
 import {limitsStep} from './limits.mjs';
 import {ownerWallTransition} from '../../driver/src/owner-wall-transition.mjs';
 import {smallJobsTransition} from '../../driver/src/small-jobs-transition.mjs';
+import {recoverableBuildStep} from '../../driver/src/recoverable-build-transition.mjs';
 
 // Fixed code bindings only. A tape never supplies a module path or executable code.
-const reducers = new Map([['product-owner-wall',ownerWallTransition], ['product-limits',limitsStep], ['product-owner-replies',ownerRepliesStep], ['helper-guard',guardStep], ['small-jobs-product', smallJobsTransition], ['helper-core', coreStep], ['helper-menu', menuStep], ['demo-villager', villagerStep], ['demo-villager-product', productVillagerStep], ['reference-away', referenceAwayStep]]);
+const reducers = new Map([['product-recovery',recoverableBuildStep], ['product-owner-wall',ownerWallTransition], ['product-limits',limitsStep], ['product-owner-replies',ownerRepliesStep], ['helper-guard',guardStep], ['small-jobs-product', smallJobsTransition], ['helper-core', coreStep], ['helper-menu', menuStep], ['demo-villager', villagerStep], ['demo-villager-product', productVillagerStep], ['reference-away', referenceAwayStep]]);
 
 const MAX_BYTES = 64 * 1024 * 1024, MAX_LINE = 1024 * 1024, MAX_STEPS = 100000;
 const loadedTapes = new WeakSet();
