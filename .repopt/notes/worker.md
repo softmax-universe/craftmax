@@ -1,24 +1,23 @@
 # Worker notes
 
-- `coglets/minecraft-villager/README.md`.
-- `minds/model-port/`
-- Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
-- Hygiene: source `<1,000` LOC; `minds/` review at 500; `python3 scripts/file_size_ratchet.py`. Trace → prompt/schema/grounding + eval, not regex intent routers; retain safety/auth guards.
+- Villager: `coglets/minecraft-villager/README.md`; model: `minds/model-port/`.
+- Learning: `minds/programs/LEARNING.md`; confirm demos pre-export/replay.
+- Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix prompts/schema/grounding + eval, not regex routers; retain safety/auth.
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
-- Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
+- Owner-wall: `product-owner-wall` captures clarification/receipts/nested core before effects; receive faults latch flush.
 
 - Compose: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
-- Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md` (fresh output).
-- Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
+- Survival/kit: `docs/survival-body-ops.md`, `demo/kit-selftest.md`.
+- Away: `minds/away/README.md`; durable replay captures controls/checkpoints. Admission≠route appearance; reference≠product.
 
-- TLS: `OutboxTest` ordered drain <2s; `SecureEndpointTest` blocked encrypted replacement despite pongs. Drain250ms, independent close, force-close250ms; one pending ping. Separate WSS audit: `demo/close-diagnostic.md`.
+- TLS: `OutboxTest`/`SecureEndpointTest`: ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. WSS: `demo/close-diagnostic.md`.
 
 - Image: `ops/image/PRODUCT.md`: Paper vs synthetic checks, socket-only EPIPE fencing.
 
 - Micro: `evals/micro/README.md`.
 
-- Gate: driver/minds/evals deps; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify ratchets. Full: isolated Paper/jobs consent; `notRun`≠pass. Physical PR: fresh fixture (known prose cheap pass); bad refs/unknown paths fail closed. actionlint; no runner context in job env.
+- Gate: `evals/gate/README.md`; install driver/minds/evals. `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify ratchets. Full/physical: fresh owned Paper (known prose skips); `notRun`≠pass, bad refs/unknown paths fail closed. actionlint; no runner context in job env.
 
 - Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; decoder fuzz `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact credentials, including historical mesh tokens. CVEs: #212.
 
@@ -92,4 +91,4 @@
 - Guard: move real visitor; observe exit before re-entry. `helper-guard` captures pre-effect state/receipts; close fences late replies. `--run-ready`≠full readiness.
 - NBR02/03/OWN19: no reducer. Source-pinned private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
 - OWN15: DirectMindHost/core captures failed routes, Stops and replan before effects; product text rendering mandatory. Never change fixture assertions.
-- Craft chains: `minds/crafting/README.md`; source-slot allocations must remain exact and metadata must be inspected, never stripped. Furnace batching uses pre-effect durable intents + fresh inventory debit/credit and container conservation; an empty coal slot can already be burning. See `minds/crafting/furnace.README.md`; recovery requires old-writer quiescence, not a socket reconnect, and must retain the native interruption fence.
+- Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
