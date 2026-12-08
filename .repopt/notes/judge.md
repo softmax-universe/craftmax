@@ -31,4 +31,3 @@
 - Limits replay must compare full shard accounts/receipts/candidates/barriers and recorded time, not just one helper grounding memory; test restoration during pending cross-helper replacement and Stop.
 - Wall replay must retain clarification and nested build checkpoints, real receipts and host IDs, not core-only output.
 - Recovery replay must preserve killed-process prefixes before effects and real initialization inputs, never splice arbitrary checkpoints or invent receipts for deliberately undispatched decisions.
-
