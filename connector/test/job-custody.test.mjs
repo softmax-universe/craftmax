@@ -96,8 +96,8 @@ for(const limit of ['actions_per_s_body','actions_per_s_connection'])test(`refus
   t.after(()=>{host.close();fs.rmSync(root,{recursive:true,force:true});});
   host.connect();host.admit('p_owner',config.context,config.event.payload);
   const goal=host.status('p_owner').goal;
-  const draining=host.drain();const rejected=assert.rejects(draining,/route interrupted/);
   connector.emit('notification',{message:{method:'mc.state',params:{body:id,data:endpoint('come').state()}}});
+  const draining=host.drain();const rejected=assert.rejects(draining,/route interrupted/);
   await until(()=>active);host.pause('p_owner');await rejected;
   await until(()=>closed);
   assert.equal(active,false);assert.equal(connector.routes.has(id),false);
