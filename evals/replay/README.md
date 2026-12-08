@@ -208,8 +208,8 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 27 executable (twenty-five have supported bindings) and
-48 `mode: manual` deferrals. The supported set has twenty `mode: mind` hosts and
+entries: 27 executable (twenty-six have supported bindings) and
+48 `mode: manual` deferrals. The supported set has twenty-one `mode: mind` hosts and
 five `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -498,7 +498,7 @@ the subsequent nested transitions retain all actual emitted adapter actions.
 Detached synchronous observers compare full outputs and fsync before commit or
 effects. Observer faults, returned promises and reentrancy poison the controller;
 notification failures latch for `flush()` rather than escaping the socket callback.
-Close fences late receipts. The storage mode/US-OWN-22 remains unsupported.
+Close fences late receipts. The storage mode/US-OWN-22 has its separate continuous binding below.
 No assertions, deadlines, model recordings or world expectations are changed.
 
 Owned disposable Paper qualification passed all three unchanged story views under
