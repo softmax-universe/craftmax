@@ -2,6 +2,7 @@
 
 - Fabric: `adapter/fabric/README.md`.
 
+- Golem: `docs/demo/adapter.md`.
 - `coglets/minecraft-villager/README.md`.
 - `minds/model-port/`
 - Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
