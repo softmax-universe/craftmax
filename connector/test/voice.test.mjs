@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {randomUUID} from 'node:crypto';
-import {mkdtemp,readFile,stat,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,stat,rm,readdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import WebSocket from 'ws';
@@ -53,9 +53,12 @@ test('five-minute code expiry is exclusive; consumption is synchronous single-us
 });
 test('durable store fsyncs a private atomic record; restart never resurrects grants',async()=>{
   const dir=await mkdtemp(join(tmpdir(),'voice-test-'));
-  try {const store=durableStore(dir);const record={id:'safe-test',state:'paired'};await store(record);
-    assert.deepEqual(JSON.parse(await readFile(join(dir,'safe-test.json'))),record);
-    assert.equal((await stat(join(dir,'safe-test.json'))).mode&0o777,0o600);
+  try {const store=durableStore(dir);const record={id:'safe-test',state:'paired',expiresAt:Date.now()+300000};await store(record);
+    assert.deepEqual(JSON.parse(await readFile(join(dir,'pairings.json'))),[record]);
+    assert.equal((await stat(join(dir,'pairings.json'))).mode&0o777,0o600);
+    await store({id:'expired',expiresAt:0});await store(record);
+    assert.deepEqual(await readdir(dir),['pairings.json']);
+    assert.deepEqual(JSON.parse(await readFile(join(dir,'pairings.json'))),[record]);
     assert.equal(new Pairings({persist:store}).sessions.size,0);
   }finally{await rm(dir,{recursive:true,force:true});}
 });

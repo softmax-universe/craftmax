@@ -155,16 +155,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         villagers.start(endpoint);
         if (plugin.getConfig().getBoolean("voice.enabled", false)) {
             try {
-                voice = new VoiceBridge(plugin, new VoiceBridge.Port() {
-                    public VoiceAuthority.Context context(UUID player, String body) { return voiceContext(player, body); }
-                    public void heard(UUID player, String body, String text) {
-                        Body b = bodies.get(body);
-                        if (voiceContext(player, body).allowed()) HelperBodies.this.heard(player, b.name, text, body);
-                    }
-                    public void notice(UUID owner, String text) {
-                        Player p = Bukkit.getPlayer(owner); if (p != null) p.sendMessage(text);
-                    }
-                });
+                voice = new VoiceBridge(plugin, voicePort());
             } catch (IOException | IllegalArgumentException e) {
                 throw new IllegalStateException("cannot initialize opt-in voice", e);
             }
@@ -172,6 +163,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         plugin.getCommand("cmvillager").setExecutor(villagers);
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.getServer().getPluginManager().registerEvents(menus, plugin);
+
         // Load known chunks so hello can announce all helpers, including ones far from spawn.
         var section = index.getConfigurationSection("helpers");
         if (section != null) for (String id : section.getKeys(false)) {
@@ -180,6 +172,18 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (w != null) w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
         }
         for (World w : Bukkit.getWorlds()) for (Entity e : w.getEntities()) adopt(e);
+    }
+    VoiceBridge.Port voicePort() {
+        return new VoiceBridge.Port() {
+            public VoiceAuthority.Context context(UUID player, String body) { return voiceContext(player, body); }
+            public void heard(UUID player, String body, String text) {
+                Body b = bodies.get(body);
+                if (voiceContext(player, body).allowed()) HelperBodies.this.heard(player, b.name, text, body);
+            }
+            public void notice(UUID owner, String text) {
+                Player p = Bukkit.getPlayer(owner); if (p != null) p.sendMessage(text);
+            }
+        };
     }
     private VoiceAuthority.Context voiceContext(UUID player, String body) {
         Body b = bodies.get(body);

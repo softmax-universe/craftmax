@@ -8,6 +8,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicReference;
+import java.io.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.softmax.craftmax.adapter.core.Action;
+import com.softmax.craftmax.adapter.core.Result;
+import com.softmax.craftmax.adapter.wire.Endpoint;
+import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.*;
@@ -146,6 +154,78 @@ class HelperBodiesCommandTest {
         command(helpers, owner, "spawn", "Dot", "golem");
         assertEquals(4, spawned.size());
         verify(owner).sendMessage("helper: already has a helper (limit 3)");
+    }
+
+    private static void field(Object target, String name, Object value) throws Exception {
+        var f=target.getClass().getDeclaredField(name);f.setAccessible(true);f.set(target,value);
+    }
+    private static void pump(Queue<Runnable> tasks, java.util.function.BooleanSupplier done) throws Exception {
+        long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(10);
+        while(!done.getAsBoolean() && System.nanoTime()<deadline) {
+            Runnable r;while((r=tasks.poll())!=null)r.run();Thread.sleep(5);
+        }
+        assertTrue(done.getAsBoolean(), "voice bridge timed out");
+    }
+    @Test @Timeout(40) @SuppressWarnings("unchecked")
+    void browserMockSttThroughRealBridgeHeardGroundingFilterAndPaperModeration() throws Exception {
+        UUID id=owner.getUniqueId();
+        var classes=new YamlConfiguration();classes.set(id.toString(),"adult");
+        classes.save(directory.resolve("classes.yml").toFile());
+        config.set("voice.enabled",true);config.set("voice.allow-adults",true);
+        HelperBodies helpers=new HelperBodies(plugin);
+        command(helpers,owner,"spawn","Pip");
+        String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        when(owner.isOnline()).thenReturn(true);when(owner.getWorld()).thenReturn(world);
+        bukkit.when(()->Bukkit.getPlayer(id)).thenReturn(owner);
+        bukkit.when(Bukkit::getOnlineMode).thenReturn(true);
+        var tasks=new ConcurrentLinkedQueue<Runnable>();
+        var scheduled=new CountDownLatch(1);
+        var server=mock(Server.class);var scheduler=mock(BukkitScheduler.class);
+        when(plugin.isEnabled()).thenReturn(true);when(plugin.getServer()).thenReturn(server);
+        when(server.getScheduler()).thenReturn(scheduler);
+        doAnswer(c->{tasks.add(c.getArgument(1));scheduled.countDown();return null;}).when(scheduler).runTask(eq(plugin),any(Runnable.class));
+        var async=Executors.newSingleThreadExecutor();
+        doAnswer(c->{async.submit((Runnable)c.getArgument(1));return null;}).when(scheduler).runTaskAsynchronously(eq(plugin),any(Runnable.class));
+        var endpoint=mock(Endpoint.class);var event=new AtomicReference<Map<String,Object>>();
+        doAnswer(c->{event.set(Map.of("method",c.getArgument(0),"params",Map.of("body",c.getArgument(1),"data",c.getArgument(2))));return null;})
+            .when(endpoint).event(eq("mc.heard"),eq(body),anyMap());
+        field(helpers,"endpoint",endpoint);field(helpers,"connection",new Object());field(helpers,"sessionId","voice-fixture");
+        VoiceBridge.Port port=helpers.voicePort();
+        assertTrue(port.context(id,body).allowed());
+        assertFalse(port.context(UUID.randomUUID(),body).allowed(),"UUID ownership cannot be claimed by browser");
+        bukkit.when(Bukkit::getOnlineMode).thenReturn(false);
+        assertFalse(port.context(id,body).allowed(),"offline-mode UUIDs are unauthenticated");
+        bukkit.when(Bukkit::getOnlineMode).thenReturn(true);
+        Path root=Path.of("..").toAbsolutePath().normalize();
+        Process node=new ProcessBuilder("node",root.resolve("connector/test-support/voice-java.mjs").toString(),directory.resolve("voice").toString())
+            .directory(root.toFile()).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        VoiceBridge bridge=null;
+        try(var input=new BufferedReader(new InputStreamReader(node.getInputStream()));var output=new PrintWriter(node.getOutputStream(),true)) {
+            ObjectMapper json=new ObjectMapper();var setup=json.readTree(input.readLine());
+            config.set("voice.url",setup.path("url").asText());
+            Path credential=directory.resolve("voice-token");Files.writeString(credential,setup.path("token").asText());
+            config.set("voice.token-file",credential.toString());
+            bridge=new VoiceBridge(plugin,port);field(helpers,"voice",bridge);
+            // hello is queued only after the authenticated real WS handshake.
+            assertTrue(scheduled.await(5,TimeUnit.SECONDS));Runnable task;while((task=tasks.poll())!=null)task.run();
+            command(helpers,owner,"pair",setup.path("code").asText(),"Pip");
+            pump(tasks,()->event.get()!=null);
+            Map<String,Object> wire=event.get();
+            Map<String,Object> data=(Map<String,Object>)((Map<String,Object>)wire.get("params")).get("data");
+            assertEquals(Map.of("x",0,"y",77,"z",0),data.get("owner_pos"));
+            assertNotEquals(id.toString(),data.get("player"),"Paper, not browser, assigns pseudonym");
+            output.println(json.writeValueAsString(wire));
+            var payload=json.readTree(input.readLine());String reply=payload.path("text").asText();
+            var result=new AtomicReference<Result>();
+            helpers.handle(new Action("voice-reply","mc.reply",body,5,Map.of("text",reply)),result::set);
+            assertEquals("shown",result.get().code());assertEquals(reply,result.get().evidence().get("shown"));
+            helpers.handle(new Action("voice-unsafe","mc.reply",body,5,Map.of("text","https://evil.test")),result::set);
+            assertEquals("moderation_dropped",result.get().code(),"Paper moderation still mandatory");
+            command(helpers,owner,"unpair");
+            config.set("voice.allow-adults",false);event.set(null);
+            port.heard(id,body,"late transcript");assertNull(event.get(),"fresh host policy fences emission");
+            assertTrue(node.waitFor(5,TimeUnit.SECONDS));assertEquals(0,node.exitValue());
+        } finally {if(bridge!=null)bridge.shutdown();node.destroyForcibly();async.shutdownNow();}
     }
 
     @Test void invalidNonPositiveCapsFailBeforeSpawning() {

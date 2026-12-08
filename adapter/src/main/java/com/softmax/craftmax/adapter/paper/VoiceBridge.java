@@ -26,6 +26,8 @@ final class VoiceBridge {
     private final WebSocketClient client;
     private volatile boolean closed;
     private volatile boolean live;
+    private volatile boolean reconnecting;
+    private volatile long reconnectAt;
     private final Map<String,Long> turns = new HashMap<>();
     private final Map<UUID,Long> attempts = new HashMap<>();
 
@@ -102,6 +104,14 @@ final class VoiceBridge {
     }
     void prune() {
         long now=System.currentTimeMillis();
+        if(!closed && client.isClosed() && !reconnecting && now>=reconnectAt) {
+            reconnecting=true;
+            plugin.getServer().getScheduler().runTaskAsynchronously(plugin,()->{
+                try { if(!closed)client.reconnectBlocking(); }
+                catch(InterruptedException e){Thread.currentThread().interrupt();}
+                finally{reconnectAt=System.currentTimeMillis()+5000;reconnecting=false;}
+            });
+        }
         for(var g:authority.snapshot())if(!authority.valid(g,port.context(g.owner(),g.body()),now))unpair(g.owner());
         attempts.entrySet().removeIf(e -> now-e.getValue()>300_000);
     }

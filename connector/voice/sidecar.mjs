@@ -18,12 +18,18 @@ export function allowedOrigin(origin, origins) {
  * deliberately fail-closed: old grants are never reactivated on process restart. */
 export function durableStore(directory) {
   let tail = Promise.resolve();
+  const records = new Map();
   return record => {
     const write = tail.then(async () => {
       await mkdir(directory, {recursive:true,mode:0o700});
-      const path=join(directory,`${record.id}.json`), temp=`${path}.tmp`;
+      // A bounded snapshot, not one permanent file per short-lived pairing.
+      // Old snapshots are intentionally never loaded after restart.
+      for(const [id,r] of records)if(Date.now()>=r.expiresAt)records.delete(id);
+      if(!records.has(record.id) && records.size>=1000)throw Error('persistence capacity');
+      records.set(record.id,record);
+      const path=join(directory,'pairings.json'), temp=`${path}.tmp`;
       const f=await open(temp,'w',0o600);
-      try { await f.writeFile(JSON.stringify(record)); await f.sync(); } finally { await f.close(); }
+      try { await f.writeFile(JSON.stringify([...records.values()])); await f.sync(); } finally { await f.close(); }
       await rename(temp,path);
       const d=await open(directory,'r'); try { await d.sync(); } finally { await d.close(); }
     });
