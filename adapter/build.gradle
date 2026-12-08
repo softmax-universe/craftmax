@@ -17,6 +17,7 @@ dependencies {
 	// wire/: the endpoint and schema validation. Both are shaded and relocated into the plugin jar.
 	implementation "org.java-websocket:Java-WebSocket:1.6.0"          // MIT
 	implementation "com.networknt:json-schema-validator:1.5.9"        // Apache-2.0 (pulls Jackson, Apache-2.0)
+	testImplementation project(':custody')
 	testImplementation platform("org.junit:junit-bom:5.11.4")
 	testImplementation "org.junit.jupiter:junit-jupiter"
 	testImplementation "org.mockito:mockito-core:5.15.2"
@@ -101,6 +102,24 @@ tasks.register('coreHasNoBukkit') {
 }
 check.dependsOn 'coreHasNoBukkit'
 test.dependsOn 'coreHasNoBukkit'
+
+// The optional bridge accepts only bootstrap-owned classes. Keep the test
+// fixture in its own bootstrap jar; never add an application-loader bypass to
+// production just to make a modeled ledger convenient in unit tests.
+def custodyConsumerFixture = tasks.register('custodyConsumerFixtureJar', Jar) {
+    dependsOn compileTestJava
+    from(sourceSets.test.output.classesDirs) { include 'com/softmax/craftmax/custody/SessionFixture.class' }
+    archiveFileName = 'custody-consumer-test-fixture.jar'
+}
+test {
+    dependsOn custodyConsumerFixture, ':custody:jar'
+    doFirst {
+        def monitor = project(':custody').tasks.named('jar').get().archiveFile.get().asFile.absolutePath
+        def fixture = custodyConsumerFixture.get().archiveFile.get().asFile.absolutePath
+        systemProperty 'custody.testMonitorJar', monitor
+        jvmArgs "-Xbootclasspath/a:${monitor}${File.pathSeparator}${fixture}"
+    }
+}
 
 // Optional disposable protection injector. Kept outside the adapter jar and main sources.
 sourceSets {

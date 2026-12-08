@@ -178,12 +178,22 @@ public final class CustodyLedger {
             permit.set(new Permit(lease, exact, writer));
             inFlight = increment(inFlight);
         }
-        try { mutation.run(); }
+        boolean completed = false;
+        try { mutation.run(); completed = true; }
         catch (Exception | Error failure) {
             synchronized (this) { lose(lease, "helper commit failed"); }
             throw failure;
         } finally {
-            synchronized (this) { permit.remove(); inFlight--; }
+            synchronized (this) {
+                permit.remove(); inFlight--;
+                // Even an equal/no-op native transaction consumes its expected
+                // observation. Otherwise a prepared proposal with no stores can
+                // be replayed indefinitely with the same acknowledged receipt.
+                if (completed && lease.state == State.HELD) {
+                    lease.sequence = increment(lease.sequence);
+                    lease.reason = "helper commit completed";
+                }
+            }
         }
     }
 

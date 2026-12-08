@@ -111,4 +111,7 @@ public final class MonitorRuntime {
     }
     /** Resume-authority callers can validate, but unsupported servers cannot acquire. */
     public static CustodyLedger ledger() { return LEDGER; }
+    /** Optional adapter bridge. Null means NO resume authority, never a grant.
+     * Only the native binder can install an original helper/session binding. */
+    public static CustodySession session(Object helper) { return SessionBindings.find(helper); }
 }

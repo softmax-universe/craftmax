@@ -12,6 +12,16 @@ import org.bukkit.persistence.PersistentDataType;
 final class HelperInventory {
     private final Mob body;
     private final NamespacedKey[] reserves;
+    private CustodyGuard custody;
+    private CustodyGuard custody() {
+        if(custody==null) custody=CustodyGuard.find(body);
+        return custody;
+    }
+    /** Original server receipt, never a refreshed live snapshot. Null cannot resume. */
+    Object custodyReceipt() { CustodyGuard guard=custody(); return guard==null?null:guard.expected(); }
+    boolean resumeCustody(Object receipt) {
+        CustodyGuard guard=custody(); return guard!=null && guard.resume(receipt);
+    }
     HelperInventory(AdapterPlugin plugin, Mob body) {
         this.body=body;
         reserves=new NamespacedKey[body instanceof IronGolem ? 8 : 0];
@@ -38,14 +48,15 @@ final class HelperInventory {
      * silently resolving equal replacements after a protection callback. */
     Prepared prepare(ItemStack[] slots) {
         if(slots==null || slots.length!=reserves.length+1) throw new IllegalArgumentException("inventory capacity mismatch");
+        CustodyGuard guard=custody(); Object expected=guard==null?null:guard.expected();
         ItemStack[] copies=cloneSlots(slots);
         byte[][] bytes=new byte[reserves.length][];
         for(int i=0;i<bytes.length;i++) if(copies[i+1]!=null)
             bytes[i]=Objects.requireNonNull(copies[i+1].serializeAsBytes(),"serialized reserve").clone();
-        return new Prepared(body.getEquipment(),body.getPersistentDataContainer(),copies[0],bytes);
+        return new Prepared(body.getEquipment(),body.getPersistentDataContainer(),copies[0],bytes,guard,expected);
     }
-    /** Native setters only: no cloning, serialization, packet sends or wrapper
-     * lookup here. This is NOT yet a custody grant/permit entrypoint. A failed
+    /** Single-use exact-receipt consumer. No cloning, serialization or packets
+     * run under the permit. This method cannot create a custody grant. A failed
      * native setter may have partial effects; consume before the first setter
      * so callers cannot replay the proposal after any failure or reentrancy. */
     void commitNative(Prepared prepared) {
@@ -53,6 +64,12 @@ final class HelperInventory {
         if(prepared.owner!=this) throw new IllegalArgumentException("foreign prepared inventory");
         if(prepared.consumed) throw new IllegalStateException("prepared inventory already consumed");
         prepared.consumed=true;
+        if(custody()!=prepared.custody) throw new IllegalStateException("inventory custody changed during preparation");
+        if(prepared.custody==null) applyPrepared(prepared);
+        else prepared.custody.commit(prepared.expected,()->applyPrepared(prepared));
+    }
+    /** Exact private native anchor for the binder's WriterProvenance policy. */
+    private void applyPrepared(Prepared prepared) {
         prepared.equipment.setItemInMainHand(prepared.hand);
         for(int i=0;i<reserves.length;i++) {
             if(prepared.bytes[i]==null) prepared.pdc.remove(reserves[i]);
@@ -69,11 +86,14 @@ final class HelperInventory {
         private final org.bukkit.persistence.PersistentDataContainer pdc;
         private final ItemStack hand;
         private final byte[][] bytes;
+        private final CustodyGuard custody;
+        private final Object expected;
         private boolean consumed;
-        private Prepared(EntityEquipment equipment,org.bukkit.persistence.PersistentDataContainer pdc,ItemStack hand,byte[][] bytes) {
+        private Prepared(EntityEquipment equipment,org.bukkit.persistence.PersistentDataContainer pdc,ItemStack hand,byte[][] bytes,CustodyGuard custody,Object expected) {
             this.equipment=Objects.requireNonNull(equipment,"helper equipment");
             this.pdc=Objects.requireNonNull(pdc,"helper PDC");
             this.hand=hand; this.bytes=bytes;
+            this.custody=custody; this.expected=expected;
         }
     }
     static ItemStack[] cloneSlots(ItemStack[] slots) { return Arrays.stream(slots).map(HelperInventory::copy).toArray(ItemStack[]::new); }

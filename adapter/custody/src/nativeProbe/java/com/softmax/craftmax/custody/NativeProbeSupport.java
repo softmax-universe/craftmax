@@ -182,6 +182,10 @@ public final class NativeProbeSupport {
     }
     private static CustodyLedger.Lease lease;
     private static CustodyLedger.Receipt old;
+    // The real resume consumer class, backed by this explicitly TEST-only
+    // ledger. This does not turn the partial native binder into production
+    // qualification. Its denied writer policy cannot grant a native permit.
+    private static CustodySession resumeObservation;
     private static final Set<String> transformed = new TreeSet<>();
     private static volatile Throwable failure;
     private static final WriteBoundary BOUNDARY = new WriteBoundary(LEDGER, 262_144);
@@ -233,6 +237,9 @@ public final class NativeProbeSupport {
                     lease = LEDGER.acquire("test-helper", List.of(RESOURCE, API_RESOURCE, ITEM_RESOURCE, PALETTE_RESOURCE));
                     old = LEDGER.receipt(lease);
                     if (!LEDGER.validate(old)) throw new AssertionError("positive test grant invalid: " + result());
+                    resumeObservation = new CustodySession(lease,LEDGER,lease,
+                        old.resources().stream().map(CustodyLedger.Version::resource).toList(),()->false);
+                    if (!resumeObservation.resume(old)) throw new AssertionError("native original receipt cannot resume");
                 }
                 break;
             }
@@ -251,6 +258,8 @@ public final class NativeProbeSupport {
     public static void requireLost() {
         if (LEDGER.receipt(lease).state() != CustodyLedger.State.LOST || LEDGER.validate(old))
             throw new AssertionError("native attempt did not synchronously invalidate custody: " + result());
+        if (resumeObservation != null && resumeObservation.resume(resumeObservation.expected()))
+            throw new AssertionError("native foreign write left original resume authority valid");
     }
     public static void requireHeld() {
         long deadline = System.nanoTime() + 2_000_000_000L;
@@ -276,6 +285,6 @@ public final class NativeProbeSupport {
             throw new AssertionError("exact native helper commit failed: " + result());
         old = current;
     }
-    public static void disarm() { if (lease != null) LEDGER.release(lease); lease = null; }
+    public static void disarm() { if (lease != null) LEDGER.release(lease); lease = null; resumeObservation = null; }
     public static String transformed() { synchronized (transformed) { return transformed.toString(); } }
 }
