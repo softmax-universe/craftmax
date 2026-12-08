@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: shipped
 priority: medium
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (src/main/resources/data/wayfolk_*/)
@@ -33,6 +33,26 @@ No new production skills, replacement of end-to-end stories, or claim that offli
 
 ## Acceptance Criteria
 
-- [ ] Declarative micro-fixture runner and the 6 initial single-invariant fixtures live under `evals/` and run deterministically offline in `<5s`.
-- [ ] Each fixture includes a negative check proving a naive/broken implementation fails the invariant.
-- [ ] `npm --prefix evals test` and `bash scripts/check.sh fast` pass.
+- [x] Declarative micro-fixture runner and the 6 initial single-invariant fixtures live under `evals/` and run deterministically offline in `<5s`.
+- [x] Each fixture includes a negative check proving a naive/broken implementation fails the invariant.
+- [x] `npm --prefix evals test` and `bash scripts/check.sh fast` pass.
+
+## Evidence & Outcome
+
+Implemented in [`evals/micro/`](../../evals/micro/README.md): six versioned JSON
+scenes, a bounded offline runner, and six executable broken-policy controls.
+`evals/test/micro.test.mjs` also rejects positive drift, surviving/crashing or
+nondeterministic negatives, malformed scenes, and missing/replaced fixtures.
+The no-network fast collector executes the same pack; a corrupt smelt expectation
+was independently shown to fail the real `scripts/check.sh fast` command.
+
+The micro pack's cold-process budget is `<5s`; the existing full evals unit suite
+is much larger. On Node 22, `npm --prefix evals test` passed 560 tests with one
+existing skip (561 total). Its file concurrency is bounded at two. No existing
+tests were removed, and Paper-smoke/physical lanes are unchanged.
+
+Storage routing and discovery checkpoint return exercise real pure-mind seams.
+Furnace and tree/forestry policies are explicitly test-only reference models;
+`mine_checkpoint` proves discovery's walked-return recovery after JSON restoration,
+not quarry execution or SIGKILL durability. No new production skill or physical
+Minecraft acceptance is claimed. Optional physical fixtures remain separate.
