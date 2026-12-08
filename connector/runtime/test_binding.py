@@ -814,6 +814,7 @@ fs.fsyncSync = fd => {
     const expiry = rows.map(JSON.parse).findLast(r => r.type === 'dispatch').command.grant_expiry;
     const clock = () => Number(process.hrtime.bigint() / 1000n);
     const entered = clock();
+    fs.writeFileSync(process.argv[3] + '.entered', JSON.stringify({entered, expiry}));
     // Dispatch early; cross the actual exclusive boundary INSIDE wire fsync,
     // rather than racing IPC/SQLite against a 100ms pre-expiry window.
     while (clock() < expiry) {
@@ -839,18 +840,21 @@ syncBuiltinESMExports();
             self.assertLess(time.monotonic(), end)
             time.sleep(.005)
         self.assertEqual(surface.grants[0]['expires'], expiry)
-        # For parent IPC delivery, keep the watchdog fresh until near expiry.
-        # For child fsync, dispatch now: the preload waits for the exact expiry.
-        while not block_audit and now() < expiry - 100_000:
-            self.binding.poll()
-            time.sleep(.005)
+        # Admit early in both cases. Cross the actual boundary at the selected
+        # handoff instead of racing SDK admission against a 100ms window.
+        self.binding.poll()
         self.assertLess(now(), expiry)
         surface.drain()
         aid = uuid.uuid4().hex
         original_send = self.binding.endpoint.send
         def delayed_send(message):
             if message['type'] == 'act':
-                time.sleep(.2)
+                # Admission has committed. Keep only child watchdog health fresh
+                # while withholding this command; do not tick the SDK parent.
+                while now() < expiry - 100_000:
+                    self.binding.endpoint.poll()
+                    time.sleep(.005)
+                time.sleep(max(0, (expiry - now()) / 1_000_000) + .05)
                 self.assertGreaterEqual(now(), expiry)
             original_send(message)
         envelope = encode_profile(dict(type='act', body=dict(grant_epoch=surface._get('epoch'),
@@ -858,6 +862,13 @@ syncBuiltinESMExports();
                         deadline=now() + 5_000_000, correlation_id=aid))))
         if block_audit:
             surface.receive(envelope)
+            # Maintain the ordinary lease until the child actually enters the
+            # injected fsync. Route discovery alone is not dispatch custody.
+            entered = self.state / 'endpoint-audit.jsonl.entered'
+            while not entered.exists():
+                self.assertLess(now(), expiry, 'child never entered wire fsync before expiry')
+                self.binding.poll()
+                time.sleep(.005)
         else:
             with patch.object(self.binding.endpoint, 'send', side_effect=delayed_send):
                 surface.receive(envelope)
