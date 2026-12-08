@@ -1,5 +1,7 @@
 # CraftMax project notes
 
+- Fabric FB-2: `adapter/fabric/README.md`.
+
 - Tickets/CM-1: sinks/digest: `connector/README.md`.
 - `docs/knowledge/`
 - Learning: `minds/programs/LEARNING.md` (reference only).
@@ -8,7 +10,7 @@
 
 - Survival: `docs/survival-body-ops.md`; kit/CI partitions: `demo/kit-selftest.md` (required gates unchanged).
 
-- Away: `minds/away/README.md`; reference tapes ≠ product OWN17; Stop/summary, no stale outbox, durable continuity. Product custody #296/#71.
+- Away: `minds/away/README.md`; current OWN17 uses full `product-away` replay, historical `reference-away` keeps durable projection. Stop/summary, no stale outbox. Product custody #296/#71.
 - Village: `minds/village-director/README.md`; one-use moderated ledger, no raw player memory/production host.
 
 - Helper UX: permission-aware `/helper help`/Tab; spawn uses configured spelling (empty allowlist rejects). `HelperBodies` retains authorization/staff-only status. Adapter: `./gradlew test --tests '*HelperCommandTest'`.
@@ -76,3 +78,4 @@
 
 - Product image live-only slice: `ops/image/PRODUCT.md`, configVersion2/job schemaVersion1 in `connector/runtime/product/CONTRACT.md`. Actual pinned backend and recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements; updates drain-only.
 - Follow start observations are not terminal receipts (connector/README.md).
+- Voice: `examples/voice-companion/`.

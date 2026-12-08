@@ -1,0 +1,37 @@
+package com.softmax.craftmax.adapter.fabric;
+
+import java.nio.file.*;
+import java.util.Properties;
+import net.fabricmc.api.DedicatedServerModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.*;
+import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+
+/** Dedicated-server entrypoint: no client entrypoints, custom packets or resource packs. */
+public final class CraftmaxFabric implements DedicatedServerModInitializer {
+    private static FabricRuntime runtime;
+    /** Called before vanilla target resolution, since helpers are not player entities. */
+    public static boolean routeWhisper(net.minecraft.commands.CommandSourceStack source,String command) {
+        return FabricCommands.whisper(source,command,()->runtime);
+    }
+    @Override public void onInitializeServer() {
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player,world,hand,entity,hit)->
+            entity.entityTags().contains("craftmax.helper") ? net.minecraft.world.InteractionResult.FAIL : net.minecraft.world.InteractionResult.PASS);
+        CommandRegistrationCallback.EVENT.register((dispatcher,registries,environment)->FabricCommands.register(dispatcher,()->runtime));
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> server.execute(() -> {
+            try {
+                Path dir=FabricLoader.getInstance().getConfigDir().resolve("craftmax"); Files.createDirectories(dir);
+                Path file=dir.resolve("adapter.properties");
+                if(!Files.exists(file)) Files.writeString(file,"bind=127.0.0.1\nport=25680\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\n");
+                Properties config=new Properties(); try(var in=Files.newInputStream(file)) { config.load(in); }
+                runtime=new FabricRuntime(server,dir,config); runtime.start();
+            } catch(Exception e) { throw new IllegalStateException("CraftMax Fabric initialization failed closed (configure config/craftmax/token)",e); }
+        }));
+        ServerTickEvents.END_SERVER_TICK.register(server -> server.execute(()->{if(runtime!=null) runtime.tick();}));
+        ServerEntityEvents.ENTITY_LOAD.register((entity,level)->level.getServer().execute(()->{if(runtime!=null) runtime.adopt(entity);}));
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity,level)->level.getServer().execute(()->{if(runtime!=null) runtime.unloaded(entity);}));
+        ServerMessageEvents.CHAT_MESSAGE.register((message,sender,params)->sender.level().getServer().execute(()->{if(runtime!=null) runtime.heard(sender,message.signedContent());}));
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {if(runtime!=null) {runtime.stop(); runtime=null;}});
+    }
+}

@@ -233,8 +233,7 @@ final class AiVillagers implements Listener, CommandExecutor {
                         .filter(p->p.isOnline() && p.getLocation().distanceSquared(v.getLocation())<=144)
                         .limit(257).toList();
                     if(players.size()>256) { sender.sendMessage("villager-observation: unavailable"); return true; }
-                    var present=players.stream().map(p->Map.of("id",playerId.apply(p.getUniqueId()),
-                        "data_class",dataClass.apply(p.getUniqueId()),"online",true,"location",observedLocation(p))).toList();
+                    var present=players.stream().map(this::observedPlayer).toList();
                     sender.sendMessage("villager-observation: "+json.writeValueAsString(Map.of(
                         "session",observationSession,"body",args[1],"generation",v.getUniqueId().toString(),
                         "location",observedLocation(v),"players",present)));
@@ -282,6 +281,24 @@ final class AiVillagers implements Listener, CommandExecutor {
             }
         } catch (Exception e) { sender.sendMessage("villager: invalid fixture arguments"); }
         return true;
+    }
+    private Map<String,Object> observedPlayer(Player p) {
+        // Staff-only fresh gaze: block occlusion and same-world range are physical,
+        // never a browser claim. Body IDs must still match the enrolled host roster.
+        var ray=p.getWorld().rayTrace(p.getEyeLocation(),p.getEyeLocation().getDirection(),12,
+            FluidCollisionMode.NEVER,true,0.2,e->e!=p && (id(e)!=null || e.getPersistentDataContainer().has(helperKey,PersistentDataType.STRING)));
+        Entity hit=ray==null?null:ray.getHitEntity();
+        String looking=hit==null?null:hit.getPersistentDataContainer().get(helperKey,PersistentDataType.STRING);
+        if(looking==null && hit!=null) looking=id(hit);
+        var helpers=p.getNearbyEntities(12,12,12).stream()
+            .filter(e->e.isValid() && e.getPersistentDataContainer().has(helperKey,PersistentDataType.STRING))
+            .limit(4).map(e->Map.of("body",e.getPersistentDataContainer().get(helperKey,PersistentDataType.STRING),
+                "location",observedLocation(e))).toList();
+        var blockRay=p.rayTraceBlocks(12,FluidCollisionMode.NEVER);
+        var block=blockRay==null?null:blockRay.getHitBlock();
+        Map<String,Object> target=block==null?Map.of():Map.of("x",block.getX(),"y",block.getY(),"z",block.getZ());
+        return Map.of("id",playerId.apply(p.getUniqueId()),"name",p.getName(),"data_class",dataClass.apply(p.getUniqueId()),
+            "online",true,"location",observedLocation(p),"looking_at",looking==null?"":looking,"helpers",helpers,"looking_block",target);
     }
     private Map<String,Object> observedLocation(Entity entity) {
         return Map.of("world",entity.getWorld().getUID().toString(),
