@@ -94,7 +94,7 @@ test('every action and event in wire.md has a schema, and nothing else does', ()
   const events = tableUnder('## Events').map((r) => ticks(r[0])[0]).sort();
   assert.deepEqual(opNames(), ops);
   assert.deepEqual(eventNames(), events);
-  assert.equal(ops.length, 29);
+  assert.equal(ops.length, 31);
   assert.equal(events.length, 10);
   for (const op of ops) assert.ok(actionSchema(op)?.properties?.args, `${op} has args`);
   for (const ev of events) assert.ok(eventSchema(ev)?.properties?.data, `${ev} has data`);
@@ -116,7 +116,7 @@ test('index.json matches the files', () => {
 test('tasks and instant actions follow wire.md', () => {
   const tasks = opNames().filter((op) => opKind(op) === 'task');
   const instant = opNames().filter((op) => opKind(op) === 'instant');
-  assert.deepEqual(tasks, ['mc.attack', 'mc.blueprint', 'mc.clear_area', 'mc.collect', 'mc.craft', 'mc.dig', 'mc.eat', 'mc.explore', 'mc.fill_area', 'mc.follow', 'mc.goto', 'mc.harvest', 'mc.pickup', 'mc.place', 'mc.sleep', 'mc.smelt', 'mc.store', 'mc.take', 'mc.till_sow', 'mc.torch', 'mc.view_container', 'villager.move']);
+  assert.deepEqual(tasks, ['mc.attack', 'mc.blueprint', 'mc.breed', 'mc.clear_area', 'mc.collect', 'mc.craft', 'mc.dig', 'mc.eat', 'mc.explore', 'mc.feed', 'mc.fill_area', 'mc.follow', 'mc.goto', 'mc.harvest', 'mc.pickup', 'mc.place', 'mc.sleep', 'mc.smelt', 'mc.store', 'mc.take', 'mc.till_sow', 'mc.torch', 'mc.view_container', 'villager.move']);
   assert.deepEqual(instant, ['mc.query', 'mc.reply', 'mc.stop', 'menu.open', 'villager.look', 'villager.say', 'villager.say_local']);
 });
 
