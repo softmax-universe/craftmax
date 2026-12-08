@@ -51,6 +51,9 @@
           "minimum": 1
         }
       }
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "$defs": {

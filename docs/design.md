@@ -853,6 +853,35 @@ restart replay. Host fencing, cancellation of already-in-flight work and durable
 receipt deduplication remain required; this is not the production shim.
 
 
+### Owner delegation (host opt-in)
+
+The adapter defaults `delegation.enabled` and `delegation.allow-minors` to false.
+Only an authenticated owner can `/helper delegate add|remove <player>`; offline
+removal accepts a canonical UUID. Grants activate after background atomic write
+and file/directory fsync; revocation is immediate, including pending grants.
+Roster changes rotate a per-owner epoch. Persistence failure fences delegation
+and leaves a poison marker; failed removal durability requires operator storage
+repair before restart (no disk can promise a durable revoke before an async write).
+Writes are coalesced/capped; saturation cannot delay an in-memory revocation.
+
+Delegation is trusted host authority, not a model-selected action parameter.
+Owner requests outrank delegates across registered helpers, including pending
+clarifications. The opt-in instruction/limits runtime rechecks at model arrival,
+post-stop job release, and final transport admission via `dispatchInstruction`
+(`minds/limits/dispatch.js`). SDK and Connector preserve `{player,epoch}` envelope
+metadata; omission remains legacy owner authority. Hosts must route delegated
+work through this boundary, never strip its attribution or send raw reducer acts.
+
+Revocation parks queued/suspended/active delegate work without deleting controller,
+ledger, receipts or inventory; reservations release. Stops fence uncertain acts;
+late receipts and fresh observations are evidence, never permission to replay.
+Storage's authenticated `storage.reconcile` takes full fresh inventory and every
+configured container after stop confirmation, records a separately reconciled
+ledger only when conservation checks pass, and never resumes the parked job.
+Insufficient/conflicting observations remain uncertain for explicit host review.
+This is an opt-in reference library, not enablement of existing owner-only hosts.
+### Scoped memory privacy
+
 Memory facts (places, preferences, failure hints) carry an authenticated `p_*`
 `authorId` and explicit `owner_private`, `plot_shared` or `village_public` visibility.
 Reader-scoped positive projection precedes model/status/listing use; private facts
@@ -861,6 +890,7 @@ exact host-authenticated plot/village scope match. Missing or malformed visibili
 is private; legacy authorless rows are unreadable, not adopted. Checkpoints and
 controller outboxes remain trusted host-only APIs, not prompt inputs. See the
 [privacy contract](../minds/memory/README.md#scoped-fact-privacy).
+
 
 ### Reference craft-chain and furnace controller
 
