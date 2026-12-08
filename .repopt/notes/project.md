@@ -1,5 +1,7 @@
 # craftmax Project Notes (`.repopt/notes/project.md`)
 
+- Browser voice: `connector/voice/README.md`; optional authenticated adult-only ingress, durable single-use pairing, ordinary `mc.heard`/grounding/reply-filter/Paper moderation. Offline bridge tests mock Bukkit/STT, not physical Paper qualification.
+
 - CM-1: ticket sinks/digest: `connector/README.md`.
 
 
