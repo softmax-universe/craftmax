@@ -41,9 +41,15 @@ for(const world of worlds) test(`saved world ${world.id}: golem ${world.golem.ex
   if(world.policy.scaffolding) {
     await f.r.run('setblock -3 78 3 barrel');
     await f.r.run(`item replace block -3 78 3 container.0 with cobblestone ${world.policy.scaffolding}`);
+    const approach=(await f.c.act('mc.goto',f.body,{x:-3,y:78,z:2,r:1})).result;
+    assert.equal(approach.status,'done',JSON.stringify(approach));
     const r=(await f.c.act('mc.take',f.body,{x:-3,y:78,z:3,item:'minecraft:cobblestone',count:world.policy.scaffolding})).result;
     assert.equal(r.status,'done',JSON.stringify(r));receipts.push(r);
     await f.r.run('setblock -3 78 3 air');
+    // Walk to the near lip; the shorter body's eye cannot see the trench
+    // placement centres from the saved starting cell through the stone floor.
+    const returned=(await f.c.act('mc.goto',f.body,{x:0,y:sy,z:sz,r:1})).result;
+    assert.equal(returned.status,'done',JSON.stringify(returned));
   }
   for(const action of world.golem.prelude) {
     const r=(await f.c.act(action.op,f.body,action.args)).result;

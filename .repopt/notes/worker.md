@@ -91,7 +91,7 @@
 
 - Shim: `connector/runtime/aide-shim.md`; `paper.test.mjs`: AIDE or `AIDE_SHIM_BACKEND=coglet-runtime` real WAMR (pinned sibling, build guest-fixture first). `kill.test.mjs`: actual adapter-origin kill through group reap, no local-signal substitute. Safety kill independent of subscriptions.
 
-- Guard/team/mine/recovery: `minds/core/{guard,team,mine,build-resume}.README.md`; walking reconnect needs fresh confirmation. `--only walk-mine` is quarry-only, not basement/mesh; retain whole-cell reach after radius-one arrival.
+- Walking: `minds/core/team.README.md`; low-eye sensing needs a visible floor-top ray; walls still occlude. Bridge/farm must approach before effects. Quarry≠basement/mesh. Expiry regressions must cross inside fsync, not race IPC.
 
 
 - **Client invariant:** Real player/window/item effects/attribution; no upstream patch, synthetic success or six-suite waiver. Withdrawal uncertainty fences reuse; never replace caches/synthesize collect. Native proof/continuation checks: `judge.md` “Client proof”; evidence: `docs/evidence/client-adapter/`.

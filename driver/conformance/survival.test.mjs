@@ -76,6 +76,8 @@ test('T-CONF-survival: absent gates, real torch/farm/explore and no hostile capa
   }
   const soil={x:4,y:77,z:0},plant={x:4,y:78,z:0};
   await setBlock(f,soil,'minecraft:dirt');
+  // Reach/LOS is a prerequisite, not the protection callback under test.
+  result(await f.c.act('mc.goto',f.body,{x:4,y:78,z:-1,r:1}),'done','arrived');
   await f.r.run('cmprotect survival-till-deny');
   result(await f.c.act('mc.till_sow',f.body,{...soil,seed:'minecraft:wheat_seeds'}),'rejected','protected');
   await blockViews(f,soil,'minecraft:dirt');await blockViews(f,plant,'minecraft:air');

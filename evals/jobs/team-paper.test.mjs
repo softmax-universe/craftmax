@@ -102,6 +102,18 @@ test('T-JOB-team: same-owner walking golem + allay build exact hut, zero mutual 
  const context=data=>({moves:data.capabilities.moves,inventory_stacks:data.capabilities.inventory_stacks,reach:4,claim,pos:data.pos,reserved});
  const helpers=[{body:appeared.body,context:context(appeared.data)},{body:f.body,context:context(f.data)}];
  const golem=await until(()=>f.o.entities('iron_golem').find(e=>f.o.customName(e)===appeared.data.name));
+ // Regress low-eye floor sensing independently of the build controller: the
+ // top face is visible even when a centre ray meets the adjacent floor first.
+ await f.r.run(`tp ${golem.uuid} -1.5 78 4.5`);
+ const floor={x:0,y:77,z:4};
+ const seesFloor=async()=>{
+  const r=(await f.c.act('mc.query',appeared.body,{what:'nearest_blocks'})).result;
+  assert.equal(r.status,'done');return r.evidence.blocks.some(b=>key(b.pos)===key(floor));
+ };
+ assert.equal(await seesFloor(),true,'exposed floor top must be observed');
+ await f.r.run('fill -1 78 4 -1 81 4 stone');
+ assert.equal(await seesFloor(),false,'top-face sampling must not see through a wall');
+ await f.r.run('fill -1 78 4 -1 81 4 air');
  const trials=[];await mkdir(new URL('../out/',import.meta.url),{recursive:true});
  const persist=passed=>writeFile(new URL('../out/team.json',import.meta.url),JSON.stringify({version:1,scope:'reference same-owner typed hut; Part of #63; not mesh basement',passed,trials},null,2)+'\n');
  await persist(false);

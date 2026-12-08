@@ -811,7 +811,15 @@ fs.fsyncSync = fd => {
   if (!delayed && last.type === 'wire' && last.direction === 'to_adapter'
       && last.message.method === 'mc.stop') {
     delayed = true;
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+    const expiry = rows.map(JSON.parse).findLast(r => r.type === 'dispatch').command.grant_expiry;
+    const clock = () => Number(process.hrtime.bigint() / 1000n);
+    const entered = clock();
+    // Dispatch early; cross the actual exclusive boundary INSIDE wire fsync,
+    // rather than racing IPC/SQLite against a 100ms pre-expiry window.
+    while (clock() < expiry) {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, (expiry - clock()) / 1000 + 1);
+    }
+    fs.writeFileSync(process.argv[3] + '.stall', JSON.stringify({entered, released: clock(), expiry}));
   }
   return original(fd);
   } catch (error) { console.error(error); throw error; }
@@ -831,9 +839,9 @@ syncBuiltinESMExports();
             self.assertLess(time.monotonic(), end)
             time.sleep(.005)
         self.assertEqual(surface.grants[0]['expires'], expiry)
-        # Keep the ordinary 400ms watchdog fresh, then cross the earlier exclusive
-        # grant boundary either in parent IPC delivery or child outbound fsync.
-        while now() < expiry - 100_000:
+        # For parent IPC delivery, keep the watchdog fresh until near expiry.
+        # For child fsync, dispatch now: the preload waits for the exact expiry.
+        while not block_audit and now() < expiry - 100_000:
             self.binding.poll()
             time.sleep(.005)
         self.assertLess(now(), expiry)
@@ -855,7 +863,7 @@ syncBuiltinESMExports();
                 surface.receive(envelope)
         # Do NOT tick/poll the parent until the stale child command has had time
         # to execute. A parent-only fix would leave one fixture application.
-        time.sleep(.3)
+        time.sleep(max(0, (expiry - now()) / 1_000_000) + .3)
         self.assertEqual(self.control(type='stats')['applications'], [])
         # Observe child EOF before serve's normal tick, preserving the empty
         # grant snapshot and terminal outcome instead of aborting delivery.
@@ -870,6 +878,10 @@ syncBuiltinESMExports();
         self.assertTrue(any(m['type'] == 'event' and m['body']['kind'] == 'action.outcome'
                             and m['body']['payload'] == decode_profile(row[0]) for m in messages))
         if block_audit:
+            stall = json.loads((self.state / 'endpoint-audit.jsonl.stall').read_text())
+            self.assertEqual(stall['expiry'], expiry)
+            self.assertLess(stall['entered'], expiry, 'wire fsync must start before grant expiry')
+            self.assertGreaterEqual(stall['released'], expiry, 'wire fsync must cross grant expiry')
             audit = [json.loads(line) for line in (self.state / 'endpoint-audit.jsonl').read_text().splitlines()]
             self.assertTrue(any(r['type'] == 'wire' and r['direction'] == 'to_adapter'
                                 and r['message'].get('method') == 'mc.stop' for r in audit))
