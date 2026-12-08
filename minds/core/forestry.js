@@ -311,7 +311,7 @@ export function forestryStep(event,memory) {
         if(failed&&(!eligibleScaffold().length||j.steps>=924
           ||['cleanup-scan','cleanup-arrival'].includes(j.phase)))return {actions,memory:m};
         if(failed&&j.tree)j.afterCleanup=true;
-        j.cleanupApproached=false;
+        j.cleanupApproached=false;j.plantApproached=false;
         j.pos=null;j.status='interrupted';j.phase='post-stop-position';
       } else {
         m.stop=null;m.inFlight=null;j.pos=null;j.status='needs-help';j.reason=r?.code??'unconfirmed-stop';

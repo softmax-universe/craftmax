@@ -126,6 +126,18 @@ test('ungrounded, leafless and one-log poles are not natural trees',()=>{
 });
 test('tall single trunk uses supported three-dirt staircase, removes all and replants',()=>{const r=rig({height:6});r.start();r.run();clean(r,{logs:6,planted:1});assert.equal(r.mutations.filter(a=>a.kind==='mc.place'&&a.payload.block===dirt).length,3);});
 test('tall 2x2 spruce completes every column and replants all four soil cells',()=>{const r=rig({height:5,width:2,species:'spruce'});r.start();r.run();clean(r,{logs:20,planted:4});});
+test('2x2 harvest/replant survives every trusted unsent dispatch boundary',()=>{
+ const options={height:5,width:2,species:'spruce'},baseline=rig(options);baseline.start();baseline.run();
+ for(const command of ['job.pause','job.cancel','transport.lost'])for(let boundary=0;boundary<baseline.trace.length;boundary++){
+  const r=rig(options);r.start();for(let i=0;i<boundary;i++)r.next();
+  const a=r.queue.shift();r.queue.length=0;r.send(command,{undispatched:a.correlation_id});
+  if(command==='transport.lost')r.send('job.resume',{pos:r.pos});r.run();
+  if(r.memory.job.status==='paused'){r.send('job.resume',{pos:r.pos});r.run();}
+  assert.equal(r.memory.job.status,command==='job.cancel'?'cancelled':'done',`${command} boundary ${boundary} ${a.kind}: ${r.memory.job.reason}`);
+  assert.deepEqual(r.memory.job.pillar_blocks,[]);
+  if(command!=='job.cancel')clean(r,{logs:20,planted:4});
+ }
+});
 test('no sapling is not an error; never substitute another species',()=>{const r=rig({saplings:0});r.stacks.push({item:'minecraft:birch_sapling',count:4});r.start();r.run();clean(r,{logs:3,planted:0});});
 test('trees beyond bounded walking scaffold fail before cutting or placing',()=>{const r=rig({height:12});r.start();r.run();assert.equal(r.memory.job.status,'needs-help');assert.equal(r.mutations.length,0);});
 test('fly capability completes taller trunk without gratuitous scaffold',()=>{const r=rig({height:12,moves:'fly'});r.start();r.run();clean(r,{logs:12,planted:1});});
