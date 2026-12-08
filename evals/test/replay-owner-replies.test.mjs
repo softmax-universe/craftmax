@@ -47,8 +47,11 @@ test('US-NBR-04 admits private capture before Paper preparation; other instructi
  assert.deepEqual(session.replay(),{status:'incomplete'});
  await session.close();
  assert.deepEqual(session.replay(),{status:'incomplete'});
- for(const id of ['US-OWN-17','US-OWN-22'])
-  assert.throws(()=>productInstructionSession({id},{replayPath:join(dir,'other.jsonl')}),/replay binding unsupported/);
+ const storage=productInstructionSession({id:'US-OWN-22'},{replayPath:join(dir,'storage.jsonl')});
+ assert.deepEqual(storage.replay(),{status:'incomplete'});
+ await storage.close();
+ assert.deepEqual(storage.replay(),{status:'incomplete'});
+ assert.throws(()=>productInstructionSession({id:'US-OWN-17'},{replayPath:join(dir,'other.jsonl')}),/replay binding unsupported/);
 });
 for(const dataClass of ['minor','adult'])test(`actual replies transitions/checkpoint/action parity ${dataClass}`,async t=>{
  const f=fixture(t,dataClass);f.heard();await until(()=>{f.host.snapshot(body);return f.events.some(e=>e.kind==='mc.result'&&e.payload.code==='shown'&&e.payload.evidence.shown==='I moved the block.');});
