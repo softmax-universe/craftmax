@@ -6,7 +6,7 @@ import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {randomUUID,createHash} from 'node:crypto';
-import {initialMemory,step} from '../../minds/core/index.js';
+import {recoverableBuildStep} from './recoverable-build-transition.mjs';
 import {expandBuild} from '../../minds/core/build-shapes.js';
 import {filterLine} from '../../minds/reply-filter/index.js';
 const copy=structuredClone;
@@ -15,7 +15,8 @@ const sync=dir=>{const fd=fs.openSync(dir,'r');try{fs.fsyncSync(fd);}finally{fs.
 const inside=(p,c)=>p&&['x','y','z'].every(k=>Number.isSafeInteger(p[k])&&p[k]>=c.min[k]&&p[k]<=c.max[k]);
 export class RecoverableBuildHost {
  #body;#context;#deliver;#custody;#binding;#directory;#file;#lock;#lease;#leaseAlive=false;#record;#memory;#closed=false;#busy=false;#released=false;
- constructor({body,root,context,deliver,claim,claimRevision,maxAgeMs=86400000}) {
+ #observe;#observing=false;#fault;
+ constructor({body,root,context,deliver,claim,claimRevision,maxAgeMs=86400000,observeTransition=undefined}) {
   const c=context(body);
   if(!c?.custody||!c.owner||c.villager||c.capabilities?.moves!=='fly'
    ||!inside(claim?.min,claim)||!inside(claim?.max,claim)
@@ -23,6 +24,8 @@ export class RecoverableBuildHost {
    ||!Number.isSafeInteger(maxAgeMs)||maxAgeMs<0||maxAgeMs>86400000)throw Error('invalid recoverable build admission');
   if(['mc.stop','mc.query','mc.goto','mc.view_container','mc.take','mc.place','mc.store','mc.reply'].some(op=>!c.ops.includes(op)))throw Error('missing build capability');
   this.#body=body;this.#context=context;this.#deliver=deliver;this.#custody=c.custody;
+  if(observeTransition!==undefined&&typeof observeTransition!=='function')throw Error('invalid recovery observer');
+  this.#observe=observeTransition;this.#memory={body};
   this.#binding={owner:c.owner,data_class:c.policy.data_class,body,claim:copy(claim),claimRevision,maxAgeMs};
   this.#directory=path.join(`${root}-builds`,hash({owner:c.owner,body}));
   fs.mkdirSync(this.#directory,{recursive:true,mode:0o700});
@@ -74,7 +77,20 @@ export class RecoverableBuildHost {
  }
  #current(){return !this.#closed&&this.#leaseAlive&&this.#lease.exitCode===null&&this.#context(this.#body)?.custody===this.#custody;}
  #feed(event){
-  const out=step(event,this.#memory);this.#memory=out.memory;
+  if(this.#observing){this.#fault=Error('reentrant recovery observer');this.close();throw this.#fault;}
+  if(this.#closed||this.#fault)throw Error('recovery host unavailable');
+  let out;
+  try{
+   out=recoverableBuildStep(copy(event),copy(this.#memory));
+   if(this.#observe){
+    this.#observing=true;
+    const result=this.#observe(copy(event),copy(this.#memory),copy(out));
+    if(result&&typeof result.then==='function'){Promise.resolve(result).catch(()=>{});throw Error('async recovery observer');}
+    if(this.#closed||this.#fault)throw Error('recovery observer revoked host');
+   }
+  }catch(e){this.#fault=Error('recovery transition/capture failed');this.close();throw this.#fault;}
+  finally{this.#observing=false;}
+  this.#memory=out.memory;
   if(this.#record){
    if(this.#memory.buildTerminal||['needs-help','stopped'].includes(this.#memory.job?.status)&&!this.#memory.resumeEligible)this.#record.status='terminal';
    else if(this.#memory.job?.status==='done')this.#record.status='done';
@@ -83,9 +99,8 @@ export class RecoverableBuildHost {
   return out.actions;
  }
  #initialize(){
-  this.#memory=initialMemory(this.#body);
   // No old action IDs, completion counters, inventory, receipts or text loaded.
-  this.#memory.buildSession=randomUUID().replaceAll('-','');
+  this.#feed({kind:'recovery.initialize',body:this.#body,payload:{session:randomUUID().replaceAll('-','')}});
   this.#feed({kind:'build.context',body:this.#body,payload:{createdAtMs:this.#record.createdAtMs,claimRevision:this.#binding.claimRevision}});
   return this.#feed({kind:'job.start',body:this.#body,payload:copy(this.#record.job)});
  }
