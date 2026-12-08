@@ -15,6 +15,9 @@
 - Compose: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
 - Survival/kit: `docs/survival-body-ops.md`, `demo/kit-selftest.md`.
 - Away: `minds/away/README.md`; durable replay captures controls/checkpoints. Admission≠route appearance; reference≠product.
+- Village: `minds/village-director/README.md`; `demo/village.sh up`. Paper: `CRAFTMAX_VILLAGE_PAPER=1 node --test driver/test/village-paper.test.mjs`.
+- Survival: `docs/survival-body-ops.md`. Kit shards: `CRAFTMAX_KIT_GROUP=core CRAFTMAX_KIT_VARIANT=reference bash demo/kit-selftest.sh`; fresh output. Story status accepts only `(stories)` owner.
+- Away replay: full pre-effect `product-away`; durable projection only in `reference-away`.
 
 - TLS: `OutboxTest`/`SecureEndpointTest`: ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. WSS: `demo/close-diagnostic.md`.
 - TLS: `OutboxTest`, `SecureEndpointTest`; drain250ms, independent close, force-close250ms; one pending ping. WSS audit: `demo/close-diagnostic.md`.
