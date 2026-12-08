@@ -478,6 +478,13 @@ or legacy recordings. [Helper memory](../minds/memory/README.md#structured-failu
 retains at most 16 typed coordinate/code/constraint counters; repeated failures
 can be explicitly projected for planning, never raw world prose or new authority.
 
+Opt-in [idle consolidation and demonstration learning](../minds/programs/LEARNING.md)
+deduplicate those hints within their existing private/shared scope and expire only
+explicitly low-value notes while idle, under a shared per-owner scan budget.
+Structural, owner-attributed demonstrations compile to checked JSON drafts;
+explicit owner confirmation gates export/replay. These reference host seams add
+no passive text capture, adapter attribution event or production scheduler.
+
 ### Observed-job recovery scope (#56)
 
 The opt-in [durable observed-job host](../minds/memory/recovery.README.md) commits
