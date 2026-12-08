@@ -76,6 +76,36 @@ test('Connector sends an out-of-band stop despite a full ordinary pending slot',
   ep.respond(ep.latest,ep.applications[1]);assert.equal((await stop).source,'adapter');
   c.stop();assert.equal((await task).source,'local');
 });
+for(const limit of ['actions_per_s_body','actions_per_s_connection'])test(`refused safety stop retires physical route under ${limit}`,async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'rate-custody-'));
+  const ep=await wireEndpoint(t,{limits:{[limit]:1}}),connector=new Connector({servers:[ep.config],maxPending:1});
+  t.after(()=>connector.stop());connector.start();await until(()=>connector.routes.size===1);
+  const id=bodyId(1),config=configuration('come');
+  connector.routes.get(id).capabilities.ops.push('mc.goto');
+  // The adapter's strict rolling-second admission: freeze its clock within the
+  // first second so the immediate reserved stop must be refused. Refusal itself
+  // does NOT stop the long-running task; only transport close does (Paper's
+  // HelperBodies.closed cancels all runners bound to that session).
+  let active=false,closed=false,admitted=0;
+  ep.latest.on('close',()=>{active=false;closed=true;});
+  ep.respond=(ws,m)=>{
+    if(admitted++===0){assert.equal(m.method,'mc.goto');active=true;return;}
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'rate_limited',note:'',evidence:{retry_after_ms:1000}}}));
+  };
+  const host=new JobCustody({connector,root,body:id,context:()=>({owner:'p_owner',admission:config.admission}),authorize:()=>true});
+  t.after(()=>{host.close();fs.rmSync(root,{recursive:true,force:true});});
+  host.connect();host.admit('p_owner',config.context,config.event.payload);
+  const goal=host.status('p_owner').goal;
+  const draining=host.drain();const rejected=assert.rejects(draining,/route interrupted/);
+  connector.emit('notification',{message:{method:'mc.state',params:{body:id,data:endpoint('come').state()}}});
+  await until(()=>active);host.pause('p_owner');await rejected;
+  await until(()=>closed);
+  assert.equal(active,false);assert.equal(connector.routes.has(id),false);
+  assert.equal(host.snapshot().custody.status,'paused');assert.deepEqual(host.snapshot().core.job.params,goal.params);
+  assert.deepEqual(ep.applications.map(m=>m.method),['mc.goto','mc.stop']);
+  assert.equal(host.snapshot().outbox.length,0,'uncertain stop is not replayed');
+  await assert.rejects(host.drain(),/fresh route/);
+});
 test('stock reads an observed projection without causing adapter result-plus-state notifications',async t=>{
   const ep=await wireEndpoint(t),c=new Connector({servers:[ep.config]});
   let states=0;c.on('notification',({message})=>{if(message.method==='mc.state')states++;});

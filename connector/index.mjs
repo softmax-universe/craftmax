@@ -273,6 +273,15 @@ export class Connector extends EventEmitter {
     clearTimeout(p.timer);
     const result = { id, ...outcome };
     if (outcome.source === 'adapter') this.#actionObservations.set(result, p.observation);
+    // The reserved stop slot cannot bypass the adapter's own rolling limits.
+    // A refused safety stop is not physical quiescence: retire this transport,
+    // whose close cancels its tasks, before publishing the refusal. Never replay
+    // the stop or ordinary pending work. Other helpers on this endpoint also
+    // lose their route and must reconcile on a fresh connection.
+    if (p.safetyStop && outcome.source === 'adapter' &&
+        !(outcome.result?.status === 'done' && outcome.result.code === 'stopped')) {
+      this.#disconnect(s, true);
+    }
     p.resolve(result);
     queueMicrotask(() => this.#completeDrain(s));
   }
@@ -378,7 +387,7 @@ export class Connector extends EventEmitter {
       if (typeof finalAdmission === 'function' && finalAdmission() !== true) return Promise.resolve(refuse('host_action_superseded'));
       return new Promise((resolve) => {
         const timer = setTimeout(() => this.#disconnect(s, true, ws), deadline_s * 1000 + this.options.resultGraceMs);
-        s.pending.set(id, { op, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
+        s.pending.set(id, { op, safetyStop, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
         try {
           // No host callback follows final admission. This is a send attempt, not
           // proof of delivery; only a received adapter result confirms it.
