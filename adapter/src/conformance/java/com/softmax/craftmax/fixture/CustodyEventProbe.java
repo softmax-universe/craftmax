@@ -1,0 +1,168 @@
+package com.softmax.craftmax.fixture;
+
+import java.lang.reflect.Modifier;
+import java.nio.file.Path;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.jar.JarFile;
+import org.bukkit.*;
+import org.bukkit.block.Chest;
+import org.bukkit.entity.IronGolem;
+import org.bukkit.event.*;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.RegisteredListener;
+
+/**
+ * Opt-in disposable negative qualification probe. Cancelling every API event
+ * cannot protect native setters. This probe must NEVER qualify a custody grant.
+ * Run only on the owned demo world, with -Dcraftmax.custody.eventProbe=true.
+ */
+final class CustodyEventProbe {
+    private final ProtectionFixture plugin;
+    private final Listener listener = new Listener() {};
+    private final Map<String, Integer> observed = new TreeMap<>();
+    private final Set<HandlerList> handlers = Collections.newSetFromMap(new IdentityHashMap<>());
+    private boolean active;
+    private int eventClasses;
+
+    private CustodyEventProbe(ProtectionFixture plugin) { this.plugin = plugin; }
+
+    static void schedule(ProtectionFixture plugin) {
+        if (!Boolean.getBoolean("craftmax.custody.eventProbe")) return;
+        // Delayed only for startup, not a soak/continuity qualification window.
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> new CustodyEventProbe(plugin).run(), 100L);
+    }
+
+    private void install() throws Exception {
+        Path api = Path.of(Event.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        try (JarFile jar = new JarFile(api.toFile())) {
+            for (String entry : jar.stream().map(e -> e.getName()).sorted().toList()) {
+                if (!entry.endsWith(".class") || entry.contains("$") || !entry.contains("/event/")) continue;
+                Class<?> type = Class.forName(entry.substring(0, entry.length() - 6).replace('/', '.'), false, Event.class.getClassLoader());
+                if (!Event.class.isAssignableFrom(type) || Modifier.isAbstract(type.getModifiers())) continue;
+                var method = type.getMethod("getHandlerList");
+                HandlerList list = (HandlerList) method.invoke(null);
+                eventClasses++;
+                if (!handlers.add(list)) continue;
+                list.register(new RegisteredListener(listener, (unused, event) -> {
+                    if (!active) return;
+                    observed.merge(event.getClass().getName(), 1, Integer::sum);
+                    if (event instanceof Cancellable cancellable) cancellable.setCancelled(true);
+                }, EventPriority.HIGHEST, plugin, false));
+            }
+        }
+        if (eventClasses == 0) throw new IllegalStateException("no API event classes registered");
+    }
+
+    private void run() {
+        IronGolem body = null;
+        boolean touched = false, complete = false;
+        var world = plugin.getServer().getWorlds().getFirst();
+        var left = world.getBlockAt(1000, 80, 1000);
+        var right = left.getRelative(1, 0, 0);
+        try {
+            // Require the runner's fresh owned directory, not just a JVM flag.
+            Path root = Path.of(System.getProperty("craftmax.custody.eventProbeRoot", "")).toRealPath();
+            require(world.getWorldFolder().toPath().toRealPath().getParent().equals(root), "wrong probe world root");
+            require(Files.readString(root.resolve(".custody-event-probe")).equals("disposable-event-probe\n"), "missing disposable marker");
+            require(left.getType().isAir() && right.getType().isAir(), "probe cells must be empty");
+            install();
+            touched = true;
+            left.setBlockData(Bukkit.createBlockData("minecraft:chest[facing=north,type=left]"), false);
+            right.setBlockData(Bukkit.createBlockData("minecraft:chest[facing=north,type=right]"), false);
+            ((Chest) left.getState()).getBlockInventory().setItem(0, new ItemStack(Material.STONE, 7));
+            ((Chest) right.getState()).getBlockInventory().setItem(0, new ItemStack(Material.GLASS, 5));
+            Inventory combined = ((Chest) left.getState()).getInventory();
+            require(combined.getHolder() instanceof org.bukkit.block.DoubleChest, "double chest required");
+            require(combined.getSize() == 54, "both chest halves must be present");
+            // Positive listener control: prove registration/cancellation works,
+            // so empty native-write observations cannot be a dead probe.
+            var control = new org.bukkit.event.inventory.InventoryMoveItemEvent(
+                ((Chest) left.getState()).getBlockInventory(), new ItemStack(Material.STONE),
+                ((Chest) right.getState()).getBlockInventory(), true);
+            active = true;
+            try { Bukkit.getPluginManager().callEvent(control); }
+            finally { active = false; }
+            require(control.isCancelled(), "listener cancellation control failed");
+            require(observed.getOrDefault(control.getClass().getName(), 0) == 1, "listener dispatch control failed");
+            plugin.getLogger().info("CUSTODY_EVENT_PROBE control=InventoryMoveItemEvent cancelled=true observed=1");
+            replacement(combined, false, left, right);
+            combined = ((Chest) left.getState()).getInventory();
+            replacement(combined, true, left, right);
+
+            body = world.spawn(new Location(world, 1005.5, 80, 1000.5), IronGolem.class);
+            body.setAI(false);
+            body.getEquipment().setItemInMainHand(new ItemStack(Material.STONE, 7));
+            IronGolem target = body;
+            Object handle = body.getClass().getMethod("getHandle").invoke(body);
+            Object oldHand = handle.getClass().getMethod("getMainHandItem").invoke(handle);
+            attempt("equipment-identical", () -> target.getEquipment().setItemInMainHand(new ItemStack(Material.STONE, 7)));
+            require(body.getEquipment().getItemInMainHand().equals(new ItemStack(Material.STONE, 7)), "equipment contents changed");
+            require(oldHand != handle.getClass().getMethod("getMainHandItem").invoke(handle), "equipment native identity unchanged");
+            NamespacedKey key = new NamespacedKey(plugin, "custody_probe");
+            var pdc = body.getPersistentDataContainer();
+            pdc.set(key, PersistentDataType.BYTE_ARRAY, new byte[]{1, 2, 3});
+            var tags = (Map<?, ?>) pdc.getClass().getMethod("getRaw").invoke(pdc);
+            Object oldTag = tags.get(key.toString());
+            attempt("pdc-identical", () -> pdc.set(key, PersistentDataType.BYTE_ARRAY, new byte[]{1, 2, 3}));
+            require(Arrays.equals(pdc.get(key, PersistentDataType.BYTE_ARRAY), new byte[]{1, 2, 3}), "PDC contents changed");
+            require(oldTag != null && oldTag != tags.get(key.toString()), "PDC native tag identity unchanged");
+            attempt("pdc-remove", () -> pdc.remove(key));
+            require(!pdc.has(key), "PDC remove was denied");
+            var source = body.getEquipment().getItemInMainHand().getItemMeta().getPersistentDataContainer();
+            source.set(key, PersistentDataType.BYTE_ARRAY, new byte[]{4, 5});
+            attempt("pdc-copyTo", () -> source.copyTo(pdc, true));
+            require(Arrays.equals(pdc.get(key, PersistentDataType.BYTE_ARRAY), new byte[]{4, 5}), "PDC copy was denied");
+            complete = true;
+        } catch (Throwable failure) {
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "CUSTODY_EVENT_PROBE FAIL", failure);
+        } finally {
+            active = false;
+            for (HandlerList list : handlers) list.unregister(listener);
+            if (body != null) body.remove();
+            if (touched) {
+                left.setType(Material.AIR, false);
+                right.setType(Material.AIR, false);
+            }
+        }
+        if (complete) plugin.getLogger().info("CUSTODY_EVENT_PROBE PASS negative-qualification eventClasses=" + eventClasses
+            + " handlerLists=" + handlers.size() + " server=" + Bukkit.getVersion()
+            + " productionGrants=false");
+    }
+
+    private void replacement(Inventory combined, boolean otherHalf, org.bukkit.block.Block left,
+                             org.bukkit.block.Block right) throws Exception {
+        var doubleChest = (org.bukkit.block.DoubleChest) combined.getHolder();
+        var holder = (org.bukkit.block.Container) (otherHalf ? doubleChest.getRightSide() : doubleChest.getLeftSide());
+        var block = holder.getBlock();
+        Object before = nativeInventory(((Chest) block.getState()).getBlockInventory());
+        ItemStack[] contents = Arrays.stream(combined.getStorageContents()).map(i -> i == null ? null : i.clone()).toArray(ItemStack[]::new);
+        var leftData = left.getBlockData().clone();
+        var rightData = right.getBlockData().clone();
+        attempt(otherHalf ? "fixture-replace-right" : "fixture-replace-left", () -> plugin.replaceInventory(combined, otherHalf));
+        Object after = nativeInventory(((Chest) block.getState()).getBlockInventory());
+        require(before != after, "fixture did not replace native inventory identity");
+        require(leftData.equals(left.getBlockData()) && rightData.equals(right.getBlockData()), "block data not identical");
+        require(Arrays.equals(contents, ((Chest) left.getState()).getInventory().getStorageContents()), "inventory contents not identical");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE identity-replaced=" + (otherHalf ? "right" : "left") + " contents-identical=true");
+    }
+
+    private Object nativeInventory(Inventory inventory) throws Exception {
+        return inventory.getClass().getMethod("getInventory").invoke(inventory);
+    }
+
+    private void attempt(String name, Runnable write) {
+        observed.clear();
+        active = true;
+        try { write.run(); }
+        finally { active = false; }
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE operation=" + name + " events=" + observed);
+        require(observed.isEmpty(), "expected the direct setter to bypass API events: " + name);
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) throw new IllegalStateException(message);
+    }
+}

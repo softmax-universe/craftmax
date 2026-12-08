@@ -12,7 +12,10 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class ProtectionFixture extends JavaPlugin implements Listener, CommandExecutor {
     private String mode="off", last="none";
     private boolean nativeRevoked, nativePickupNotified;
-    public void onEnable() { getServer().getPluginManager().registerEvents(this,this); getCommand("cmprotect").setExecutor(this); }
+    public void onEnable() {
+        getServer().getPluginManager().registerEvents(this,this); getCommand("cmprotect").setExecutor(this);
+        CustodyEventProbe.schedule(this);
+    }
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (!sender.hasPermission("craftmax.fixture")) return true;
         if(args.length==2 && args[0].equals("refresh-item")) {
@@ -62,7 +65,7 @@ public final class ProtectionFixture extends JavaPlugin implements Listener, Com
             last += ":replacement-committed";
         }
     }
-    private void replaceInventory(org.bukkit.inventory.Inventory inventory, boolean otherHalf) {
+    void replaceInventory(org.bukkit.inventory.Inventory inventory, boolean otherHalf) {
         org.bukkit.inventory.InventoryHolder holder=inventory.getHolder();
         if(holder instanceof org.bukkit.block.DoubleChest doubleChest)
             holder=otherHalf?doubleChest.getRightSide():doubleChest.getLeftSide();

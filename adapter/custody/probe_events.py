@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Actual pinned-Paper counterexample to event-only custody, NOT a grant test."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import subprocess
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[2]
+SERVER_SHA = "c64fb7dbc95cd15aa0b7460a5b1e117eef5ee91c4e6fa7a8f1fe6487b6c31507"
+OPERATIONS = {
+    "fixture-replace-left", "fixture-replace-right", "equipment-identical",
+    "pdc-identical", "pdc-remove", "pdc-copyTo",
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    # Never reuse a caller's server state, ports, or running process.
+    state = Path(tempfile.mkdtemp(prefix="custody-event-probe-"))
+    paper = state / "paper"
+    paper.mkdir()
+    (paper / ".custody-event-probe").write_text("disposable-event-probe\n")
+    sockets = [socket.socket() for _ in range(3)]
+    try:
+        for sock in sockets:
+            sock.bind(("127.0.0.1", 0))
+        ports = [sock.getsockname()[1] for sock in sockets]
+    finally:
+        for sock in sockets:
+            sock.close()
+    env = os.environ.copy()
+    for key in list(env):
+        if key.startswith("CRAFTMAX_") or key in {"PAPER_JAR", "JAVA", "ADAPTER_JAR", "WHITELIST", "ADAPTER_AUTH", "SERVER_NAME"}:
+            del env[key]
+    env.update(CRAFTMAX_STATE=str(state), BIND="127.0.0.1", MC_PORT=str(ports[0]),
+               RCON_PORT=str(ports[1]), ADAPTER_PORT=str(ports[2]))
+    # Do not inherit another agent/monitor. This test intentionally isolates the
+    # event-only mechanism, not the incomplete generic startup transformer.
+    env["JAVA_TOOL_OPTIONS"] = ("-XX:ActiveProcessorCount=2 -Dcraftmax.custody.eventProbe=true "
+                                f"-Dcraftmax.custody.eventProbeRoot={paper}")
+    env.pop("JDK_JAVA_OPTIONS", None)
+    env.pop("_JAVA_OPTIONS", None)
+    result = None
+    try:
+        subprocess.run([str(ROOT / "adapter/gradlew"), "-p", str(ROOT / "adapter"),
+                        "--no-daemon", "--max-workers=2", "jar"], cwd=ROOT, env=env, check=True)
+        subprocess.run([str(ROOT / "demo/server.sh"), "up"], cwd=ROOT, env=env, check=True, timeout=300)
+        log = state / "paper.log"
+        deadline = time.monotonic() + 30
+        while True:
+            text = log.read_text(errors="replace")
+            if "CUSTODY_EVENT_PROBE FAIL" in text:
+                raise RuntimeError("probe failed; inspect owned log at " + str(log))
+            if "CUSTODY_EVENT_PROBE PASS negative-qualification" in text:
+                break
+            if time.monotonic() >= deadline:
+                raise TimeoutError("probe did not complete; inspect " + str(log))
+            time.sleep(0.2)
+        lines = [line.split("CUSTODY_EVENT_PROBE ", 1)[1] for line in text.splitlines() if "CUSTODY_EVENT_PROBE " in line]
+        operations = re.findall(r"operation=([^ ]+) events=(\{[^\n]*\})", "\n".join(lines))
+        if len(operations) != len(OPERATIONS) or {name for name, _ in operations} != OPERATIONS:
+            raise AssertionError("missing/duplicate probe operations: " + repr(operations))
+        if any(events != "{}" for _, events in operations):
+            raise AssertionError("an operation unexpectedly emitted events")
+        required = ["control=InventoryMoveItemEvent cancelled=true observed=1",
+                    "identity-replaced=left contents-identical=true",
+                    "identity-replaced=right contents-identical=true"]
+        if not all(line in lines for line in required):
+            raise AssertionError("missing positive control or replacement identity evidence")
+        if not any("server=1.21.8-60-29c8822 (MC: 1.21.8) productionGrants=false" in line for line in lines):
+            raise AssertionError("unexpected Paper runtime")
+        server = paper / "versions/1.21.8/paper-1.21.8.jar"
+        actual_sha = hashlib.file_digest(server.open("rb"), "sha256").hexdigest()
+        if actual_sha != SERVER_SHA:
+            raise AssertionError("unexpected server bytes: " + actual_sha)
+        result = {"result": "event-only-custody-disproved", "productionGrants": False,
+                  "serverSha256": actual_sha, "operations": operations, "observations": lines,
+                  "ownedState": str(state)}
+    finally:
+        subprocess.run([str(ROOT / "demo/server.sh"), "down"], cwd=ROOT, env=env, check=True, timeout=60)
+        for port in ports:
+            with socket.socket() as sock:
+                if sock.connect_ex(("127.0.0.1", port)) == 0:
+                    raise AssertionError(f"owned probe port {port} remains open")
+    result["cleanupVerified"] = True
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()

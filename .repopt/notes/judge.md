@@ -8,6 +8,8 @@
 
 - Learning: test scope-preserving reflection reopen, shared owner scan caps, busy/away refusal and exact demo confirmation revocation; synthetic attestations are not native owner-edit proof.
 
+- Custody: an event-cancelling binder plus helper tokens is insufficient. `adapter/custody/evidence/event-only-paper.json` records actual build60 identity replacements with zero synchronous API events and a functioning cancellation control. Keep production grants off until mandatory native boundaries are qualified; negative probe success is not custody acceptance.
+
 - Prompt hygiene: test schema/action/shared-def/catalog drift, hint routing plus legacy/new recording separation, and reflection disk reopen/world-prose projection. Reflection hints may evict; never clear controller bans/dedupe to manufacture repeated-failure tests. Mechanics sources must exclude later-version copper tools.
 
 - CM-1: require sparse ops-array rejection and repo validation before duplicate-cache lookup. Dedupe proof includes closed GitHub issues/page two, receiver restart keys and actual child file writers; loopback HTTP/WS is not physical Paper proof.

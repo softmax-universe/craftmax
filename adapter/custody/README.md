@@ -132,6 +132,45 @@ It is NOT a full writer census or graph/native acceptance gate.
 
 ## Remaining Paper acceptance work
 
+### Executed counterexample: event cancellation is not a native boundary
+
+Run the bounded, opt-in negative probe from the repository root (Java 21):
+
+```
+python3 adapter/custody/probe_events.py --output "$TMPDIR/custody-event-evidence.json"
+```
+
+The runner creates fresh owned loopback Paper state, builds the separate
+conformance fixture, verifies the exact patched-server SHA above, and stops
+the server in `finally`, checking all three owned ports are closed. It does not
+install the incomplete agent, alter product schemas, or deploy anything live.
+The Java probe additionally requires the owned-root marker and empty cells;
+its JVM property alone is insufficient. It is absent from the adapter jar and
+disabled in ordinary conformance. Evidence: `evidence/event-only-paper.json`.
+
+Actual build60 result: registered 421 concrete event classes / 363 distinct
+handler lists from the Paper API jar. The positive synthetic
+`InventoryMoveItemEvent` control was observed once and cancelled. During each
+of these six direct API operations, no event reached those handlers:
+
+- ACTUAL `ProtectionFixture.replaceInventory`, separately on both double-chest
+  halves. Native container identities changed; block data and combined inventory
+  contents remained identical.
+- Identical-content equipment and PDC replacement. Native hand-stack and tag
+  identities changed while serialized values stayed equal.
+- PDC removal and `copyTo`; changed native contents were verified.
+
+This is a controlled counterexample to the proposed event-only binder, NOT a
+positive custody grant/deny test or an exhaustive native writer census. Scanning
+the API jar does not claim coverage of arbitrary plugin-defined events. Deferred
+notifications cannot prevent the already-completed writes or preserve continuous
+custody across identical replacement. Putting a generation token around helper
+setters does not intercept these foreign setters. A documented unknown-surface
+fallback must deny the custody GRANT, not pretend it can cancel an API write
+that never invokes a listener. `MonitorRuntime` therefore remains unqualified.
+
+### Native implementation still required
+
 - Audit/classify every mandatory native writer and API attempt before no-op/
   equality shortcuts. Existing source association is not reproducible-build proof;
   byte inputs are pinned by the explicit probe. The known oversize issue is solved,
