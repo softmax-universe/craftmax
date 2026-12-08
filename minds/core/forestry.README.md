@@ -54,7 +54,9 @@ Host protocol:
    first new-session action; fresh observations gate reuse of confirmed dirt.
    If lower supports are occluded, clean with individual fresh receipts first,
    then rebuild under the same exclusive custody, rather than reuse unseen
-   footing. A pending placement clears only on explicit air after Stop; visible
+   footing. An incomplete scaffold is cleaned and rebuilt through fresh inventory,
+   ground approach and supported-stance preflight; reconnect never skips these.
+   A pending placement clears only on explicit air after Stop; visible
    dirt remains uncertain and never becomes owned just because it matches.
    Do not resume a replacement body by reusing its display name. `body.gone`
    permanently retires this memory; unresolved cleanup remains an owner-help
@@ -65,7 +67,9 @@ and matching leaves next to the column tops. It refuses adjacent planks, slabs,
 stairs, doors, trapdoors, torches or glass, and obvious fluids/storage hazards.
 It recognizes single columns and square 2x2 spruce/jungle/dark-oak trunks, cuts
 all selected columns top-down and replants each original base cell using only a
-carried matching sapling. No available sapling is a successful harvest without
+carried matching sapling. The observed original root soil type is retained and
+must still match before sowing; this is not hidden per-block provenance or ABA
+detection for soil. No available sapling is a successful harvest without
 replanting. A replacement soil or occupied base is never dug to force planting.
 This is a local heuristic, not proof of natural provenance. Branched crowns,
 partial observations and walking trees beyond bounded access are conservative
@@ -96,7 +100,10 @@ observations. Paper's bounded recent-target cache can provide visible air after
 a reconnect to the same live body; adapter/body replacement or occlusion may
 still require owner assistance. The cache is not a durable receipt journal. Unknown/removal/replacement obligations are retained rather
 than reported cleaned, and prevent another job from overwriting the ledger.
-There is no automatic claim that uncertain native work was undone.
+There is no automatic claim that uncertain native work was undone. A lost,
+failed or malformed pickup receipt is an unresolved inventory mutation, not a
+reason to emit another untargeted pickup. Its original action identity remains
+in memory and requires owner reconciliation; cell scans cannot settle it.
 If cleanup itself becomes uncertain while another effect is still unresolved,
 the earlier full action/correlation/phase is retained in `unresolved_effects`.
 Known scaffold may still be cleaned, but these additional obligations require

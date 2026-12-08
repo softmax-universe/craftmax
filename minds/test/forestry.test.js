@@ -131,6 +131,42 @@ test('trees beyond bounded walking scaffold fail before cutting or placing',()=>
 test('fly capability completes taller trunk without gratuitous scaffold',()=>{const r=rig({height:12,moves:'fly'});r.start();r.run();clean(r,{logs:12,planted:1});});
 test('claim clipping never silently authorizes part of a 2x2 tree',()=>{const r=rig({width:2,species:'spruce',ownerClaim:{min:claim.min,max:{...claim.max,x:0}}});r.start();r.run();assert.equal(r.mutations.length,0);});
 test('insufficient plain dirt refuses before any mutation; rooted dirt is not scaffold',()=>{const r=rig({height:6,dirtCount:0});r.stacks.push({item:'minecraft:rooted_dirt',count:4});r.start();r.run();assert.equal(r.memory.job.reason,'need-plain-dirt');assert.equal(r.mutations.length,0);});
+for(const phase of ['supplies','scaffold-arrival','scaffold-stance'])test(`reconnect at ${phase} repeats supplies and stance preflight`,()=>{
+ const r=rig({height:6});r.start();r.until(()=>r.memory.job.phase===phase);
+ r.stacks.find(s=>s.item===dirt).count=1;
+ r.disconnect();r.run();assert.equal(r.memory.job.reason,'need-plain-dirt');assert.equal(r.mutations.length,0);
+});
+test('reconnect after partial scaffold cleans then rebuilds through fresh preflight',()=>{
+ const r=rig({height:6});r.start();r.until(()=>r.mutations.filter(a=>a.kind==='mc.place').length===1);
+ r.disconnect();r.run();clean(r,{logs:6,planted:1});
+ assert.equal(r.mutations.filter(a=>a.kind==='mc.place'&&a.payload.block===dirt).length,4);
+});
+for(const command of ['transport.lost','job.pause','job.cancel','body.gone'])test(`uncertain pickup survives ${command} without a second untargeted collection`,()=>{
+ const r=rig();r.start();r.until(()=>r.queue[0]?.kind==='mc.pickup');
+ const a=r.next(false);r.send(command);r.queue.length=0;
+ assert.equal(r.memory.job.uncertain.correlation_id,a.correlation_id);
+ if(command!=='body.gone'){
+  // Reattach after discarding the entire old host dispatch queue.
+  r.disconnect();r.run();assert.equal(r.memory.job.reason,'unconfirmed-pickup');
+  r.disconnect();r.run();assert.equal(r.memory.job.status,'needs-help');
+ }
+ assert.equal(r.trace.filter(a=>a.kind==='mc.pickup').length,1);
+ assert.equal(r.send('job.start',{id:'two',kind:'forestry',params:{base}}).actions.length,0);
+});
+for(const result of [{status:'failed',code:'interrupted'},{status:'done',code:'picked_up',evidence:{}}])test(`unconfirmed pickup receipt ${result.status} retains identity`,()=>{
+ const r=rig();r.start();r.until(()=>r.queue[0]?.kind==='mc.pickup');const a=r.queue.shift();
+ r.send('mc.result',result,a.correlation_id);r.run();
+ assert.equal(r.memory.job.uncertain.correlation_id,a.correlation_id);
+ r.disconnect();r.run();assert.equal(r.memory.job.reason,'unconfirmed-pickup');
+ assert.equal(r.trace.filter(a=>a.kind==='mc.pickup').length,0);
+});
+test('replant refuses a different allowed soil rather than accepting set membership',()=>{
+ const r=rig();r.start();r.until(()=>r.memory.job.phase==='plant-scan');
+ assert.equal(r.memory.job.tree.rootSoils['0,64,0'],'minecraft:grass_block');
+ r.set({x:0,y:63,z:0},'minecraft:podzol');r.run();
+ assert.equal(r.memory.job.reason,'original-soil-changed');
+ assert.equal(r.mutations.filter(a=>a.kind==='mc.place').length,0);
+});
 test('disconnect mid-cut preserves ledger, stop-barriers, resumes remaining logs and cleans',()=>{
   const r=rig({height:5,width:2,species:'spruce'});r.start();r.until(()=>r.mutations.some(a=>a.kind==='mc.dig'&&a.payload.expectedBlock.endsWith('_log')));
   assert.equal(r.memory.job.pillar_blocks.length,3);r.disconnect();assert.equal(r.queue[0].kind,'mc.stop');r.run();clean(r,{logs:20,planted:4});

@@ -63,7 +63,7 @@ export function forestryTree(blocks,base,claim) {
   // contiguous trunk column. Branched crowns are conservatively unsupported.
   if(logs.some(p=>!roots.some(r=>r.x===p.x&&r.z===p.z)
     ||p.y>base.y&&map.get(key(at(p,0,-1)))!==log))return null;
-  return {species:type,log,sapling:`minecraft:${type}_sapling`,roots:roots.sort((a,b)=>a.x-b.x||a.z-b.z),logs:logs.sort((a,b)=>b.y-a.y||a.x-b.x||a.z-b.z)};
+  return {species:type,log,sapling:`minecraft:${type}_sapling`,rootSoils:Object.fromEntries(roots.map(p=>[key(p),map.get(key(at(p,0,-1)))])),roots:roots.sort((a,b)=>a.x-b.x||a.z-b.z),logs:logs.sort((a,b)=>b.y-a.y||a.x-b.x||a.z-b.z)};
 }
 export function initialForestryMemory(body) {
   if(typeof body!=='string'||!body)throw TypeError('body required');
@@ -82,7 +82,7 @@ export function forestryStep(event,memory) {
   };
   const halt=reason=>{
     if(!m.job)return;
-    if(m.inFlight&&['mc.dig','mc.place'].includes(m.inFlight.kind))rememberUncertain(m.inFlight,m.job.phase);
+    if(m.inFlight&&['mc.dig','mc.place','mc.pickup'].includes(m.inFlight.kind))rememberUncertain(m.inFlight,m.job.phase);
     m.job.status='needs-help';m.job.reason=reason;if(!m.stop&&m.available)m.stop=emit('mc.stop',{});
   };
   const send=(kind,payload,phase)=>{
@@ -227,7 +227,7 @@ export function forestryStep(event,memory) {
     if(!map.has(key(at(p,0,-1)))&&!j.plantApproached&&j.replantStance) {
       j.plantApproached=true;go(j.replantStance,'plant-arrival');return;
     }
-    if(!soil.has(map.get(key(at(p,0,-1))))){halt('original-soil-changed');return;}
+    if(map.get(key(at(p,0,-1)))!==j.tree.rootSoils?.[key(p)]){halt('original-soil-changed');return;}
     // mc.place itself requires air and an actual carried matching item. Never
     // dig a replacement block to make replanting succeed.
     if(map.has(key(p))&&map.get(key(p))!==air){halt('replant-cell-occupied');return;}
@@ -243,7 +243,7 @@ export function forestryStep(event,memory) {
   const j=m.job;
   if(event.kind==='body.gone') {
     if(j&&!['done','cancelled'].includes(j.status)){
-      if(m.inFlight&&['mc.dig','mc.place'].includes(m.inFlight.kind))rememberUncertain(m.inFlight,j.phase);
+      if(m.inFlight&&['mc.dig','mc.place','mc.pickup'].includes(m.inFlight.kind))rememberUncertain(m.inFlight,j.phase);
       j.status='needs-help';j.reason='body-gone';j.pos=null;j.proof=null;
     }
     m.available=false;m.retired=true;m.inFlight=null;m.stop=null;
@@ -269,7 +269,7 @@ export function forestryStep(event,memory) {
     m.available=false;
   } else if(['job.pause','job.cancel','transport.lost'].includes(event.kind)&&j&&!['done','cancelled'].includes(j.status)) {
     j.intent=j.intent==='cancel'||event.kind==='job.cancel'?'cancel':event.kind==='job.pause'?'pause':j.intent;
-    if(m.inFlight&&['mc.dig','mc.place'].includes(m.inFlight.kind))rememberUncertain(m.inFlight,j.phase);
+    if(m.inFlight&&['mc.dig','mc.place','mc.pickup'].includes(m.inFlight.kind))rememberUncertain(m.inFlight,j.phase);
     j.status='interrupted';j.pos=null;j.proof=null;m.inFlight=null;
     if(event.kind==='transport.lost'){m.available=false;m.stop=null;}
     else if(!m.stop&&m.available)m.stop=emit('mc.stop',{});
@@ -314,7 +314,7 @@ export function forestryStep(event,memory) {
         if(r?.status==='rejected'){
           if(j.phase==='pillar-place')j.pillar_blocks=j.pillar_blocks.filter(b=>!same(b.pos,a.payload));
           if(j.phase==='cleanup-dig')(j.cleanupSkipped??=[]).push(key(a.payload));
-        } else if(['mc.place','mc.dig'].includes(a.kind)){
+        } else if(['mc.place','mc.dig','mc.pickup'].includes(a.kind)){
           rememberUncertain(a,j.phase);
           if(j.phase==='cleanup-dig')j.pillar_blocks.find(b=>same(b.pos,a.payload)).state='uncertain-removal';
         }
@@ -360,6 +360,11 @@ export function forestryStep(event,memory) {
           }
         }
         else if(j.phase==='recover') {
+          if(j.uncertain?.kind==='mc.pickup') {
+            // Untargeted pickup has no cell evidence that can reconcile it.
+            // Retain its native identity; never collect again under a new ID.
+            j.cleanupOnly=true;j.cleanupReason='unconfirmed-pickup';cleanup();return {actions,memory:m};
+          }
           if(!j.coverageVerified) {
             if(j.cleanupOnly)cleanup();else if(j.intent==='run')observe('discover');else finish();
             return {actions,memory:m};
@@ -411,6 +416,12 @@ export function forestryStep(event,memory) {
               // then rebuild only after all cleanup receipts are confirmed.
               j.afterCleanup=true;j.scaffold=[];j.vantage=null;cleanup();
             }
+            else if(j.scaffold.length) {
+              // Interrupted preflight/approach cannot authorize a placement.
+              // Partial platforms are cleaned before rebuilding from ground.
+              if(j.pillar_blocks.length){j.afterCleanup=true;j.scaffold=[];j.vantage=null;cleanup();}
+              else inv('supplies');
+            }
             else if(j.afterCleanup||!j.remaining.length)cleanup();else next();
           } else {j.scaffold=[];j.vantage=null;j.afterCleanup=true;cleanup();}
         } else if(j.phase==='cleanup-scan') {
@@ -453,7 +464,7 @@ export function forestryStep(event,memory) {
         else if(j.phase==='cleanup-dig'){j.pillar_blocks=j.pillar_blocks.filter(b=>!same(b.pos,a.payload));cleanup();}
         else {j.remaining.shift();if(!j.remaining.length)j.replantStance=copy(j.pos);next();}
       } else if(a.kind==='mc.pickup') {
-        if(!resource(e?.item)||!Number.isSafeInteger(e?.count)||e.count<=0)halt('invalid-pickup');
+        if(!resource(e?.item)||!Number.isSafeInteger(e?.count)||e.count<=0){rememberUncertain(a,j.phase);halt('invalid-pickup');}
         else inv('plant-supplies');
       }
     }
