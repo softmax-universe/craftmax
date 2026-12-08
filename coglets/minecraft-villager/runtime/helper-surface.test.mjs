@@ -71,7 +71,7 @@ test('actual Surface receipt closes parent, menu is local, and unsupported comma
   assert.equal((await f.surface.command('status','h_dot')).report.status,'succeeded');
   assert.equal(f.calls[0].op,'mc.query');assert.equal(f.reports.length,1);
   assert.match(f.reports[0].summary,/fixture/);
-  await assert.rejects(f.surface.command('build-shelter','h_pip'));
+  await assert.rejects(f.surface.command('teleport','h_pip'));
   assert.equal(f.loss.length,0);
 });
 test('Stop invalidates exact held work before new acts, leaves sibling live and ignores cancelled late success',async t=>{

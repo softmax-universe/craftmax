@@ -1,6 +1,8 @@
 # CraftMax project notes
 
-- Tickets: `connector/README.md`; E2E: `examples/cogent-e2e/`.
+- Fabric FB-2: `adapter/fabric/README.md`.
+
+- Tickets/CM-1: sinks/digest: `connector/README.md`.
 - `docs/knowledge/`
 - Learning: `minds/programs/LEARNING.md` (reference only).
 
@@ -69,8 +71,10 @@
 - **Typed build (#51):** `minds/core/build.README.md`; required-act builds, supported frontier/material waits. Roof200 engineering gate <=90000ms/>=130blocks/min, zero rejected/duplicate placements (`driver/conformance/build-budget.mjs`); not David's launch work-rate gate or chat/menu integration.
 - **Storage (#49):** `minds/memory/README.md`: recorded storage chat, atomic IDs, authorization; host fencing/replay/dedupe/cancellation. Paper: `evals/jobs/storage-paper.test.mjs`. Not production/server reconciliation.
 
+- Cogent E2E: `examples/cogent-e2e/` (sibling policy, deterministic provider).
 - SDK: ws/ajv only; `sdk/js/README.md`.
 - Quickstart: `EULA=TRUE docker compose up --build`; disposable, loopback, mandatory text gate.
 - #71: `story-map.mjs` requires explicit product readiness + both-class passes; `--inventory` is schema-only. Legacy away/basement/team remain deferred; GOL03 uses the private guard.
 
 - Product image live-only slice: `ops/image/PRODUCT.md`, configVersion2/job schemaVersion1 in `connector/runtime/product/CONTRACT.md`. Actual pinned backend and recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements; updates drain-only.
+- Voice: `examples/voice-companion/`.

@@ -314,3 +314,21 @@ test('shutdown drains a held native reply after physical fence without dispatch 
   assert.equal(s.fault,null);assert.equal(s.active,false);
   assert.equal(h.e.applications.length,0);
 });
+test('voice queued behind an older model turn reaches only the addressed real guest after a delayed round',async t=>{
+  let authorityTime=performance.now();const requests=[];
+  const h=await setup(t,({alias,request})=>{requests.push({alias,request});return new Promise(()=>{});},
+    {observationNow:()=>authorityTime});
+  for(const sample of h.snapshots.values())sample.players[0].data_class='adult';
+  const s=await launch(t,h);await round(s,h);
+  const before=requests.length;
+  assert.equal(s.addressVoice({body:'h_tavi',player:'p_offline_owner',text:'hello forge'}).status,'accepted');
+  // More than the former two-second queue lifetime, while real source evidence
+  // stays continuous. Pending model futures do not confer physical authority.
+  authorityTime+=3000;
+  for(const sample of h.snapshots.values())sample.validUntil=authorityTime+4900;
+  await round(s,h);await turn();
+  const voice=requests.slice(before).filter(r=>JSON.stringify(r.request).includes('hello forge'));
+  assert.equal(voice.length,1);assert.equal(voice[0].alias,'tavi');
+  assert.equal(JSON.stringify(voice[0].request).includes('p_offline_owner'),false);
+  await s.close();assert.equal(s.fault,null);
+});
