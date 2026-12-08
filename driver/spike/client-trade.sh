@@ -19,5 +19,5 @@ printf '{"cogents":[{"name":"ClientProof","owner":"ClientOwner"}]}\n' > "$CRAFTM
 printf 'cogent-files: ["%s/roster.json"]\ncogents: [ClientProof]\noffline-uuid-is-cogent: true\ndev-humans: [ClientOwner]\ncogents-open-containers: false\nchat-throttle-ms: 0\n' "$CRAFTMAX_STATE" > "$CRAFTMAX_STATE/paper/plugins/CogentGuard/config.yml"
 demo/server.sh up
 eval "$(demo/server.sh env)"
-CRAFTMAX_CLIENT_TRADE=yes node driver/spike/client-trade.mjs
+CRAFTMAX_CLIENT_TRADE=yes node driver/spike/client-trade.mjs "$@"
 printf 'Player fixture state/logs: %s\n' "$CRAFTMAX_STATE"

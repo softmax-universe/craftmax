@@ -142,6 +142,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.fill_area` | box, `block`, optional `hollow` | Empty selected cells filled (`area_filled`) | Same bounded progress |
 | `mc.blueprint` | `shape`, `x,y,z`, `size:{x,y,z}`, `block` | Named shape built (`blueprint_built`) | Same bounded progress |
 | `mc.craft` | `item`, `count` (1–64 recipe executions) | Confirmed output gained (`crafted`) | Actual output `item`, `count` (1–4096) |
+| `mc.trade` | `mode:list`, or `mode:buy`, `index` (0–63), `times:1`, exact `expected` offer | Visible offers or one confirmed purchase (`traded`) | `mode`, `offers` (`index`, `give`, `get`, `remaining`), exact whole-inventory `delta` |
 | `mc.smelt` | Input `item`, `count` (1–64) | Confirmed output collected (`smelted`) | Actual output `item`, `count` |
 | `mc.torch` | optional `force` | Torch confirmed or nearby visible torch made placement unnecessary (`lit`) | `placed`, `pos` when placed |
 | `mc.harvest` | `crop` (wheat/carrots/potatoes/beetroots), `count` (1–64) | Authorized ripe crops harvested (`harvested`) | Confirmed integer `changed`, `replanted` counts |
@@ -344,7 +345,7 @@ Only the clicker sees the moderated runtime or scripted line, never nearby playe
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `eaten`, `slept`, `looked` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `eaten`, `slept`, `looked` | See the table above |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
 | `rejected` | `owner_away` | Owner offline with away work off |

@@ -793,9 +793,9 @@
   },
   "client-adapter/survival-trade.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a6609bdc9e28ac3256e4cb615e1180090ec9cc0a44fce47899229ea3302adb75",
-    "callsSignature": "f864149301d88e31b7647cf9983e128096aaf6e03044825c8f3aab58cd292e16",
-    "callCount": 178,
+    "executableSignature": "db55f315e0f938e8e1526a14e8874d4f098a9f94daf92d9b7a49a547004ee15d",
+    "callsSignature": "6e3c23fa962dfa6b19edee88d81205b4bef943a31163939c966fa7ac07b8cd1c",
+    "callCount": 230,
     "sendSites": [],
     "imports": [
       {
@@ -5919,15 +5919,27 @@
   },
   "driver/spike/client-trade.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "19e0e9d95f96a2930df37c3c4bb2843e4f015a894ed7d097b11974701f18c668",
-    "callsSignature": "6bdf3dac92c0b78060111fe213a5c6753dbeae7eca46f4b6d3c83edfd80fb4f9",
-    "callCount": 60,
+    "executableSignature": "cfbad1b0d181ef750fe76ee906de247ea3fa4f13ecb5213935b077b7bc4b3cb8",
+    "callsSignature": "71af78acef63863d08992d91557288c46c09b883cf9a7db8c4434b90cc929f9b",
+    "callCount": 93,
     "sendSites": [
       {
         "context": "<module>/listed",
         "callee": "client.act",
         "type": "CallExpression",
         "signature": "9d887d597b7bd3431379f1973845f0809ee6e0683a3621553bbb207b347d6d05"
+      },
+      {
+        "context": "<module>",
+        "callee": "session.act",
+        "type": "CallExpression",
+        "signature": "f75a4564fd0adee302e2fe1217f47471fa2199a53b1ddd26279d9e478528ff70"
+      },
+      {
+        "context": "<module>/r",
+        "callee": "client.act",
+        "type": "CallExpression",
+        "signature": "a394f3a627d8e97f8d71682114e3e1fc616389dfef4ce8298313bb93ee17a78c"
       },
       {
         "context": "<module>/bought",
@@ -6886,9 +6898,9 @@
   },
   "driver/src/mcp.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "847452bdf47e9b6a9f5c55e6f9d12208d88fa7f0ef0c60366a9512984596aa15",
-    "callsSignature": "1974137ed1f376474c4799aeb90e4197ee7b32ca2a9d44c6f2fde241640d74cc",
-    "callCount": 53,
+    "executableSignature": "b7326bb17a615f4608616e65dd96c3c57e07e39e9552e4d5144287e1cff5e128",
+    "callsSignature": "a365212ffd324e6abd9f624c565f820733d05533bd0a6c3c8ba1821c711f7b8b",
+    "callCount": 55,
     "sendSites": [
       {
         "context": "<module>/createMcpServer",

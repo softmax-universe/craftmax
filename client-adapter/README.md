@@ -518,3 +518,25 @@ consumption and physiology, not local prediction or a settled receipt. Policy is
 rechecked at native boundaries and throughout the bite; Stop releases use and
 waits for actual unwind. See `docs/survival-body-ops.md` for bounds and owned
 physical proof. This is not completion of the full survival profile.
+
+### Optional merchant trading
+
+`survivalOps: ['mc.trade']` advertises schema-validated `mc.trade` only when the
+native bridge is enabled. `{mode:'list'}` returns the nearest reached visible
+villager's actual offers (`index`, effective `give`, `get`, `remaining`). To buy,
+send `{mode:'buy',index,times:1,expected:offer}` with the entire observed offer.
+Changed terms/sold-out offers refuse; there is no best-price search or navigation.
+Success includes an exact synchronized whole-inventory `delta`, not just the
+native receipt. Plain bounded stacks, empty hand/cursor/offhand/armor/crafting
+slots, ground support and five spare inventory slots are required. Components,
+wandering traders, repeated purchases and hidden world/equipment work are unsupported.
+Policy, reach, LOS and actor/merchant identity are checked again at every native
+effect. Interrupted native trades retire the actor permanently (including motion
+and late clicks); an endpoint disconnect is not permission to reuse it. Paper
+capabilities and claim rules are unchanged.
+
+Owned disposable proof (clean pinned upstream checkout and Node22+ required):
+`COWORLD_DIR=/absolute/upstream bash driver/spike/client-trade.sh`.
+Repeat with `--fault=policy`, `--fault=stop`, `--fault=deadline` and `--fault=offer`
+for real post-input-autofill interruption tests. Unit/schema/MCP tests run through
+`npm --prefix driver test`. See `docs/evidence/client-adapter/merchant-proof.md`.

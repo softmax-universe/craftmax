@@ -29,6 +29,33 @@ try{
  assert.equal(listed.result.code,'traded',JSON.stringify(listed));assert.deepEqual(listed.result.evidence.delta,[]);
  const expected=listed.result.evidence.offers[0];assert.deepEqual(expected.give,[{item:'minecraft:emerald',count:2}]);assert.deepEqual(expected.get,{item:'minecraft:bread',count:3});
  const args={mode:'buy',index:0,times:1,expected};
+ const fault=process.argv.find(a=>a.startsWith('--fault='))?.slice(8);
+ if(fault){
+  assert(['policy','stop','deadline','offer'].includes(fault));
+  let armed=false,stop,clicks=0;const write=bot._client.write;
+  bot._client.write=function(name,p){
+   if(!armed&&name==='window_click'&&p.slot===2){
+    // Modern native select_trade auto-fills inputs on the server; its first
+    // click is already the purchase. Fault after real autofill, BEFORE output.
+    assert.equal(bot.currentWindow.slots[0]?.name,'emerald');
+    assert(bot.currentWindow.slots[0].count>=2);
+    armed=true;
+    if(fault==='policy')policy='not_in_claim';
+    if(fault==='stop')stop=session.act({jsonrpc:'2.0',id:'stop-trade',method:'mc.stop',params:{body,deadline_s:10,args:{}}}).catch(e=>e);
+    if(fault==='deadline')Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,2100);
+    if(fault==='offer')bot.currentWindow.trades[0].realPrice=4;
+   }
+   const result=write.call(this,name,p);if(name==='window_click'&&p.slot>=0)clicks++;return result;
+  };
+  const r=await client.act('mc.trade',body,args,{id:'fault-trade',deadline_s:fault==='deadline'?2:15}).catch(e=>({error:e.message}));
+  assert(armed,JSON.stringify(r));assert.notEqual(r.result?.status,'done',JSON.stringify(r));if(stop)await stop;
+  await assert.rejects(createBodyBridge(bot,upstream,{events:{drain:()=>[],snapshot:()=>({events:[],chat:[]})}},{survivalOps:['mc.trade']}),e=>e.code==='cleanup_failed');
+  const sent=clicks;await new Promise(r=>setTimeout(r,500));assert.equal(clicks,sent,'no stale native click');
+  assert.equal(bot.currentWindow,null);assert.equal(bot.inventory.selectedItem,null);
+  assert.match(await rcon.run('clear ClientProof emerald 0'),/Found 8 matching/);
+  assert.match(await rcon.run('clear ClientProof bread 0'),/No items/);
+  console.log(`PASS native merchant ${fault}: native input autofill before output, no success, no later click, RCON unchanged stock, empty menu/cursor, permanent actor fence`);
+ }else{
  const bought=await client.act('mc.trade',body,args,{id:'buy',deadline_s:10});assert.equal(bought.result.code,'traded',JSON.stringify(bought));
  assert.deepEqual(bought.result.evidence.delta,[{item:'minecraft:bread',count:3},{item:'minecraft:emerald',count:-2}]);
  assert.match(await rcon.run('execute if data entity ClientProof Inventory[{id:"minecraft:emerald",count:6}]'),/Test passed/);
@@ -37,5 +64,6 @@ try{
  policy='not_in_claim';assert.equal((await client.act('mc.trade',body,{mode:'list'},{id:'denied'})).result.code,'not_in_claim');policy=true;
  assert.equal(bot.currentWindow,null);assert.equal(bot.inventory.selectedItem,null);assert.deepEqual(client.violations,[]);
  console.log('PASS native merchant: visible real offers, one purchase, authoritative whole-inventory delta, RCON stock/counts, replay, policy refusal, empty cursor/menu');
+ }
  console.log(`Upstream ${upstream.commit}`);
-}finally{client?.close();try{await endpoint?.close();}finally{await lifecycle?.close();observer?.quit();rcon?.close();}}
+}finally{client?.close();try{await endpoint?.close().catch(e=>{if(e.code!=='cleanup_failed')throw e;});}finally{await lifecycle?.close().catch(e=>{if(e.code!=='cleanup_failed')throw e;});observer?.quit();rcon?.close();}}

@@ -2,6 +2,8 @@
 import { performance } from 'node:perf_hooks';
 import { isDeepStrictEqual } from 'node:util';
 import { PortError } from './task-port.mjs';
+const motion=new Set(['position','position_look','look','flying']);
+const same=(a,b)=>['x','y','z'].every(k=>a[k]===b[k]);
 const plain=s=>!s||(!s.nbt&&!s.nbtData&&!s.components?.length&&!s.removedComponents?.length&&!s.removeComponents?.length);
 const stack=(s,count=s?.count)=>{
   if(!s||!plain(s)||!Number.isSafeInteger(count)||count<1||count>64)throw new PortError('unsupported','plain bounded merchant stacks required');
@@ -19,10 +21,19 @@ export function tradeDelta(before,after) {
 export const offerDelta=offer=>tradeDelta(offer.give.map(s=>({name:s.item.slice(10),count:s.count})),[{name:offer.get.item.slice(10),count:offer.get.count}]);
 export function installTradeFence(bot,kernel) {
   if(kernel.tradeFence)return;
-  if(typeof bot._syncWindow!=='function'||!bot.supportFeature('stateIdUsed'))throw new PortError('unsupported','native inventory sync required');
+  if(typeof bot.physics?.simulatePlayer!=='function'||typeof bot.pathfinder?.goto!=='function'||typeof bot.setControlState!=='function'||typeof bot._syncWindow!=='function'||!bot.supportFeature('stateIdUsed'))throw new PortError('unsupported','native inventory and motion custody required');
   kernel.tradeFence=true;
+  const simulate=bot.physics.simulatePlayer;
+  bot.physics.simulatePlayer=function(...a){const s=simulate.apply(this,a),apply=s.apply;s.apply=function(target){const g=kernel.tradeExecution;if(target===bot&&g){try{g.motion(s.pos);g.project(s.pos);}catch(e){g.fail(e);g.rollback();bot.entity.velocity?.set(0,0,0);return;}}return apply.call(this,target);};return s;};
+  for(const key of ['goto','setGoal']){const f=bot.pathfinder[key];bot.pathfinder[key]=function(...a){if(kernel.tradeExecution&&a[0]!=null)throw new PortError('unsupported','trade cannot navigate');return f.apply(this,a);};}
+  const control=bot.setControlState;
+  bot.setControlState=function(k,v){if(kernel.tradeExecution&&v)throw new PortError('unsupported','trade cannot move');return control.call(this,k,v);};
   const write=bot._client.write;
-  bot._client.write=function(name,p){const g=kernel.tradeExecution;if(!g)return write.call(this,name,p);if(g.packet(name,p)===false)return;return write.call(this,name,p);};
+  bot._client.write=function(name,p){const g=kernel.tradeExecution;if(!g)return write.call(this,name,p);
+    if(motion.has(name)){try{g.motion(['position','position_look'].includes(name)?p:bot.entity.position);}catch(e){g.fail(e);g.rollback();return;}}
+    else if(g.packet(name,p)===false)return;
+    const answer=write.call(this,name,p);g.sent(name,p);return answer;
+  };
   const open=bot.openVillager;
   bot.openVillager=async function(entity){const g=kernel.tradeExecution;if(!g)return open.call(this,entity);g.open(entity);const w=await open.call(this,entity);g.window(w);return w;};
   const trade=bot.trade;
@@ -38,38 +49,49 @@ export async function runNativeTrade({bot,kernel,port,id,args,options,nearOthers
   const origin=bot.entity.position.clone();
   const candidates=()=>Object.values(bot.entities).filter(e=>e.name==='villager').sort((a,b)=>origin.distanceTo(a.position)-origin.distanceTo(b.position));
   const target=candidates()[0];if(!target)return reject('none_found');
-  let error,w,offers,selected,opening=false,cleaning=false,started=false,complete=false,frame,frames=0,before,outputClicks=0;
-  const check=()=>{
+  let error,w,offers,selected,opening=false,cleaning=false,started=false,complete=false,frame,frames=0,before,outputClicks=0,projection,lastSent=origin.clone();
+  const live=()=>{
+    if(cleaning||kernel.fenced)throw new PortError('cleanup_failed','retired merchant continuation');
     if(error)throw error;
     if(performance.now()>=options.expiresAt)throw new PortError('deadline','trade deadline');
     if(bot.health<=0||bot.interrupt_code)throw new PortError('body_gone','merchant actor unavailable');
     if(bot.entity.position.distanceTo(origin)>.05||bot.vehicle||bot.usingHeldItem||bot.heldItem)throw new PortError('out_of_reach','stationary empty-hand actor required');
+  };
+  const visible=()=>{
     if(bot.entities[target.id]!==target||candidates()[0]!==target)throw new PortError('target_changed','merchant changed');
     const eye=bot.entity.position.offset(0,1.62,0),delta=target.position.offset(0,1,0).minus(eye),d=delta.norm();
-    if(d>3||!bot.blockAt(target.position)||d&&bot.world.raycast(eye,delta.scaled(1/d),d)||nearOthers(bot,target.position.floored(),2))throw new PortError('out_of_reach','visible reached merchant required');
-    const cells=[target.position.floored()];
-    for(let x=Math.floor(bot.entity.position.x-.3);x<=Math.floor(bot.entity.position.x+.3);x++)for(let y=Math.floor(bot.entity.position.y)-1;y<=Math.floor(bot.entity.position.y+1.8);y++)for(let z=Math.floor(bot.entity.position.z-.3);z<=Math.floor(bot.entity.position.z+.3);z++)cells.push({x,y,z});
-    for(const p of cells)if(options.validateEffect({x:p.x,y:p.y,z:p.z})!==true)throw new PortError('not_in_claim','merchant policy revoked');
-    if(performance.now()>=options.expiresAt||bot.entities[target.id]!==target||bot.entity.position.distanceTo(origin)>.05)throw new PortError('target_changed','merchant changed during policy');
+    if(!Number.isFinite(d)||d>3||!bot.blockAt(target.position)||d&&bot.world.raycast(eye,delta.scaled(1/d),d)||nearOthers(bot,target.position.floored(),2))throw new PortError('out_of_reach','visible reached merchant required');
   };
-  const gate={check,fail:e=>{error??=e;},open(e){check();if(e!==target||opening)throw new PortError('target_changed','unexpected merchant open');opening=true;},
+  const check=(next=bot.entity.position)=>{
+    live();visible();
+    const actor=bot.entity.position.clone(),merchant=target.position.clone(),q={x:next.x,y:next.y,z:next.z};
+    if(!['x','y','z'].every(k=>Number.isFinite(q[k]))||origin.distanceTo(q)>.05)throw new PortError('out_of_reach','trade cannot navigate');
+    const cells=[merchant.floored()];
+    for(let x=Math.floor(Math.min(origin.x,q.x)-.3);x<=Math.floor(Math.max(origin.x,q.x)+.3);x++)for(let y=Math.floor(Math.min(origin.y,q.y))-1;y<=Math.floor(Math.max(origin.y,q.y)+1.8);y++)for(let z=Math.floor(Math.min(origin.z,q.z)-.3);z<=Math.floor(Math.max(origin.z,q.z)+.3);z++)cells.push({x,y,z});
+    for(const p of cells){const allowed=options.validateEffect({x:p.x,y:p.y,z:p.z});live();if(allowed!==true)throw new PortError('not_in_claim','merchant policy revoked');}
+    // Policy callbacks are synchronous but not pure: bind their answer to the
+    // exact actor/merchant geometry, then re-read visibility at the final send.
+    visible();live();
+    if(!same(actor,bot.entity.position)||!same(merchant,target.position)||!same(q,next))throw new PortError('target_changed','merchant/actor changed during policy');
+  };
+  const gate={check,fail:e=>{error??=e;},
+    motion(p){check(p);},
+    project(next){projection=next.clone();},
+    rollback(){if(projection&&same(bot.entity.position,projection)){bot.entity.position=lastSent.clone();projection=null;}},
+    sent(name,p){if(['position','position_look'].includes(name)){lastSent=new origin.constructor(p.x,p.y,p.z);projection=null;}},
+    open(e){check();if(e!==target||opening)throw new PortError('target_changed','unexpected merchant open');opening=true;},
     window(window){check();w=window;if(w!==bot.currentWindow||w.type!=='minecraft:merchant'||w.inventoryStart!==3||w.inventoryEnd!==39||w.selectedItem||w.slots.slice(0,3).some(Boolean))throw new PortError('unsupported','empty native merchant menu required');offers=merchantOffers(w);},
-    buy(window,index,times){check();if(args.mode!=='buy'||window!==w||index!==args.index||times!==1||!isDeepStrictEqual(merchantOffers(w)[index],args.expected))throw new PortError('target_changed','exact merchant offer changed');selected=offers[index];if(!selected?.remaining)throw new PortError('missing_materials','offer sold out');},
+    buy(window,index,times){check();if(args.mode!=='buy'||window!==w||bot.currentWindow!==w||index!==args.index||times!==1||!isDeepStrictEqual(merchantOffers(w)[index],args.expected))throw new PortError('target_changed','exact merchant offer changed');selected=offers[index];if(!selected?.remaining)throw new PortError('missing_materials','offer sold out');},
     packet(name,p){
       const sync=name==='window_click'&&p.slot===-999&&p.mode===5&&p.mouseButton===2&&p.changedSlots?.length===0;
       if(sync||(name==='block_dig'&&p.status===5))return;
       if(name==='close_window'){if(p.windowId!==w?.id)throw new PortError('unsupported','foreign merchant close');return;}
-      if(['position','position_look','look','flying'].includes(name)){
-        // Never permit native pathfinding to acquire movement authority.
-        if(['position','position_look'].includes(name)&&origin.distanceTo(p)>.05){error??=new PortError('out_of_reach','trade cannot navigate');return false;}
-        return;
-      }
       if(['use_entity','select_trade','window_click','block_place','block_dig','use_item','held_item_slot','set_creative_slot'].includes(name)){
-        if(cleaning)throw new PortError('cleanup_failed','retired merchant continuation');check();
+        const packet=structuredClone(p);check();if(!isDeepStrictEqual(packet,structuredClone(p)))throw new PortError('target_changed','merchant packet changed during policy');
         if(name==='use_entity'){if(!opening||p.target!==target.id||p.mouse!==0)throw new PortError('unsupported','unexpected merchant interaction');return;}
-        if(name==='select_trade'){if(!selected||p.slot!==args.index)throw new PortError('target_changed','unexpected offer selection');return;}
+        if(name==='select_trade'){if(!selected||bot.currentWindow!==w||p.slot!==args.index)throw new PortError('target_changed','unexpected offer selection');return;}
         if(name==='window_click'){
-          if(!selected||p.windowId!==w?.id||!(p.mode===0||p.mode===1&&[0,1].includes(p.slot)&&!frame?.carriedItem?.itemCount)||![0,1].includes(p.mouseButton)||!Number.isInteger(p.slot)||p.slot<0||p.slot>=39)throw new PortError('unsupported','unexpected merchant click');
+          if(!selected||bot.currentWindow!==w||frame?.windowId!==w?.id||p.windowId!==w?.id||!(p.mode===0||p.mode===1&&[0,1].includes(p.slot)&&!frame?.carriedItem?.itemCount)||![0,1].includes(p.mouseButton)||!Number.isInteger(p.slot)||p.slot<0||p.slot>=39)throw new PortError('unsupported','unexpected merchant click');
           const current=merchantOffers(w)[args.index];
           if(!current||!isDeepStrictEqual(current.give,selected.give)||!isDeepStrictEqual(current.get,selected.get)||!frame?.items.every(plain)||!plain(frame.carriedItem))throw new PortError('target_changed','native merchant terms/components changed');
           const allowed=new Set([...selected.give.map(s=>s.item),selected.get.item]);
@@ -82,7 +104,14 @@ export async function runNativeTrade({bot,kernel,port,id,args,options,nearOthers
     }};
   const native=p=>{if(p.windowId===(bot.currentWindow?.id??0)){frame=structuredClone(p);frames++;}};
   const slot=p=>{if(!frame)return;if(p.windowId===-1&&p.slot===-1)frame.carriedItem=structuredClone(p.item);else if(p.windowId===frame.windowId&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<frame.items.length)frame.items[p.slot]=structuredClone(p.item);};
-  kernel.tradeExecution=gate;bot._client.on('window_items',native);bot._client.on('set_slot',slot);
+  const playerSlot=p=>{
+    const s=p.slotId;if(!Number.isInteger(s)||s<0||s>40)return;
+    const player=s<9?s+36:s<36?s:s<40?44-s:45;
+    if(frame?.windowId===0)slot({windowId:0,slot:player,item:p.contents});
+    else if(s<36)slot({windowId:frame?.windowId,slot:player-6,item:p.contents});
+    else if(p.contents?.itemCount)error??=new PortError('unsupported','merchant equipment changed');
+  };
+  kernel.tradeExecution=gate;bot._client.on('window_items',native);bot._client.on('set_slot',slot);bot._client.on('set_player_inventory',playerSlot);
   const sync=async()=>{
     const window=bot.currentWindow??bot.inventory,prior=frames,event=`setWindowItems:${window.id}`,old=new Set(bot.listeners(event));
     let timer;const pending=bot._syncWindow(window),owned=bot.listeners(event).filter(f=>!old.has(f));
@@ -107,13 +136,13 @@ export async function runNativeTrade({bot,kernel,port,id,args,options,nearOthers
     complete=true;
     return {receipt,evidence:{mode:args.mode,offers,delta}};
   } finally {
-    cleaning=true;
+    cleaning=true;gate.rollback();
     if(started&&!complete){
       // Native open/trade loops have private waiters. Do not recycle an actor
       // after any interrupted transaction, even if its current menu is closed.
       kernel.fenced=true;
     }
-    bot._client.off('window_items',native);bot._client.off('set_slot',slot);
+    bot._client.off('window_items',native);bot._client.off('set_slot',slot);bot._client.off('set_player_inventory',playerSlot);
     if(!kernel.fenced)kernel.tradeExecution=null;
     if(kernel.fenced)throw new PortError('cleanup_failed','interrupted merchant actor retired');
   }
