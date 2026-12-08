@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.feed.json",
+  "title": "mc.feed params",
+  "description": "Optional stationary native player capability. Feed 1 distinct unnamed adult farm animals; confirmed love status and exact food loss, not an offspring claim. No navigation, pets or villagers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "properties": {
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "args": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "animal"
+      ],
+      "properties": {
+        "animal": {
+          "type": "string",
+          "enum": [
+            "cow",
+            "sheep",
+            "pig",
+            "chicken",
+            "rabbit"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "done": {
+      "type": "object",
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "const": "done"
+        },
+        "code": {
+          "const": "fed"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "animal",
+            "fed"
+          ],
+          "properties": {
+            "animal": {
+              "type": "string",
+              "enum": [
+                "cow",
+                "sheep",
+                "pig",
+                "chicken",
+                "rabbit"
+              ]
+            },
+            "fed": {
+              "const": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}
