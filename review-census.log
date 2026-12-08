@@ -1,0 +1,208 @@
+TAP version 13
+# Subtest: AST census admits only exact reviewed module, invocation and import identities
+ok 1 - AST census admits only exact reviewed module, invocation and import identities
+  ---
+  duration_ms: 67.926268
+  type: 'test'
+  ...
+# Subtest: browser voice runtime is inventoried as product ingress, Java bridge fixture stays unreachable
+ok 2 - browser voice runtime is inventoried as product ingress, Java bridge fixture stays unreachable
+  ---
+  duration_ms: 0.206741
+  type: 'test'
+  ...
+# Subtest: village voice ingress is reviewed and cannot acquire disposable fixture capabilities
+ok 3 - village voice ingress is reviewed and cannot acquire disposable fixture capabilities
+  ---
+  duration_ms: 5133.702228
+  type: 'test'
+  ...
+# Subtest: hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable
+ok 4 - hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable
+  ---
+  duration_ms: 0.440182
+  type: 'test'
+  ...
+# Subtest: product away host imports only the pure policy; legacy callback host remains unreachable
+ok 5 - product away host imports only the pure policy; legacy callback host remains unreachable
+  ---
+  duration_ms: 5047.038654
+  type: 'test'
+  ...
+# Subtest: staff village builder remains fixture-only and product-unreachable
+ok 6 - staff village builder remains fixture-only and product-unreachable
+  ---
+  duration_ms: 0.257929
+  type: 'test'
+  ...
+# Subtest: disposable village host is graph-fenced even after snapshot refresh: examples/demo-village.mjs
+ok 7 - disposable village host is graph-fenced even after snapshot refresh: examples/demo-village.mjs
+  ---
+  duration_ms: 5612.686562
+  type: 'test'
+  ...
+# Subtest: disposable village host is graph-fenced even after snapshot refresh: examples/village-model.mjs
+ok 8 - disposable village host is graph-fenced even after snapshot refresh: examples/village-model.mjs
+  ---
+  duration_ms: 4399.44535
+  type: 'test'
+  ...
+# Subtest: disposable village host is graph-fenced even after snapshot refresh: examples/quickstart-sidecar.mjs
+ok 9 - disposable village host is graph-fenced even after snapshot refresh: examples/quickstart-sidecar.mjs
+  ---
+  duration_ms: 4066.051055
+  type: 'test'
+  ...
+# Subtest: Cogent demo files stay inventoried and product-unreachable even after snapshot refresh
+ok 10 - Cogent demo files stay inventoried and product-unreachable even after snapshot refresh
+  ---
+  duration_ms: 8524.194454
+  type: 'test'
+  ...
+# Subtest: load capture and stop-probe send sites remain fixture-only and product-unreachable
+ok 11 - load capture and stop-probe send sites remain fixture-only and product-unreachable
+  ---
+  duration_ms: 0.50655
+  type: 'test'
+  ...
+# Subtest: mutation: raw socket send added to existing concrete host is rejected
+ok 12 - mutation: raw socket send added to existing concrete host is rejected
+  ---
+  duration_ms: 4412.916784
+  type: 'test'
+  ...
+# Subtest: mutation: raw send in a brand-new unimported product module is rejected
+ok 13 - mutation: raw send in a brand-new unimported product module is rejected
+  ---
+  duration_ms: 4265.976584
+  type: 'test'
+  ...
+# Subtest: mutation: new raw callback with an innocuous alias is rejected
+ok 14 - mutation: new raw callback with an innocuous alias is rejected
+  ---
+  duration_ms: 4162.678559
+  type: 'test'
+  ...
+# Subtest: mutation: computed and optional send are discovered, not hidden by spelling
+ok 15 - mutation: computed and optional send are discovered, not hidden by spelling
+  ---
+  duration_ms: 4161.829787
+  type: 'test'
+  ...
+# Subtest: mutation: callback capability export without a new invocation is rejected
+ok 16 - mutation: callback capability export without a new invocation is rejected
+  ---
+  duration_ms: 4158.021246
+  type: 'test'
+  ...
+# Subtest: mutation: a pure reducer acquires a send callback
+ok 17 - mutation: a pure reducer acquires a send callback
+  ---
+  duration_ms: 4312.867771
+  type: 'test'
+  ...
+# Subtest: discovery stays a reachable pure reducer with no imports and fences new effects
+ok 18 - discovery stays a reachable pure reducer with no imports and fences new effects
+  ---
+  duration_ms: 4231.655442
+  type: 'test'
+  ...
+# Subtest: mutation: duplicate of an existing invocation cannot reuse a reviewed signature
+ok 19 - mutation: duplicate of an existing invocation cannot reuse a reviewed signature
+  ---
+  duration_ms: 4225.055227
+  type: 'test'
+  ...
+# Subtest: mutation: product static import into hostile fixture is graph-rejected
+ok 20 - mutation: product static import into hostile fixture is graph-rejected
+  ---
+  duration_ms: 3840.860183
+  type: 'test'
+  ...
+# Subtest: mutation: product dynamic literal import into hostile fixture is graph-rejected
+ok 21 - mutation: product dynamic literal import into hostile fixture is graph-rejected
+  ---
+  duration_ms: 4106.860075
+  type: 'test'
+  ...
+# Subtest: mutation: product dynamic folded-string import into hostile fixture is graph-rejected
+ok 22 - mutation: product dynamic folded-string import into hostile fixture is graph-rejected
+  ---
+  duration_ms: 4424.281251
+  type: 'test'
+  ...
+# Subtest: mutation: product export-all into hostile fixture is graph-rejected
+ok 23 - mutation: product export-all into hostile fixture is graph-rejected
+  ---
+  duration_ms: 4244.811393
+  type: 'test'
+  ...
+# Subtest: mutation: product named re-export into hostile fixture is graph-rejected
+ok 24 - mutation: product named re-export into hostile fixture is graph-rejected
+  ---
+  duration_ms: 4069.469664
+  type: 'test'
+  ...
+# Subtest: mutation: product require import into hostile fixture is graph-rejected
+ok 25 - mutation: product require import into hostile fixture is graph-rejected
+  ---
+  duration_ms: 4328.954323
+  type: 'test'
+  ...
+# Subtest: mutation: transitive new-module re-export route into fixture is graph-rejected
+ok 26 - mutation: transitive new-module re-export route into fixture is graph-rejected
+  ---
+  duration_ms: 4042.17065
+  type: 'test'
+  ...
+# Subtest: mutation: non-literal dynamic import fails closed for product closure
+ok 27 - mutation: non-literal dynamic import fails closed for product closure
+  ---
+  duration_ms: 3957.943347
+  type: 'test'
+  ...
+# Subtest: mutation: importing legacy callback villager/runtime.js fails independently of snapshot
+ok 28 - mutation: importing legacy callback villager/runtime.js fails independently of snapshot
+  ---
+  duration_ms: 3950.630802
+  type: 'test'
+  ...
+# Subtest: mutation: importing legacy callback villager/crowd-runtime.js fails independently of snapshot
+ok 29 - mutation: importing legacy callback villager/crowd-runtime.js fails independently of snapshot
+  ---
+  duration_ms: 3924.045053
+  type: 'test'
+  ...
+# Subtest: mutation: importing legacy callback away/runtime.js fails independently of snapshot
+ok 30 - mutation: importing legacy callback away/runtime.js fails independently of snapshot
+  ---
+  duration_ms: 4042.266514
+  type: 'test'
+  ...
+# Subtest: mutation: unparseable source fails closed rather than disappearing
+ok 31 - mutation: unparseable source fails closed rather than disappearing
+  ---
+  duration_ms: 4286.691583
+  type: 'test'
+  ...
+# Subtest: control: comments, whitespace and comment send/import decoys do not alter identities
+ok 32 - control: comments, whitespace and comment send/import decoys do not alter identities
+  ---
+  duration_ms: 4396.706612
+  type: 'test'
+  ...
+# Subtest: control: raw fixture sends still exist and are allowed in isolated fixture graph
+ok 33 - control: raw fixture sends still exist and are allowed in isolated fixture graph
+  ---
+  duration_ms: 0.189417
+  type: 'test'
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 125752.27433

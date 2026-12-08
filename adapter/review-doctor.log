@@ -1,0 +1,10 @@
+[repopt doctor] FAIL — 2 checks passed (/tmp/hermes-work/04057f59-2504-4d21-831f-17525613d4fa/work/adapter)
+  WARN: Neither AGENTS.md nor CLAUDE.md references OPTIMIZE.md / .repopt/ yet
+  ERROR: Missing required file: OPTIMIZE.md
+  ERROR: Missing required file: .repopt/repo-loop.yaml
+  ERROR: Missing required file: .repopt/SPEC_GUIDE.md
+  ERROR: Missing required file: .repopt/notes/project.md
+  ERROR: Missing required file: .repopt/notes/worker.md
+  ERROR: Missing required file: .repopt/notes/judge.md
+  ERROR: Missing required file: docs/ideas/README.md
+  ERROR: Missing required quiz file: .repopt/pop-quiz.jsonl (run `repopt upgrade-v2` to scaffold)

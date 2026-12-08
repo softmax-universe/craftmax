@@ -1,0 +1,460 @@
+TAP version 13
+# Subtest: hub resumes a newly identified movement only after crossing terminal, departure, arrival, ready and full inventory reconciliation
+ok 1 - hub resumes a newly identified movement only after crossing terminal, departure, arrival, ready and full inventory reconciliation
+  ---
+  duration_ms: 36.836316
+  type: 'test'
+  ...
+# Subtest: all six terminal/departure/arrival orders retain a single inventory probe and no early continuation
+ok 2 - all six terminal/departure/arrival orders retain a single inventory probe and no early continuation
+  ---
+  duration_ms: 120.623266
+  type: 'test'
+  ...
+# Subtest: queued but unsent movement and unsafe query/dig departure cannot resume
+ok 3 - queued but unsent movement and unsafe query/dig departure cannot resume
+  ---
+  duration_ms: 9.4155
+  type: 'test'
+  ...
+# Subtest: destination cargo mismatch fails closed with retained cancellation barriers, no retry
+ok 4 - destination cargo mismatch fails closed with retained cancellation barriers, no retry
+  ---
+  duration_ms: 26.343732
+  type: 'test'
+  ...
+# Subtest: source/epoch/payload fencing, duplicate lifecycle and receipts cannot mint destination effects
+ok 5 - source/epoch/payload fencing, duplicate lifecycle and receipts cannot mint destination effects
+  ---
+  duration_ms: 17.573698
+  type: 'test'
+  ...
+# Subtest: stop, kill, closed sessions and context mismatch during transfer revoke all queued work permanently
+ok 6 - stop, kill, closed sessions and context mismatch during transfer revoke all queued work permanently
+  ---
+  duration_ms: 53.100641
+  type: 'test'
+  ...
+# Subtest: a sent reply crossing terminal cannot stand in for the actual movement terminal
+ok 7 - a sent reply crossing terminal cannot stand in for the actual movement terminal
+  ---
+  duration_ms: 11.695733
+  type: 'test'
+  ...
+# Subtest: initial owner migration absence pauses, fresh destination presence is mandatory, later absence is permanent
+ok 8 - initial owner migration absence pauses, fresh destination presence is mandatory, later absence is permanent
+  ---
+  duration_ms: 17.185585
+  type: 'test'
+  ...
+# Subtest: policy/context revocation and correlated stuck are not lost during either transfer phase
+ok 9 - policy/context revocation and correlated stuck are not lost during either transfer phase
+  ---
+  duration_ms: 138.539413
+  type: 'test'
+  ...
+# Subtest: repeated stop with missing receipts retains bounded effects and uncertain text bans
+ok 10 - repeated stop with missing receipts retains bounded effects and uncertain text bans
+  ---
+  duration_ms: 235.296079
+  type: 'test'
+  ...
+# Subtest: uncertain source reply is permanently banned at crossing even when its dropped receipt arrives after activation
+ok 11 - uncertain source reply is permanently banned at crossing even when its dropped receipt arrives after activation
+  ---
+  duration_ms: 25.489457
+  type: 'test'
+  ...
+# Subtest: offline integrated lifecycle conserves 138 dirt across two loaded handoffs despite JVM map-key order, exact receipts and return-follow
+ok 12 - offline integrated lifecycle conserves 138 dirt across two loaded handoffs despite JVM map-key order, exact receipts and return-follow
+  ---
+  duration_ms: 1283.1008
+  type: 'test'
+  ...
+# Subtest: prior-visit positive owner state cannot authorize readiness; stale chat/state cannot revoke a later route
+ok 13 - prior-visit positive owner state cannot authorize readiness; stale chat/state cannot revoke a later route
+  ---
+  duration_ms: 11.954687
+  type: 'test'
+  ...
+# Subtest: actual heard normalizer retains owner/body and host receipt identity
+ok 14 - actual heard normalizer retains owner/body and host receipt identity
+  ---
+  duration_ms: 1.951144
+  type: 'test'
+  ...
+# Subtest: one exact recorded model-port grounding, no direct action/coordinate authority; status bypasses model
+ok 15 - one exact recorded model-port grounding, no direct action/coordinate authority; status bypasses model
+  ---
+  duration_ms: 72.819213
+  type: 'test'
+  ...
+# Subtest: nonowner, wrong body, wrong address, untrusted job start and stale model receipt cannot start work
+ok 16 - nonowner, wrong body, wrong address, untrusted job start and stale model receipt cannot start work
+  ---
+  duration_ms: 4.613638
+  type: 'test'
+  ...
+# Subtest: epoch namespace is unambiguous and rejects oversized wire ID bindings
+ok 17 - epoch namespace is unambiguous and rejects oversized wire ID bindings
+  ---
+  duration_ms: 1.046184
+  type: 'test'
+  ...
+# Subtest: fresh authenticated epochs reject old real recorded grounding, executor and reply receipts
+ok 18 - fresh authenticated epochs reject old real recorded grounding, executor and reply receipts
+  ---
+  duration_ms: 35.190423
+  type: 'test'
+  ...
+# Subtest: owner stop invalidates pending model even with saturated ledger; late replies cannot revive
+ok 19 - owner stop invalidates pending model even with saturated ledger; late replies cannot revive
+  ---
+  duration_ms: 1.130728
+  type: 'test'
+  ...
+# Subtest: running owner stop has exactly one physical barrier; stale action and model results never credit
+ok 20 - running owner stop has exactly one physical barrier; stale action and model results never credit
+  ---
+  duration_ms: 1.954735
+  type: 'test'
+  ...
+# Subtest: departure, session/context change and offline state fence pending and running routes
+ok 21 - departure, session/context change and offline state fence pending and running routes
+  ---
+  duration_ms: 7.23197
+  type: 'test'
+  ...
+# Subtest: reply receipts cannot advance excavation and moderation drops ban repeats
+ok 22 - reply receipts cannot advance excavation and moderation drops ban repeats
+  ---
+  duration_ms: 1.560256
+  type: 'test'
+  ...
+# Subtest: last-hop fence discards pending model, physical query and old ack after stop
+ok 23 - last-hop fence discards pending model, physical query and old ack after stop
+  ---
+  duration_ms: 4.914086
+  type: 'test'
+  ...
+# Subtest: observed offline presence suppresses delayed owner chat and stale queued replies
+ok 24 - observed offline presence suppresses delayed owner chat and stale queued replies
+  ---
+  duration_ms: 1.273035
+  type: 'test'
+  ...
+# Subtest: last-hop admission rejects missing IDs and mutated queued effects
+ok 25 - last-hop admission rejects missing IDs and mutated queued effects
+  ---
+  duration_ms: 1.427118
+  type: 'test'
+  ...
+# Subtest: executor fail-stop invalidates queued ack and progress, retaining only stop and help
+ok 26 - executor fail-stop invalidates queued ack and progress, retaining only stop and help
+  ---
+  duration_ms: 2.279632
+  type: 'test'
+  ...
+# Subtest: stop during return and follow retains failed stop barrier and never renews
+ok 27 - stop during return and follow retains failed stop barrier and never renews
+  ---
+  duration_ms: 0.898615
+  type: 'test'
+  ...
+# Subtest: trusted heard class controls policy; invalid presence or length suppresses, never truncates
+ok 28 - trusted heard class controls policy; invalid presence or length suppresses, never truncates
+  ---
+  duration_ms: 1.765241
+  type: 'test'
+  ...
+# Subtest: complete 138-cell lifecycle reconciles full inventory, returns then follows only owner; exact replay
+ok 29 - complete 138-cell lifecycle reconciles full inventory, returns then follows only owner; exact replay
+  ---
+  duration_ms: 453.346767
+  type: 'test'
+  ...
+# Subtest: plan is 75 underground cells plus 63 access/portal cells; floor, remaining roof and foreign claim preserved
+ok 30 - plan is 75 underground cells plus 63 access/portal cells; floor, remaining roof and foreign claim preserved
+  ---
+  duration_ms: 3.075984
+  type: 'test'
+  ...
+# Subtest: strict host/capability/claim admission and context cannot change while busy
+ok 31 - strict host/capability/claim admission and context cannot change while busy
+  ---
+  duration_ms: 2.858796
+  type: 'test'
+  ...
+# Subtest: staging and delivery reject identical or cardinal-adjacent double-chest aliases before any action
+ok 32 - staging and delivery reject identical or cardinal-adjacent double-chest aliases before any action
+  ---
+  duration_ms: 3.124572
+  type: 'test'
+  ...
+# Subtest: preexisting complete inventory is preserved and stops without digging
+ok 33 - preexisting complete inventory is preserved and stops without digging
+  ---
+  duration_ms: 0.846874
+  type: 'test'
+  ...
+# Subtest: all 138 dig deltas reconcile through reserve rollover, escape, staging and landed haul
+ok 34 - all 138 dig deltas reconcile through reserve rollover, escape, staging and landed haul
+  ---
+  duration_ms: 324.506374
+  type: 'test'
+  ...
+# Subtest: top-surface visibility does not select a farther tread through the nearer solid row
+ok 35 - top-surface visibility does not select a farther tread through the nearer solid row
+  ---
+  duration_ms: 0.659183
+  type: 'test'
+  ...
+# Subtest: dig cannot advance before full-inventory reconciliation; stale and duplicate receipts ignored
+ok 36 - dig cannot advance before full-inventory reconciliation; stale and duplicate receipts ignored
+  ---
+  duration_ms: 1.000062
+  type: 'test'
+  ...
+# Subtest: failed physical receipt, stop, departure, hazards and unknown scan are fail-stop
+ok 37 - failed physical receipt, stop, departure, hazards and unknown scan are fail-stop
+  ---
+  duration_ms: 4.663256
+  type: 'test'
+  ...
+# Subtest: public core routes basement and competing jobs cannot steal it or an unacknowledged stop
+ok 38 - public core routes basement and competing jobs cannot steal it or an unacknowledged stop
+  ---
+  duration_ms: 2.103028
+  type: 'test'
+  ...
+# Subtest: basement admission cannot steal inherited haul recovery or unresolved foreign barriers
+ok 39 - basement admission cannot steal inherited haul recovery or unresolved foreign barriers
+  ---
+  duration_ms: 0.856611
+  type: 'test'
+  ...
+# Subtest: basement cannot steal remaining-family recovery even when the prior job is terminal
+ok 40 - basement cannot steal remaining-family recovery even when the prior job is terminal
+  ---
+  duration_ms: 0.44861
+  type: 'test'
+  ...
+# Subtest: delegated haul refusal retains the outer stop barrier and monotonic wire sequence
+ok 41 - delegated haul refusal retains the outer stop barrier and monotonic wire sequence
+  ---
+  duration_ms: 1.377447
+  type: 'test'
+  ...
+# Subtest: explicit stop during delegated haul cannot be undone by a late query receipt
+ok 42 - explicit stop during delegated haul cannot be undone by a late query receipt
+  ---
+  duration_ms: 0.814915
+  type: 'test'
+  ...
+# Subtest: unknown, changed and malformed scans never infer air or emit a dig
+ok 43 - unknown, changed and malformed scans never infer air or emit a dig
+  ---
+  duration_ms: 2.216135
+  type: 'test'
+  ...
+# Subtest: observed state hazards remain authoritative when the following query omits them
+ok 44 - observed state hazards remain authoritative when the following query omits them
+  ---
+  duration_ms: 1.296438
+  type: 'test'
+  ...
+# Subtest: sparse later state cannot erase positively observed hazards while a query is pending
+ok 45 - sparse later state cannot erase positively observed hazards while a query is pending
+  ---
+  duration_ms: 1.143768
+  type: 'test'
+  ...
+# Subtest: query-observed distant hazard remains authoritative beside a later sparse target
+ok 46 - query-observed distant hazard remains authoritative beside a later sparse target
+  ---
+  duration_ms: 0.672025
+  type: 'test'
+  ...
+# Subtest: terminal basement releases resume context only after stop and task barriers clear
+ok 47 - terminal basement releases resume context only after stop and task barriers clear
+  ---
+  duration_ms: 2.63253
+  type: 'test'
+  ...
+# Subtest: empty or depleted staging cannot shrink the admitted 138-item mining obligation
+ok 48 - empty or depleted staging cannot shrink the admitted 138-item mining obligation
+  ---
+  duration_ms: 1.356384
+  type: 'test'
+  ...
+# Subtest: walking mine uses observed support at ground level, then fresh scan and exact dig receipt
+ok 49 - walking mine uses observed support at ground level, then fresh scan and exact dig receipt
+  ---
+  duration_ms: 8.26092
+  type: 'test'
+  ...
+# Subtest: hidden top layer triggers bounded ground inspection, never a blind dig or inferred clearance
+ok 50 - hidden top layer triggers bounded ground inspection, never a blind dig or inferred clearance
+  ---
+  duration_ms: 11.42655
+  type: 'test'
+  ...
+# Subtest: inspection requires fresh visible target before a later ordinary approach and dig
+ok 51 - inspection requires fresh visible target before a later ordinary approach and dig
+  ---
+  duration_ms: 3.001777
+  type: 'test'
+  ...
+# Subtest: walking mine has no lower-plane fallback when support is absent or outside claim
+ok 52 - walking mine has no lower-plane fallback when support is absent or outside claim
+  ---
+  duration_ms: 2.678913
+  type: 'test'
+  ...
+# Subtest: capability context is strict, immutable while active, and never derives movement from body name
+ok 53 - capability context is strict, immutable while active, and never derives movement from body name
+  ---
+  duration_ms: 1.281844
+  type: 'test'
+  ...
+# Subtest: all advertised occupied slots are preserved and stop before any mining
+ok 54 - all advertised occupied slots are preserved and stop before any mining
+  ---
+  duration_ms: 1.039335
+  type: 'test'
+  ...
+# Subtest: walking failure retains stop barrier, never retries failed route or credits stale dig
+ok 55 - walking failure retains stop barrier, never retries failed route or credits stale dig
+  ---
+  duration_ms: 2.953494
+  type: 'test'
+  ...
+# Subtest: access never rises above admitted ground, never treats air/container as support, stays cardinal
+ok 56 - access never rises above admitted ground, never treats air/container as support, stays cardinal
+  ---
+  duration_ms: 1.778346
+  type: 'test'
+  ...
+# Subtest: radius-one arrival outside guaranteed reach triggers a different ground approach before digging
+ok 57 - radius-one arrival outside guaranteed reach triggers a different ground approach before digging
+  ---
+  duration_ms: 1.493862
+  type: 'test'
+  ...
+# Subtest: mine: full receipt-driven path deposits exact drops, pure frozen twice execution
+ok 58 - mine: full receipt-driven path deposits exact drops, pure frozen twice execution
+  ---
+  duration_ms: 7.446347
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:lava
+ok 59 - mine: asks before adjacent minecraft:lava
+  ---
+  duration_ms: 0.984252
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:water
+ok 60 - mine: asks before adjacent minecraft:water
+  ---
+  duration_ms: 0.670766
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:chest
+ok 61 - mine: asks before adjacent minecraft:chest
+  ---
+  duration_ms: 0.548177
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:barrel
+ok 62 - mine: asks before adjacent minecraft:barrel
+  ---
+  duration_ms: 0.748883
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:red_shulker_box
+ok 63 - mine: asks before adjacent minecraft:red_shulker_box
+  ---
+  duration_ms: 0.998728
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:ender_chest
+ok 64 - mine: asks before adjacent minecraft:ender_chest
+  ---
+  duration_ms: 1.246804
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:crafter
+ok 65 - mine: asks before adjacent minecraft:crafter
+  ---
+  duration_ms: 1.183048
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:decorated_pot
+ok 66 - mine: asks before adjacent minecraft:decorated_pot
+  ---
+  duration_ms: 1.327801
+  type: 'test'
+  ...
+# Subtest: mine: missing scan cells are unknown, never inferred air
+ok 67 - mine: missing scan cells are unknown, never inferred air
+  ---
+  duration_ms: 1.422634
+  type: 'test'
+  ...
+# Subtest: mine: absent, malformed and contradictory evidence fails closed; bans persist and stop fences new jobs
+ok 68 - mine: absent, malformed and contradictory evidence fails closed; bans persist and stop fences new jobs
+  ---
+  duration_ms: 3.999133
+  type: 'test'
+  ...
+# Subtest: mine: rejects malformed boxes, destination in box or outside claim, caps clipped volume
+ok 69 - mine: rejects malformed boxes, destination in box or outside claim, caps clipped volume
+  ---
+  duration_ms: 0.623192
+  type: 'test'
+  ...
+# Subtest: mine: clipping notification precedes reads/digs; no context cannot start
+ok 70 - mine: clipping notification precedes reads/digs; no context cannot start
+  ---
+  duration_ms: 0.461252
+  type: 'test'
+  ...
+# Subtest: mine: occupied hand preserved; stale/wrong-body/duplicate receipts do not advance
+ok 71 - mine: occupied hand preserved; stale/wrong-body/duplicate receipts do not advance
+  ---
+  duration_ms: 0.683847
+  type: 'test'
+  ...
+# Subtest: mine: body loss permanently fences work; another job kind cannot steal active task
+ok 72 - mine: body loss permanently fences work; another job kind cannot steal active task
+  ---
+  duration_ms: 1.050314
+  type: 'test'
+  ...
+# Subtest: mine: mid-dig state hazard stops before more work; failed stop retains barrier
+ok 73 - mine: mid-dig state hazard stops before more work; failed stop retains barrier
+  ---
+  duration_ms: 1.161073
+  type: 'test'
+  ...
+# Subtest: mine: false arrival and overhead outside claim stop without mutation
+ok 74 - mine: false arrival and overhead outside claim stop without mutation
+  ---
+  duration_ms: 1.392556
+  type: 'test'
+  ...
+# Subtest: mine: pre-dig state scan hazards are respected even if query misses them
+ok 75 - mine: pre-dig state scan hazards are respected even if query misses them
+  ---
+  duration_ms: 0.577277
+  type: 'test'
+  ...
+1..75
+# tests 75
+# suites 0
+# pass 75
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2100.286635
