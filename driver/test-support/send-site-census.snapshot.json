@@ -14722,9 +14722,9 @@
   },
   "minds/core/basement.js": {
     "classification": "pure-reducer",
-    "executableSignature": "0c0885796ae5045f86247520fa9b53dc9a359a351927e0a37b4bd754fd65ec03",
-    "callsSignature": "8690e15f530d20404af1db05ec6c5c9e60cb33e1382b6b861bc633944c83ff10",
-    "callCount": 189,
+    "executableSignature": "8ff7cf537e1be428aa75a313073e67690c585a205d405137a4ea614338775edf",
+    "callsSignature": "c94b29686cea51d362648fa598e0d25127771d91db2457d2777b69756a4bf33a",
+    "callCount": 193,
     "sendSites": [
       {
         "context": "<module>/basementStep/queryInventory",
@@ -15273,9 +15273,9 @@
   },
   "minds/core/mine.js": {
     "classification": "pure-reducer",
-    "executableSignature": "3b694c2c2a67b8b28dddc0ac6fe6055061bed5bec8683336d938d77c3bbf4651",
-    "callsSignature": "221db00142af824da98cf83b97916e9a8a8f2c434b3e3ebf4d4cf8b19df8c5da",
-    "callCount": 185,
+    "executableSignature": "b7f8ceec26bf21e43d9017f456f32d292de51ac365b3e456df4308a549bf09b9",
+    "callsSignature": "e18f0a7681de4ee29686662d35f89206c98cc0b6c7695735cbe960e09d11df03",
+    "callCount": 196,
     "sendSites": [
       {
         "context": "<module>/mineStep/scan",
@@ -15285,6 +15285,12 @@
       },
       {
         "context": "<module>/mineStep/store",
+        "callee": "dispatch",
+        "type": "CallExpression",
+        "signature": "512397f049ab1c19b748f69a577fffc1e639a185c511fab861766ac2fc643737"
+      },
+      {
+        "context": "<module>/mineStep/choose",
         "callee": "dispatch",
         "type": "CallExpression",
         "signature": "512397f049ab1c19b748f69a577fffc1e639a185c511fab861766ac2fc643737"

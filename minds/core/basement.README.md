@@ -37,7 +37,10 @@ admitted claim; no clipping or widening is invented.
 
 Open a three-cell pocket before descending: a 1.4-wide body cannot occupy the
 grid centres of a two-cell pocket enclosed at both ends. Approach each lower
-cut before digging to retain actual eye/feet reach. Clear the central passage
+cut before digging to retain actual eye/feet reach. Within a cut, select the
+nearest observed dirt cell first (ties x/y/z), not authored row order: seeing a
+farther top surface does not prove its centre ray clears the nearer tread. The
+adapter still authorizes every dig; a refusal stops without retry. Clear the central passage
 from the exposed face, then widen from inside. The established treads remain
 available for escape. A failed route stops; no flight, teleport, failed-action
 retry, operator terrain changes during execution or inferred air from a scan
