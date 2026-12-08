@@ -19441,8 +19441,8 @@
   },
   "examples/aide-fast-loop/processes.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "282c5978cb84f049c468d56ddb54df41ae9ed26642de24ec6e07247b22f6d8ab",
-    "callsSignature": "76525f40742d517631a1c6ea2b4e363af7414a070019175fa9043b776d1b8278",
+    "executableSignature": "8fe622f1812924317a4f22dc2a41835780e705191546a99a9aee205601a07654",
+    "callsSignature": "ae6f63fd27cc269286d79835016966f4d3bb74dae8aff9efcd24135a2f6bf389",
     "callCount": 15,
     "sendSites": [],
     "imports": [

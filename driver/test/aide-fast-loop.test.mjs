@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
+import { EventEmitter, once } from 'node:events';
+import { spawn } from 'node:child_process';
 import { commandRunner } from '../../examples/aide-fast-loop/processes.mjs';
 import { percentile95, assess } from '../../examples/aide-fast-loop/report.mjs';
 import { localPolicyRelay } from '../../examples/aide-fast-loop/relay.mjs';
@@ -40,6 +41,29 @@ test('SIGINT/SIGTERM interrupt work but never kill owned teardown, including the
     } finally { runner.dispose(); }
     assert.equal(signals.listenerCount('SIGTERM'), 0); assert.equal(signals.listenerCount('SIGINT'), 0);
   }
+});
+
+test('real foreground process-group signals cannot terminate detached owned cleanup', { skip: process.platform === 'win32', timeout: 8000 }, async t => {
+  const moduleURL = new URL('../../examples/aide-fast-loop/processes.mjs', import.meta.url).href;
+  const script = `import {commandRunner} from ${JSON.stringify(moduleURL)};
+    const runner=commandRunner({cwd:process.cwd(),env:process.env});
+    try { await runner.run(process.execPath,['-e', 'console.log("cleanup-ready");setTimeout(()=>process.exit(0),800)'],{cleanup:true});
+      console.log('cleanup-complete'); } finally { runner.dispose(); }`;
+  const child = spawn(process.execPath, ['--input-type=module', '-e', script], { detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  t.after(() => { if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL'); });
+  let output = '', errors = '', signalled = false;
+  child.stderr.on('data', chunk => { errors += chunk; });
+  child.stdout.on('data', chunk => {
+    output += chunk;
+    if (!signalled && output.includes('cleanup-ready')) {
+      signalled = true;
+      process.kill(-child.pid, 'SIGTERM');
+      process.kill(-child.pid, 'SIGINT');
+    }
+  });
+  const [code, signal] = await once(child, 'exit');
+  assert.equal(signalled, true); assert.equal(signal, null, errors);
+  assert.equal(code, 0, errors); assert.match(output, /cleanup-complete/);
 });
 
 test('nearest-rank p95 is per-operation and never drops invalid or slow samples', () => {

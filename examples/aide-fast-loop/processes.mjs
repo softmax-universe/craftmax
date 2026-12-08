@@ -8,7 +8,10 @@ export function commandRunner({ cwd, env, spawn = nativeSpawn, signals = process
     run(command, args, { cleanup = false } = {}) {
       if (interrupted && !cleanup) return Promise.reject(Error('launcher interrupted'));
       return new Promise((resolve, reject) => {
-        const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'inherit', 'inherit'] });
+        const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'inherit', 'inherit'],
+          // A terminal sends Ctrl-C to the whole foreground process group. Merely
+          // suppressing parent forwarding does not protect down from that signal.
+          detached: cleanup });
         const held = current = { child, cleanup };
         child.once('error', error => { if (current === held) current = null; reject(error); });
         child.once('exit', (code, signal) => {
