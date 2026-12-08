@@ -46,7 +46,9 @@ const clone = value => structuredClone(value);
 export class VillageSupervisor {
   #entries=new Map(); #client; #source; #model; #route; #live=true; #started=false;
   #detach; #shutdown; #inflight; #abort=new AbortController(); #fault=null;
-  #session; #timer; #expiryTimer; #helperSurface;
+  #session; #timer; #expiryTimer; #helperSurface; #observationNow;
+  // Trusted local observation-clock capability for deterministic fixtures only.
+  // Native work/IPC deadlines keep their separate real monotonic clock.
   // Independent of the scheduler and pending IPC/actuator futures. Each body's
   // last accepted observation owns its deadline; another body cannot renew it.
   #watchExpiry() {
@@ -54,7 +56,7 @@ export class VillageSupervisor {
     if(!this.#live)return;
     const deadlines=[...this.#entries.values()].map(e=>e.validUntil).filter(Number.isFinite);
     if(!deadlines.length)return;
-    const remaining=Math.min(...deadlines)-performance.now();
+    const remaining=Math.min(...deadlines)-this.#observationNow();
     if(remaining<=0){this.#fence(Error('body observation expired'));return;}
     this.#expiryTimer=setTimeout(()=>{
       // Sample independently before expiry, so genuinely NEW source evidence
@@ -85,6 +87,8 @@ export class VillageSupervisor {
     }
     for(const key of ['binary','wasm','sourceArchive','recipe','policy','stateDirectory','textRoot'])
       if(typeof o[key]!=='string'||!o[key].length)throw Error(`missing ${key}`);
+    if(o.observationNow!==undefined&&typeof o.observationNow!=='function')throw Error('invalid observation clock');
+    this.#observationNow=o.observationNow??(()=>performance.now());
     this.#source=o.observations;this.#model=o.model;this.#route=o.route;
     this.#client=new MinecraftVillageClient({endpoint:o.endpoint,root:o.textRoot,
       current:body=>this.#entries.has(body)?this.#current(body):!!this.#helperSurface?.current(body),contextFor:(body,request)=>this.#context(body,request),
@@ -173,7 +177,7 @@ export class VillageSupervisor {
       if(e.generation!==null)this.#fence(Error('body observation lost'));
       return null;
     }
-    const now=performance.now();
+    const now=this.#observationNow();
     if(Number.isFinite(e.validUntil)&&e.validUntil<=now) {
       this.#fence(Error('body observation expired'));return null;
     }
@@ -196,7 +200,7 @@ export class VillageSupervisor {
   }
   #current(body) {return this.#started && !!this.#snapshot(body) && !this.#client.client.closed && !this.#client.client.closing;}
   #click(s) {
-    if(!s?.click || performance.now()>=s.click.validUntil)return null;
+    if(!s?.click || this.#observationNow()>=s.click.validUntil)return null;
     const p=s.players.find(p=>p.id===s.click.player&&near(s.location,p.location));
     return p?{player:p.id,click:s.click.token}:null;
   }

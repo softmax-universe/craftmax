@@ -67,6 +67,11 @@ observed nearby villager through `minecraft.villager.look`, and can emit ambient
 The host must repeat a still-current click observation while a model answer is
 pending; the guest never retains player identity or click tokens in memory or
 model input. A late/missing answer is silence, not a new click grant.
+The trusted local supervisor accepts `observationNow` for deterministic authority
+fixtures (default `performance.now`). It affects observation/click freshness only,
+never native WorkRouter/IPC deadlines. Real-WASM tests freeze that clock for a
+current click and advance it after private work selection to prove last-hop expiry
+refuses speech without ambient replacement; production TTLs are unchanged.
 
 Each guest reserves at most three speech attempts per fixed 60-second logical
 window, separated by at least five seconds. Reservations are not delivery

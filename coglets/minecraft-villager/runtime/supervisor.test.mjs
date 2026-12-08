@@ -30,8 +30,9 @@ async function setup(t,model,change={}) {
         {status:'done',code:'shown',note:'',evidence:{shown:m.params.args.text,moderation:'passed'}};
     ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result}));
   };
+  const now=change.observationNow??(()=>performance.now());
   const snapshots=new Map(VILLAGERS.map((alias,i)=>[`h_${alias}`,{
-    generation:`authenticated-fixture-generation-${i}`,validUntil:performance.now()+4900,
+    generation:`authenticated-fixture-generation-${i}`,validUntil:now()+4900,
     location:{world:'offline-world',pos:{x:i,y:78,z:0}},
     players:[{id:'p_offline_owner',data_class:'minor',online:true,location:{world:'offline-world',pos:{x:0,y:78,z:0}}}],click:null}]));
   const events=[];let lose,wire;
@@ -57,23 +58,23 @@ async function setup(t,model,change={}) {
     textRoot:join(temp,'text'),endpoint:{url:e.config.url,token:e.config.token},route:'recorded-offline',
     villagers:VILLAGERS.map(alias=>({alias,body:`h_${alias}`,target:'offline-village',persona:join(root,`personas/${alias}.json`)})),
     observations,model,timeoutMs:90_000,...change};
-  return {e,temp,options,snapshots,events,cleanup,lose:(error=Error('fixture authority lost'))=>lose(error),wire:()=>wire,
+  return {e,temp,options,snapshots,events,cleanup,now,lose:(error=Error('fixture authority lost'))=>lose(error),wire:()=>wire,
     // Synthetic adapter sampling, explicitly NOT a production freshness source.
     // Publishing is independent of native ticks, like a real authenticated feed.
     publish(){publication=setInterval(()=>{
-      for(const [body,snap] of snapshots)if(!paused.has(body))snap.validUntil=performance.now()+4900;
+      for(const [body,snap] of snapshots)if(!paused.has(body))snap.validUntil=now()+4900;
     },50);},pauseEvidence(...bodies){for(const body of bodies)paused.add(body);}};
 }
 async function launch(t,h) {
   const s=await VillageSupervisor.start(h.options);h.cleanup.supervisor=s;
   // Native provisioning takes real time; this is an explicit new authenticated
   // fixture snapshot, not a production source refreshing stale observations.
-  for(const snap of h.snapshots.values())snap.validUntil=performance.now()+4900;
+  for(const snap of h.snapshots.values())snap.validUntil=h.now()+4900;
   h.publish();
   return s;
 }
 async function round(s,h) {
-  if(h)for(const snap of h.snapshots.values())snap.validUntil=performance.now()+4900;
+  if(h)for(const snap of h.snapshots.values())snap.validUntil=h.now()+4900;
   await s.tick();await turn();
 }
 function separate(h) {
@@ -124,23 +125,47 @@ test('five actual WASM children share one Surface connection, complete native wo
   await assert.rejects(s.tick(),/closed/);
 });
 
-test('private current click repeats for pending model only; private receipt never enters sibling memory',async t=>{
+for(const expire of [false,true])test(`private ${expire?'expired':'current'} click at dispatch; private receipt never enters sibling memory`,async t=>{
   let release;
   const held=new Promise(resolve=>{release=resolve;});const requests=[];
   let taviRequests=0;
+  // Freeze ONLY the trusted observation clock. Native IPC/work deadlines and
+  // real WAMR/WorkRouter execution remain on their original monotonic clock.
+  let authorityTime=performance.now();
   const h=await setup(t,async ({alias,request})=>{
     requests.push({alias,request});
     if(alias==='tavi' && taviRequests++===0)return held;
     return new Promise(()=>{});
-  });
+  },{observationNow:()=>authorityTime});
   const s=await launch(t,h);
   const restore=separate(h);await round(s,h);restore();
-  const snap=h.snapshots.get('h_tavi');snap.click={player:'p_offline_owner',token:'authenticated-click-fixture',validUntil:snap.validUntil};
+  const snap=h.snapshots.get('h_tavi');snap.click={player:'p_offline_owner',token:'authenticated-click-fixture',validUntil:h.now()+100};
+  let selectedPrivate=0;
+  const exchange=NativeBody.prototype.exchange;
+  NativeBody.prototype.exchange=async function(message){
+    const output=await exchange.call(this,message);
+    if(this.config?.alias==='coglet:tavi'&&output.assigned?.some(a=>a.kind==='minecraft.villager.say')) {
+      selectedPrivate++;
+      if(expire) {
+        // Expire AFTER the real guest selects private speech, BEFORE last-hop
+        // admission. Renew only body evidence; never renew the issued click.
+        authorityTime=snap.click.validUntil+1;
+        for(const sample of h.snapshots.values())sample.validUntil=h.now()+4900;
+      }
+    }
+    return output;
+  };
+  t.after(()=>{NativeBody.prototype.exchange=exchange;});
   release({landmark:0,line:'welcome'});await turn();
   for(let i=0;i<3;i++)await round(s,h);
-  const privateSays=h.e.applications.filter(m=>m.method==='villager.say');assert.equal(privateSays.length,1);
-  assert.equal(privateSays[0].params.args.click,'authenticated-click-fixture');
-  assert.equal(privateSays[0].params.args.player,'p_offline_owner');
+  assert.equal(selectedPrivate,1,'real guest selected one private request');
+  assert.equal(s.fault,null);
+  const privateSays=h.e.applications.filter(m=>m.method==='villager.say');assert.equal(privateSays.length,expire?0:1);
+  assert.equal(h.e.applications.filter(m=>m.method==='villager.say_local').length,0,'no ambient replacement');
+  if(!expire) {
+    assert.equal(privateSays[0].params.args.click,'authenticated-click-fixture');
+    assert.equal(privateSays[0].params.args.player,'p_offline_owner');
+  }
   assert.ok(requests.filter(r=>r.alias!=='tavi').every(r=>!JSON.stringify(r.request).includes('h_tavi welcome')));
   assert.ok(requests.every(r=>!JSON.stringify(r.request).includes('authenticated-click-fixture')));
 });
