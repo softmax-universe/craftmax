@@ -13550,11 +13550,44 @@
     ],
     "imports": []
   },
+  "minds/core/discovery.js": {
+    "classification": "pure-reducer",
+    "executableSignature": "e03d517ef246188f02c4026f91e34bce9337e05d9f26b820e1431c696b9ebed9",
+    "callsSignature": "c647f1aad8218a3342f25a9e6179c2dba3ae5080a0a501042c50b63be63068a6",
+    "callCount": 213,
+    "sendSites": [
+      {
+        "context": "<module>/discoveryStep/query",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "fb0b71f5cc17768c181f3991715c8a0f47aef4d7e15876d98b006412cf2f09d8"
+      },
+      {
+        "context": "<module>/discoveryStep/returnHome",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "38608227ecca7a70d08ed8103b3c324277a96992eb4b68980abb5f7f78f848e8"
+      },
+      {
+        "context": "<module>/discoveryStep/next",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "8d95274def3bd9dddd6b315c95593021fcee18026e2d0f74908b7c1c54d90758"
+      },
+      {
+        "context": "<module>/discoveryStep",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "5691f2b500ba62f8da8e90a00af182e29332230263e47b93732d1100374dcc68"
+      }
+    ],
+    "imports": []
+  },
   "minds/core/index.js": {
     "classification": "pure-reducer",
-    "executableSignature": "40689ffe4ca78a2bab4d5e83af4ea759b3c21e9f85da7f9b25f7f90d83f43a26",
-    "callsSignature": "98df0a7db434ab930ca1d818a5d568c5133be06e09e08e9f58ab085625134adc",
-    "callCount": 164,
+    "executableSignature": "762693e61e0d8fe3a50fa9aaeff9025ea9a04c16e376ef8a1e589235ff83b230",
+    "callsSignature": "a139f0b77c8090642796dc8423ef2d886d79c5e80aa3ca0d26a6fab3af5ebedc",
+    "callCount": 171,
     "sendSites": [],
     "imports": [
       {
@@ -13562,6 +13595,18 @@
         "specifier": "./build.js",
         "target": "minds/core/build.js",
         "signature": "30169a22b1798f465c5c86d36e0d28dd14f89772764f19c4ec37b481325e2ca9"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./discovery.js",
+        "target": "minds/core/discovery.js",
+        "signature": "a16dd8e78e54283e11e2297277b5ef641c892ecb1bdbb937ec296bef43b6f5c0"
+      },
+      {
+        "kind": "ExportNamedDeclaration",
+        "specifier": "./discovery.js",
+        "target": "minds/core/discovery.js",
+        "signature": "f36886581fbf82b3dccf7e618ca3e55bbecd454a94fc5237b2861a867c0dd8dd"
       },
       {
         "kind": "ImportDeclaration",
