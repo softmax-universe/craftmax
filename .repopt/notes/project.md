@@ -1,4 +1,4 @@
-# craftmax Project Notes (`.repopt/notes/project.md`)
+# Project notes
 
 - Browser voice: `connector/voice/README.md`; offline mocks, not physical Paper.
 
@@ -12,7 +12,7 @@
 - Living Village: `minds/village-director/README.md`; five-persona disposable `demo/village.sh up`, external model selects finite reviewed lines through one-use village provenance + ordinary text ledger/minor moderation. Raw player data never enters model memory; no production host.
 - Away (#57): `minds/away/README.md`; stuck Stop/return summary, no stale outbox. Both-class US-OWN-17 uses reference-away replay with durable-checkpoint continuity. Production custody/routing remain #296/#71.
 
-- Helper UX: `/helper` and `/helper help` show permission-aware help; Tab suggests approved names/options. Spawn canonicalizes names to configured spelling (empty allowlist rejects); `HelperBodies` retains authorization, including staff-only status. Bukkit wrapper tests: adapter `./gradlew test --tests '*HelperCommandTest'`.
+- Helper UX: permission-aware `/helper help`, approved Tab options, canonical spawn names (empty allowlist rejects). `HelperBodies` retains staff authorization. Adapter test: `./gradlew test --tests '*HelperCommandTest'`.
 
 - Owner collective (#90): `minds/core/owner-team.README.md`; combined real basement/high-wall5/5, same two-scene shared1 vs independent2 recorded calls/instruction. Pure owner/hub reference seam, separate body receipts/custody; no production host/mesh/restart or live model. Crowd handoff: `minds/villager/crowd.README.md`; timed identity-free roster, whole-memory quiet erasure, not ordinary town movement.
 
@@ -35,9 +35,10 @@
 
 - **Program owner seam (#88):** opt-in `minds/programs/owner.js` reuses #54 checks; trusted context adds `acts`. Recorded owner chat compiles move-block/come; come waits for the real place receipt, exact stop bypasses model/gate. Fresh world state alone closes goals. Paper proof holds receipt delivery, not physical mutation. Production/golem and #139 model measurements stay separate.
 
-- Image: `ops/image/README.md`; stage inputs, `bash ops/image/check.sh` for v1 synthetic foundation, never Paper/resume. Tracked tar contexts work classic/BuildKit. `manifest.py` verifies docker-save before load, not signing/registry. New private `IMAGE_EVIDENCE_DIR` preserves failures; cutover separate.
+
+- Image foundation (partial #46): `ops/image/README.md`, `bash ops/image/check.sh`. Tracked-source tar supports classic/BuildKit without widening ignores. Non-root/read-only/tmpfs preserves UID/PID, ledger/kill fences; fake endpoints≠Paper/resume. `manifest.py create/verify` pins real docker-save before load, not registry/signing; fresh `IMAGE_EVIDENCE_DIR`. Install boundary qualified separately; hosted cutover remains release work.
 - Report snapshots: `ops/report/README.md`; `node --test ops/report/report.test.mjs`, owned Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs` (driver/Connector/minds deps). Private report credential/audit; join existing owner lines by full scope and received shown digest, never unhash text. Select in-window dispatch/receipt/owner confirmation; validate observable projected result schemas before completeness. HTML escapes text-node metacharacters in bulk; retain the full 36k-action rendering latency gate.
-- Limits replay: full shard checkpoint before effects; recorded time/replies, no metrics key.
+- Replay: limits=full shard/time/receipts, no metrics key; OWN11=wall+nested core before effects, not script.
 - Mission: Paper helpers (allays, villagers, golems, 18+ zone). Design: `docs/design.md`; partner: `docs/{integration,interface}.md`.
 - **Partner & repository boundary invariants:**
   - **Publication custody:** `softmax-universe/craftmax` is public; verify repo identity/PR target before landing. Never copy private predecessor material, change visibility, or bypass existing human holds.
