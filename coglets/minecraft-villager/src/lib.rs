@@ -134,7 +134,15 @@ pub struct Click {
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Voice {
+    pub player: String,
+    pub text: String,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Observation {
+    #[serde(default)]
+    pub voice: Option<Voice>,
     pub sequence: u64,
     pub active: bool,
     pub nearby: Option<String>,
@@ -143,7 +151,9 @@ pub struct Observation {
 }
 impl Observation {
     fn valid(&self) -> bool {
-        self.nearby.as_ref().is_none_or(|s| body(s, "h_"))
+        self.voice.as_ref().is_none_or(|v| {
+            body(&v.player, "p_") && !v.text.trim().is_empty() && v.text.len() <= 512
+        }) && self.nearby.as_ref().is_none_or(|s| body(s, "h_"))
             && self.said.as_ref().is_none_or(|s| {
                 hex(&s.request, 32) && body(&s.speaker, "h_") && line(&s.line).is_some()
             })
@@ -258,7 +268,8 @@ impl Controller for Villager {
     }
     fn plan_request(&self, t: &Tick) -> Map<String, Value> {
         json!({"persona":self.config.persona, "landmarks":self.config.landmarks,
-            "heard":t.memory,"nearby":t.observation.nearby,"addressed":t.observation.click.is_some(),
+            "heard":t.memory,"nearby":t.observation.nearby,"addressed":t.observation.click.is_some() || t.observation.voice.is_some(),
+            "voice":t.observation.voice.as_ref().map(|v| &v.text),
             "can_speak":t.can_speak,"choices":LINES.iter().map(|(k,_)| *k).collect::<Vec<_>>(),
             "instruction":"Return only {landmark: index, line: choice or null}. Choose village conversation or a stroll. Never author prose or identify a player."
         }).as_object().unwrap().clone()
@@ -506,15 +517,29 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
         if fresh_heard {
             s.reply_until = ctx.logical_time.saturating_add(15_000_000);
         }
+        // An explicit new addressed voice turn supersedes only this villager's
+        // conversational plan, never owner-helper WorkRouter jobs. Raw voice is
+        // used in this request only and is not written into the memory Index.
+        if obs.voice.is_some() {
+            let mut state = fl.load(ctx)?;
+            state.pending = None;
+            state.plan = None;
+            ctx.write_file(LOOP, &state.to_bytes()?)?;
+            s.reply_until = ctx.logical_time.saturating_add(15_000_000);
+        }
         let can_speak = ctx.logical_time >= s.next_speech
             && s.spoken < MAX_TURNS
-            && (ctx.logical_time < s.reply_until || obs.click.is_some() || s.spoken == 0);
+            && (ctx.logical_time < s.reply_until
+                || obs.click.is_some()
+                || obs.voice.is_some()
+                || s.spoken == 0);
         let id = ctx.next_id()?;
         // Facing is a separate scoped intent; it cannot steal a model's request ID.
         let facing = obs
             .click
             .as_ref()
             .map(|c| &c.player)
+            .or(obs.voice.as_ref().map(|v| &v.player))
             .or(obs.nearby.as_ref());
         if let Some(target) = facing {
             let tick = Tick {
@@ -619,6 +644,7 @@ mod tests {
             .collect::<Vec<_>>();
         let t = Tick {
             observation: Observation {
+                voice: None,
                 sequence: 1,
                 active: true,
                 nearby: None,
