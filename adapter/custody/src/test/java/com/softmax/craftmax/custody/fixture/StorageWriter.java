@@ -1,0 +1,44 @@
+package com.softmax.craftmax.custody.fixture;
+
+import java.lang.reflect.Field;
+import java.util.*;
+
+/** Loaded ONLY through StoreTransformer by the tests; not a modeled hook caller. */
+public class StorageWriter {
+    public int integer;
+    public long wide;
+    public double decimal;
+    public Object reference;
+    public static int global;
+    public StorageWriter() { integer = 4; wide = 9; decimal = 3.5; }
+    public void integer(int value) { integer = value; }
+    public void wide(long value) { wide = value; }
+    public void decimal(double value) { decimal = value; }
+    public void reference(Object value) { reference = value; }
+    public void global(int value) { global = value; }
+    public void array(int[] array, int value) { array[0] = value; }
+    public void array(long[] array, long value) { array[0] = value; }
+    public void array(float[] array, float value) { array[0] = value; }
+    public void array(double[] array, double value) { array[0] = value; }
+    public void array(byte[] array, byte value) { array[0] = value; }
+    public void array(boolean[] array, boolean value) { array[0] = value; }
+    public void array(char[] array, char value) { array[0] = value; }
+    public void array(short[] array, short value) { array[0] = value; }
+    public void array(Object[] array, Object value) { array[0] = value; }
+    public void arraycopy(Object source, Object destination) { System.arraycopy(source, 0, destination, 0, 1); }
+    public void fill(int[] array, int value) { Arrays.fill(array, value); }
+    public void list(List<Object> list, Object value) { list.set(0, value); }
+    public void map(Map<String,Object> map, Object value) { map.put("key", value); }
+    public void mapNoOp(Map<String,Object> map) { map.remove("absent"); }
+    public void copy(List<Object> destination, List<Object> source) { Collections.copy(destination, source); }
+    public void reflective(Object target, int value) throws Exception {
+        Field field = target.getClass().getField("integer"); field.setInt(target, value);
+    }
+    public int branch(boolean flag, int value) {
+        try {
+            if (flag) { integer = value; return 1; }
+            else { wide = value; return 2; }
+        } catch (RuntimeException failure) { decimal = -1; return 3; }
+    }
+    public void callback(Runnable callback) { callback.run(); }
+}

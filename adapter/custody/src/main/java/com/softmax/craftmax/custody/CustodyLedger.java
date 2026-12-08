@@ -213,6 +213,7 @@ public final class CustodyLedger {
         lease.state = state; lease.reason = Objects.requireNonNull(reason);
         lease.sequence = increment(lease.sequence);
         for (Version version : lease.versions) held.remove(version.resource(), lease);
+        leases.remove(lease.id);
     }
     private Receipt snapshot(Lease lease) {
         return new Receipt(epoch, lease.id, lease.owner, lease.generation, lease.versions,
