@@ -384,4 +384,3 @@ test('same-connection body replacement cannot confirm an old follow start', asyn
   assert.equal(c.health()[0].pending,1);
   c.stop(); await terminal;
 });
-
