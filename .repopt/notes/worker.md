@@ -2,12 +2,11 @@
 
 - Villager: `coglets/minecraft-villager/README.md`; model: `minds/model-port/`.
 - Learning: `minds/programs/LEARNING.md`; confirm demos pre-export/replay.
-- Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix prompts/schema/grounding + eval, not regex routers; retain safety/auth.
+
 - Golem: `docs/demo/adapter.md`.
 - `minds/model-port/README.md`: token refresh; no partial recordings.
-- `coglets/minecraft-villager/README.md`.
-- Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
-- Hygiene: source `<1,000` LOC, minds500; `python3 scripts/file_size_ratchet.py`. Fix model behavior via prompts/schemas/grounding + eval, not regex routers; safety/auth stay coded.
+
+- Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Prompts/schema/grounding + eval, not regex routers; safety/auth stay coded.
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Owner-wall: `product-owner-wall` captures clarification/receipts/nested core before effects; receive faults latch flush.
@@ -16,8 +15,8 @@
 - Survival/kit: `docs/survival-body-ops.md`, `demo/kit-selftest.md`.
 - Away: `minds/away/README.md`; durable replay captures controls/checkpoints. Admission≠route appearance; reference≠product.
 
-- TLS: `OutboxTest`/`SecureEndpointTest`: ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. WSS: `demo/close-diagnostic.md`.
-- TLS: `OutboxTest`, `SecureEndpointTest`; drain250ms, independent close, force-close250ms; one pending ping. WSS audit: `demo/close-diagnostic.md`.
+- TLS: `OutboxTest`/`SecureEndpointTest`: drain<2s, encrypted replacement blocked despite pongs; drain/force-close250ms, independent close, one ping. `demo/close-diagnostic.md`.
+
 
 - Image: `ops/image/PRODUCT.md`: Paper vs synthetic checks, socket-only EPIPE fencing.
 
@@ -30,8 +29,6 @@
 - Wire: update schemas/examples/codes together in `spec/v0.1/` (Node22+); `npm --prefix driver ci && npm --prefix driver test`. README: Java/networknt draft2020-12 subset. `act/request/sendRaw` needs trusted `textSafety` (`docs/demo/driver.md`); raw probes: `driver/test-support/fixture-client.mjs`. Client/import edits: extracted-kit boundary + `driver/test/text-safety.test.mjs`.
 - **Text hosts (#71):** `AgentSession`: shared durable `~/.craftmax-text-safety`, no tool-granted templates. Validated events before `next()`/last-hop; ABA-safe session/body grants, logical≠wire IDs. Click≠silent-revocation lease; `too_late` terminal/no retry. Persist facts not text; recovery needs live producer. Non-demo packs/unreviewed vocabulary fail closed. Review AST deltas before refresh; tests never refresh.
 - **Paper lifecycle:** `demo/run.sh [--hold]` owns isolated `CRAFTMAX_STATE`/ports, tears down on failure/signal. Nonloopback `BIND`=local tailnet IP + valid `WHITELIST` (offline whitelist≠auth). Register cleanup before RCON/join. State: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`, not root; `os.homedir()` can differ from `$HOME`. Never stage state/credentials. `prismarine-viewer`1.33.0 incompatible with Paper1.21.8 (`driver/spike/viewer-support.mjs`).
-- Micro: `evals/micro/README.md`.
-
 - **Paper conformance:**
   - Drain initial `mc.state` before result/replay assertions. RCON: await first response before marker; read slots individually (whole-inventory SNBT truncates); compare structurally.
   - Containers: separate protection fixture `./gradlew jar`, never bundled in `craftmax-adapter.jar`. Paper1.21.8: lowercase `lock`, integer summons center `+0.5`. Resolve live inventory after final snapshot/access/deadline gates for no-callback transfers (tile replacement trap).

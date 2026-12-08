@@ -25,6 +25,8 @@ host supplies the exclusive custody/text/dispatcher prerequisites from #296.
   receipt. Stop failure never permits resume. Paused state survives reopen.
 - Cancel retains the ledger but is not resumable. Epoch advances before controls
   dispatch; grounded model completions captured in an earlier epoch are dropped.
+  After confirmed stop, a new authorized context and distinct job ID may replace
+  the cancelled goal. Consumed IDs remain fenced, including after reconnect.
   Body removal remains terminal. Never resurrect work from a delayed reply.
 - Status and stock questions use dedicated read paths, never job admission,
   `accept()` or `drain()`. Returned facts are detached; stock receipts do not feed
@@ -66,6 +68,9 @@ supplied final admission fence and the
 current owner-bound text provenance contract. It must never queue stops behind
 ordinary work. The Connector reserves at most one pending stop per body in
 addition to ordinary admission slots; schema/capability/route checks still apply.
+An adapter refusal or protocol error on that stop retires the transport rather
+than leaving the prior task live. No uncertain stop is replayed; fresh route and
+observed reconciliation are required before ordinary work can resume.
 
 `Connector.act` admission may return `true` for a one-shot check, or a final
 predicate for retained custody. The preparation hook can reenter controls; the

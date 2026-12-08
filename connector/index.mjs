@@ -278,7 +278,7 @@ export class Connector extends EventEmitter {
     // whose close cancels its tasks, before publishing the refusal. Never replay
     // the stop or ordinary pending work. Other helpers on this endpoint also
     // lose their route and must reconcile on a fresh connection.
-    if (p.safetyStop && outcome.source === 'adapter' &&
+    if (p.safetyStop && outcome.source !== 'local' &&
         !(outcome.result?.status === 'done' && outcome.result.code === 'stopped')) {
       this.#disconnect(s, true);
     }

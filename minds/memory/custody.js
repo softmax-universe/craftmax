@@ -28,6 +28,9 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
       next.custody = {...s.custody,status,epoch:(s.custody?.epoch ?? 0)+1};
       // Keep goal, baselines, carried-item ledger, bans and consumed IDs intact.
       next.core.model = null;
+      if(status==='cancelled') {
+        next.core.resumeEligible=false;next.core.haulResumeEligible=false;next.core.remainingEligible=false;
+      }
       const a = {kind:'mc.stop',body:s.helperId,
         correlation_id:`${s.helperId}:custody:${next.custody.epoch}:${++next.core.sequence}`,payload:{}};
       next.custody.stopId = a.correlation_id;
@@ -39,6 +42,9 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
       const next = copy(s);next.outbox=[];
       if (e.payload?.status === 'done' && e.payload.code === 'stopped') {
         delete next.custody.stopId;next.core.stop=null;
+        // A cancelled goal stays terminal, but confirmed quiescence leaves the
+        // helper available for a distinct, freshly authorized owner instruction.
+        if(next.custody.status==='cancelled')next.core.available=true;
       } else next.custody.reason = {code:'stop_unconfirmed'};
       return next;
     }
@@ -51,7 +57,7 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
     if (e.kind === 'transport.disconnected') {
       next.custody.epoch++;
       if (!terminal.has(old?.status ?? j.status) && !suspended.has(old?.status) && old?.status!=='blocked') next.custody.status='interrupted';
-    } else if (!suspended.has(old?.status)) {
+    } else if (!suspended.has(old?.status) && !terminal.has(old?.status)) {
       if (j.status === 'done' || j.status === 'unsupported') next.custody.status=j.status;
       else if (['needs-help','waiting-material','stopping-material'].includes(j.status)) {
         next.custody.status='blocked';
@@ -102,7 +108,9 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
   accept(event) {
     if (event?.kind === 'mc.state') return this.observe(event.payload);
     const s=this.snapshot();
-    if (suspended.has(s.custody?.status) || this.awaitingState) throw Error('job custody is suspended');
+    const freshIntent=s.custody?.status==='cancelled' && !s.custody.stopId && !s.outbox.length
+      && ['build.context','haul.context','resume.context','job.start'].includes(event?.kind);
+    if ((suspended.has(s.custody?.status) && !freshIntent) || this.awaitingState) throw Error('job custody is suspended');
     return super.accept(event);
   }
   pause() { return this.control('paused'); }

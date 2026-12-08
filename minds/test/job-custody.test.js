@@ -152,3 +152,28 @@ test('pause with lost stop receipt reconnects through a fresh barrier rather tha
   await settle(reopened,c,ep);assert.equal(reopened.status().status,'done');
   assert.equal(ep.sent.some(a=>a.correlation_id===oldStop),false);
 });
+
+for(const kind of ['build','haul','mine','move-block','collect','come'])test(`${kind}: cancelled goal stays fenced but a distinct new intent can start after confirmed stop`,async t=>{
+  const {rt,c,ep,root,options}=setup(t,kind);
+  rt.cancel();assert.throws(()=>rt.accept({body,...c.context}),/suspended/);
+  await rt.drain(a=>ep.apply(a));
+  rt.interrupt();const reopened=new CustodiedJobRuntime(root,body,options);reopened.connect(c.admission);
+  await reopened.drain(a=>ep.apply(a));
+  assert.equal(reopened.status().status,'cancelled');
+  reopened.accept({body,...c.context});reopened.accept({body,...c.event});
+  assert.equal(reopened.status().status,'cancelled','consumed job ID cannot revive the cancelled goal');
+  reopened.accept({body,...c.context});
+  reopened.accept({body,...c.event,payload:{...c.event.payload,id:`new-${kind}`}});
+  assert.equal(reopened.status().goal.id,`new-${kind}`);
+  await settle(reopened,c,ep);assert.equal(reopened.status().status,'done');
+});
+
+test('completed job stays done across reconnect and a distinct fresh instruction can start',async t=>{
+  const {rt,c,ep,root,options}=setup(t,'come');await settle(rt,c,ep);
+  const goal=rt.status().goal;rt.interrupt();
+  const reopened=new CustodiedJobRuntime(root,body,options);reopened.connect(c.admission);
+  await reopened.drain(a=>ep.apply(a));reopened.observe(ep.state());
+  assert.equal(reopened.status().status,'done');assert.deepEqual(reopened.status().goal,goal);
+  reopened.accept({body,...c.context});reopened.accept({body,...c.event,payload:{...c.event.payload,id:'new-come'}});
+  await settle(reopened,c,ep);assert.equal(reopened.status().status,'done');assert.equal(reopened.status().goal.id,'new-come');
+});

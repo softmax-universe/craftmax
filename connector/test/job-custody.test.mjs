@@ -76,9 +76,9 @@ test('Connector sends an out-of-band stop despite a full ordinary pending slot',
   ep.respond(ep.latest,ep.applications[1]);assert.equal((await stop).source,'adapter');
   c.stop();assert.equal((await task).source,'local');
 });
-for(const limit of ['actions_per_s_body','actions_per_s_connection'])test(`refused safety stop retires physical route under ${limit}`,async t=>{
+for(const limit of ['actions_per_s_body','actions_per_s_connection','protocol'])test(`refused safety stop retires physical route under ${limit}`,async t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'rate-custody-'));
-  const ep=await wireEndpoint(t,{limits:{[limit]:1}}),connector=new Connector({servers:[ep.config],maxPending:1});
+  const ep=await wireEndpoint(t,{limits:limit==='protocol'?{}:{[limit]:1}}),connector=new Connector({servers:[ep.config],maxPending:1});
   t.after(()=>connector.stop());connector.start();await until(()=>connector.routes.size===1);
   const id=bodyId(1),config=configuration('come');
   connector.routes.get(id).capabilities.ops.push('mc.goto');
@@ -90,7 +90,9 @@ for(const limit of ['actions_per_s_body','actions_per_s_connection'])test(`refus
   ep.latest.on('close',()=>{active=false;closed=true;});
   ep.respond=(ws,m)=>{
     if(admitted++===0){assert.equal(m.method,'mc.goto');active=true;return;}
-    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'rate_limited',note:'',evidence:{retry_after_ms:1000}}}));
+    ws.send(JSON.stringify(limit==='protocol'
+      ? {jsonrpc:'2.0',id:m.id,error:{code:-32603,message:'internal error'}}
+      : {jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'rate_limited',note:'',evidence:{retry_after_ms:1000}}}));
   };
   const host=new JobCustody({connector,root,body:id,context:()=>({owner:'p_owner',admission:config.admission}),authorize:()=>true});
   t.after(()=>{host.close();fs.rmSync(root,{recursive:true,force:true});});

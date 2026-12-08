@@ -1092,7 +1092,7 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "76f8a3de86472675bb692e5bf1360e060b5584e73318600fe39623895d82a767",
+    "executableSignature": "308894d1423b6bf9c3c9f5b3869a0f4113d2993a51c30d13eab2bec983a28a68",
     "callsSignature": "34543f37dae38ecc468dd50aee84d68f2828dacb52278aaf60a422009a87a0db",
     "callCount": 265,
     "sendSites": [
@@ -14880,9 +14880,9 @@
   },
   "minds/memory/custody.js": {
     "classification": "legacy-callback",
-    "executableSignature": "49ad888f82794a7179af234b44d4ef75eb2bee297be2cee22b09fbce2325e65c",
-    "callsSignature": "d0e1a57cf8b8a0ad93c452e1b0b83e0d0180f890428650e29e2821808f105873",
-    "callCount": 61,
+    "executableSignature": "768d228b9c0bc25e3f8d85dbb230e191618da6f7c2ff6426672095d855728e08",
+    "callsSignature": "816618afea478f1ced01cc085964286cbcaac26f4b4240114928aae4ae4953bb",
+    "callCount": 63,
     "sendSites": [],
     "imports": [
       {
