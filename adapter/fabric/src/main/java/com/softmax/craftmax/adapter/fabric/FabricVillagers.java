@@ -39,15 +39,15 @@ final class FabricVillagers {
         String id=tag(v,ID),name=tag(v,NAME);
         if(id==null || !id.matches("h_[A-Za-z0-9_-]{1,126}") || !FabricState.validName(name))throw new IllegalStateException("invalid enrolled villager");
         Walker previous=villagers.get(id);if(previous!=null && previous.entity==v)return true;
-        if(previous!=null){previous.runner.cancel("body_gone");windows.cancelVillager(id);}
+        if(previous!=null){previous.cancel("body_gone");windows.cancelVillager(id);}
         villagers.put(id,new Walker(id,name,v));return true;
     }
-    void unload(Entity e){for(var entry:List.copyOf(villagers.entrySet()))if(entry.getValue().entity==e){entry.getValue().runner.cancel("body_gone");villagers.remove(entry.getKey());windows.cancelVillager(entry.getKey());}}
+    void unload(Entity e){for(var entry:List.copyOf(villagers.entrySet()))if(entry.getValue().entity==e){entry.getValue().cancel("body_gone");villagers.remove(entry.getKey());windows.cancelVillager(entry.getKey());}}
     boolean live(Walker w){return villagers.get(w.id)==w && !w.entity.isRemoved();}
     boolean allowed(String id){return runtime.healthy && runtime.audit.healthy() && !runtime.state.kills.killed(id) && !runtime.state.opening.mode().equals("none");}
     boolean connected(Object session){return session!=null && runtime.connection==session && runtime.endpoint.connected(session);}
-    void disconnected(){villagers.values().forEach(w->w.runner.cancel("disconnected"));}
-    void killed(String id){windows.clear();villagers.values().stream().filter(w->id.equals("all") || w.id.equals(id)).forEach(w->w.runner.cancel("killed"));}
+    void disconnected(){villagers.values().forEach(w->w.cancel("disconnected"));}
+    void killed(String id){windows.clear();villagers.values().stream().filter(w->id.equals("all") || w.id.equals(id)).forEach(w->w.cancel("killed"));}
     private final Map<UUID,com.fasterxml.jackson.databind.JsonNode> quests=new HashMap<>();
     void quest(ServerPlayer player,String text) throws java.io.IOException {
         runtime.assertThread();
@@ -71,7 +71,7 @@ final class FabricVillagers {
     }
     void quit(ServerPlayer player){quests.remove(player.getUUID());windows.cancelPlayer(runtime.state.playerId(player.getUUID()));}
     void tick(){windows.expire();for(Walker w:List.copyOf(villagers.values())){if(w.entity.isRemoved()){unload(w.entity);continue;}w.configure();w.runner.tick();Object session=runtime.connection;w.navigation.fall(()->connected(session) && w.workRefusal()==null);}}
-    void clear(){quests.clear();windows.clear();for(Walker w:List.copyOf(villagers.values())){w.runner.cancel("body_gone");w.entity.discard();}villagers.clear();}
+    void clear(){quests.clear();windows.clear();for(Walker w:List.copyOf(villagers.values())){w.cancel("body_gone");w.entity.discard();}villagers.clear();}
     String spawn(ServerLevel level,String name,double x,double y,double z,boolean mobile){
         runtime.assertThread();
         if(!FabricState.validName(name) || villagers.size()>=256 || !Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z)
@@ -85,7 +85,7 @@ final class FabricVillagers {
         if(!entity.entityTags().contains(TAG))return InteractionResult.PASS;
         Walker w=villagers.get(tag(entity,ID));
         if(hand!=InteractionHand.MAIN_HAND || w==null || w.entity!=entity || !live(w) || !allowed(w.id) || !near(w,player) || entity.distanceToSqr(player)>36)return InteractionResult.FAIL;
-        w.runner.cancel("stopped");Object session=runtime.connection;String pid=runtime.state.playerId(player.getUUID());
+        w.cancel("stopped");Object session=runtime.connection;String pid=runtime.state.playerId(player.getUUID());
         Runnable fallback=()->showFallback(w,player);
         if(windows.size()>=4096){fallback.run();return InteractionResult.FAIL;}
         String click=windows.open(w.id,pid,session,fallback);
@@ -95,8 +95,9 @@ final class FabricVillagers {
     }
     private void showFallback(Walker w,ServerPlayer player){
         if(!live(w) || !allowed(w.id) || !near(w,player))return;
+        long generation=w.generation;
         var d=runtime.moderator.moderate(scripted,runtime.dataClass(player.getUUID()));
-        if(!d.dropped() && live(w) && allowed(w.id) && near(w,player))show(w,player,d.text());
+        if(!d.dropped() && w.generation==generation && live(w) && allowed(w.id) && near(w,player))show(w,player,d.text());
     }
     private void show(Walker w,ServerPlayer p,String text){p.sendSystemMessage(Component.literal("[AI] "+w.name+": "+text));}
     void act(Action a,Consumer<Result> done){
@@ -120,10 +121,11 @@ final class FabricVillagers {
             }
             case "villager.say_local" -> {
                 Result limited=ambient.admit(a);if(limited!=null){done.accept(limited);return;}
+                long generation=w.generation;
                 var d=runtime.moderator.moderate((String)a.args().get("text"),"minor");
                 if(d.dropped()){done.accept(Result.rejected("moderation_dropped","line refused"));return;}
                 var listeners=((ServerLevel)w.entity.level()).players().stream().filter(p->!p.hasDisconnected() && w.entity.distanceToSqr(p)<=radius*radius && runtime.state.opening.allows(p.getUUID())).toList();
-                if(!connected(session)||!live(w)||!allowed(w.id)){done.accept(Result.rejected("killed","custody lost during moderation"));return;}
+                if(w.generation!=generation||!connected(session)||!live(w)||!allowed(w.id)){done.accept(Result.rejected("killed","custody lost during moderation"));return;}
                 if(listeners.isEmpty()){done.accept(Result.rejected("no_owner_online","no nearby listeners"));return;}
                 listeners.forEach(p->show(w,p,d.text()));done.accept(shown(d));
             }
@@ -147,6 +149,8 @@ final class FabricVillagers {
     private Result shown(Moderator.Decision d){return new Result("done","shown","",Map.of("shown",d.text(),"moderation",d.status()));}
     final class Walker implements BodyPort {
         final String id,name;final Villager entity;final FabricGroundNavigation navigation;final TaskRunner runner;
+        long generation;
+        void cancel(String reason){generation++;runner.cancel(reason);}
         Walker(String id,String name,Villager entity){this.id=id;this.name=name;this.entity=entity;navigation=new FabricGroundNavigation(entity,this::canRoam);runner=new TaskRunner(this,()->System.nanoTime()/1_000_000,(task,pos)->{});configure();}
         void configure(){entity.setNoAi(true);entity.setNoGravity(true);entity.setSilent(true);entity.setCanPickUpLoot(false);entity.setPersistenceRequired();entity.setPermanentlyInvulnerable(true);entity.getNavigation().stop();entity.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);entity.setCustomName(Component.literal("[AI] "+name));entity.setCustomNameVisible(true);}
         public Vec3 position(){return new Vec3(entity.getX(),entity.getY(),entity.getZ());}

@@ -41,6 +41,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     private long generation;
     private boolean admitting;
     private String admissionCancellation;
+    private BooleanSupplier tickCustody;
     private ServerPlayer protectionActor;
     final StateCadence cadence = new StateCadence(System::nanoTime);
     FabricBody(FabricRuntime runtime, FabricState.Helper helper, net.minecraft.world.entity.Mob entity) {
@@ -66,7 +67,12 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             && runtime.connection==originSession && workRefusal()==null;
     }
     boolean admitting() { return admitting; }
-    void tickTasks() { if(!admitting) runner.tick(); }
+    void tickTasks() {
+        if(admitting || tickCustody!=null)return;
+        long originGeneration=generation;Object originSession=runtime.connection;
+        tickCustody=()->custody(originGeneration,originSession);
+        try {runner.tick();} finally {tickCustody=null;}
+    }
     void submit(Action action,java.util.function.Consumer<Result> done) {
         if(action.op().equals("mc.stop")) {
             generation++;
@@ -146,7 +152,11 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     @Override public void move(Vec3 to) {
         runtime.assertThread();
-        if (workRefusal() == null && !blocked(to)) entity.snapTo(to.x(), to.y(), to.z());
+        long originGeneration=generation;Object originSession=runtime.connection;
+        BooleanSupplier active=tickCustody!=null?tickCustody:()->custody(originGeneration,originSession);
+        // FlightStepper and target validation can invoke claim policy before move;
+        // keep the whole tick's generation, not merely a new one at the final hop.
+        if (active.getAsBoolean() && !blocked(to) && active.getAsBoolean()) entity.snapTo(to.x(), to.y(), to.z());
     }
     @Override public BlockWork.Port blocks() { return this; }
     @Override public ContainerWork.Port containers() { return this; }

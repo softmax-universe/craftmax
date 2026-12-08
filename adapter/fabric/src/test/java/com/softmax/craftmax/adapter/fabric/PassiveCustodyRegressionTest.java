@@ -81,4 +81,47 @@ class PassiveCustodyRegressionTest {
         Result result=act("mc.reply",Map.of("text","Hello"));assertEquals("shown",result.code());
         verify(p).sendSystemMessage(argThat(c->c.getString().equals("[AI] "+b.helper.name()+": Hello")));
     }
+    @ParameterizedTest @ValueSource(strings={"kill","kill-release","stop","replacement","same-session-replacement","disconnect","body-replace","opening-restore"})
+    void allayRetainsWholeTickCustodyAcrossTargetClaimValidation(String mode) {
+        startFlight();fixture.claim.set(()->revoke(mode));b.tickTasks();assertNull(fixture.claim.get());
+        verify(f.f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+    }
+    @ParameterizedTest @ValueSource(strings={"kill","kill-release","stop","replacement","same-session-replacement","disconnect","body-replace","opening-restore"})
+    void allayRevalidatesImmediatelyAfterFinalMovementClaim(String mode) {
+        startFlight();doAnswer(i->{fixture.claim.set(()->revoke(mode));return i.callRealMethod();}).when(b).move(any(Vec3.class));
+        b.tickTasks();assertNull(fixture.claim.get());verify(f.f.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+    }
+    void startFlight() {
+        when(f.f.level.noCollision(any(),any(AABB.class))).thenReturn(true);
+        assertNull(act("mc.goto",Map.of("x",3,"y",64,"z",.5,"r",.1)));assertNotNull(b.runner.activeId());
+        clearInvocations(f.f.entity);
+    }
+    @Test void ordinaryAllayTickStillMoves() {
+        startFlight();b.tickTasks();verify(f.f.entity).snapTo(anyDouble(),anyDouble(),anyDouble());
+    }
+    void revokeNpc(String mode) {
+        switch(mode) {
+            case "kill-release" -> {kill("h_villager",true);kill("h_villager",false);}
+            case "opening-restore" -> {
+                try {r.opening(new StagedOpening("none",0,Set.of()));r.opening(new StagedOpening("all",0,Set.of()));}
+                catch(Exception e){throw new AssertionError(e);}
+            }
+            case "same-session-replacement" -> r.opened(f.session);
+            default -> fail();
+        }
+    }
+    @ParameterizedTest @ValueSource(strings={"kill-release","opening-restore","same-session-replacement"})
+    void ambientNpcSpeechCannotSurviveRevocationAba(String mode) {
+        f.villager(false);fixture.moderation.set(()->revokeNpc(mode));
+        Result result=f.villagerAct("villager.say_local",Map.of("text","Hello"));
+        assertNull(fixture.moderation.get());assertNotEquals("shown",result.code());verify(p,never()).sendSystemMessage(any());
+    }
+    @ParameterizedTest @ValueSource(strings={"kill-release","opening-restore","same-session-replacement"})
+    void fallbackNpcSpeechCannotSurviveRevocationAbaDuringModeration(String mode) throws Exception {
+        var npc=f.villager(false);var clock=new java.util.concurrent.atomic.AtomicLong();
+        set(r.villagers,"windows",new FabricVillagerWindows(clock::get,()->"click_timeout",1));
+        r.villagers.click(p,net.minecraft.world.InteractionHand.MAIN_HAND,npc);
+        fixture.moderation.set(()->revokeNpc(mode));clock.set(1);r.villagers.windows.expire();
+        assertNull(fixture.moderation.get());verify(p,never()).sendSystemMessage(any());
+    }
 }
