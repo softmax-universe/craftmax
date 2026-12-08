@@ -1,5 +1,7 @@
 # Worker notes
 
+- Cogent E2E: Paper emits changed state, not heartbeat; fence against pre-dispatch state, since post-act state may precede the terminal reply. Fresh disposable output, no uncertain replay.
+
 - `minds/model-port/`
 
 - Tickets: no POST retry; `connector/README.md`.
