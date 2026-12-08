@@ -9,10 +9,24 @@
 - Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
 - Fabric: `adapter/fabric/README.md`.
 
+- Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
+
+- `minds/model-port/README.md`: token refresh; no partial recordings.
+- Villager: `coglets/minecraft-villager/README.md`; model: `minds/model-port/`.
+- Learning: `minds/programs/LEARNING.md`; full privacy tags, durable typed expiry; confirm export/replay.
+- Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix prompts/schema/grounding + eval, not regex routers; retain safety/auth.
+- Villager: `coglets/minecraft-villager/README.md`.
+- Golem: `docs/demo/adapter.md`.
+- Fabric: `adapter/fabric/README.md`.
+
+
+
+
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Owner-wall: `product-owner-wall` captures clarification/receipts/nested core before effects; receive faults latch flush.
 
 - TLS: `OutboxTest`/`SecureEndpointTest`: ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. WSS: `demo/close-diagnostic.md`.
+
 
 - Image: `ops/image/PRODUCT.md`: Paper vs synthetic checks, socket-only EPIPE fencing.
 
@@ -42,6 +56,7 @@
   - `startEndpoint`: shared `reference-limits.json` budgets/state caps; replay before admission; `afterResult` observes refusals without execution; cleanup failure/>5s fences permanently.
   - LAB≠claims; await release/unwind, never reopen quarantine; stale bridges must not release new ownership. Require server target updates, not predicted air; gate actual windows before clicks; raycast pickup targets; read scalar per-slot RCON paths (`inventory[0]` ≠ selected hand).
 - Discovery: `minds/core/discovery.README.md`; test resume budgets, walked edges, fresh inventory/LOS, exhausted returns.
+- Upkeep: `minds/away/upkeep.README.md` (reference).
 - Survey/roads: core/build-survey.README.md.
 - **Minds, grounding, replies, limits, programs & memory:**
   - Core: `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`; keep core host-I/O-free, correlate wire IDs, await stop ack; never regenerate `pure-1000.jsonl` to mask drift.
@@ -75,15 +90,19 @@
 - Fleet: `ops/fleet/README.md`; bounded last-known roster, exact route/generation fences, watchdog<=10s/1s. `node --test ops/fleet/*.test.mjs`:1,000 simulated helpers, no Paper/model.
 - Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.
 - On-call (#83 reference shipped): `ops/oncall/README.md`; offline `node --test ops/oncall/docs.test.mjs`; owned Paper `CRAFTMAX_ONCALL_PAPER=1 node --test ops/oncall/kill-all.test.mjs`. Two moving helpers≠production acceptance. Operator agreement/staging owner-descoped; proposal unagreed. Never auto-release real incidents.
+- Metrics: `ops/metrics/README.md`; synthetic `ops/load/run.sh --scenario alerts`.
+- On-call: `ops/oncall/README.md`; `node --test ops/oncall/docs.test.mjs`; owned Paper `CRAFTMAX_ONCALL_PAPER=1 node --test ops/oncall/kill-all.test.mjs`. Reference only; staging owner-descoped/proposal unagreed. Never auto-release incidents.
 
 - Shim: `connector/runtime/aide-shim.md`; `paper.test.mjs`: AIDE or `AIDE_SHIM_BACKEND=coglet-runtime` real WAMR (pinned sibling, build guest-fixture first). `kill.test.mjs`: actual adapter-origin kill through group reap, no local-signal substitute. Safety kill independent of subscriptions.
 
-- Guard/team/mine/recovery: `minds/core/{guard,team,mine,build-resume}.README.md`; walking reconnect needs fresh confirmation. `--only walk-mine` is quarry-only, not basement/mesh; retain whole-cell reach after radius-one arrival.
+- Guard/team/mine/recovery: `minds/core/{guard,team,mine,build-resume}.README.md`; fresh walking reconnect confirmation, whole-cell reach. `--only walk-mine` proves quarry only.
 
 - Roof200 units: `node --test driver/test/roof-host.test.mjs evals/stories/product-roof.test.mjs`. CLI `--id US-OWN-05 --data-class minor|adult`: owned Paper/CRAFTMAX_FILL_AREA=true; rate includes shown receipt, not grading.
+
+- Stories: `evals/stories/product-*.mjs`; private receipt/audit/client/world proof. Preserve corpus; reviewed ask/decline only, otherwise redirect. `until(fn,timeout)` numeric; request→envelope, act→result.
+- Follow: `small-jobs-product` records checkpoint/event/ack ID. Recovery: parent fsync/ACK before child effects; real initialization, not IPC flush. Fence late receipts.
+
 - **Client invariant:** Real player/window/item effects/attribution; no upstream patch, synthetic success or six-suite waiver. Withdrawal uncertainty fences reuse; never replace caches/synthesize collect. Native proof/continuation checks: `judge.md` “Client proof”; evidence: `docs/evidence/client-adapter/`.
-- Product stories: `evals/stories/product-*.mjs`; private hosts, real receipts/audit/client/world. Follow: vanilla walking/client+server travel/multiple deadlines. Reviewed ask/decline prose only; other shapes redirect before normalization. Preserve legacy corpus. `until(fn,timeout)` numeric; request→envelope, act→result.
-- Follow: `small-jobs-product` records checkpoint/event/ack ID; sync/non-reentrant observers; sealed tapes fence late receipts. Recovery: parent fsync/ACK before child effects; real initialization, not IPC flush.
 - Product replay: `evals/replies/story-map.json`; private AgentSession/both classes. Stop precedes inference/quotas; restock owns shortage facts/custody fences. Away≠product. Never forge receipts/delete custody. Capture failure fences dispatch. Full evals pins host hashes: requalify real CLIs, never hashes alone.
 - Basement/collective: `minds/core/{basement,owner-team}.README.md`, `minds/basement-{owner,mesh}/README.md`; distinct `--only basement|owner-team|basement-owner|golem` exams. Basement: dirt5x5x3/access/escape/surface haul, FULL inventory, three-cell headroom. Collective: empty audit=0 rows; dismiss extra body before close. Mesh: `adapter/fixture-terrain.md`; shadows≠digs/items, no runtime RCON excavation/crash recovery.
 - Walking haul: `minds/core/walk-haul.README.md`; reconcile every transfer with FULL inventory, not selected hand. `--only walk-haul` proves nine-slot level-ground cargo, not basement/mesh.
@@ -94,5 +113,6 @@
 - Give: pure StackSlots.transfer; ContainerWorld rechecks both inventories after protection callbacks. TransferInteraction skips only our helper-click UI, not protection. Full owner storage never writes/drops. Admit product collection only with delivery capabilities; close controller before grading Stop to prevent follow renewal.
 - NBR02/03/OWN19: no reducer. Source-pinned private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
 - OWN15: DirectMindHost/core captures failed routes, Stops and replan before effects; product text rendering mandatory. Never change fixture assertions.
+- OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- NBR04: `product-owner-replies`; keep assertions/text gate.
+- Voice: `examples/voice-companion/`.

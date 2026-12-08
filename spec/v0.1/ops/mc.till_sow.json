@@ -46,6 +46,9 @@
           "$ref": "../defs.json#/$defs/resource_id"
         }
       }
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "$defs": {
