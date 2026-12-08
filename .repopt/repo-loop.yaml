@@ -72,6 +72,10 @@ self_assessment:
       description: "Verify core spine docs exist, all docs/ideas/*.md have valid YAML frontmatter, and docs/integration.md, docs/interface.md, and docs/demo/wire.md contain zero case-insensitive matches for internal Softmax runtime terms"
       command: "python3 -c 'import pathlib,re,sys; req=(\"docs/design.md\",\"docs/roadmap.md\",\"docs/stories.md\",\"docs/tests.md\",\"docs/launch.md\",\"docs/integration.md\",\"docs/interface.md\",\"docs/demo/wire.md\",\"OPTIMIZE.md\",\"AGENTS.md\"); missing=[p for p in req if not pathlib.Path(p).is_file()]; prop=\"\\n\".join(pathlib.Path(f).read_text(encoding=\"utf-8\").lower() for f in (\"docs/integration.md\",\"docs/interface.md\",\"docs/demo/wire.md\") if pathlib.Path(f).is_file()); leak=[k for k in (\"aide-harness\",\"cogletd\",\"coglet\",\"coworld\") if k in prop]; bad_fm=[str(p) for p in pathlib.Path(\"docs/ideas\").glob(\"*.md\") if p.name!=\"README.md\" and not re.match(r\"^---\\n[\\s\\S]+?\\n---\\n\", p.read_text(encoding=\"utf-8\"))]; sys.exit(\"Check failed: \"+\",\".join(missing+leak+bad_fm) if (missing or leak or bad_fm) else 0)'"
       direction: pass_required
+    - id: source_file_size_ratchet
+      description: "Hand-written source <=1000 physical LOC (minds <=500); base-validated shrink-only allowances; exclude generated/vendor, JSON and locks"
+      command: "python3 -m unittest discover -s scripts -p 'test_file_size_ratchet.py' && python3 scripts/file_size_ratchet.py"
+      direction: pass_required
     - id: active_specs_contract_lint
       description: "Verify active specs in docs/specs/active/ declare all 5 required sections"
       command: "python3 -c 'import pathlib,sys; req=(\"1. Problem\",\"2. Black-Box\",\"3. Executable\",\"4. Subsystem\",\"5. Decomposition\"); bad=[str(p) for p in pathlib.Path(\"docs/specs/active\").glob(\"*.md\") if p.name!=\"README.md\" and any(r not in p.read_text(encoding=\"utf-8\") for r in req)]; sys.exit(\"Missing sections: \"+\",\".join(bad) if bad else 0)'"
