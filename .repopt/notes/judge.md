@@ -30,7 +30,5 @@
 - Readiness: a passing legacy YAML runner is not product custody. Require explicit reviewed product readiness plus every selected ID under both classes with zero skips; default story-map CLI fails known deferrals before starting Paper. Preserve all exact remaining IDs on partial closeout. Away replay must preserve normalized receipts and durable checkpoint continuity, including discard/dropText controls; per-step arbitrary state resets are not chained replay.
 - Limits replay must compare full shard accounts/receipts/candidates/barriers and recorded time, not just one helper grounding memory; test restoration during pending cross-helper replacement and Stop.
 - Wall replay must retain clarification and nested build checkpoints, real receipts and host IDs, not core-only output.
-- Limits replay compares full shard accounts/receipts/candidates/barriers and time; test pending replacement/Stop. Wall replay must retain clarification and nested build checkpoints, real receipts and host IDs, not core-only output.
-- Limits replay must compare full shard accounts/receipts/candidates/barriers and recorded time, not just one helper grounding memory; test restoration during pending cross-helper replacement and Stop.
 - Recovery replay must preserve killed-process prefixes before effects and real initialization inputs, never splice arbitrary checkpoints or invent receipts for deliberately undispatched decisions.
-- Readiness: a passing legacy YAML runner is not product custody. Require explicit reviewed product readiness plus every selected ID under both classes with zero skips; default story-map CLI fails known deferrals before starting Paper. Preserve all exact remaining IDs on partial closeout.
+
