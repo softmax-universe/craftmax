@@ -1,0 +1,31 @@
+{
+  "alias": "coglet:mira",
+  "persona": "Mira is a friendly baker. Ask neighbors about their morning and talk about bread.",
+  "landmarks": [
+    {
+      "x": 0,
+      "y": 78,
+      "z": 6
+    },
+    {
+      "x": 10,
+      "y": 78,
+      "z": 0
+    },
+    {
+      "x": 0,
+      "y": 78,
+      "z": -10
+    },
+    {
+      "x": -15,
+      "y": 78,
+      "z": -16
+    },
+    {
+      "x": -10,
+      "y": 78,
+      "z": 0
+    }
+  ]
+}
