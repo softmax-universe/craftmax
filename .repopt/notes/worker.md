@@ -89,15 +89,15 @@
 - Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
 - Fleet: `ops/fleet/README.md`; bounded last-known roster, exact route/generation fences, watchdog<=10s/1s. `node --test ops/fleet/*.test.mjs`:1,000 simulated helpers, no Paper/model.
 - Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.
-- Metrics: `ops/metrics/README.md`; `ops/load/run.sh --scenario alerts` (synthetic/virtual, no live model).
-- On-call (#83 reference shipped): `ops/oncall/README.md`; offline `node --test ops/oncall/docs.test.mjs`; owned Paper `CRAFTMAX_ONCALL_PAPER=1 node --test ops/oncall/kill-all.test.mjs`. Two moving helpers≠production acceptance. Operator agreement/staging owner-descoped; proposal unagreed. Never auto-release real incidents.
+- Metrics: `ops/metrics/README.md`; synthetic `ops/load/run.sh --scenario alerts`.
+- On-call: `ops/oncall/README.md`; `node --test ops/oncall/docs.test.mjs`; owned Paper `CRAFTMAX_ONCALL_PAPER=1 node --test ops/oncall/kill-all.test.mjs`. Reference only; staging owner-descoped/proposal unagreed. Never auto-release incidents.
 
 - Shim: `connector/runtime/aide-shim.md`; `paper.test.mjs`: AIDE or `AIDE_SHIM_BACKEND=coglet-runtime` real WAMR (pinned sibling, build guest-fixture first). `kill.test.mjs`: actual adapter-origin kill through group reap, no local-signal substitute. Safety kill independent of subscriptions.
 
-- Guard/team/mine/recovery: `minds/core/{guard,team,mine,build-resume}.README.md`; walking reconnect needs fresh confirmation. `--only walk-mine` is quarry-only, not basement/mesh; retain whole-cell reach after radius-one arrival.
+- Guard/team/mine/recovery: `minds/core/{guard,team,mine,build-resume}.README.md`; fresh walking reconnect confirmation, whole-cell reach. `--only walk-mine` proves quarry only.
 
 
-- Product stories: `evals/stories/product-*.mjs`; private hosts, real receipt/audit/client/world. Follow: vanilla walking/multiple deadlines. Reviewed ask/decline prose, otherwise redirect before normalization. Preserve corpus. `until(fn,timeout)` numeric; request→envelope, act→result.
+- Stories: `evals/stories/product-*.mjs`; private receipt/audit/client/world proof. Preserve corpus; reviewed ask/decline only, otherwise redirect. `until(fn,timeout)` numeric; request→envelope, act→result.
 - Follow: `small-jobs-product` records checkpoint/event/ack ID. Recovery: parent fsync/ACK before child effects; real initialization, not IPC flush. Fence late receipts.
 
 - **Client invariant:** Real player/window/item effects/attribution; no upstream patch, synthetic success or six-suite waiver. Withdrawal uncertainty fences reuse; never replace caches/synthesize collect. Native proof/continuation checks: `judge.md` “Client proof”; evidence: `docs/evidence/client-adapter/`.
