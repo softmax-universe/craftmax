@@ -21,9 +21,10 @@ ACTIVE=''
 # Wait on an asynchronous, isolated process group so shell-only signals interrupt
 # wait immediately. EXIT always reaps the whole tree before stopping Paper.
 run_step() {
-  # Fifteen real suites include a mandatory 70 s fault hold plus 50 haul jobs.
-  # Retain the process-group leak bound without cutting off the combined suite.
-  setsid timeout --foreground --kill-after=10s 15m "$@" &
+  # Keep installs/tests bounded separately from the expanded physical catalog.
+  local budget=15m
+  if [ "${1:-}" = --budget ]; then budget="$2"; shift 2; fi
+  setsid timeout --foreground --kill-after=10s "$budget" "$@" &
   ACTIVE=$!
   local rc=0
   wait "$ACTIVE" || rc=$?
@@ -57,7 +58,9 @@ if [ "${BIND:-127.0.0.1}" != 127.0.0.1 ]; then
   [ -n "${WHITELIST:-}" ] || { echo 'demo/run.sh: tailnet mode needs WHITELIST with your Minecraft name' >&2; exit 1; }
   export WHITELIST="$WHITELIST Owner Stranger"
 fi
-export JAVA_HOME="$(demo/jdk.sh home)"
+# Assignment must stand alone: `export VAR="$(...)"` hides download/checksum failures.
+JAVA_HOME="$(demo/jdk.sh home)" || { echo 'demo/run.sh: JDK preflight failed; nothing started' >&2; exit 1; }
+export JAVA_HOME
 run_step npm --prefix driver ci --no-audit --no-fund
 run_step npm --prefix minds ci --ignore-scripts --no-audit --no-fund
 run_step npm --prefix connector ci --ignore-scripts --no-audit --no-fund
@@ -68,7 +71,9 @@ demo/server.sh up
 eval "$(demo/server.sh env)"
 # Bound leaked fixture sockets as well as individual action deadlines. Linux/CI
 # uses coreutils timeout; kill the entire npm/Node group before tearing Paper down.
-run_step npm --prefix driver run conformance -- --config conformance/config.demo.json
+# All 26 shipped suites remain selected. Their physical builds, fault holds,
+# haul jobs and server/mesh restarts exceed the old 15-minute aggregate bound.
+run_step --budget 30m npm --prefix driver run conformance -- --config conformance/config.demo.json
 run_step node driver/demo/allay-demo.mjs
 if [ "$HOLD" = true ]; then
   OWN=false
