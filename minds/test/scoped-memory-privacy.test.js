@@ -8,6 +8,7 @@ import {privacyTags, canRead} from '../memory/privacy.js';
 import {reflectFailure, projectReflections, REFLECTION_BYTES} from '../memory/reflections.js';
 import {StorageSession, storageRequest} from '../memory/storage.js';
 import {promptInput} from '../instructions/observations.js';
+import {VillageDirector} from '../village-director/index.js';
 const authorId='p_alice', reader={readerId:authorId};
 const pos={x:11,y:64,z:7}, other={x:2,y:64,z:1};
 const tags={authorId,visibility:'owner_private'};
@@ -127,6 +128,30 @@ test('storage session refuses another author private fact before model dispatch,
   e.payload.line="that's my storage chest";
   assert.equal((await s.accept(e,{dispatch:async()=>({payload:{reply:{type:'remember',name:'storage',authorId:'p_bob',visibility:'village_public'}}})})).type,'remembered');
   assert.deepEqual(s.runtime.snapshot().places.storage,{...other,...tags});
+});
+
+test('actual anonymous village ambient turn cannot ingest durable owner facts or world-text canaries',async t=>{
+  const privateAlias='private_stash_canary', raw='PRIVATE_BOOK_SIGN_CANARY';
+  const rt=new HelperRuntime(tmp(t),'h_tavi',{authorId});
+  rt.rememberPlace(privateAlias,pos);rt.rememberPreference('material','minecraft:diamond_block');
+  assert.deepEqual(rt.readMemory(),empty);
+  const prompts=[],spoken=[];
+  const director=new VillageDirector({
+    villagers:[{id:'h_tavi',name:'Tavi',x:0,y:78,z:0},{id:'h_mira',name:'Mira',x:2,y:78,z:0}],
+    now:()=>0,
+    act:async()=>({result:{status:'done'}}),
+    port:{dispatch:async a=>{prompts.push(a.payload.prompt);return {payload:{reply:{line:'build'}}};}},
+    speak:async(id,text)=>{spoken.push(text);return {result:{status:'done',evidence:{shown:text}}};},
+  });
+  t.after(()=>director.close());
+  // Ambient observation classification has no authority to ingest owner memory.
+  director.observe({method:'mc.state',params:{seq:1,body:'h_other',data:{near:[{block:'minecraft:oak_planks',text:raw,name:privateAlias}]}}});
+  director.tick();await director.idle();
+  assert.equal(prompts.length,1);
+  assert.equal(spoken.length,1);
+  for(const canary of [privateAlias,raw,'diamond_block','"x":11'])
+    assert.equal(JSON.stringify({prompts,spoken}).includes(canary),false,canary);
+  assert.ok(JSON.parse(prompts[0]).memory.some(row=>row.value==='building work nearby'));
 });
 
 test('reflection consolidation never promotes visibility or mixes authors/scopes, and remains byte bounded',()=>{

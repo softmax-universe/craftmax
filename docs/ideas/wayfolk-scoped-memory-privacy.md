@@ -34,7 +34,7 @@ No implicit sharing, visibility promotion during consolidation, raw-world-text s
 
 - [x] Unit tests in `minds/test/` prove `owner_private` facts are readable only by `authorId`, invisible to delegates/other `p_*` readers, and fail closed when visibility metadata is missing/malformed.
 - [x] Red-team / prompt-projection tests confirm private owner facts cannot leak into delegate replies or village ambient turns.
-- [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+- [x] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
 
 ## Implementation & Evidence
 
