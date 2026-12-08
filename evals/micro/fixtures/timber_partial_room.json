@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "id": "timber_partial_room",
+  "scenario": "timber",
+  "scene": {
+    "chests": [
+      {
+        "pos": {
+          "x": 2,
+          "y": 64,
+          "z": 0
+        },
+        "slots": 27,
+        "fill": {
+          "item": "minecraft:stone",
+          "count": 64
+        },
+        "items": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_log",
+            "count": 62
+          }
+        ]
+      }
+    ],
+    "stackLimits": {
+      "minecraft:oak_log": 64,
+      "minecraft:stone": 64
+    },
+    "item": "minecraft:oak_log",
+    "inventory": [
+      {
+        "item": "minecraft:oak_log",
+        "count": 63
+      }
+    ],
+    "inventorySlots": 1,
+    "logs": [
+      {
+        "x": 0,
+        "y": 65,
+        "z": 0
+      },
+      {
+        "x": 0,
+        "y": 66,
+        "z": 0
+      },
+      {
+        "x": 0,
+        "y": 67,
+        "z": 0
+      }
+    ]
+  },
+  "invariant": {
+    "description": "Harvest and deliver the one-log batch that fits, without requiring room for the entire tree.",
+    "expected": {
+      "harvested": 1,
+      "remainingLogs": 2,
+      "inventory": [
+        {
+          "item": "minecraft:oak_log",
+          "count": 63
+        }
+      ],
+      "chestCount": 63
+    }
+  },
+  "negative": "whole-tree-or-nothing"
+}

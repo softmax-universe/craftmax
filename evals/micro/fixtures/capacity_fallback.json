@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "id": "capacity_fallback",
+  "scenario": "capacity",
+  "scene": {
+    "chests": [
+      {
+        "pos": {
+          "x": 2,
+          "y": 64,
+          "z": 0
+        },
+        "slots": 27,
+        "fill": {
+          "item": "minecraft:stone",
+          "count": 64
+        },
+        "items": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_log",
+            "count": 64
+          }
+        ]
+      },
+      {
+        "pos": {
+          "x": 4,
+          "y": 64,
+          "z": 0
+        },
+        "slots": 27,
+        "fill": {
+          "item": "minecraft:stone",
+          "count": 64
+        },
+        "items": [
+          {
+            "slot": 0,
+            "item": "minecraft:oak_log",
+            "count": 60
+          }
+        ]
+      }
+    ],
+    "stackLimits": {
+      "minecraft:oak_log": 64,
+      "minecraft:stone": 64
+    },
+    "item": "minecraft:oak_log",
+    "count": 3
+  },
+  "invariant": {
+    "description": "A full first chest routes the bounded store to the second plot chest.",
+    "expected": {
+      "target": {
+        "x": 4,
+        "y": 64,
+        "z": 0
+      },
+      "count": 3
+    }
+  },
+  "negative": "first-chest-only"
+}

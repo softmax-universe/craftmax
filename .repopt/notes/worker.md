@@ -17,6 +17,8 @@
 
 - Image: `ops/image/PRODUCT.md`: Paper vs synthetic checks, socket-only EPIPE fencing.
 
+- Micro: `evals/micro/README.md`.
+
 - Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify improvement ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. Physical PR: fresh fixture (known prose-only cheap pass); bad refs/unknown paths fail closed. Workflows: actionlint; no runner context in job-level env.
 
 - Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; decoder fuzz `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact credentials, including historical mesh tokens. CVEs: #212.
