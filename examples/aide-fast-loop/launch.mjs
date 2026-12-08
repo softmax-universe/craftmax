@@ -1,12 +1,13 @@
 // Single-command owned launcher. All fixture resources live in one fresh directory.
-import { spawn } from 'node:child_process';
+
 import { mkdtempSync, existsSync, copyFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createServer } from 'node:net';
+import { createServer, createConnection } from 'node:net';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
+import { commandRunner } from './processes.mjs';
 
 if (process.env.EULA !== 'TRUE') throw Error('Set EULA=TRUE to accept the Minecraft EULA for this disposable local server.');
 if (Number(process.versions.node.split('.')[0]) < 22) throw Error('Node 22+ is required.');
@@ -27,15 +28,15 @@ for (const name of ['MC_PORT', 'RCON_PORT', 'ADAPTER_PORT']) {
   env[name] = String(server.address().port); portServers.push(server);
 }
 for (const server of portServers) await new Promise(resolve => server.close(resolve));
-let current, interrupted = false;
-const interrupt = () => { interrupted = true; current?.kill('SIGTERM'); };
-process.once('SIGINT', interrupt); process.once('SIGTERM', interrupt);
-function run(command, args, options = {}) {
-  if (interrupted && !options.cleanup) return Promise.reject(Error('launcher interrupted'));
-  return new Promise((resolve, reject) => {
-    current = spawn(command, args, { cwd: root, env, stdio: ['ignore', 'inherit', 'inherit'], ...options });
-    current.once('error', reject);
-    current.once('exit', (code, signal) => { current = null; code === 0 ? resolve() : reject(Error(`${command} exited ${code ?? signal}`)); });
+const commands = commandRunner({ cwd: root, env });
+const run = commands.run;
+async function closedPort(port) {
+  return new Promise(resolve => {
+    const socket = createConnection({ host: '127.0.0.1', port: Number(port) });
+    const finish = closed => { socket.destroy(); resolve(closed); };
+    socket.once('connect', () => finish(false));
+    socket.once('error', error => finish(error.code === 'ECONNREFUSED'));
+    socket.setTimeout(2000, () => finish(false));
   });
 }
 console.log(`Owned fixture: ${state}\nEvidence: ${output}`);
@@ -66,15 +67,21 @@ try {
   if (!report.acceptance.passed) process.exitCode = 1;
 } catch (error) { console.error(error); process.exitCode = 1; }
 finally {
+  let stopped = !started;
   if (started) {
-    try { await run('bash', ['demo/server.sh', 'down'], { cleanup: true }); }
-    catch (error) { console.error(error); process.exitCode = 1; }
+    for (let attempt = 0; attempt < 2 && !stopped; attempt++) {
+      try {
+        await run('bash', ['demo/server.sh', 'down'], { cleanup: true });
+        stopped = (await Promise.all(['MC_PORT', 'RCON_PORT', 'ADAPTER_PORT'].map(key => closedPort(env[key])))).every(Boolean);
+        if (!stopped) throw Error('Owned fixture ports remain open after cleanup');
+      } catch (error) { console.error(error); process.exitCode = 1; }
+    }
   }
   // Preserve logs, but never copy rcon.secret, adapter.token or server.properties into evidence.
   if (existsSync(join(state, 'paper.log'))) {
     mkdirSync(`${output}.logs`, { recursive: true });
     copyFileSync(join(state, 'paper.log'), join(`${output}.logs`, 'paper.log'));
   }
-  process.removeListener('SIGINT', interrupt); process.removeListener('SIGTERM', interrupt);
-  console.log(`Stopped owned server. Private fixture state retained for diagnosis: ${state}`);
+  commands.dispose();
+  console.log(`${stopped ? 'Owned fixture stopped (all three ports closed).' : 'CLEANUP FAILED; inspect the owned fixture before removing it.'} Private state: ${state}`);
 }

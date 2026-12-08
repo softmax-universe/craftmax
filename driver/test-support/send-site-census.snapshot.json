@@ -19200,9 +19200,9 @@
   },
   "examples/aide-fast-loop/benchmark.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "b68fd799a3fc076bcd765f51519ac27cd16bd8724c113c67867645002a37c7f4",
-    "callsSignature": "239ecbe6cbbdfffefea02c4bae9aafd6fab2dedb1eeaf90744214c1cfa7e1850",
-    "callCount": 157,
+    "executableSignature": "8a90df01b3346856590b7a58beb6990dfa1458f96107e28d7692b45059a72527",
+    "callsSignature": "2dbae5bf0dec8b44fe5b5a33f1e31dac2083cbf12730f2091d6b33df6bae30ff",
+    "callCount": 159,
     "sendSites": [
       {
         "context": "<module>/benchmark",
@@ -19306,17 +19306,11 @@
   },
   "examples/aide-fast-loop/launch.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "8ce17a03f86965b6f3e132dd925cdc7079092137c4694c6ed0e66a464bb04388",
-    "callsSignature": "65c0c4da87a189f162dbbc3265bb19140bb19586055cc1570b2228d4bcae49d0",
-    "callCount": 65,
+    "executableSignature": "b8bbfa8e7b74737ebebd0fa6ad58a1e5ae1a56209e091f895ed05ad5ed875451",
+    "callsSignature": "fadf261fae6475f721703d6008b03bdfff4feab9c20c272168a286f573c84d76",
+    "callCount": 69,
     "sendSites": [],
     "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:child_process",
-        "target": null,
-        "signature": "0f6428e3233a4d688832c4aff3dc860dbf395b92435b063054bd9d28c657da2b"
-      },
       {
         "kind": "ImportDeclaration",
         "specifier": "node:fs",
@@ -19345,7 +19339,7 @@
         "kind": "ImportDeclaration",
         "specifier": "node:net",
         "target": null,
-        "signature": "b43bb26f29de433f8dbc9fd6cf2175bfdf8c78cb3f6784a2fb3855f4c3074fba"
+        "signature": "bfad2bae5e4338567addd924d2fe9f551be814161ffaf00f79fe5565f66c6c0a"
       },
       {
         "kind": "ImportDeclaration",
@@ -19358,6 +19352,12 @@
         "specifier": "node:crypto",
         "target": null,
         "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./processes.mjs",
+        "target": "examples/aide-fast-loop/processes.mjs",
+        "signature": "7f1bd625ccbd4a1e2c51877bbd7e5e8f6a4ea9ced6cf37ecd3700b041060de79"
       },
       {
         "kind": "ImportExpression",
@@ -19438,5 +19438,20 @@
     "callCount": 21,
     "sendSites": [],
     "imports": []
+  },
+  "examples/aide-fast-loop/processes.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "282c5978cb84f049c468d56ddb54df41ae9ed26642de24ec6e07247b22f6d8ab",
+    "callsSignature": "76525f40742d517631a1c6ea2b4e363af7414a070019175fa9043b776d1b8278",
+    "callCount": 15,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "0d90c90da6f9040f2403535a121db68c060eae7cdf9084675e2a7210fd9d2029"
+      }
+    ]
   }
 }

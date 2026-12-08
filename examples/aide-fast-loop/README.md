@@ -20,7 +20,9 @@ An existing unmodified harness checkout at commit
 The launcher selects three unused local ports and a fresh private directory under
 `$TMPDIR`. It never attaches to, resets, or kills another server. Port collisions
 between selection and startup fail rather than attaching to the winner. Each run
-stops its own Paper process in `finally`, including on interruption/failure. Private
+stops its own Paper process in `finally`, including on interruption/failure. The
+teardown is not interrupted by forwarded signals, retries once on failure, and
+claims stopped only after all three fixture ports are confirmed closed. Private
 world/state is retained at the printed path for diagnosis; delete it only after
 confirming the run has stopped. JSON evidence is mode 0600 and refuses overwrite.
 Paper logs are copied beside it into `<output>.logs/`; token/config files are not.

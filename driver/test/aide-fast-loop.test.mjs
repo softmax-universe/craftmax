@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { commandRunner } from '../../examples/aide-fast-loop/processes.mjs';
 import { percentile95, assess } from '../../examples/aide-fast-loop/report.mjs';
 import { localPolicyRelay } from '../../examples/aide-fast-loop/relay.mjs';
 import { Connector } from '../../connector/index.mjs';
@@ -12,6 +14,33 @@ function proof() {
     idle: { durationMs: 300_000, disconnects: 0, registrationChanges: 0, registrations: 0, actions: 0, pongs: 30 },
     errors: [], modelCalls: 0, builderWakes: 0 };
 }
+
+test('SIGINT/SIGTERM interrupt work but never kill owned teardown, including the first signal during down', async () => {
+  for (const firstDuringCleanup of [false, true]) {
+    const signals = new EventEmitter(), children = [];
+    const runner = commandRunner({ signals, spawn() {
+      const child = new EventEmitter(); child.kills = [];
+      child.kill = signal => { child.kills.push(signal); queueMicrotask(() => child.emit('exit', null, signal)); };
+      children.push(child); return child;
+    } });
+    try {
+      if (!firstDuringCleanup) {
+        const work = runner.run('build', []);
+        signals.emit('SIGTERM'); await assert.rejects(work, /SIGTERM/);
+        assert.deepEqual(children[0].kills, ['SIGTERM']);
+        await assert.rejects(runner.run('more-work', []), /interrupted/);
+      }
+      const cleanup = runner.run('bash', ['demo/server.sh', 'down'], { cleanup: true });
+      const child = children.at(-1);
+      signals.emit('SIGTERM'); signals.emit('SIGINT'); signals.emit('SIGTERM');
+      assert.deepEqual(child.kills, [], 'even repeated signals must not terminate down');
+      child.emit('exit', 1); await assert.rejects(cleanup, /exited 1/);
+      const retry = runner.run('bash', ['demo/server.sh', 'down'], { cleanup: true });
+      children.at(-1).emit('exit', 0); await retry;
+    } finally { runner.dispose(); }
+    assert.equal(signals.listenerCount('SIGTERM'), 0); assert.equal(signals.listenerCount('SIGINT'), 0);
+  }
+});
 
 test('nearest-rank p95 is per-operation and never drops invalid or slow samples', () => {
   assert.equal(percentile95([20, 10, 30]), 30);

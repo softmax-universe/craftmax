@@ -40,6 +40,7 @@ const fixtureTools = new Set([
   // Owned FL-3 Paper/transport benchmark; never a product policy or inference backend.
   'examples/aide-fast-loop/launch.mjs', 'examples/aide-fast-loop/benchmark.mjs',
   'examples/aide-fast-loop/relay.mjs',
+  'examples/aide-fast-loop/processes.mjs',
   // Opt-in disposable Coglet integration; dynamic sibling imports, local peer,
   // RCON setup/observation. Exact files only; product closure may not reach them.
   'examples/cogent-e2e/run.mjs', 'examples/cogent-e2e/live.mjs',

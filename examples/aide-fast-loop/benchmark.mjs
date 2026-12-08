@@ -46,6 +46,7 @@ export async function benchmark({ stateDir, harnessDir, mcPort, rconPort, adapte
       relaySha256: hash(new URL('./relay.mjs', import.meta.url)),
       reportSha256: hash(new URL('./report.mjs', import.meta.url)),
       launchSha256: hash(new URL('./launch.mjs', import.meta.url)),
+      processesSha256: hash(new URL('./processes.mjs', import.meta.url)),
       craftmaxCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
       bridgeSha256: hash(new URL('../../connector/aide2.mjs', import.meta.url)),
       connectorSha256: hash(new URL('../../connector/index.mjs', import.meta.url)) };
