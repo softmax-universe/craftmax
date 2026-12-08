@@ -87,14 +87,22 @@ again rather than writing detached inventory. The fixture is never shaded into
 the production adapter jar.
 
 `mc.pickup` selects actual visible, claim-contained drops within radius eight,
+requires the helper itself inside the strict mutation claim (not its roam margin),
 respects native pickup delay and target ownership, preserves item components,
 fills at most the helper's one stack, and commits only after pickup callbacks
 and revalidation. Vanilla collection stays disabled. Tagged Allays use exact
 equipment equality so count-only changes reach ordinary tracking clients.
+Drop position, world, target, delay and components are rechecked after all host
+callbacks; one candidate's callback cannot authorize a moved earlier candidate.
+The fixture's replacement-position receipt is asserted with
+`fixtures.container_protection.replacement_position=true` in the Fabric config.
+Callback order is addressed-half first, independently of vanilla inventory order.
 
 Indexed helper chunks are persisted and restored using separately owned,
 transient chunk tickets, not global force-load flags. Tickets expire after a
-crash and are removed on shutdown. Owner-only clicks, stick box selection,
+crash and are removed on shutdown. Restoration requires an online same-world
+owner and current kill/opening eligibility; an offline unload does not renew it.
+Offline work has separate capped retention. Owner-only clicks, stick box selection,
 claim clipping and one-shot instruction consumption use genuine server input.
 Reconnect, kill, opening, world change and owner absence clear selection.
 Player world changes clear synchronously through AFTER_PLAYER_CHANGE_LEVEL, so

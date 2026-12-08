@@ -84,7 +84,7 @@ final class FabricRuntime implements ActionHandler {
         assertThread(); FabricBody b=bodies.get(helper);
         return b!=null && visible(b) && b.workRefusal()==null && b.runner.activeId()==null && host.mesh().handoff(helper,source,target);
     }
-    void start() { assertThread(); chunks.refresh(server,state.helpers.values()); for(ServerLevel level:server.getAllLevels()) for(Entity e:level.getAllEntities()) adopt(e); endpoint.start(); }
+    void start() { assertThread(); for(ServerLevel level:server.getAllLevels()) for(Entity e:level.getAllEntities()) adopt(e); endpoint.start(); }
     void away(UUID owner,boolean enabled) throws IOException {
         Boolean previous=state.away.put(owner,enabled);
         try {state.save();} catch(IOException e) {if(previous==null)state.away.remove(owner);else state.away.put(owner,previous);throw e;}
@@ -272,8 +272,15 @@ final class FabricRuntime implements ActionHandler {
         }
         // Bootstrap missing native entities, but do not let roster restoration
         // tickets bypass the independently capped offline-work retention policy.
-        chunks.refresh(server,state.helpers.values().stream().filter(h->{var b=bodies.get(h.id());return b==null || b.owner()!=null;}).toList());
+        chunks.refresh(server,restorationHelpers());
         retention.update(bodies.values());
+    }
+    List<FabricState.Helper> restorationHelpers() {
+        return state.helpers.values().stream().filter(h->{
+            var owner=server.getPlayerList().getPlayer(h.owner());
+            return healthy && audit.healthy() && !state.kills.killed(h.id()) && state.opening.allows(h.owner())
+                && owner!=null && owner.level().dimension().identifier().toString().equals(h.dimension());
+        }).toList();
     }
     static Map<String,Object> lookingAt(ServerPlayer player) {
         var eye=player.getEyePosition();
@@ -313,7 +320,7 @@ final class FabricRuntime implements ActionHandler {
     void clicked(ServerPlayer player,Entity entity) {
         assertThread();
         for(var b:bodies.values()) if(b.entity==entity && b.owner()==player && visible(b) && b.entity.distanceToSqr(player)<=16*16) {
-            Map<String,Object> data=new LinkedHashMap<>();data.put("player",b.ownerId());data.put("data_class",state.dataClass(player.getUUID()));
+            Map<String,Object> data=new LinkedHashMap<>();data.put("player",b.ownerId());data.put("data_class",dataClass(player.getUUID()));
             data.put("owner_pos",FabricBody.pos(player.blockPosition()));data.put("looking_at",lookingAt(player));emit("mc.clicked",b,data);
         }
     }

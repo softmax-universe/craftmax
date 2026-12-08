@@ -332,7 +332,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public String check(Action a) {
         if(a.op().equals("mc.pickup")) {
             String gate=workRefusal(); if(gate!=null) return gate;
-            if(!canRoam(position())) return "not_in_claim";
+            if(!claimed(entity.blockPosition())) return "not_in_claim";
             for(ItemStack stack:cargo.snapshot()) if(stack.isEmpty() || stack.getCount()<Math.min(64,stack.getMaxStackSize())) return null;
             return "inventory_full";
         }
@@ -394,14 +394,19 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if(!active.getAsBoolean()) return interrupted("cancelled");
         if(a.op().equals("mc.pickup")) return pickup(active);
         BlockPos p=at(a); ContainerAccess original=containerAccess(p); Container c=original.contents();
+        // Callback targets start at the addressed half; inventory slots retain
+        // vanilla RIGHT-first ordering. The fixture's -other mode must replace
+        // the actual other half, not accidentally the addressed tile.
+        List<BlockPos> callbackPositions=new ArrayList<>();callbackPositions.add(p);
+        for(BlockPos part:original.positions())if(!part.equals(p))callbackPositions.add(part);
         ItemStack[] originalCargo=cargo.snapshot();
         ItemStack[] originalItems=new ItemStack[c.getContainerSize()];
         for(int i=0;i<originalItems.length;i++) originalItems[i]=c.getItem(i).copy();
-        for(BlockPos part:original.positions()) {
+        for(BlockPos part:callbackPositions) {
             if(!useAllowed(part, Direction.UP)) return Result.rejected("not_in_claim", "protected container");
             if(!containerUnchanged(a,p,original,originalCargo,originalItems,active)) return interrupted("container changed during callback");
         }
-        for(BlockPos part:original.positions()) {
+        for(BlockPos part:callbackPositions) {
             if(!FabricContainerEvents.OPEN.invoker().allow(actor(),part)) return interrupted("protected open");
             if(!containerUnchanged(a,p,original,originalCargo,originalItems,active)) return interrupted("container changed during open");
         }
@@ -449,7 +454,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             }
             if(moved==0) return Result.rejected("container_full","nothing transferable");
         }
-        for(BlockPos part:original.positions()) {
+        for(BlockPos part:callbackPositions) {
             if(!FabricContainerEvents.TRANSFER.invoker().allow(actor(),part)) return interrupted("protected transfer");
             if(!containerUnchanged(a,p,original,originalCargo,originalItems,active)) return interrupted("container changed during transfer");
         }
@@ -462,15 +467,25 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return new Result("done",take?"taken":"stored","",evidence);
     }
     private boolean eligible(net.minecraft.world.entity.item.ItemEntity item, ServerPlayer player) {
+        var position=item.position();var world=item.level();ItemStack stack=item.getItem().copy();
         UUID target=((com.softmax.craftmax.adapter.fabric.mixin.ItemEntityAccessor)item).craftmax$target();
-        return player!=null && item.isAlive() && !item.hasPickUpDelay() && (target==null || target.equals(player.getUUID()))
-            && claimed(item.blockPosition()) && visible(item.position(),null,8);
+        return player!=null && world==level() && item.isAlive() && !item.hasPickUpDelay() && (target==null || target.equals(player.getUUID()))
+            && claimed(item.blockPosition()) && visible(position,null,8)
+            && dropUnchanged(item,world,position,target,stack);
+    }
+    private static boolean dropUnchanged(net.minecraft.world.entity.item.ItemEntity item,net.minecraft.world.level.Level world,
+            net.minecraft.world.phys.Vec3 position,UUID target,ItemStack stack) {
+        return item.isAlive() && !item.hasPickUpDelay() && item.level()==world && item.position().equals(position)
+            && Objects.equals(target,((com.softmax.craftmax.adapter.fabric.mixin.ItemEntityAccessor)item).craftmax$target())
+            && ItemStack.matches(stack,item.getItem());
     }
     private Result pickup(BooleanSupplier active) {
+        var originPosition=entity.position();var originLevel=level();
         ServerPlayer player=actor(); ItemStack[] before=cargo.snapshot(), next=cargo.snapshot(); ItemStack exemplar=ItemStack.EMPTY;
         var candidates=level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,entity.getBoundingBox().inflate(8))
             .stream().sorted(Comparator.comparing(e->e.getUUID().toString())).toList();
         var selected=new ArrayList<net.minecraft.world.entity.item.ItemEntity>(); var originals=new ArrayList<ItemStack>(); var amounts=new ArrayList<Integer>();
+        var positions=new ArrayList<net.minecraft.world.phys.Vec3>();var targets=new ArrayList<UUID>();
         int moved=0;
         for(var item:candidates) {
             if(!eligible(item,player)) continue;
@@ -478,13 +493,20 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             if(!exemplar.isEmpty() && !ItemStack.isSameItemSameComponents(exemplar,stack)) continue;
             int n=FabricCargo.insert(next,stack,Math.min(stack.getCount(),64-moved)); if(n<=0) continue;
             if(exemplar.isEmpty()) exemplar=stack.copy();
-            selected.add(item); originals.add(stack.copy()); amounts.add(n); moved+=n; if(moved==64) break;
+            selected.add(item); originals.add(stack.copy()); positions.add(item.position());
+            targets.add(((com.softmax.craftmax.adapter.fabric.mixin.ItemEntityAccessor)item).craftmax$target());
+            amounts.add(n); moved+=n; if(moved==64) break;
         }
         if(moved==0) return Result.rejected("no_item","nothing eligible");
         for(var item:selected) if(!FabricContainerEvents.PICKUP.invoker().allow(player,item)) return interrupted("protected pickup");
-        if(!active.getAsBoolean() || workRefusal()!=null || actor()!=player || !cargo.matches(before)) return interrupted("pickup custody changed");
+        if(!active.getAsBoolean() || workRefusal()!=null || actor()!=player || !cargo.matches(before)
+            || !claimed(entity.blockPosition())) return interrupted("pickup custody changed");
         for(int i=0;i<selected.size();i++) if(!eligible(selected.get(i),player) || !ItemStack.matches(originals.get(i),selected.get(i).getItem())) return interrupted("drop changed");
         if(!active.getAsBoolean() || actor()!=player || !cargo.matches(before)) return interrupted("pickup custody changed during validation");
+        // No more host callbacks after this pass: a later candidate's claim hook
+        // can mutate an earlier candidate, so recheck every captured native drop.
+        if(level()!=originLevel || !entity.position().equals(originPosition)) return interrupted("body moved during validation");
+        for(int i=0;i<selected.size();i++) if(!dropUnchanged(selected.get(i),originLevel,positions.get(i),targets.get(i),originals.get(i))) return interrupted("drop changed during validation");
         for(int i=0;i<selected.size();i++) {
             ItemStack rest=originals.get(i).copyWithCount(originals.get(i).getCount()-amounts.get(i));
             if(rest.isEmpty()) selected.get(i).discard(); else selected.get(i).setItem(rest);

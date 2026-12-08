@@ -55,6 +55,7 @@ class NativePortTest {
         when(level.getEntities(any(net.minecraft.world.entity.Entity.class),any(AABB.class))).thenReturn(List.of());
         when(level.setBlock(any(),any(),anyInt())).thenReturn(true);
         entity=mock(Allay.class); when(entity.level()).thenReturn(level); when(entity.isAlive()).thenReturn(true);
+        when(entity.blockPosition()).thenReturn(new BlockPos(0,64,0));
         when(entity.getNavigation()).thenReturn(mock(PathNavigation.class)); when(entity.position()).thenReturn(new net.minecraft.world.phys.Vec3(0,64,0));
         when(entity.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(0,65,0)); when(entity.getBoundingBox()).thenReturn(new AABB(0,64,0,0.5,64.6,0.5));
         hand=new AtomicReference<>(ItemStack.EMPTY); when(entity.getItemBySlot(EquipmentSlot.MAINHAND)).thenAnswer(i->hand.get());
@@ -76,6 +77,7 @@ class NativePortTest {
     net.minecraft.world.entity.item.ItemEntity drop(int count) {
         var item=mock(net.minecraft.world.entity.item.ItemEntity.class,withSettings().extraInterfaces(com.softmax.craftmax.adapter.fabric.mixin.ItemEntityAccessor.class));
         when(item.isAlive()).thenReturn(true);when(item.getUUID()).thenReturn(UUID.randomUUID());
+        when(item.level()).thenReturn(level);
         when(item.position()).thenReturn(new net.minecraft.world.phys.Vec3(3,64,0));when(item.blockPosition()).thenReturn(new BlockPos(3,64,0));
         when(item.getItem()).thenReturn(new ItemStack(Blocks.DIRT,count));
         when(level.getEntitiesOfClass(eq(net.minecraft.world.entity.item.ItemEntity.class),any(AABB.class))).thenReturn(List.of(item));

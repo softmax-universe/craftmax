@@ -45,6 +45,7 @@ public final class FabricProtectionFixture implements DedicatedServerModInitiali
             var state=level.getBlockState(pos);
             if(current.endsWith("other") && state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE)!=ChestType.SINGLE)
                 pos=ChestBlock.getConnectedBlockPos(pos,state);
+            last+=":replacement="+pos.getX()+","+pos.getY()+","+pos.getZ();
             var block=level.getBlockState(pos); var old=(Container)level.getBlockEntity(pos);
             ItemStack[] items=new ItemStack[old.getContainerSize()];for(int i=0;i<items.length;i++)items[i]=old.getItem(i).copy();
             // Remove the tile without loot drops; replace it with equal native state.
