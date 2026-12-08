@@ -28,6 +28,15 @@ test('AST census admits only exact reviewed module, invocation and import identi
   }
 });
 
+test('browser voice runtime is inventoried as product ingress, Java bridge fixture stays unreachable', () => {
+  for (const file of ['connector/voice/client.js', 'connector/voice/run.mjs', 'connector/voice/sidecar.mjs']) {
+    assert.equal(census.modules.get(file)?.classification, 'reviewed-runtime');
+    assert(census.reachable.has(file), `missing voice product root ${file}`);
+  }
+  assert.equal(census.modules.get('connector/test-support/voice-java.mjs')?.classification, 'fixture-only');
+  assert(!census.reachable.has('connector/test-support/voice-java.mjs'));
+});
+
 test('hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable', () => {
   for (const file of ['driver/test-support/fixture-client.mjs', 'driver/conformance/talk.test.mjs',
     'connector/runtime/fixture.mjs', 'connector/runtime/paper_echo.mjs', 'minds/memory/index.js', 'minds/memory/recovery.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']) {

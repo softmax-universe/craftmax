@@ -6,6 +6,7 @@
 - `minds/model-port/`
 - Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
 - Hygiene: source ceilings and model-source fixes: `AGENTS.md`; `scripts/file_size_ratchet.py` (shrink only).
+- Hygiene: source `<1,000` LOC; `minds/` review at 500; `python3 scripts/file_size_ratchet.py`. Trace → prompt/schema/grounding + eval, not regex intent routers; retain safety/auth guards.
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
