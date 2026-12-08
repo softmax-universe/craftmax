@@ -55,6 +55,9 @@ public final class CustodyLedger {
     private final Map<UUID, Lease> leases = new HashMap<>();
     private final ThreadLocal<Permit> permit = new ThreadLocal<>();
     private long nextLeaseGeneration;
+    // Conservative global admission barrier: also count writes whose destination
+    // was not yet bound. Otherwise binding/acquisition can race their late store.
+    private long inFlight;
     private boolean stopped;
 
     /* Package-private: production qualification belongs to the boundary runtime,
@@ -67,6 +70,7 @@ public final class CustodyLedger {
 
     public synchronized Lease acquire(String owner, Collection<Resource> resources) {
         requireLive();
+        if (inFlight != 0) throw new IllegalStateException("native mutations are still in flight");
         if (owner == null || owner.isBlank()) throw new IllegalArgumentException("owner required");
         TreeSet<Resource> unique = new TreeSet<>(resources);
         if (unique.isEmpty() || unique.size() != resources.size())
@@ -101,7 +105,7 @@ public final class CustodyLedger {
     /** Exact live receipt validation for resume-authority consumers. */
     public synchronized boolean validate(Receipt receipt) {
         refreshLiveness();
-        if (stopped || receipt == null || !epoch.equals(receipt.serverEpoch())) return false;
+        if (stopped || inFlight != 0 || receipt == null || !epoch.equals(receipt.serverEpoch())) return false;
         Lease lease = leases.get(receipt.leaseId());
         if (lease == null || lease.state != State.HELD || !snapshot(lease).equals(receipt)) return false;
         for (Version version : lease.versions)
@@ -127,12 +131,68 @@ public final class CustodyLedger {
             for (Resource r : exact) if (held.get(r) != lease)
                 throw new IllegalStateException("commit exceeds leased resources");
             permit.set(new Permit(lease, exact, writer));
+            inFlight = increment(inFlight);
         }
         try { mutation.run(); }
         catch (Exception | Error failure) {
             synchronized (this) { lose(lease, "helper commit failed"); }
             throw failure;
-        } finally { permit.remove(); }
+        } finally {
+            synchronized (this) { permit.remove(); inFlight--; }
+        }
+    }
+
+    /** One admitted operation, including its exceptional and reentrant unwind. */
+    static final class Write implements AutoCloseable {
+        private final CustodyLedger ledger;
+        private final Thread thread = Thread.currentThread();
+        private final Set<Resource> resources;
+        private Runnable completion;
+        private boolean closed;
+        private boolean authorized;
+        private Write(CustodyLedger ledger, Collection<Resource> resources) {
+            this.ledger = ledger; this.resources = Set.copyOf(resources);
+        }
+        boolean authorized() { return authorized; }
+        void onCompletion(Runnable action) { completion = Objects.requireNonNull(action); }
+        @Override public void close() { complete(false); }
+        void failed() { complete(true); }
+        private void complete(boolean failed) {
+            synchronized (ledger) {
+                if (closed || thread != Thread.currentThread()) {
+                    ledger.stop("invalid native mutation completion");
+                    throw new IllegalStateException("invalid native mutation completion");
+                }
+                if (failed) for (Resource resource : resources) {
+                    Lease lease = ledger.held.get(resource);
+                    if (lease != null) ledger.lose(lease, "native mutation failed");
+                }
+                closed = true;
+                ledger.inFlight--;
+                if (completion != null) completion.run();
+            }
+        }
+    }
+
+    synchronized Write beginWrite(Collection<Resource> resources, String site) {
+        Write write = new Write(this, resources);
+        inFlight = increment(inFlight);
+        try { write.authorized = beforeWrite(resources, site); }
+        catch (RuntimeException | Error failure) {
+            stop("native write admission failed"); write.close(); throw failure;
+        }
+        return write;
+    }
+
+    synchronized void bindingChanged(Collection<Resource> resources) {
+        if (inFlight == 0) return;
+        // A previously unbound operation may already have passed admission.
+        // Blocking only new acquisitions is insufficient for a lease that is
+        // already HELD: its original receipt must never become valid again.
+        for (Resource resource : resources) {
+            Lease lease = held.get(resource);
+            if (lease != null) lose(lease, "native storage bound during an in-flight mutation");
+        }
     }
 
     /**
@@ -140,7 +200,7 @@ public final class CustodyLedger {
      * Returns false after synchronously revoking every affected lease. A monitor
      * can then allow the native write, or deny it at an API transaction boundary.
      */
-    public synchronized boolean beforeWrite(Collection<Resource> resources, String site) {
+    private boolean beforeWrite(Collection<Resource> resources, String site) {
         refreshLiveness();
         Set<Lease> affected = Collections.newSetFromMap(new IdentityHashMap<>());
         Permit current = permit.get();

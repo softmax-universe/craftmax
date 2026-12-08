@@ -5,8 +5,12 @@ import com.softmax.craftmax.custody.CustodyLedger.*;
 import java.io.*;
 import java.lang.reflect.*;
 import java.util.*;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.*;
+import org.objectweb.asm.*;
+import org.objectweb.asm.Type;
+import static org.objectweb.asm.Opcodes.*;
 
 /** Real verified bytecode execution, not calls to a mock boundary. */
 class StoreTransformerTest {
@@ -173,5 +177,133 @@ class StoreTransformerTest {
         Lease lease = limited.acquire("helper", List.of(resource));
         assertThrows(IllegalStateException.class, () -> small.bind(new Object(), List.of(resource)));
         assertEquals(State.LOST, limited.receipt(lease).state());
+    }
+
+    @Test void acquisitionCannotRaceInFlightForeignMutationOrInitiallyUnleasedMutation() throws Exception {
+        for (boolean initiallyLeased : List.of(true, false)) {
+            CountDownLatch entered = new CountDownLatch(1), finish = new CountDownLatch(1);
+            List<Object> storage = new AbstractList<>() {
+                private Object value = "same";
+                public int size() { return 1; }
+                public Object get(int index) { return value; }
+                public Object set(int index, Object next) {
+                    entered.countDown();
+                    try { if (!finish.await(5, TimeUnit.SECONDS)) throw new AssertionError("test writer timed out"); }
+                    catch (InterruptedException e) { throw new AssertionError(e); }
+                    Object old = value; value = next; return old;
+                }
+            };
+            Resource resource = new Resource("in-flight", Integer.toString(ids.incrementAndGet()));
+            boundary.bind(storage, List.of(resource));
+            Lease old = initiallyLeased ? ledger.acquire("helper", List.of(resource)) : null;
+            try (ExecutorService workers = Executors.newSingleThreadExecutor()) {
+                Future<?> pending = workers.submit(() -> {
+                    try { call("list", new Class<?>[]{List.class, Object.class}, storage, "same"); }
+                    catch (Exception e) { throw new AssertionError(e); }
+                });
+                try {
+                    assertTrue(entered.await(5, TimeUnit.SECONDS));
+                    if (old != null) assertEquals(State.LOST, ledger.receipt(old).state());
+                    assertThrows(IllegalStateException.class, () -> ledger.acquire("replacement", List.of(resource)));
+                } finally { finish.countDown(); }
+                pending.get(5, TimeUnit.SECONDS);
+            }
+            Lease fresh = ledger.acquire("replacement", List.of(resource));
+            assertTrue(ledger.validate(ledger.receipt(fresh)));
+            ledger.release(fresh);
+        }
+    }
+
+    private Class<?> loadGenerated(ClassWriter bytes) {
+        bytes.visitEnd();
+        byte[] transformed = new StoreTransformer().transform(bytes.toByteArray());
+        return new ClassLoader(StoreTransformerTest.class.getClassLoader()) {
+            Class<?> define() { return defineClass(null, transformed, 0, transformed.length); }
+        }.define();
+    }
+    @Test void constructorArgumentStoresBeforeSuperStillFenceExistingArrayAndObject() throws Exception {
+        ClassWriter bytes = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
+        bytes.visit(V21, ACC_PUBLIC, "probe/PreSuper", null, "java/lang/Object", null);
+        var ctor = bytes.visitMethod(ACC_PUBLIC, "<init>", "([ILjava/util/List;)V", null, null);
+        ctor.visitCode();
+        ctor.visitVarInsn(ALOAD, 1); ctor.visitInsn(ICONST_0); ctor.visitInsn(ICONST_1); ctor.visitInsn(IASTORE);
+        ctor.visitVarInsn(ALOAD, 2); ctor.visitInsn(ICONST_0); ctor.visitLdcInsn("same");
+        ctor.visitMethodInsn(INVOKEINTERFACE, "java/util/List", "set", "(ILjava/lang/Object;)Ljava/lang/Object;", true);
+        ctor.visitInsn(POP);
+        ctor.visitVarInsn(ALOAD, 0); ctor.visitMethodInsn(INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        ctor.visitInsn(RETURN); ctor.visitMaxs(0, 0); ctor.visitEnd();
+        Class<?> type = loadGenerated(bytes);
+        int[] array = {1}; List<Object> list = new ArrayList<>(List.of("same"));
+        Lease arrayLease = bind(array), listLease = bind(list);
+        type.getConstructor(int[].class, List.class).newInstance(array, list);
+        lost(arrayLease); lost(listLease);
+    }
+    @Test void inheritedSymbolicStaticOwnerResolvesActualDeclaringStorage() throws Exception {
+        String childName = "probe/InheritedStatic";
+        ClassWriter bytes = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
+        bytes.visit(V21, ACC_PUBLIC, childName, null, Type.getInternalName(writerClass), null);
+        var method = bytes.visitMethod(ACC_PUBLIC | ACC_STATIC, "write", "()V", null, null);
+        method.visitCode(); method.visitInsn(ICONST_0);
+        method.visitFieldInsn(PUTSTATIC, childName, "global", "I");
+        method.visitInsn(RETURN); method.visitMaxs(0, 0); method.visitEnd(); bytes.visitEnd();
+        byte[] transformed = new StoreTransformer().transform(bytes.toByteArray(), writerClass.getClassLoader());
+        Class<?> child = new ClassLoader(writerClass.getClassLoader()) {
+            Class<?> define() { return defineClass(null, transformed, 0, transformed.length); }
+        }.define();
+        Lease lease = bind(writerClass);
+        child.getMethod("write").invoke(null);
+        lost(lease);
+    }
+    @Test void reflectiveStaticNullReceiverResolvesDeclaringStorage() throws Exception {
+        Lease lease = bind(writerClass);
+        call("reflectiveStatic", new Class<?>[]{Class.class, int.class}, writerClass, 0);
+        lost(lease);
+    }
+    private void largeCommit(Class<?> type, int[] array) throws Exception {
+        type.getMethod("write", int[].class).invoke(null, array);
+    }
+    @Test void oversizedArrayMethodIsOutlinedWithoutDroppingAnyBarrier() throws Exception {
+        ClassWriter bytes = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
+        bytes.visit(V21, ACC_PUBLIC, "probe/OversizedArrays", null, "java/lang/Object", null);
+        var method = bytes.visitMethod(ACC_PUBLIC | ACC_STATIC, "write", "([I)V", null, null);
+        method.visitCode();
+        for (int i = 0; i < 2500; i++) {
+            method.visitVarInsn(ALOAD, 0); method.visitInsn(ICONST_0); method.visitInsn(ICONST_1); method.visitInsn(IASTORE);
+        }
+        method.visitInsn(RETURN); method.visitMaxs(0, 0); method.visitEnd();
+        Class<?> type = loadGenerated(bytes);
+        int[] array = {1}; Lease lease = bind(array);
+        WriterProvenance provenance = new WriterProvenance(StoreTransformerTest.class,
+            "largeCommit", "(Ljava/lang/Class;[I)V", List.of(type));
+        ledger.helperWrite(lease, resources(lease), provenance, () -> largeCommit(type, array));
+        assertTrue(ledger.validate(ledger.receipt(lease)));
+        assertEquals(2500, ledger.receipt(lease).helperWrites());
+        largeCommit(type, array); lost(lease);
+        Lease fresh = bind(array);
+        assertTrue(ledger.validate(ledger.receipt(fresh)));
+        ledger.release(fresh);
+    }
+    @Test void outlinedByteAndBooleanStoresPreserveJvmTruncationAndCompleteExceptions() {
+        byte[] bytes = {1}; boolean[] booleans = {true};
+        Lease byteLease = bind(bytes), boolLease = bind(booleans);
+        BoundaryHooks.array84(bytes, 0, 257, "outlined byte");
+        BoundaryHooks.array84(booleans, 0, 2, "outlined boolean");
+        assertEquals(1, bytes[0]); assertFalse(booleans[0]);
+        lost(byteLease); lost(boolLease);
+        Lease fresh = bind(bytes);
+        assertThrows(ArrayIndexOutOfBoundsException.class, () -> BoundaryHooks.array84(bytes, 1, 1, "out of bounds"));
+        lost(fresh);
+        Lease after = bind(bytes); ledger.release(after);
+    }
+    private void methodReferenceCommit(Runnable callback) throws Exception {
+        writerClass.getMethod("callback", Runnable.class).invoke(writer, callback);
+    }
+    @Test void hiddenMethodReferenceCallbackCannotBorrowNativeWriterIdentity() throws Exception {
+        Lease lease = bind(writer);
+        Runnable foreign = (Runnable)writerClass.getMethod("referenceCallback").invoke(writer);
+        WriterProvenance provenance = new WriterProvenance(StoreTransformerTest.class,
+            "methodReferenceCommit", "(Ljava/lang/Runnable;)V", List.of(writerClass));
+        ledger.helperWrite(lease, resources(lease), provenance, () -> methodReferenceCommit(foreign));
+        lost(lease);
     }
 }

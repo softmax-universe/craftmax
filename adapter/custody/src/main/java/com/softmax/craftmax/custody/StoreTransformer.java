@@ -3,7 +3,9 @@ package com.softmax.craftmax.custody;
 import java.util.*;
 import org.objectweb.asm.*;
 import org.objectweb.asm.commons.AdviceAdapter;
+import org.objectweb.asm.commons.AnalyzerAdapter;
 import org.objectweb.asm.commons.Method;
+import org.objectweb.asm.tree.MethodNode;
 
 /**
  * Value-independent object/array store barriers plus conservative JDK mutation
@@ -12,7 +14,12 @@ import org.objectweb.asm.commons.Method;
  */
 final class StoreTransformer {
     private static final Type HOOK = Type.getType(BoundaryHooks.class);
-    private static final Method BEFORE = new Method("before", "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)V");
+    private static final Type OBJECT = Type.getType(Object.class);
+    private static final Method BEFORE = new Method("before", "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;");
+    private static final Method AFTER = new Method("after", "(Ljava/lang/Object;)V");
+    private static final Method FAILED = new Method("failed", "(Ljava/lang/Object;)V");
+    private static final Method STATIC = new Method("beforeStatic", "(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;");
+    private static final Method REFLECTIVE = new Method("beforeReflective", "(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;");
     private static final Set<String> COLLECTION_WRITES = Set.of(
         "add", "addAll", "set", "remove", "removeAll", "removeIf", "retainAll", "clear",
         "put", "putAll", "putIfAbsent", "replace", "replaceAll", "compute", "computeIfAbsent",
@@ -23,6 +30,15 @@ final class StoreTransformer {
     byte[] transform(byte[] original) { return transform(original, StoreTransformer.class.getClassLoader()); }
 
     byte[] transform(byte[] original, ClassLoader loader) {
+        try { return transform(original, loader, false); }
+        catch (MethodTooLargeException tooLarge) {
+            // Retry with semantically identical out-of-line array barriers, not
+            // an uninstrumented method or a silent coverage waiver.
+            return transform(original, loader, true);
+        }
+    }
+
+    private byte[] transform(byte[] original, ClassLoader loader, boolean outlineArrays) {
         ClassReader reader = new ClassReader(original);
         BytecodeHierarchy hierarchy = new BytecodeHierarchy(loader, original);
         ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_FRAMES) {
@@ -33,18 +49,32 @@ final class StoreTransformer {
             @Override public void visit(int version, int access, String name, String signature,
                                         String superName, String[] interfaces) {
                 className = name;
-                // Pre-Java-5 libraries (e.g. Paper's JOML Math) cannot encode
-                // ldc Class constants. The static-store barrier introduces one.
                 int outputVersion = (version & 0xffff) < Opcodes.V1_5 ? Opcodes.V1_5 : version;
                 super.visit(outputVersion, access, name, signature, superName, interfaces);
             }
             @Override public MethodVisitor visitMethod(int access, String name, String descriptor,
                                                         String signature, String[] exceptions) {
-                MethodVisitor target = super.visitMethod(access, name, descriptor, signature, exceptions);
-                return new AdviceAdapter(Opcodes.ASM9, target, access, name, descriptor) {
-                    private boolean initialized = !name.equals("<init>");
+                MethodVisitor output = super.visitMethod(access, name, descriptor, signature, exceptions);
+                Set<Label> completions = Collections.newSetFromMap(new IdentityHashMap<>());
+                // Completion handlers must precede the application's handlers.
+                // Otherwise an existing catch can swallow a failing native store
+                // and leave the in-flight admission barrier permanently raised.
+                MethodNode target = new MethodNode(Opcodes.ASM9, access, name, descriptor, signature, exceptions) {
+                    @Override public void visitEnd() {
+                        Set<Object> completionNodes = Collections.newSetFromMap(new IdentityHashMap<>());
+                        for (Label label : completions) completionNodes.add(label.info);
+                        tryCatchBlocks.sort(Comparator.comparingInt(block ->
+                            completionNodes.contains(block.handler) ? 0 : 1));
+                        accept(output);
+                    }
+                };
+                AnalyzerAdapter[] analysis = new AnalyzerAdapter[1];
+                AdviceAdapter adapter = new AdviceAdapter(Opcodes.ASM9, target, access, name, descriptor) {
                     private int instruction;
-                    @Override protected void onMethodEnter() { initialized = true; }
+                    private final Map<String, Integer> scratch = new HashMap<>();
+                    private int local(String purpose, Type type) {
+                        return scratch.computeIfAbsent(purpose + type.getDescriptor(), ignored -> newLocal(type));
+                    }
                     private String site(String kind) {
                         return className + "." + name + descriptor + "#" + instruction++ + ":" + kind;
                     }
@@ -55,22 +85,45 @@ final class StoreTransformer {
                         push(site);
                         invokeStatic(HOOK, BEFORE);
                     }
+                    /** Hook result is on the stack; operands remain below it. */
+                    private void guarded(Runnable originalInstruction) {
+                        int token = local("token", OBJECT); storeLocal(token);
+                        Label start = new Label(), end = new Label(), handler = new Label(), done = new Label();
+                        completions.add(handler);
+                        super.visitTryCatchBlock(start, end, handler, null);
+                        super.visitLabel(start);
+                        originalInstruction.run();
+                        super.visitLabel(end);
+                        loadLocal(token); invokeStatic(HOOK, AFTER);
+                        goTo(done);
+                        super.visitLabel(handler);
+                        // Preserve the identical throwable for the original catch.
+                        loadLocal(token); invokeStatic(HOOK, FAILED);
+                        super.visitInsn(ATHROW);
+                        super.visitLabel(done);
+                    }
+                    private boolean uninitializedReceiver(Type fieldType) {
+                        List<Object> stack = analysis[0].stack;
+                        return stack != null && stack.get(stack.size() - fieldType.getSize() - 1) == Opcodes.UNINITIALIZED_THIS;
+                    }
                     @Override public void visitFieldInsn(int opcode, String owner, String field, String desc) {
-                        if (initialized && (opcode == PUTFIELD || opcode == PUTSTATIC)) {
-                            Type type = Type.getType(desc);
-                            int local = newLocal(type);
+                        Type type = Type.getType(desc);
+                        if ((opcode == PUTFIELD && !uninitializedReceiver(type)) || opcode == PUTSTATIC) {
+                            int local = local("value", type);
                             storeLocal(local, type);
                             boolean reference = type.getSort() == Type.OBJECT || type.getSort() == Type.ARRAY;
                             if (opcode == PUTFIELD) hookReceiver(reference ? local : -1, site("field:" + owner + "." + field));
                             else {
-                                push(Type.getObjectType(owner));
+                                push(Type.getObjectType(owner)); push(field); push(desc);
                                 if (reference) loadLocal(local, type); else visitInsn(ACONST_NULL);
                                 push(site("static:" + owner + "." + field));
-                                invokeStatic(HOOK, BEFORE);
+                                invokeStatic(HOOK, STATIC);
                             }
-                            loadLocal(local, type);
-                        }
-                        super.visitFieldInsn(opcode, owner, field, desc);
+                            // Keep only the operation token above the original operands.
+                            int token = local("token", OBJECT); storeLocal(token);
+                            loadLocal(local, type); loadLocal(token);
+                            guarded(() -> super.visitFieldInsn(opcode, owner, field, desc));
+                        } else super.visitFieldInsn(opcode, owner, field, desc);
                     }
                     @Override public void visitInsn(int opcode) {
                         Type valueType = switch (opcode) {
@@ -78,44 +131,64 @@ final class StoreTransformer {
                             case LASTORE -> Type.LONG_TYPE;
                             case FASTORE -> Type.FLOAT_TYPE;
                             case DASTORE -> Type.DOUBLE_TYPE;
-                            case AASTORE -> Type.getType(Object.class);
+                            case AASTORE -> OBJECT;
                             default -> null;
                         };
-                        if (initialized && valueType != null) {
-                            int value = newLocal(valueType), index = newLocal(Type.INT_TYPE);
+                        if (valueType != null) {
+                            if (outlineArrays) {
+                                push(site("array"));
+                                String arrayType = switch (opcode) {
+                                    case IASTORE -> "[I"; case LASTORE -> "[J";
+                                    case FASTORE -> "[F"; case DASTORE -> "[D";
+                                    case CASTORE -> "[C"; case SASTORE -> "[S";
+                                    case AASTORE -> "[Ljava/lang/Object;";
+                                    default -> "Ljava/lang/Object;"; // byte[] or boolean[]
+                                };
+                                invokeStatic(HOOK, new Method("array" + opcode,
+                                    "(" + arrayType + "I" + valueType.getDescriptor() + "Ljava/lang/String;)V"));
+                                return;
+                            }
+                            int value = local("value", valueType), index = local("index", Type.INT_TYPE);
                             storeLocal(value, valueType); storeLocal(index, Type.INT_TYPE);
                             hookReceiver(opcode == AASTORE ? value : -1, site("array"));
-                            loadLocal(index, Type.INT_TYPE); loadLocal(value, valueType);
-                        }
-                        super.visitInsn(opcode);
+                            int token = local("token", OBJECT); storeLocal(token);
+                            loadLocal(index, Type.INT_TYPE); loadLocal(value, valueType); loadLocal(token);
+                            guarded(() -> super.visitInsn(opcode));
+                        } else super.visitInsn(opcode);
                     }
                     @Override public void visitMethodInsn(int opcode, String owner, String method,
                                                            String desc, boolean isInterface) {
-                        // Use super for original instructions. Hook-generated calls
-                        // do not match these mutator rules and cannot recurse.
                         int destination = staticDestination(owner, method);
                         boolean collection = opcode != INVOKESTATIC && owner.startsWith("java/util/")
                             && COLLECTION_WRITES.contains(method);
                         boolean reflective = opcode != INVOKESTATIC && owner.equals("java/lang/reflect/Field")
                             && method.startsWith("set") && !method.equals("setAccessible");
-                        if (initialized && (destination >= 0 || collection || reflective)) {
+                        if (destination >= 0 || collection || reflective) {
                             Type[] args = Type.getArgumentTypes(desc);
                             int[] locals = new int[args.length];
                             for (int i = args.length - 1; i >= 0; i--) {
-                                locals[i] = newLocal(args[i]); storeLocal(locals[i], args[i]);
+                                locals[i] = local("arg" + i, args[i]); storeLocal(locals[i], args[i]);
                             }
                             String callSite = site("call:" + owner + "." + method + desc);
                             if (collection) hookReceiver(-1, callSite);
-                            else {
-                                int argument = reflective ? 0 : destination;
-                                loadLocal(locals[argument], args[argument]); visitInsn(ACONST_NULL);
+                            else if (reflective) {
+                                dup(); loadLocal(locals[0], args[0]);
+                                if (args[1].getSort() == Type.OBJECT) loadLocal(locals[1], args[1]);
+                                else visitInsn(ACONST_NULL);
+                                push(callSite); invokeStatic(HOOK, REFLECTIVE);
+                            } else {
+                                loadLocal(locals[destination], args[destination]); visitInsn(ACONST_NULL);
                                 push(callSite); invokeStatic(HOOK, BEFORE);
                             }
+                            int token = local("token", OBJECT); storeLocal(token);
                             for (int i = 0; i < args.length; i++) loadLocal(locals[i], args[i]);
-                        }
-                        super.visitMethodInsn(opcode, owner, method, desc, isInterface);
+                            loadLocal(token);
+                            guarded(() -> super.visitMethodInsn(opcode, owner, method, desc, isInterface));
+                        } else super.visitMethodInsn(opcode, owner, method, desc, isInterface);
                     }
                 };
+                analysis[0] = new AnalyzerAdapter(className, access, name, descriptor, adapter);
+                return analysis[0];
             }
         }, ClassReader.EXPAND_FRAMES);
         return writer.toByteArray();

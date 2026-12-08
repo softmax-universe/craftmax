@@ -15,6 +15,10 @@ class CustodyLedgerTest {
     private static final Resource PDC = new Resource("pdc", "body-uuid:reserve");
     private static CustodyLedger ledger() { return new CustodyLedger(() -> true, 64); }
 
+    private static boolean attempt(CustodyLedger ledger, List<Resource> resources, String site) {
+        try (CustodyLedger.Write write = ledger.beginWrite(resources, site)) { return write.authorized(); }
+    }
+
     @Test void cannotAcquireWithoutLiveEnforcement() {
         CustodyLedger ledger = new CustodyLedger(() -> false, 64);
         assertThrows(IllegalStateException.class, () -> ledger.acquire("helper", List.of(BLOCK)));
@@ -41,7 +45,7 @@ class CustodyLedgerTest {
         Lease lease = ledger.acquire("helper", List.of(BLOCK, INVENTORY));
         Receipt before = ledger.receipt(lease);
         String[] world = {"chest[dirt:64]"};
-        assertFalse(ledger.beforeWrite(List.of(BLOCK), "ProtectionFixture.sameContainer"));
+        assertFalse(attempt(ledger, List.of(BLOCK), "modeled same-container replacement"));
         assertFalse(ledger.validate(before));
         world[0] = "chest[dirt:64]"; // equality is deliberately irrelevant
         Receipt after = ledger.receipt(lease);
@@ -55,8 +59,8 @@ class CustodyLedgerTest {
         Lease lease = ledger.acquire("helper", List.of(BLOCK, HAND));
         Receipt before = ledger.receipt(lease);
         ledger.helperWrite(lease, List.of(BLOCK, HAND), () -> true, () -> {
-            assertTrue(ledger.beforeWrite(List.of(BLOCK), "native block"));
-            assertTrue(ledger.beforeWrite(List.of(HAND), "native equipment"));
+            assertTrue(attempt(ledger, List.of(BLOCK), "native block"));
+            assertTrue(attempt(ledger, List.of(HAND), "native equipment"));
         });
         Receipt after = ledger.receipt(lease);
         assertEquals(State.HELD, after.state());
@@ -71,7 +75,7 @@ class CustodyLedgerTest {
         Lease lease = ledger.acquire("helper", List.of(HAND));
         ledger.helperWrite(lease, List.of(HAND), () -> true, () -> {
             try (ExecutorService worker = Executors.newSingleThreadExecutor()) {
-                assertFalse(worker.submit(() -> ledger.beforeWrite(List.of(HAND), "foreign async")).get());
+                assertFalse(worker.submit(() -> attempt(ledger, List.of(HAND), "foreign async")).get());
             }
         });
         assertEquals(State.LOST, ledger.receipt(lease).state());
@@ -81,11 +85,11 @@ class CustodyLedgerTest {
         Lease lease = ledger.acquire("helper", List.of(PDC));
         AtomicBoolean trustedStack = new AtomicBoolean(true);
         ledger.helperWrite(lease, List.of(PDC), trustedStack::get, () -> {
-            assertTrue(ledger.beforeWrite(List.of(PDC), "helper"));
+            assertTrue(attempt(ledger, List.of(PDC), "helper"));
             trustedStack.set(false);
-            assertFalse(ledger.beforeWrite(List.of(PDC), "protection callback"));
+            assertFalse(attempt(ledger, List.of(PDC), "protection callback"));
             trustedStack.set(true);
-            ledger.beforeWrite(List.of(PDC), "after callback");
+            attempt(ledger, List.of(PDC), "after callback");
         });
         assertEquals(State.LOST, ledger.receipt(lease).state());
     }
@@ -93,19 +97,19 @@ class CustodyLedgerTest {
         CustodyLedger ledger = ledger();
         Lease lease = ledger.acquire("helper", List.of(BLOCK));
         ledger.helperWrite(lease, List.of(BLOCK), () -> { throw new IllegalStateException("unavailable"); },
-            () -> ledger.beforeWrite(List.of(BLOCK), "write"));
+            () -> attempt(ledger, List.of(BLOCK), "write"));
         assertEquals(State.LOST, ledger.receipt(lease).state());
     }
     @Test void commitFailurePoisonsWholeLeaseAndClearsPermit() {
         CustodyLedger ledger = ledger();
         Lease lease = ledger.acquire("helper", List.of(BLOCK, HAND));
         assertThrows(Exception.class, () -> ledger.helperWrite(lease, List.of(BLOCK), () -> true, () -> {
-            ledger.beforeWrite(List.of(BLOCK), "block committed");
+            attempt(ledger, List.of(BLOCK), "block committed");
             throw new Exception("equipment commit failed");
         }));
         assertEquals(State.LOST, ledger.receipt(lease).state());
         Lease next = ledger.acquire("helper", List.of(BLOCK, HAND));
-        assertFalse(ledger.beforeWrite(List.of(HAND), "outside commit"));
+        assertFalse(attempt(ledger, List.of(HAND), "outside commit"));
         assertEquals(State.LOST, ledger.receipt(next).state());
     }
     @Test void releaseAndReacquireCannotProduceABA() {
@@ -181,5 +185,28 @@ class CustodyLedgerTest {
             assertTrue(ready.await(2, TimeUnit.SECONDS)); go.countDown();
             assertNotEquals(a.get(), b.get());
         }
+    }
+    @Test void helperCommitRetainsAdmissionFenceAfterReentrantReleaseAndLoss() throws Exception {
+        CustodyLedger ledger = ledger();
+        Lease old = ledger.acquire("helper", List.of(BLOCK));
+        ledger.helperWrite(old, List.of(BLOCK), () -> true, () -> {
+            ledger.release(old);
+            assertThrows(IllegalStateException.class, () -> ledger.acquire("new", List.of(BLOCK)));
+        });
+        Lease next = ledger.acquire("new", List.of(BLOCK));
+        assertTrue(ledger.validate(ledger.receipt(next)));
+    }
+    @Test void caughtNativeFailurePoisonsHelperLeaseAndInFlightReceiptCannotValidate() throws Exception {
+        CustodyLedger ledger = ledger();
+        Lease lease = ledger.acquire("helper", List.of(BLOCK));
+        ledger.helperWrite(lease, List.of(BLOCK), () -> true, () -> {
+            CustodyLedger.Write write = ledger.beginWrite(List.of(BLOCK), "native commit");
+            assertTrue(write.authorized());
+            assertFalse(ledger.validate(ledger.receipt(lease)));
+            write.failed();
+            assertEquals(State.LOST, ledger.receipt(lease).state());
+            assertThrows(IllegalStateException.class, () -> ledger.acquire("replacement", List.of(BLOCK)));
+        });
+        assertNotNull(ledger.acquire("replacement", List.of(BLOCK)));
     }
 }

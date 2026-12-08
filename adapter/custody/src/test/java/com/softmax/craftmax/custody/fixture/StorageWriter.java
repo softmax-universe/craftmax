@@ -34,6 +34,9 @@ public class StorageWriter {
     public void reflective(Object target, int value) throws Exception {
         Field field = target.getClass().getField("integer"); field.setInt(target, value);
     }
+    public void reflectiveStatic(Class<?> owner, int value) throws Exception {
+        owner.getField("global").setInt(null, value);
+    }
     public int branch(boolean flag, int value) {
         try {
             if (flag) { integer = value; return 1; }
@@ -41,4 +44,6 @@ public class StorageWriter {
         } catch (RuntimeException failure) { decimal = -1; return 3; }
     }
     public void callback(Runnable callback) { callback.run(); }
+    public void defaultInteger() { integer = 4; }
+    public Runnable referenceCallback() { return this::defaultInteger; }
 }

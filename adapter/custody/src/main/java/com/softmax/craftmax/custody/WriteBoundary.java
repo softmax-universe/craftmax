@@ -12,6 +12,7 @@ final class WriteBoundary {
     private final CustodyLedger ledger;
     private final int maxObjects;
     private final IdentityHashMap<Object, Set<Resource>> bindings = new IdentityHashMap<>();
+    private final IdentityHashMap<Object, Integer> pending = new IdentityHashMap<>();
 
     WriteBoundary(CustodyLedger ledger, int maxObjects) {
         this.ledger = Objects.requireNonNull(ledger);
@@ -19,29 +20,53 @@ final class WriteBoundary {
         this.maxObjects = maxObjects;
     }
 
-    synchronized void bind(Object storage, Collection<Resource> resources) {
-        Objects.requireNonNull(storage);
-        Set<Resource> exact = Set.copyOf(resources);
-        if (exact.isEmpty()) throw new IllegalArgumentException("storage needs a resource");
-        if (!bindings.containsKey(storage) && bindings.size() >= maxObjects) {
-            ledger.stop("native identity binding capacity exhausted");
-            throw new IllegalStateException("native identity binding capacity exhausted");
+    void bind(Object storage, Collection<Resource> resources) {
+        bind(storage, resources, false);
+    }
+
+    private void bind(Object storage, Collection<Resource> resources, boolean admittedAssignment) {
+        synchronized (ledger) {
+            Objects.requireNonNull(storage);
+            Set<Resource> exact = Set.copyOf(resources);
+            if (exact.isEmpty()) throw new IllegalArgumentException("storage needs a resource");
+            if (!bindings.containsKey(storage) && bindings.size() >= maxObjects) {
+                ledger.stop("native identity binding capacity exhausted");
+                throw new IllegalStateException("native identity binding capacity exhausted");
+            }
+            if (!admittedAssignment) ledger.bindingChanged(exact);
+            bindings.computeIfAbsent(storage, ignored -> new HashSet<>()).addAll(exact);
         }
-        bindings.computeIfAbsent(storage, ignored -> new HashSet<>()).addAll(exact);
     }
 
     /** Called by injected bytecode before the original store/mutator. */
-    synchronized void before(Object storage, Object newReference, String site) {
-        Set<Resource> resources = bindings.get(storage);
-        if (resources == null) return;
-        // Copy: binding an assigned alias can merge the same identity's set.
-        Set<Resource> exact = Set.copyOf(resources);
-        ledger.beforeWrite(exact, site);
-        // Keep newly assigned references watched even if a future writer holds
-        // them after a world/inventory lookup has moved on. Deep graph admission
-        // is a separate binder responsibility, never implied by this one edge.
-        if (newReference != null) bind(newReference, exact);
+    CustodyLedger.Write before(Object storage, Object newReference, String site) {
+        synchronized (ledger) {
+            Set<Resource> resources = bindings.get(storage);
+            // Copy: binding an assigned alias can merge the same identity's set.
+            Set<Resource> exact = resources == null ? Set.of() : Set.copyOf(resources);
+            // Publication cannot launder a write admitted before this alias
+            // became bound, including a write on another server thread.
+            if (newReference != null && pending.containsKey(newReference)) ledger.bindingChanged(exact);
+            if (!pending.containsKey(storage) && pending.size() >= maxObjects) {
+                ledger.stop("native in-flight identity capacity exhausted");
+                throw new IllegalStateException("native in-flight identity capacity exhausted");
+            }
+            CustodyLedger.Write write = ledger.beginWrite(exact, site);
+            pending.merge(storage, 1, Math::addExact);
+            write.onCompletion(() -> {
+                int remaining = pending.get(storage) - 1;
+                if (remaining == 0) pending.remove(storage); else pending.put(storage, remaining);
+            });
+            // Keep newly assigned references watched even if a future writer holds
+            // them after a world/inventory lookup has moved on. This edge inherits
+            // the already admitted operation, NOT arbitrary late binder authority.
+            // Deep graph admission remains a separate binder responsibility.
+            try {
+                if (newReference != null && !exact.isEmpty()) bind(newReference, exact, true);
+            } catch (RuntimeException | Error failure) { write.failed(); throw failure; }
+            return write;
+        }
     }
 
-    synchronized int boundObjects() { return bindings.size(); }
+    int boundObjects() { synchronized (ledger) { return bindings.size(); } }
 }
