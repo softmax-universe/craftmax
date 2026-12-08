@@ -172,6 +172,7 @@ final class CustodyEventProbe {
                 nativeCall("disarm");
                 nativeGraphChecks(pdc, key);
                 nativeItemStorageChecks(handle.getClass().getMethod("getMainHandItem").invoke(handle));
+                nativePaletteStorageChecks(left);
                 plugin.getLogger().info("CUSTODY_EVENT_PROBE native-transformed=" + nativeCall("transformed"));
             }
             complete = true;
@@ -353,6 +354,85 @@ final class CustodyEventProbe {
 
     private static void nativeItemCommit(Object item, int count) {
         try { item.getClass().getMethod("setCount", int.class).invoke(item, count); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+
+    private void nativePaletteStorageChecks(org.bukkit.block.Block block) throws Exception {
+        Object level = block.getWorld().getClass().getMethod("getHandle").invoke(block.getWorld());
+        Object chunk = level.getClass().getMethod("getChunk",int.class,int.class).invoke(level,block.getX() >> 4,block.getZ() >> 4);
+        Object[] sections = (Object[]) chunk.getClass().getMethod("getSections").invoke(chunk);
+        int sectionIndex = (int) chunk.getClass().getMethod("getSectionIndex",int.class).invoke(chunk,block.getY());
+        Object section = sections[sectionIndex];
+        Object palette = section.getClass().getField("states").get(section);
+        Object data = palette.getClass().getField("data").get(palette);
+        Object storage = data.getClass().getMethod("storage").invoke(data);
+        long[] raw = (long[]) storage.getClass().getMethod("getRaw").invoke(storage);
+        require(raw.length > 0,"real world palette must have nonzero bit storage");
+        nativeBind("bindPalette",palette);
+        nativeCall("arm");
+        raw[0] = raw[0];
+        nativeCall("requireLost");
+        require(nativeCall("result").toString().contains("CustodyEventProbe.nativePaletteStorageChecks("),"wrong palette raw-array attribution");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-palette=actual-world-identical-raw-long stateEvidence=" + nativeCall("result"));
+        nativeCall("disarm");
+
+        Object originalState = palette.getClass().getMethod("get",int.class,int.class,int.class).invoke(palette,0,0,0);
+        nativeCall("arm");
+        Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null)
+            .getMethod("paletteHelper",Class.class,Object.class,Runnable.class)
+            .invoke(null,CustodyEventProbe.class,palette,(Runnable) () -> nativePaletteCommit(palette,originalState));
+        nativeCall("requireHeld");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-palette=actual-world-helper-and-stale-denial stateEvidence=" + nativeCall("result"));
+        nativeCall("disarm");
+
+        // No root rebind after publication; both generations of aliases count.
+        var backing = storage.getClass().getDeclaredField("data"); backing.setAccessible(true);
+        long[] replacement = raw.clone(); backing.set(storage,replacement);
+        nativeCall("arm"); raw[0] = raw[0]; nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-palette=retained-old-world-long stateEvidence=" + nativeCall("result"));
+        nativeCall("disarm");
+        nativeCall("arm"); replacement[0] = replacement[0]; nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-palette=published-world-long stateEvidence=" + nativeCall("result"));
+        nativeCall("disarm");
+        nativeHashPaletteChecks(palette);
+    }
+
+    private void nativeHashPaletteChecks(Object original) throws Exception {
+        // Actual NMS copy and ordinary native publication, not stripped layouts
+        // or reflective construction. Grow the already-bound detached copy so
+        // the reader must discover its replacement Data/index/arrays itself.
+        Object copy = original.getClass().getMethod("copy").invoke(original);
+        nativeBind("bindPalette",copy);
+        ClassLoader loader = copy.getClass().getClassLoader();
+        Class<?> blocks = Class.forName("net.minecraft.world.level.block.Blocks",true,loader);
+        Class<?> block = Class.forName("net.minecraft.world.level.block.Block",true,loader);
+        int count = 0;
+        for (var field : blocks.getDeclaredFields()) {
+            if (field.getType() != block || !Modifier.isStatic(field.getModifiers())) continue;
+            Object state = block.getMethod("defaultBlockState").invoke(field.get(null));
+            nativePaletteCommit(copy,state);
+            if (++count == 40) break;
+        }
+        require(count == 40,"insufficient native states for hash palette growth");
+        Object data = copy.getClass().getField("data").get(copy);
+        Object palette = data.getClass().getMethod("palette").invoke(data);
+        require(palette.getClass().getName().equals("net.minecraft.world.level.chunk.HashMapPalette"),"actual palette did not grow into hash storage");
+        var mapField = palette.getClass().getDeclaredField("values"); mapField.setAccessible(true);
+        Object map = mapField.get(palette);
+        for (String name : List.of("keys","values","byId")) {
+            var f = map.getClass().getDeclaredField(name); f.setAccessible(true); Object array = f.get(map);
+            nativeCall("arm");
+            if (array instanceof int[] ints) ints[0] = ints[0];
+            else { Object[] refs = (Object[]) array; refs[0] = refs[0]; }
+            nativeCall("requireLost");
+            require(nativeCall("result").toString().contains("CustodyEventProbe.nativeHashPaletteChecks("),"wrong native hash-array attribution");
+            plugin.getLogger().info("CUSTODY_EVENT_PROBE native-palette=actual-grown-hash-"+name+" stateEvidence="+nativeCall("result"));
+            nativeCall("disarm");
+        }
+    }
+
+    private static void nativePaletteCommit(Object palette,Object state) {
+        try { palette.getClass().getMethod("set",int.class,int.class,int.class,Object.class).invoke(palette,0,0,0,state); }
         catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 

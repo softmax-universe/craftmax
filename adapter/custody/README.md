@@ -6,6 +6,66 @@ an operator server or merge it as completion of the custody prerequisite.
 qualification override, environment flag or late-attach mode. Its separate jar
 is not packaged into the adapter, image or frozen product configuration.
 
+## Palette-storage / namespace checkpoint (still NOT completion)
+
+Required invariant remains useful continuous world/inventory/equipment/PDC
+custody with exact live epoch/generation/sequence validation by the real helper
+resume consumer. This checkpoint does not fulfill it: production grants remain
+OFF, `MonitorRuntime` remains unqualified, and `adapter/src/main` is unchanged.
+Do not mark this PR ready, merge as completion, or release the dependent card.
+
+Suggested mechanism advanced:
+
+- `PaperPaletteGraph` follows pinned PalettedContainer Data, local bit storage,
+  Linear/Single/Hash/Global palettes, Moonrise cached arrays and all three Crude
+  index arrays plus its Data backreference. Full backing capacity, prebuilt
+  publication descendants and retained replacement aliases are tracked under the
+  existing ledger lock. Unknown layouts/values, inconsistent/null registries and
+  graph/capacity overflows refuse admission. Defining-loader input hashes remain
+  mandatory. Registry/configuration/strategy/canonical-state metadata is external
+  to this LOCAL STORAGE slice, not qualified immutable world authority.
+- Foreign classes cannot bypass the application census by choosing monitor, ASM,
+  javax, jdk, sun or com.sun package names. Bootstrap/platform ownership is checked
+  by actual loader identity. The genuine JDK reflection trampoline additionally
+  uses its exact bootstrap-owned MethodUtil loader, not arbitrary URLClassLoader
+  ownership or a plugin-selected class name. JDK/native indirect writer coverage
+  is still a separate unfinished qualification requirement.
+
+Executed verification:
+
+- 144 custody tests, including the opt-in real pinned-jar FIELD-LAYOUT fixtures;
+  583 existing adapter `test jar` tests: zero failures/errors/skips. Layout
+  fixtures strip executable initialization and are explicitly NOT native proof.
+- `evidence/native-palette-paper.json` records source-stable actual pinned Paper:
+  real world palette identical raw-long denial; useful exact native palette
+  helper commit and stale expected-receipt refusal; retained old and published
+  replacement long-array denial. An actual NMS copy grows AFTER initial binding
+  through ordinary setters into HashMapPalette; all new keys/values/byId arrays
+  are discovered without rebinding and identical stores revoke synchronously.
+  All prior ProtectionFixture identical-content, PDC/alias/item/helper and
+  unrelated-owner controls also pass. Harness verifies source hashes and closes
+  all three owned ports. This is a TEST ledger, not production admission.
+- `native-item-storage-final.json` recovers the previous interrupted checkpoint's
+  final native proof on its unchanged source. `native-palette-intermediate.json`
+  preserves the earlier four-case palette run separately from the expanded run.
+- The initial namespace change exposed the genuine JDK trampoline as a false
+  opaque writer during an unrelated-cell control; its failed log is preserved in
+  `native-namespace-trampoline-failure.log`. Exact loader classification fixed
+  that regression; do not restore package-prefix exclusions. Narrow independent
+  review replayed the initial nine new tests and checked extra publication/
+  registry negatives; it was not final-head/full-producer review.
+- Fast gate: 135 metrics PASS, jobs/stories NOT RUN. Doctor: 125 checks PASS with
+  three existing notes-section warnings. Duplicate note entries were pruned to
+  restore the worker-note total below its 4,000-token hard cap.
+
+Remaining implementation is unchanged in kind: qualify the actual world/chunk/
+section/block-entity lifecycle and equipment/wrapper/item defaults, protect or
+refuse the remaining metadata/writer/definition paths, atomically admit only
+complete resource bindings, retain private exact helper authority, and implement
+actual adapter receipt emission/resume consumption. Full cold review, exact-head
+CI and merge are still required on this SAME PR. No frozen config/job/wire
+schemas, deployment, signing or soak changed.
+
 ## Item-storage and expected-receipt checkpoint
 
 This remains the SAME draft PR and is NOT production qualification or card

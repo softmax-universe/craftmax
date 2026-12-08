@@ -13,6 +13,31 @@ public final class NativeProbeSupport {
     private static final CustodyLedger.Resource RESOURCE = new CustodyLedger.Resource("probe", "pdc-storage");
     private static final CustodyLedger.Resource API_RESOURCE = new CustodyLedger.Resource("probe", "native-api-targets");
     private static final CustodyLedger.Resource ITEM_RESOURCE = new CustodyLedger.Resource("probe", "native-item-storage");
+    private static final CustodyLedger.Resource PALETTE_RESOURCE = new CustodyLedger.Resource("probe", "native-palette-storage");
+    private static NativeGraph paletteGraph;
+    public static void bindPalette(Object palette) throws Exception {
+        if (paletteGraph == null) paletteGraph = new NativeGraph(new PaperPaletteGraph(palette,8192),32768,65536);
+        retryBinding(() -> BOUNDARY.bindGraph(palette,List.of(PALETTE_RESOURCE),paletteGraph));
+    }
+    public static void paletteHelper(Class<?> anchor, Object palette, Runnable commit) throws Exception {
+        ClassLoader loader = palette.getClass().getClassLoader();
+        List<Class<?>> nativeTypes = new ArrayList<>();
+        for (String name : List.of("world.level.chunk.PalettedContainer", "world.level.chunk.PalettedContainer$Data",
+                "world.level.chunk.LinearPalette", "world.level.chunk.SingleValuePalette", "world.level.chunk.HashMapPalette",
+                "world.level.chunk.GlobalPalette", "util.SimpleBitStorage", "util.ZeroBitStorage", "util.CrudeIncrementalIntIdentityHashBiMap"))
+            nativeTypes.add(Class.forName("net.minecraft."+name,false,loader));
+        var provenance = new WriterProvenance(anchor,"nativePaletteCommit","(Ljava/lang/Object;Ljava/lang/Object;)V",nativeTypes);
+        var prior = LEDGER.receipt(lease);
+        LEDGER.helperWrite(lease,prior,List.of(PALETTE_RESOURCE),provenance,commit::run);
+        old = LEDGER.receipt(lease); requireHeld();
+        if (LEDGER.validate(prior) || old.sequence() <= prior.sequence()) throw new AssertionError("palette sequence did not fence old receipt");
+        try {
+            LEDGER.helperWrite(lease,prior,List.of(PALETTE_RESOURCE),provenance,
+                () -> { throw new AssertionError("stale palette receipt executed mutation"); });
+            throw new AssertionError("stale palette receipt refreshed");
+        } catch (IllegalStateException expected) { }
+        requireHeld();
+    }
     private static NativeGraph itemGraph;
     /** Deliberately narrow actual-NMS fixture: ordinary rich prototypes are NOT
      * qualified. Use the real empty prototype/patch implementation to execute
@@ -102,7 +127,7 @@ public final class NativeProbeSupport {
         while (true) {
             try {
                 synchronized (LEDGER) {
-                    lease = LEDGER.acquire("test-helper", List.of(RESOURCE, API_RESOURCE, ITEM_RESOURCE));
+                    lease = LEDGER.acquire("test-helper", List.of(RESOURCE, API_RESOURCE, ITEM_RESOURCE, PALETTE_RESOURCE));
                     old = LEDGER.receipt(lease);
                     if (!LEDGER.validate(old)) throw new AssertionError("positive test grant invalid: " + result());
                 }

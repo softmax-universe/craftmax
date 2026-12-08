@@ -63,10 +63,20 @@ public final class MonitorRuntime {
         installed = true;
     }
     static boolean eligible(ClassLoader loader, String name) {
-        if (loader == null || name == null) return false;
-        return !(name.startsWith("com/softmax/craftmax/custody/") || name.startsWith("java/")
-            || name.startsWith("javax/") || name.startsWith("jdk/") || name.startsWith("sun/")
-            || name.startsWith("com/sun/") || name.startsWith("org/objectweb/asm/"));
+        // A namespace is not a trust boundary: plugins can define writers in
+        // our package, ASM's package, javax.*, or com.sun.*. Only actual JVM
+        // bootstrap/platform definitions are outside the application census.
+        // Their indirect/native mutation paths require separate qualification.
+        if (loader == null || loader == ClassLoader.getPlatformClassLoader() || name == null) return false;
+        // java.base defines its reflection trampoline in a private MethodUtil
+        // loader, not the null/platform loader. Check that ACTUAL bootstrap
+        // loader class, never a plugin-chosen name or a URLClassLoader base.
+        if (name.equals("sun/reflect/misc/Trampoline")) {
+            Class<?> owner = loader.getClass();
+            if (owner.getClassLoader() == null && owner.getModule() == Object.class.getModule()
+                    && owner.getName().equals("sun.reflect.misc.MethodUtil")) return false;
+        }
+        return true;
     }
     public static Status status() {
         return new Status(installed, false, transformed.get(), failures.get(), UNQUALIFIED);

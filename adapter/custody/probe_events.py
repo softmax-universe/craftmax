@@ -120,6 +120,15 @@ def main():
                                         ("actual-empty-prototype-helper-and-stale-denial", "state=HELD oldValid=true")):
                 if not any(f"native-item={item_case} {expected}" in line for line in lines):
                     raise AssertionError("missing actual narrow item storage proof: " + item_case)
+            for palette_case, expected in (("actual-world-identical-raw-long", "state=LOST oldValid=false"),
+                                           ("actual-world-helper-and-stale-denial", "state=HELD oldValid=true"),
+                                           ("retained-old-world-long", "state=LOST oldValid=false"),
+                                           ("published-world-long", "state=LOST oldValid=false"),
+                                           ("actual-grown-hash-keys", "state=LOST oldValid=false"),
+                                           ("actual-grown-hash-values", "state=LOST oldValid=false"),
+                                           ("actual-grown-hash-byId", "state=LOST oldValid=false")):
+                if not any(f"native-palette={palette_case} stateEvidence={expected}" in line for line in lines):
+                    raise AssertionError("missing actual world palette-storage proof: " + palette_case)
         result = {"result": "partial-native-fences-with-pdc-graph" if args.native else "event-only-custody-disproved", "productionGrants": False,
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(state)}
