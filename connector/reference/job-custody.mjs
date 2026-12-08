@@ -46,7 +46,7 @@ export class JobCustody {
   }
   #interrupt(kind='transport.disconnected') {
     this.#route=null;
-    if(this.#runtime.connected)this.#runtime.interrupt(kind);
+    if(this.#runtime.connected || kind==='body.gone' && !this.#runtime.snapshot().recoveryTerminal)this.#runtime.interrupt(kind);
   }
   #owner(player) {
     if(!this.#current())throw Error('current owner authority required');

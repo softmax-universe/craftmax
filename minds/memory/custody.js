@@ -51,13 +51,17 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
     const next = super.reduce(s,e), j=next.core.job;
     if (!j) return next;
     const old=s.custody;
-    if (e.kind === 'job.start' && j.id !== s.core.job?.id) {
+    if (j.id !== s.core.job?.id) {
       next.custody={jobId:j.id,status:'active',epoch:(old?.epoch ?? 0)+1};
-    } else next.custody={...(old ?? {jobId:j.id,epoch:0})};
+    } else {
+      next.custody={...(old ?? {jobId:j.id,epoch:0})};
+      if(next.core.remainingReplacement?.job.id && next.core.remainingReplacement.job.id!==s.core.remainingReplacement?.job.id)
+        next.custody.epoch++;
+    }
     if (e.kind === 'transport.disconnected') {
       next.custody.epoch++;
       if (!terminal.has(old?.status ?? j.status) && !suspended.has(old?.status) && old?.status!=='blocked') next.custody.status='interrupted';
-    } else if (!suspended.has(old?.status) && !terminal.has(old?.status)) {
+    } else if (j.id!==s.core.job?.id || !suspended.has(old?.status) && !terminal.has(old?.status)) {
       if (j.status === 'done' || j.status === 'unsupported') next.custody.status=j.status;
       else if (['needs-help','waiting-material','stopping-material'].includes(j.status)) {
         next.custody.status='blocked';
@@ -108,6 +112,8 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
   accept(event) {
     if (event?.kind === 'mc.state') return this.observe(event.payload);
     const s=this.snapshot();
+    if(s.custody?.status==='blocked' && !['build.context','haul.context','resume.context','job.start'].includes(event?.kind))
+      throw Error('blocked job requires explicit resume');
     const freshIntent=s.custody?.status==='cancelled' && !s.custody.stopId && !s.outbox.length
       && ['build.context','haul.context','resume.context','job.start'].includes(event?.kind);
     if ((suspended.has(s.custody?.status) && !freshIntent) || this.awaitingState) throw Error('job custody is suspended');

@@ -183,6 +183,31 @@ test('same-generation idle rebind fences a model completion from the previous bi
   assert.deepEqual(await pending,{disposition:'superseded'});assert.deepEqual(host.snapshot(),before);
 });
 
+test('body removal is durably terminal even after local delivery already disconnected the runtime',async t=>{
+  const {options,c,connector}=setup(t);let allowed=false;
+  const host=new JobCustody({...options,root:path.join(options.root,'removed'),authorize:()=>allowed});
+  t.after(()=>host.close());host.connect();host.admit('p_owner',c.context,c.event.payload);
+  await assert.rejects(host.drain(),/authorization revoked/);
+  connector.emit('notification',{message:{method:'body.gone',params:{body,data:{reason:'removed'}}}});
+  assert.equal(host.snapshot().recoveryTerminal,true);
+  connector.emit('notification',{message:{method:'body.appeared',params:{body,data:{}}}});
+  allowed=true;assert.throws(()=>host.connect(),/terminal helper/);
+});
+
+test('replacement installed by stop receipt advances custody identity and fences earlier grounding',async t=>{
+  const {options,connector}=setup(t),c=configuration('come'),world=endpoint('come');
+  const host=new JobCustody({...options,root:path.join(options.root,'replace'),deliver:a=>world.apply(a)});
+  host.connect();host.admit('p_owner',c.context,c.event.payload);
+  let reply;const pending=host.admitGrounded('p_owner',()=>new Promise(r=>{reply=r;}),c.context);
+  const epoch=host.status('p_owner').epoch;
+  host.admit('p_owner',c.context,{id:'replacement-wait',kind:'wait',params:{}});await host.drain();
+  assert.equal(host.snapshot().core.job.id,'replacement-wait');
+  assert.equal(host.snapshot().custody.jobId,'replacement-wait');assert.ok(host.status('p_owner').epoch>epoch);
+  const before=host.snapshot();reply({...c.event.payload,id:'late-come'});
+  assert.deepEqual(await pending,{disposition:'superseded'});assert.deepEqual(host.snapshot(),before);
+  host.close();
+});
+
 test('owner lookup rebind after grounding cannot admit an old model result',async t=>{
   const {options,c}=setup(t);let host,armed=false,reply;
   host=new JobCustody({...options,root:path.join(options.root,'lookup'),context:()=>{

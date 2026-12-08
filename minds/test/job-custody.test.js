@@ -177,3 +177,12 @@ test('completed job stays done across reconnect and a distinct fresh instruction
   reopened.accept({body,...c.context});reopened.accept({body,...c.event,payload:{...c.event.payload,id:'new-come'}});
   await settle(reopened,c,ep);assert.equal(reopened.status().status,'done');assert.equal(reopened.status().goal.id,'new-come');
 });
+
+test('blocked material wait cannot be released by a tick without explicit observed resume',async t=>{
+  const {rt,c,ep}=setup(t,'build');ep.world.source={};await settle(rt,c,ep);
+  assert.equal(rt.status().status,'blocked');const before=rt.snapshot();
+  ep.world.source={'minecraft:dirt':20};
+  assert.throws(()=>rt.accept({kind:'job.tick',body,payload:{}}),/explicit resume/);
+  rt.observe(ep.state());await rt.drain(a=>ep.apply(a));assert.deepEqual(rt.snapshot(),before);
+  rt.resume(c.admission);await settle(rt,c,ep);assert.equal(rt.status().status,'done');
+});
