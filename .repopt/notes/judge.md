@@ -16,6 +16,9 @@
 
 
 - Product image review requires config-only actual backend/Paper execution, matching image IDs and packaged source hashes for both placements, full inventory/owner/claim/audit/receipt attribution. Startup/canary stop does not prove US-SRV-06 mid-job or US-OPS-05 rollback/no-lost-job; recovery remains product-unreachable.
+
+## Physical and native proof
+
 - OWN17 capture: distinguish current `product-away` full volatile checkpoints from historical `reference-away` durable projection. Require both classes, real return summary, then stopped ports and exact guarded commands; matching failed prefixes are not story passes.
 
 - Quickstart: prove fresh Compose/all54 cells/source counts, not mock construction. Owner-wide class/presence revocation stops physical work; explicit Stop survives class changes, not body replacement. Plain build never picks up drops; recheck source type after navigation. Remote HTTP refused. D1 CLIs have deterministic stdout: retain real capture-run output alongside refreshed hashes, never rewrite hashes alone.
@@ -26,7 +29,13 @@
 - Table crafting needs real Vec3 activation and native menu layout/reopen tests; reject held-item/sneak authority after look. Interrupted opened menus require permanent native retirement unless the pinned lexical craft continuation is independently reconciled; actual cursor/grid return alone is insufficient.
 - Village: require recorded alternation/memory, late-reply interruption, product gate/drop custody and graph rejection of disposable hosts. Privacy stories need a no-click socket window, clicker positive control, real shown/audit match and nearby silence. Finite selection is not unconstrained prose; synthetic receipts are not Paper proof.
 
+
+## Contract and partner boundaries
+
+- Roof gate: reject duplicate/missing changed cells, partial stock, native refusal fallback, stale-custody completion, or receipt-only world proof. Benchmark/core130 regression and approved product120/optional150 at150ms are different gates.
+
 - **Blind-first & exact-head verification:** Read the acceptance criteria in `docs/ideas/<slug>.md` or `docs/specs/active/<slug>.md`, run affected subsystem `fast_check`s (`.repopt/repo-loop.yaml`) via `repopt review-bundle` **before** reading the author's PR summary, and score `AXIS_1_FAITHFUL`, `AXIS_2_IMPACT`, and `AXIS_3_REPO` on the exact final HEAD SHA (any post-review fix or base merge requires fresh exact-head approval).
+- Merchant: test ≤.05 physics/packet movement after revocation/Stop/deadline and permanent retirement, prediction rollback, and synchronous target/LOS/packet mutation. Native input-autofill faults must preserve inventory independently via RCON and refuse actor reuse; no Paper claim weakening.
 - Optional combat: require native LOS even when upstream close-entity `visible` skips occlusion, final post-policy target/packet validation, and installed native attachment semantics; mocks alone can miss leash projections. `docs/survival-body-ops.md` distinguishes the narrow profiles from full survival support.
 - Optional harvest: test the installed native digging timer/prediction path, raw single/section updates and final upstream no-grief custody after look. Denied finish must not crash Node or leave reusable predicted air; exact native evidence and whole-composite unwind remain required.
 - Discovery: goto endpoints never prove edges; test adjacent but unwalked branch shortcuts, stair/riser dig refusal, resume reservations and walking pickups versus pre-dig baseline. Reference traversal tapes are not a live producer.
@@ -34,6 +43,9 @@
   1. Reject any change that leaks internal architecture into `docs/integration.md`, `docs/interface.md`, or `docs/demo/wire.md`, re-adds the host server-facing duplicates to `docs/design.md`, or copies partner-confidential text without authorization.
   2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.
   3. Verify `repopt doctor . --run-probes --quiz` passes with zero errors and zero warnings (`docs/ideas/README.md` index in sync, valid YAML frontmatter, `.repopt/notes/*.md <= 4,000` tokens, and dead ends preserved as `passed`, `weak-evidence`, or `rejected` with rationale), and verify 1-PR leaf decomposition (never 3–6 sequential PRs/reviews/deploys bundled onto one worker card; leaf `max_runs = 6–10`, thin rollup/cutover `max_runs = 16–20` only when unavoidable), native `merge_queue` waits with a `>= 3h` backstop when queued (never 30–60m `timer` polls), and leaf completion on `main` merge without coupling to live daemon/release deploys.
+
+
+## Packaging and replay
 
 - Kit packaging must work from clean tracked source, using canonical spec/license rather than ignored SDK prepare outputs. Sharding must retain both complete variants, inventory/manifest equality, exact exits/failure and reject missing/incomplete reports; partial artifacts are not a verdict. Saved-job elevated spawn arrangement must pin owner physics through XYZ teleport convergence and actual initial helper state, then restore the caller policy before effects and on errors; regress with a multi-tick setup delay, not a larger timeout.
 - SDK changes require isolated production tarball install + strict installed-package TypeScript tests (without @types/ws), driver safety/kit tests, and SDK-aware send census. Inspect package-export traversal and exact snapshot delta: moving send sites must not hide them behind the npm boundary. Image context must include SDK runtime exports/schemas.
@@ -47,3 +59,8 @@
 - Limits replay compares full shard accounts/receipts/candidates/barriers and time; test pending replacement/Stop. Wall replay must retain clarification and nested build checkpoints, real receipts and host IDs, not core-only output.
 - Custody: `adapter/custody/README.md`. Test unbound/late publication, pre-super/static identity, exceptions/hidden callbacks. Opaque scopes fence finally/returns and stop epochs on binding overlap. Scoped fences spare detached snapshots/unrelated owners and target copy destinations. Authenticate pinned definitions by transformer input + defining-loader identity, not inherited resources/namespaces. Require retained pre-lease method-reference/reflected bulk-writer negatives, with loss before callbacks. Palette/owning-edge proof needs actual Paper; stripped layouts are not native execution. Project ancestry without leasing moving entities; fixed edges cannot borrow terminal helper permits. Counts controlling AIR shortcuts are authoritative. Failed multi-root preflight/admission publishes nothing; completed reentrant writes/binding changes must reject stale plans. Boxed primitive reflection/VarHandles are not references; symbolic field lookup must not resolve unrelated optional types. Registry proof must pin hash helpers and validate bucket placement, complete chains and both native identities; deny resize/markers/cycles. Partial-native grants are not complete lifecycle/resume custody.
 - Readiness: a passing legacy YAML runner is not product custody. Require explicit reviewed product readiness plus every selected ID under both classes with zero skips; default story-map CLI fails known deferrals before starting Paper. Preserve all exact remaining IDs on partial closeout.
+
+
+## Required owner delivery
+
+- Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring is not real Paper proof; no partner approval prerequisite (David authorization).

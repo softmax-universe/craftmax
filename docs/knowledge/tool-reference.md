@@ -1200,6 +1200,91 @@ Kind: task. Done code: `deadline_reached`. Source: `spec/v0.1/ops/mc.follow.json
 }
 ```
 
+### mc.give
+
+Required owner-only transfer within four blocks in the same world. No recipient argument. Give up to count (1..64), preserving components without drops; full owner storage refuses without effects. Positive partial progress is done/given.
+
+Kind: task. Done code: `given`. Source: `spec/v0.1/ops/mc.give.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "description": "The result when status is done.",
+      "properties": {
+        "code": {
+          "const": "given"
+        },
+        "evidence": {
+          "additionalProperties": true,
+          "properties": {
+            "given": {
+              "maximum": 64,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "item": {
+              "$ref": "../defs.json#/$defs/resource_id"
+            }
+          },
+          "required": [
+            "item",
+            "given"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.give.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Required owner-only transfer within four blocks in the same world. No recipient argument. Give up to count (1..64), preserving components without drops; full owner storage refuses without effects. Positive partial progress is done/given.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "maximum": 64,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "item": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        }
+      },
+      "required": [
+        "item",
+        "count"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.give params",
+  "type": "object"
+}
+```
+
 ### mc.goto
 
 Move within r blocks of integer coordinates or the visible owner (player), however the body moves.
@@ -2721,6 +2806,271 @@ Kind: task. Done code: `lit`. Source: `spec/v0.1/ops/mc.torch.json`.
 }
 ```
 
+### mc.trade
+
+Optional stationary plain-stack merchant capability. List visible native offers; buy exactly once using exact previously observed offer terms. Whole inventory delta is authoritative, never predicted. No Paper capability implied.
+
+Kind: task. Done code: `traded`. Source: `spec/v0.1/ops/mc.trade.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "traded"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "delta": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "count": {
+                    "oneOf": [
+                      {
+                        "maximum": -1,
+                        "minimum": -4096,
+                        "type": "integer"
+                      },
+                      {
+                        "maximum": 4096,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    ]
+                  },
+                  "item": {
+                    "$ref": "../defs.json#/$defs/resource_id"
+                  }
+                },
+                "required": [
+                  "item",
+                  "count"
+                ],
+                "type": "object"
+              },
+              "maxItems": 128,
+              "type": "array"
+            },
+            "mode": {
+              "enum": [
+                "list",
+                "buy"
+              ]
+            },
+            "offers": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "get": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "count": {
+                        "maximum": 64,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "item": {
+                        "$ref": "../defs.json#/$defs/resource_id"
+                      }
+                    },
+                    "required": [
+                      "item",
+                      "count"
+                    ],
+                    "type": "object"
+                  },
+                  "give": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "count": {
+                          "maximum": 64,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "item": {
+                          "$ref": "../defs.json#/$defs/resource_id"
+                        }
+                      },
+                      "required": [
+                        "item",
+                        "count"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 2,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "index": {
+                    "maximum": 63,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "remaining": {
+                    "maximum": 2147483647,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "index",
+                  "give",
+                  "get",
+                  "remaining"
+                ],
+                "type": "object"
+              },
+              "maxItems": 64,
+              "type": "array"
+            }
+          },
+          "required": [
+            "mode",
+            "offers",
+            "delta"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.trade.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional stationary plain-stack merchant capability. List visible native offers; buy exactly once using exact previously observed offer terms. Whole inventory delta is authoritative, never predicted. No Paper capability implied.",
+  "properties": {
+    "args": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "list"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "expected": {
+              "additionalProperties": false,
+              "properties": {
+                "get": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "count": {
+                      "maximum": 64,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "item": {
+                      "$ref": "../defs.json#/$defs/resource_id"
+                    }
+                  },
+                  "required": [
+                    "item",
+                    "count"
+                  ],
+                  "type": "object"
+                },
+                "give": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "count": {
+                        "maximum": 64,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "item": {
+                        "$ref": "../defs.json#/$defs/resource_id"
+                      }
+                    },
+                    "required": [
+                      "item",
+                      "count"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 2,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "index": {
+                  "maximum": 63,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "remaining": {
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "index",
+                "give",
+                "get",
+                "remaining"
+              ],
+              "type": "object"
+            },
+            "index": {
+              "maximum": 63,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mode": {
+              "const": "buy"
+            },
+            "times": {
+              "const": 1
+            }
+          },
+          "required": [
+            "mode",
+            "index",
+            "times",
+            "expected"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.trade params",
+  "type": "object"
+}
+```
+
 ### mc.view_container
 
 List only the contents of a container the owner may open, within reach and claim.
@@ -3332,6 +3682,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.feed": "fed",
     "mc.fill_area": "area_filled",
     "mc.follow": "deadline_reached",
+    "mc.give": "given",
     "mc.goto": "arrived",
     "mc.harvest": "harvested",
     "mc.pickup": "picked_up",
@@ -3345,6 +3696,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.take": "taken",
     "mc.till_sow": "sown",
     "mc.torch": "lit",
+    "mc.trade": "traded",
     "mc.view_container": "container_viewed",
     "menu.open": "menu_opened",
     "villager.look": "looked",
@@ -3430,7 +3782,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "eaten",
       "slept",
       "fed",
-      "bred"
+      "bred",
+      "given",
+      "traded"
     ],
     "failed": [
       "no_path",
@@ -3994,7 +4348,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "eaten",
             "slept",
             "fed",
-            "bred"
+            "bred",
+            "given",
+            "traded"
           ]
         },
         "status": {
@@ -4144,6 +4500,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "minimum": 1,
           "type": "integer"
         },
+        "delta": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/delta"
+        },
         "entities": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/entities"
         },
@@ -4154,6 +4513,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "found": {
           "type": "boolean"
+        },
+        "given": {
+          "maximum": 64,
+          "minimum": 1,
+          "type": "integer"
         },
         "held": {
           "$ref": "defs.json#/$defs/held_or_null"
@@ -4173,12 +4537,18 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         "mob": {
           "$ref": "defs.json#/$defs/resource_id"
         },
+        "mode": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/mode"
+        },
         "moderation": {
           "enum": [
             "passed",
             "rewritten"
           ],
           "type": "string"
+        },
+        "offers": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/offers"
         },
         "placed": {
           "type": "boolean"

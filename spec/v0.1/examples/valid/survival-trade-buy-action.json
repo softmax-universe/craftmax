@@ -1,0 +1,32 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "trade-buy",
+    "method": "mc.trade",
+    "params": {
+      "body": "h_pip",
+      "deadline_s": 10,
+      "args": {
+        "mode": "buy",
+        "index": 0,
+        "times": 1,
+        "expected": {
+          "index": 0,
+          "give": [
+            {
+              "item": "minecraft:emerald",
+              "count": 2
+            }
+          ],
+          "get": {
+            "item": "minecraft:bread",
+            "count": 3
+          },
+          "remaining": 10
+        }
+      }
+    }
+  }
+}

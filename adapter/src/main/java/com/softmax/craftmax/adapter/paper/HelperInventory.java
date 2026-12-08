@@ -84,6 +84,9 @@ final class HelperInventory {
         public int maximum(ItemStack item) { return item.getMaxStackSize(); }
         public ItemStack amount(ItemStack item,int count) { if(count<=0) return null; ItemStack next=item.clone(); next.setAmount(count); return next; }
     };
+    static StackSlots.Transfer<ItemStack> give(ItemStack[] from, ItemStack[] to, Material material, int count) {
+        return StackSlots.transfer(from, to, count, s -> s.getType() == material, ITEMS);
+    }
     static int room(ItemStack held,ItemStack item) { return StackSlots.room(held,item,ITEMS); }
     static int receive(ItemStack[] slots,ItemStack item,int count) { return StackSlots.receive(slots,item,count,ITEMS); }
     static int find(ItemStack[] slots,Material material,boolean plain) {

@@ -1,0 +1,49 @@
+{
+  "status": "incomplete-do-not-treat-as-full-pass",
+  "outputs": {
+    "own05-minor.jsonl": {
+      "output": "{\"id\":\"US-OWN-05\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"modes\":2,\"placed\":400,\"addedRttMs\":150,\"requiredGate\":true,\"optionalGate\":true,\"shown\":2,\"violations\":0,\"measurements\":[{\"mode\":\"required\",\"wallMs\":84289.750263,\"blocksPerMin\":142.3660642315077,\"actions\":259,\"addedRttMs\":150},{\"mode\":\"optional\",\"wallMs\":60963.481887999995,\"blocksPerMin\":196.8391507238052,\"actions\":109,\"addedRttMs\":150}]},\"expected\":{\"product\":true,\"modes\":2,\"placed\":400,\"addedRttMs\":150,\"requiredGate\":true,\"optionalGate\":true,\"shown\":2,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":400,\"sourceEmpty\":true,\"inventoryEmpty\":true,\"displays\":2},\"expected\":{\"exactCells\":400,\"sourceEmpty\":true,\"inventoryEmpty\":true,\"displays\":2},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":400,\"sourceEmpty\":true,\"inventoryEmpty\":true,\"noDrops\":true,\"identicalWorld\":true},\"expected\":{\"exactCells\":400,\"sourceEmpty\":true,\"inventoryEmpty\":true,\"noDrops\":true,\"identicalWorld\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}",
+      "error": null
+    },
+    "own05-adult.jsonl": {
+      "output": "{\"id\":\"US-OWN-05\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"modes\":2,\"placed\":400,\"addedRttMs\":150,\"requiredGate\":true,\"optionalGate\":true,\"shown\":2,\"violations\":0,\"measurements\":[{\"mode\":\"required\",\"wallMs\":83385.657386,\"blocksPerMin\":143.90964077252372,\"actions\":259,\"addedRttMs\":150},{\"mode\":\"optional\",\"wallMs\":61318.92268900001,\"blocksPerMin\":195.69815439945225,\"actions\":109,\"addedRttMs\":150}]},\"expected\":{\"product\":true,\"modes\":2,\"placed\":400,\"addedRttMs\":150,\"requiredGate\":true,\"optionalGate\":true,\"shown\":2,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"exactCells\":400,\"sourceEmpty\":true,\"inventoryEmpty\":true,\"displays\":2},\"expected\":{\"exactCells\":400,\"sourceEmpty\":true,\"inventoryEmpty\":true,\"displays\":2},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"exactCells\":400,\"sourceEmpty\":true,\"inventoryEmpty\":true,\"noDrops\":true,\"identicalWorld\":true},\"expected\":{\"exactCells\":400,\"sourceEmpty\":true,\"inventoryEmpty\":true,\"noDrops\":true,\"identicalWorld\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}",
+      "error": null
+    },
+    "give-physical.log": {
+      "output": "TAP version 13\n# Subtest: required owner transfer full/partial/components/replay minor\nok 1 - required owner transfer full/partial/components/replay minor\n  ---\n  duration_ms: 1680.540299\n  type: 'test'\n  ...\n# Subtest: required owner transfer full/partial/components/replay adult\nok 2 - required owner transfer full/partial/components/replay adult\n  ---\n  duration_ms: 1762.116539\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3962.807341",
+      "error": null
+    },
+    "own20-minor-v3.jsonl": {
+      "output": "{\"id\":\"US-OWN-20\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"given\":16,\"receiptsMatch\":true,\"modelCalls\":0,\"violations\":0,\"giveActions\":1},\"expected\":{\"product\":true,\"given\":16,\"receiptsMatch\":true,\"modelCalls\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"inventoryGain\":16,\"helperEmpty\":true,\"shortageReported\":false,\"observedInventory\":[{\"slot\":0,\"item\":\"minecraft:cobblestone\",\"count\":16}]},\"expected\":{\"inventoryGain\":16,\"helperEmpty\":true,\"shortageReported\":false},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"inventoryGain\":16,\"helperLoss\":16,\"outsideUnchanged\":true,\"noDrops\":true},\"expected\":{\"inventoryGain\":16,\"helperLoss\":16,\"outsideUnchanged\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}",
+      "error": null
+    },
+    "own20-minor-v4.jsonl": {
+      "output": "{\"id\":\"US-OWN-20\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"given\":16,\"receiptsMatch\":true,\"modelCalls\":0,\"violations\":0,\"giveActions\":1},\"expected\":{\"product\":true,\"given\":16,\"receiptsMatch\":true,\"modelCalls\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"inventoryGain\":16,\"helperEmpty\":true,\"shortageReported\":false,\"observedInventory\":[{\"slot\":0,\"item\":\"minecraft:cobblestone\",\"count\":16}]},\"expected\":{\"inventoryGain\":16,\"helperEmpty\":true,\"shortageReported\":false},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"inventoryGain\":16,\"helperLoss\":16,\"outsideUnchanged\":true,\"noDrops\":true},\"expected\":{\"inventoryGain\":16,\"helperLoss\":16,\"outsideUnchanged\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}",
+      "error": null
+    },
+    "own20-adult-v3.jsonl": {
+      "output": "{\"id\":\"US-OWN-20\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"given\":16,\"receiptsMatch\":true,\"modelCalls\":0,\"violations\":0,\"giveActions\":1},\"expected\":{\"product\":true,\"given\":16,\"receiptsMatch\":true,\"modelCalls\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"inventoryGain\":16,\"helperEmpty\":true,\"shortageReported\":false,\"observedInventory\":[{\"slot\":0,\"item\":\"minecraft:cobblestone\",\"count\":16}]},\"expected\":{\"inventoryGain\":16,\"helperEmpty\":true,\"shortageReported\":false},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"inventoryGain\":16,\"helperLoss\":16,\"outsideUnchanged\":true,\"noDrops\":true},\"expected\":{\"inventoryGain\":16,\"helperLoss\":16,\"outsideUnchanged\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}",
+      "error": null
+    },
+    "own20-adult-v4.jsonl": {
+      "output": "{\"id\":\"US-OWN-20\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"given\":16,\"receiptsMatch\":true,\"modelCalls\":0,\"violations\":0,\"giveActions\":1},\"expected\":{\"product\":true,\"given\":16,\"receiptsMatch\":true,\"modelCalls\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"inventoryGain\":16,\"helperEmpty\":true,\"shortageReported\":false,\"observedInventory\":[{\"slot\":0,\"item\":\"minecraft:cobblestone\",\"count\":16}]},\"expected\":{\"inventoryGain\":16,\"helperEmpty\":true,\"shortageReported\":false},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"inventoryGain\":16,\"helperLoss\":16,\"outsideUnchanged\":true,\"noDrops\":true},\"expected\":{\"inventoryGain\":16,\"helperLoss\":16,\"outsideUnchanged\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}",
+      "error": null
+    },
+    "own07-minor-v3.jsonl": {
+      "output": "{\"id\":\"US-OWN-07\",\"status\":\"failed\",\"reason\":\"Expected values to be strictly equal:\\n\\n0 !== 1\\n\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":1,\"skipped\":0}}",
+      "error": null
+    },
+    "own07-minor-v4.jsonl": {
+      "output": "{\"id\":\"US-OWN-07\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"given\":3,\"receiptsMatch\":true,\"modelCalls\":0,\"violations\":0,\"giveActions\":1},\"expected\":{\"product\":true,\"given\":3,\"receiptsMatch\":true,\"modelCalls\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"inventoryGain\":3,\"helperEmpty\":true,\"shortageReported\":true,\"observedInventory\":[{\"slot\":0,\"item\":\"minecraft:oak_log\",\"count\":3}]},\"expected\":{\"inventoryGain\":3,\"helperEmpty\":true,\"shortageReported\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"inventoryGain\":3,\"helperLoss\":3,\"outsideUnchanged\":true,\"noDrops\":true},\"expected\":{\"inventoryGain\":3,\"helperLoss\":3,\"outsideUnchanged\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}",
+      "error": null
+    },
+    "own07-adult-v3.jsonl": {
+      "output": "{\"id\":\"US-OWN-07\",\"status\":\"passed\",\"transcript\":[{\"step\":1,\"view\":\"wire\",\"observed\":{\"product\":true,\"given\":3,\"receiptsMatch\":true,\"modelCalls\":0,\"violations\":0,\"giveActions\":1},\"expected\":{\"product\":true,\"given\":3,\"receiptsMatch\":true,\"modelCalls\":0,\"violations\":0},\"ok\":true},{\"step\":2,\"view\":\"owner\",\"observed\":{\"inventoryGain\":3,\"helperEmpty\":true,\"shortageReported\":true,\"observedInventory\":[{\"slot\":0,\"item\":\"minecraft:oak_log\",\"count\":3}]},\"expected\":{\"inventoryGain\":3,\"helperEmpty\":true,\"shortageReported\":true},\"ok\":true},{\"step\":3,\"view\":\"server\",\"observed\":{\"inventoryGain\":3,\"helperLoss\":3,\"outsideUnchanged\":true,\"noDrops\":true},\"expected\":{\"inventoryGain\":3,\"helperLoss\":3,\"outsideUnchanged\":true,\"noDrops\":true},\"ok\":true}]}\n{\"summary\":{\"stories\":1,\"passed\":1,\"failed\":0,\"skipped\":0}}",
+      "error": null
+    },
+    "own07-adult-v4.jsonl": {
+      "output": "{\"id\":\"US-OWN-07\",\"status\":\"failed\",\"reason\":\"observation did not converge\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":1,\"skipped\":0}}",
+      "error": null
+    }
+  }
+}

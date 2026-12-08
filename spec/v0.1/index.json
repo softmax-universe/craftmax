@@ -169,6 +169,16 @@
       "file": "ops/mc.breed.json",
       "kind": "task",
       "done_code": "bred"
+    },
+    "mc.give": {
+      "file": "ops/mc.give.json",
+      "kind": "task",
+      "done_code": "given"
+    },
+    "mc.trade": {
+      "file": "ops/mc.trade.json",
+      "kind": "task",
+      "done_code": "traded"
     }
   },
   "events": {

@@ -144,7 +144,11 @@ export function basementStep(event,memory){
     if(e?.what!=='nearest_blocks'||!Array.isArray(e.blocks)||e.blocks.length>4096||!e.blocks.every(b=>point(b?.pos)&&typeof b.block==='string')||new Set(e.blocks.map(b=>key(b.pos))).size!==e.blocks.length)stop('invalid-scan');
     else if(rememberHazards(e.blocks)){
      const remaining=j.plan[j.cursor].cells;
-     const candidates=remaining.map(p=>e.blocks.find(b=>key(b.pos)===key(p))).filter(Boolean);
+     // Surface-visible is not centre-actionable: open the nearest face first,
+     // rather than reaching through the next still-solid tread in authored order.
+     const distance=p=>['x','y','z'].reduce((n,k)=>n+(p[k]+.5-(j.pos[k]+.5))**2,0);
+     const candidates=remaining.map(p=>e.blocks.find(b=>key(b.pos)===key(p))).filter(Boolean)
+      .sort((a,b)=>distance(a.pos)-distance(b.pos)||a.pos.x-b.pos.x||a.pos.y-b.pos.y||a.pos.z-b.pos.z);
      const target=candidates.find(b=>b.block===dirt);
      if(!target)stop('unknown-or-changed-target');
      else if([...e.blocks,...(m.observation?.scan??[])].some(b=>hazard(b.block)&&['x','y','z'].reduce((n,k)=>n+(b.pos[k]-target.pos[k])**2,0)<=1))stop('adjacent-hazard');

@@ -228,7 +228,12 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                     if(scanAir(b.getType())) continue;
                     Location center=b.getLocation().add(.5,.5,.5);
                     if(near && entity.getLocation().distanceSquared(center)>reach()*reach()) continue;
-                    if(visible(center,b,near?reach():SCAN_RADIUS)) candidates.add(b);
+                    // A low-eye walker can see a floor's exposed top even when
+                    // its centre ray hits the preceding floor voxel. Observe a
+                    // surface point too; the same first-hit ray still fences
+                    // occluded blocks. Action reach/centre checks stay unchanged.
+                    if(visible(center,b,near?reach():SCAN_RADIUS) ||
+                        visible(b.getLocation().add(.5,.999,.5),b,near?reach():SCAN_RADIUS)) candidates.add(b);
                 }
         // Bound the frame, favour points of interest over the ubiquitous terrain floor.
         Comparator<Block> scanOrder = Comparator.<Block>comparingInt(b->b.getType()==Material.STONE?1:0)

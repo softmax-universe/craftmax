@@ -5,6 +5,7 @@ const runner=new URL('../jobs/run.mjs',import.meta.url).href;
 // Execute the actual CLI module; intercept only its child-process boundary.
 // These are dispatch unit checks, not Paper evidence.
 for(const [only,file,small,haul] of [
+  ['give','give-paper.test.mjs',null,null],
   ['owner-team','owner-team-paper.test.mjs',null,null],
   ['golem','golem-paper.test.mjs',null,null],
   ['basement-owner','basement-owner-paper.test.mjs',null,null],
@@ -44,10 +45,10 @@ for(const [only,file,small,haul] of [
   assert.equal(dispatched.ownerTeam,only==='owner-team'?'1':null);
   assert.equal(dispatched.timeout,1200000);
 });
-test('unimplemented give and unknown selectors fail closed',()=>{
-  for(const only of ['give','unknown']) {
+test('unknown selectors fail closed',()=>{
+  for(const only of ['unknown']) {
     const result=spawnSync(process.execPath,[new URL('../jobs/run.mjs',import.meta.url).pathname,'--only',only],{encoding:'utf8',timeout:10000});
     assert.equal(result.status,2);assert.equal(result.stdout,'');
-    assert.match(result.stderr,only==='give'?/pending owner-transfer primitive #180/:/Usage:/);
+    assert.match(result.stderr,/Usage:/);
   }
 });

@@ -48,6 +48,13 @@ test('MCP tools are generated for every action, fully inline, and retain wire ar
   assert.equal(actionTools(['mc.future'], () => source)[0].name,'mc_future');
 });
 
+test('MCP projects strict merchant list/buy branches with optional envelope fields',()=>{
+ const validate=new Ajv({strict:false}).compile(actionTools().find(t=>t.name==='mc_trade').inputSchema);
+ const expected={index:0,give:[{item:'minecraft:emerald',count:2}],get:{item:'minecraft:bread',count:3},remaining:10};
+ for(const input of [{mode:'list'},{mode:'list',body,deadline_s:10},{mode:'buy',index:0,times:1,expected,body,deadline_s:10}])assert(validate(input),JSON.stringify(validate.errors));
+ for(const input of [{mode:'list',index:0},{mode:'buy',index:0,times:2,expected},{mode:'buy',index:0,times:1},{mode:'list',extra:true}])assert.equal(validate(input),false);
+});
+
 test('MCP calls validate locally, select the sole helper, preserve refusals and require explicit body for ambiguity', async t => {
   const session=fakeSession(),client=await clientFor(t,session);
   const list=await client.listTools(); assert.equal(list.tools.length,opNames().length+2);

@@ -4,6 +4,16 @@
   "contract": "docs/ideas/reply-filter.md",
   "purpose": "Planning scope for downstream actual Paper-rate leaf; measured classification means must be measured, never already passed.",
   "profiles": {
+    "roof": {
+      "paths": [
+        "driver/src/roof-host.mjs",
+        "evals/stories/product-roof.mjs",
+        "evals/stories/product-roof-contract.mjs"
+      ],
+      "command": "node evals/stories/run.mjs --id US-OWN-05",
+      "readiness": "partial",
+      "scope": "Private paired roof controller and exact three-view gate; both-class physical evidence and moderator aggregation remain pending."
+    },
     "grounding": {
       "paths": [
         "minds/replies/index.js",
@@ -179,20 +189,17 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-05",
       "measurementStatus": "not-run",
-      "profile": "unsupported",
+      "profile": "roof",
       "missingWork": [
-        "Add product 200-cell roof feedback and actual physical evidence. launch.md:28,36-47 explicitly leaves the work-rate budget To set (owner decision); provisional throughput measurements are not a story budget or launch gate.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Private RoofHost reuses the bounded roof executor through mandatory AgentSession custody/delivery/cancellation. Paired required/optional paths enforce approved 120/150 blocks/min at 150 ms added RTT with independent padded world and full inventory checks. Both-class physical execution and moderator aggregation remain to be retained; measurementStatus remains not-run."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Add product 200-cell roof feedback and actual physical evidence. launch.md:28,36-47 explicitly leaves the work-rate budget To set (owner decision); provisional throughput measurements are not a story budget or launch gate."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -219,24 +226,21 @@
     {
       "id": "US-OWN-07",
       "classification": "measured-player-visible-text",
-      "reason": "The helper must explicitly report a shortage of logs.",
+      "reason": "Required owner-only mc.give through private product SmallJobsHost; actual owner inventory transfer and shortage feedback are executable via independent wire/client/server story views.",
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-07",
       "measurementStatus": "not-run",
       "profile": "unsupported",
       "missingWork": [
-        "SmallJobsHost has truthful count/shortage feedback, but collect returns near the owner with helper-held logs. Owner inventory receipt requires a supported give/transfer contract; no adapter change or rewording can substitute for delivery.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Aggregate both-class player-visible text with downstream #71 moderator measurement; this mapping does not claim a rate."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "SmallJobsHost has truthful count/shortage feedback, but collect returns near the owner with helper-held logs. Owner inventory receipt requires a supported give/transfer contract; no adapter change or rewording can substitute for delivery."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -478,24 +482,21 @@
     {
       "id": "US-OWN-20",
       "classification": "measured-player-visible-text",
-      "reason": "Giving requested items is a job whose acknowledgement/completion must not claim an unsupported transfer.",
+      "reason": "Required owner-only mc.give through private product SmallJobsHost; actual owner inventory transfer and shortage feedback are executable via independent wire/client/server story views.",
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-OWN-20",
       "measurementStatus": "not-run",
       "profile": "unsupported",
       "missingWork": [
-        "Implement supported give operation and product transfer feedback; current unsupported operation is not a text pass.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Aggregate both-class player-visible text with downstream #71 moderator measurement; this mapping does not claim a rate."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Implement supported give operation and product transfer feedback; current unsupported operation is not a text pass."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
