@@ -1,0 +1,124 @@
+test_action_deadline_requires_wire_rounding_margin (product.test_contract.ContractTests.test_action_deadline_requires_wire_rounding_margin) ... ok
+test_action_identity_and_authorization (product.test_contract.ContractTests.test_action_identity_and_authorization) ... ok
+test_actual_wire_identifiers_not_uuid_owner_assumptions (product.test_contract.ContractTests.test_actual_wire_identifiers_not_uuid_owner_assumptions) ... ok
+test_bounds_and_exact_backend (product.test_contract.ContractTests.test_bounds_and_exact_backend) ... ok
+test_canonical_absolute_paths (product.test_contract.ContractTests.test_canonical_absolute_paths) ... ok
+test_distinct_goal_coordinates (product.test_contract.ContractTests.test_distinct_goal_coordinates) ... ok
+test_duplicate_servers_and_required_binding (product.test_contract.ContractTests.test_duplicate_servers_and_required_binding) ... ok
+test_goal_hash_covers_all_goal_identity (product.test_contract.ContractTests.test_goal_hash_covers_all_goal_identity) ... ok
+test_in_memory_size_bound (product.test_contract.ContractTests.test_in_memory_size_bound) ... ok
+test_integer_fields_reject_bools_strings_and_floats (product.test_contract.ContractTests.test_integer_fields_reject_bools_strings_and_floats) ... ok
+test_json_loader_strict_duplicates_nonfinite_utf8_and_size (product.test_contract.ContractTests.test_json_loader_strict_duplicates_nonfinite_utf8_and_size) ... ok
+test_json_only_python_values_and_finiteness (product.test_contract.ContractTests.test_json_only_python_values_and_finiteness) ... ok
+test_loopback_and_secure_urls (product.test_contract.ContractTests.test_loopback_and_secure_urls) ... ok
+test_no_success_promotion (product.test_contract.ContractTests.test_no_success_promotion) ... ok
+test_required_fields (product.test_contract.ContractTests.test_required_fields) ... ok
+test_resume_always_closed_even_with_forged_authority (product.test_contract.ContractTests.test_resume_always_closed_even_with_forged_authority) ... ok
+test_unknown_closed_nested_fields (product.test_contract.ContractTests.test_unknown_closed_nested_fields) ... ok
+test_url_rejections (product.test_contract.ContractTests.test_url_rejections) ... ok
+test_valid_inputs_return_identity_without_mutation (product.test_contract.ContractTests.test_valid_inputs_return_identity_without_mutation) ... ok
+test_versions_no_boolean_float_or_coercion (product.test_contract.ContractTests.test_versions_no_boolean_float_or_coercion) ... ok
+test_corrupt_or_nonprivate_journal_does_not_become_new_instruction (product.test_supervisor.SupervisorTests.test_corrupt_or_nonprivate_journal_does_not_become_new_instruction) ... ok
+test_dispatched_history_cannot_be_rewritten_removed_or_reordered (product.test_supervisor.SupervisorTests.test_dispatched_history_cannot_be_rewritten_removed_or_reordered) ... ok
+test_exact_prepared_mapping_is_single_use (product.test_supervisor.SupervisorTests.test_exact_prepared_mapping_is_single_use) ... ok
+test_exclusive_new_write_refuses_existing_or_symlink (product.test_supervisor.SupervisorTests.test_exclusive_new_write_refuses_existing_or_symlink) ... ok
+test_existing_job_refuses_before_any_backend_or_binding_process (product.test_supervisor.SupervisorTests.test_existing_job_refuses_before_any_backend_or_binding_process) ... ok
+test_goal_and_authorization_and_audit_cannot_be_rebound (product.test_supervisor.SupervisorTests.test_goal_and_authorization_and_audit_cannot_be_rebound) ... ok
+test_no_mapping_or_modified_args_cannot_dispatch (product.test_supervisor.SupervisorTests.test_no_mapping_or_modified_args_cannot_dispatch) ... ok
+test_no_process_or_grant_means_unready (product.test_supervisor.SupervisorTests.test_no_process_or_grant_means_unready) ... ok
+test_real_atomic_close_marks_unsettled_uncertain_without_changing_envelope (product.test_supervisor.SupervisorTests.test_real_atomic_close_marks_unsettled_uncertain_without_changing_envelope) ... ok
+test_unready_never_authorizes_prepared_action (product.test_supervisor.SupervisorTests.test_unready_never_authorizes_prepared_action) ... ok
+test_foreign_malformed_or_nonkill_notification_cannot_set_latch (test_adapter_kill.AdapterKillTests.test_foreign_malformed_or_nonkill_notification_cannot_set_latch) ... ok
+test_kill_precedes_earlier_private_event_in_same_poll (test_adapter_kill.AdapterKillTests.test_kill_precedes_earlier_private_event_in_same_poll) ... ok
+test_kill_without_subscription_persists_and_drops_buffered_results (test_adapter_kill.AdapterKillTests.test_kill_without_subscription_persists_and_drops_buffered_results) ... ok
+test_action_encoding_cannot_cross_deadline (test_aide_session.AuthorityRaceTests.test_action_encoding_cannot_cross_deadline) ... ok
+test_close_cancels_inflight_dial_and_denies_second_start (test_aide_session.AuthorityRaceTests.test_close_cancels_inflight_dial_and_denies_second_start) ... ok
+test_delayed_hello_does_not_extend_expired_grant (test_aide_session.AuthorityRaceTests.test_delayed_hello_does_not_extend_expired_grant) ... ok
+test_duplicate_positive_admission_fails_closed (test_aide_session.AuthorityRaceTests.test_duplicate_positive_admission_fails_closed) ... ok
+test_escaped_jsonl_is_bounded_before_write (test_aide_session.AuthorityRaceTests.test_escaped_jsonl_is_bounded_before_write) ... ok
+test_outcome_before_admission_is_never_released (test_aide_session.AuthorityRaceTests.test_outcome_before_admission_is_never_released) ... ok
+test_queued_unsent_action_cannot_accept_receipts (test_aide_session.AuthorityRaceTests.test_queued_unsent_action_cannot_accept_receipts) ... ok
+test_ready_before_overdue_timer_cannot_write_private_data (test_aide_session.AuthorityRaceTests.test_ready_before_overdue_timer_cannot_write_private_data) ... Executing <Task pending name='Task-57' coro=<AuthorityRaceTests.test_ready_before_overdue_timer_cannot_write_private_data() running at /tmp/hermes-work/c846a929-21ff-4cea-b56b-88875d1be04c/work/connector/runtime/test_aide_session.py:250> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.169 seconds
+ok
+test_resolved_reply_not_released_after_action_expiry_during_drain (test_aide_session.AuthorityRaceTests.test_resolved_reply_not_released_after_action_expiry_during_drain) ... ok
+test_resolved_reply_not_released_after_epoch_change_during_drain (test_aide_session.AuthorityRaceTests.test_resolved_reply_not_released_after_epoch_change_during_drain) ... ok
+test_resolved_reply_not_released_after_grant_expiry_during_drain (test_aide_session.AuthorityRaceTests.test_resolved_reply_not_released_after_grant_expiry_during_drain) ... ok
+test_resolved_reply_not_released_after_stop_during_drain (test_aide_session.AuthorityRaceTests.test_resolved_reply_not_released_after_stop_during_drain) ... ok
+test_blocked_private_writer_cannot_cross_expiry_with_peer_stopped (test_aide_session.ExclusiveExpiryTests.test_blocked_private_writer_cannot_cross_expiry_with_peer_stopped) ... Executing <Task pending name='Task-92' coro=<ExclusiveExpiryTests.test_blocked_private_writer_cannot_cross_expiry_with_peer_stopped() running at /tmp/hermes-work/c846a929-21ff-4cea-b56b-88875d1be04c/work/connector/runtime/test_aide_session.py:393> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.148 seconds
+ok
+test_queued_private_event_revoked_on_grant_expiry (test_aide_session.RevocationQueueTests.test_queued_private_event_revoked_on_grant_expiry) ... ok
+test_queued_private_event_revoked_on_grant_replacement (test_aide_session.RevocationQueueTests.test_queued_private_event_revoked_on_grant_replacement) ... ok
+test_queued_private_event_revoked_on_kill (test_aide_session.RevocationQueueTests.test_queued_private_event_revoked_on_kill) ... ok
+test_aide_delivery_failure_stops_endpoint (test_aide_session.SessionTests.test_aide_delivery_failure_stops_endpoint) ... Executing <Task pending name='Task-125' coro=<SessionTests.asyncSetUp() running at /tmp/hermes-work/c846a929-21ff-4cea-b56b-88875d1be04c/work/connector/runtime/test_aide_session.py:426> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.160 seconds
+ok
+test_backend_close_revokes_endpoint_session (test_aide_session.SessionTests.test_backend_close_revokes_endpoint_session) ... Executing <Task pending name='Task-134' coro=<SessionTests.asyncSetUp() running at /tmp/hermes-work/c846a929-21ff-4cea-b56b-88875d1be04c/work/connector/runtime/test_aide_session.py:426> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.151 seconds
+ok
+test_blocked_aide_event_ack_does_not_delay_kill_fence (test_aide_session.SessionTests.test_blocked_aide_event_ack_does_not_delay_kill_fence) ... Executing <Task pending name='Task-143' coro=<SessionTests.asyncSetUp() running at /tmp/hermes-work/c846a929-21ff-4cea-b56b-88875d1be04c/work/connector/runtime/test_aide_session.py:426> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.184 seconds
+ok
+test_pending_deadline_stops_session_without_replay (test_aide_session.SessionTests.test_pending_deadline_stops_session_without_replay) ... Executing <Task pending name='Task-154' coro=<SessionTests.asyncSetUp() running at /tmp/hermes-work/c846a929-21ff-4cea-b56b-88875d1be04c/work/connector/runtime/test_aide_session.py:426> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.159 seconds
+ok
+test_real_action_and_exact_retry (test_aide_session.SessionTests.test_real_action_and_exact_retry) ... Executing <Task pending name='Task-163' coro=<SessionTests.asyncSetUp() running at /tmp/hermes-work/c846a929-21ff-4cea-b56b-88875d1be04c/work/connector/runtime/test_aide_session.py:426> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.149 seconds
+ok
+test_real_aide_backend_echo (test_aide_session.SessionTests.test_real_aide_backend_echo) ... skipped 'requires pinned private AIDE and working bwrap'
+test_request_snapshot_survives_caller_mutation (test_aide_session.SessionTests.test_request_snapshot_survives_caller_mutation) ... Executing <Task pending name='Task-172' coro=<SessionTests.asyncSetUp() running at /tmp/hermes-work/c846a929-21ff-4cea-b56b-88875d1be04c/work/connector/runtime/test_aide_session.py:426> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.162 seconds
+ok
+test_wrong_agent_denied_before_wire (test_aide_session.SessionTests.test_wrong_agent_denied_before_wire) ... Executing <Task pending name='Task-182' coro=<SessionTests.asyncSetUp() running at /tmp/hermes-work/c846a929-21ff-4cea-b56b-88875d1be04c/work/connector/runtime/test_aide_session.py:426> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.166 seconds
+ok
+test_action_is_lossless_and_does_not_mutate_inputs (test_aide_shim.MappingTests.test_action_is_lossless_and_does_not_mutate_inputs) ... ok
+test_admission_is_not_completion (test_aide_shim.MappingTests.test_admission_is_not_completion) ... ok
+test_binding_scope_is_detached_and_immutable (test_aide_shim.MappingTests.test_binding_scope_is_detached_and_immutable) ... ok
+test_foreign_agent_scope_and_coglet_denied (test_aide_shim.MappingTests.test_foreign_agent_scope_and_coglet_denied) ... ok
+test_json_safe_boundary_integers_preserved (test_aide_shim.MappingTests.test_json_safe_boundary_integers_preserved) ... ok
+test_kill_health_pass_without_reset_or_translation_to_actions (test_aide_shim.MappingTests.test_kill_health_pass_without_reset_or_translation_to_actions) ... ok
+test_malformed_unknown_fields_floats_and_missing_authority_denied (test_aide_shim.MappingTests.test_malformed_unknown_fields_floats_and_missing_authority_denied) ... ok
+test_nested_event_json_unsafe_integers_refused (test_aide_shim.MappingTests.test_nested_event_json_unsafe_integers_refused) ... ok
+test_nested_outcome_json_unsafe_integers_refused (test_aide_shim.MappingTests.test_nested_outcome_json_unsafe_integers_refused) ... ok
+test_reserved_world_kind_is_wrapped_not_aide_control (test_aide_shim.MappingTests.test_reserved_world_kind_is_wrapped_not_aide_control) ... ok
+test_scope_bool_is_not_integer_authority (test_aide_shim.MappingTests.test_scope_bool_is_not_integer_authority) ... ok
+test_terminal_success_and_failure_are_preserved (test_aide_shim.MappingTests.test_terminal_success_and_failure_are_preserved) ... ok
+test_unknown_surface_message_and_oversized_event_refused (test_aide_shim.MappingTests.test_unknown_surface_message_and_oversized_event_refused) ... ok
+test_unmatched_outcomes_never_complete_aide_request (test_aide_shim.MappingTests.test_unmatched_outcomes_never_complete_aide_request) ... ok
+test_kill_notification_and_postkill_refusal_are_preserved (test_aide_shim.SocketMappingTests.test_kill_notification_and_postkill_refusal_are_preserved) ... ok
+test_stale_epoch_is_aide_error_not_success (test_aide_shim.SocketMappingTests.test_stale_epoch_is_aide_error_not_success) ... ok
+test_translated_action_real_custody_and_exact_retry (test_aide_shim.SocketMappingTests.test_translated_action_real_custody_and_exact_retry) ... ok
+test_authenticated_dispatch_durable_exact_retry_and_conflict (test_binding.RuntimeTests.test_authenticated_dispatch_durable_exact_retry_and_conflict) ... ok
+test_child_uses_custody_snapshot_not_replaced_config_path (test_binding.RuntimeTests.test_child_uses_custody_snapshot_not_replaced_config_path) ... ok
+test_duplicate_private_event_owners_refused (test_binding.RuntimeTests.test_duplicate_private_event_owners_refused) ... ok
+test_epoch_coglet_and_arguments_denied_before_endpoint (test_binding.RuntimeTests.test_epoch_coglet_and_arguments_denied_before_endpoint) ... ok
+test_expired_dispatch_lease_cannot_be_revived_before_watchdog_callback (test_binding.RuntimeTests.test_expired_dispatch_lease_cannot_be_revived_before_watchdog_callback) ... ok
+test_fractional_selected_events_cross_authenticated_sdk_and_node_ws (test_binding.RuntimeTests.test_fractional_selected_events_cross_authenticated_sdk_and_node_ws) ... ok
+test_grant_expiry_during_child_wire_fsync_prevents_send (test_binding.RuntimeTests.test_grant_expiry_during_child_wire_fsync_prevents_send) ... ok
+test_grant_expiry_during_parent_stall_prevents_child_dispatch (test_binding.RuntimeTests.test_grant_expiry_during_parent_stall_prevents_child_dispatch) ... ok
+test_grant_expiry_fences_endpoint_and_new_admission (test_binding.RuntimeTests.test_grant_expiry_fences_endpoint_and_new_admission) ... ok
+test_kill_marker_survives_restart_and_only_local_reset_clears (test_binding.RuntimeTests.test_kill_marker_survives_restart_and_only_local_reset_clears) ... ok
+test_kill_stops_child_latches_and_denies (test_binding.RuntimeTests.test_kill_stops_child_latches_and_denies) ... ok
+test_ledger_restart_preserves_terminal_without_resend (test_binding.RuntimeTests.test_ledger_restart_preserves_terminal_without_resend) ... ok
+test_local_kill_fences_queued_private_frame_before_runtime_write (test_binding.RuntimeTests.test_local_kill_fences_queued_private_frame_before_runtime_write) ... ok
+test_lost_ledger_and_rebinding_fail_closed (test_binding.RuntimeTests.test_lost_ledger_and_rebinding_fail_closed) ... ok
+test_numeric_reflection_is_redacted_in_actual_child_audit (test_binding.RuntimeTests.test_numeric_reflection_is_redacted_in_actual_child_audit) ... ok
+test_one_deadline_terminalizes_other_actions_in_shared_stop_domain (test_binding.RuntimeTests.test_one_deadline_terminalizes_other_actions_in_shared_stop_domain) ... ok
+test_parent_hang_lease_closes_endpoint_without_runtime_ack (test_binding.RuntimeTests.test_parent_hang_lease_closes_endpoint_without_runtime_ack) ... ok
+test_pinned_sdk_is_exact (test_binding.RuntimeTests.test_pinned_sdk_is_exact) ... ok
+test_poll_child_restores_exact_mask_on_success_and_exception (test_binding.RuntimeTests.test_poll_child_restores_exact_mask_on_success_and_exception) ... ok
+test_poll_does_not_swallow_current_child_pipe_failure (test_binding.RuntimeTests.test_poll_does_not_swallow_current_child_pipe_failure) ... ok
+test_private_directory_and_uid_required (test_binding.RuntimeTests.test_private_directory_and_uid_required) ... ok
+test_private_output_cannot_cross_grant_expiry_after_queue_check (test_binding.RuntimeTests.test_private_output_cannot_cross_grant_expiry_after_queue_check) ... ok
+test_receive_eof_bounds_stderr_with_inherited_writer (test_binding.RuntimeTests.test_receive_eof_bounds_stderr_with_inherited_writer) ... ok
+test_runtime_closed_before_queued_write_disconnects_cleanly (test_binding.RuntimeTests.test_runtime_closed_before_queued_write_disconnects_cleanly) ... ok
+test_runtime_reset_with_unread_health_stops_cleanly (test_binding.RuntimeTests.test_runtime_reset_with_unread_health_stops_cleanly) ... ok
+test_same_connection_route_aba_cannot_retarget_queued_intent (test_binding.RuntimeTests.test_same_connection_route_aba_cannot_retarget_queued_intent) ... ok
+test_signal_inside_endpoint_poll_retains_live_kill_and_terminal_custody (test_binding.RuntimeTests.test_signal_inside_endpoint_poll_retains_live_kill_and_terminal_custody) ... ok
+test_signal_inside_locked_endpoint_poll_preserves_kill_custody (test_binding.RuntimeTests.test_signal_inside_locked_endpoint_poll_preserves_kill_custody) ... ok
+test_signal_inside_locked_endpoint_send_preserves_kill_custody (test_binding.RuntimeTests.test_signal_inside_locked_endpoint_send_preserves_kill_custody) ... ok
+test_slow_child_start_arms_only_after_ready (test_binding.RuntimeTests.test_slow_child_start_arms_only_after_ready) ... ok
+test_uncertain_crash_recovers_failed_no_effect_replay (test_binding.RuntimeTests.test_uncertain_crash_recovers_failed_no_effect_replay) ... ok
+test_wrong_pid_receives_no_capabilities (test_binding.RuntimeTests.test_wrong_pid_receives_no_capabilities) ... ok
+test_integers_and_plain_shapes_pass_unchanged (test_event_numbers.EventNumberTests.test_integers_and_plain_shapes_pass_unchanged) ... ok
+test_nested_literal_marker_and_prototype_keys_are_not_interpreted (test_event_numbers.EventNumberTests.test_nested_literal_marker_and_prototype_keys_are_not_interpreted) ... ok
+test_nonfinite_nonjson_and_depth_fail_closed (test_event_numbers.EventNumberTests.test_nonfinite_nonjson_and_depth_fail_closed) ... ok
+test_shortest_decimal_roundtrips_binary64_through_json_safe_profile (test_event_numbers.EventNumberTests.test_shortest_decimal_roundtrips_binary64_through_json_safe_profile) ... ok
+
+----------------------------------------------------------------------
+Ran 110 tests in 58.462s
+
+OK (skipped=1)

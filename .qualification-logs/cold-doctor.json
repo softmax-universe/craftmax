@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "repo_dir": "/tmp/hermes-work/c846a929-21ff-4cea-b56b-88875d1be04c/work",
+  "repo": "softmax-universe/craftmax",
+  "lane": "craftmax",
+  "version": 2,
+  "checks_passed": 120,
+  "idea_count": 95,
+  "quiz_count": 17,
+  "errors": [],
+  "warnings": [
+    ".repopt/notes/worker.md#(preamble) exceeds section token budget (3928 > 1000 est. tokens); consider pruning after human/retro review",
+    ".repopt/notes/project.md#(preamble) exceeds section token budget (3703 > 1000 est. tokens); consider pruning after human/retro review",
+    ".repopt/notes/judge.md#(preamble) exceeds section token budget (2514 > 1000 est. tokens); consider pruning after human/retro review"
+  ],
+  "stale_premises": [],
+  "probes": [],
+  "pr_diff": null
+}

@@ -1,0 +1,109 @@
+# Step 0 Blind-First Judge Bundle — `softmax-universe/craftmax` (`a6e53e6...3f0163bca90f91cd49d7c97352b8eebe64613189`)
+
+> **Unsteered Verification Rule:** Execute the blind-check command and subsystem fast checks, and probe valid, boundary, and refusal inputs **before** reading any author PR description, commit prose, or test comments.
+
+## Target Specification: `docs/ideas/wayfolk-owner-delegation.md` — Host-gated owner delegation with dual-checkpoint authority rechecks and work parking
+
+### 1. Problem & Measurable Target
+_(not specified)_
+
+### 2. Black-Box Behavioral Contract & Edge Cases
+_(not specified)_
+
+## Executable Blind-Check Command (`## 3`)
+```sh
+npm --prefix driver test
+```
+
+## Subsystem Fast Checks
+- **`core_design`** (docs/design.md, docs/roadmap.md, docs/stories.md, docs/tests.md, docs/launch.md, docs/demo/, docs/images/, README.md): `python3 -c 'import pathlib,sys; req=("docs/design.md","docs/roadmap.md","docs/stories.md","docs/tests.md","docs/launch.md","README.md","OPTIMIZE.md","AGENTS.md"); missing=[p for p in req if not pathlib.Path(p).is_file()]; wire=pathlib.Path("docs/demo/wire.md").read_text(encoding="utf-8").lower() if pathlib.Path("docs/demo/wire.md").is_file() else ""; leak=[k for k in ("aide-harness","cogletd","coglet","coworld") if k in wire]; sys.exit("Check failed: "+",".join(missing+leak) if (missing or leak) else 0)'`
+- **`ideas_and_specs`** (docs/ideas/, docs/specs/, .repopt/, OPTIMIZE.md, AGENTS.md, .github/workflows/repopt.yml): `python3 -c 'import pathlib,sys; bad=[str(p) for p in pathlib.Path("docs/ideas").glob("*.md") if p.name!="README.md" and not p.read_text(encoding="utf-8").startswith("---\n")]; sys.exit("Missing frontmatter: "+",".join(bad) if bad else 0)'`
+- **`spec`** (spec/): `node --test driver/test/schema.test.mjs driver/test/names.test.mjs driver/test/interface-shapes.test.mjs driver/test/menu-shapes.test.mjs`
+- **`adapter`** (adapter/): `export JAVA_HOME="$(demo/jdk.sh home)" && (cd adapter && ./gradlew --no-daemon test)`
+- **`driver`** (driver/, demo/, docs/evidence/faults/, .github/workflows/demo.yml): `npm --prefix driver test`
+- **`connector`** (connector/): `npm --prefix connector test`
+- **`minds`** (minds/, evals/recordings/): `npm --prefix minds test && node --test minds/villager/`
+
+## Diff Footprint (`git diff --stat a6e53e6...3f0163bca90f91cd49d7c97352b8eebe64613189`)
+```text
+.repopt/notes/worker.md                            |  30 +-
+ .../com/softmax/craftmax/adapter/core/Action.java  |   6 +-
+ .../craftmax/adapter/core/OwnerDelegation.java     | 322 ++++++++
+ .../craftmax/adapter/paper/DelegationCommands.java |  60 ++
+ .../craftmax/adapter/paper/HelperBodies.java       |  44 +-
+ .../craftmax/adapter/paper/HelperCommand.java      |   7 +-
+ .../com/softmax/craftmax/adapter/wire/Codec.java   |   4 +-
+ adapter/src/main/resources/config.yml              |   4 +
+ .../adapter/core/OwnerDelegationCapacityTest.java  |  43 ++
+ .../craftmax/adapter/core/OwnerDelegationTest.java | 505 +++++++++++++
+ .../adapter/paper/HelperBodiesCommandTest.java     |  70 ++
+ .../craftmax/adapter/paper/HelperCommandTest.java  |  11 +-
+ connector/index.mjs                                |   5 +-
+ connector/test/delegation.test.mjs                 |  37 +
+ docs/demo/wire.md                                  |  19 +-
+ docs/design.md                                     |  30 +
+ docs/ideas/README.md                               |   2 +-
+ docs/ideas/wayfolk-owner-delegation.md             |  44 +-
+ docs/knowledge/tool-reference.md                   | 132 +++-
+ driver/conformance/kill.test.mjs                   |   6 +-
+ driver/src/protocol.d.ts                           |  12 +-
+ driver/test-support/send-site-census.snapshot.json | 815 +++++++++++----------
+ minds/core/storage-network.js                      |  71 +-
+ minds/instructions/delegation.js                   |  63 ++
+ minds/instructions/index.js                        |  68 +-
+ minds/limits/dispatch.js                           |  12 +
+ minds/limits/index.js                              |  69 +-
+ minds/test/delegation.test.js                      | 226 ++++++
+ minds/test/limits-dispatch.test.js                 |  52 ++
+ sdk/js/src/client.d.mts                            |   8 +-
+ sdk/js/src/client.mjs                              |   8 +-
+ sdk/js/src/protocol.d.ts                           |  12 +-
+ spec/v0.1/codes.json                               |   6 +-
+ spec/v0.1/defs.json                                |  19 +
+ spec/v0.1/events/body.appeared.json                |  14 +
+ spec/v0.1/events/mc.state.json                     |  14 +
+ .../valid/result.cancelled.authority_revoked.json  |  15 +
+ .../valid/result.rejected.authority_revoked.json   |  15 +
+ spec/v0.1/ops/mc.attack.json                       |   3 +
+ spec/v0.1/ops/mc.blueprint.json                    |   3 +
+ spec/v0.1/ops/mc.clear_area.json                   |   3 +
+ spec/v0.1/ops/mc.collect.json                      |   3 +
+ spec/v0.1/ops/mc.craft.json                        |   3 +
+ spec/v0.1/ops/mc.dig.json                          |   3 +
+ spec/v0.1/ops/mc.eat.json                          |   3 +
+ spec/v0.1/ops/mc.explore.json                      |   3 +
+ spec/v0.1/ops/mc.fill_area.json                    |   3 +
+ spec/v0.1/ops/mc.follow.json                       |   3 +
+ spec/v0.1/ops/mc.goto.json                         |   3 +
+ spec/v0.1/ops/mc.harvest.json                      |   3 +
+ spec/v0.1/ops/mc.pickup.json                       |   3 +
+ spec/v0.1/ops/mc.place.json                        |   3 +
+ spec/v0.1/ops/mc.query.json                        |   3 +
+ spec/v0.1/ops/mc.reply.json                        |   3 +
+ spec/v0.1/ops/mc.sleep.json                        |   3 +
+ spec/v0.1/ops/mc.smelt.json                        |   3 +
+ spec/v0.1/ops/mc.stop.json                         |   3 +
+ spec/v0.1/ops/mc.store.json                        |   3 +
+ spec/v0.1/ops/mc.take.json                         |   3 +
+ spec/v0.1/ops/mc.till_sow.json                     |   3 +
+ spec/v0.1/ops/mc.torch.json                        |   3 +
+ spec/v0.1/ops/mc.view_container.json               |   3 +
+ spec/v0.1/ops/menu.open.json                       |   3 +
+ spec/v0.1/ops/villager.look.json                   |   3 +
+ spec/v0.1/ops/villager.move.json                   |   3 +
+ spec/v0.1/ops/villager.say.json                    |   3 +
+ spec/v0.1/ops/villager.say_local.json              |   3 +
+ spec/v0.1/result.schema.json                       |   6 +-
+ 68 files changed, 2492 insertions(+), 481 deletions(-)
+```
+
+## Required 3-Axis Judge Output Contract
+
+Evaluate independently and emit the following exact axes in your verdict:
+- `AXIS_1_FAITHFUL: PASS | FAIL` — Does behavior satisfy every black-box requirement, edge case, and refusal path without weakening assertions or mocking away the hard part?
+- `AXIS_2_IMPACT: PASS | WEAK_EVIDENCE | FAIL` — Does the change produce a concrete, measurable improvement on the stated target proportional to diff complexity?
+- `AXIS_3_REPO: PASS | FAIL` — Does the diff respect subsystem touch-sets, path/XSS/timeout safety, runtime dependency invariants, and `.repopt/notes/` updates?
+- `OVERALL_VERDICT: APPROVE | REVISE | REJECT`
+
+After issuing your verdict, log ROI telemetry via:
+`repopt record-judge --lane craftmax --verdict approve|request_changes --pr <N> --cp-url $HERMES_AURORA_CP_URL`

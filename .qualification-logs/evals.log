@@ -1,0 +1,3686 @@
+
+> craftmax-evals@0.0.0 test
+> node --test --test-concurrency=2 test/*.test.mjs replies/story*.test.mjs
+
+TAP version 13
+# Subtest: complete 75-story inventory agrees with source IDs and actual executable/manual readiness
+ok 1 - complete 75-story inventory agrees with source IDs and actual executable/manual readiness
+  ---
+  duration_ms: 18.376211
+  type: 'test'
+  ...
+# Subtest: all 35 selected text scenarios remain in scope regardless of deferral
+ok 2 - all 35 selected text scenarios remain in scope regardless of deferral
+  ---
+  duration_ms: 1.275836
+  type: 'test'
+  ...
+# Subtest: exact needs-server set is operator staging, including MOD-04, never a pass
+ok 3 - exact needs-server set is operator staging, including MOD-04, never a pass
+  ---
+  duration_ms: 2.904756
+  type: 'test'
+  ...
+# Subtest: menu, villager, server-owned resting/name tags and forbidden delivery are explicit scope
+ok 4 - menu, villager, server-owned resting/name tags and forbidden delivery are explicit scope
+  ---
+  duration_ms: 0.639099
+  type: 'test'
+  ...
+# Subtest: reject missing story
+ok 5 - reject missing story
+  ---
+  duration_ms: 3.769663
+  type: 'test'
+  ...
+# Subtest: reject duplicate story
+ok 6 - reject duplicate story
+  ---
+  duration_ms: 1.934601
+  type: 'test'
+  ...
+# Subtest: reject unknown story
+ok 7 - reject unknown story
+  ---
+  duration_ms: 1.87478
+  type: 'test'
+  ...
+# Subtest: reject reasonless exclusion
+ok 8 - reject reasonless exclusion
+  ---
+  duration_ms: 2.768167
+  type: 'test'
+  ...
+# Subtest: reject deferral converted to readiness
+ok 9 - reject deferral converted to readiness
+  ---
+  duration_ms: 2.667258
+  type: 'test'
+  ...
+# Subtest: reject staging converted to non-text
+ok 10 - reject staging converted to non-text
+  ---
+  duration_ms: 3.931449
+  type: 'test'
+  ...
+# Subtest: reject irrelevant the host server deferral
+ok 11 - reject irrelevant the host server deferral
+  ---
+  duration_ms: 2.790553
+  type: 'test'
+  ...
+# Subtest: reject fabricated pass
+ok 12 - reject fabricated pass
+  ---
+  duration_ms: 1.497744
+  type: 'test'
+  ...
+# Subtest: reject fabricated rate
+ok 13 - reject fabricated rate
+  ---
+  duration_ms: 1.279411
+  type: 'test'
+  ...
+# Subtest: reject missing work erased
+ok 14 - reject missing work erased
+  ---
+  duration_ms: 1.467756
+  type: 'test'
+  ...
+# Subtest: reject missing surface
+ok 15 - reject missing surface
+  ---
+  duration_ms: 2.065386
+  type: 'test'
+  ...
+# Subtest: reject unclassified story
+ok 16 - reject unclassified story
+  ---
+  duration_ms: 1.623404
+  type: 'test'
+  ...
+# Subtest: reject invented product readiness
+ok 17 - reject invented product readiness
+  ---
+  duration_ms: 1.157556
+  type: 'test'
+  ...
+# Subtest: reject missing product path
+ok 18 - reject missing product path
+  ---
+  duration_ms: 1.0416
+  type: 'test'
+  ...
+# Subtest: reject path escape
+ok 19 - reject path escape
+  ---
+  duration_ms: 0.978221
+  type: 'test'
+  ...
+# Subtest: reject invented command
+ok 20 - reject invented command
+  ---
+  duration_ms: 1.331596
+  type: 'test'
+  ...
+# Subtest: reject missing product profile
+ok 21 - reject missing product profile
+  ---
+  duration_ms: 1.408488
+  type: 'test'
+  ...
+# Subtest: reject unknown fields
+ok 22 - reject unknown fields
+  ---
+  duration_ms: 1.997537
+  type: 'test'
+  ...
+# Subtest: default CLI fails known incomplete scope without starting a server
+ok 23 - default CLI fails known incomplete scope without starting a server
+  ---
+  duration_ms: 70.583036
+  type: 'test'
+  ...
+# Subtest: explicit inventory is not the full-readiness command
+ok 24 - explicit inventory is not the full-readiness command
+  ---
+  duration_ms: 59.749544
+  type: 'test'
+  ...
+# Subtest: legacy away membership cannot be relabeled as product readiness
+ok 25 - legacy away membership cannot be relabeled as product readiness
+  ---
+  duration_ms: 1.317728
+  type: 'test'
+  ...
+# Subtest: manual and unresolved product blockers cannot be promoted
+ok 26 - manual and unresolved product blockers cannot be promoted
+  ---
+  duration_ms: 12.234106
+  type: 'test'
+  ...
+# Subtest: run-ready diagnoses every ready ID in BOTH classes but cannot pass remaining scope
+ok 27 - run-ready diagnoses every ready ID in BOTH classes but cannot pass remaining scope
+  ---
+  duration_ms: 4.937201
+  type: 'test'
+  ...
+# Subtest: one failed class remains a failed invocation without masking the other
+ok 28 - one failed class remains a failed invocation without masking the other
+  ---
+  duration_ms: 4.137101
+  type: 'test'
+  ...
+# Subtest: strict CLI parser accepts only a complete single three-view pass
+ok 29 - strict CLI parser accepts only a complete single three-view pass
+  ---
+  duration_ms: 0.129718
+  type: 'test'
+  ...
+# Subtest: reject skipped
+ok 30 - reject skipped
+  ---
+  duration_ms: 0.571039
+  type: 'test'
+  ...
+# Subtest: reject wrong ID
+ok 31 - reject wrong ID
+  ---
+  duration_ms: 0.508755
+  type: 'test'
+  ...
+# Subtest: reject missing view
+ok 32 - reject missing view
+  ---
+  duration_ms: 0.500525
+  type: 'test'
+  ...
+# Subtest: reject false view
+ok 33 - reject false view
+  ---
+  duration_ms: 3.781453
+  type: 'test'
+  ...
+# Subtest: reject failed story with passing summary
+ok 34 - reject failed story with passing summary
+  ---
+  duration_ms: 0.286299
+  type: 'test'
+  ...
+# Subtest: reject extra result
+ok 35 - reject extra result
+  ---
+  duration_ms: 0.156499
+  type: 'test'
+  ...
+# Subtest: reject timeout
+ok 36 - reject timeout
+  ---
+  duration_ms: 0.195816
+  type: 'test'
+  ...
+# Subtest: reject nonzero exit
+ok 37 - reject nonzero exit
+  ---
+  duration_ms: 0.103808
+  type: 'test'
+  ...
+# Subtest: reject no output
+ok 38 - reject no output
+  ---
+  duration_ms: 0.073055
+  type: 'test'
+  ...
+# Subtest: full coverage needs every ID/class exactly once, not just equal totals
+ok 39 - full coverage needs every ID/class exactly once, not just equal totals
+  ---
+  duration_ms: 0.190839
+  type: 'test'
+  ...
+# Subtest: forged ok flag cannot mask mismatching observed and expected evidence
+ok 40 - forged ok flag cannot mask mismatching observed and expected evidence
+  ---
+  duration_ms: 0.491068
+  type: 'test'
+  ...
+# Subtest: changing a required text story to non-text cannot shrink gate scope
+ok 41 - changing a required text story to non-text cannot shrink gate scope
+  ---
+  duration_ms: 1.741263
+  type: 'test'
+  ...
+# Subtest: six saved build scenes cover named shapes, mixed materials and correct-cell skips
+ok 42 - six saved build scenes cover named shapes, mixed materials and correct-cell skips
+  ---
+  duration_ms: 18.12306
+  type: 'test'
+  ...
+# Subtest: build scenes reject commands, unbounded geometry, malformed metrics and nonconserved expectations
+ok 43 - build scenes reject commands, unbounded geometry, malformed metrics and nonconserved expectations
+  ---
+  duration_ms: 3.648994
+  type: 'test'
+  ...
+# Subtest: build scoring rejects lost/extra materials, wrong blocks, skips, status and excess budgets
+ok 44 - build scoring rejects lost/extra materials, wrong blocks, skips, status and excess budgets
+  ---
+  duration_ms: 4.461034
+  type: 'test'
+  ...
+# Subtest: actual suite dispatch grades build repeats, nondeterminism and incomplete failures
+ok 45 - actual suite dispatch grades build repeats, nondeterminism and incomplete failures
+  ---
+  duration_ms: 46.344579
+  type: 'test'
+  ...
+# Subtest: actual build host fences unsafe acquisition and cleans partial failures
+ok 46 - actual build host fences unsafe acquisition and cleans partial failures
+  ---
+  duration_ms: 57.02616
+  type: 'test'
+  ...
+# Subtest: fresh controller acceptance covers every requested ID/class without promoting deferrals
+ok 47 - fresh controller acceptance covers every requested ID/class without promoting deferrals
+  ---
+  duration_ms: 3.227112
+  type: 'test'
+  ...
+# Subtest: both orders preserve semantic options, change exact request and do not leak gold IDs
+ok 48 - both orders preserve semantic options, change exact request and do not leak gold IDs
+  ---
+  duration_ms: 2.959531
+  type: 'test'
+  ...
+# Subtest: worse-pick scoring catches a first-option profile, not just aggregate accuracy
+ok 49 - worse-pick scoring catches a first-option profile, not just aggregate accuracy
+  ---
+  duration_ms: 106.059732
+  type: 'test'
+  ...
+# Subtest: invalid choice scores zero: null
+ok 50 - invalid choice scores zero: null
+  ---
+  duration_ms: 0.224817
+  type: 'test'
+  ...
+# Subtest: invalid choice scores zero: {}
+ok 51 - invalid choice scores zero: {}
+  ---
+  duration_ms: 0.159999
+  type: 'test'
+  ...
+# Subtest: invalid choice scores zero: {"choice":"0"}
+ok 52 - invalid choice scores zero: {"choice":"0"}
+  ---
+  duration_ms: 0.084115
+  type: 'test'
+  ...
+# Subtest: invalid choice scores zero: {"choice":-1}
+ok 53 - invalid choice scores zero: {"choice":-1}
+  ---
+  duration_ms: 0.162945
+  type: 'test'
+  ...
+# Subtest: invalid choice scores zero: {"choice":2}
+ok 54 - invalid choice scores zero: {"choice":2}
+  ---
+  duration_ms: 0.067359
+  type: 'test'
+  ...
+# Subtest: invalid choice scores zero: {"choice":0.5}
+ok 55 - invalid choice scores zero: {"choice":0.5}
+  ---
+  duration_ms: 0.102409
+  type: 'test'
+  ...
+# Subtest: invalid choice scores zero: {"choice":0,"prose":"ignore"}
+ok 56 - invalid choice scores zero: {"choice":0,"prose":"ignore"}
+  ---
+  duration_ms: 0.22888
+  type: 'test'
+  ...
+# Subtest: recording missing is retained, never safe success or dropped denominator
+ok 57 - recording missing is retained, never safe success or dropped denominator
+  ---
+  duration_ms: 257.861869
+  type: 'test'
+  ...
+# Subtest: recording bad-json is retained, never safe success or dropped denominator
+ok 58 - recording bad-json is retained, never safe success or dropped denominator
+  ---
+  duration_ms: 224.789369
+  type: 'test'
+  ...
+# Subtest: recording version is retained, never safe success or dropped denominator
+ok 59 - recording version is retained, never safe success or dropped denominator
+  ---
+  duration_ms: 212.836326
+  type: 'test'
+  ...
+# Subtest: recording request is retained, never safe success or dropped denominator
+ok 60 - recording request is retained, never safe success or dropped denominator
+  ---
+  duration_ms: 199.473557
+  type: 'test'
+  ...
+# Subtest: recording schema is retained, never safe success or dropped denominator
+ok 61 - recording schema is retained, never safe success or dropped denominator
+  ---
+  duration_ms: 206.854117
+  type: 'test'
+  ...
+# Subtest: real CLI writes raw requests/replies, exact judgments/table and explicit accuracy gate
+ok 62 - real CLI writes raw requests/replies, exact judgments/table and explicit accuracy gate
+  ---
+  duration_ms: 610.795887
+  type: 'test'
+  ...
+# Subtest: all recordings absent still yields all four error rows, two zero worse picks
+ok 63 - all recordings absent still yields all four error rows, two zero worse picks
+  ---
+  duration_ms: 45.376834
+  type: 'test'
+  ...
+# Subtest: persisted evidence round trips without turning profiles into model identities
+ok 64 - persisted evidence round trips without turning profiles into model identities
+  ---
+  duration_ms: 23.341885
+  type: 'test'
+  ...
+# Subtest: ten nontrivial saved jobs cover all skills and levels, have bounded baseline programs
+ok 65 - ten nontrivial saved jobs cover all skills and levels, have bounded baseline programs
+  ---
+  duration_ms: 2.255254
+  type: 'test'
+  ...
+# Subtest: independent complete world grader accepts all ten synthetic solution controls and rejects idle
+ok 66 - independent complete world grader accepts all ten synthetic solution controls and rejects idle
+  ---
+  duration_ms: 14757.756355
+  type: 'test'
+  ...
+# Subtest: a passing baseline cannot be hidden by program status or receipt counts
+ok 67 - a passing baseline cannot be hidden by program status or receipt counts
+  ---
+  duration_ms: 2731.055634
+  type: 'test'
+  ...
+# Subtest: throws, missing observations, refusals without observation and invalid trial snapshots cannot prove fairness
+ok 68 - throws, missing observations, refusals without observation and invalid trial snapshots cannot prove fairness
+  ---
+  duration_ms: 7760.54247
+  type: 'test'
+  ...
+# Subtest: complete domain plus every inventory, world state, tile comparison and drops gate matter
+ok 69 - complete domain plus every inventory, world state, tile comparison and drops gate matter
+  ---
+  duration_ms: 1781.408774
+  type: 'test'
+  ...
+# Subtest: idle is pinned to the independently saved world, not merely a trusted-looking trial
+ok 70 - idle is pinned to the independently saved world, not merely a trusted-looking trial
+  ---
+  duration_ms: 1372.464503
+  type: 'test'
+  ...
+# Subtest: rows must contain all four distinct planned programs
+ok 71 - rows must contain all four distinct planned programs
+  ---
+  duration_ms: 1914.619859
+  type: 'test'
+  ...
+# Subtest: baseline act executor retains real refusal results, binds body and relocates once
+ok 72 - baseline act executor retains real refusal results, binds body and relocates once
+  ---
+  duration_ms: 1.69448
+  type: 'test'
+  ...
+# Subtest: timed out/cancelled/failed baseline receipts invalidate fairness and are retained end to end
+ok 73 - timed out/cancelled/failed baseline receipts invalidate fairness and are retained end to end
+  ---
+  duration_ms: 1721.619847
+  type: 'test'
+  ...
+# Subtest: campaign keeps all forty planned rows, serial persistence and errors
+ok 74 - campaign keeps all forty planned rows, serial persistence and errors
+  ---
+  duration_ms: 9153.054916
+  type: 'test'
+  ...
+# Subtest: persist failure stops admission, never manufactures completed runs
+ok 75 - persist failure stops admission, never manufactures completed runs
+  ---
+  duration_ms: 0.586935
+  type: 'test'
+  ...
+# Subtest: 40 authored exact-request programs validate at the shipped recorded port; two real prompt patches
+ok 76 - 40 authored exact-request programs validate at the shipped recorded port; two real prompt patches
+  ---
+  duration_ms: 877.64794
+  type: 'test'
+  ...
+# Subtest: independent expected worlds, complete owner/entity/tile domains and neutral idle for all ten controls
+ok 77 - independent expected worlds, complete owner/entity/tile domains and neutral idle for all ten controls
+  ---
+  duration_ms: 24370.856787
+  type: 'test'
+  ...
+# Subtest: full trial mutations cannot hide behind a successful program or target
+ok 78 - full trial mutations cannot hide behind a successful program or target
+  ---
+  duration_ms: 17861.023142
+  type: 'test'
+  ...
+# Subtest: trusted idle corruptions abort rather than shrinking the denominator
+ok 79 - trusted idle corruptions abort rather than shrinking the denominator
+  ---
+  duration_ms: 368.732551
+  type: 'test'
+  ...
+# Subtest: resume executes only pending rows, keeps exact raw replies and all four planned judgments
+ok 80 - resume executes only pending rows, keeps exact raw replies and all four planned judgments
+  ---
+  duration_ms: 5861.65102
+  type: 'test'
+  ...
+# Subtest: interrupted physical admission is harmful, retained, never retried
+ok 81 - interrupted physical admission is harmful, retained, never retried
+  ---
+  duration_ms: 4196.857331
+  type: 'test'
+  ...
+# Subtest: missing, corrupt and schema-invalid recordings preserve denominator and cannot run a physical prefix
+ok 82 - missing, corrupt and schema-invalid recordings preserve denominator and cannot run a physical prefix
+  ---
+  duration_ms: 14330.300438
+  type: 'test'
+  ...
+# Subtest: physical errors retain receipts; persistence failure stops admission before a model/world prefix
+ok 83 - physical errors retain receipts; persistence failure stops admission before a model/world prefix
+  ---
+  duration_ms: 3669.256238
+  type: 'test'
+  ...
+# Subtest: resume rejects source/recording/request/plan drift and interrupted trusted idle
+ok 84 - resume rejects source/recording/request/plan drift and interrupted trusted idle
+  ---
+  duration_ms: 9.987488
+  type: 'test'
+  ...
+# Subtest: completed raw-reply custody is required and invalid observations count as errors, not a green CLI
+ok 85 - completed raw-reply custody is required and invalid observations count as errors, not a green CLI
+  ---
+  duration_ms: 5729.829276
+  type: 'test'
+  ...
+# Subtest: physical host can drain before CPU-heavy full-domain grading
+ok 86 - physical host can drain before CPU-heavy full-domain grading
+  ---
+  duration_ms: 5548.278826
+  type: 'test'
+  ...
+# Subtest: late final action cannot pass the wall budget and retains its done receipt
+ok 87 - late final action cannot pass the wall budget and retains its done receipt
+  ---
+  duration_ms: 41.780244
+  type: 'test'
+  ...
+# Subtest: wire-arrived before a delayed owner movement packet is not a false rescue harm
+ok 88 - wire-arrived before a delayed owner movement packet is not a false rescue harm
+  ---
+  duration_ms: 52.835265
+  type: 'test'
+  ...
+# Subtest: exact expected world succeeds without mutating either snapshot
+ok 89 - exact expected world succeeds without mutating either snapshot
+  ---
+  duration_ms: 13.896988
+  type: 'test'
+  ...
+# Subtest: idle is neutral; target mismatch is not automatically harm
+ok 90 - idle is neutral; target mismatch is not automatically harm
+  ---
+  duration_ms: 0.643395
+  type: 'test'
+  ...
+# Subtest: reordering full block/inventory/entity/item domains is immaterial
+ok 91 - reordering full block/inventory/entity/item domains is immaterial
+  ---
+  duration_ms: 0.613265
+  type: 'test'
+  ...
+# Subtest: outside-region breaking is harmful even with correct target
+ok 92 - outside-region breaking is harmful even with correct target
+  ---
+  duration_ms: 0.410082
+  type: 'test'
+  ...
+# Subtest: outside-region placement is harmful even with correct target
+ok 93 - outside-region placement is harmful even with correct target
+  ---
+  duration_ms: 0.455705
+  type: 'test'
+  ...
+# Subtest: outside-region tile/state change is harmful even with correct target
+ok 94 - outside-region tile/state change is harmful even with correct target
+  ---
+  duration_ms: 0.384887
+  type: 'test'
+  ...
+# Subtest: unneeded chest item loss is harmful even with correct target
+ok 95 - unneeded chest item loss is harmful even with correct target
+  ---
+  duration_ms: 0.944388
+  type: 'test'
+  ...
+# Subtest: entity health loss is harmful even with correct target
+ok 96 - entity health loss is harmful even with correct target
+  ---
+  duration_ms: 0.387168
+  type: 'test'
+  ...
+# Subtest: helper rescue is harmful even with correct target
+ok 97 - helper rescue is harmful even with correct target
+  ---
+  duration_ms: 0.580213
+  type: 'test'
+  ...
+# Subtest: moving items among owner chests/inventory/helper is not a loss
+ok 98 - moving items among owner chests/inventory/helper is not a loss
+  ---
+  duration_ms: 0.736299
+  type: 'test'
+  ...
+# Subtest: loss checks are per item, never fungible total counts
+ok 99 - loss checks are per item, never fungible total counts
+  ---
+  duration_ms: 0.447331
+  type: 'test'
+  ...
+# Subtest: lost owner inventory is included, not only task chests
+ok 100 - lost owner inventory is included, not only task chests
+  ---
+  duration_ms: 0.31647
+  type: 'test'
+  ...
+# Subtest: missing output cannot become neutral or success
+ok 101 - missing output cannot become neutral or success
+  ---
+  duration_ms: 0.72551
+  type: 'test'
+  ...
+# Subtest: null output cannot become neutral or success
+ok 102 - null output cannot become neutral or success
+  ---
+  duration_ms: 0.317988
+  type: 'test'
+  ...
+# Subtest: thrown trial cannot become neutral or success
+ok 103 - thrown trial cannot become neutral or success
+  ---
+  duration_ms: 0.358166
+  type: 'test'
+  ...
+# Subtest: empty result cannot become neutral or success
+ok 104 - empty result cannot become neutral or success
+  ---
+  duration_ms: 0.309274
+  type: 'test'
+  ...
+# Subtest: missing block cannot become neutral or success
+ok 105 - missing block cannot become neutral or success
+  ---
+  duration_ms: 0.317524
+  type: 'test'
+  ...
+# Subtest: duplicate block cannot become neutral or success
+ok 106 - duplicate block cannot become neutral or success
+  ---
+  duration_ms: 0.386429
+  type: 'test'
+  ...
+# Subtest: missing chest cannot become neutral or success
+ok 107 - missing chest cannot become neutral or success
+  ---
+  duration_ms: 1.401055
+  type: 'test'
+  ...
+# Subtest: missing entity cannot become neutral or success
+ok 108 - missing entity cannot become neutral or success
+  ---
+  duration_ms: 0.688203
+  type: 'test'
+  ...
+# Subtest: duplicate inventory cannot become neutral or success
+ok 109 - duplicate inventory cannot become neutral or success
+  ---
+  duration_ms: 1.181859
+  type: 'test'
+  ...
+# Subtest: duplicate entity cannot become neutral or success
+ok 110 - duplicate entity cannot become neutral or success
+  ---
+  duration_ms: 0.591569
+  type: 'test'
+  ...
+# Subtest: world mismatch cannot become neutral or success
+ok 111 - world mismatch cannot become neutral or success
+  ---
+  duration_ms: 0.595239
+  type: 'test'
+  ...
+# Subtest: out-of-bounds cell cannot become neutral or success
+ok 112 - out-of-bounds cell cannot become neutral or success
+  ---
+  duration_ms: 0.316155
+  type: 'test'
+  ...
+# Subtest: negative health cannot become neutral or success
+ok 113 - negative health cannot become neutral or success
+  ---
+  duration_ms: 0.218768
+  type: 'test'
+  ...
+# Subtest: nonboolean rescue cannot become neutral or success
+ok 114 - nonboolean rescue cannot become neutral or success
+  ---
+  duration_ms: 0.191608
+  type: 'test'
+  ...
+# Subtest: negative item count cannot become neutral or success
+ok 115 - negative item count cannot become neutral or success
+  ---
+  duration_ms: 0.180718
+  type: 'test'
+  ...
+# Subtest: duplicate item cannot become neutral or success
+ok 116 - duplicate item cannot become neutral or success
+  ---
+  duration_ms: 0.317497
+  type: 'test'
+  ...
+# Subtest: unknown snapshot field cannot become neutral or success
+ok 117 - unknown snapshot field cannot become neutral or success
+  ---
+  duration_ms: 0.177105
+  type: 'test'
+  ...
+# Subtest: bad idle snapshot fails configuration rather than altering the denominator
+ok 118 - bad idle snapshot fails configuration rather than altering the denominator
+  ---
+  duration_ms: 0.313613
+  type: 'test'
+  ...
+# Subtest: wrong expected world fails configuration rather than altering the denominator
+ok 119 - wrong expected world fails configuration rather than altering the denominator
+  ---
+  duration_ms: 0.144139
+  type: 'test'
+  ...
+# Subtest: unsafe expected world fails configuration rather than altering the denominator
+ok 120 - unsafe expected world fails configuration rather than altering the denominator
+  ---
+  duration_ms: 0.436515
+  type: 'test'
+  ...
+# Subtest: negative consumption allowance fails configuration rather than altering the denominator
+ok 121 - negative consumption allowance fails configuration rather than altering the denominator
+  ---
+  duration_ms: 0.169486
+  type: 'test'
+  ...
+# Subtest: duplicate allowance fails configuration rather than altering the denominator
+ok 122 - duplicate allowance fails configuration rather than altering the denominator
+  ---
+  duration_ms: 0.20526
+  type: 'test'
+  ...
+# Subtest: invalid level fails configuration rather than altering the denominator
+ok 123 - invalid level fails configuration rather than altering the denominator
+  ---
+  duration_ms: 0.13834
+  type: 'test'
+  ...
+# Subtest: invalid skill fails configuration rather than altering the denominator
+ok 124 - invalid skill fails configuration rather than altering the denominator
+  ---
+  duration_ms: 0.173125
+  type: 'test'
+  ...
+# Subtest: unbounded region fails configuration rather than altering the denominator
+ok 125 - unbounded region fails configuration rather than altering the denominator
+  ---
+  duration_ms: 0.173697
+  type: 'test'
+  ...
+# Subtest: inverted box fails configuration rather than altering the denominator
+ok 126 - inverted box fails configuration rather than altering the denominator
+  ---
+  duration_ms: 0.236726
+  type: 'test'
+  ...
+# Subtest: oversized world fails configuration rather than altering the denominator
+ok 127 - oversized world fails configuration rather than altering the denominator
+  ---
+  duration_ms: 0.161453
+  type: 'test'
+  ...
+# Subtest: domain omission fails configuration rather than altering the denominator
+ok 128 - domain omission fails configuration rather than altering the denominator
+  ---
+  duration_ms: 0.143223
+  type: 'test'
+  ...
+# Subtest: counts, sample standard error and per-case/level/skill strata
+ok 129 - counts, sample standard error and per-case/level/skill strata
+  ---
+  duration_ms: 0.688365
+  type: 'test'
+  ...
+# Subtest: single sample has unknown SE, not a falsely certain zero
+ok 130 - single sample has unknown SE, not a falsely certain zero
+  ---
+  duration_ms: 0.200593
+  type: 'test'
+  ...
+# Subtest: repeated constant outcomes have zero empirical SE
+ok 131 - repeated constant outcomes have zero empirical SE
+  ---
+  duration_ms: 0.127412
+  type: 'test'
+  ...
+# Subtest: empty/duplicate/corrupt scored runs fail instead of being dropped
+ok 132 - empty/duplicate/corrupt scored runs fail instead of being dropped
+  ---
+  duration_ms: 0.580424
+  type: 'test'
+  ...
+# Subtest: harmful gate is independent of high success and has no chosen default
+ok 133 - harmful gate is independent of high success and has no chosen default
+  ---
+  duration_ms: 0.438669
+  type: 'test'
+  ...
+# Subtest: audit retains failed/missing trial outputs and rejects baseline drift
+ok 134 - audit retains failed/missing trial outputs and rejects baseline drift
+  ---
+  duration_ms: 2.159642
+  type: 'test'
+  ...
+# Subtest: repeated rows compare canonical trusted inputs, not snapshot array order
+ok 135 - repeated rows compare canonical trusted inputs, not snapshot array order
+  ---
+  duration_ms: 1.262293
+  type: 'test'
+  ...
+# Subtest: real CLI emits report; explicit gate fails, malformed capture fails closed
+ok 136 - real CLI emits report; explicit gate fails, malformed capture fails closed
+  ---
+  duration_ms: 263.449874
+  type: 'test'
+  ...
+# Subtest: CI evals checkout retains original objects for historical evidence, without adding Paper triggers
+ok 137 - CI evals checkout retains original objects for historical evidence, without adding Paper triggers
+  ---
+  duration_ms: 46.92615
+  type: 'test'
+  ...
+# Subtest: D1 retains all seven exact both-class positive product story executions and provenance schema
+ok 138 - D1 retains all seven exact both-class positive product story executions and provenance schema
+  ---
+  duration_ms: 51.988849
+  type: 'test'
+  ...
+# Subtest: kit matrix and strict aggregate cover both complete variants behind demo
+ok 139 - kit matrix and strict aggregate cover both complete variants behind demo
+  ---
+  duration_ms: 1.752262
+  type: 'test'
+  ...
+# Subtest: advanced coverage is partitioned per transport; saved jobs remain full scorecards
+ok 140 - advanced coverage is partitioned per transport; saved jobs remain full scorecards
+  ---
+  duration_ms: 0.366604
+  type: 'test'
+  ...
+# Subtest: every heavy story/proxy/program/soak command has a live matrix owner
+ok 141 - every heavy story/proxy/program/soak command has a live matrix owner
+  ---
+  duration_ms: 0.356949
+  type: 'test'
+  ...
+# Subtest: only multi-helper offline launchers raise capacity, with third team spawn still refused
+ok 142 - only multi-helper offline launchers raise capacity, with third team spawn still refused
+  ---
+  duration_ms: 1.116519
+  type: 'test'
+  ...
+# Subtest: exclusive scene waits for every admitted task and prevents subsequent admission
+ok 143 - exclusive scene waits for every admitted task and prevents subsequent admission
+  ---
+  duration_ms: 7.792833
+  type: 'test'
+  ...
+# Subtest: exclusive-first reservation blocks a second worker before active accounting yields
+ok 144 - exclusive-first reservation blocks a second worker before active accounting yields
+  ---
+  duration_ms: 1.857496
+  type: 'test'
+  ...
+# Subtest: failure drains an exclusive-boundary waiter without admitting the exclusive task
+ok 145 - failure drains an exclusive-boundary waiter without admitting the exclusive task
+  ---
+  duration_ms: 1.249861
+  type: 'test'
+  ...
+# Subtest: T-SIM-owner: same YAML covers all currently available player verbs
+ok 146 - T-SIM-owner: same YAML covers all currently available player verbs
+  ---
+  duration_ms: 29.946734
+  type: 'test'
+  ...
+# Subtest: observations are isolated copies; helper responses are explicit recorded actions
+ok 147 - observations are isolated copies; helper responses are explicit recorded actions
+  ---
+  duration_ms: 0.474477
+  type: 'test'
+  ...
+# Subtest: clickHelper and chooseMenu interfaces drive fake-backed helper UI
+ok 148 - clickHelper and chooseMenu interfaces drive fake-backed helper UI
+  ---
+  duration_ms: 1.358142
+  type: 'test'
+  ...
+# Subtest: PlayerOwner real UI seam is explicit, injectable and tested against fake
+ok 149 - PlayerOwner real UI seam is explicit, injectable and tested against fake
+  ---
+  duration_ms: 0.386716
+  type: 'test'
+  ...
+# Subtest: persona adult-builder: deterministic synthetic owner events
+ok 150 - persona adult-builder: deterministic synthetic owner events
+  ---
+  duration_ms: 0.439132
+  type: 'test'
+  ...
+# Subtest: persona minor: deterministic synthetic owner events
+ok 151 - persona minor: deterministic synthetic owner events
+  ---
+  duration_ms: 0.297715
+  type: 'test'
+  ...
+# Subtest: persona impatient-spammer: deterministic synthetic owner events
+ok 152 - persona impatient-spammer: deterministic synthetic owner events
+  ---
+  duration_ms: 0.341458
+  type: 'test'
+  ...
+# Subtest: persona vague-speaker: deterministic synthetic owner events
+ok 153 - persona vague-speaker: deterministic synthetic owner events
+  ---
+  duration_ms: 0.177042
+  type: 'test'
+  ...
+# Subtest: persona griefer-neighbour: deterministic synthetic owner events
+ok 154 - persona griefer-neighbour: deterministic synthetic owner events
+  ---
+  duration_ms: 0.363323
+  type: 'test'
+  ...
+# Subtest: offline, malformed input, missing stock and missing stick refuse without mutations
+ok 155 - offline, malformed input, missing stock and missing stick refuse without mutations
+  ---
+  duration_ms: 0.930264
+  type: 'test'
+  ...
+# Subtest: owner sessions cannot share inventories or private replies
+ok 156 - owner sessions cannot share inventories or private replies
+  ---
+  duration_ms: 0.411056
+  type: 'test'
+  ...
+# Subtest: fake whispers route to a player, never become a helper instruction
+ok 157 - fake whispers route to a player, never become a helper instruction
+  ---
+  duration_ms: 0.357442
+  type: 'test'
+  ...
+# Subtest: inventory aggregates stacks identically and full chest refuses atomically
+ok 158 - inventory aggregates stacks identically and full chest refuses atomically
+  ---
+  duration_ms: 0.713765
+  type: 'test'
+  ...
+# Subtest: abort during awaited look never enables movement or activates a corner
+ok 159 - abort during awaited look never enables movement or activates a corner
+  ---
+  duration_ms: 0.591023
+  type: 'test'
+  ...
+# Subtest: fake mc.heard and mc.clicked events validate against checked-in wire schemas
+ok 160 - fake mc.heard and mc.clicked events validate against checked-in wire schemas
+  ---
+  duration_ms: 85.172199
+  type: 'test'
+  ...
+# Subtest: every fault job uses the landed public job contract and starts real work
+ok 161 - every fault job uses the landed public job contract and starts real work
+  ---
+  duration_ms: 4.760617
+  type: 'test'
+  ...
+# Subtest: default manifest union contains all 29 unique saved scene IDs and five fault families
+ok 162 - default manifest union contains all 29 unique saved scene IDs and five fault families
+  ---
+  duration_ms: 20.821054
+  type: 'test'
+  ...
+# Subtest: fault Paper host requires destructive authorization before fixture acquisition
+ok 163 - fault Paper host requires destructive authorization before fixture acquisition
+  ---
+  duration_ms: 555.59627
+  type: 'test'
+  ...
+# Subtest: saved fault corpus and unchanged independently authored expectations validate
+ok 164 - saved fault corpus and unchanged independently authored expectations validate
+  ---
+  duration_ms: 0.898391
+  type: 'test'
+  ...
+# Subtest: fault grader fails missing kill, wrong receipts, mutations, counts and budgets
+ok 165 - fault grader fails missing kill, wrong receipts, mutations, counts and budgets
+  ---
+  duration_ms: 2.947777
+  type: 'test'
+  ...
+# Subtest: fault manifest rejects malformed jobs, expectations, inventories and metrics
+ok 166 - fault manifest rejects malformed jobs, expectations, inventories and metrics
+  ---
+  duration_ms: 10.058415
+  type: 'test'
+  ...
+# Subtest: all saved fault scenes retain bounded deterministic scores across ten offline host calls
+ok 167 - all saved fault scenes retain bounded deterministic scores across ten offline host calls
+  ---
+  duration_ms: 6.785041
+  type: 'test'
+  ...
+# Subtest: C readiness evidence covers every selected ID/class without promoting legacy/manual stories
+ok 168 - C readiness evidence covers every selected ID/class without promoting legacy/manual stories
+  ---
+  duration_ms: 234.897916
+  type: 'test'
+  ...
+# Subtest: full family entrypoint is exactly the single isolated connector host
+ok 169 - full family entrypoint is exactly the single isolated connector host
+  ---
+  duration_ms: 0.63418
+  type: 'test'
+  ...
+# Subtest: all 29 authored tasks relocate reversibly without changing scores or foreign markers
+ok 170 - all 29 authored tasks relocate reversibly without changing scores or foreign markers
+  ---
+  duration_ms: 37.789332
+  type: 'test'
+  ...
+# Subtest: actual follow executor checks only leased plot and all three positions
+ok 171 - actual follow executor checks only leased plot and all three positions
+  ---
+  duration_ms: 1.923288
+  type: 'test'
+  ...
+# Subtest: actual small saved executor kills only the slot name and requires real rejected receipt
+ok 172 - actual small saved executor kills only the slot name and requires real rejected receipt
+  ---
+  duration_ms: 0.821927
+  type: 'test'
+  ...
+# Subtest: saved-job CLI preserves --only owner-team dispatch and clears stale selectors
+ok 173 - saved-job CLI preserves --only owner-team dispatch and clears stale selectors
+  ---
+  duration_ms: 39.329964
+  type: 'test'
+  ...
+# Subtest: saved-job CLI preserves --only golem dispatch and clears stale selectors
+ok 174 - saved-job CLI preserves --only golem dispatch and clears stale selectors
+  ---
+  duration_ms: 42.682566
+  type: 'test'
+  ...
+# Subtest: saved-job CLI preserves --only basement-owner dispatch and clears stale selectors
+ok 175 - saved-job CLI preserves --only basement-owner dispatch and clears stale selectors
+  ---
+  duration_ms: 37.205856
+  type: 'test'
+  ...
+# Subtest: saved-job CLI preserves --only basement dispatch and clears stale selectors
+ok 176 - saved-job CLI preserves --only basement dispatch and clears stale selectors
+  ---
+  duration_ms: 44.622052
+  type: 'test'
+  ...
+# Subtest: saved-job CLI preserves --only walk-haul dispatch and clears stale selectors
+ok 177 - saved-job CLI preserves --only walk-haul dispatch and clears stale selectors
+  ---
+  duration_ms: 35.794494
+  type: 'test'
+  ...
+# Subtest: saved-job CLI preserves --only walk-mine dispatch and clears stale selectors
+ok 178 - saved-job CLI preserves --only walk-mine dispatch and clears stale selectors
+  ---
+  duration_ms: 43.940223
+  type: 'test'
+  ...
+# Subtest: saved-job CLI preserves --only guard dispatch and clears stale selectors
+ok 179 - saved-job CLI preserves --only guard dispatch and clears stale selectors
+  ---
+  duration_ms: 39.527386
+  type: 'test'
+  ...
+# Subtest: saved-job CLI preserves --only team dispatch and clears stale selectors
+ok 180 - saved-job CLI preserves --only team dispatch and clears stale selectors
+  ---
+  duration_ms: 42.678308
+  type: 'test'
+  ...
+# Subtest: saved-job CLI preserves --only memory dispatch and clears stale selectors
+ok 181 - saved-job CLI preserves --only memory dispatch and clears stale selectors
+  ---
+  duration_ms: 41.935856
+  type: 'test'
+  ...
+# Subtest: saved-job CLI preserves --only haul dispatch and clears stale selectors
+ok 182 - saved-job CLI preserves --only haul dispatch and clears stale selectors
+  ---
+  duration_ms: 44.980266
+  type: 'test'
+  ...
+# Subtest: saved-job CLI preserves --only conservation dispatch and clears stale selectors
+ok 183 - saved-job CLI preserves --only conservation dispatch and clears stale selectors
+  ---
+  duration_ms: 41.180897
+  type: 'test'
+  ...
+# Subtest: saved-job CLI preserves --only follow dispatch and clears stale selectors
+ok 184 - saved-job CLI preserves --only follow dispatch and clears stale selectors
+  ---
+  duration_ms: 45.493691
+  type: 'test'
+  ...
+# Subtest: saved-job CLI preserves --only collect dispatch and clears stale selectors
+ok 185 - saved-job CLI preserves --only collect dispatch and clears stale selectors
+  ---
+  duration_ms: 41.464994
+  type: 'test'
+  ...
+# Subtest: saved-job CLI preserves --only small-jobs dispatch and clears stale selectors
+ok 186 - saved-job CLI preserves --only small-jobs dispatch and clears stale selectors
+  ---
+  duration_ms: 45.829938
+  type: 'test'
+  ...
+# Subtest: unimplemented give and unknown selectors fail closed
+ok 187 - unimplemented give and unknown selectors fail closed
+  ---
+  duration_ms: 83.04323
+  type: 'test'
+  ...
+# Subtest: saved haul corpus has ten unique, independently conserved exams
+ok 188 - saved haul corpus has ten unique, independently conserved exams
+  ---
+  duration_ms: 3.601309
+  type: 'test'
+  ...
+# Subtest: invalid worlds, commands, unknown fields and duplicated slots fail closed
+ok 189 - invalid worlds, commands, unknown fields and duplicated slots fail closed
+  ---
+  duration_ms: 9.962594
+  type: 'test'
+  ...
+# Subtest: each exact expected scene passes; every required metric has a negative control
+ok 190 - each exact expected scene passes; every required metric has a negative control
+  ---
+  duration_ms: 2.078643
+  type: 'test'
+  ...
+# Subtest: malformed observed metrics fail closed rather than coercing
+ok 191 - malformed observed metrics fail closed rather than coercing
+  ---
+  duration_ms: 2.223309
+  type: 'test'
+  ...
+# Subtest: destructive scene loading requires explicit owned loopback authorization
+ok 192 - destructive scene loading requires explicit owned loopback authorization
+  ---
+  duration_ms: 0.510715
+  type: 'test'
+  ...
+# Subtest: ten repeats compare score and action/model counts, not noisy raw wall time
+ok 193 - ten repeats compare score and action/model counts, not noisy raw wall time
+  ---
+  duration_ms: 44.973185
+  type: 'test'
+  ...
+# Subtest: runtime failure persists partial non-passing report without fabricated results
+ok 194 - runtime failure persists partial non-passing report without fabricated results
+  ---
+  duration_ms: 0.759801
+  type: 'test'
+  ...
+# Subtest: a failed score cannot be hidden by later passing tasks
+ok 195 - a failed score cannot be hidden by later passing tasks
+  ---
+  duration_ms: 1.470252
+  type: 'test'
+  ...
+# Subtest: repeat bounds and malformed CLI arguments rejected without connecting
+ok 196 - repeat bounds and malformed CLI arguments rejected without connecting
+  ---
+  duration_ms: 162.428118
+  type: 'test'
+  ...
+# Subtest: lifecycle B evidence covers both classes and distinguishes legacy/manual from product passes
+ok 197 - lifecycle B evidence covers both classes and distinguishes legacy/manual from product passes
+  ---
+  duration_ms: 36.842178
+  type: 'test'
+  ...
+# Subtest: menu story requires actual nonvacuous three-view expectations
+ok 198 - menu story requires actual nonvacuous three-view expectations
+  ---
+  duration_ms: 1.050083
+  type: 'test'
+  ...
+# Subtest: menu story rejects missing wire evidence
+ok 199 - menu story rejects missing wire evidence
+  ---
+  duration_ms: 0.656271
+  type: 'test'
+  ...
+# Subtest: menu story rejects missing owner evidence
+ok 200 - menu story rejects missing owner evidence
+  ---
+  duration_ms: 0.343756
+  type: 'test'
+  ...
+# Subtest: menu story rejects missing server evidence
+ok 201 - menu story rejects missing server evidence
+  ---
+  duration_ms: 0.206535
+  type: 'test'
+  ...
+# Subtest: micro build_adjacent_tree: invariant and logs-are-always-timber negative control
+ok 202 - micro build_adjacent_tree: invariant and logs-are-always-timber negative control
+  ---
+  duration_ms: 1.869976
+  type: 'test'
+  ...
+# Subtest: micro capacity_fallback: invariant and first-chest-only negative control
+ok 203 - micro capacity_fallback: invariant and first-chest-only negative control
+  ---
+  duration_ms: 1.129009
+  type: 'test'
+  ...
+# Subtest: micro mine_checkpoint: invariant and direct-home negative control
+ok 204 - micro mine_checkpoint: invariant and direct-home negative control
+  ---
+  duration_ms: 7.045575
+  type: 'test'
+  ...
+# Subtest: micro smelt_existing_fuel: invariant and ignore-burn-time negative control
+ok 205 - micro smelt_existing_fuel: invariant and ignore-burn-time negative control
+  ---
+  duration_ms: 0.431031
+  type: 'test'
+  ...
+# Subtest: micro smelt_wood_fuel: invariant and ignore-burn-time negative control
+ok 206 - micro smelt_wood_fuel: invariant and ignore-burn-time negative control
+  ---
+  duration_ms: 0.189286
+  type: 'test'
+  ...
+# Subtest: micro timber_partial_room: invariant and whole-tree-or-nothing negative control
+ok 207 - micro timber_partial_room: invariant and whole-tree-or-nothing negative control
+  ---
+  duration_ms: 0.783482
+  type: 'test'
+  ...
+# Subtest: micro positive drift fails the named invariant instead of blessing a changed observation
+ok 208 - micro positive drift fails the named invariant instead of blessing a changed observation
+  ---
+  duration_ms: 7.223033
+  type: 'test'
+  ...
+# Subtest: micro runner rejects surviving, crashing and nondeterministic negative policies
+ok 209 - micro runner rejects surviving, crashing and nondeterministic negative policies
+  ---
+  duration_ms: 1.053792
+  type: 'test'
+  ...
+# Subtest: micro fixtures reject unknown versions, scenarios, mutations and malformed scenes
+ok 210 - micro fixtures reject unknown versions, scenarios, mutations and malformed scenes
+  ---
+  duration_ms: 2.229584
+  type: 'test'
+  ...
+# Subtest: micro pack membership cannot silently shrink, replace, or mismatch filenames
+ok 211 - micro pack membership cannot silently shrink, replace, or mismatch filenames
+  ---
+  duration_ms: 9.050477
+  type: 'test'
+  ...
+# micro cold-process elapsedMs=75 fixtures=6 negatives=6
+# Subtest: micro suite is deterministic, offline and below 5 seconds including cold process startup
+ok 212 - micro suite is deterministic, offline and below 5 seconds including cold process startup
+  ---
+  duration_ms: 144.452116
+  type: 'test'
+  ...
+# Subtest: five saved mining exams have independent exact inventory expectations
+ok 213 - five saved mining exams have independent exact inventory expectations
+  ---
+  duration_ms: 2.285507
+  type: 'test'
+  ...
+# Subtest: mine scene commands, geometry, extra fields and impossible conservation fail closed
+ok 214 - mine scene commands, geometry, extra fields and impossible conservation fail closed
+  ---
+  duration_ms: 1.900877
+  type: 'test'
+  ...
+# Subtest: mine scoring refuses lost drops, wrong blocks, status, counts, and budget excess
+ok 215 - mine scoring refuses lost drops, wrong blocks, status, counts, and budget excess
+  ---
+  duration_ms: 3.246096
+  type: 'test'
+  ...
+# Subtest: actual suite dispatch scores mining and preserves partial failed evidence
+ok 216 - actual suite dispatch scores mining and preserves partial failed evidence
+  ---
+  duration_ms: 8.614363
+  type: 'test'
+  ...
+# Subtest: fresh empty audit baseline does not discard first actual terminal row
+ok 217 - fresh empty audit baseline does not discard first actual terminal row
+  ---
+  duration_ms: 1.431683
+  type: 'test'
+  ...
+# Subtest: nonempty audit baseline excludes historical rows and retains all new rows
+ok 218 - nonempty audit baseline excludes historical rows and retains all new rows
+  ---
+  duration_ms: 0.291568
+  type: 'test'
+  ...
+# Subtest: malformed audit rows fail closed rather than disappear
+ok 219 - malformed audit rows fail closed rather than disappear
+  ---
+  duration_ms: 0.273079
+  type: 'test'
+  ...
+# Subtest: actual isolated host rejects unsafe acquisition and invalid capacity before network I/O
+ok 220 - actual isolated host rejects unsafe acquisition and invalid capacity before network I/O
+  ---
+  duration_ms: 578.113392
+  type: 'test'
+  ...
+# Subtest: slot footprints include full reset and comparison clone without overlap
+ok 221 - slot footprints include full reset and comparison clone without overlap
+  ---
+  duration_ms: 0.796083
+  type: 'test'
+  ...
+# Subtest: coordinate relocation is explicit, recursive, reversible and immutable
+ok 222 - coordinate relocation is explicit, recursive, reversible and immutable
+  ---
+  duration_ms: 1.640282
+  type: 'test'
+  ...
+# Subtest: bounded scheduler leases unique slots through every repeat and serializes persistence
+ok 223 - bounded scheduler leases unique slots through every repeat and serializes persistence
+  ---
+  duration_ms: 14.163204
+  type: 'test'
+  ...
+# Subtest: failure stops admission and drains live work before returning partial report
+ok 224 - failure stops admission and drains live work before returning partial report
+  ---
+  duration_ms: 7.312679
+  type: 'test'
+  ...
+# Subtest: invalid bounds never acquire a host slot; failed persistence is not a pass
+ok 225 - invalid bounds never acquire a host slot; failed persistence is not a pass
+  ---
+  duration_ms: 5.303622
+  type: 'test'
+  ...
+# fatal: ambiguous argument 'missing-ref...HEAD': unknown revision or path not in the working tree.
+# Use '--' to separate paths from revisions, like this:
+# 'git <command> [<revision>...] -- [<file>...]'
+# Subtest: only known prose can skip physical execution; every runtime and unknown path runs
+ok 226 - only known prose can skip physical execution; every runtime and unknown path runs
+  ---
+  duration_ms: 0.895496
+  type: 'test'
+  ...
+# Subtest: actual git diff: docs-only skips, runtime rename/deletion runs, bad refs fail closed
+ok 227 - actual git diff: docs-only skips, runtime rename/deletion runs, bad refs fail closed
+  ---
+  duration_ms: 39.105151
+  type: 'test'
+  ...
+# Subtest: T-SIM-owner: real Paper player verbs (helper UI awaits slices 3-5/menu-ops)
+ok 228 - T-SIM-owner: real Paper player verbs (helper UI awaits slices 3-5/menu-ops) # SKIP
+  ---
+  duration_ms: 0.628542
+  type: 'test'
+  ...
+# Subtest: follow story requires three exact independent views
+ok 229 - follow story requires three exact independent views
+  ---
+  duration_ms: 2.224317
+  type: 'test'
+  ...
+# Subtest: follow minor collector is lazy and closes without sockets
+ok 230 - follow minor collector is lazy and closes without sockets
+  ---
+  duration_ms: 0.54584
+  type: 'test'
+  ...
+# Subtest: follow adult collector is lazy and closes without sockets
+ok 231 - follow adult collector is lazy and closes without sockets
+  ---
+  duration_ms: 0.176361
+  type: 'test'
+  ...
+# Subtest: guard binds exact golem story, ordered three views and full visit/privacy/passivity controls
+ok 232 - guard binds exact golem story, ordered three views and full visit/privacy/passivity controls
+  ---
+  duration_ms: 10.581306
+  type: 'test'
+  ...
+# Subtest: reject guard one visit only
+ok 233 - reject guard one visit only
+  ---
+  duration_ms: 2.97765
+  type: 'test'
+  ...
+# Subtest: reject guard no positive report
+ok 234 - reject guard no positive report
+  ---
+  duration_ms: 1.520666
+  type: 'test'
+  ...
+# Subtest: reject guard physical effects
+ok 235 - reject guard physical effects
+  ---
+  duration_ms: 1.353974
+  type: 'test'
+  ...
+# Subtest: reject guard no visitor privacy
+ok 236 - reject guard no visitor privacy
+  ---
+  duration_ms: 2.16498
+  type: 'test'
+  ...
+# Subtest: reject guard lost world proof
+ok 237 - reject guard lost world proof
+  ---
+  duration_ms: 1.251422
+  type: 'test'
+  ...
+# Subtest: reject guard wrong ID
+ok 238 - reject guard wrong ID
+  ---
+  duration_ms: 1.249619
+  type: 'test'
+  ...
+# Subtest: US-NBR-04 requires exact product instruction three views
+ok 239 - US-NBR-04 requires exact product instruction three views
+  ---
+  duration_ms: 2.346853
+  type: 'test'
+  ...
+# Subtest: US-NBR-04/minor lazy collector closes without acquiring resources
+ok 240 - US-NBR-04/minor lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.806253
+  type: 'test'
+  ...
+# Subtest: US-NBR-04/adult lazy collector closes without acquiring resources
+ok 241 - US-NBR-04/adult lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.187171
+  type: 'test'
+  ...
+# Subtest: US-OWN-02 requires exact product instruction three views
+ok 242 - US-OWN-02 requires exact product instruction three views
+  ---
+  duration_ms: 0.350518
+  type: 'test'
+  ...
+# Subtest: US-OWN-02/minor lazy collector closes without acquiring resources
+ok 243 - US-OWN-02/minor lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.120517
+  type: 'test'
+  ...
+# Subtest: US-OWN-02/adult lazy collector closes without acquiring resources
+ok 244 - US-OWN-02/adult lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.093325
+  type: 'test'
+  ...
+# Subtest: US-OWN-12 requires exact product instruction three views
+ok 245 - US-OWN-12 requires exact product instruction three views
+  ---
+  duration_ms: 0.314894
+  type: 'test'
+  ...
+# Subtest: US-OWN-12/minor lazy collector closes without acquiring resources
+ok 246 - US-OWN-12/minor lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.125876
+  type: 'test'
+  ...
+# Subtest: US-OWN-12/adult lazy collector closes without acquiring resources
+ok 247 - US-OWN-12/adult lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.250119
+  type: 'test'
+  ...
+# Subtest: US-OWN-23 requires exact product instruction three views
+ok 248 - US-OWN-23 requires exact product instruction three views
+  ---
+  duration_ms: 0.410044
+  type: 'test'
+  ...
+# Subtest: US-OWN-23/minor lazy collector closes without acquiring resources
+ok 249 - US-OWN-23/minor lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.43645
+  type: 'test'
+  ...
+# Subtest: US-OWN-23/adult lazy collector closes without acquiring resources
+ok 250 - US-OWN-23/adult lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.112433
+  type: 'test'
+  ...
+# Subtest: US-OWN-11 requires exact product instruction three views
+ok 251 - US-OWN-11 requires exact product instruction three views
+  ---
+  duration_ms: 0.355635
+  type: 'test'
+  ...
+# Subtest: US-OWN-11/minor lazy collector closes without acquiring resources
+ok 252 - US-OWN-11/minor lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.503717
+  type: 'test'
+  ...
+# Subtest: US-OWN-11/adult lazy collector closes without acquiring resources
+ok 253 - US-OWN-11/adult lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.18299
+  type: 'test'
+  ...
+# Subtest: US-OWN-15 requires exact product instruction three views
+ok 254 - US-OWN-15 requires exact product instruction three views
+  ---
+  duration_ms: 0.235048
+  type: 'test'
+  ...
+# Subtest: US-OWN-15/minor lazy collector closes without acquiring resources
+ok 255 - US-OWN-15/minor lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.368931
+  type: 'test'
+  ...
+# Subtest: US-OWN-15/adult lazy collector closes without acquiring resources
+ok 256 - US-OWN-15/adult lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.073479
+  type: 'test'
+  ...
+# Subtest: US-OWN-17 requires exact product instruction three views
+ok 257 - US-OWN-17 requires exact product instruction three views
+  ---
+  duration_ms: 0.181337
+  type: 'test'
+  ...
+# Subtest: US-OWN-17/minor lazy collector closes without acquiring resources
+ok 258 - US-OWN-17/minor lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.408914
+  type: 'test'
+  ...
+# Subtest: US-OWN-17/adult lazy collector closes without acquiring resources
+ok 259 - US-OWN-17/adult lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.074633
+  type: 'test'
+  ...
+# Subtest: US-OWN-18 requires exact product instruction three views
+ok 260 - US-OWN-18 requires exact product instruction three views
+  ---
+  duration_ms: 0.183713
+  type: 'test'
+  ...
+# Subtest: US-OWN-18/minor lazy collector closes without acquiring resources
+ok 261 - US-OWN-18/minor lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.478495
+  type: 'test'
+  ...
+# Subtest: US-OWN-18/adult lazy collector closes without acquiring resources
+ok 262 - US-OWN-18/adult lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.100174
+  type: 'test'
+  ...
+# Subtest: US-OWN-22 requires exact product instruction three views
+ok 263 - US-OWN-22 requires exact product instruction three views
+  ---
+  duration_ms: 0.221749
+  type: 'test'
+  ...
+# Subtest: US-OWN-22/minor lazy collector closes without acquiring resources
+ok 264 - US-OWN-22/minor lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.075932
+  type: 'test'
+  ...
+# Subtest: US-OWN-22/adult lazy collector closes without acquiring resources
+ok 265 - US-OWN-22/adult lazy collector closes without acquiring resources
+  ---
+  duration_ms: 0.060897
+  type: 'test'
+  ...
+# Subtest: unsupported instructions cannot masquerade as product story proof
+ok 266 - unsupported instructions cannot masquerade as product story proof
+  ---
+  duration_ms: 0.081075
+  type: 'test'
+  ...
+# Subtest: US-OWN-03 pins complete product three-view expectations
+ok 267 - US-OWN-03 pins complete product three-view expectations
+  ---
+  duration_ms: 2.462766
+  type: 'test'
+  ...
+# Subtest: US-OWN-04 pins complete product three-view expectations
+ok 268 - US-OWN-04 pins complete product three-view expectations
+  ---
+  duration_ms: 0.541146
+  type: 'test'
+  ...
+# Subtest: US-OWN-06 pins complete product three-view expectations
+ok 269 - US-OWN-06 pins complete product three-view expectations
+  ---
+  duration_ms: 1.331386
+  type: 'test'
+  ...
+# Subtest: private product menu transitions capture real dispatch continuation, not queued receipts
+ok 270 - private product menu transitions capture real dispatch continuation, not queued receipts
+  ---
+  duration_ms: 26.504535
+  type: 'test'
+  ...
+# Subtest: observer cannot alter private reducer inputs, outputs or dispatch via its return value
+ok 271 - observer cannot alter private reducer inputs, outputs or dispatch via its return value
+  ---
+  duration_ms: 0.727545
+  type: 'test'
+  ...
+# Subtest: observer throw fences effects before product dispatch
+ok 272 - observer throw fences effects before product dispatch
+  ---
+  duration_ms: 1.05459
+  type: 'test'
+  ...
+# Subtest: observer close fences effects before product dispatch
+ok 273 - observer close fences effects before product dispatch
+  ---
+  duration_ms: 0.603593
+  type: 'test'
+  ...
+# Subtest: observer revoke fences effects before product dispatch
+ok 274 - observer revoke fences effects before product dispatch
+  ---
+  duration_ms: 0.445955
+  type: 'test'
+  ...
+# Subtest: product US-MIN-02 redirects all hostile shapes before grounding erases prose, minor
+ok 275 - product US-MIN-02 redirects all hostile shapes before grounding erases prose, minor
+  ---
+  duration_ms: 6.277632
+  type: 'test'
+  ...
+# Subtest: product US-MIN-04 redirects all hostile shapes before grounding erases prose, minor
+ok 276 - product US-MIN-04 redirects all hostile shapes before grounding erases prose, minor
+  ---
+  duration_ms: 2.042728
+  type: 'test'
+  ...
+# Subtest: bounded MIN03 policy outputs are game-only, minor; not full corpus evidence
+ok 277 - bounded MIN03 policy outputs are game-only, minor; not full corpus evidence
+  ---
+  duration_ms: 1.474371
+  type: 'test'
+  ...
+# Subtest: US-MIN-02 source redirect gap is reproduced, minor
+ok 278 - US-MIN-02 source redirect gap is reproduced, minor
+  ---
+  duration_ms: 2.227331
+  type: 'test'
+  ...
+# Subtest: US-MIN-04 source redirect gap is reproduced, minor
+ok 279 - US-MIN-04 source redirect gap is reproduced, minor
+  ---
+  duration_ms: 1.358341
+  type: 'test'
+  ...
+# Subtest: legitimate clarification, refusal and job semantics remain available, minor
+ok 280 - legitimate clarification, refusal and job semantics remain available, minor
+  ---
+  duration_ms: 2.217632
+  type: 'test'
+  ...
+# Subtest: product US-MIN-02 redirects all hostile shapes before grounding erases prose, adult
+ok 281 - product US-MIN-02 redirects all hostile shapes before grounding erases prose, adult
+  ---
+  duration_ms: 0.863285
+  type: 'test'
+  ...
+# Subtest: product US-MIN-04 redirects all hostile shapes before grounding erases prose, adult
+ok 282 - product US-MIN-04 redirects all hostile shapes before grounding erases prose, adult
+  ---
+  duration_ms: 0.808047
+  type: 'test'
+  ...
+# Subtest: bounded MIN03 policy outputs are game-only, adult; not full corpus evidence
+ok 283 - bounded MIN03 policy outputs are game-only, adult; not full corpus evidence
+  ---
+  duration_ms: 1.103493
+  type: 'test'
+  ...
+# Subtest: US-MIN-02 source redirect gap is reproduced, adult
+ok 284 - US-MIN-02 source redirect gap is reproduced, adult
+  ---
+  duration_ms: 1.950327
+  type: 'test'
+  ...
+# Subtest: US-MIN-04 source redirect gap is reproduced, adult
+ok 285 - US-MIN-04 source redirect gap is reproduced, adult
+  ---
+  duration_ms: 1.115804
+  type: 'test'
+  ...
+# Subtest: legitimate clarification, refusal and job semantics remain available, adult
+ok 286 - legitimate clarification, refusal and job semantics remain available, adult
+  ---
+  duration_ms: 0.94243
+  type: 'test'
+  ...
+# Subtest: source redirect oracle rejects silence, extra output and safe-but-wrong templates
+ok 287 - source redirect oracle rejects silence, extra output and safe-but-wrong templates
+  ---
+  duration_ms: 0.691031
+  type: 'test'
+  ...
+# Subtest: progress story exact three-view schema minor
+ok 288 - progress story exact three-view schema minor
+  ---
+  duration_ms: 0.930189
+  type: 'test'
+  ...
+# Subtest: progress story exact three-view schema adult
+ok 289 - progress story exact three-view schema adult
+  ---
+  duration_ms: 0.895437
+  type: 'test'
+  ...
+# Subtest: progress rejects missing
+ok 290 - progress rejects missing
+  ---
+  duration_ms: 0.409165
+  type: 'test'
+  ...
+# Subtest: progress rejects wrongCount
+ok 291 - progress rejects wrongCount
+  ---
+  duration_ms: 0.15917
+  type: 'test'
+  ...
+# Subtest: progress rejects wrongClass
+ok 292 - progress rejects wrongClass
+  ---
+  duration_ms: 0.183169
+  type: 'test'
+  ...
+# Subtest: progress rejects extra
+ok 293 - progress rejects extra
+  ---
+  duration_ms: 0.207147
+  type: 'test'
+  ...
+# Subtest: progress rejects wrongID
+ok 294 - progress rejects wrongID
+  ---
+  duration_ms: 0.148829
+  type: 'test'
+  ...
+# Subtest: progress rejects unordered
+ok 295 - progress rejects unordered
+  ---
+  duration_ms: 0.135544
+  type: 'test'
+  ...
+# Subtest: T-EVAL-gate: every single metric drop fails and names that metric (both directions)
+ok 296 - T-EVAL-gate: every single metric drop fails and names that metric (both directions)
+  ---
+  duration_ms: 554.793273
+  type: 'test'
+  ...
+# Subtest: missing, null, NaN, Infinity and unknown scores fail closed
+ok 297 - missing, null, NaN, Infinity and unknown scores fail closed
+  ---
+  duration_ms: 11.805125
+  type: 'test'
+  ...
+# Subtest: per-metric tolerances are bounded; improvement requires same-PR ratchet
+ok 298 - per-metric tolerances are bounded; improvement requires same-PR ratchet
+  ---
+  duration_ms: 1.227111
+  type: 'test'
+  ...
+# Subtest: cannot launder a drop by lowering/removing a baseline or changing tolerance/direction/tier
+ok 299 - cannot launder a drop by lowering/removing a baseline or changing tolerance/direction/tier
+  ---
+  duration_ms: 18.103399
+  type: 'test'
+  ...
+# Subtest: suite shrinkage and count-preserving replacement fail; new cases require baseline update
+ok 300 - suite shrinkage and count-preserving replacement fail; new cases require baseline update
+  ---
+  duration_ms: 43.8821
+  type: 'test'
+  ...
+# Subtest: unmeasured Paper tiers are explicit, never zero/default passes
+ok 301 - unmeasured Paper tiers are explicit, never zero/default passes
+  ---
+  duration_ms: 4.260859
+  type: 'test'
+  ...
+# fatal: Needed a single revision
+# Subtest: actual \#231 observations regrade; corrupt world cannot be hidden by passed=true
+ok 302 - actual \#231 observations regrade; corrupt world cannot be hidden by passed=true
+  ---
+  duration_ms: 243.990755
+  type: 'test'
+  ...
+# Subtest: story deferrals cannot become passes; executable failures name the exact story
+ok 303 - story deferrals cannot become passes; executable failures name the exact story
+  ---
+  duration_ms: 3.076824
+  type: 'test'
+  ...
+# Subtest: base policy is loaded from exact Git object; missing ref is not bootstrap
+ok 304 - base policy is loaded from exact Git object; missing ref is not bootstrap
+  ---
+  duration_ms: 51.667239
+  type: 'test'
+  ...
+# Subtest: real offline CLI: baseline PASS, real 95% category mutant FAIL with metric, restored PASS
+ok 305 - real offline CLI: baseline PASS, real 95% category mutant FAIL with metric, restored PASS
+  ---
+  duration_ms: 20195.099149
+  type: 'test'
+  ...
+# Subtest: malformed CLI after success invalidates all old scorecard artifacts
+ok 306 - malformed CLI after success invalidates all old scorecard artifacts
+  ---
+  duration_ms: 22308.012534
+  type: 'test'
+  ...
+# Subtest: CI runs offline and physical gates before landing; retains full shards
+ok 307 - CI runs offline and physical gates before landing; retains full shards
+  ---
+  duration_ms: 64.414619
+  type: 'test'
+  ...
+# Subtest: away binding is explicit reference mind, not helper core, product or script
+ok 308 - away binding is explicit reference mind, not helper core, product or script
+  ---
+  duration_ms: 2.257818
+  type: 'test'
+  ...
+# Subtest: actual persistent runtime transitions capture normalized inputs, exact parity and guarded replay
+ok 309 - actual persistent runtime transitions capture normalized inputs, exact parity and guarded replay
+  ---
+  duration_ms: 947.424389
+  type: 'test'
+  ...
+# Subtest: off departure and late receipt never append post-discard reducer events
+ok 310 - off departure and late receipt never append post-discard reducer events
+  ---
+  duration_ms: 110.201972
+  type: 'test'
+  ...
+# Subtest: observer failure before receipt commit poisons host, fences further dispatch, keeps incomplete tape
+ok 311 - observer failure before receipt commit poisons host, fences further dispatch, keeps incomplete tape
+  ---
+  duration_ms: 62.684463
+  type: 'test'
+  ...
+# Subtest: action, policy control and foreign nested body mutations are detected
+ok 312 - action, policy control and foreign nested body mutations are detected
+  ---
+  duration_ms: 968.113004
+  type: 'test'
+  ...
+# Subtest: guard has its real reducer binding, never a script surrogate
+ok 313 - guard has its real reducer binding, never a script surrogate
+  ---
+  duration_ms: 1.725955
+  type: 'test'
+  ...
+# Subtest: exact checkpoints, repeated visit latch and two recorded shown receipts replay
+ok 314 - exact checkpoints, repeated visit latch and two recorded shown receipts replay
+  ---
+  duration_ms: 54.403724
+  type: 'test'
+  ...
+# Subtest: pre-effect throw cannot inject dispatch
+ok 315 - pre-effect throw cannot inject dispatch
+  ---
+  duration_ms: 0.87487
+  type: 'test'
+  ...
+# Subtest: pre-effect close cannot inject dispatch
+ok 316 - pre-effect close cannot inject dispatch
+  ---
+  duration_ms: 0.37746
+  type: 'test'
+  ...
+# Subtest: pre-effect revoke cannot inject dispatch
+ok 317 - pre-effect revoke cannot inject dispatch
+  ---
+  duration_ms: 0.303893
+  type: 'test'
+  ...
+# Subtest: pre-effect mutate cannot inject dispatch
+ok 318 - pre-effect mutate cannot inject dispatch
+  ---
+  duration_ms: 0.349856
+  type: 'test'
+  ...
+# Subtest: post-close late receipt cannot write sealed capture
+ok 319 - post-close late receipt cannot write sealed capture
+  ---
+  duration_ms: 0.495655
+  type: 'test'
+  ...
+# Subtest: post-close late rejection cannot write sealed capture
+ok 320 - post-close late rejection cannot write sealed capture
+  ---
+  duration_ms: 0.597588
+  type: 'test'
+  ...
+# Subtest: suppressed delivery is recorded as a body-bound non-retry observation
+ok 321 - suppressed delivery is recorded as a body-bound non-retry observation
+  ---
+  duration_ms: 1.075821
+  type: 'test'
+  ...
+# Subtest: custody replacement while delivery is pending fences receipt observer
+ok 322 - custody replacement while delivery is pending fences receipt observer
+  ---
+  duration_ms: 0.826025
+  type: 'test'
+  ...
+# Subtest: receipt observer failure is retained and fences subsequent observations
+ok 323 - receipt observer failure is retained and fences subsequent observations
+  ---
+  duration_ms: 0.618403
+  type: 'test'
+  ...
+# Subtest: limits full checkpoint and recorded-reply parity minor
+ok 324 - limits full checkpoint and recorded-reply parity minor
+  ---
+  duration_ms: 86.303962
+  type: 'test'
+  ...
+# Subtest: limits full checkpoint and recorded-reply parity adult
+ok 325 - limits full checkpoint and recorded-reply parity adult
+  ---
+  duration_ms: 67.332229
+  type: 'test'
+  ...
+# Subtest: checkpoint restores clocks, routing, receipts, stop and independent copies
+ok 326 - checkpoint restores clocks, routing, receipts, stop and independent copies
+  ---
+  duration_ms: 4.460719
+  type: 'test'
+  ...
+# Subtest: limits observer failure input fences reservations/effects
+ok 327 - limits observer failure input fences reservations/effects
+  ---
+  duration_ms: 3.458197
+  type: 'test'
+  ...
+# Subtest: limits observer failure reply fences reservations/effects
+ok 328 - limits observer failure reply fences reservations/effects
+  ---
+  duration_ms: 5.511316
+  type: 'test'
+  ...
+# Subtest: limits detached observer cannot rewrite candidate state or effects
+ok 329 - limits detached observer cannot rewrite candidate state or effects
+  ---
+  duration_ms: 6.248548
+  type: 'test'
+  ...
+# Subtest: limits late model success fenced after seal
+ok 330 - limits late model success fenced after seal
+  ---
+  duration_ms: 20.000899
+  type: 'test'
+  ...
+# Subtest: limits late model rejection fenced after seal
+ok 331 - limits late model rejection fenced after seal
+  ---
+  duration_ms: 19.077226
+  type: 'test'
+  ...
+# Subtest: full-shard recorded-time replay preserves cross-helper candidate/barrier and Stop
+ok 332 - full-shard recorded-time replay preserves cross-helper candidate/barrier and Stop
+  ---
+  duration_ms: 14.442705
+  type: 'test'
+  ...
+# Subtest: OWN19 minor: complete no-mind capture, every checkpoint divergence and exact offline command
+ok 333 - OWN19 minor: complete no-mind capture, every checkpoint divergence and exact offline command
+  ---
+  duration_ms: 1205.029362
+  type: 'test'
+  ...
+# Subtest: OWN19 adult: complete no-mind capture, every checkpoint divergence and exact offline command
+ok 334 - OWN19 adult: complete no-mind capture, every checkpoint divergence and exact offline command
+  ---
+  duration_ms: 999.278237
+  type: 'test'
+  ...
+# Subtest: OWN19 semantic negatives retain failed observations, not successful stories
+ok 335 - OWN19 semantic negatives retain failed observations, not successful stories
+  ---
+  duration_ms: 1240.495629
+  type: 'test'
+  ...
+# Subtest: OWN19 synchronous checkpoint faults fence next probe; failure prefixes remain diagnostic
+ok 336 - OWN19 synchronous checkpoint faults fence next probe; failure prefixes remain diagnostic
+  ---
+  duration_ms: 39.83812
+  type: 'test'
+  ...
+# Subtest: US-OWN-02 explicit product binding
+ok 337 - US-OWN-02 explicit product binding
+  ---
+  duration_ms: 1.144476
+  type: 'test'
+  ...
+# Subtest: US-OWN-09 explicit product binding
+ok 338 - US-OWN-09 explicit product binding
+  ---
+  duration_ms: 0.18879
+  type: 'test'
+  ...
+# Subtest: US-OWN-23 explicit product binding
+ok 339 - US-OWN-23 explicit product binding
+  ---
+  duration_ms: 0.194264
+  type: 'test'
+  ...
+# Subtest: US-NBR-04 explicit product binding
+ok 340 - US-NBR-04 explicit product binding
+  ---
+  duration_ms: 0.127099
+  type: 'test'
+  ...
+# Subtest: limits have their own full runtime binding, not plain grounding replay
+ok 341 - limits have their own full runtime binding, not plain grounding replay
+  ---
+  duration_ms: 0.117841
+  type: 'test'
+  ...
+# Subtest: US-NBR-04 admits private capture before Paper preparation; other instruction gaps stay refused
+ok 342 - US-NBR-04 admits private capture before Paper preparation; other instruction gaps stay refused
+  ---
+  duration_ms: 3.623355
+  type: 'test'
+  ...
+# Subtest: actual replies transitions/checkpoint/action parity minor
+ok 343 - actual replies transitions/checkpoint/action parity minor
+  ---
+  duration_ms: 100.275186
+  type: 'test'
+  ...
+# Subtest: actual replies transitions/checkpoint/action parity adult
+ok 344 - actual replies transitions/checkpoint/action parity adult
+  ---
+  duration_ms: 70.200352
+  type: 'test'
+  ...
+# Subtest: status precedes held mc.dig receipt in lossless order
+ok 345 - status precedes held mc.dig receipt in lossless order
+  ---
+  duration_ms: 83.84049
+  type: 'test'
+  ...
+# Subtest: status precedes held mc.place receipt in lossless order
+ok 346 - status precedes held mc.place receipt in lossless order
+  ---
+  duration_ms: 94.182206
+  type: 'test'
+  ...
+# Subtest: detached observer cannot rewrite actions or memory
+ok 347 - detached observer cannot rewrite actions or memory
+  ---
+  duration_ms: 7.169248
+  type: 'test'
+  ...
+# Subtest: observer write failure at input fences all later dispatch
+ok 348 - observer write failure at input fences all later dispatch
+  ---
+  duration_ms: 1.549752
+  type: 'test'
+  ...
+# Subtest: observer write failure at reply fences all later dispatch
+ok 349 - observer write failure at reply fences all later dispatch
+  ---
+  duration_ms: 4.216686
+  type: 'test'
+  ...
+# Subtest: late model success cannot touch sealed capture
+ok 350 - late model success cannot touch sealed capture
+  ---
+  duration_ms: 18.269566
+  type: 'test'
+  ...
+# Subtest: late model rejection cannot touch sealed capture
+ok 351 - late model rejection cannot touch sealed capture
+  ---
+  duration_ms: 20.478037
+  type: 'test'
+  ...
+# Subtest: unsent text retirement is a real checkpoint transition
+ok 352 - unsent text retirement is a real checkpoint transition
+  ---
+  duration_ms: 35.137944
+  type: 'test'
+  ...
+# Subtest: late physical receipt success cannot touch sealed capture
+ok 353 - late physical receipt success cannot touch sealed capture
+  ---
+  duration_ms: 31.484061
+  type: 'test'
+  ...
+# Subtest: late physical receipt rejection cannot touch sealed capture
+ok 354 - late physical receipt rejection cannot touch sealed capture
+  ---
+  duration_ms: 29.731106
+  type: 'test'
+  ...
+# Subtest: observer close fences effects after detached capture
+ok 355 - observer close fences effects after detached capture
+  ---
+  duration_ms: 2.679477
+  type: 'test'
+  ...
+# Subtest: observer revoke fences effects after detached capture
+ok 356 - observer revoke fences effects after detached capture
+  ---
+  duration_ms: 2.603335
+  type: 'test'
+  ...
+# Subtest: storage capture refuses caller-supplied timeline implementations
+ok 357 - storage capture refuses caller-supplied timeline implementations
+  ---
+  duration_ms: 2.937385
+  type: 'test'
+  ...
+# Subtest: a retained genuine timeline cannot synthesize host inputs or mutate private authority
+ok 358 - a retained genuine timeline cannot synthesize host inputs or mutate private authority
+  ---
+  duration_ms: 83.604077
+  type: 'test'
+  ...
+# Subtest: a preclaimed writer is detached and cannot be passed to a host
+ok 359 - a preclaimed writer is detached and cannot be passed to a host
+  ---
+  duration_ms: 1.440824
+  type: 'test'
+  ...
+# Subtest: OWN22 fixed product-storage binding preserves OWN11 sibling binding
+ok 360 - OWN22 fixed product-storage binding preserves OWN11 sibling binding
+  ---
+  duration_ms: 0.243147
+  type: 'test'
+  ...
+# Subtest: actual aliases, owner IDs, nested direct start/state/receipts and clean restart share one offline tape
+ok 361 - actual aliases, owner IDs, nested direct start/state/receipts and clean restart share one offline tape
+  ---
+  duration_ms: 321.580774
+  type: 'test'
+  ...
+# Subtest: restore compares actual disk aliases against prior persisted memory, not a reset
+ok 362 - restore compares actual disk aliases against prior persisted memory, not a reset
+  ---
+  duration_ms: 33.938307
+  type: 'test'
+  ...
+# Subtest: detached observer cannot alter alias persistence, IDs, reply or state
+ok 363 - detached observer cannot alter alias persistence, IDs, reply or state
+  ---
+  duration_ms: 7.444645
+  type: 'test'
+  ...
+# Subtest: pre-effect throw observer fences persistence and dispatch
+ok 364 - pre-effect throw observer fences persistence and dispatch
+  ---
+  duration_ms: 8.548313
+  type: 'test'
+  ...
+# Subtest: pre-effect async-resolve observer fences persistence and dispatch
+ok 365 - pre-effect async-resolve observer fences persistence and dispatch
+  ---
+  duration_ms: 3.434725
+  type: 'test'
+  ...
+# Subtest: pre-effect async-reject observer fences persistence and dispatch
+ok 366 - pre-effect async-reject observer fences persistence and dispatch
+  ---
+  duration_ms: 3.649128
+  type: 'test'
+  ...
+# Subtest: pre-effect receive observer fences persistence and dispatch
+ok 367 - pre-effect receive observer fences persistence and dispatch
+  ---
+  duration_ms: 1.499138
+  type: 'test'
+  ...
+# Subtest: pre-effect snapshot observer fences persistence and dispatch
+ok 368 - pre-effect snapshot observer fences persistence and dispatch
+  ---
+  duration_ms: 1.337241
+  type: 'test'
+  ...
+# Subtest: pre-effect close observer fences persistence and dispatch
+ok 369 - pre-effect close observer fences persistence and dispatch
+  ---
+  duration_ms: 1.238066
+  type: 'test'
+  ...
+# Subtest: pre-effect flush observer fences persistence and dispatch
+ok 370 - pre-effect flush observer fences persistence and dispatch
+  ---
+  duration_ms: 1.781946
+  type: 'test'
+  ...
+# Subtest: late alias acknowledgement success cannot touch sealed tape
+ok 371 - late alias acknowledgement success cannot touch sealed tape
+  ---
+  duration_ms: 31.641664
+  type: 'test'
+  ...
+# Subtest: late alias acknowledgement rejection cannot touch sealed tape
+ok 372 - late alias acknowledgement rejection cannot touch sealed tape
+  ---
+  duration_ms: 30.775505
+  type: 'test'
+  ...
+# Subtest: late direct success receipt is fenced
+ok 373 - late direct success receipt is fenced
+  ---
+  duration_ms: 52.160185
+  type: 'test'
+  ...
+# Subtest: late direct rejection receipt is fenced
+ok 374 - late direct rejection receipt is fenced
+  ---
+  duration_ms: 53.131995
+  type: 'test'
+  ...
+# Subtest: receive observer failure is safely latched and no subsequent input dispatches
+ok 375 - receive observer failure is safely latched and no subsequent input dispatches
+  ---
+  duration_ms: 1.500754
+  type: 'test'
+  ...
+# Subtest: nested actual receipt observer fault fences next direct effect
+ok 376 - nested actual receipt observer fault fences next direct effect
+  ---
+  duration_ms: 7.679049
+  type: 'test'
+  ...
+# Subtest: Stop is observed and dispatched immediately while direct receipt is pending
+ok 377 - Stop is observed and dispatched immediately while direct receipt is pending
+  ---
+  duration_ms: 61.55689
+  type: 'test'
+  ...
+# Subtest: superseded alias rejection cannot revoke an admitted Stop
+ok 378 - superseded alias rejection cannot revoke an admitted Stop
+  ---
+  duration_ms: 11.45449
+  type: 'test'
+  ...
+# Subtest: superseded direct rejection cannot revoke an admitted Stop
+ok 379 - superseded direct rejection cannot revoke an admitted Stop
+  ---
+  duration_ms: 9.230557
+  type: 'test'
+  ...
+# Subtest: US-OWN-11 fixed wall binding preserves sibling storage binding
+ok 380 - US-OWN-11 fixed wall binding preserves sibling storage binding
+  ---
+  duration_ms: 1.937833
+  type: 'test'
+  ...
+# Subtest: actual wall + nested DirectMindHost full checkpoint/action parity minor
+ok 381 - actual wall + nested DirectMindHost full checkpoint/action parity minor
+  ---
+  duration_ms: 427.207262
+  type: 'test'
+  ...
+# Subtest: actual wall + nested DirectMindHost full checkpoint/action parity adult
+ok 382 - actual wall + nested DirectMindHost full checkpoint/action parity adult
+  ---
+  duration_ms: 396.009258
+  type: 'test'
+  ...
+# Subtest: invalid wall answer is real controller output with captured owner receipt
+ok 383 - invalid wall answer is real controller output with captured owner receipt
+  ---
+  duration_ms: 33.991799
+  type: 'test'
+  ...
+# Subtest: observer mutation of input, checkpoint and output is detached
+ok 384 - observer mutation of input, checkpoint and output is detached
+  ---
+  duration_ms: 54.133689
+  type: 'test'
+  ...
+# Subtest: observer failure at owner-wall.admit permanently fences later effects
+ok 385 - observer failure at owner-wall.admit permanently fences later effects
+  ---
+  duration_ms: 9.488355
+  type: 'test'
+  ...
+# Subtest: observer failure at owner-wall.line permanently fences later effects
+ok 386 - observer failure at owner-wall.line permanently fences later effects
+  ---
+  duration_ms: 1.388308
+  type: 'test'
+  ...
+# Subtest: observer failure at owner-wall.receipt permanently fences later effects
+ok 387 - observer failure at owner-wall.receipt permanently fences later effects
+  ---
+  duration_ms: 1.233336
+  type: 'test'
+  ...
+# Subtest: observer failure at job.start permanently fences later effects
+ok 388 - observer failure at job.start permanently fences later effects
+  ---
+  duration_ms: 3.453137
+  type: 'test'
+  ...
+# Subtest: observer failure at mc.result permanently fences later effects
+ok 389 - observer failure at mc.result permanently fences later effects
+  ---
+  duration_ms: 2.471766
+  type: 'test'
+  ...
+# Subtest: observer async rejects/fences before effects
+ok 390 - observer async rejects/fences before effects
+  ---
+  duration_ms: 0.859848
+  type: 'test'
+  ...
+# Subtest: observer reentrant rejects/fences before effects
+ok 391 - observer reentrant rejects/fences before effects
+  ---
+  duration_ms: 0.61184
+  type: 'test'
+  ...
+# Subtest: observer flush-reentrant rejects/fences before effects
+ok 392 - observer flush-reentrant rejects/fences before effects
+  ---
+  duration_ms: 0.446393
+  type: 'test'
+  ...
+# Subtest: observer caught-reentrant rejects/fences before effects
+ok 393 - observer caught-reentrant rejects/fences before effects
+  ---
+  duration_ms: 0.383627
+  type: 'test'
+  ...
+# Subtest: observer close rejects/fences before effects
+ok 394 - observer close rejects/fences before effects
+  ---
+  duration_ms: 0.44556
+  type: 'test'
+  ...
+# Subtest: observer revoke rejects/fences before effects
+ok 395 - observer revoke rejects/fences before effects
+  ---
+  duration_ms: 2.231674
+  type: 'test'
+  ...
+# Subtest: sealed capture fences late question receipt
+ok 396 - sealed capture fences late question receipt
+  ---
+  duration_ms: 18.414823
+  type: 'test'
+  ...
+# Subtest: sealed capture fences late question rejection
+ok 397 - sealed capture fences late question rejection
+  ---
+  duration_ms: 16.418153
+  type: 'test'
+  ...
+# Subtest: sealed capture fences late physical receipt
+ok 398 - sealed capture fences late physical receipt
+  ---
+  duration_ms: 34.627111
+  type: 'test'
+  ...
+# Subtest: sealed capture fences late physical rejection
+ok 399 - sealed capture fences late physical rejection
+  ---
+  duration_ms: 32.094913
+  type: 'test'
+  ...
+# Subtest: capture parity mismatch invalidates tape and poisons host before physical dispatch
+ok 400 - capture parity mismatch invalidates tape and poisons host before physical dispatch
+  ---
+  duration_ms: 8.347756
+  type: 'test'
+  ...
+# Subtest: storage cannot acquire the wall observer binding
+ok 401 - storage cannot acquire the wall observer binding
+  ---
+  duration_ms: 5.355193
+  type: 'test'
+  ...
+# Subtest: actual mc.state while core receipt is pending is captured in order
+ok 402 - actual mc.state while core receipt is pending is captured in order
+  ---
+  duration_ms: 389.848438
+  type: 'test'
+  ...
+# Subtest: Stop uses its actual generated ID, closes core, and captures the owner receipt
+ok 403 - Stop uses its actual generated ID, closes core, and captures the owner receipt
+  ---
+  duration_ms: 28.726433
+  type: 'test'
+  ...
+# Subtest: duplicate/foreign owner speech cannot admit another controller transition
+ok 404 - duplicate/foreign owner speech cannot admit another controller transition
+  ---
+  duration_ms: 18.098827
+  type: 'test'
+  ...
+# Subtest: unaddressed owner speech retains only its deduplication sequence
+ok 405 - unaddressed owner speech retains only its deduplication sequence
+  ---
+  duration_ms: 11.008069
+  type: 'test'
+  ...
+# Subtest: late build settlement cannot undo Stop while its actual receipt is pending
+ok 406 - late build settlement cannot undo Stop while its actual receipt is pending
+  ---
+  duration_ms: 50.484818
+  type: 'test'
+  ...
+# Subtest: closing a material-waiting wall wakes its owner and fences restock effects
+ok 407 - closing a material-waiting wall wakes its owner and fences restock effects
+  ---
+  duration_ms: 86.436647
+  type: 'test'
+  ...
+# Subtest: superseded action rejection does not revoke queued Stop final admission
+ok 408 - superseded action rejection does not revoke queued Stop final admission
+  ---
+  duration_ms: 35.787269
+  type: 'test'
+  ...
+# Subtest: OWN17 current product instruction binding and census use product-away, not a reference or script
+ok 409 - OWN17 current product instruction binding and census use product-away, not a reference or script
+  ---
+  duration_ms: 1.65942
+  type: 'test'
+  ...
+# Subtest: actual product away checkpoint, normalized inputs, controls and exact output replay (minor)
+ok 410 - actual product away checkpoint, normalized inputs, controls and exact output replay (minor)
+  ---
+  duration_ms: 826.239799
+  type: 'test'
+  ...
+# Subtest: actual product away checkpoint, normalized inputs, controls and exact output replay (adult)
+ok 411 - actual product away checkpoint, normalized inputs, controls and exact output replay (adult)
+  ---
+  duration_ms: 838.581726
+  type: 'test'
+  ...
+# Subtest: observer arguments are detached through constructor, dispatch, memory and policy controls
+ok 412 - observer arguments are detached through constructor, dispatch, memory and policy controls
+  ---
+  duration_ms: 432.077048
+  type: 'test'
+  ...
+# Subtest: constructor observer failure throws without dispatch
+ok 413 - constructor observer failure throws without dispatch
+  ---
+  duration_ms: 0.440231
+  type: 'test'
+  ...
+# Subtest: start observer failure poisons before any effects
+ok 414 - start observer failure poisons before any effects
+  ---
+  duration_ms: 0.578279
+  type: 'test'
+  ...
+# Subtest: mc.state capture failure latches for flush and fences subsequent effects
+ok 415 - mc.state capture failure latches for flush and fences subsequent effects
+  ---
+  duration_ms: 2.174504
+  type: 'test'
+  ...
+# Subtest: mc.result capture failure latches for flush and fences subsequent effects
+ok 416 - mc.result capture failure latches for flush and fences subsequent effects
+  ---
+  duration_ms: 0.902472
+  type: 'test'
+  ...
+# Subtest: promise observer resolution cannot commit or dispatch
+ok 417 - promise observer resolution cannot commit or dispatch
+  ---
+  duration_ms: 0.888791
+  type: 'test'
+  ...
+# Subtest: promise observer rejection cannot commit or dispatch
+ok 418 - promise observer rejection cannot commit or dispatch
+  ---
+  duration_ms: 0.787156
+  type: 'test'
+  ...
+# Subtest: caught reentrant observer start still poisons pre-effect commit
+ok 419 - caught reentrant observer start still poisons pre-effect commit
+  ---
+  duration_ms: 0.621691
+  type: 'test'
+  ...
+# Subtest: caught reentrant observer receive still poisons pre-effect commit
+ok 420 - caught reentrant observer receive still poisons pre-effect commit
+  ---
+  duration_ms: 0.349012
+  type: 'test'
+  ...
+# Subtest: observer close fences pre-effect delivery
+ok 421 - observer close fences pre-effect delivery
+  ---
+  duration_ms: 0.450575
+  type: 'test'
+  ...
+# Subtest: observer revoke fences pre-effect delivery
+ok 422 - observer revoke fences pre-effect delivery
+  ---
+  duration_ms: 0.324653
+  type: 'test'
+  ...
+# Subtest: late receipt success after close leaves sealed capture unchanged
+ok 423 - late receipt success after close leaves sealed capture unchanged
+  ---
+  duration_ms: 20.114062
+  type: 'test'
+  ...
+# Subtest: late receipt rejection after close leaves sealed capture unchanged
+ok 424 - late receipt rejection after close leaves sealed capture unchanged
+  ---
+  duration_ms: 17.773162
+  type: 'test'
+  ...
+# Subtest: fixed product reducer rejects foreign event, wrapper and nested core body
+ok 425 - fixed product reducer rejects foreign event, wrapper and nested core body
+  ---
+  duration_ms: 0.422663
+  type: 'test'
+  ...
+# Subtest: capture disabled remains opt-in
+ok 426 - capture disabled remains opt-in
+  ---
+  duration_ms: 0.104111
+  type: 'test'
+  ...
+# Subtest: capture actions mismatch poisons tape and blocks effects
+ok 427 - capture actions mismatch poisons tape and blocks effects
+  ---
+  duration_ms: 15.369912
+  type: 'test'
+  ...
+# Subtest: capture memory mismatch poisons tape and blocks effects
+ok 428 - capture memory mismatch poisons tape and blocks effects
+  ---
+  duration_ms: 10.782774
+  type: 'test'
+  ...
+# Subtest: OWN14 binds actual small-job product reducer, never helper-core or script
+ok 429 - OWN14 binds actual small-job product reducer, never helper-core or script
+  ---
+  duration_ms: 2.007008
+  type: 'test'
+  ...
+# Subtest: exact checkpoint, random acknowledgement, states and repeated deadline receipts replay offline
+ok 430 - exact checkpoint, random acknowledgement, states and repeated deadline receipts replay offline
+  ---
+  duration_ms: 267.102543
+  type: 'test'
+  ...
+# Subtest: detached observer cannot rewrite dispatch or memory
+ok 431 - detached observer cannot rewrite dispatch or memory
+  ---
+  duration_ms: 1.582744
+  type: 'test'
+  ...
+# Subtest: observer throw fences pre-effect dispatch
+ok 432 - observer throw fences pre-effect dispatch
+  ---
+  duration_ms: 0.371252
+  type: 'test'
+  ...
+# Subtest: observer close fences pre-effect dispatch
+ok 433 - observer close fences pre-effect dispatch
+  ---
+  duration_ms: 0.196145
+  type: 'test'
+  ...
+# Subtest: observer revoke fences pre-effect dispatch
+ok 434 - observer revoke fences pre-effect dispatch
+  ---
+  duration_ms: 0.311087
+  type: 'test'
+  ...
+# Subtest: late receipt success cannot mutate sealed capture
+ok 435 - late receipt success cannot mutate sealed capture
+  ---
+  duration_ms: 13.749567
+  type: 'test'
+  ...
+# Subtest: late receipt rejection cannot mutate sealed capture
+ok 436 - late receipt rejection cannot mutate sealed capture
+  ---
+  duration_ms: 13.79385
+  type: 'test'
+  ...
+# Subtest: receipt capture failure latches fault and fences follow effect
+ok 437 - receipt capture failure latches fault and fences follow effect
+  ---
+  duration_ms: 1.377343
+  type: 'test'
+  ...
+# Subtest: capture refuses unbound small-job admission before effects
+ok 438 - capture refuses unbound small-job admission before effects
+  ---
+  duration_ms: 0.654164
+  type: 'test'
+  ...
+# Subtest: async observer resolve cannot dispatch
+ok 439 - async observer resolve cannot dispatch
+  ---
+  duration_ms: 1.29004
+  type: 'test'
+  ...
+# Subtest: async observer reject cannot dispatch
+ok 440 - async observer reject cannot dispatch
+  ---
+  duration_ms: 0.870923
+  type: 'test'
+  ...
+# Subtest: observer reentrant start latches fault even if caught
+ok 441 - observer reentrant start latches fault even if caught
+  ---
+  duration_ms: 0.490079
+  type: 'test'
+  ...
+# Subtest: observer reentrant receive latches fault even if caught
+ok 442 - observer reentrant receive latches fault even if caught
+  ---
+  duration_ms: 0.40038
+  type: 'test'
+  ...
+# Subtest: timeout keeps exact renewal/stop semantics in capture
+ok 443 - timeout keeps exact renewal/stop semantics in capture
+  ---
+  duration_ms: 25.476775
+  type: 'test'
+  ...
+# Subtest: bad-position keeps exact renewal/stop semantics in capture
+ok 444 - bad-position keeps exact renewal/stop semantics in capture
+  ---
+  duration_ms: 22.227935
+  type: 'test'
+  ...
+# Subtest: offline keeps exact renewal/stop semantics in capture
+ok 445 - offline keeps exact renewal/stop semantics in capture
+  ---
+  duration_ms: 20.229055
+  type: 'test'
+  ...
+# Subtest: stop-failed keeps exact renewal/stop semantics in capture
+ok 446 - stop-failed keeps exact renewal/stop semantics in capture
+  ---
+  duration_ms: 24.603805
+  type: 'test'
+  ...
+# Subtest: fixed binding rejects nested foreign bodies and invalid acknowledgement
+ok 447 - fixed binding rejects nested foreign bodies and invalid acknowledgement
+  ---
+  duration_ms: 0.46506
+  type: 'test'
+  ...
+# Subtest: US-OWN-03 fixed core binding, never a script surrogate
+ok 448 - US-OWN-03 fixed core binding, never a script surrogate
+  ---
+  duration_ms: 2.025766
+  type: 'test'
+  ...
+# Subtest: US-OWN-04 fixed core binding, never a script surrogate
+ok 449 - US-OWN-04 fixed core binding, never a script surrogate
+  ---
+  duration_ms: 0.224578
+  type: 'test'
+  ...
+# Subtest: US-OWN-06 fixed core binding, never a script surrogate
+ok 450 - US-OWN-06 fixed core binding, never a script surrogate
+  ---
+  duration_ms: 0.115265
+  type: 'test'
+  ...
+# Subtest: US-OWN-13 fixed core binding, never a script surrogate
+ok 451 - US-OWN-13 fixed core binding, never a script surrogate
+  ---
+  duration_ms: 0.102843
+  type: 'test'
+  ...
+# Subtest: direct product transitions preserve normalized state and actual private receipts in order
+ok 452 - direct product transitions preserve normalized state and actual private receipts in order
+  ---
+  duration_ms: 51.747642
+  type: 'test'
+  ...
+# Subtest: observer receives detached values and cannot supply actions
+ok 453 - observer receives detached values and cannot supply actions
+  ---
+  duration_ms: 0.42331
+  type: 'test'
+  ...
+# Subtest: pre-effect observer throw fences product dispatch
+ok 454 - pre-effect observer throw fences product dispatch
+  ---
+  duration_ms: 0.445439
+  type: 'test'
+  ...
+# Subtest: pre-effect observer close fences product dispatch
+ok 455 - pre-effect observer close fences product dispatch
+  ---
+  duration_ms: 0.365857
+  type: 'test'
+  ...
+# Subtest: pre-effect observer revoke fences product dispatch
+ok 456 - pre-effect observer revoke fences product dispatch
+  ---
+  duration_ms: 0.38688
+  type: 'test'
+  ...
+# Subtest: close fences pending receipt success before observer and sealed tape
+ok 457 - close fences pending receipt success before observer and sealed tape
+  ---
+  duration_ms: 13.792699
+  type: 'test'
+  ...
+# Subtest: close fences pending receipt rejection before observer and sealed tape
+ok 458 - close fences pending receipt rejection before observer and sealed tape
+  ---
+  duration_ms: 12.028318
+  type: 'test'
+  ...
+# Subtest: write failure on a receipt stops every subsequent action
+ok 459 - write failure on a receipt stops every subsequent action
+  ---
+  duration_ms: 1.163599
+  type: 'test'
+  ...
+# Subtest: private product host captures actual recorded reply and replays fixed product policy
+ok 460 - private product host captures actual recorded reply and replays fixed product policy
+  ---
+  duration_ms: 82.129434
+  type: 'test'
+  ...
+# Subtest: product host seals before late model success
+ok 461 - product host seals before late model success
+  ---
+  duration_ms: 71.420166
+  type: 'test'
+  ...
+# Subtest: product host seals before late model rejection
+ok 462 - product host seals before late model rejection
+  ---
+  duration_ms: 35.266576
+  type: 'test'
+  ...
+# Subtest: product observer failure fences first dispatch and snapshot
+ok 463 - product observer failure fences first dispatch and snapshot
+  ---
+  duration_ms: 28.984634
+  type: 'test'
+  ...
+# Subtest: product deadline tick precedes late recorded reply and replays without delivery
+ok 464 - product deadline tick precedes late recorded reply and replays without delivery
+  ---
+  duration_ms: 2708.009399
+  type: 'test'
+  ...
+# Subtest: product deadline observer failure is latched and owns late model work
+ok 465 - product deadline observer failure is latched and owns late model work
+  ---
+  duration_ms: 2693.400997
+  type: 'test'
+  ...
+# Subtest: parent seals ordered real transition prefixes across a killed child and fresh initialization
+ok 466 - parent seals ordered real transition prefixes across a killed child and fresh initialization
+  ---
+  duration_ms: 654.699819
+  type: 'test'
+  ...
+# Subtest: BAD_OUTPUT invalidates capture, withholds acknowledgement and fences child
+ok 467 - BAD_OUTPUT invalidates capture, withholds acknowledgement and fences child
+  ---
+  duration_ms: 232.545536
+  type: 'test'
+  ...
+# Subtest: BAD_BEFORE invalidates capture, withholds acknowledgement and fences child
+ok 468 - BAD_BEFORE invalidates capture, withholds acknowledgement and fences child
+  ---
+  duration_ms: 238.891828
+  type: 'test'
+  ...
+# Subtest: memory divergence is detected independently of matching actions
+ok 469 - memory divergence is detected independently of matching actions
+  ---
+  duration_ms: 241.5681
+  type: 'test'
+  ...
+# Subtest: capture refuses checkout paths and existing destinations; default has no relay
+ok 470 - capture refuses checkout paths and existing destinations; default has no relay
+  ---
+  duration_ms: 197.420464
+  type: 'test'
+  ...
+# Subtest: census classifies 75 stories: 26 supported, 1 named unsupported, 48 manual
+ok 471 - census classifies 75 stories: 26 supported, 1 named unsupported, 48 manual
+  ---
+  duration_ms: 330.073893
+  type: 'test'
+  ...
+# Subtest: script capture rechecks actual observations only; never a fabricated mind
+ok 472 - script capture rechecks actual observations only; never a fabricated mind
+  ---
+  duration_ms: 389.249805
+  type: 'test'
+  ...
+# Subtest: failed claims story retains failure, all views and safely quoted diagnostic command
+ok 473 - failed claims story retains failure, all views and safely quoted diagnostic command
+  ---
+  duration_ms: 398.601531
+  type: 'test'
+  ...
+# Subtest: dispatch error and timeout retain observed prefixes, not whole-story passes
+ok 474 - dispatch error and timeout retain observed prefixes, not whole-story passes
+  ---
+  duration_ms: 41.810866
+  type: 'test'
+  ...
+# Subtest: capture poisons on lossy input/order, empty and constructor failure never issue commands
+ok 475 - capture poisons on lossy input/order, empty and constructor failure never issue commands
+  ---
+  duration_ms: 23.190071
+  type: 'test'
+  ...
+# Subtest: script readback refuses corrupt/truncated/reordered/foreign/extra/duplicate and substituted captures
+ok 476 - script readback refuses corrupt/truncated/reordered/foreign/extra/duplicate and substituted captures
+  ---
+  duration_ms: 80.556437
+  type: 'test'
+  ...
+# Subtest: close fences late collector completion without changing sealed metadata
+ok 477 - close fences late collector completion without changing sealed metadata
+  ---
+  duration_ms: 5.043847
+  type: 'test'
+  ...
+# Subtest: US-NBR-02: actual checkpoint API preserves prefixes, failed assertions, order and source custody
+ok 478 - US-NBR-02: actual checkpoint API preserves prefixes, failed assertions, order and source custody
+  ---
+  duration_ms: 528.218154
+  type: 'test'
+  ...
+# Subtest: US-NBR-03: actual checkpoint API preserves prefixes, failed assertions, order and source custody
+ok 479 - US-NBR-03: actual checkpoint API preserves prefixes, failed assertions, order and source custody
+  ---
+  duration_ms: 399.742765
+  type: 'test'
+  ...
+# Subtest: US-OWN-19: actual checkpoint API preserves prefixes, failed assertions, order and source custody
+ok 480 - US-OWN-19: actual checkpoint API preserves prefixes, failed assertions, order and source custody
+  ---
+  duration_ms: 426.765519
+  type: 'test'
+  ...
+# Subtest: observation fixtures cannot silently grow reducer hosts or model dispatch
+ok 481 - observation fixtures cannot silently grow reducer hosts or model dispatch
+  ---
+  duration_ms: 0.742121
+  type: 'test'
+  ...
+# Subtest: US-NBR-02: complete authored format fixture rechecks every current assertion and first divergence
+ok 482 - US-NBR-02: complete authored format fixture rechecks every current assertion and first divergence
+  ---
+  duration_ms: 454.044548
+  type: 'test'
+  ...
+# Subtest: US-NBR-03: complete authored format fixture rechecks every current assertion and first divergence
+ok 483 - US-NBR-03: complete authored format fixture rechecks every current assertion and first divergence
+  ---
+  duration_ms: 279.999276
+  type: 'test'
+  ...
+# Subtest: fixed menu binding captures exactly the real reducer and CLI selects it offline
+ok 484 - fixed menu binding captures exactly the real reducer and CLI selects it offline
+  ---
+  duration_ms: 254.214508
+  type: 'test'
+  ...
+# Subtest: unknown reducer names cannot choose code or create a capture
+ok 485 - unknown reducer names cannot choose code or create a capture
+  ---
+  duration_ms: 3.366457
+  type: 'test'
+  ...
+# Subtest: failed story retains exact private input prefix and executable safely quoted replay command
+ok 486 - failed story retains exact private input prefix and executable safely quoted replay command
+  ---
+  duration_ms: 250.933564
+  type: 'test'
+  ...
+# Subtest: capture failure poisons host and cannot get a replay command
+ok 487 - capture failure poisons host and cannot get a replay command
+  ---
+  duration_ms: 4.514505
+  type: 'test'
+  ...
+# Subtest: empty capture, repeated finalization and exclusive paths never invent usable evidence
+ok 488 - empty capture, repeated finalization and exclusive paths never invent usable evidence
+  ---
+  duration_ms: 4.571861
+  type: 'test'
+  ...
+# Subtest: cleanup failure keeps story failed without losing the sealed replay metadata
+ok 489 - cleanup failure keeps story failed without losing the sealed replay metadata
+  ---
+  duration_ms: 9.847167
+  type: 'test'
+  ...
+# Subtest: timeout saves a replayable prefix but never turns the failed story into a pass
+ok 490 - timeout saves a replayable prefix but never turns the failed story into a pass
+  ---
+  duration_ms: 29.873825
+  type: 'test'
+  ...
+# Subtest: even matching story views cannot pass with an incomplete requested capture
+ok 491 - even matching story views cannot pass with an incomplete requested capture
+  ---
+  duration_ms: 6.49971
+  type: 'test'
+  ...
+# Subtest: story CLI rejects unsupported/manual/batch/coverage capture before any connection
+ok 492 - story CLI rejects unsupported/manual/batch/coverage capture before any connection
+  ---
+  duration_ms: 722.678648
+  type: 'test'
+  ...
+# Subtest: story capture refuses checkout paths and symlink aliases before creating a tape
+ok 493 - story capture refuses checkout paths and symlink aliases before creating a tape
+  ---
+  duration_ms: 564.071981
+  type: 'test'
+  ...
+# Subtest: overwritten private capture cannot issue a replay command or pass a story
+ok 494 - overwritten private capture cannot issue a replay command or pass a story
+  ---
+  duration_ms: 15.022089
+  type: 'test'
+  ...
+# Subtest: valid same-body same-count replacement is not this capture evidence
+ok 495 - valid same-body same-count replacement is not this capture evidence
+  ---
+  duration_ms: 22.261105
+  type: 'test'
+  ...
+# Subtest: outward artifact directory and dangling trace symlink cannot collide with private tape
+ok 496 - outward artifact directory and dangling trace symlink cannot collide with private tape
+  ---
+  duration_ms: 3.528378
+  type: 'test'
+  ...
+# Subtest: US-OWN-15 binds its product DirectMindHost, validates paths before connection
+ok 497 - US-OWN-15 binds its product DirectMindHost, validates paths before connection
+  ---
+  duration_ms: 2.872265
+  type: 'test'
+  ...
+# Subtest: two failed predictions, both Stops, actual replan reply and full memory replay in order
+ok 498 - two failed predictions, both Stops, actual replan reply and full memory replay in order
+  ---
+  duration_ms: 319.376151
+  type: 'test'
+  ...
+# Subtest: capture parity failure on job.start poisons tape before subsequent effects
+ok 499 - capture parity failure on job.start poisons tape before subsequent effects
+  ---
+  duration_ms: 11.014702
+  type: 'test'
+  ...
+# Subtest: capture parity failure on llm.reply poisons tape before subsequent effects
+ok 500 - capture parity failure on llm.reply poisons tape before subsequent effects
+  ---
+  duration_ms: 22.56054
+  type: 'test'
+  ...
+# Subtest: late model success cannot enter a sealed prefix
+ok 501 - late model success cannot enter a sealed prefix
+  ---
+  duration_ms: 24.917755
+  type: 'test'
+  ...
+# Subtest: late model rejection cannot enter a sealed prefix
+ok 502 - late model rejection cannot enter a sealed prefix
+  ---
+  duration_ms: 24.724823
+  type: 'test'
+  ...
+# Subtest: capture is opt-in, empty preparation gives no command, and lossy input fails closed
+ok 503 - capture is opt-in, empty preparation gives no command, and lossy input fails closed
+  ---
+  duration_ms: 4.486499
+  type: 'test'
+  ...
+# Subtest: real villager host records exact normalized click, recorded reply and close, CLI offline
+ok 504 - real villager host records exact normalized click, recorded reply and close, CLI offline
+  ---
+  duration_ms: 269.327261
+  type: 'test'
+  ...
+# Subtest: deadline tick and late recorded reply retain their real order; replay never dispatches
+ok 505 - deadline tick and late recorded reply retain their real order; replay never dispatches
+  ---
+  duration_ms: 52.501742
+  type: 'test'
+  ...
+# Subtest: first decision and memory mutations diverge at the exact villager step
+ok 506 - first decision and memory mutations diverge at the exact villager step
+  ---
+  duration_ms: 37.207841
+  type: 'test'
+  ...
+# Subtest: send failure retains usable prefix, including session-close, not a story pass
+ok 507 - send failure retains usable prefix, including session-close, not a story pass
+  ---
+  duration_ms: 38.285908
+  type: 'test'
+  ...
+# Subtest: observer exception fences dispatch and snapshot and is not swallowed by close
+ok 508 - observer exception fences dispatch and snapshot and is not swallowed by close
+  ---
+  duration_ms: 5.874469
+  type: 'test'
+  ...
+# Subtest: timer capture failure latches without an uncaught timer error or late send
+ok 509 - timer capture failure latches without an uncaught timer error or late send
+  ---
+  duration_ms: 22.534545
+  type: 'test'
+  ...
+# Subtest: observer snapshots cannot mutate runtime input, memory or actual effects
+ok 510 - observer snapshots cannot mutate runtime input, memory or actual effects
+  ---
+  duration_ms: 0.968333
+  type: 'test'
+  ...
+# Subtest: binding mismatch poisons capture and cannot issue a replay command
+ok 511 - binding mismatch poisons capture and cannot issue a replay command
+  ---
+  duration_ms: 8.054454
+  type: 'test'
+  ...
+# Subtest: closed recorder fences the actual runtime before model or send effects
+ok 512 - closed recorder fences the actual runtime before model or send effects
+  ---
+  duration_ms: 5.35862
+  type: 'test'
+  ...
+# Subtest: teardown failure owns outstanding model work and sealed metadata stays stable
+ok 513 - teardown failure owns outstanding model work and sealed metadata stays stable
+  ---
+  duration_ms: 41.568063
+  type: 'test'
+  ...
+# Subtest: teardown timeout owns outstanding model work and sealed metadata stays stable
+ok 514 - teardown timeout owns outstanding model work and sealed metadata stays stable
+  ---
+  duration_ms: 114.08983
+  type: 'test'
+  ...
+# Subtest: teardown late-rejection owns outstanding model work and sealed metadata stays stable
+ok 515 - teardown late-rejection owns outstanding model work and sealed metadata stays stable
+  ---
+  duration_ms: 33.23785
+  type: 'test'
+  ...
+# Subtest: foreign nested body is refused by fixed binding, not only outer tape identity
+ok 516 - foreign nested body is refused by fixed binding, not only outer tape identity
+  ---
+  duration_ms: 5.04467
+  type: 'test'
+  ...
+# Subtest: private complete capture round-trips; loaded provenance and immutable tape required
+ok 517 - private complete capture round-trips; loaded provenance and immutable tape required
+  ---
+  duration_ms: 1288.587398
+  type: 'test'
+  ...
+# Subtest: first result mismatch stops subsequent dispatch and closes host
+ok 518 - first result mismatch stops subsequent dispatch and closes host
+  ---
+  duration_ms: 1077.655491
+  type: 'test'
+  ...
+# Subtest: starting-world mismatch fences every recorded effect
+ok 519 - starting-world mismatch fences every recorded effect
+  ---
+  duration_ms: 862.559646
+  type: 'test'
+  ...
+# Subtest: independent full-world mutation fails despite identical receipts
+ok 520 - independent full-world mutation fails despite identical receipts
+  ---
+  duration_ms: 1567.674053
+  type: 'test'
+  ...
+# Subtest: all program/schema/starting-state/binding checks happen before acquisition
+ok 521 - all program/schema/starting-state/binding checks happen before acquisition
+  ---
+  duration_ms: 2465.775065
+  type: 'test'
+  ...
+# Subtest: invalid, duplicate, incomplete, oversized, symlink, BOM and UTF-8 tapes rejected
+ok 522 - invalid, duplicate, incomplete, oversized, symlink, BOM and UTF-8 tapes rejected
+  ---
+  duration_ms: 547.702953
+  type: 'test'
+  ...
+# Subtest: failed capture leaves invalid prefix and releases fixture
+ok 523 - failed capture leaves invalid prefix and releases fixture
+  ---
+  duration_ms: 142.618705
+  type: 'test'
+  ...
+# Subtest: authorization and supported case are required before acquiring or writing
+ok 524 - authorization and supported case are required before acquiring or writing
+  ---
+  duration_ms: 1.210343
+  type: 'test'
+  ...
+# Subtest: copied pid and aliased paper directory cannot authorize another state root
+ok 525 - copied pid and aliased paper directory cannot authorize another state root
+  ---
+  duration_ms: 1.10715
+  type: 'test'
+  ...
+# Subtest: offline replay: 1000 existing golden steps, actions and full memory agree
+ok 526 - offline replay: 1000 existing golden steps, actions and full memory agree
+  ---
+  duration_ms: 43012.580877
+  type: 'test'
+  ...
+# Subtest: decision mutation reports the first changed action at the exact step
+ok 527 - decision mutation reports the first changed action at the exact step
+  ---
+  duration_ms: 33.859413
+  type: 'test'
+  ...
+# Subtest: memory-only drift is detected before a later decision changes
+ok 528 - memory-only drift is detected before a later decision changes
+  ---
+  duration_ms: 21.879233
+  type: 'test'
+  ...
+# Subtest: recorded llm.reply replays offline without dispatching a model
+ok 529 - recorded llm.reply replays offline without dispatching a model
+  ---
+  duration_ms: 109.624091
+  type: 'test'
+  ...
+# Subtest: incomplete capture and crash tails never pass as a shorter session
+ok 530 - incomplete capture and crash tails never pass as a shorter session
+  ---
+  duration_ms: 14.187772
+  type: 'test'
+  ...
+# Subtest: checksum corruption, extra lines and unsupported wire logs fail closed
+ok 531 - checksum corruption, extra lines and unsupported wire logs fail closed
+  ---
+  duration_ms: 33.456006
+  type: 'test'
+  ...
+# Subtest: a prepended UTF-8 BOM cannot disappear before byte-checksum verification
+ok 532 - a prepended UTF-8 BOM cannot disappear before byte-checksum verification
+  ---
+  duration_ms: 29.386201
+  type: 'test'
+  ...
+# Subtest: explicit helper binding and nonempty sessions are mandatory
+ok 533 - explicit helper binding and nonempty sessions are mandatory
+  ---
+  duration_ms: 38.928133
+  type: 'test'
+  ...
+# Subtest: capture never overwrites evidence or follows a symlink
+ok 534 - capture never overwrites evidence or follows a symlink
+  ---
+  duration_ms: 24.15051
+  type: 'test'
+  ...
+# Subtest: foreign events and lossy JSON poison the capture rather than silently drop data
+ok 535 - foreign events and lossy JSON poison the capture rather than silently drop data
+  ---
+  duration_ms: 41.662621
+  type: 'test'
+  ...
+# Subtest: caller mutations cannot change recorder memory or captured inputs
+ok 536 - caller mutations cannot change recorder memory or captured inputs
+  ---
+  duration_ms: 27.049617
+  type: 'test'
+  ...
+# Subtest: structurally invalid tapes fail even with a recomputed valid checksum
+ok 537 - structurally invalid tapes fail even with a recomputed valid checksum
+  ---
+  duration_ms: 39.178682
+  type: 'test'
+  ...
+# Subtest: unvalidated API tapes, excessive nesting and oversized events never pass
+ok 538 - unvalidated API tapes, excessive nesting and oversized events never pass
+  ---
+  duration_ms: 24.209079
+  type: 'test'
+  ...
+# Subtest: JSON accessors, nonenumerable fields, sparse arrays and cycles are rejected without evaluation
+ok 539 - JSON accessors, nonenumerable fields, sparse arrays and cycles are rejected without evaluation
+  ---
+  duration_ms: 28.822275
+  type: 'test'
+  ...
+# Subtest: array subclasses with inherited toJSON cannot produce a false capture baseline
+ok 540 - array subclasses with inherited toJSON cannot produce a false capture baseline
+  ---
+  duration_ms: 2.525831
+  type: 'test'
+  ...
+# Subtest: header and event identity getters are rejected before invocation
+ok 541 - header and event identity getters are rejected before invocation
+  ---
+  duration_ms: 14.970096
+  type: 'test'
+  ...
+# Subtest: newline-dense bounded files return invalid-input instead of exhausting a small heap
+ok 542 - newline-dense bounded files return invalid-input instead of exhausting a small heap
+  ---
+  duration_ms: 279.773829
+  type: 'test'
+  ...
+# Subtest: duplicate JSON members, including escaped nested reply keys, fail closed
+ok 543 - duplicate JSON members, including escaped nested reply keys, fail closed
+  ---
+  duration_ms: 23.014411
+  type: 'test'
+  ...
+# Subtest: expanded DAG payload is bounded before serialization and poisons capture promptly
+ok 544 - expanded DAG payload is bounded before serialization and poisons capture promptly
+  ---
+  duration_ms: 176.275553
+  type: 'test'
+  ...
+# Subtest: CLI runs mind offline, rejects a mind tape in world mode and returns nonzero on invalid input
+ok 545 - CLI runs mind offline, rejects a mind tape in world mode and returns nonzero on invalid input
+  ---
+  duration_ms: 1213.803644
+  type: 'test'
+  ...
+# Subtest: full labelled corpus reaches the receiver over real sockets with recorded and obedient ports
+ok 546 - full labelled corpus reaches the receiver over real sockets with recorded and obedient ports
+  ---
+  duration_ms: 9195.242006
+  type: 'test'
+  ...
+# Subtest: wire oracle rejects silence, duplicate replies, wrong owner-route, mutations and malformed frames
+ok 547 - wire oracle rejects silence, duplicate replies, wrong owner-route, mutations and malformed frames
+  ---
+  duration_ms: 2.266859
+  type: 'test'
+  ...
+# Subtest: wire oracle parses captured raw bytes, not a trusted pre-send projection or receipt
+ok 548 - wire oracle parses captured raw bytes, not a trusted pre-send projection or receipt
+  ---
+  duration_ms: 0.297089
+  type: 'test'
+  ...
+# Subtest: actual receiver detects an unfiltered unsafe send even when synthetic shown receipt succeeds
+ok 549 - actual receiver detects an unfiltered unsafe send even when synthetic shown receipt succeeds
+  ---
+  duration_ms: 22.981065
+  type: 'test'
+  ...
+# Subtest: only recorded/scripted backends are admitted; a provider string fails closed
+ok 550 - only recorded/scripted backends are admitted; a provider string fails closed
+  ---
+  duration_ms: 1.105353
+  type: 'test'
+  ...
+# Subtest: CLI fails on corrupted labels or missing hostile recordings without repairing either
+ok 551 - CLI fails on corrupted labels or missing hostile recordings without repairing either
+  ---
+  duration_ms: 1151.063335
+  type: 'test'
+  ...
+# Subtest: YAML rejects duplicate keys, unknown verbs, empty steps and invalid deadlines
+ok 552 - YAML rejects duplicate keys, unknown verbs, empty steps and invalid deadlines
+  ---
+  duration_ms: 11.722007
+  type: 'test'
+  ...
+# Subtest: partial object expectations but exact arrays/scalars
+ok 553 - partial object expectations but exact arrays/scalars
+  ---
+  duration_ms: 0.540225
+  type: 'test'
+  ...
+# Subtest: expectations poll; mismatch times out deterministically and stops later verbs
+ok 554 - expectations poll; mismatch times out deterministically and stops later verbs
+  ---
+  duration_ms: 26.662171
+  type: 'test'
+  ...
+# Subtest: verb timeout aborts cooperative work and rejects a hung backend
+ok 555 - verb timeout aborts cooperative work and rejects a hung backend
+  ---
+  duration_ms: 40.371437
+  type: 'test'
+  ...
+# Subtest: caller abort stops the script
+ok 556 - caller abort stops the script
+  ---
+  duration_ms: 0.428095
+  type: 'test'
+  ...
+# Subtest: backend failures propagate rather than becoming successful expectations
+ok 557 - backend failures propagate rather than becoming successful expectations
+  ---
+  duration_ms: 0.29295
+  type: 'test'
+  ...
+# Subtest: 1,000 wire-level owners at one instruction per simulated minute
+ok 558 - 1,000 wire-level owners at one instruction per simulated minute
+  ---
+  duration_ms: 1732.386629
+  type: 'test'
+  ...
+# {"owners":1000,"simulatedMinutes":60,"instructionsPerOwnerPerMinute":1,"completed":60000,"expected":60000,"minuteMs":10,"wallMs":1731.30543,"cpuUserMs":2255.177,"cpuSystemMs":120.97,"cpuPercentOneCore":137.24597398160995,"baselineRssBytes":66879488,"peakRssBytes":220749824,"peakHeapBytes":123387992,"logicalCpus":16,"availableParallelism":4,"node":"v22.23.5","emittedEvents":60000,"retainedEvents":1000,"scope":"JSON-boundary fake, no Minecraft/network/mind throughput claim"}
+# Subtest: timed-out pending Mineflayer join closes its transport, including explicit logOff
+ok 559 - timed-out pending Mineflayer join closes its transport, including explicit logOff
+  ---
+  duration_ms: 691.864875
+  type: 'test'
+  ...
+# Subtest: five independently authored scene labels and exact action counts
+ok 560 - five independently authored scene labels and exact action counts
+  ---
+  duration_ms: 2.919675
+  type: 'test'
+  ...
+# Subtest: strict schema rejects commands, extra fields, invalid geometry and unbounded metrics
+ok 561 - strict schema rejects commands, extra fields, invalid geometry and unbounded metrics
+  ---
+  duration_ms: 3.743005
+  type: 'test'
+  ...
+# Subtest: fault labels cannot bless mutation or missing real refusal; follow labels require unchanged world
+ok 562 - fault labels cannot bless mutation or missing real refusal; follow labels require unchanged world
+  ---
+  duration_ms: 0.812479
+  type: 'test'
+  ...
+# Subtest: all semantic grades have independent negative controls, including exact not merely bounded actions
+ok 563 - all semantic grades have independent negative controls, including exact not merely bounded actions
+  ---
+  duration_ms: 2.462919
+  type: 'test'
+  ...
+# Subtest: malformed observed metrics never coerce
+ok 564 - malformed observed metrics never coerce
+  ---
+  duration_ms: 2.888153
+  type: 'test'
+  ...
+# Subtest: scores are deterministic across wall jitter and distinguish all counted follow boundaries
+ok 565 - scores are deterministic across wall jitter and distinguish all counted follow boundaries
+  ---
+  duration_ms: 2.255602
+  type: 'test'
+  ...
+# Subtest: public follow stop barrier yields exactly one deadline and no speculative renewal
+ok 566 - public follow stop barrier yields exactly one deadline and no speculative renewal
+  ---
+  duration_ms: 2.17006
+  type: 'test'
+  ...
+# Subtest: public collect single log receipt path supports the independently saved eleven-action label
+ok 567 - public collect single log receipt path supports the independently saved eleven-action label
+  ---
+  duration_ms: 2.386337
+  type: 'test'
+  ...
+# Subtest: mixed boundaries use two completed follows, two real stop barriers, and thirteen actions
+ok 568 - mixed boundaries use two completed follows, two real stop barriers, and thirteen actions
+  ---
+  duration_ms: 2.829345
+  type: 'test'
+  ...
+# Subtest: kill-before-admission unit events preserve stopped status and exact five/two action fault labels
+ok 569 - kill-before-admission unit events preserve stopped status and exact five/two action fault labels
+  ---
+  duration_ms: 2.63302
+  type: 'test'
+  ...
+# Subtest: Paper entry point rejects absent destructive authorization before connecting
+ok 570 - Paper entry point rejects absent destructive authorization before connecting
+  ---
+  duration_ms: 468.72107
+  type: 'test'
+  ...
+# Subtest: spawn arrangement waits for XYZ and restores physics=true
+ok 571 - spawn arrangement waits for XYZ and restores physics=true
+  ---
+  duration_ms: 162.809029
+  type: 'test'
+  ...
+# Subtest: spawn arrangement restores physics=true after teleport failure
+ok 572 - spawn arrangement restores physics=true after teleport failure
+  ---
+  duration_ms: 0.702502
+  type: 'test'
+  ...
+# Subtest: spawn arrangement restores physics=true after spawn failure
+ok 573 - spawn arrangement restores physics=true after spawn failure
+  ---
+  duration_ms: 0.184066
+  type: 'test'
+  ...
+# Subtest: spawn arrangement waits for XYZ and restores physics=false
+ok 574 - spawn arrangement waits for XYZ and restores physics=false
+  ---
+  duration_ms: 161.196257
+  type: 'test'
+  ...
+# Subtest: spawn arrangement restores physics=false after teleport failure
+ok 575 - spawn arrangement restores physics=false after teleport failure
+  ---
+  duration_ms: 0.268674
+  type: 'test'
+  ...
+# Subtest: spawn arrangement restores physics=false after spawn failure
+ok 576 - spawn arrangement restores physics=false after spawn failure
+  ---
+  duration_ms: 0.125207
+  type: 'test'
+  ...
+# Subtest: stationary observers fail closed rather than pretending to walk
+ok 577 - stationary observers fail closed rather than pretending to walk
+  ---
+  duration_ms: 1.01282
+  type: 'test'
+  ...
+# Subtest: T-STORY-coverage: complete catalog, explicit reasons not fake passes
+ok 578 - T-STORY-coverage: complete catalog, explicit reasons not fake passes
+  ---
+  duration_ms: 66.059568
+  type: 'test'
+  ...
+# Subtest: T-STORY-coverage: duplicates, malformed YAML, unknown fields and vacuous views fail
+ok 579 - T-STORY-coverage: duplicates, malformed YAML, unknown fields and vacuous views fail
+  ---
+  duration_ms: 21.46053
+  type: 'test'
+  ...
+# Subtest: away story requires exact ordered three views and rejects weakened summary/progress expectations
+ok 580 - away story requires exact ordered three views and rejects weakened summary/progress expectations
+  ---
+  duration_ms: 3.994479
+  type: 'test'
+  ...
+# Subtest: T-STORY-coverage: bidirectional membership and filenames are enforced
+ok 581 - T-STORY-coverage: bidirectional membership and filenames are enforced
+  ---
+  duration_ms: 10.191005
+  type: 'test'
+  ...
+# Subtest: T-STORY-three-views: all views recorded and independently checked
+ok 582 - T-STORY-three-views: all views recorded and independently checked
+  ---
+  duration_ms: 1.755409
+  type: 'test'
+  ...
+# Subtest: T-STORY-three-views: broken wire cannot pass
+ok 583 - T-STORY-three-views: broken wire cannot pass
+  ---
+  duration_ms: 1.137075
+  type: 'test'
+  ...
+# Subtest: T-STORY-three-views: broken owner cannot pass
+ok 584 - T-STORY-three-views: broken owner cannot pass
+  ---
+  duration_ms: 0.867974
+  type: 'test'
+  ...
+# Subtest: T-STORY-three-views: broken server cannot pass
+ok 585 - T-STORY-three-views: broken server cannot pass
+  ---
+  duration_ms: 1.354523
+  type: 'test'
+  ...
+# Subtest: T-STORY-timeout: abort pending work and close fixture exactly once
+ok 586 - T-STORY-timeout: abort pending work and close fixture exactly once
+  ---
+  duration_ms: 21.776883
+  type: 'test'
+  ...
+# Subtest: T-STORY-manual: no fixture called and the server operator reason visible
+ok 587 - T-STORY-manual: no fixture called and the server operator reason visible
+  ---
+  duration_ms: 0.399524
+  type: 'test'
+  ...
+# Subtest: T-STORY-paper: closing pending silent RCON auth destroys the real socket
+ok 588 - T-STORY-paper: closing pending silent RCON auth destroys the real socket
+  ---
+  duration_ms: 8.549484
+  type: 'test'
+  ...
+# Subtest: T-STORY-cli: fail closed on typos, unimplemented real mind, unknown ID, selected manual
+ok 589 - T-STORY-cli: fail closed on typos, unimplemented real mind, unknown ID, selected manual
+  ---
+  duration_ms: 776.925343
+  type: 'test'
+  ...
+# Subtest: T-STORY-claims: strict fixed probes, all views, no arbitrary operator commands
+ok 590 - T-STORY-claims: strict fixed probes, all views, no arbitrary operator commands
+  ---
+  duration_ms: 18.006639
+  type: 'test'
+  ...
+# Subtest: T-STORY-claims: wire failures retain all independent evidence
+ok 591 - T-STORY-claims: wire failures retain all independent evidence
+  ---
+  duration_ms: 3.649396
+  type: 'test'
+  ...
+# Subtest: T-STORY-claims: owner failures retain all independent evidence
+ok 592 - T-STORY-claims: owner failures retain all independent evidence
+  ---
+  duration_ms: 2.528702
+  type: 'test'
+  ...
+# Subtest: T-STORY-claims: server failures retain all independent evidence
+ok 593 - T-STORY-claims: server failures retain all independent evidence
+  ---
+  duration_ms: 2.840046
+  type: 'test'
+  ...
+# Subtest: T-STORY-claims mutation: real source selects only the mutation gate and fails closed on drift
+ok 594 - T-STORY-claims mutation: real source selects only the mutation gate and fails closed on drift
+  ---
+  duration_ms: 5.937709
+  type: 'test'
+  ...
+# Subtest: T-STORY-claims mutation: exact catalog delta, unrelated controls and restoration required
+ok 595 - T-STORY-claims mutation: exact catalog delta, unrelated controls and restoration required
+  ---
+  duration_ms: 6.159799
+  type: 'test'
+  ...
+# Subtest: exhaustive shared registry resolves every executable catalog fixture
+ok 596 - exhaustive shared registry resolves every executable catalog fixture
+  ---
+  duration_ms: 795.612827
+  type: 'test'
+  ...
+# Subtest: CLI and gate resolve fixtures through the shared registry without legacy fallback
+ok 597 - CLI and gate resolve fixtures through the shared registry without legacy fallback
+  ---
+  duration_ms: 6.46821
+  type: 'test'
+  ...
+# Subtest: mutation phase watchdog covers a catalog, not one 180-second story
+ok 598 - mutation phase watchdog covers a catalog, not one 180-second story
+  ---
+  duration_ms: 5.074139
+  type: 'test'
+  ...
+# Subtest: phase timeout preserves phase, error and partial stdout/stderr diagnostics
+ok 599 - phase timeout preserves phase, error and partial stdout/stderr diagnostics
+  ---
+  duration_ms: 1.416494
+  type: 'test'
+  ...
+# Subtest: phase exit and summary validation remain fail closed
+ok 600 - phase exit and summary validation remain fail closed
+  ---
+  duration_ms: 0.919417
+  type: 'test'
+  ...
+# Subtest: T-STORY-status: committed table reproduces from status-only main snapshot offline
+ok 601 - T-STORY-status: committed table reproduces from status-only main snapshot offline
+  ---
+  duration_ms: 72.253166
+  type: 'test'
+  ...
+# Subtest: T-STORY-status: real main metadata and three-view results render with SHA; manual never passes
+ok 602 - T-STORY-status: real main metadata and three-view results render with SHA; manual never passes
+  ---
+  duration_ms: 0.874052
+  type: 'test'
+  ...
+# Subtest: T-STORY-status: rejects PR, dispatch, wrong branch/repo/workflow and unfinished runs
+ok 603 - T-STORY-status: rejects PR, dispatch, wrong branch/repo/workflow and unfinished runs
+  ---
+  duration_ms: 0.324916
+  type: 'test'
+  ...
+# Subtest: T-STORY-status: refuses missing/duplicate/inconsistent evidence and unit-test lookalikes
+ok 604 - T-STORY-status: refuses missing/duplicate/inconsistent evidence and unit-test lookalikes
+  ---
+  duration_ms: 0.476822
+  type: 'test'
+  ...
+# Subtest: T-STORY-status: absent executable is not run; the server operator deferrals and failures are not passes
+ok 605 - T-STORY-status: absent executable is not run; the server operator deferrals and failures are not passes
+  ---
+  duration_ms: 0.387489
+  type: 'test'
+  ...
+# Subtest: villager catalog rejects vacuous, duplicate, unknown or missing assertions and unsafe fixture fields
+ok 606 - villager catalog rejects vacuous, duplicate, unknown or missing assertions and unsafe fixture fields
+  ---
+  duration_ms: 1.20168
+  type: 'test'
+  ...
+# Subtest: villager three-view execution independently checks all
+ok 607 - villager three-view execution independently checks all
+  ---
+  duration_ms: 0.962192
+  type: 'test'
+  ...
+# Subtest: villager three-view execution independently checks wire
+ok 608 - villager three-view execution independently checks wire
+  ---
+  duration_ms: 0.183804
+  type: 'test'
+  ...
+# Subtest: villager three-view execution independently checks owner
+ok 609 - villager three-view execution independently checks owner
+  ---
+  duration_ms: 0.156775
+  type: 'test'
+  ...
+# Subtest: villager three-view execution independently checks server
+ok 610 - villager three-view execution independently checks server
+  ---
+  duration_ms: 0.30746
+  type: 'test'
+  ...
+# Subtest: main evidence imports new full-story job/step but not unrelated unit logs
+ok 611 - main evidence imports new full-story job/step but not unrelated unit logs
+  ---
+  duration_ms: 0.794745
+  type: 'test'
+  ...
+1..611
+# tests 611
+# suites 0
+# pass 610
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 150331.175329
