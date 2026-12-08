@@ -109,7 +109,7 @@
 - Roof200: `driver/test/roof-host.test.mjs`, `evals/stories/product-roof.test.mjs`. CLI OWN05/both classes needs Paper/CRAFTMAX_FILL_AREA=true; rate includes shown receipt, excludes grading.
 
 - Stories: `evals/stories/product-*.mjs`; private receipt/audit/client/world proof, intact corpus. Reviewed ask/decline else redirect. `until` timeout numeric; request→envelope, act→result.
-- Follow: `small-jobs-product` records checkpoints/event/ack IDs. Recovery: real init+parent fsync/ACK before child effects; fence late receipts.
+- `small-jobs-product`: follow/collect/give pre-effect capture; receive faults latch flush; late receipts fenced.
 
 - Client proof/continuation fences: `judge.md`, `docs/evidence/client-adapter/`; require real effects, attribution and permanent retirement on uncertainty; no synthetic collect/cache replacement.
 - Product replay: `evals/replies/story-map.json`; private AgentSession/both classes; Stop before inference/quotas. Preserve receipts/custody, fail-closed capture, restock facts. Source drift requires real CLI requalification, never hash-only refresh.
