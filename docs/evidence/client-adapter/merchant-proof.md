@@ -17,6 +17,27 @@ even after the menu closes; no claim is made that its private native waiters can
 be recycled. This is a bounded plain-stack stationary profile, not general trading.
 See `client-adapter/README.md` for limitations and invocation.
 
+The task-facing merchant window translates `inputItem1.count` to the native
+effective `realPrice` for the pinned task's material precheck. The actual native
+window, offers and inventory remain unchanged; `bot.trade` receives the original
+window and the existing exact-offer fence still revalidates it before purchase.
+
+## PR review follow-up
+
+The first integrated-head cold review requested changes: generated tool-reference
+drift and the upstream task's base-price material precheck. The reference has been
+regenerated. Ten focused merchant tests pass, including exact funds at effective
+price with both higher and lower base prices. An additional owned native Paper
+run (`driver/spike/client-trade.sh --discounted`) passed with base price 4,
+hero discount to 2, exactly 2 carried, one purchase, bread +3 / emerald -2,
+independent RCON inventory, replay, policy refusal and empty menu/cursor.
+Raw output: `merchant-native-discounted.log`. Initial fixture attempts failed:
+specialPrice alone resets on menu close, and combining it with hero status doubled
+the discount. The passing fixture starts specialPrice at zero and lets actual
+server hero status recalculate it on each open. No upstream source was patched.
+These follow-ups still require fresh exact-head independent approval and hosted
+CI before landing; prior-head approval is not reused.
+
 ## Executed checks
 
 Owned disposable Paper 1.21.8 with the pinned upstream and its CogentGuard:

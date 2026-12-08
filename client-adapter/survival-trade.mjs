@@ -19,6 +19,14 @@ export function tradeDelta(before,after) {
   return [...new Set([...a.keys(),...b.keys()])].sort().flatMap(item=>{const count=(b.get(item)??0)-(a.get(item)??0);return count?[{item,count}]:[];});
 }
 export const offerDelta=offer=>tradeDelta(offer.give.map(s=>({name:s.item.slice(10),count:s.count})),[{name:offer.get.item.slice(10),count:offer.get.count}]);
+// The pinned task checks inputItem1.count, while Mineflayer executes realPrice.
+// Translate only the task's read view; never mutate native offers or inventory.
+export function merchantTaskWindow(window) {
+  return new Proxy(window,{get(target,key){
+    if(key==='trades')return target.trades.map(t=>({...t,inputItem1:{...t.inputItem1,count:t.realPrice}}));
+    const value=Reflect.get(target,key,target);return typeof value==='function'?value.bind(target):value;
+  }});
+}
 export function installTradeFence(bot,kernel) {
   if(kernel.tradeFence)return;
   if(typeof bot.physics?.simulatePlayer!=='function'||typeof bot.pathfinder?.goto!=='function'||typeof bot.setControlState!=='function'||typeof bot._syncWindow!=='function'||!bot.supportFeature('stateIdUsed'))throw new PortError('unsupported','native inventory and motion custody required');
@@ -35,9 +43,10 @@ export function installTradeFence(bot,kernel) {
     const answer=write.call(this,name,p);g.sent(name,p);return answer;
   };
   const open=bot.openVillager;
-  bot.openVillager=async function(entity){const g=kernel.tradeExecution;if(!g)return open.call(this,entity);g.open(entity);const w=await open.call(this,entity);g.window(w);return w;};
+  const taskWindows=new WeakMap();
+  bot.openVillager=async function(entity){const g=kernel.tradeExecution;if(!g)return open.call(this,entity);g.open(entity);const w=await open.call(this,entity);g.window(w);const view=merchantTaskWindow(w);taskWindows.set(view,w);return view;};
   const trade=bot.trade;
-  bot.trade=function(w,i,n){kernel.tradeExecution?.buy(w,i,n);return trade.call(this,w,i,n);};
+  bot.trade=function(w,i,n){w=taskWindows.get(w)??w;kernel.tradeExecution?.buy(w,i,n);return trade.call(this,w,i,n);};
   const activate=bot.activateEntity;
   bot.activateEntity=function(...a){const g=kernel.tradeExecution;const pending=Promise.resolve().then(()=>activate.apply(this,a));if(g)pending.catch(e=>g.fail(e));return pending;};
 }

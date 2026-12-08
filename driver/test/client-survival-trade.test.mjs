@@ -30,20 +30,28 @@ test('native effective price and second input are disclosed, components refused;
  trade.outputItem.components=[{type:'custom_name'}];assert.throws(()=>merchantOffers({trades:[trade]}));
  assert.deepEqual(tradeDelta([{name:'emerald',count:8}],[{name:'emerald',count:6},{name:'bread',count:3}]),offerDelta(offer));
 });
-function fixture({effect=true,leg=()=>{},policy=()=>true}={}){
+function fixture({effect=true,leg=()=>{},policy=()=>true,basePrice=2,carried=8}={}){
  const bot=new EventEmitter(),client=new EventEmitter(),kernel={},writes=[];
  const target={id:4,name:'villager',position:new Vec3(2.5,64,.5)};
- let raw=Array(46).fill(null);raw[9]={itemId:1,itemCount:8};
+ let raw=Array(46).fill(null);raw[9]={itemId:1,itemCount:carried};
  const w={id:2,type:'minecraft:merchant',inventoryStart:3,inventoryEnd:39,slots:Array(39).fill(null),selectedItem:null,trades:[{inputItem1:{name:'emerald',count:2},realPrice:2,hasItem2:false,outputItem:{name:'bread',count:3},maximumNbTradeUses:10,nbTradeUses:0}]};
  Object.assign(bot,{_client:client,health:20,entity:{position:new Vec3(.5,64,.5),onGround:true},entities:{4:target},inventory:{id:0,slots:Array(46).fill(null),selectedItem:null},registry:{items:{1:{name:'emerald'},2:{name:'bread'}},itemsByName:{emerald:{id:1},bread:{id:2}}},heldItem:null,world:{raycast:()=>null},blockAt:()=>({}),supportFeature:()=>true,activateEntity:async()=>{},openVillager:async()=>{bot.currentWindow=w;client.emit('window_items',{windowId:2,items:Array(39).fill(null),carriedItem:null});return w;},trade(){},_syncWindow:async()=>client.emit('window_items',{windowId:0,items:structuredClone(raw),carriedItem:null})});
  Object.assign(bot,{physics:{simulatePlayer:()=>({pos:bot.entity.position.offset(.02,0,0),apply(b){b.entity.position=this.pos.clone();}})},pathfinder:{goto(){},setGoal(){}},setControlState(){}});
- bot.inventory.slots[9]={name:'emerald',count:8};client.write=(name,p)=>writes.push({name,...p});installTradeFence(bot,kernel);
- const ctx={bot,kernel,id:'test',args,options:{deadline_s:10,expiresAt:performance.now()+10000,validateEffect:policy},nearOthers:()=>false,port:{quarantined:false,async run(){await bot.openVillager(target);bot.trade(w,0,1);await leg({bot,client,w,raw,kernel});client.emit('set_slot',{windowId:2,slot:2,item:{itemId:2,itemCount:3}});client.write('window_click',{windowId:2,slot:2,mode:0,mouseButton:0});bot.currentWindow=null;if(effect){raw[9].itemCount-=2;raw[10]={itemId:2,itemCount:3};}return {status:'done',cleanup:'released'};}}};
+ w.trades[0].inputItem1.count=basePrice;
+ bot.inventory.slots[9]={name:'emerald',count:carried};client.write=(name,p)=>writes.push({name,...p});installTradeFence(bot,kernel);
+ const ctx={bot,kernel,id:'test',args,options:{deadline_s:10,expiresAt:performance.now()+10000,validateEffect:policy},nearOthers:()=>false,port:{quarantined:false,async run(){const view=await bot.openVillager(target);assert(view.trades[0].inputItem1.count<=carried,'pinned task material precheck');bot.trade(view,0,1);assert.equal(w.trades[0].inputItem1.count,basePrice,'native base price unchanged');await leg({bot,client,w,raw,kernel});client.emit('set_slot',{windowId:2,slot:2,item:{itemId:2,itemCount:3}});client.write('window_click',{windowId:2,slot:2,mode:0,mouseButton:0});bot.currentWindow=null;if(effect){raw[9].itemCount-=2;if(!raw[9].itemCount)raw[9]=null;raw[10]={itemId:2,itemCount:3};}return {status:'done',cleanup:'released'};}}};
  return {...ctx,ctx,w,writes,run:()=>runNativeTrade(ctx)};
 }
 test('trade requires authoritative exact delta, never only native receipt/prediction',async()=>{
  const f=fixture();assert.deepEqual((await f.run()).evidence.delta,offerDelta(offer));assert.equal(f.kernel.tradeExecution,null);
  for(const f of [fixture({effect:false}),fixture({leg:({raw})=>raw[20]={itemId:2,itemCount:1}})]){await assert.rejects(f.run(),e=>e.code==='cleanup_failed');assert.equal(f.kernel.fenced,true);}
+});
+test('task precheck uses effective price with exact funds and preserves native base price',async()=>{
+ for(const basePrice of [1,4]){
+  const f=fixture({basePrice,carried:2});
+  assert.deepEqual((await f.run()).evidence.delta,offerDelta(offer));
+  assert.equal(f.kernel.fenced,undefined);
+ }
 });
 test('changed offer, revocation, nested world effects, SHIFT/drop and duplicate result clicks fence continuation',async()=>{
  for(const mode of ['price','policy','world','shift','drop','repeat','unrelated','window']){
