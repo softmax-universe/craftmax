@@ -1,0 +1,4 @@
+   Building repoptimizer @ git+https://github.com/softmax-universe/repoptimizer.git@4c6ecdd5b6df3b2586bbf5ba54bb23525f66cd8e
+      Built repoptimizer @ git+https://github.com/softmax-universe/repoptimizer.git@4c6ecdd5b6df3b2586bbf5ba54bb23525f66cd8e
+Installed 1 package in 4ms
+[repopt doctor] PASS — 125 checks passed (softmax-universe/craftmax)

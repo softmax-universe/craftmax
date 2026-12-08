@@ -1,0 +1,184 @@
+TAP version 13
+# Subtest: recursive wooden pickaxe reserves shared planks and retains surplus
+ok 1 - recursive wooden pickaxe reserves shared planks and retains surplus
+  ---
+  duration_ms: 3.702144
+  type: 'test'
+  ...
+# Subtest: goal quantities round batches and existing outputs reduce work
+ok 2 - goal quantities round batches and existing outputs reduce work
+  ---
+  duration_ms: 0.613743
+  type: 'test'
+  ...
+# Subtest: concrete chest takes retain chest and plain slot identities
+ok 3 - concrete chest takes retain chest and plain slot identities
+  ---
+  duration_ms: 0.343467
+  type: 'test'
+  ...
+# Subtest: iron chain includes raw iron, a furnace, coal and a table
+ok 4 - iron chain includes raw iron, a furnace, coal and a table
+  ---
+  duration_ms: 0.380881
+  type: 'test'
+  ...
+# Subtest: smelt fuel is rounded per operation, not one coal per ingot
+ok 5 - smelt fuel is rounded per operation, not one coal per ingot
+  ---
+  duration_ms: 0.313938
+  type: 'test'
+  ...
+# Subtest: shortages retain original goal, exact missing leaf and no partial steps
+ok 6 - shortages retain original goal, exact missing leaf and no partial steps
+  ---
+  duration_ms: 0.265521
+  type: 'test'
+  ...
+# Subtest: missing fuel and raw iron are distinguishable concrete blockers
+ok 7 - missing fuel and raw iron are distinguishable concrete blockers
+  ---
+  duration_ms: 1.165268
+  type: 'test'
+  ...
+# Subtest: table/furnace require explicit true authorization AND in-claim evidence
+ok 8 - table/furnace require explicit true authorization AND in-claim evidence
+  ---
+  duration_ms: 0.968911
+  type: 'test'
+  ...
+# Subtest: untrusted/foreign chests never contribute stock
+ok 9 - untrusted/foreign chests never contribute stock
+  ---
+  duration_ms: 0.864554
+  type: 'test'
+  ...
+# Subtest: all extra metadata fails closed, even empty metadata and false flags
+ok 10 - all extra metadata fails closed, even empty metadata and false flags
+  ---
+  duration_ms: 1.72936
+  type: 'test'
+  ...
+# Subtest: plain and protected same-type inventory stacks never get merged
+ok 11 - plain and protected same-type inventory stacks never get merged
+  ---
+  duration_ms: 0.342701
+  type: 'test'
+  ...
+# Subtest: custom recipes share surplus, reserve parent inputs and cannot double-spend
+ok 12 - custom recipes share surplus, reserve parent inputs and cannot double-spend
+  ---
+  duration_ms: 0.257835
+  type: 'test'
+  ...
+# Subtest: trusted smelting recursively resolves fuel without sharing spent ingredients
+ok 13 - trusted smelting recursively resolves fuel without sharing spent ingredients
+  ---
+  duration_ms: 0.235431
+  type: 'test'
+  ...
+# Subtest: total observed stack bound includes inaccessible sources
+ok 14 - total observed stack bound includes inaccessible sources
+  ---
+  duration_ms: 1.334123
+  type: 'test'
+  ...
+# Subtest: cycles stop with path; existing stock can satisfy a cyclic ingredient
+ok 15 - cycles stop with path; existing stock can satisfy a cyclic ingredient
+  ---
+  duration_ms: 0.218342
+  type: 'test'
+  ...
+# Subtest: depth, step and multiplied quantity bounds fail closed
+ok 16 - depth, step and multiplied quantity bounds fail closed
+  ---
+  duration_ms: 1.333455
+  type: 'test'
+  ...
+# Subtest: invalid schemas, ambiguity, sparse inputs and nonpositive counts are rejected
+ok 17 - invalid schemas, ambiguity, sparse inputs and nonpositive counts are rejected
+  ---
+  duration_ms: 0.559288
+  type: 'test'
+  ...
+# Subtest: pure deterministic, frozen snapshots are untouched and identifiers stay exact
+ok 18 - pure deterministic, frozen snapshots are untouched and identifiers stay exact
+  ---
+  duration_ms: 0.439148
+  type: 'test'
+  ...
+# Subtest: input, burn-tick coal removal, partial outputs, and total collection conserve one batch
+ok 19 - input, burn-tick coal removal, partial outputs, and total collection conserve one batch
+  ---
+  duration_ms: 1.969542
+  type: 'test'
+  ...
+# Subtest: lost fuel ACK and JSON restart use inventory debit, never refill empty burning slot
+ok 20 - lost fuel ACK and JSON restart use inventory debit, never refill empty burning slot
+  ---
+  duration_ms: 1.200826
+  type: 'test'
+  ...
+# Subtest: disconnect before input dispatch reconciles zero and feeds once; late ACK ignored
+ok 21 - disconnect before input dispatch reconciles zero and feeds once; late ACK ignored
+  ---
+  duration_ms: 0.368256
+  type: 'test'
+  ...
+# Subtest: lost collection ACK is reconciled even when more output finishes while disconnected
+ok 22 - lost collection ACK is reconciled even when more output finishes while disconnected
+  ---
+  duration_ms: 0.26869
+  type: 'test'
+  ...
+# Subtest: fresh reads, authorization, custody, metadata and conservation fail closed
+ok 23 - fresh reads, authorization, custody, metadata and conservation fail closed
+  ---
+  duration_ms: 0.42686
+  type: 'test'
+  ...
+# Subtest: concrete missing ingredient and fuel blocker retain target batch
+ok 24 - concrete missing ingredient and fuel blocker retain target batch
+  ---
+  duration_ms: 0.578689
+  type: 'test'
+  ...
+# Subtest: adapter host persists intent before effects and resumes lost native transfer response
+ok 25 - adapter host persists intent before effects and resumes lost native transfer response
+  ---
+  duration_ms: 0.967248
+  type: 'test'
+  ...
+# Subtest: adapter refuses non-quiescent old writer before reads, writes or checkpoint
+ok 26 - adapter refuses non-quiescent old writer before reads, writes or checkpoint
+  ---
+  duration_ms: 0.153616
+  type: 'test'
+  ...
+# Subtest: late input ACK cannot bypass disconnected quiescence
+ok 27 - late input ACK cannot bypass disconnected quiescence
+  ---
+  duration_ms: 0.406523
+  type: 'test'
+  ...
+# Subtest: late fuel ACK cannot bypass disconnected quiescence
+ok 28 - late fuel ACK cannot bypass disconnected quiescence
+  ---
+  duration_ms: 0.334159
+  type: 'test'
+  ...
+# Subtest: disconnect never resets blocked or completed journal status
+ok 29 - disconnect never resets blocked or completed journal status
+  ---
+  duration_ms: 0.266886
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 75.277576
