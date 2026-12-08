@@ -47,6 +47,32 @@ complete source manifests are retained in
 Historical records remain in Git. This is source-custody requalification, not
 replay support for US-OWN-07/20, which remain explicitly unsupported.
 
+## Advancing-main integration requalification
+
+After integrating main `97c8a3c` in `0c33785`, all six normal public
+OWN05/07/20 commands ran freshly again, serially, for both classes. Each exited
+0 with empty stderr and all three views passing. The current JSONL contains
+these authentic results and complete 632-path source manifests; earlier records
+remain unchanged in Git at `cf14b3b`. This resolves the hosted merge-checkout
+source mismatch, not by relabeling old output.
+
+Both roof classes were also freshly captured on owned Paper ports
+32665/32675/32680, with the same built adapter, fill-area opt-in, text gate,
+150ms RTT and unchanged physical checks. Each actual tape again has 740 inputs
+and 368 actions (259 required / 109 optional). Measured capture-inclusive rates:
+
+| Class | Required wall ms / blocks per min | Optional wall ms / blocks per min |
+| --- | --- | --- |
+| minor | 83561.293533 / 143.60715939923745 | 61047.415935 / 196.56851672111645 |
+| adult | 83617.998959 / 143.50977241017094 | 62078.323086 / 193.304190633111 |
+
+After stopping the owned Paper PID, independent socket probes required
+ECONNREFUSED on all three ports. Both exact saved commands then ran from `/`
+under the absolute no-network preload and returned `passed`, 740 steps,
+exit 0 and empty stderr. The exclusive 0600 tapes remain in a private 0700
+local directory outside the checkout/artifacts; no private values are published.
+These results still make no replay claim for OWN07/20 or world restoration.
+
 ## Failed diagnostic retained separately
 
 The first minor capture failed the unchanged required rate floor:
