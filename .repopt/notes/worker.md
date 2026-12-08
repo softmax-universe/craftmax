@@ -75,7 +75,7 @@
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
-- Custody controls: use `CustodiedJobRuntime` / `connector/reference/job-custody.mjs`; status/stock never enter accept/drain. Resume waits for newer state; pause/cancel retire old outbox and model epochs before independent stop.
+- Custody controls: use `CustodiedJobRuntime` / `connector/reference/job-custody.mjs`; status/stock never enter accept/drain. Resume waits for newer state; pause/cancel retire old outbox and model epochs before independent stop. Recheck route/epoch/outbox after synchronous authorization hooks: they can reenter controls.
 - Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
 - Fleet: `ops/fleet/README.md`; bounded last-known roster, exact route/generation fences, watchdog<=10s/1s. `node --test ops/fleet/*.test.mjs`:1,000 simulated helpers, no Paper/model.
 - Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.

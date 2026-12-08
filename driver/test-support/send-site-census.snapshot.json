@@ -1742,9 +1742,9 @@
   },
   "connector/reference/job-custody.mjs": {
     "classification": "legacy-callback",
-    "executableSignature": "f6c2bd2533800928e3455c5ec5342968b7e2953f7a7de7704bb474ef4ab08495",
-    "callsSignature": "6df0d16866dffbbff15f587f1126fb6e607c3f4f608d275399604fdaf5af6cc3",
-    "callCount": 68,
+    "executableSignature": "a2a15eace45369e56190afb21760256b591c514be10328f4e0de7869e639c3b9",
+    "callsSignature": "302a141b9e53f42ed3d6336870a1e5ef19efa54700ddb224cb1883e2c2c1b06f",
+    "callCount": 72,
     "sendSites": [
       {
         "context": "<module>/JobCustody/constructor/r",
@@ -1762,7 +1762,7 @@
         "context": "<module>/JobCustody/drain",
         "callee": "this.#dispatch",
         "type": "CallExpression",
-        "signature": "10f66692bac2cb91659510d83ddc08c8ab4c8ca0295083c52cc01c1e5c7ab119"
+        "signature": "9bfcddc6148b58de96859a2badc142638c72d653688a552f0f63053d16d6a820"
       }
     ],
     "imports": [

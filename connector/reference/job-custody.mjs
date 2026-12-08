@@ -86,9 +86,15 @@ export class JobCustody {
     if(this.#fault)throw this.#fault;
     if(!this.#current())throw Error('fresh route required');
     return this.#runtime.drain(a=>{
-      const epoch=this.#runtime.status().epoch;
-      return this.#dispatch(a,()=>this.#current() && this.#runtime.status().epoch===epoch
-        && this.#authorize(structuredClone(a),this.#runtime.snapshot())===true);
+      const epoch=this.#runtime.status().epoch,route=this.#route;
+      return this.#dispatch(a,()=>{
+        if(!this.#current() || this.#route!==route || this.#runtime.status().epoch!==epoch)return false;
+        if(this.#authorize(structuredClone(a),this.#runtime.snapshot())!==true)return false;
+        // Authority hooks may synchronously pause/cancel or replace the route.
+        // Their return value cannot authorize work retired during that callback.
+        return this.#current() && this.#route===route && this.#runtime.status().epoch===epoch
+          && this.#runtime.snapshot().outbox.some(p=>p.correlation_id===a.correlation_id);
+      });
     });
   }
   close() {

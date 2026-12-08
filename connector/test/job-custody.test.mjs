@@ -86,3 +86,33 @@ test('real Connector stock query is separate from durable job admission',async t
   assert.equal((await host.stock('p_owner')).evidence.what,'inventory');
   assert.deepEqual(host.snapshot(),before);assert.equal(ep.applications.length,1);assert.equal(ep.applications[0].method,'mc.query');
 });
+test('final authorization reentrant pause/cancel fences the obsolete wire mutation',async t=>{
+  for(const control of ['pause','cancel']) {
+    let clock=0;
+    const wire=await wireEndpoint(t),connector=new Connector({servers:[wire.config],now:()=>clock+=1000});
+    t.after(()=>connector.stop());connector.start();await until(()=>connector.routes.size===1);
+    const id=bodyId(1),config=configuration('move-block'),world=endpoint('move-block');
+    connector.routes.get(id).capabilities.ops.push('mc.query','mc.dig','mc.place','mc.goto');
+    wire.respond=(ws,m)=>{
+      const result=world.apply({kind:m.method,body,correlation_id:m.id,payload:m.params.args}).payload;
+      result.note='';
+      if(m.method==='mc.stop')result.evidence={cancelled:null};
+      ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result}));
+    };
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),'reentrant-custody-'));
+    let host,digChecks=0;
+    host=new JobCustody({connector,root,body:id,context:()=>({owner:'p_owner',admission:config.admission}),
+      authorize:a=>{
+        // First call is the runtime's pre-delivery guard; second is the SDK's
+        // final send admission. Supersede only at the latter boundary.
+        if(a.kind==='mc.dig' && ++digChecks===2)host[control]('p_owner');
+        return true;
+      }});
+    t.after(()=>{host.close();fs.rmSync(root,{recursive:true,force:true});});
+    host.connect();host.admit('p_owner',config.context,config.event.payload);await host.drain();
+    assert.equal(digChecks,2);
+    assert.equal(host.status('p_owner').status,control==='pause'?'paused':'cancelled');
+    assert.equal(wire.applications.filter(m=>m.method==='mc.dig').length,0);
+    assert.equal(world.mutations.length,0);assert.ok(wire.applications.some(m=>m.method==='mc.stop'));
+  }
+});
