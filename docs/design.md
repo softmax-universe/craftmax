@@ -610,6 +610,19 @@ Skills can be written against a Mineflayer-style API (`goto`, `dig`, `placeBlock
 
 `minds/core/index.js` routes a normalized `haul {from,to,item?,count?}` job to the pure `haulStep`. It queries the one-stack hand, plans from a source view, approaches air above each container and credits only validated actual store counts. Partial receipts drive the next trip; empty sources complete explicitly. Full/missing containers and failed predictions stop with an exact action ban and one recorded-model request for owner help; no automatic haul replanning or optional acts are used. Preexisting hand contents are preserved and ask for owner help rather than being miscounted as source deliveries. `job.moved / job.total` is reply-readable progress. The real Paper `haul` suite gates ten mixed stacks over 12 blocks and 50 seeded conservation jobs; this is typed skill execution, not shipped chat grounding or production connector integration. See `minds/core/haul.README.md`.
 
+### Implemented bounded resource discovery (reference)
+
+`minds/core/discovery.js`, routed by the public core as `discover`, anchors search
+bounds to the admission origin and claim. Outbound reservations and retained
+areas survive resume; exhaustion retains the original goal and a structured
+`search_exhausted` blocker. Only correlated, observed one-cell walked traversals
+add graph edges. Returns follow those edges, and their floor/stair supports are
+protected from discovery digs. Fresh LOS queries select targets, and fresh
+pre/post-dig inventory deltas verify pickups without crediting carried stock.
+This is an opt-in pure host seam, not native/client or production integration:
+plain wire goto endpoints cannot supply its required traversal evidence. See
+[the host contract](../minds/core/discovery.README.md) and offline discovery tests.
+
 ### Villagers
 
 `node evals/villager/run.mjs` runs the offline `T-EVAL-villager` set: pack

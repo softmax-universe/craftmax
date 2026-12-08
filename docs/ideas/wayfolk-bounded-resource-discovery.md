@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: shipped
 priority: high
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (native/navigation/resource_search.nim, mine_return.nim, native/mining_skills/)
@@ -23,6 +23,16 @@ When helpers search for visible surface/cave resources or descend to mine within
 
 ## Acceptance Criteria
 
-- [ ] Pure-step unit tests in `minds/test/` prove search budgets cap exploration, resume preserves spent budget, and exhausting the budget retains the original goal with a structured blocker (`search_exhausted`).
-- [ ] Return-graph tests prove the helper retraces recorded edges (not unwalked shortcuts) and refuses to dig blocks supporting its return path.
-- [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+- [x] Pure-step unit tests in `minds/test/` prove search budgets cap exploration, resume preserves spent budget, and exhausting the budget retains the original goal with a structured blocker (`search_exhausted`).
+- [x] Return-graph tests prove the helper retraces recorded edges (not unwalked shortcuts) and refuses to dig blocks supporting its return path.
+- [x] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+
+## Evidence & Outcome
+
+Shipped as an opt-in pure reference controller through `minds/core/index.js`
+(`kind: discover`); contract and bounds: [discovery.README.md](../../minds/core/discovery.README.md).
+One bounded segment per search; no implicit segment budget refresh. Only trusted
+host-enriched, correlated actual cell traversals enter the return graph. Plain
+wire goto endpoints are insufficient; a host without traversal evidence must not
+enable discovery. Native client/production host integration and physical restart
+proof are not claimed. Existing mine, collect and explore paths remain unchanged.
