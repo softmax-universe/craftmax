@@ -32,7 +32,7 @@
   - `menu`: NBT names may be `{type:"string",value:...}`; nullable HashedSlot `window_click.cursorItem`. Fence window identity/choices; cancel bottom/shift/number/drop/drag; keep local Stop working online & offline. Driver `ws` 1s handshake bound destroys TCP and wakes requests without retry.
   - `--suite opening` restarts Paper (restore `open all` before cleanup; cohort hashes use canonical UUIDs). Kill/release tests clean both latch layers; read terminal audit rows from pre-action baseline.
   - `villager`: echo click tokens (`node evals/stories/run.mjs --id US-VIL-01`..`04`); close runtime on transport/kill/policy replacement; never regenerate recordings.
-  - Optional composites (`docs/demo/wire.md`): disabled by default; claim/visibility-gate reads, check deadlines after receipts, finish native commits/skips same tick, collect <=96 candidates / <=64 breaks. Give remains unsupported pending #180.
+  - Optional (`docs/demo/wire.md`): default off; claim/visibility reads, post-receipt deadlines, same-tick commits/skips; collect <=96 candidates/64 breaks. Give deferred #180. Reset awaits local item-drop removal before effects.
   - Limits (`--suite limits`): idempotency before admission, audit refusals, full UTF-8 byte caps.
 - **Connector, mesh & faults (`connector/README.md`, `connector/runtime/README.md`):**
   - Invariant: SIGUSR1 stops/reaps; runtime and durable kill/cancellation survive. Mechanism: `poll_child` masks polls only, restores mask in `finally`, checks detachment. Never mask DB/fsync/queues/waits or swallow `TimeoutExpired`. Tests: locked `_poll`/`send`; EOF stderr.

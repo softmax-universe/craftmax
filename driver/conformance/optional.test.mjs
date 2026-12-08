@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {fixture} from './fixture.mjs';
+import {fixture,until} from './fixture.mjs';
 import {setBlock,setHand,blockViews,handViews,inventory,result,running} from './blocks-fixture.mjs';
 import {executeOptional,planOptional} from '../src/optional-acts.mjs';
 
@@ -29,6 +29,13 @@ async function reset(f,op,args) {
   await f.r.run(`item replace entity ${f.e.uuid} weapon.mainhand with air`);
   await handViews(f,null);
   for(const p of planOptional(op,args)) await setBlock(f,p,op==='mc.clear_area'?'minecraft:dirt':'minecraft:air');
+  // World restarts retain dropped items; block resets can also release drops.
+  // Clear only item entities near this setup's cells, before measuring effects.
+  for(const p of planOptional(op,args)) {
+    const items=`@e[type=minecraft:item,x=${p.x-1},y=${p.y-1},z=${p.z-1},dx=2,dy=2,dz=2]`;
+    await f.r.run(`kill ${items}`);
+    await until(async()=>/Test passed/.test(await f.r.run(`execute unless entity ${items}`)));
+  }
   if(op!=='mc.clear_area')await setHand(f,'minecraft:dirt',32);
 }
 function reader(f) {
@@ -77,6 +84,18 @@ test('T-CONF-optional: none, each executable operation, all; T-JOB-equivalence e
     await t.test(`capabilities ${enabled.join(',')||'none'}`,async t=>{
       const f=await fixture(t,{pace:false});
       assert.deepEqual(ops.filter(op=>f.data.capabilities.ops.includes(op)),enabled);
+      if(enabled.length===0) {
+        // Retained drops from earlier survival fixtures can overlap an air cell.
+        // Prove the real placement guard, then prove reset isolates this scene.
+        await reset(f,'mc.fill_area',argsFor('mc.fill_area'));
+        await f.r.run('summon item 4.5 78 0.5 {Item:{id:"minecraft:dirt",count:1},NoGravity:1b,PickupDelay:32767s,Tags:["optional-reset-control"]}');
+        assert.match(await f.r.run('execute if entity @e[tag=optional-reset-control]'),/Test passed/);
+        result(await f.c.act('mc.place',f.body,{x:4,y:78,z:0,block:'minecraft:dirt'}),'rejected','occupied');
+        await reset(f,'mc.fill_area',argsFor('mc.fill_area'));
+        assert.match(await f.r.run('execute unless entity @e[tag=optional-reset-control]'),/Test passed/);
+        result(await f.c.act('mc.place',f.body,{x:4,y:78,z:0,block:'minecraft:dirt'}),'done','placed');
+        await blockViews(f,{x:4,y:78,z:0},'minecraft:dirt');
+      }
       for(const op of areaOps) {
         const args=argsFor(op);
         if(!enabled.includes(op))result(await f.c.act(op,f.body,args),'rejected','unsupported');
