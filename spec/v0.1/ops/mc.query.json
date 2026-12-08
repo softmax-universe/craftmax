@@ -34,6 +34,9 @@
       "required": [
         "what"
       ]
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "$defs": {
