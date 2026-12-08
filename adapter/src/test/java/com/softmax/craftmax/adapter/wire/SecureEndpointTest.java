@@ -23,6 +23,29 @@ class SecureEndpointTest {
         for (var message : examples.path("valid")) assertTrue(schemas.validate("transport/control.json", message).isEmpty());
         for (var message : examples.path("invalid")) assertFalse(schemas.validate("transport/control.json", message).isEmpty());
     }
+    @Test void tlsLinesUseNoDelayAndPreserveUtf8Delimiters() throws Exception {
+        var context=TlsConfig.load(fixture.resolve("server.p12"),fixture.resolve("password"),fixture.resolve("trust.p12"));
+        var listener=new TlsListener(context,"127.0.0.1",0,false,new Codec(Schemas.load()),new TlsListener.Events(){
+            public Object opened(Peer peer){return peer;}
+            public void message(Object state,String text){((Peer)state).send(text);}
+            public void closed(Object state,int code){}
+            public void pong(Object state){}
+        });
+        listener.start();
+        try(var socket=(javax.net.ssl.SSLSocket)context.getSocketFactory().createSocket("127.0.0.1",listener.port())){
+            socket.setSoTimeout(2000);socket.startHandshake();
+            var reader=new java.io.BufferedReader(new java.io.InputStreamReader(socket.getInputStream(),java.nio.charset.StandardCharsets.UTF_8));
+            for(int i=0;i<20;i++){
+                String text="{\"id\":"+i+",\"text\":\"dirt → 土\"}";
+                socket.getOutputStream().write((text+"\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                socket.getOutputStream().flush();assertEquals(text,reader.readLine());
+            }
+            var transports=(java.util.Set<?>)field(listener,"sockets");
+            assertEquals(1,transports.size());
+            assertTrue(((java.net.Socket)transports.iterator().next()).getTcpNoDelay(),
+                "interactive TLS replies must not wait for Nagle/delayed ACKs");
+        }finally{listener.close();}
+    }
     @Test void slowTlsReaderCannotBlockCloseOrLivenessCaller() throws Exception {
         var context = TlsConfig.load(fixture.resolve("server.p12"), fixture.resolve("password"), fixture.resolve("trust.p12"));
         var accepted = new CompletableFuture<Peer>();

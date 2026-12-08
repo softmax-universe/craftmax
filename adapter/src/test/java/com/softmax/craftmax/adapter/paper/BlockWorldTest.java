@@ -99,39 +99,6 @@ class BlockWorldTest {
         verify(world, never()).getBlockAt(eq(32), anyInt(), anyInt());
     }
 
-    @Test
-    void interiorStonePruningRequiresSixLoadedFullStoneFacesAndAnExternalEye() {
-        World world=mock(World.class);
-        when(world.getMinHeight()).thenReturn(-64);
-        when(world.getMaxHeight()).thenReturn(320);
-        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
-        Block b=block(world,0,0,Material.STONE);
-        when(b.getWorld()).thenReturn(world);
-        var faces=List.of(org.bukkit.block.BlockFace.DOWN,org.bukkit.block.BlockFace.UP,
-            org.bukkit.block.BlockFace.NORTH,org.bukkit.block.BlockFace.SOUTH,
-            org.bukkit.block.BlockFace.EAST,org.bukkit.block.BlockFace.WEST);
-        for(var face:faces) {
-            Block neighbor=mock(Block.class);when(neighbor.getType()).thenReturn(Material.STONE);
-            when(b.getRelative(face)).thenReturn(neighbor);
-        }
-        Location eye=new Location(world,5,68,.5);
-        assertTrue(BlockWorld.enclosedStone(b,eye));
-        for(var face:faces) {
-            Block neighbor=b.getRelative(face);
-            for(Material exposed:List.of(Material.AIR,Material.DIRT,Material.STONE_SLAB,Material.WATER)) {
-                when(neighbor.getType()).thenReturn(exposed);
-                assertFalse(BlockWorld.enclosedStone(b,eye),face+"/"+exposed);
-            }
-            when(neighbor.getType()).thenReturn(Material.STONE);
-        }
-        assertFalse(BlockWorld.enclosedStone(b,new Location(world,.5,64.5,.5)));
-        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(false);
-        assertFalse(BlockWorld.enclosedStone(b,eye));
-        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
-        when(world.getMinHeight()).thenReturn(64);
-        assertFalse(BlockWorld.enclosedStone(b,eye));
-    }
-
     private static Block block(World world, int x, int z, Material material) {
         Block block = mock(Block.class);
         when(block.getX()).thenReturn(x);

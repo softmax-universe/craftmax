@@ -217,21 +217,6 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         Block block = world.getBlockAt(x, y, z);
         if (scanAir(block.getType())) air.add(block);
     }
-    // Interior terrain cannot be a first ray hit. Skip only the exact full-cube
-    // stone case; partial/stateful blocks still go through native collision rays.
-    static boolean enclosedStone(Block b, Location eye) {
-        if(b.getType()!=Material.STONE || b.getY()<=b.getWorld().getMinHeight() ||
-            b.getY()>=b.getWorld().getMaxHeight()-1 ||
-            (Math.abs(eye.getX()-(b.getX()+.5))<=1.5 &&
-             Math.abs(eye.getY()-(b.getY()+.5))<=1.5 &&
-             Math.abs(eye.getZ()-(b.getZ()+.5))<=1.5)) return false;
-        for(BlockFace face:FACES) {
-            int x=b.getX()+face.getModX(),z=b.getZ()+face.getModZ();
-            if(!b.getWorld().isChunkLoaded(x>>4,z>>4) ||
-                b.getRelative(face).getType()!=Material.STONE) return false;
-        }
-        return true;
-    }
     private List<Map<String,Object>> blocks(boolean near, int max, boolean explicitAir) {
         Location eye=entity.getEyeLocation(); int radius=near?(int)Math.ceil(reach()):SCAN_RADIUS;
         List<Block> candidates=new ArrayList<>(); World w=entity.getWorld();
@@ -241,7 +226,6 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                     if(!w.isChunkLoaded(x>>4,z>>4)) continue;
                     Block b=w.getBlockAt(x,y,z);
                     if(scanAir(b.getType())) continue;
-                    if(enclosedStone(b,eye)) continue;
                     Location center=b.getLocation().add(.5,.5,.5);
                     if(near && entity.getLocation().distanceSquared(center)>reach()*reach()) continue;
                     // A low-eye walker can see a floor's exposed top even when
