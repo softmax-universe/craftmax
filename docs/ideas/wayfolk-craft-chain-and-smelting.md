@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: shipped
 priority: high
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (native/crafting_skills/, native/furnace_skills/)
@@ -27,6 +27,15 @@ Multi-step crafting (e.g., logs → planks → sticks → pickaxe, or raw iron �
 
 ## Acceptance Criteria
 
-- [ ] Pure-step unit tests in `minds/test/` verify multi-step craft planning (including intermediate planks/sticks and workstation checks), custom-stack preservation, and concrete blocker reporting when an ingredient is missing.
-- [ ] Stateful furnace batch tests prove accurate fuel/output accounting across immediate burn-tick consumption and simulated mid-batch disconnect/resume without double-feeding.
+- [x] Pure-step unit tests in `minds/test/` verify multi-step craft planning (including intermediate planks/sticks and workstation checks), custom-stack preservation, and concrete blocker reporting when an ingredient is missing.
+- [x] Stateful furnace batch tests prove accurate fuel/output accounting across immediate burn-tick consumption and simulated mid-batch disconnect/resume without double-feeding.
 - [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+
+## Implementation boundary
+
+The portable planner and furnace journal live in `minds/crafting/`; the adapter
+exports the same journal through a durable callback host in
+`client-adapter/survival-smelt.mjs`. See `minds/crafting/furnace.README.md` for
+required exclusive custody, quiescence and fresh-read normalization. This ships
+the reference controller, not production deployment or automatic resume of the
+pinned monolithic native executor; its interruption fence remains unchanged.

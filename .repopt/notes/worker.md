@@ -92,3 +92,4 @@
 - Guard: move real visitor; observe exit before re-entry. `helper-guard` captures pre-effect state/receipts; close fences late replies. `--run-ready`≠full readiness.
 - NBR02/03/OWN19: no reducer. Source-pinned private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
 - OWN15: DirectMindHost/core captures failed routes, Stops and replan before effects; product text rendering mandatory. Never change fixture assertions.
+- Craft chains: `minds/crafting/README.md`; source-slot allocations must remain exact and metadata must be inspected, never stripped. Furnace batching uses pre-effect durable intents + fresh inventory debit/credit and container conservation; an empty coal slot can already be burning. See `minds/crafting/furnace.README.md`; recovery requires old-writer quiescence, not a socket reconnect, and must retain the native interruption fence.
