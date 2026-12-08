@@ -19,7 +19,7 @@
 - Away: `minds/away/README.md`; `product-away` full pre-effect capture; only `reference-away` projects durable checkpoints. Admission≠route appearance.
 
 - TLS: `OutboxTest`/`SecureEndpointTest`: ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. WSS: `demo/close-diagnostic.md`.
-- TLS: `OutboxTest`, `SecureEndpointTest`; drain250ms, independent close, force-close250ms; one pending ping. WSS audit: `demo/close-diagnostic.md`.
+
 
 - Image: `ops/image/PRODUCT.md`: Paper vs synthetic checks, socket-only EPIPE fencing.
 
@@ -109,6 +109,3 @@
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
 - Voice: `examples/voice-companion/`.
-- OWN15: DirectMindHost/core captures failed routes, Stops and replan before effects; product text rendering mandatory. Never change fixture assertions.
-- Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- NBR04: `product-owner-replies`; keep assertions/text gate.

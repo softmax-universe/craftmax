@@ -107,7 +107,7 @@ export function storageStep(event, memory) {
     for (const j of m.jobs) if ((!authorized(j.player ?? m.owner) || j.player && j.player!==m.owner && j.epoch!==m.delegation?.epoch) && ['queued','suspended','running'].includes(j.status)) {
       j.status='parked'; j.reason='authority-revoked'; release(j);
       if (m.active === j.id) {
-        j.uncertainAction=copy(m.pending); j.receipts ??= []; j.reconciliation='required';
+        j.uncertainAction=copy(m.pending); j.receipts ??= []; j.reconciliation='required'; j.stopConfirmedSession=null;
         m.pending=null; m.scan=null; m.status='parked';
         if(m.connected && !m.stops.length) m.stops.push(emit('mc.stop',j.body,{}));
       }
@@ -120,12 +120,13 @@ export function storageStep(event, memory) {
       && !(j.receipts ?? []).some(r=>r.correlation_id===event.correlation_id)) (j.receipts ??= []).push(copy(event));
     if(event.kind==='mc.state' && event.body===j.body) {j.freshState=copy(event.payload); j.reconciliation='observed-needs-review';}
   }
-  if (event.kind === 'storage.reconcile' && !m.stops.length) {
+  if (event.kind === 'storage.reconcile') {
     // Host-only observations collected AFTER the revocation stop acknowledgement.
     // Never accept receipt totals as inventory, and never resume the parked job.
     const p=event.payload, j=m.jobs.find(j=>j.id===p?.id && j.status==='parked');
     const h=m.members.find(h=>h.body===j?.body), containers=[...m.sources,...m.destinations];
-    if (j?.baseline && inventory(p.inventory,h.inventoryStacks,m.stackLimits)
+    if (m.connected && !m.stops.length && j?.stopConfirmedSession===m.session
+      && j?.baseline && inventory(p.inventory,h.inventoryStacks,m.stackLimits)
       && Array.isArray(p.containers) && p.containers.length===containers.length) {
       const index={};
       try {
@@ -162,6 +163,9 @@ export function storageStep(event, memory) {
   if (event.kind === 'transport.disconnected') {
     // Retire dispatch authority even when revocation already made work terminal.
     m.connected = false; m.pending = null; m.scan = null; m.stops = [];
+    for (const j of m.jobs.filter(j=>j.status==='parked')) {
+      j.stopConfirmedSession=null; j.reconciliation='required';
+    }
     if (['idle','ready','running','refreshing','recovering','parked'].includes(m.status)) {
       m.status = 'disconnected';
     }
@@ -193,6 +197,7 @@ export function storageStep(event, memory) {
     if (stop) {
       if (event.payload?.status !== 'done' || event.payload.code !== 'stopped') { halt('stop-failed'); return {actions, memory:m}; }
       m.stops = m.stops.filter(a => a !== stop);
+      for (const j of m.jobs.filter(j=>j.status==='parked' && j.body===stop.body)) j.stopConfirmedSession=m.session;
       if (!m.stops.length && m.status === 'recovering') {
         const j = active();
         if (j?.status === 'parked') m.status = 'parked';
