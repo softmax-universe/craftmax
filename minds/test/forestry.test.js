@@ -233,6 +233,13 @@ test('one reserved harvest slot preserves room to return every scaffold dirt blo
  r.start();r.run();clean(r,{logs:6,planted:1});
  assert.equal(r.stacks.find(s=>s.item===dirt).count,3);
 });
+for(const reconnect of [false,true])test(`scaffold-free initial supplies cannot bypass capacity preflight (reconnect=${reconnect})`,()=>{
+ const r=rig({height:2,inventorySlots:1,saplings:0,dirtCount:0});r.stacks.push({item:'minecraft:oak_log',count:63});
+ r.start();r.until(()=>r.memory.job.phase==='supplies');
+ if(reconnect)r.disconnect();r.run();
+ assert.equal(r.memory.job.reason,'need-inventory-room');assert.equal(r.mutations.length,0);
+ assert.equal(r.memory.job.suppliesVerified,false);
+});
 test('disconnect mid-cut preserves ledger, stop-barriers, resumes remaining logs and cleans',()=>{
   const r=rig({height:5,width:2,species:'spruce'});r.start();r.until(()=>r.mutations.some(a=>a.kind==='mc.dig'&&a.payload.expectedBlock.endsWith('_log')));
   assert.equal(r.memory.job.pillar_blocks.length,3);r.disconnect();assert.equal(r.queue[0].kind,'mc.stop');r.run();clean(r,{logs:20,planted:4});

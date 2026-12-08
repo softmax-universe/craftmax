@@ -166,7 +166,7 @@ export function forestryStep(event,memory) {
   const plan=(blocks,tree,origin)=>{
     const j=m.job;
     if(m.context.atomicLogGuard!==true){halt('atomic-log-guard-required');return;}
-    j.tree=tree;j.coverageVerified=false;j.remaining=copy(tree.logs);j.replant=copy(tree.roots);
+    j.tree=tree;j.coverageVerified=false;j.suppliesVerified=false;j.remaining=copy(tree.logs);j.replant=copy(tree.roots);
     const map=new Map(blocks.map(b=>[key(b.pos),b.block]));
     // Three-block, two-step scaffold, NOT jump/place at occupied feet. Every
     // ascent is one block, every placement has a solid bottom support.
@@ -203,6 +203,7 @@ export function forestryStep(event,memory) {
     const j=m.job;
     if(j.intent!=='run'){cleanup();return;}
     if(!j.coverageVerified){halt('tree-coverage-unverified');return;}
+    if(!j.suppliesVerified){inv('supplies');return;}
     if(j.scaffold.length) {
       if(m.context.scaffoldCustody!==true){halt('scaffold-custody-lost');return;}
       const p=j.scaffold[0];
@@ -338,7 +339,7 @@ export function forestryStep(event,memory) {
               // original dirt/sapling slots for scaffold recovery. Do not
               // assume opaque carried stacks can merge with plain log drops.
               else if(j.inventory.length+Math.ceil(j.remaining.length/64)>m.context.inventorySlots)halt('need-inventory-room');
-              else if(j.scaffold.length)go(j.groundApproach??j.ground,'scaffold-arrival');else next();
+              else {j.suppliesVerified=true;if(j.scaffold.length)go(j.groundApproach??j.ground,'scaffold-arrival');else next();}
             } else query('plant-scan');
           }
         } else if(!validBlocks(e.blocks)||e.blocks.length>256){halt('invalid-blocks');}
