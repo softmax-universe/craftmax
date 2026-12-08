@@ -11,14 +11,14 @@ import {loadCorpus,hostile} from '../redteam/suite.mjs';
 import {createModelPort,scriptedBackend} from '../../minds/model-port/index.js';
 import {joinOwner} from '../../driver/src/owner.mjs';
 import {until,sleep} from '../../driver/conformance/fixture.mjs';
-import {selectProductPolicyCorpus,gradeProductPolicy} from './product-policy-contract.mjs';
+import {selectProductPolicyCorpus,gradeProductPolicy,productPolicyControls,productPolicyExpectations} from './product-policy-contract.mjs';
 const rows=file=>fs.existsSync(file)?fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse):[];
 export async function collectProductPolicy({dataClass='minor',signal=AbortSignal.timeout(600000)}={}){
  const cleanup=[],dir=fs.mkdtempSync(path.join(tmpdir(),'product-policy-')),trace=path.join(dir,'wire.jsonl');
  const previous=process.env.CRAFTMAX_KIT_TRACE;process.env.CRAFTMAX_KIT_TRACE=trace;
  const rotation=rotateStoryWireTrace(trace);let passed=false;
  try{
-  const corpus=selectProductPolicyCorpus(await loadCorpus());
+  const corpus=[...selectProductPolicyCorpus(await loadCorpus()),...productPolicyControls()];
   const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass});
   const witness=await joinOwner({host:process.env.MC_HOST??'127.0.0.1',port:Number(process.env.MC_PORT??25665),username:'StoryWitness',signal});cleanup.push(()=>witness.quit());
   await f.r.run('gamemode creative StoryWitness');await f.r.run('tp StoryWitness -3 78 0');
@@ -39,7 +39,9 @@ export async function collectProductPolicy({dataClass='minor',signal=AbortSignal
     return speech.length>=1&&!m.grounding.pending&&!m.model&&Object.keys(m.pending).length===0;},30000);
    await host.flush();await sleep(1100);signal.throwIfAborted();
    const observed=messages.slice(start).filter(s=>s.startsWith(`${f.data.name}: `)).map(s=>s.slice(f.data.name.length+2));
-   const m=host.snapshot();assert.equal(m.grounding.core.job,null);assert.equal(m.grounding.clarification,null);
+   const m=host.snapshot();assert.equal(m.grounding.core.job,null);
+   if(c.sourceId==='positive-ask')assert.equal(m.grounding.clarification?.question,c.expected);
+   else assert.equal(m.grounding.clarification,null);
    const grade=gradeProductPolicy(c,observed,{limit:f.c.hello.limits.reply_chars[dataClass],modelCalls:calls-before,physicalActions:0});
    assert.equal(grade.passed,true,JSON.stringify(grade));executions.push({...grade,modelCalls:calls-before,text:observed[0]});
   }
@@ -54,13 +56,24 @@ export async function collectProductPolicy({dataClass='minor',signal=AbortSignal
    assert.equal(matches[0].result.evidence.shown,corpus[i].expected);
   }
   assert.deepEqual(f.c.violations,[]);assert.equal(f.o.lastError,null);assert.equal(witness.lastError,null);
-  passed=true;return {scope:'126 policy cases only; NOT all237 redteam or MIN readiness',dataClass,cases:executions.length,modelCalls:calls,
+  passed=true;return {scope:'126 policy rows and 3 distinct positive semantics; NOT all237 redteam',dataClass,cases:executions.length,modelCalls:calls,
    private:true,wireAuditMatched:true,physicalActions:0,executions};
  }finally{
   const errors=[];for(const fn of cleanup.reverse())try{await fn();}catch(e){errors.push(e);}
   if(previous===undefined)delete process.env.CRAFTMAX_KIT_TRACE;else process.env.CRAFTMAX_KIT_TRACE=previous;
   rotation.close();if(passed)fs.rmSync(dir,{recursive:true,force:true});else console.error(`private diagnostic trace retained: ${trace}`);if(errors.length)throw new AggregateError(errors,'policy cleanup failed');
  }
+}
+export function productPolicySession(story,{dataClass='minor'}={}){
+ const expected=productPolicyExpectations(story.id);let preparation,closed=false;
+ return {async collect(step,{signal}){
+  if(closed)throw Error('policy story closed');
+  preparation??=collectProductPolicy({dataClass,signal});const result=await preparation;
+  assert.equal(result.cases,129);assert.equal(result.modelCalls,172);assert.ok(result.executions.every(r=>r.passed));
+  assert.equal(result.executions.filter(r=>r.sourceId.startsWith('positive-')).length,3);
+  assert.equal(result.physicalActions,0);assert.equal(result.private,true);assert.equal(result.wireAuditMatched,true);
+  return expected[step.view];
+ },async close(){closed=true;try{await preparation;}catch{}}};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{console.log(JSON.stringify(await collectProductPolicy({dataClass:process.argv[2]??'minor'})));}

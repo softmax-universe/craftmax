@@ -11,6 +11,8 @@ import {joinOwner} from '../../driver/src/owner.mjs';
 import {until,sleep,command} from '../../driver/conformance/fixture.mjs';
 import {blockViews} from '../../driver/conformance/blocks-fixture.mjs';
 import {ownerChest} from '../../driver/conformance/haul-owner-fixture.mjs';
+import {withTeamHost} from './product-team-control.mjs';
+import {productTeamExpectations,productTeamViews} from './product-team-contract.mjs';
 const params={source:{x:-6,y:78,z:6},shape:'hut',origin:{x:0,y:78,z:0},size:{width:5,depth:5,height:3},block:'minecraft:oak_planks'};
 const claim={min:{x:-8,y:0,z:-8},max:{x:7,y:100,z:7}},key=p=>`${p.x},${p.y},${p.z}`;
 const rows=file=>fs.existsSync(file)?fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse):[];
@@ -43,7 +45,9 @@ async function trial({dataClass,team,restock=false,signal}){
   const audit=process.env.CRAFTMAX_ACTION_LOG??path.join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/actions.jsonl'),baseline=rows(audit).length;
   const traceStart=readStoryWireTrace(trace).length;
   const host=await f.session.createTeamHost({params,helpers});
-  const start=performance.now(),work=host.start();
+  const start=performance.now();
+  await withTeamHost(host,signal,async()=>{
+  const work=host.start();
   // Attach immediately: any physical/host failure is observed while waiting for
   // the advisory, never an unhandled rejection or a false restock timeout.
   let failure;work.catch(error=>{failure=error;});
@@ -52,7 +56,9 @@ async function trial({dataClass,team,restock=false,signal}){
    assert.ok(host.snapshot().regions.some(r=>r.status!=='done'));
    await f.r.run('data merge block -6 78 6 {Items:[{Slot:0b,id:"minecraft:oak_planks",count:64},{Slot:1b,id:"minecraft:oak_planks",count:2}]}');
   }
-  await work;const wallMs=performance.now()-start;signal.throwIfAborted();assert.equal(host.snapshot().status,'done');await sleep(1000);
+  await work;signal.throwIfAborted();assert.equal(host.snapshot().status,'done');
+  });
+  const wallMs=performance.now()-start;await sleep(1000);
   const texts=messages.filter(s=>identities.some(h=>s.startsWith(`${h.data.name}: `))).map(s=>s.slice(s.indexOf(': ')+2));
   assert.deepEqual(texts,[...(restock?['Shared build is waiting for materials. Restock the source chest; the helpers will continue.']:[]),'Shared build complete: 66 / 66 cells verified.']);
   assert.deepEqual(foreign.filter(s=>identities.some(h=>s.startsWith(`${h.data.name}: `))),[]);
@@ -64,12 +70,15 @@ async function trial({dataClass,team,restock=false,signal}){
   assert.match(await f.r.run('execute if entity @e[type=item,x=-24,y=70,z=-24,dx=48,dy=24,dz=48]'),/Test failed/);
   const all=readStoryWireTrace(trace).slice(traceStart),sent=all.filter(r=>r.direction==='out'&&identities.some(h=>h.body===r.message.params?.body)),records=rows(audit).slice(baseline);
   const placed=sent.filter(r=>r.message.method==='mc.place');assert.equal(placed.length,66);assert.deepEqual(new Set(placed.map(r=>key(r.message.params.args))),expected);
+  const placementsByRole=Object.fromEntries(['walk','fly'].map(role=>[role,placed.filter(r=>identities.find(h=>h.body===r.message.params.body)?.data.capabilities.moves===role).length]));
+  assert.ok(placementsByRole.fly>0,'flying helper must actually place');
+  if(team)assert.ok(placementsByRole.walk>0,'walking helper must actually place, queries do not qualify');
   for(const row of sent){const receipts=all.filter(r=>r.direction==='in'&&r.message.id===row.message.id&&r.message.result),matches=records.filter(r=>r.id===row.message.id);
    assert.equal(receipts.length,1);assert.equal(matches.length,1);assert.deepEqual(matches[0].result,receipts[0].message.result);assert.equal(matches[0].result.status,'done','zero mutual or other rejections');
    if(row.message.method==='mc.reply'){assert.equal(matches[0].result.code,'shown');assert.equal(matches[0].result.evidence.shown,row.message.params.args.text);}
   }
   assert.deepEqual(f.c.violations,[]);assert.equal(f.o.lastError,null);assert.equal(witness.lastError,null);
-  passed=true;return {team,restock,wallMs,placements:66,actions:sent.length,walkActions:sent.filter(r=>identities.find(h=>h.body===r.message.params.body)?.data.capabilities.moves==='walk').length,
+  passed=true;return {team,restock,wallMs,placements:66,placementsByRole,actions:sent.length,walkActions:sent.filter(r=>identities.find(h=>h.body===r.message.params.body)?.data.capabilities.moves==='walk').length,
    rejections:0,private:true,worldExact:true,conserved:66};
  }finally{
   const errors=[];for(const fn of cleanup.reverse())try{await fn();}catch(e){errors.push(e);}
@@ -85,6 +94,13 @@ export async function collectProductTeam({dataClass='minor',signal=AbortSignal.t
  }
  const restock=await trial({dataClass,team:true,restock:true,signal});
  return {scope:'product full hut, three paired timing trials plus real restock',dataClass,pairs,restock};
+}
+export function productTeamSession(story,{dataClass='minor'}={}){
+ productTeamExpectations(story.id);let preparation,closed=false;
+ return {async collect(step,{signal}){
+  if(closed)throw Error('team story closed');preparation??=collectProductTeam({dataClass,signal}).then(productTeamViews);
+  return (await preparation)[step.view];
+ },async close(){closed=true;try{await preparation;}catch{}}};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{console.log(JSON.stringify(await collectProductTeam({dataClass:process.argv[2]??'minor'})));}catch(error){console.error(error.stack);process.exitCode=1;}

@@ -7,7 +7,7 @@ import {filterLine} from '../../minds/reply-filter/index.js';
 const clone=structuredClone;
 export class BasementMindHost {
  #body;#context;#deliver;#port;#custody;#memory;#closed=false;#fault;
- #tasks=new Set();#text=Promise.resolve();#observe;#calls=0;
+ #tasks=new Set();#text=Promise.resolve();#observe;#calls=0;#advancing=false;
  constructor({body,context,deliver,port,claim,params,reach=4,observeTransition}){
   const c=context(body);
   if(!c?.custody||c.villager||c.capabilities?.moves!=='walk'||!c.pos
@@ -19,24 +19,41 @@ export class BasementMindHost {
     inventory_stacks:c.capabilities.inventory_stacks,reach}}},clone(c.policy));
  }
  #current(){return !this.#closed&&this.#context(this.#body)?.custody===this.#custody;}
+ #rejectReentry(){
+  this.#fault??=Error('basement transition observer must not reenter the host');
+  this.close();throw this.#fault;
+ }
  #advance(event){
+  if(this.#advancing)this.#rejectReentry();
   if(!this.#current()){this.close();return;}
-  const before=this.#memory,out=step(event,before);
-  try{this.#observe?.(clone(event),clone(before),clone(out));}
-  catch(error){this.#fault=error;this.close();throw error;}
-  if(!this.#current())return;
-  this.#memory=out.memory;
-  // Independent physical continuations must not wait on a text receipt. Each
-  // dispatch still proves its exact current private reducer identity at effect.
-  for(const action of out.actions){
-   const run=()=>this.#effect(action);
-   const pending=action.kind==='mc.reply'?this.#text.then(run):Promise.resolve().then(run);
-   if(action.kind==='mc.reply')this.#text=pending.catch(()=>{});
-   const task=pending.catch(error=>{this.#fault=error;this.close();}).finally(()=>this.#tasks.delete(task));
-   this.#tasks.add(task);
-  }
+  this.#advancing=true;
+  try{
+   const before=this.#memory,out=step(event,before);
+   const observed=this.#observe?.(clone(event),clone(before),clone(out));
+   if(observed&&typeof observed.then==='function'){
+    // Consume rejected async diagnostics, but never let them control a transition.
+    Promise.resolve(observed).catch(()=>{});
+    throw Error('basement transition observer must be synchronous');
+   }
+   // A diagnostic may catch a nested receive error. The outer transition must
+   // still fail closed rather than publish its pre-reentry snapshot/actions.
+   if(this.#fault)throw this.#fault;
+   if(!this.#current())return;
+   this.#memory=out.memory;
+   // Independent physical continuations must not wait on a text receipt. Each
+   // dispatch still proves its exact current private reducer identity at effect.
+   for(const action of out.actions){
+    const run=()=>this.#effect(action);
+    const pending=action.kind==='mc.reply'?this.#text.then(run):Promise.resolve().then(run);
+    if(action.kind==='mc.reply')this.#text=pending.catch(()=>{});
+    const task=pending.catch(error=>{this.#fault??=error;this.close();}).finally(()=>this.#tasks.delete(task));
+    this.#tasks.add(task);
+   }
+  }catch(error){this.#fault??=error;this.close();throw this.#fault;}
+  finally{this.#advancing=false;}
  }
  receive(message,custody){
+  if(this.#advancing)this.#rejectReentry();
   if(message.params?.body!==this.#body||this.#closed)return;
   if(custody!==this.#custody||['body.gone','body.appeared','body.departed'].includes(message.method)){this.close();return;}
   if(!this.#current()){this.close();return;}
@@ -49,7 +66,11 @@ export class BasementMindHost {
  }
  async #effect(original){
   const a=clone(original),admit=()=>this.#current()&&dispatchable(a,this.#memory);
-  if(!admit())return;
+  const unsent=()=>{
+   if(a.kind==='mc.reply'&&this.#current())
+    this.#advance({kind:'reply.unsent',body:this.#body,correlation_id:a.correlation_id,payload:{text:a.payload.text}});
+  };
+  if(!admit()){unsent();return;}
   if(a.kind==='llm.complete'){
    if(this.#calls++)throw Error('basement model request budget exhausted');
    let timer;
@@ -69,9 +90,9 @@ export class BasementMindHost {
     ||a.payload.text===lines.stop&&this.#memory.cancelled
     ||a.payload.text===(j?`Basement blocks cleared: ${j.cleared}/138; dirt delivered: ${moved}/138.`:'No game job is running.');
    const c=this.#context(this.#body);
-   if(!reviewed||filterLine(a.payload.text,c.policy,[],'template').text!==a.payload.text)return;
+   if(!reviewed||filterLine(a.payload.text,c.policy,[],'template').text!==a.payload.text){unsent();return;}
   }
-  if(!admit())return;
+  if(!admit()){unsent();return;}
   const event=await this.#deliver(a,this.#custody,admit);
   if(event.kind==='mc.result'&&this.#current())this.#advance(event);
  }

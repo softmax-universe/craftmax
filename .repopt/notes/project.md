@@ -18,7 +18,7 @@
 
 - Owner collective (#90): `minds/core/owner-team.README.md`; combined real basement/high-wall5/5, same two-scene shared1 vs independent2 recorded calls/instruction. Pure owner/hub reference seam, separate body receipts/custody; no production host/mesh/restart or live model. Crowd handoff: `minds/villager/crowd.README.md`; timed identity-free roster, whole-memory quiet erasure, not ordinary town movement.
 
-- Regression (#70): `evals/gate/README.md`, `bash scripts/check.sh fast`. Required CI: `OPTIMIZE.md`; physical full384 runs on fresh owned Paper for non-prose/unknown diffs; known prose-only reports success. Main protection/demo require it.
+- Regression (#70): `evals/gate/README.md`, `scripts/check.sh fast`. Required CI: `OPTIMIZE.md`; PR physical uses explicit incomplete pr-smoke; main/local retain full. Prose-only reports success. D2 needs full35/both classes before landing.
 
 - AIDE 2 app: `connector/aide2.mjs`, usage/limits in `connector/README.md`; `aide.2`/frontend first-frame auth, live-capability hello; underscore names; FL-1 discovery pulls/flat acts default30; strict wire. Workspace-exclusive lifecycle; chat pins body+owner, no history/uncertain replay. `AIDE2_HARNESS=../aide-harness node --test connector/test/aide2-upstream.test.mjs` pins unmodified aed968b relay/parser (hosting stub/backend peer, not Paper/inference).
 - Legacy AIDE shim (partial #42): `connector/runtime/aide-shim.md`; stateless mapping/bounded session, real backend/Paper two-action block move. Guest/adapter-kill boxes open.
@@ -34,7 +34,7 @@
 - Client (#35): `client-adapter/README.md`; native/dual-adapter evidence in `docs/evidence/client-adapter/`. Optional `mc.trade`: visible offers, one buy, synchronized inventory delta; `driver/spike/client-trade.sh`. Reference≠production; preserve Paper claims.
 - **Wasm:** offline packaging only; see `minds/wasm/README.md` and `docs/evidence/wasm-spike/`.
 - **Path references (#40):** `driver/bench/README.md`: ten saved voxel worlds, pinned Mineflayer costs; eight actual golem arrivals, ladder/wall misses. Separate player graph from wide-body execution.
-- D2: `docs/evidence/reply-filter/d2-product-checkpoint.md`; basement≠mesh,126policy≠237redteam.
+- D2: `docs/evidence/reply-filter/d2-product-checkpoint.md`; basement≠mesh; policy≠full corpus.
 - **Basement executor/owner (Part of #63):** `minds/core/basement.README.md`, `minds/basement-owner/README.md`; dirt chamber/access, full-inventory haul, recorded owner grounding, private confirmed progress and bounded return-follow. Mesh remains the separate `--only golem` exam.
 - **Basement mesh (#63):** `minds/basement-mesh/README.md`; pure hub pins endpoint epochs and actual crossing/arrival/full cargo. `--only golem` adds actual underground loaded handoffs with opt-in single-use native shadow continuity (`adapter/fixture-terrain.md`), not production replication. Integrated T-JOB-golem reference proof passes; production/production delivery stays separate.
 - **Golem (#37):** `/helper spawn Pip golem`; `--suite golem` proves nine-slot storage/restart and dug pit/ramp escape. Paper-first ground route, bounded supported fallback; terrain changes use ordinary fenced acts. Reference only.
