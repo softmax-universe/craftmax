@@ -42,8 +42,15 @@ or model-selected authority. Call `connect()` only after actual route appearance
 Use `admit(owner, contextEvent, typedJob)` for trusted typed goals, or
 `admitGrounded(owner, asyncGrounder, contextEvent)` to capture the epoch before a
 host-validated grounding request. The grounder returns a typed job, not acts.
-Route read-only questions to `status(owner)` / `stock(owner)` instead. These APIs
-return facts, not privileged owner text. No new natural-language parser or menu
+Route read-only questions to `status(owner)` / `stock(owner)` instead. Supply
+`readStock(body)` as a trusted synchronous, side-effect-free reader of an already
+observed inventory projection, including its freshness/availability. Without that
+reader, stock reports unavailable; it never invents current inventory. Do not
+issue an on-demand adapter query from the reader: Paper also publishes `mc.state`
+after query results, so merely detaching the receipt does not isolate scheduling.
+Background observation acquisition belongs to the host's ordinary observation
+path, independent of owner questions. Stock never triggers it or suppresses safety
+notifications. These APIs return facts, not privileged owner text. No new natural-language parser or menu
 buttons are installed by this reference API.
 
 `pause(owner)` / `cancel(owner)` may run during `drain()`: the stop is independent.
@@ -76,7 +83,7 @@ an explicit resume rechecks its prerequisites from a newly requested observation
 `node --test minds/test/job-custody.test.js connector/test/job-custody.test.mjs`
 proves pure control transitions, disk reopen, real deterministic endpoint effects
 with lost receipts, retained goals across six families, late model fencing,
-read isolation and loopback Connector stock/stop/final-admission behavior. This is
+read isolation and loopback Connector observed-stock/stop/final-admission behavior. This is
 not a new Paper restart matrix, native kill, deployed UI, production custody,
 power-loss or fleet-scale qualification. See `recovery.README.md` for the separate
 existing #56 evidence and host contract.

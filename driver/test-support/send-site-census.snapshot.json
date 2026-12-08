@@ -1742,21 +1742,15 @@
   },
   "connector/reference/job-custody.mjs": {
     "classification": "legacy-callback",
-    "executableSignature": "9fcea525edd25c825d24f749ed239727e348608ec8f96d804701fbc176398e3a",
-    "callsSignature": "b95b763394717fd191104eaa94f9331aaf33c43aae852759c9c20cb44261d65d",
-    "callCount": 81,
+    "executableSignature": "676af957dc4f532dc6da92e579ff551b54a838e0ccfb94cde065b99f02706352",
+    "callsSignature": "550427023557d293e87ee5f2fa1b99ea5458796386b8d0c429a1e1debaa1649f",
+    "callCount": 80,
     "sendSites": [
       {
         "context": "<module>/JobCustody/constructor",
         "callee": "connector.act",
         "type": "CallExpression",
         "signature": "f90a355cd31fc040d5184587da66c2bb73b6f965594159012f062dc872a173df"
-      },
-      {
-        "context": "<module>/JobCustody/stock/r",
-        "callee": "this.#connector.act",
-        "type": "CallExpression",
-        "signature": "209ac60fe18db417a098bc3f3e04c0bf9de7186d5c1b877979f38c51553eecdd"
       },
       {
         "context": "<module>/JobCustody/drain",

@@ -15,7 +15,8 @@ function setup(t) {
   connector.routes=new Map([[body,{server:'fixture',generation:1}]]);
   let reads=0;
   connector.act=async(op,id,args)=>{reads++;return {source:'adapter',result:{status:'done',code:'queried',evidence:{what:'inventory',inventory:[]}}};};
-  const options={connector,root,body,context:()=>({owner:'p_owner',admission:c.admission}),authorize:()=>true,deliver:a=>ep.apply(a)};
+  const options={connector,root,body,context:()=>({owner:'p_owner',admission:c.admission}),authorize:()=>true,deliver:a=>ep.apply(a),
+    readStock:()=>{reads++;return {available:true,inventory:ep.world.held?[structuredClone(ep.world.held)]:[]};}};
   const host=new JobCustody(options);t.after(()=>{host.close();fs.rmSync(root,{recursive:true,force:true});});host.connect();
   return {root,host,connector,c,ep,options,reads:()=>reads};
 }
@@ -75,16 +76,40 @@ test('Connector sends an out-of-band stop despite a full ordinary pending slot',
   ep.respond(ep.latest,ep.applications[1]);assert.equal((await stop).source,'adapter');
   c.stop();assert.equal((await task).source,'local');
 });
-test('real Connector stock query is separate from durable job admission',async t=>{
+test('stock reads an observed projection without causing adapter result-plus-state notifications',async t=>{
   const ep=await wireEndpoint(t),c=new Connector({servers:[ep.config]});
-  ep.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'queried',note:'',evidence:{what:'inventory',inventory:[]}}}));
+  let states=0;c.on('notification',({message})=>{if(message.method==='mc.state')states++;});
+  ep.respond=(ws,m)=>{
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'queried',note:'',evidence:{what:'inventory',inventory:[]}}}));
+    ws.send(JSON.stringify({jsonrpc:'2.0',method:'mc.state',params:{seq:++ws.seq,at:Date.now(),body:bodyId(1),
+      data:{pos:{x:0,y:79,z:0},task:null,hp:20,inventory:[],owner:{online:true,away_work:'off'},near:[],scan:[],entities:[]}}}));
+  };
   t.after(()=>c.stop());c.start();await until(()=>c.routes.size===1);
   c.routes.get(bodyId(1)).capabilities.ops.push('mc.query');
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'wire-custody-'));
-  const config=configuration('move-block'),host=new JobCustody({connector:c,root,body:bodyId(1),context:()=>({owner:'p_owner',admission:config.admission}),authorize:()=>true});
+  // A host may acquire its read projection before admitting any job. During a
+  // job, stock only reads that projection: no query or accompanying mc.state.
+  const observed=(await c.act('mc.query',bodyId(1),{what:'inventory'})).result;
+  await until(()=>states===1);
+  const config=configuration('come'),host=new JobCustody({connector:c,root,body:bodyId(1),context:()=>({owner:'p_owner',admission:config.admission}),authorize:()=>true,
+    readStock:()=>({available:true,observedAt:100,result:observed})});
   t.after(()=>{host.close();fs.rmSync(root,{recursive:true,force:true});});host.connect();const before=host.snapshot();
-  assert.equal((await host.stock('p_owner')).evidence.what,'inventory');
-  assert.deepEqual(host.snapshot(),before);assert.equal(ep.applications.length,1);assert.equal(ep.applications[0].method,'mc.query');
+  host.admit('p_owner',config.context,config.event.payload);
+  const active=host.snapshot();
+  assert.equal((await host.stock('p_owner')).result.evidence.what,'inventory');
+  assert.deepEqual(host.snapshot(),active);
+  assert.equal(before.core.job,null);assert.equal(ep.applications.length,1);assert.equal(ep.applications[0].method,'mc.query');
+  assert.equal(states,1,'stock cannot cause a query-associated state to release come');
+});
+
+test('stock cannot satisfy reconnect reconciliation, and absent readers fail without dispatch',async t=>{
+  const {host,c,connector,options}=setup(t);host.admit('p_owner',c.context,c.event.payload);
+  connector.routes.delete(body);connector.emit('status',{});
+  connector.routes.set(body,{server:'fixture',generation:2});host.connect();
+  const before=host.snapshot();await host.stock('p_owner');assert.deepEqual(host.snapshot(),before);
+  const other=new JobCustody({...options,root:path.join(options.root,'no-reader'),readStock:undefined});
+  other.connect();const empty=other.snapshot();
+  await assert.rejects(other.stock('p_owner'),/observation unavailable/);assert.deepEqual(other.snapshot(),empty);other.close();
 });
 test('default delivery respects real pacing and reentrant pause/cancel fences wire mutations',async t=>{
   for(const control of [null,'pause','cancel']) {

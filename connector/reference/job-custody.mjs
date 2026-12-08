@@ -8,11 +8,12 @@ import {setTimeout as sleep} from 'node:timers/promises';
  * The caller must retire the previous dispatcher before constructing a successor. */
 export class JobCustody {
   #connector; #runtime; #context; #body; #route; #closed=false; #fault;
-  #notification; #status; #dispatch; #authorize;
-  constructor({connector,root,body,context,authorize,deliver}) {
+  #notification; #status; #dispatch; #authorize; #readStock;
+  constructor({connector,root,body,context,authorize,deliver,readStock}) {
     if(typeof context!=='function' || typeof authorize!=='function')throw TypeError('trusted context and authority required');
     this.#connector=connector;this.#body=body;this.#context=context;
     this.#authorize=authorize;
+    this.#readStock=readStock;
     this.#runtime=new CustodiedJobRuntime(root,body,{authorize:(a,s)=>this.#current() && authorize(a,s)===true});
     this.#dispatch=deliver ?? (async (a,admit)=>{
       const deadline=performance.now()+10_000;
@@ -85,15 +86,17 @@ export class JobCustody {
   resume(player) {const c=this.#owner(player);return this.#runtime.resume(c.admission);}
   cancel(player) {this.#owner(player);return this.#runtime.cancel();}
   status(player) {this.#owner(player);return this.#runtime.status();}
-  /** Inventory/stock questions go straight to a read, never accept() or drain().
-   * Their receipt cannot advance a paused/active controller or replace its goal. */
+  /** Read an already observed host projection; never issue an adapter query.
+   * Queries also publish mc.state, which could otherwise advance the job even
+   * when their result is detached. The trusted reader must be synchronous and
+   * side-effect-free, with explicit freshness/availability in its projection. */
   async stock(player) {
     this.#owner(player);const route=this.#route;
-    const r=await this.#connector.act('mc.query',this.#body,{what:'inventory'},
-      {admit:()=>this.#current() && this.#route===route && this.#context(this.#body)?.owner===player});
+    if(typeof this.#readStock!=='function')throw Error('stock observation unavailable');
+    const r=this.#readStock(this.#body);
     this.#owner(player);
-    if(this.#route!==route || r.source!=='adapter')throw Error('stock observation unavailable');
-    return structuredClone(r.result);
+    if(this.#route!==route || !r || typeof r.then==='function')throw Error('stock observation unavailable');
+    return structuredClone(r);
   }
   snapshot() {return this.#runtime.snapshot();}
   async drain() {
