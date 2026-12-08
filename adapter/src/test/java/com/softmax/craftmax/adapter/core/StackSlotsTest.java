@@ -15,6 +15,33 @@ class StackSlotsTest {
     };
     Stack dirt(int n) { return new Stack("dirt","plain",n,64); }
     int total(Stack[] slots) { return Arrays.stream(slots).filter(Objects::nonNull).mapToInt(Stack::count).sum(); }
+    @Test void givePreservesEachComponentAndInputsAndAllowsPartialProgress() {
+        Stack named = new Stack("dirt", "named", 10, 16);
+        Stack[] from = {named, dirt(60)}, to = {new Stack("dirt", "named", 15, 16), dirt(63)};
+        var plan = StackSlots.transfer(from, to, 64, s -> s.material().equals("dirt"), ITEMS);
+        assertEquals(2, plan.given());
+        assertEquals(new Stack("dirt", "named", 9, 16), plan.source()[0]);
+        assertEquals(dirt(59), plan.source()[1]);
+        assertEquals(16, plan.destination()[0].count());
+        assertEquals(dirt(64), plan.destination()[1]);
+        assertEquals(named, from[0]); assertEquals(dirt(63), to[1]);
+        assertEquals(total(from) + total(to), total(plan.source()) + total(plan.destination()));
+    }
+    @Test void giveFullWrongItemAndInvalidCountNeverMutateInputs() {
+        Stack[] from = {dirt(64)}, to = {dirt(64)};
+        assertEquals(0, StackSlots.transfer(from,to,64,s -> true,ITEMS).given());
+        assertEquals(0, StackSlots.transfer(from,new Stack[1],64,s -> false,ITEMS).given());
+        for(int n : new int[]{0,65,-1}) assertThrows(IllegalArgumentException.class,
+            () -> StackSlots.transfer(from,to,n,s -> true,ITEMS));
+        assertEquals(dirt(64),from[0]); assertEquals(dirt(64),to[0]);
+    }
+    @Test void giveAcrossNineSlotsHonorsCountAndNonstackables() {
+        Stack[] from = new Stack[9], to = new Stack[36];
+        for(int i=0;i<9;i++) from[i]=new Stack("tool","name"+i,1,1);
+        var plan=StackSlots.transfer(from,to,8,s -> true,ITEMS);
+        assertEquals(8,plan.given()); assertEquals(1,total(plan.source()));
+        for(int i=0;i<8;i++) assertEquals(from[i],plan.destination()[i]);
+    }
     @Test void nineSlotsFillThenRefuseWithoutCreatingItems() {
         Stack[] slots=new Stack[9];
         for(int i=0;i<9;i++) assertEquals(64,StackSlots.receive(slots,dirt(64),64,ITEMS));

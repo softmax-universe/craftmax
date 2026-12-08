@@ -1,4 +1,5 @@
 import {readFile, readdir} from 'node:fs/promises';
+import {validateProductRoofStory} from './product-roof-contract.mjs';
 import {parseDocument} from 'yaml';
 import {validateScript} from '../runner.mjs';
 import {validateGuardStory} from './product-guard-contract.mjs';
@@ -7,6 +8,7 @@ import {productJobExpectations} from './product-job-contract.mjs';
 import {validateProductObservationStory} from './product-observations-contract.mjs';
 import {validateProductInstructionStory} from './product-instruction-contract.mjs';
 import {validateProductFollowStory} from './product-follow-contract.mjs';
+import {validateProductTransferStory} from './product-transfer-contract.mjs';
 
 export const ID = /^US-[A-Z]{3}-\d{2}$/;
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -27,9 +29,11 @@ export function validateStory(s) {
     if (!text(s.manual) || ['fixture','steps','timeoutMs'].some(k => Object.hasOwn(s,k))) throw new Error('manual needs a reason and no executable fields');
     return s;
   }
+  if(s.fixture==='paper-product-roof')return validateProductRoofStory(s);
   if(s.fixture==='paper-product-guard')return validateGuardStory(s);
   if(s.fixture==='paper-product-progress')return validateProgressStory(s);
   if(s.fixture==='paper-product-follow')return validateProductFollowStory(s);
+  if(s.fixture==='paper-product-transfer')return validateProductTransferStory(s);
   if(s.fixture==='paper-product-instruction')return validateProductInstructionStory(s);
   if(s.fixture==='paper-product-observations')return validateProductObservationStory(s);
   if(s.fixture==='paper-product-job'){

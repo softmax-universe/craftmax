@@ -30,6 +30,20 @@ test('advanced coverage is partitioned per transport; saved jobs remain full sco
   assert.equal(job.steps.find(s=>s.name?.startsWith('Two-server border')).if,"matrix.shard == 'border'");
   assert.equal(job.strategy['fail-fast'],false);
 });
+test('feature-branch full scorecards fetch their real main baseline',()=>{
+  for(const name of ['paper-conformance-shard','paper-stories-and-soak']){
+    const checkout=jobs[name].steps.find(s=>s.uses?.startsWith('actions/checkout@'));
+    assert.equal(checkout.with?.['fetch-depth'],0,name);
+  }
+});
+test('both complete catalog jobs enable the roof optional path across Paper restarts',()=>{
+  const job=jobs['paper-stories-and-soak'];
+  assert.equal(job.env.CRAFTMAX_FILL_AREA,"${{ (matrix.group == 'stories' || matrix.group == 'mutation') && 'true' || 'false' }}");
+  for(const name of ['Start Paper with the adapter','Three-view stories','Claims-off story mutation (disposable baseline, mutant, restored adapter)']){
+    const step=job.steps.find(s=>s.name===name);assert.ok(step,name);
+    assert.equal(step.env?.CRAFTMAX_FILL_AREA,undefined,'inherit job capability, including mutation subprocesses');
+  }
+});
 test('every heavy story/proxy/program/soak command has a live matrix owner',()=>{
   const job=jobs['paper-stories-and-soak'];
   assert.deepEqual(job.strategy.matrix.group,['connector','programs','stories','mutation','soak']);

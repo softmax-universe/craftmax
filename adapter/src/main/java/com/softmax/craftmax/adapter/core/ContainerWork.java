@@ -7,7 +7,7 @@ import java.util.function.BooleanSupplier;
 public final class ContainerWork {
     private ContainerWork() {}
     public static boolean supports(String op) {
-        return Set.of("mc.take", "mc.store", "mc.view_container", "mc.pickup").contains(op);
+        return Set.of("mc.take", "mc.store", "mc.give", "mc.view_container", "mc.pickup").contains(op);
     }
     public interface Port {
         String check(Action action);

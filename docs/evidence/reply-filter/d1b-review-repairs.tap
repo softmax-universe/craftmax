@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: roof exact catalog, factory and explicit replay deferral
+ok 1 - roof exact catalog, factory and explicit replay deferral
+  ---
+  duration_ms: 796.899591
+  type: 'test'
+  ...
+# Subtest: required launch threshold exact, slower fails
+ok 2 - required launch threshold exact, slower fails
+  ---
+  duration_ms: 1.14145
+  type: 'test'
+  ...
+# Subtest: optional launch threshold exact, slower fails
+ok 3 - optional launch threshold exact, slower fails
+  ---
+  duration_ms: 0.480709
+  type: 'test'
+  ...
+# Subtest: SDK cap records request but silently omits its subsequent receipt
+ok 4 - SDK cap records request but silently omits its subsequent receipt
+  ---
+  duration_ms: 50.685521
+  type: 'test'
+  ...
+# Subtest: rotation retains every actual SDK frame beyond 4 MiB across serial runtimes
+ok 5 - rotation retains every actual SDK frame beyond 4 MiB across serial runtimes
+  ---
+  duration_ms: 108.231034
+  type: 'test'
+  ...
+# Subtest: missed rotation fails closed instead of scoring an incomplete journal
+ok 6 - missed rotation fails closed instead of scoring an incomplete journal
+  ---
+  duration_ms: 26.044536
+  type: 'test'
+  ...
+# Subtest: kit matrix and strict aggregate cover both complete variants behind demo
+ok 7 - kit matrix and strict aggregate cover both complete variants behind demo
+  ---
+  duration_ms: 1.580491
+  type: 'test'
+  ...
+# Subtest: advanced coverage is partitioned per transport; saved jobs remain full scorecards
+ok 8 - advanced coverage is partitioned per transport; saved jobs remain full scorecards
+  ---
+  duration_ms: 0.303814
+  type: 'test'
+  ...
+# Subtest: feature-branch full scorecards fetch their real main baseline
+ok 9 - feature-branch full scorecards fetch their real main baseline
+  ---
+  duration_ms: 0.149167
+  type: 'test'
+  ...
+# Subtest: both complete catalog jobs enable the roof optional path across Paper restarts
+ok 10 - both complete catalog jobs enable the roof optional path across Paper restarts
+  ---
+  duration_ms: 0.124879
+  type: 'test'
+  ...
+# Subtest: every heavy story/proxy/program/soak command has a live matrix owner
+ok 11 - every heavy story/proxy/program/soak command has a live matrix owner
+  ---
+  duration_ms: 0.29824
+  type: 'test'
+  ...
+# Subtest: only multi-helper offline launchers raise capacity, with third team spawn still refused
+ok 12 - only multi-helper offline launchers raise capacity, with third team spawn still refused
+  ---
+  duration_ms: 0.427334
+  type: 'test'
+  ...
+# Subtest: roof cap failure closes real proxy listener and child exits without forced shutdown
+ok 13 - roof cap failure closes real proxy listener and child exits without forced shutdown
+  ---
+  duration_ms: 561.207558
+  type: 'test'
+  ...
+# Subtest: roof finalizers all run in reverse order and preserve every failure
+ok 14 - roof finalizers all run in reverse order and preserve every failure
+  ---
+  duration_ms: 1.141531
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1387.990791

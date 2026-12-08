@@ -108,6 +108,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.dig` | `x`, `y`, `z`, optional `expectedBlock` | Break one block within reach. The drop goes into the helper's inventory | The owner's claim; reach; break time scales with hardness; the block is still the expected one |
 | `mc.place` | `x`, `y`, `z`, `block`, optional `face` | Place one block within reach | The owner's claim; reach; the block comes from the helper's inventory |
 | `mc.take`, `mc.store` | `item`, `count`, and the container's `x`, `y`, `z` | Take items out of a chest, barrel or shulker box, or put them in | The owner may open that container; reach; inventory space |
+| `mc.give` | `item`, `count` (integer 1–64) | Transfer to its authenticated owner only; `done` / `given` reports positive actual `given` | Online owner in same world within four blocks; both positions claimed; protection veto; space; exact components and no drops |
 | `mc.view_container` | `x`, `y`, `z` | List what is in a container | The owner may open that container |
 | `mc.pickup` | none | Pick up dropped items within 8 blocks | The owner's claim |
 | `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities` or `clear_path` | A read-only question, answered in the result | Only what the helper can see |
@@ -122,7 +123,6 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.clear_area` | a box `x`, `y`, `z` to `x2`, `y2`, `z2` (up to 96 blocks) | Break every block in the box, top down |
 | `mc.fill_area` | a box, `block`, optional `hollow` | Fill the empty cells of the box with a block the helper carries |
 | `mc.blueprint` | a named shape (`floor`, `wall`, `hut`, `pillar`), a corner, a size | Place a small standard shape. Designs saved by players come later (see the open points) |
-| `mc.give` | `item`, `count` | Hand items to its owner |
 | `mc.craft`, `mc.smelt` | `item`, `count` | Optional survival recipe or furnace work with carried materials; actual output evidence |
 | `mc.trade` | `mode:list`, or `mode:buy`, exact observed offer, index and `times:1` | Optional visible villager offers and a single purchase with authoritative inventory delta; advertised only when supported |
 | `mc.torch` | optional `force` | Place a carried torch, or report a nearby visible torch |

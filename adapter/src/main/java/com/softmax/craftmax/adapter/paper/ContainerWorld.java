@@ -67,7 +67,16 @@ final class ContainerWorld implements ContainerWork.Port {
         Player p=owner.get();
         return p==null || !p.getWorld().equals(body.getWorld()) ? "no_owner_online" : null;
     }
+    private String giveAccess() {
+        Player player = owner.get();
+        if (player == null || !player.isOnline() || !player.isValid()
+            || !player.getWorld().equals(body.getWorld())) return "no_owner_online";
+        if (!claimed.test(body.getLocation()) || !claimed.test(player.getLocation())) return "not_in_claim";
+        if (body.getLocation().distanceSquared(player.getLocation()) > 16) return "out_of_reach";
+        return null;
+    }
     public String check(Action a) {
+        if (a.op().equals("mc.give")) return giveAccess();
         if (a.op().equals("mc.pickup")) {
             if (owner.get()==null || !owner.get().getWorld().equals(body.getWorld())) return "no_owner_online";
             if (!claimed.test(body.getLocation())) return "not_in_claim";
@@ -88,6 +97,7 @@ final class ContainerWorld implements ContainerWork.Port {
         String gate=check(a); if (gate!=null) return refused(gate);
         if (!live(active)) return interrupted();
         if (a.op().equals("mc.pickup")) return pickup(a,active);
+        if (a.op().equals("mc.give")) return give(a,active);
         Block b=at(a); String blockData=b.getBlockData().getAsString();
         Inventory inv=((Container)b.getState()).getInventory();
         ItemStack[] before=inventory.snapshot(), bodyNext=HelperInventory.cloneSlots(before);
@@ -162,6 +172,47 @@ final class ContainerWorld implements ContainerWork.Port {
         return live(active) && owner.get()==player && check(a)==null && b.getBlockData().getAsString().equals(blockData)
             && Arrays.equals(contents,snapshot(inv)) && Arrays.equals(before,inventory.snapshot())
             && Arrays.equals(contents,snapshot(((Container)b.getState()).getInventory()));
+    }
+    /** Marker only suppresses our vanilla-click UI listener, never protection listeners. */
+    static final class TransferInteraction extends org.bukkit.event.player.PlayerInteractEntityEvent {
+        TransferInteraction(Player player, Mob body) { super(player, body, EquipmentSlot.HAND); }
+    }
+    private Result give(Action a, BooleanSupplier active) {
+        Player player = owner.get();
+        ItemStack[] before = inventory.snapshot(), original = snapshot(player.getInventory());
+        Material requested = Material.matchMaterial((String)a.args().get("item"));
+        if (HelperInventory.find(before, requested, false) < 0) return refused("no_item");
+        var plan = HelperInventory.give(before, original, requested, ((Number)a.args().get("count")).intValue());
+        if (plan.given() == 0) return refused("inventory_full");
+        // Both helper interaction and recipient inventory protection get a veto.
+        var interaction = new TransferInteraction(player, body);
+        Bukkit.getPluginManager().callEvent(interaction);
+        if (interaction.isCancelled() || !giveUnchanged(active, player, before, original)) return interrupted();
+        ContainerView view = new ContainerView(player.getInventory(), player, before);
+        InventoryOpenEvent open = new InventoryOpenEvent(view);
+        Bukkit.getPluginManager().callEvent(open);
+        if (open.isCancelled() || !giveViewUnchanged(view, before)
+            || !giveUnchanged(active, player, before, original)) return interrupted();
+        for (int i = 0; i < before.length; i++) {
+            if (Objects.equals(before[i], plan.source()[i])) continue;
+            InventoryClickEvent click = new InventoryClickEvent(view, InventoryType.SlotType.CONTAINER,
+                player.getInventory().getSize() + i, ClickType.SHIFT_LEFT, InventoryAction.MOVE_TO_OTHER_INVENTORY);
+            Bukkit.getPluginManager().callEvent(click);
+            if (click.isCancelled() || !giveViewUnchanged(view, before)
+                || !giveUnchanged(active, player, before, original)) return interrupted();
+        }
+        if (!giveUnchanged(active, player, before, original)) return interrupted();
+        // Main thread, freshly resolved recipient inventory; no callbacks between writes.
+        player.getInventory().setStorageContents(plan.destination());
+        inventory.write(plan.source());
+        return new Result("done", "given", "", Map.of("item", requested.getKey().toString(), "given", plan.given()));
+    }
+    private boolean giveViewUnchanged(ContainerView view, ItemStack[] before) {
+        return Arrays.equals(snapshot(view.getBottomInventory()), Arrays.copyOf(before, 9)) && empty(view.getCursor());
+    }
+    private boolean giveUnchanged(BooleanSupplier active, Player player, ItemStack[] before, ItemStack[] original) {
+        return live(active) && owner.get() == player && giveAccess() == null
+            && Arrays.equals(before, inventory.snapshot()) && Arrays.equals(original, snapshot(player.getInventory()));
     }
     private Result pickup(Action a,BooleanSupplier active) {
         ItemStack[] before=inventory.snapshot(), next=HelperInventory.cloneSlots(before);

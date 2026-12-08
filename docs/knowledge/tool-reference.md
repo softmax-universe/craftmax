@@ -1200,6 +1200,91 @@ Kind: task. Done code: `deadline_reached`. Source: `spec/v0.1/ops/mc.follow.json
 }
 ```
 
+### mc.give
+
+Required owner-only transfer within four blocks in the same world. No recipient argument. Give up to count (1..64), preserving components without drops; full owner storage refuses without effects. Positive partial progress is done/given.
+
+Kind: task. Done code: `given`. Source: `spec/v0.1/ops/mc.give.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "description": "The result when status is done.",
+      "properties": {
+        "code": {
+          "const": "given"
+        },
+        "evidence": {
+          "additionalProperties": true,
+          "properties": {
+            "given": {
+              "maximum": 64,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "item": {
+              "$ref": "../defs.json#/$defs/resource_id"
+            }
+          },
+          "required": [
+            "item",
+            "given"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.give.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Required owner-only transfer within four blocks in the same world. No recipient argument. Give up to count (1..64), preserving components without drops; full owner storage refuses without effects. Positive partial progress is done/given.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "maximum": 64,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "item": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        }
+      },
+      "required": [
+        "item",
+        "count"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.give params",
+  "type": "object"
+}
+```
+
 ### mc.goto
 
 Move within r blocks of integer coordinates or the visible owner (player), however the body moves.
@@ -3597,6 +3682,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.feed": "fed",
     "mc.fill_area": "area_filled",
     "mc.follow": "deadline_reached",
+    "mc.give": "given",
     "mc.goto": "arrived",
     "mc.harvest": "harvested",
     "mc.pickup": "picked_up",
@@ -3697,6 +3783,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "slept",
       "fed",
       "bred",
+      "given",
       "traded"
     ],
     "failed": [
@@ -4262,6 +4349,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "slept",
             "fed",
             "bred",
+            "given",
             "traded"
           ]
         },
@@ -4425,6 +4513,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "found": {
           "type": "boolean"
+        },
+        "given": {
+          "maximum": 64,
+          "minimum": 1,
+          "type": "integer"
         },
         "held": {
           "$ref": "defs.json#/$defs/held_or_null"

@@ -20,6 +20,8 @@ const bindings = new Map([
     [id,{fixture:'paper-villager',mode:'mind',mind:'demo-villager-product'}])
 ]);
 const unsupported = new Map([
+  ['US-OWN-05','paper-product-roof'],
+  ...['US-OWN-07','US-OWN-20'].map(id=>[id,'paper-product-transfer'])
 ]);
 const reason='no lossless normalized pre-effect capture binding yet';
 export function storyBinding(story) {
