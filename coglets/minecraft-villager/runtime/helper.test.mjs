@@ -140,6 +140,6 @@ test('saturated native command seat reserves Stop and preserves sibling custody'
 });
 test('unsupported skills fail closed before physical admission', {timeout:60000},async t=>{
   const {events,command}=await setup(t);
-  await assert.rejects(command('build-shelter','h_allay',{at:{x:0,y:64,z:0},block:'minecraft:oak_planks'}));
+  await assert.rejects(command('teleport','h_allay',{at:{x:0,y:64,z:0}}));
   assert.deepEqual(events,['fence']);
 });
