@@ -1,6 +1,6 @@
 # Worker notes
 
-- Delegation: optional action-envelope `delegation:{player,epoch}` is trusted host metadata, never model authority. Preserve it through transport; omission is legacy owner authority. Keep grants behind durable fsync and removals immediate; poison markers require storage repair before restart. Park uncertain work instead of replaying it.
+- Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
 - `coglets/minecraft-villager/README.md`.
 - `minds/model-port/`
@@ -84,7 +84,7 @@
 
 - Guard/team/mine/recovery: `minds/core/{guard,team,mine,build-resume}.README.md`; walking reconnect needs fresh confirmation. `--only walk-mine` is quarry-only, not basement/mesh; retain whole-cell reach after radius-one arrival.
 
-- **Invariant:** Real player/window/item effects/attribution; no upstream patch, synthetic success or suite waiver. **Mechanism:** `client-conformance.sh` owns serialized bounded Paper; native callbacks retain ClientProof, authorize both halves; GoalFollow tracks authenticated live entity. Upstream Mineflayer postinstall, not observer deps; `native-owner.mjs` pins observer hash. Withdrawal: real clicks; authoritative slot/cursor reconciliation gates continuation, uncertainty fences reuse. Evidence: `docs/evidence/client-adapter/`. Replacement snapshots require menu release/fixture-proven committed swap. Partial pickup: raw metadata, real observer re-tracking/count-free tracker refresh; assert unchanged server Item before/after. Never replace caches/synthesize collect.
+- Client proof: `docs/evidence/client-adapter/`, `client-conformance.sh`. Real upstream effects/ClientProof, both-half authority, live GoalFollow; no synthetic success/waivers. Fence uncertain window/cursor/item custody. Require real clicks and menu release/committed swap; preserve raw pickup metadata and server Item invariance.
 - Product stories: `evals/stories/product-*.mjs`; private hosts, real receipt/audit/client/world checks. Follow: vanilla walking, client/server travel, multiple deadlines. Reviewed ask/decline prose; other shapes redirect before normalization. Preserve legacy corpus. `until(fn,timeout)` numeric; request→envelope, act→result.
 - Follow: `small-jobs-product` records checkpoint/event/ack ID. Recovery: parent fsync/ACK before child effects; real initialization, not IPC flush. Fence late receipts.
 - Product replay: `evals/replies/story-map.json`; private AgentSession/both classes. Stop precedes inference/quotas; restock owns shortage facts/custody fences. Away≠product. Never forge receipts/delete custody. Capture failure fences dispatch. Full evals pins host hashes: requalify real CLIs, never hashes alone.

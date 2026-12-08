@@ -106,11 +106,23 @@ export function initialMemory(body, owner, context) {
  */
 export function step(event, memory) {
   const m = copy(memory), actions = [];
+  const finish = () => {
+    m.effects ??= [];
+    m.effects.push(...copy(actions));
+    m.effects = m.effects.slice(-128);
+    return {actions,memory:m};
+  };
   const emit = (kind,payload) => {
     const a = {kind,body:m.body,correlation_id:`${m.body}:instruction:${++m.sequence}`,payload:copy(payload)};
     actions.push(a); return a;
   };
-  const say = text => emit('mc.reply',{text});
+  const speaker = event.kind === 'owner.instruction' ? event.payload?.player
+    : event.kind === 'llm.reply' && event.correlation_id === m.pending?.correlation_id ? m.pending.player : m.jobPlayer;
+  const say = text => {
+    const a=emit('mc.reply',{text});
+    if(speaker && speaker!==m.owner) {a.player=speaker;a.delegation={player:speaker,epoch:m.context.delegation?.epoch ?? null};}
+    return a;
+  };
   const core = e => {
     const out=coreStep(e,m.core);m.core=out.memory;
     const job=m.core.job;
@@ -139,13 +151,13 @@ export function step(event, memory) {
     else if (result.type==='ask') {m.clarification={input,player,epoch,question:result.question};say(result.question);}
     else if (result.type==='decline') say(result.reason);
   };
-  if (event.body !== m.body) return {actions,memory:m};
+  if (event.body !== m.body) return finish();
   parkedEvidence(event,m);
   if (event.kind==='body.gone') {
     m.available=false;m.pending=null;m.ready=null;m.clarification=null;core(event);
-    return {actions,memory:m};
+    return finish();
   }
-  if (!m.available) return {actions,memory:m};
+  if (!m.available) return finish();
   if (event.kind==='instruction.context' || event.kind==='mc.state' && m.context.delegation) {
     if (event.kind==='instruction.context') m.context=copy(event.payload);
     else {
@@ -158,7 +170,7 @@ export function step(event, memory) {
     if (m.jobPlayer && m.jobPlayer !== m.owner
       && (!authorized(m,m.jobPlayer) || m.jobGrant?.epoch !== m.context.delegation?.epoch) && parkController(m,'authority-revoked')) stopping();
     if (event.kind==='mc.state') core(event);
-    return {actions,memory:m};
+    return finish();
   }
   // Trusted host control, never an owner/wire event or model-selected job.
   // The owner-wide limiter uses this same stop barrier for cross-helper replacement.
@@ -166,12 +178,12 @@ export function step(event, memory) {
     parkController(m,'owner-cancel');
     m.pending=null;m.ready=null;m.clarification=null;
     stopping();
-    return {actions,memory:m};
+    return finish();
   }
   if (event.kind==='owner.instruction') {
     const p=event.payload;
     if (!instructionAllowed(m,p?.player) || typeof p.id!=='string' || !p.id || m.seen.includes(p.id)
-      || typeof p.line!=='string' || !p.line.trim() || p.line.length>1000) return {actions,memory:m};
+      || typeof p.line!=='string' || !p.line.trim() || p.line.length>1000) return finish();
     m.seen.push(p.id);
     const earlier=m.clarification?.player===p.player ? m.clarification : null;
     m.pending=null;m.ready=null;m.clarification=null;
@@ -191,7 +203,7 @@ export function step(event, memory) {
   } else if (event.kind==='llm.reply' && event.correlation_id===m.pending?.correlation_id) {
     const pending=m.pending;m.pending=null;
     // Model-arrival checkpoint, separate from dispatch after the stop barrier.
-    if (!instructionAllowed(m,pending.player) || pending.player !== m.owner && pending.epoch !== m.context.delegation?.epoch) return {actions,memory:m};
+    if (!instructionAllowed(m,pending.player) || pending.player !== m.owner && pending.epoch !== m.context.delegation?.epoch) return finish();
     const result=checkOutput(event.payload?.reply,pending.input);
     m.outcome=result;
     if (result.type==='job') {
@@ -206,5 +218,5 @@ export function step(event, memory) {
     if (event.payload?.status==='done' && event.payload?.code==='stopped') {m.stop=null;release();}
     else {m.ready=null;m.outcome={type:'decline',reason:'I cannot replace the job until stopping is confirmed.'};say(m.outcome.reason);}
   } else if (['mc.result','mc.stuck','mc.state','llm.reply'].includes(event.kind)) core(event);
-  return {actions,memory:m};
+  return finish();
 }

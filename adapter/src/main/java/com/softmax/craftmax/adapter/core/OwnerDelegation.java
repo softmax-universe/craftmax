@@ -53,6 +53,7 @@ import java.util.concurrent.Executors;
 public final class OwnerDelegation implements AutoCloseable {
     public static final int MAX_DELEGATES_PER_OWNER = 32;
     public static final int MAX_DELEGATES = 4096;
+    static final int MAX_PENDING_CHANGES = 256;
     private static final int MAX_FILE_BYTES = 400_000;
     private static final String HEADER = "craftmax-owner-delegation-v1\n";
 
@@ -146,6 +147,23 @@ public final class OwnerDelegation implements AutoCloseable {
                 return CompletableFuture.completedFuture(false);
             }
             Key key = new Key(owner, delegate);
+            if (grant && (poisoned || !policy(dataClass))) return CompletableFuture.completedFuture(false);
+            Change previous = latest.get(key);
+            if (previous != null && previous.grant == grant) return previous.result;
+            if (!grant && !poisoned && previous == null && !desired.contains(key) && !active.contains(key)) {
+                return CompletableFuture.completedFuture(!poisoned);
+            }
+            if (grant && previous == null && active.contains(key)) return CompletableFuture.completedFuture(true);
+            if (queue.size() >= MAX_PENDING_CHANGES) {
+                if (!grant) {
+                    // No capacity may defer revocation. Fence all authority; the
+                    // already scheduled drain persists poison and an empty roster.
+                    poisoned = true;
+                    desired.clear();
+                    active.clear();
+                }
+                return CompletableFuture.completedFuture(false);
+            }
             if (grant) {
                 if (poisoned || !policy(dataClass)) return CompletableFuture.completedFuture(false);
                 if (!desired.contains(key) && (desired.size() >= MAX_DELEGATES

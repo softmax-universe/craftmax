@@ -1,4 +1,5 @@
 import {createHmac} from 'node:crypto';
+import {ownerBusy} from '../instructions/delegation.js';
 import {initialMemory, step as instructionStep, checkOutput, instructionAllowed, authorized, instructionDispatchable} from '../instructions/index.js';
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
@@ -91,8 +92,7 @@ export class OwnerLimitedRuntime {
     if (event.kind === 'owner.instruction' && event.payload.player !== memory.owner
       && [...this.#ownerBodies.get(memory.owner)].some(id => {
         const m=this.#helpers.get(id);
-        return [m.pending,m.ready].some(p=>p?.player===memory.owner)
-          || m.jobPlayer===memory.owner && m.core.job?.status==='running';
+        return ownerBusy(m);
       })) return {actions:[]};
     const a = this.#account(memory.owner, now);
     if(event.kind==='owner.instruction'&&a.manualStop){
@@ -118,6 +118,7 @@ export class OwnerLimitedRuntime {
     }
     if (event.kind === 'llm.reply' && memory.pending?.correlation_id === event.correlation_id
       && authorized(memory,memory.pending.player)
+      && (memory.pending.player === memory.owner || memory.pending.epoch === memory.context.delegation?.epoch)
       && a.activeBody && a.activeBody !== event.body
       && checkOutput(event.payload?.reply, {...memory.pending.input, ...memory.context}).type === 'job') {
       a.candidate = copy(event); // one overwriteable replacement, never a FIFO
@@ -130,8 +131,17 @@ export class OwnerLimitedRuntime {
         correlation_id: `${event.body}:owner-replace:${++a.sequence}`,
         payload: {text: 'I am replacing your previous helper job after it stops.'}}]};
     }
-    let out = instructionStep(event, memory);
     const actions = [];
+    if (event.kind === 'instruction.context' || event.kind === 'mc.state' && memory.context.delegation) {
+      const delegation = event.kind === 'instruction.context' ? event.payload.delegation
+        : {...memory.context.delegation, delegates:event.payload?.owner?.delegates ?? [], epoch:event.payload?.owner?.delegation_epoch ?? null};
+      for (const id of this.#ownerBodies.get(memory.owner)) if (id !== event.body) {
+        const old = this.#helpers.get(id);
+        const updated = instructionStep({kind:'instruction.context',body:id,payload:{...old.context,delegation}},old);
+        this.#helpers.set(id,updated.memory);actions.push(...updated.actions);
+      }
+    }
+    let out = instructionStep(event, memory);
     for (const effect of out.actions) {
       if (effect.kind !== 'llm.complete') { actions.push(effect); continue; }
       const reason = this.#modelDenial(a);

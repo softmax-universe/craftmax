@@ -36,7 +36,8 @@ export function storageDispatchable(action, m) {
 export function storageStep(event, memory) {
   const m = copy(memory), actions = [];
   const active = () => m.jobs.find(j => j.id === m.active);
-  const authorized = player => player === m.owner || m.delegation?.enabled === true
+  const authorized = player => player === m.owner || typeof player === 'string' && m.delegation?.enabled === true
+    && typeof m.delegation.epoch === 'string' && m.delegation.epoch.length > 0
     && (m.delegation.dataClass === 'adult' || m.delegation.allowMinors === true)
     && m.delegation.delegates?.includes(player);
   const emit = (kind, body, payload) => {
@@ -119,6 +120,29 @@ export function storageStep(event, memory) {
       && !(j.receipts ?? []).some(r=>r.correlation_id===event.correlation_id)) (j.receipts ??= []).push(copy(event));
     if(event.kind==='mc.state' && event.body===j.body) {j.freshState=copy(event.payload); j.reconciliation='observed-needs-review';}
   }
+  if (event.kind === 'storage.reconcile' && !m.stops.length) {
+    // Host-only observations collected AFTER the revocation stop acknowledgement.
+    // Never accept receipt totals as inventory, and never resume the parked job.
+    const p=event.payload, j=m.jobs.find(j=>j.id===p?.id && j.status==='parked');
+    const h=m.members.find(h=>h.body===j?.body), containers=[...m.sources,...m.destinations];
+    if (j?.baseline && inventory(p.inventory,h.inventoryStacks,m.stackLimits)
+      && Array.isArray(p.containers) && p.containers.length===containers.length) {
+      const index={};
+      try {
+        for(const c of containers) {
+          const matches=p.containers.filter(v=>same(v.pos,c.pos));
+          if(matches.length!==1) throw TypeError('missing fresh container');
+          observe(index,c,matches[0].items,m.stackLimits);
+        }
+        const ledger=reconcile({...m,index},j,p.inventory);
+        if(ledger) {
+          j.reconciled={ledger,inventory:copy(p.inventory),containers:copy(index)};
+          j.reconciliation='reconciled';
+        } else j.reconciliation='uncertain';
+      } catch { j.reconciliation='uncertain'; }
+    }
+    return {actions,memory:m};
+  }
   if (event.kind === 'storage.reconnect') {
     const p = event.payload;
     if (m.status !== 'disconnected' || !keys(p, ['session','claimRevision','custodyRevision']) || !token(p.session)
@@ -138,7 +162,7 @@ export function storageStep(event, memory) {
   if (event.kind === 'transport.disconnected') {
     // Retire dispatch authority even when revocation already made work terminal.
     m.connected = false; m.pending = null; m.scan = null; m.stops = [];
-    if (['idle','ready','running','refreshing','recovering'].includes(m.status)) {
+    if (['idle','ready','running','refreshing','recovering','parked'].includes(m.status)) {
       m.status = 'disconnected';
     }
     return {actions, memory:m};
@@ -171,7 +195,8 @@ export function storageStep(event, memory) {
       m.stops = m.stops.filter(a => a !== stop);
       if (!m.stops.length && m.status === 'recovering') {
         const j = active();
-        if (j) start(j); else { m.status = 'refreshing'; scan(m.members[0].body); }
+        if (j?.status === 'parked') m.status = 'parked';
+        else if (j) start(j); else { m.status = 'refreshing'; scan(m.members[0].body); }
       }
       return {actions, memory:m};
     }

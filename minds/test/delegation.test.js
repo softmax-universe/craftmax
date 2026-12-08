@@ -78,6 +78,40 @@ test('owner-wide limiter shares owner budgets and priority across helpers',()=>{
   assert.equal(r.metrics().owners[0].modelRequests,1);
 });
 
+test('delegate answer text retains attribution and is fenced after revocation',()=>{
+  let out=step(instruction(),init());
+  out=step({...reply(out),payload:{reply:{type:'answer',topic:'status'}}},out.memory);
+  const a=out.actions[0];assert.deepEqual(a.delegation,{player:delegate,epoch:'epoch-1'});
+  assert.equal(instructionDispatchable(a,out.memory),true);
+  out=revoke(out.memory);assert.equal(instructionDispatchable(a,out.memory),false);
+});
+test('dispatch binds exact retained payload and epoch; regrant cannot revive old effects',()=>{
+  let out=step(instruction(),init());const request=out.actions[0];
+  assert.equal(instructionDispatchable({...request,payload:{prompt:'forged'}},out.memory),false);
+  out=step(reply(out),out.memory);const action=out.actions[0];
+  assert.equal(instructionDispatchable(action,out.memory),true);
+  assert.equal(instructionDispatchable({...action,payload:{...action.payload,x:999}},out.memory),false);
+  out=revoke(out.memory);
+  out=step({kind:'instruction.context',body,payload:{...ctx,delegation:{...policy,epoch:'epoch-2'}}},out.memory);
+  assert.equal(instructionDispatchable(action,out.memory),false);
+});
+test('owner clarification on another helper outranks delegates, and authority updates cover the shard',()=>{
+  const r=new OwnerLimitedRuntime({config:{instructionsPerMinute:10,modelCallsPerHour:10,modelCallsPerDay:10},metricsKey:'private-test-key-123456'});
+  r.register(body,owner,ctx);r.register('second',owner,ctx);
+  const model=r.step(instruction('owner',owner),0).actions[0];
+  r.step({kind:'llm.reply',body,correlation_id:model.correlation_id,payload:{reply:{type:'ask',question:'where'}}},1);
+  assert.ok(r.memory(body).clarification);
+  assert.deepEqual(r.step({...instruction(),body:'second'},2).actions,[]);
+  assert.ok(r.memory(body).clarification);
+  const other=new OwnerLimitedRuntime({config:{instructionsPerMinute:10,modelCallsPerHour:10,modelCallsPerDay:10},metricsKey:'private-test-key-123456'});
+  other.register(body,owner,ctx);other.register('second',owner,ctx);
+  const pending=other.step(instruction(),0).actions[0];
+  other.step({kind:'instruction.context',body:'second',payload:{...ctx,delegation:{...policy,delegates:[]}}},1);
+  assert.equal(other.dispatchable(pending),false);
+  assert.equal(other.memory(body).pending,null);
+  assert.deepEqual(other.step({kind:'llm.reply',body,correlation_id:pending.correlation_id,payload:{reply:move()}},2).actions,[]);
+});
+
 function storage() {
   const pos=x=>({x,y:64,z:0});
   const m=initialStorageMemory({owner:'owner',session:'session',claimRevision:'claim',custodyRevision:'custody',
@@ -97,6 +131,29 @@ test('revoked queued and suspended storage work remains parked with partial rece
   assert.equal(out.memory.jobs.length,2);assert.deepEqual(out.memory.reservations,{});
   for(let i=0;i<2;i++)assert.deepEqual(out.memory.jobs[i],{...before[i],status:'parked',reason:'authority-revoked'});
   assert.deepEqual(storageStep(se('storage.run'),out.memory).actions,[]);
+});
+test('parked storage reconciles only fresh full holdings after stop; reconnect never resumes it',()=>{
+  let m=storageStep(admit('active',delegate),storage()).memory;
+  m.index['4,64,0']={pos:{x:4,y:64,z:0},slots:27,items:[]};
+  m.active='active';m.status='running';const j=m.jobs[0];j.status='running';
+  j.baseline=structuredClone(m.index);j.observed=structuredClone(m.index);
+  j.mutation={kind:'mc.take',item:'minecraft:stone',count:4,actual:null,pos:{x:1,y:64,z:0}};
+  m.pending={kind:'mc.take',body:'helper',correlation_id:'held',payload:{}};
+  let out=storageStep(se('storage.authority',{...policy,delegates:[]}),m);
+  const observations={id:'active',inventory:[{item:'minecraft:stone',count:2}],containers:[
+    {pos:{x:1,y:64,z:0},items:[{slot:0,item:'minecraft:stone',count:18}]},{pos:{x:4,y:64,z:0},items:[]}]};
+  out=storageStep(se('storage.reconcile',observations),out.memory);assert.equal(out.memory.jobs[0].reconciled,undefined);
+  const stop=out.memory.stops[0];
+  out=storageStep({...se('mc.result',{status:'done',code:'stopped'}),body:'helper',correlation_id:stop.correlation_id},out.memory);
+  out=storageStep(se('storage.reconcile',observations),out.memory);
+  assert.equal(out.memory.jobs[0].reconciliation,'reconciled');
+  assert.equal(out.memory.jobs[0].reconciled.ledger[0].confirmedTaken,2);
+  assert.equal(out.memory.jobs[0].mutation.actual,null);assert.deepEqual(out.actions,[]);
+  out=storageStep(se('transport.disconnected'),out.memory);
+  out=storageStep(se('storage.reconnect',{session:'new-session',claimRevision:'claim',custodyRevision:'custody'}),out.memory);
+  const fence=out.memory.stops[0];
+  out=storageStep({kind:'mc.result',owner:'owner',session:'new-session',body:'helper',correlation_id:fence.correlation_id,payload:{status:'done',code:'stopped'}},out.memory);
+  assert.equal(out.memory.status,'parked');assert.deepEqual(out.actions,[]);
 });
 test('active storage revocation retires unsent mutation; held receipt is retained and never replayed',()=>{
   let m=storageStep(admit('active',delegate),storage()).memory;

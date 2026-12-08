@@ -269,6 +269,9 @@ class HelperBodiesCommandTest {
         verify(runner,never()).submit(any(),any());
         command(helpers,owner,"delegate","remove","Friend");
         assertFalse(delegation.allowed(id,friend.getUniqueId()),"revocation is synchronous");
+        pump(tasks,()->{try {return Files.exists(directory.resolve("delegates.txt"))
+            && !Files.readString(directory.resolve("delegates.txt")).contains(friend.getUniqueId().toString())
+            && !Files.exists(directory.resolve("delegates.txt.poison"));} catch(java.io.IOException e){return false;}});
         helpers.handle(new Action("stale-dispatch","mc.stop",body,5,Map.of(),grant),result::set);
         assertEquals("authority_revoked",result.get().code());
         delegation.close();

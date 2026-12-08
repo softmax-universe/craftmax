@@ -43,10 +43,13 @@ export function parkedEvidence(event, memory) {
     }
   }
 }
+const canonical = v => Array.isArray(v) ? `[${v.map(canonical).join(',')}]`
+  : v && typeof v === 'object' ? `{${Object.keys(v).sort().map(k=>`${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}` : JSON.stringify(v);
 // Last-hop host check, in addition to model-arrival and job-release checkpoints.
 // A host MUST recheck immediately before sending each retained action.
 export function instructionDispatchable(action, memory) {
   if (!action || action.body !== memory.body || !memory.available) return false;
+  if (!(memory.effects ?? []).some(a => canonical(a) === canonical(action))) return false;
   if (action.kind === 'mc.stop') return action.correlation_id === memory.stop;
   const player = action.player ?? memory.owner;
   if (player !== memory.owner && (!action.delegation || action.delegation.epoch !== memory.context.delegation?.epoch)) return false;

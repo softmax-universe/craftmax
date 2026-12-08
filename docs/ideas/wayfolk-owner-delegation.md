@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: shipped
 priority: medium
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (native/ownership.nim, docs/voice.md)
@@ -25,7 +25,7 @@ On co-op SMP plots, players often want trusted friends to give their helper task
 3. **Revoked-delegate work parking:**
    - When a delegate is revoked, fence further mutating acts from their active jobs immediately, stop and park those jobs, and park any queued/suspended jobs (never delete them). Reconcile any already-in-flight act against fresh observed state before recording its outcome; uncertainty is not permission to replay. Partial deliveries, receipts, and carried items remain intact and accounted for, supply reservations are released, and parked work is never resumed automatically.
 
-## Implementation boundary (in progress)
+## Implementation boundary
 
 The reference adapter uses `delegation.enabled: false` and
 `delegation.allow-minors: false`. `/helper delegate add|remove <player>` changes an
@@ -51,13 +51,17 @@ partial ledgers, cargo and late receipts remain retained, reservations release,
 and no regrant automatically resumes them. Fresh observations are retained as
 `observed-needs-review`, not fabricated settled outcomes or permission to replay.
 
-Still required before closeout: full-suite final-head verification, cold review
-of the host/wire boundary (including transport forwarding and active uncertain
-act reconciliation), shipped status/index, exact-head green PR CI and merge.
+The trusted `minds/limits/dispatch.js` seam forwards attribution and supplies the
+current exact-effect admission callback to both SDK and Connector. A host must
+opt in explicitly; existing owner-only hosts are unchanged. `storage.reconcile`
+accepts complete fresh holdings/container observations after the stop receipt,
+records conservation-checked reconciliation separately, and never resumes work.
+Missing/conflicting observations stay uncertain, with the original receipts and
+inventory preserved. Reconnect and regrant cannot revive parked work.
 
 ## Acceptance Criteria
 
-- [ ] Adapter unit tests in `adapter/` prove delegation is off by default, blocked for `minor` data class by default, revocations apply immediately, and grants wait for durable persistence.
-- [ ] Mind unit tests in `minds/test/` prove a delegate request whose authority is revoked while awaiting model response is rejected before dispatch, and queued delegate work is parked with receipts intact and reservations released.
-- [ ] Active-execution revocation tests hold an in-flight act, revoke the delegate, and prove no further mutation is dispatched; the settled or uncertain act is reconciled without replay, with receipts/items preserved and the job parked.
-- [ ] `npm --prefix minds test`, `cd adapter && ./gradlew --no-daemon test`, and `bash scripts/check.sh fast` pass.
+- [x] Adapter unit tests in `adapter/` prove delegation is off by default, blocked for `minor` data class by default, revocations apply immediately, and grants wait for durable persistence.
+- [x] Mind unit tests in `minds/test/` prove a delegate request whose authority is revoked while awaiting model response is rejected before dispatch, and queued delegate work is parked with receipts intact and reservations released.
+- [x] Active-execution revocation tests hold an in-flight act, revoke the delegate, and prove no further mutation is dispatched; the settled or uncertain act is reconciled without replay, with receipts/items preserved and the job parked.
+- [x] `npm --prefix minds test`, `cd adapter && ./gradlew --no-daemon test`, and `bash scripts/check.sh fast` pass.
