@@ -1,9 +1,9 @@
 # CraftMax project notes
 
-- Fabric FB-2: `adapter/fabric/README.md`.
+- Fabric Allay: `adapter/fabric/README.md` (atomic pickup, callback custody; separate fixture, FB-4 bridge).
 
 - Tickets/CM-1: sinks/digest: `connector/README.md`.
-- `docs/knowledge/`
+
 - Forestry reference/guard/custody: `minds/core/forestry.README.md`.
 - Learning: `minds/programs/LEARNING.md` (reference only).
 
@@ -95,5 +95,5 @@
 
 - Required `mc.give` supersedes #180 unsupported-only deferral: owner implicit, count1..64, done/given evidence.item+given. David authorized public contract; Softmax owns it. Physical qualification remains separate.
 - Product image live-only slice: `ops/image/PRODUCT.md`, configVersion2/job schemaVersion1 in `connector/runtime/product/CONTRACT.md`. Actual pinned backend and recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements; updates drain-only.
-- Follow start≠receipt (`connector/README.md`).
+
 - Voice: `examples/voice-companion/`.

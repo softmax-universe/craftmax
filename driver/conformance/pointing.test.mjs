@@ -1,8 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture, agree, serverPos, until, sleep, command, connector} from './fixture.mjs';
-import {joinOwner} from '../src/owner.mjs';
-import {readFileSync} from 'node:fs';
+import {owner} from './fixture.mjs';
 import {pointingInput} from '../src/pointing-input.mjs';
 
 function vec(f,x,y,z) { const V=f.o.bot.entity.position.constructor; return new V(x,y,z); }
@@ -100,8 +99,7 @@ test('empty and over-96 selections refuse without stale region; reconnect and cl
 });
 test('stranger input cannot consume owner box; kill and player world changes discard it',async t=>{
   const f=await fixture(t);
-  const config=JSON.parse(readFileSync(process.env.CRAFTMAX_CONFIG ?? new URL('./config.demo.json',import.meta.url)));
-  const stranger=await joinOwner({host:process.env.MC_HOST ?? config.host ?? '127.0.0.1',port:Number(process.env.MC_PORT ?? config.minecraft?.port ?? 25665),username:'Stranger'});
+  const stranger=await owner({username:'Stranger'});
   t.after(()=>stranger.quit());
   await f.r.run('gamemode creative Stranger');await f.r.run('tp Stranger 0 78 0');
   await select(f,[0,77,0],[1,77,1]);

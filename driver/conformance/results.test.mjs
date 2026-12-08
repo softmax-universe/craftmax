@@ -38,7 +38,11 @@ test('short deadline times out once, holds position and frees the task slot',asy
   const r=await f.c.act('mc.goto',f.body,arrivalTarget(f.data,{x:23,y:78,z:23},110),{deadline_s:1,id:'deadline'});
   assert.equal(r.result.status,'timed_out'); assert.equal(r.result.code,'deadline');
   assert.ok(Date.now()-start>=900); assert.ok(Date.now()-start<2500);
-  const at=await serverPos(f); await agree(f,r.result.evidence.pos);
+  const at=await serverPos(f);
+  // Wire positions are floored block cells, not points within a radius-1.5 sphere.
+  // Require exact cell equality AND independent physical position agreement.
+  assert.deepEqual(r.result.evidence.pos,Object.fromEntries(['x','y','z'].map(k=>[k,Math.floor(at[k])])));
+  await agree(f,at,0.15);
   await sleep(400); await agree(f,at,0.15);
   await assert.rejects(f.c.next(m=>m.id==='deadline',{timeoutMs:200}),/no matching message/);
   assert.equal((await f.c.act('mc.goto',f.body,arrivalTarget(f.data,{x:0,y:78,z:0},80))).result.code,'arrived');
