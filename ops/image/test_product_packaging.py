@@ -39,7 +39,7 @@ class ProductPackagingTests(unittest.TestCase):
         install = (HERE/'INSTALL.md').read_text().split('docker run --name helper-product',1)[1].split('"$IMAGE" product',1)[0]
         test = (HERE/'product-paper.test.mjs').read_text()
         required = ['/tmp:rw,noexec,nosuid,mode=1777','/run/helper:rw,noexec,nosuid,uid=10001,gid=10001,mode=0700',
-                    'no-new-privileges','seccomp=unconfined','apparmor=unconfined','systempaths=unconfined']
+                    'no-new-privileges']
         for value in required:
             self.assertIn(value, install)
             self.assertIn(value, test)

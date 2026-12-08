@@ -1,4 +1,5 @@
 # CraftMax project notes
+- Product: `ops/image/PRODUCT.md`; AIDE2/v4; shim verification-only.
 
 - Fabric FB-2: `adapter/fabric/README.md`.
 
@@ -21,7 +22,7 @@
 - Regression (#70): `evals/gate/README.md`, `bash scripts/check.sh fast`. Required CI: `OPTIMIZE.md`; physical full384 runs on fresh owned Paper for non-prose/unknown diffs; known prose-only reports success. Main protection/demo require it.
 
 - AIDE0.6: `connector/README.md`; method-first UUID notices/sense, host-pinned chat/no replay, FL-1 intact. Slim bridge preserves ingress/stop fences; SDK history/retry unsuitable. Actual v4: `AIDE2_HARNESS_V4=$PWD/../aide-harness node --test connector/test/aide2-v4.test.mjs` (Node24.12, pin a95c881; no Paper/inference). Legacy `AIDE2_HARNESS` pins aed968b relay/parser only. Follow starts require exact task/original route; observation≠terminal.
-- Legacy AIDE shim (partial #42): `connector/runtime/aide-shim.md`; stateless mapping/bounded session, real backend/Paper two-action block move. Guest/adapter-kill boxes open.
+- Legacy shim: `connector/runtime/aide-shim.md` (historical; guest/kill boxes open).
 - **Menu jobs (#59):** `minds/menu/README.md`; fixed labels, capability/page/owner gates, typed skill dispatch. Paper US-OWN-08 is click-only; trusted immutable body acts/claim/materials/delivery bindings, not production discovery.
 
 - **Villager (#61):** `minds/villager/README.md`; pure reducer/bounded host, class budgets, body/pack binding, quest projection. Deadline silence preserves server fallback; no production host.

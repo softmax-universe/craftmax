@@ -30,6 +30,12 @@ jobs:
       - run: npm --prefix driver ci
       - run: npm --prefix connector ci
       - run: npm --prefix minds ci --ignore-scripts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --require-hashes -r connector/runtime/requirements.txt
+      - name: Shim-free product SDK session and startup authority
+        run: python -m unittest discover -s connector/runtime/product -v
       # Public CI cannot fetch the private v4 harness. Actual-backend interop is
       # separately opt-in with an authorized checkout; see connector/README.md.
       - name: Self-contained 0.6.0 wire regressions and FL-1 ergonomics
