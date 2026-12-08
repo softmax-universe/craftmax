@@ -121,10 +121,26 @@ public final class CustodyLedger {
      */
     public void helperWrite(Lease lease, Collection<Resource> resources, WriterCheck writer,
                             Mutation mutation) throws Exception {
+        commit(lease, null, resources, writer, mutation);
+    }
+
+    /** Compare-and-commit for a server resume consumer. The expected receipt is
+     * checked under the SAME lock that publishes the native write permit. A
+     * separate validate()/helperWrite() pair can silently refresh a stale
+     * observation after an intervening helper write. Receipts are not permits. */
+    public void helperWrite(Lease lease, Receipt expected, Collection<Resource> resources,
+                            WriterCheck writer, Mutation mutation) throws Exception {
+        commit(lease, Objects.requireNonNull(expected, "expected receipt required"), resources, writer, mutation);
+    }
+
+    private void commit(Lease lease, Receipt expected, Collection<Resource> resources,
+                        WriterCheck writer, Mutation mutation) throws Exception {
         Objects.requireNonNull(writer); Objects.requireNonNull(mutation);
         Set<Resource> exact = Set.copyOf(resources);
         synchronized (this) {
             own(lease); requireLive();
+            if (expected != null && (!snapshot(lease).equals(expected) || !validate(expected)))
+                throw new IllegalStateException("stale custody receipt at helper commit");
             if (Thread.currentThread() != lease.thread) throw new IllegalStateException("wrong writer thread");
             if (lease.state != State.HELD || permit.get() != null || exact.isEmpty())
                 throw new IllegalStateException("invalid or nested helper commit");

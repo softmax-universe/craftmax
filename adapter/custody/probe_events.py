@@ -116,6 +116,10 @@ def main():
                     raise AssertionError("missing nested/retained alias fence: " + alias_case)
             if not any("native-alias-fenced=retained-pdc-byte-array-ABA state=LOST oldValid=false" in line for line in lines):
                 raise AssertionError("missing executed retained-alias synchronous fence")
+            for item_case, expected in (("actual-empty-prototype-identical-count", "state=LOST oldValid=false"),
+                                        ("actual-empty-prototype-helper-and-stale-denial", "state=HELD oldValid=true")):
+                if not any(f"native-item={item_case} {expected}" in line for line in lines):
+                    raise AssertionError("missing actual narrow item storage proof: " + item_case)
         result = {"result": "partial-native-fences-with-pdc-graph" if args.native else "event-only-custody-disproved", "productionGrants": False,
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(state)}

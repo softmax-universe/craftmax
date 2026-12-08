@@ -6,6 +6,67 @@ an operator server or merge it as completion of the custody prerequisite.
 qualification override, environment flag or late-attach mode. Its separate jar
 is not packaged into the adapter, image or frozen product configuration.
 
+## Item-storage and expected-receipt checkpoint
+
+This remains the SAME draft PR and is NOT production qualification or card
+completion. `MonitorRuntime` still denies all production acquisitions; no
+`adapter/src/main` helper/resume integration has been added. Do not merge this
+checkpoint as the prerequisite, enable the test ledger, or release the dependent
+card. No frozen config/job/wire schemas, deployments, signing or soak change.
+
+Required invariant: complete useful world/inventory/equipment/PDC continuous
+custody and a real helper resume consumer of live epoch/resource/lease generation
+and exact sequence. The bytecode agent and explicit native graphs remain a
+suggested mechanism; a simpler mechanism proving that invariant is acceptable.
+
+Suggested mechanism advanced:
+
+- `PaperItemGraph` follows pinned native equipment `EnumMap.vals[]`, ItemStack,
+  component prototype/patch, exact reference-map backing arrays/Optional values,
+  and `custom_data` NBT/list/map/primitive-array storage. Canonical Item and
+  component-type keys are scoped registry leaves, NOT global-registry custody.
+- Reference maps are opt-in in `PinnedFastutilGraph`; existing PDC admission
+  stays unchanged. Unknown component keys/values, rich vanilla prototypes,
+  non-null entity/Bukkit backreferences and cached equipment/reference-map views
+  are refused. This slice DOES NOT admit ordinary vanilla rich item defaults.
+- Actual NMS construction revealed that empty patches use the fastutil EmptyMap,
+  not an empty OpenHashMap. Its pinned ancestry/inherited default is checked.
+  Component validation also runs when closure begins at a published map rather
+  than its original parent; scalar NBT leaves must not launder unknown keys.
+- The ledger has a strict expected-receipt helper-commit overload: comparison and
+  native permit publication share the ledger lock. Null, wrong lease, prior
+  sequence and in-flight observations cannot silently refresh themselves. The
+  older non-CAS overload is retained for existing internal callers/tests and is
+  NOT a production resume-consumer entrypoint.
+
+Executed isolated tests: 132 tests, zero failures/errors/skips with the pinned
+Paper fixture enabled; existing adapter `test jar`: 583, zero failures/errors/
+skips. Item layout fixtures explicitly strip server execution; their original
+input hashes/field-layout checks are NOT actual Paper producer qualification.
+Run them using `CUSTODY_PAPER_JAR=/absolute/versions/1.21.8/paper-1.21.8.jar`.
+Without that opt-in fixture, the item-layout test class is skipped, not qualified.
+
+The native harness additionally exercises a REAL NMS stack with a deliberately
+empty prototype, identical reflected count mutation, exact native `setCount`
+helper commit, and stale-receipt refusal before the native callback can run.
+This narrow fixture does not establish rich vanilla item admission or production
+equipment/world custody. An expanded native run passed these two actual-item
+cases and all existing ProtectionFixture/PDC/alias controls. A subsequent final
+run hit a pre-operation assertion on an unchanged HELD receipt while another
+unbound native write was in flight (its immediately following diagnostic was
+valid=true); this is NOT a passing final-source run. The test-only assertion now
+waits boundedly for quiescence while refusing any changed receipt/loss, without
+refresh or reacquisition. Its final native retry is recorded separately. Evidence
+is recorded separately from modeled layouts.
+
+Remaining implementation: support useful vanilla component/default closures and
+real wrapper/entity lifecycle ownership; finish region-local world/chunk/palette/
+block-entity lifecycle binding; qualify or deny remaining writer and definition
+paths; then atomically admit only qualified native resources, keep production
+authority private to exact helper anchors, and wire the actual adapter resume
+consumer. A standalone ledger API or matching revision strings are not that
+consumer. No final independent producer review or merge eligibility is claimed.
+
 ## Required invariant
 
 Every non-helper write to leased world cells, helper equipment/reserve PDC and

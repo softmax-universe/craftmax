@@ -171,6 +171,7 @@ final class CustodyEventProbe {
                 plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alias-fenced=retained-pdc-byte-array-ABA " + nativeCall("result"));
                 nativeCall("disarm");
                 nativeGraphChecks(pdc, key);
+                nativeItemStorageChecks(handle.getClass().getMethod("getMainHandItem").invoke(handle));
                 plugin.getLogger().info("CUSTODY_EVENT_PROBE native-transformed=" + nativeCall("transformed"));
             }
             complete = true;
@@ -329,6 +330,30 @@ final class CustodyEventProbe {
     private static void nativePdcCommit(org.bukkit.persistence.PersistentDataContainer pdc,
                                         NamespacedKey key, byte[] value) {
         pdc.set(key, PersistentDataType.BYTE_ARRAY, value);
+    }
+
+    private void nativeItemStorageChecks(Object source) throws Exception {
+        Class<?> support = Class.forName("com.softmax.craftmax.custody.NativeProbeSupport", true, null);
+        Object item = support.getMethod("prepareItem", Object.class).invoke(null, source);
+        var count = item.getClass().getDeclaredField("count"); count.setAccessible(true);
+        int original = count.getInt(item);
+        nativeCall("arm");
+        count.setInt(item, original);
+        nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-item=actual-empty-prototype-identical-count " + nativeCall("result"));
+        nativeCall("disarm");
+        nativeCall("arm");
+        support.getMethod("itemHelper", Class.class, Object.class, Runnable.class).invoke(null,
+            CustodyEventProbe.class, item, (Runnable) () -> nativeItemCommit(item, original + 1));
+        nativeCall("requireHeld");
+        require(count.getInt(item) == original + 1, "actual native helper did not write item count");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-item=actual-empty-prototype-helper-and-stale-denial " + nativeCall("result"));
+        nativeCall("disarm");
+    }
+
+    private static void nativeItemCommit(Object item, int count) {
+        try { item.getClass().getMethod("setCount", int.class).invoke(item, count); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 
     private static void nativeBind(String method, Object target) throws ReflectiveOperationException {

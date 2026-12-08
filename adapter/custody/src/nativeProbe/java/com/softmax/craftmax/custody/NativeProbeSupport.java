@@ -12,6 +12,37 @@ public final class NativeProbeSupport {
     private static final CustodyLedger LEDGER = new CustodyLedger(() -> true, 16);
     private static final CustodyLedger.Resource RESOURCE = new CustodyLedger.Resource("probe", "pdc-storage");
     private static final CustodyLedger.Resource API_RESOURCE = new CustodyLedger.Resource("probe", "native-api-targets");
+    private static final CustodyLedger.Resource ITEM_RESOURCE = new CustodyLedger.Resource("probe", "native-item-storage");
+    private static NativeGraph itemGraph;
+    /** Deliberately narrow actual-NMS fixture: ordinary rich prototypes are NOT
+     * qualified. Use the real empty prototype/patch implementation to execute
+     * the supported storage closure, not stripped field-layout test doubles. */
+    public static Object prepareItem(Object source) throws Exception {
+        Class<?> type = source.getClass(); ClassLoader loader = type.getClassLoader();
+        Object item = type.getMethod("copy").invoke(source);
+        Class<?> map = Class.forName("net.minecraft.core.component.DataComponentMap", true, loader);
+        Class<?> patched = Class.forName("net.minecraft.core.component.PatchedDataComponentMap", true, loader);
+        var components = type.getDeclaredField("components"); components.setAccessible(true);
+        components.set(item, patched.getConstructor(map).newInstance(map.getField("EMPTY").get(null)));
+        if (itemGraph == null) itemGraph = new NativeGraph(new PaperItemGraph(loader, 8192), 16384, 32768);
+        retryBinding(() -> BOUNDARY.bindGraph(item, List.of(ITEM_RESOURCE), itemGraph));
+        return item;
+    }
+    public static void itemHelper(Class<?> anchor, Object item, Runnable commit) throws Exception {
+        var provenance = new WriterProvenance(anchor, "nativeItemCommit", "(Ljava/lang/Object;I)V", List.of(item.getClass()));
+        var prior = LEDGER.receipt(lease);
+        LEDGER.helperWrite(lease, prior, List.of(ITEM_RESOURCE), provenance, commit::run);
+        var current = LEDGER.receipt(lease);
+        if (!LEDGER.validate(current) || LEDGER.validate(prior) || current.sequence() <= prior.sequence())
+            throw new AssertionError("exact actual item helper commit failed: " + result());
+        try {
+            LEDGER.helperWrite(lease, prior, List.of(ITEM_RESOURCE), provenance,
+                () -> { throw new AssertionError("stale expected receipt ran native mutation"); });
+            throw new AssertionError("stale expected receipt was refreshed");
+        } catch (IllegalStateException expected) { }
+        if (!LEDGER.validate(current)) throw new AssertionError("stale refusal damaged current receipt");
+        old = current;
+    }
     public static void bindBlock(Object block) { retryBinding(() -> BOUNDARY.bindBlock(block, List.of(API_RESOURCE))); }
     public static void bindIdentity(Object storage) { retryBinding(() -> BOUNDARY.bind(storage, List.of(API_RESOURCE))); }
     private static void retryBinding(Runnable binding) {
@@ -71,7 +102,7 @@ public final class NativeProbeSupport {
         while (true) {
             try {
                 synchronized (LEDGER) {
-                    lease = LEDGER.acquire("test-helper", List.of(RESOURCE, API_RESOURCE));
+                    lease = LEDGER.acquire("test-helper", List.of(RESOURCE, API_RESOURCE, ITEM_RESOURCE));
                     old = LEDGER.receipt(lease);
                     if (!LEDGER.validate(old)) throw new AssertionError("positive test grant invalid: " + result());
                 }
@@ -94,13 +125,23 @@ public final class NativeProbeSupport {
             throw new AssertionError("native attempt did not synchronously invalidate custody: " + result());
     }
     public static void requireHeld() {
-        if (!LEDGER.validate(old)) throw new AssertionError("unexpected test lease loss: " + result());
+        long deadline = System.nanoTime() + 2_000_000_000L;
+        while (true) {
+            synchronized (LEDGER) {
+                if (LEDGER.validate(old)) return;
+                // Global in-flight exclusion is temporary refusal, not lease
+                // loss. Never refresh/reacquire or tolerate a changed receipt.
+                if (!LEDGER.receipt(lease).equals(old) || System.nanoTime() >= deadline)
+                    throw new AssertionError("unexpected test lease loss/contention: " + result());
+            }
+            Thread.yield();
+        }
     }
     public static void helper(Class<?> anchor, Class<?> nativeType, Runnable commit) throws Exception {
         var provenance = new WriterProvenance(anchor, "nativePdcCommit",
             "(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;[B)V", List.of(nativeType));
         var prior = LEDGER.receipt(lease);
-        LEDGER.helperWrite(lease, List.of(RESOURCE), provenance, commit::run);
+        LEDGER.helperWrite(lease, prior, List.of(RESOURCE), provenance, commit::run);
         var current = LEDGER.receipt(lease);
         if (current.state() != CustodyLedger.State.HELD || current.helperWrites() <= prior.helperWrites()
             || current.sequence() <= prior.sequence() || LEDGER.validate(prior) || !LEDGER.validate(current))
