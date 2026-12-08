@@ -2,11 +2,11 @@
 
 - Fabric: `adapter/fabric/README.md`.
 
+- `minds/model-port/README.md`: token refresh; no partial recordings.
 - Golem: `docs/demo/adapter.md`.
 - `coglets/minecraft-villager/README.md`.
-- `minds/model-port/`
 - Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
-- Hygiene: source `<1,000` LOC; `minds/` review at 500; `python3 scripts/file_size_ratchet.py`. Trace → prompt/schema/grounding + eval, not regex intent routers; retain safety/auth guards.
+- Hygiene: source `<1,000` LOC, minds500; `python3 scripts/file_size_ratchet.py`. Fix model behavior via prompts/schemas/grounding + eval, not regex routers; safety/auth stay coded.
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
@@ -46,6 +46,7 @@
   - `startEndpoint`: shared `reference-limits.json` budgets/state caps; replay before admission; `afterResult` observes refusals without execution; cleanup failure/>5s fences permanently.
   - LAB≠claims; await release/unwind, never reopen quarantine; stale bridges must not release new ownership. Require server target updates, not predicted air; gate actual windows before clicks; raycast pickup targets; read scalar per-slot RCON paths (`inventory[0]` ≠ selected hand).
 - Discovery: `minds/core/discovery.README.md`; test resume budgets, walked edges, fresh inventory/LOS, exhausted returns.
+- Survey/roads: core/build-survey.README.md.
 - **Minds, grounding, replies, limits, programs & memory:**
   - Core: `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`; keep core host-I/O-free, correlate wire IDs, await stop ack; never regenerate `pure-1000.jsonl` to mask drift.
   - Grounding (`minds/test/{instructions,instruction-eval}.test.js`): separate original/clarification rays, reject external `job.start`, recheck claim/capabilities/materials at dispatch/replan; receipts=session+sequence; never regenerate `corpus-recordings/`.
@@ -97,4 +98,4 @@
 - Connector hour: `connector/README.md`, `paper:hour`3600s; smoke≠hour. Shared production text gate/approved corpus/private world-wide ledger; no bypass/retry. `verify-hour.mjs`: wire/audit/owner. Detached durable host, every-exit raw evidence commit/push, not worker lease.
 - Guard: move real visitor; observe exit before re-entry. `helper-guard` captures pre-effect state/receipts; close fences late replies. `--run-ready`≠full readiness.
 - NBR02/03/OWN19: no reducer. Source-pinned private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
-- OWN15: DirectMindHost/core captures failed routes, Stops and replan before effects; product text rendering mandatory. Never change fixture assertions.
+- OWN15: DirectMindHost/core replay. NBR04: `product-owner-replies`; keep assertions/text gate.
