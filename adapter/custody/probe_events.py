@@ -28,6 +28,8 @@ def main():
                     ROOT / "demo/server.sh",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEventProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/ProtectionFixture.java"]
+    source_paths += sorted((ROOT / "adapter/src/main/java").rglob("*.java"))
+    source_paths += [ROOT / "adapter/build.gradle", ROOT / "adapter/custody/build.gradle"]
     if args.native:
         source_paths += sorted((ROOT / "adapter/custody/src/main/java").rglob("*.java"))
         source_paths += sorted((ROOT / "adapter/custody/src/nativeProbe/java").rglob("*.java"))

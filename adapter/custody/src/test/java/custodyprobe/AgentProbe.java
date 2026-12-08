@@ -24,6 +24,16 @@ public final class AgentProbe {
             MonitorRuntime.ledger().acquire("helper", List.of(new CustodyLedger.Resource("cell", "world:0:0:0")));
             throw new AssertionError("incomplete agent granted custody");
         } catch (IllegalStateException expected) {
+            if (!"native resource binding is not qualified".equals(expected.getMessage()))
+                throw new AssertionError("startup stores poisoned enforcement instead of denying admission", expected);
+            new AgentProbe().exercise(3);
+            try {
+                MonitorRuntime.ledger().acquire("helper", List.of(new CustodyLedger.Resource("cell", "world:1:0:0")));
+                throw new AssertionError("incomplete agent granted a second request");
+            } catch (IllegalStateException second) {
+                if (!"native resource binding is not qualified".equals(second.getMessage()))
+                    throw new AssertionError("denied request poisoned the epoch", second);
+            }
             System.out.println("UNQUALIFIED_GRANT_DENIED " + status);
         }
     }

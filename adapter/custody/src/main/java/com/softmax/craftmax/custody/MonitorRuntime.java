@@ -19,9 +19,10 @@ public final class MonitorRuntime {
         "Complete plugin/server writer census and helper commit integration not qualified");
     private static final AtomicLong transformed = new AtomicLong(), failures = new AtomicLong();
     private static volatile boolean installed;
+    private static volatile boolean enforcementHealthy;
     // No public setter, command, environment switch or agent argument can turn
     // this incomplete coverage catalogue into continuous-custody authority.
-    private static final CustodyLedger LEDGER = new CustodyLedger(() -> false, 65_536);
+    private static final CustodyLedger LEDGER = new CustodyLedger(() -> enforcementHealthy, ignored -> false, 65_536);
     private MonitorRuntime() {}
 
     public static synchronized void start(Instrumentation instrumentation) {
@@ -37,11 +38,15 @@ public final class MonitorRuntime {
         BoundaryHooks.install(new WriteBoundary(LEDGER, 262_144));
         StoreTransformer stores = new StoreTransformer();
         PaperSemanticTransformer semantic = new PaperSemanticTransformer();
-        instrumentation.addTransformer(new ClassFileTransformer() {
+        // No transformed hook can execute before registration. Mark the hook
+        // path healthy first, but keep ALL resource admissions independently OFF.
+        enforcementHealthy = true;
+        try { instrumentation.addTransformer(new ClassFileTransformer() {
             @Override public byte[] transform(ClassLoader loader, String name, Class<?> redefining,
                                                ProtectionDomain domain, byte[] bytes) {
                 if (!eligible(loader, name)) return null;
                 if (redefining != null) {
+                    enforcementHealthy = false;
                     failures.incrementAndGet(); LEDGER.stop("class redefinition invalidated custody");
                     return null;
                 }
@@ -51,6 +56,7 @@ public final class MonitorRuntime {
                     transformed.incrementAndGet();
                     return result;
                 } catch (Throwable failure) {
+                    enforcementHealthy = false;
                     failures.incrementAndGet();
                     LEDGER.stop("write-barrier transformation failed for " + name);
                     System.err.println("craftmax custody: transform failed for " + name + ": " + failure);
@@ -59,7 +65,12 @@ public final class MonitorRuntime {
                     return null;
                 }
             }
-        }, false);
+        }, false); }
+        catch (RuntimeException | Error failure) {
+            enforcementHealthy = false;
+            LEDGER.stop("write-barrier registration failed");
+            throw failure;
+        }
         installed = true;
     }
     static boolean eligible(ClassLoader loader, String name) {

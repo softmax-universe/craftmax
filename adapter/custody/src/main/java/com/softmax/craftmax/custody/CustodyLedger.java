@@ -2,6 +2,7 @@ package com.softmax.craftmax.custody;
 
 import java.util.*;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 
 /**
  * Server-owned custody ledger. A receipt is evidence, never a write capability.
@@ -49,6 +50,7 @@ public final class CustodyLedger {
 
     private final UUID epoch = UUID.randomUUID();
     private final BooleanSupplier enforcementLive;
+    private final Predicate<Set<Resource>> admissionQualified;
     private final int maxResources;
     private final Map<Resource, Long> generations = new HashMap<>();
     private final Map<Resource, Lease> held = new HashMap<>();
@@ -63,7 +65,17 @@ public final class CustodyLedger {
     /* Package-private: production qualification belongs to the boundary runtime,
        not an arbitrary public BooleanSupplier provided by a plugin. */
     CustodyLedger(BooleanSupplier enforcementLive, int maxResources) {
+        this(enforcementLive, ignored -> true, maxResources);
+    }
+
+    /** Liveness covers installed enforcement for already-bound identities;
+     * admission covers COMPLETE binding of the particular requested resources.
+     * An unsupported request must not poison the server epoch during startup.
+     * This predicate is server-owned and admission-only, NOT a revocation API:
+     * coverage/lifecycle loss must still call stop/bindingChanged synchronously. */
+    CustodyLedger(BooleanSupplier enforcementLive, Predicate<Set<Resource>> admissionQualified, int maxResources) {
         this.enforcementLive = Objects.requireNonNull(enforcementLive);
+        this.admissionQualified = Objects.requireNonNull(admissionQualified);
         if (maxResources <= 0) throw new IllegalArgumentException("positive resource bound required");
         this.maxResources = maxResources;
     }
@@ -75,6 +87,16 @@ public final class CustodyLedger {
         TreeSet<Resource> unique = new TreeSet<>(resources);
         if (unique.isEmpty() || unique.size() != resources.size())
             throw new IllegalArgumentException("nonempty, unique resources required");
+        boolean qualified;
+        try { qualified = admissionQualified.test(Set.copyOf(unique)); }
+        catch (RuntimeException | Error failure) {
+            throw new IllegalStateException("native resource binding admission failed", failure);
+        }
+        if (!qualified) throw new IllegalStateException("native resource binding is not qualified");
+        // A trusted predicate may initialize native readers. Recheck both guards
+        // before publication rather than allowing reentrant work to cross them.
+        requireLive();
+        if (inFlight != 0) throw new IllegalStateException("native mutations are still in flight");
         // Retain generations after release so release/reacquire cannot produce ABA.
         long newKeys = unique.stream().filter(r -> !generations.containsKey(r)).count();
         if ((long)generations.size() + newKeys > maxResources)

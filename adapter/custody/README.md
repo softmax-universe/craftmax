@@ -6,6 +6,61 @@ an operator server or merge it as completion of the custody prerequisite.
 qualification override, environment flag or late-attach mode. Its separate jar
 is not packaged into the adapter, image or frozen product configuration.
 
+## Admission/commit-preparation checkpoint (still NOT completion)
+
+Required invariant: useful COMPLETE native world/inventory/equipment/PDC custody,
+including lifecycle/retained aliases and exact live epoch/generation/sequence
+consumption by the actual helper resume-authority check. This remains unfinished.
+No production acquisition, resume transport, deployment, signing or soak is enabled.
+
+Suggested mechanism advanced:
+
+- Separate installed enforcement health from complete resource-set admission.
+  `CustodyLedger` now takes a server-owned immutable-resource-set admission
+  predicate, checked under the boundary lock before any generation publication.
+  A refusal or reader failure does not poison healthy startup enforcement or
+  consume generations. Actual liveness loss still permanently fences the epoch.
+  Reentrant reader initialization cannot cross liveness/in-flight, overlap or
+  capacity guards. Admission is NOT an existing-lease revocation switch: native
+  lifecycle/coverage loss must still synchronously call stop/bindingChanged.
+- `MonitorRuntime` permanently rejects ALL resource sets, independently of hook
+  health. There is still no public qualification switch. Registration/transform
+  failure clears enforcement health and stops the ledger. The real bootstrap
+  child-JVM smoke exercises stores and repeated denied acquisition without
+  confusing unsupported admission with enforcement loss.
+- `HelperInventory.write` now composes preparation, native setters and viewer
+  notification. Preparation copies every slot and serializes/copies reserve
+  bytes before any native setter. The owner-bound single-use proposal retains
+  original destination wrappers and is consumed before the first setter (also
+  on failure/reentrancy). The setter phase performs no clone/serialization,
+  wrapper lookup or packet sends. It is NOT yet a privileged custody anchor.
+  Failed native setters can still have partial effects: never replay them.
+
+Executed verification: 169 custody tests with pinned Paper layout input; 600
+adapter tests plus jar, zero failures/errors/skips. Includes 14 admission and 17
+inventory-phase regressions. Narrow independent reviews found no concrete defect;
+the admission reviewer additionally injected a real transformation failure in a
+scratch-agent JVM and observed permanent refusal. These are NOT full producer
+approval. Fast gate: 135 metrics PASS (jobs/stories NOT RUN); doctor: 125 checks
+PASS with three existing notes-section warnings.
+
+`evidence/native-owner-admission-paper.json` is a final-source actual pinned Paper
+pass: both ProtectionFixture identical replacements, prior PDC/item/palette and
+alias/helper/unrelated controls, plus all eight owning-edge cases now execute.
+The formerly failing reflective section store opens its field and revokes before
+the store; helper replacement and unrelated entity/section updates remain valid;
+old and published aliases both revoke. All 86 captured adapter/monitor/fixture/
+launcher/build inputs match, and all three owned ports close. This supersedes
+the earlier fixture-failure outcome below, not the hidden-definition negative.
+It remains a separate TEST ledger and is NOT a production binding grant.
+
+Still required on this SAME PR: complete full native ancestry/lifecycle and
+ordinary-item/canonical-metadata binding, remaining writer/definition coverage,
+private expected-receipt helper commit anchors, and real authenticated resume
+consumption. BlockWorld/ContainerWorld callbacks still lack that authority; do
+not enable production by changing the admission predicate to a true constant.
+Final exact-head cold review, CI and merge remain required before card closeout.
+
 ## Owner-edge checkpoint (still NOT completion)
 
 Required invariant: complete useful native world/inventory/equipment/PDC custody,
