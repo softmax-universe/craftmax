@@ -159,6 +159,18 @@ class NativePortTest {
             body.runner.tick(); assertEquals(1,results.size()); assertEquals(12,barrel.getItem(0).getCount());
         } finally {client.closeBlocking();}
     }
+    @Test void nativePointedOwnerChatSerializesAgainstHeardSchema() {
+        ServerPlayer player=body.owner(); when(player.getUUID()).thenReturn(body.helper.owner()); when(player.blockPosition()).thenReturn(target);
+        when(player.pick(6,0,false)).thenReturn(new BlockHitResult(new net.minecraft.world.phys.Vec3(1,64,0),net.minecraft.core.Direction.UP,target,false));
+        FabricRuntime observed=spy(runtime); observed.bodies.put(body.helper.id(),body);
+        var schemas=com.softmax.craftmax.adapter.wire.Schemas.load(); var codec=new com.softmax.craftmax.adapter.wire.Codec(schemas);
+        var emitted=new ArrayList<com.fasterxml.jackson.databind.JsonNode>();
+        doAnswer(i->{ emitted.add(codec.event(i.getArgument(0),1,1,body.helper.id(),i.getArgument(2))); return null; }).when(observed).emit(eq("mc.heard"),eq(body),anyMap());
+        observed.heard(player,"Pip, move that block"); assertEquals(1,emitted.size());
+        var params=emitted.getFirst().path("params");
+        assertTrue(schemas.validate("events/mc.heard.json",params).isEmpty(),params.toString());
+        assertEquals(1,params.at("/data/looking_at/x").asInt()); assertFalse(params.at("/data/looking_at").has("pos"));
+    }
     @Test void nativeThreadGuardRejectsOffThreadMutation() {
         when(runtime.server.isSameThread()).thenReturn(false);
         assertThrows(IllegalStateException.class,()->body.commit(action("mc.take"),()->true));

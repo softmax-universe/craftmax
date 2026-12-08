@@ -153,7 +153,8 @@ final class FabricRuntime implements ActionHandler {
         if(!(hit instanceof net.minecraft.world.phys.BlockHitResult block) || hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK) return null;
         var p=block.getBlockPos();
         if(!player.level().hasChunkAt(p)) return null;
-        return Map.of("pos",FabricBody.pos(p),"block",FabricBody.blockId(player.level().getBlockState(p)));
+        Map<String,Object> result=new LinkedHashMap<>(FabricBody.pos(p));
+        result.put("block",FabricBody.blockId(player.level().getBlockState(p))); return result;
     }
     void heard(ServerPlayer player,String text) {
         assertThread(); if(text==null || text.length()>256) return;
