@@ -73,4 +73,4 @@
 - #71: `story-map.mjs` requires explicit product readiness + both-class passes; `--inventory` is schema-only. Legacy away/basement/team remain deferred; GOL03 uses the private guard.
 
 - Product image live-only slice: `ops/image/PRODUCT.md`, configVersion2/job schemaVersion1 in `connector/runtime/product/CONTRACT.md`. Actual pinned backend and recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements; updates drain-only.
-- Voice companion: `examples/voice-companion/README.md`; loopback OpenAI WebRTC, current adult owner/gaze/12-block routing, native helper/villager input and confirmed ambient spatial TTS. `demo/coglet-village.sh --voice` requires explicit adult player declaration; no production identity.
+- Browser voice: `examples/voice-companion/README.md`.

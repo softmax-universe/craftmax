@@ -33,3 +33,7 @@ transports and audio playback are explicit fixtures; no live keys in CI. Native
 supervisor tests require the real built guest and local runtime (see the
 villager README). Live provider/microphone and owned-Paper acceptance must be
 reported separately, never inferred from offline fixtures.
+Build the villager Wasm from inside `coglets/minecraft-villager/` so its
+`.cargo/config.toml` applies the 256-page memory maximum. Running only
+`cargo build --manifest-path ...` from the root ignores that config and native
+package admission correctly fails with `MemoryExhausted`.
