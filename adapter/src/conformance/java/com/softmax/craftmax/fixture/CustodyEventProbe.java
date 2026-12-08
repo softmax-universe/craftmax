@@ -479,6 +479,43 @@ final class CustodyEventProbe {
         // when put publishes the exact same registered native chunk identity.
         registry.getClass().getMethod("put",long.class,Object.class).invoke(registry,key,chunk); nativeCall("requireLost");
         plugin.getLogger().info("CUSTODY_EVENT_PROBE native-registration=identical-native-map-put " + nativeCall("result")); nativeCall("disarm");
+        for (String name : List.of("lastChunkCompletion","chunkCompletions","currentGenStatus")) {
+            var field=holder.getClass().getDeclaredField(name); field.setAccessible(true);
+            acquire.invoke(null,chunk,sectionIndex); field.set(holder,field.get(holder)); nativeCall("requireLost");
+            plugin.getLogger().info("CUSTODY_EVENT_PROBE native-completion=identical-"+name+" " + nativeCall("result")); nativeCall("disarm");
+        }
+        var completionsField=holder.getClass().getDeclaredField("chunkCompletions"); completionsField.setAccessible(true);
+        Object[] completions=(Object[])completionsField.get(holder);
+        acquire.invoke(null,chunk,sectionIndex); completions[0]=completions[0]; nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-completion=identical-completion-entry " + nativeCall("result")); nativeCall("disarm");
+        var statusesField=holder.getClass().getDeclaredField("ALL_STATUSES"); statusesField.setAccessible(true);
+        Object[] statuses=(Object[])statusesField.get(null);
+        acquire.invoke(null,chunk,sectionIndex); statuses[0]=statuses[0]; nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-completion=identical-status-entry " + nativeCall("result")); nativeCall("disarm");
+        var index=statuses[0].getClass().getDeclaredField("index"); index.setAccessible(true);
+        acquire.invoke(null,chunk,sectionIndex); index.setInt(statuses[0],index.getInt(statuses[0])); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-completion=identical-status-index " + nativeCall("result")); nativeCall("disarm");
+        Object earlier=completions[0].getClass().getMethod("chunk").invoke(completions[0]);
+        for (String name : List.of("wrapped","allowWrites")) {
+            var field=earlier.getClass().getDeclaredField(name); field.setAccessible(true);
+            acquire.invoke(null,chunk,sectionIndex); field.set(earlier,field.get(earlier)); nativeCall("requireLost");
+            plugin.getLogger().info("CUSTODY_EVENT_PROBE native-completion=identical-imposter-"+name+" " + nativeCall("result")); nativeCall("disarm");
+        }
+        // Real getters must agree with the server-owned roots without revoking
+        // a grant merely for harmless reads through Paper's holder delegates.
+        acquire.invoke(null,chunk,sectionIndex);
+        Object vanilla=holder.getClass().getField("vanillaChunkHolder").get(holder);
+        Object latest=vanilla.getClass().getMethod("getLatestChunk").invoke(vanilla);
+        Object full=vanilla.getClass().getMethod("getChunkIfPresentUnchecked",statuses[0].getClass()).invoke(vanilla,statuses[statuses.length-1]);
+        if (latest!=chunk || full!=chunk) throw new AssertionError("holder getters disagree with leased native chunk");
+        for (int i=0;i<statuses.length-1;i++) {
+            Object lower=vanilla.getClass().getMethod("getChunkIfPresentUnchecked",statuses[0].getClass()).invoke(vanilla,statuses[i]);
+            if (lower!=completions[i].getClass().getMethod("chunk").invoke(completions[i])
+                    || lower.getClass().getMethod("getWrapped").invoke(lower)!=chunk)
+                throw new AssertionError("earlier-status holder delegate disagrees with leased chunk");
+        }
+        nativeCall("requireHeld");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-completion=actual-holder-readers " + nativeCall("result")); nativeCall("disarm");
     }
 
     private static void nativeChunkCountCommit(Object section, java.lang.reflect.Field count, short value) {

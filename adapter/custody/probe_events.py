@@ -157,6 +157,13 @@ def main():
                 matches = [line for line in lines if line.startswith(f"native-registration={registration_case} {expected}")]
                 if len(matches) != 1:
                     raise AssertionError("missing/duplicate native registration proof: " + registration_case)
+            for completion_case in ("identical-lastChunkCompletion", "identical-chunkCompletions", "identical-currentGenStatus",
+                                    "identical-completion-entry", "identical-status-entry", "identical-status-index",
+                                    "identical-imposter-wrapped", "identical-imposter-allowWrites", "actual-holder-readers"):
+                expected = "state=HELD oldValid=true" if completion_case == "actual-holder-readers" else "state=LOST oldValid=false"
+                matches = [line for line in lines if line.startswith(f"native-completion={completion_case} {expected}")]
+                if len(matches) != 1:
+                    raise AssertionError("missing/duplicate native completion proof: " + completion_case)
         result = {"result": "partial-native-fences-with-pdc-graph" if args.native else "event-only-custody-disproved", "productionGrants": False,
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(state)}

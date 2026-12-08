@@ -6,6 +6,47 @@ an operator server or merge it as completion of the custody prerequisite.
 qualification override, environment flag or late-attach mode. Its separate jar
 is not packaged into the adapter, image or frozen product configuration.
 
+## Holder-completion lookup boundary (still NOT production qualification)
+
+Required invariant: useful complete world/inventory custody, value-independent
+foreign-write loss and exact live generation/sequence consumption by helper
+resume authority. Production admission remains OFF. This projection is not a
+complete binder and does not qualify the helper commits or resume consumer.
+
+Suggested mechanism: `PaperHolderCompletionPlan` now joins the same transactional
+registration plan as the full-chunk and holder registries. Pinned Paper's
+`GenerationChunkHolder.getLatestChunk()` reads `lastChunkCompletion`, not
+`currentChunk`; status lookup reads `chunkCompletions[ChunkStatus.getIndex()]`.
+The projection validates every canonical status/index, complete array shape,
+FULL/latest chunk identities and earlier-status ImposterProtoChunk delegates.
+It fixes both arrays, their declaring static Class identities, completion
+chunk/status fields, wrapper ownership/write-mode fields and holder lifecycle
+edges. No moving chunk/world is recursively whole-bound. Equal writes to fixed
+ancestry cannot borrow a helper's terminal-storage permit.
+
+Tests independently name the mandatory field/root inventory and observe writes
+after denied admission (ordinary bound-object counts do not count fixed
+bindings). They cover malformed/missing completions, detached delegates,
+canonical status/index disagreement, equivalent latest records, stale receipt
+reacquisition, capacity and initially in-flight writers. The native runner adds
+identical holder/array/index/wrapper writes plus actual latest, FULL and all
+earlier-status getter controls, alongside the ProtectionFixture replacements.
+This is a separate TEST ledger, never a production grant.
+
+Executed verification: 240 pinned custody tests and 626 ordinary adapter tests,
+zero failures/errors/skips. Fast gate: 135 metrics PASS (jobs/stories NOT RUN).
+Doctor: 125 checks PASS, zero warnings; union-merged notes were condensed within
+their existing budgets. `evidence/native-holder-completion-paper.json` records
+all nine completion controls, prior ProtectionFixture replacements, 93 unchanged
+source hashes and verified owned-port cleanup. A narrow independent review found
+test-accounting/coverage holes addressed above; it is not full-producer approval.
+
+Important scope limit: an ImposterProtoChunk is not universally read-through.
+For example, `getSection()` can use its superclass storage when `allowWrites`
+is false. The projected wrapped identity does not qualify that storage, native
+world/server caches, block entities, ordinary item metadata, helper lifecycle,
+private helper commits or real resume consumption. Those remain mandatory.
+
 ## Hidden-definition boundary (still NOT production qualification)
 
 Required invariant is unchanged: useful complete world/inventory custody and

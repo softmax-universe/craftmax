@@ -9,7 +9,7 @@
 
 - Learning: test scope-preserving reflection reopen, shared owner scan caps, busy/away refusal and exact demo confirmation revocation; synthetic attestations are not native owner-edit proof.
 
-- Custody: event listeners/tokens cannot fence identity replacement (`adapter/custody/evidence/event-only-paper.json`). Admission refusal must not poison enforcement, but actual coverage loss must revoke. Require preparation/native/notification separation and failure no-replay. Grants OFF until full native boundaries/resume qualify; partial TEST-ledger success is not acceptance.
+- Custody: `adapter/custody/README.md`. Listener/token/equality proof is insufficient. Admission refusal must spare enforcement; coverage loss revokes. Require private commits, failed-publication effects and independently named root/field census. Holder latest/status lookups differ; Imposter wrapped identity does not qualify superclass section storage. Grants OFF until full native/resume qualification.
 
 - Prompt hygiene: test schema/action/shared-def/catalog drift, hint routing plus legacy/new recording separation, and reflection disk reopen/world-prose projection. Reflection hints may evict; never clear controller bans/dedupe to manufacture repeated-failure tests. Mechanics sources must exclude later-version copper tools.
 

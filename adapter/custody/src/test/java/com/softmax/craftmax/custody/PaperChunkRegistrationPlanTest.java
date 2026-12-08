@@ -22,7 +22,7 @@ class PaperChunkRegistrationPlanTest {
         M+"ChunkTaskScheduler",Set.of("world","chunkHolderManager"),
         M+"ChunkHolderManager",Set.of("world","taskScheduler","chunkHolders","currentTick"),
         S+"ChunkHolder",Set.of("newChunkHolder"));
-    static final class Loader extends PaperChunkSectionPlanTest.LayoutLoader {
+    static final class Loader extends PaperHolderCompletionPlanTest.Loader {
         final JarFile library;
         Loader(Path paper,Path lib) throws IOException { super(paper); library=new JarFile(lib.toFile()); }
         @Override protected Class<?> findClass(String name) throws ClassNotFoundException {
@@ -33,6 +33,11 @@ class PaperChunkRegistrationPlanTest {
                 byte[] input; try (InputStream in=source.getInputStream(source.getJarEntry(internal+".class"))) { input=in.readAllBytes(); }
                 if (record) NativeInputs.record(this,internal,input);
                 if (raw) return defineClass(name,input,0,input.length);
+                if (name.equals(M+"NewChunkHolder")) {
+                    Set<String> fields=new HashSet<>(KEEP.get(name));
+                    fields.addAll(PaperHolderCompletionPlanTest.KEEP.get(name));
+                    return defineLayout(name,input,fields);
+                }
                 ClassWriter cw=new ClassWriter(0); cw.visit(V21,ACC_PUBLIC,internal,null,"java/lang/Object",null);
                 new ClassReader(input).accept(new ClassVisitor(ASM9) {
                     @Override public FieldVisitor visitField(int access,String field,String desc,String signature,Object value) {
@@ -75,6 +80,7 @@ class PaperChunkRegistrationPlanTest {
         set(holder,"vanillaChunkHolder",vanilla); set(vanilla,"newChunkHolder",holder);
         set(scheduler,"world",world); set(scheduler,"chunkHolderManager",manager); set(manager,"world",world); set(manager,"taskScheduler",scheduler);
         set(manager,"chunkHolders",holderRegistry); put(fullRegistry,KEY,chunk); put(holderRegistry,KEY,holder);
+        PaperHolderCompletionPlanTest.populate(holder,chunk,loader);
         reader=new PaperChunkRegistrationPlan(chunk,1024,1024);
     }
     BindingPlan read() { return reader.read(chunk,world,3,-2,resource); }
