@@ -6,7 +6,7 @@ import subprocess
 import time
 import unittest
 import uuid
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_binding
@@ -65,6 +65,27 @@ class HostTurnTests(unittest.TestCase):
         self.assertEqual(outcome['id'], aid)
         self.assertEqual(outcome['status'], 'succeeded')
         self.assertEqual([a['method'] for a in self.fixture.control(type='stats')['applications']], ['mc.stop'])
+
+    def test_validation_and_sdk_work_get_separate_lease_budgets(self):
+        # Paper diagnostic: 88ms polling age + 70ms schema + 290ms SDK
+        # crossed 400ms even though neither individual step was stuck.
+        surface, endpoint = self.state_batch(1)
+        validator = self.fixture.binding.validators['mc.state']
+        validate, event = validator.is_valid, surface.event
+        def slow_schema(value):
+            time.sleep(.07)
+            return validate(value)
+        def slow_sdk(*args, **kwargs):
+            time.sleep(.29)
+            return event(*args, **kwargs)
+        endpoint.heartbeat(force=True)
+        time.sleep(.085)
+        with patch.dict(self.fixture.binding.validators, {'mc.state': Mock(is_valid=slow_schema)}), \
+                patch.object(surface, 'event', side_effect=slow_sdk):
+            self.fixture.binding.poll()
+        self.assertIsNone(endpoint.process.poll())
+        endpoint.poll()
+        self.assertEqual(decode_profile(surface.drain()[0])['body']['kind'], 'mc.state')
 
     def test_transport_batches_service_lease_between_sdk_frames(self):
         # Delay real pinned SDK receive/output work, not the lease clock or child.

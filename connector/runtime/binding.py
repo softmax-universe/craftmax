@@ -185,14 +185,14 @@ class Endpoint:
                 else:
                     raise RuntimeError('unknown endpoint message')
 
-    def heartbeat(self):
+    def heartbeat(self, *, force=False):
         # Cooperative progress only, on the serialized control thread. Never
         # renew from a background timer: a stuck SDK call must still lose lease.
         proc = self.process
         if proc is None or self.incarnation is None:
             return
         try:
-            if now() - self.last_lease >= 100_000:
+            if force or now() - self.last_lease >= 100_000:
                 self.send(dict(type='lease', epoch=self.epoch, grant_expiry=self.grant_expiry,
                                until=min(now() + 400_000, self.grant_expiry)))
                 self.last_lease = now()
@@ -374,8 +374,13 @@ class RuntimeBinding:
                 continue  # not provisioned for this authenticated runtime
             if not self.validators[name].is_valid(params):
                 raise RuntimeError('invalid selected event schema')
+            payload = pack_event(params['data'])
+            # Large Paper state validation and SDK whole-frame validation are
+            # separate bounded steps. Start the latter with a fresh lease,
+            # rather than spending its budget on both plus the polling interval.
+            self.endpoint.heartbeat(force=True)
             try:
-                self.surface.event(coglet, name, pack_event(params['data']), epoch=message['epoch'])
+                self.surface.event(coglet, name, payload, epoch=message['epoch'])
             except Rejection:
                 pass  # revoked/expired private input is discarded, never relabelled
         for message in self.endpoint.results:
