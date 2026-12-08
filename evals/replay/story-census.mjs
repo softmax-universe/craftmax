@@ -4,7 +4,7 @@ const bindings = new Map([
   ['US-OWN-11',{fixture:'paper-product-instruction',mode:'mind',mind:'product-owner-wall'}],
   ['US-OWN-18',{fixture:'paper-product-instruction',mode:'mind',mind:'product-recovery'}],
   ['US-OWN-12',{fixture:'paper-product-instruction',mode:'mind',mind:'product-limits'}],
-  ...['US-OWN-02','US-OWN-23'].map(id=>[id,{fixture:'paper-product-instruction',mode:'mind',mind:'product-owner-replies'}]),
+  ...['US-OWN-02','US-OWN-23','US-NBR-04'].map(id=>[id,{fixture:'paper-product-instruction',mode:'mind',mind:'product-owner-replies'}]),
   ['US-OWN-09',{fixture:'paper-product-progress',mode:'mind',mind:'product-owner-replies'}],
   ['US-GOL-03',{fixture:'paper-product-guard',mode:'mind',mind:'helper-guard'}],
   ['US-SRV-07',{fixture:'paper-connection',mode:'script',mind:null}],
@@ -19,7 +19,7 @@ const bindings = new Map([
     [id,{fixture:'paper-villager',mode:'mind',mind:'demo-villager-product'}])
 ]);
 const unsupported = new Map([
-  ...['US-OWN-17','US-OWN-22','US-NBR-04'].map(id=>[id,'paper-product-instruction'])
+  ...['US-OWN-17','US-OWN-22'].map(id=>[id,'paper-product-instruction'])
 ]);
 const reason='no lossless normalized pre-effect capture binding yet';
 export function storyBinding(story) {

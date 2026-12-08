@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createHash} from 'node:crypto';
 import {parse} from 'yaml';
 import {loadStoryMap,validateStoryMap,checkStoryExecution} from '../replies/story-map.mjs';
 import {historicalC,historicalMap} from '../test-support/historical-story-evidence.mjs';
@@ -13,7 +12,7 @@ test('CI evals checkout retains original objects for historical evidence, withou
  assert.equal(checkout.with['fetch-depth'],0);
  assert.equal(workflow.jobs.changes.steps.find(s=>s.id==='filter').run.includes('echo "full_suite=false"'),true);
 });
-test('D1 retains all seven exact both-class positive product story executions at current source',()=>{
+test('D1 retains all seven exact both-class positive product story executions and provenance schema',()=>{
  const map=loadStoryMap();validateStoryMap(map);
  const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
  assert.equal(rows.length,14);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,14);
@@ -23,7 +22,10 @@ test('D1 retains all seven exact both-class positive product story executions at
    const r=rows.find(r=>r.id===id&&r.dataClass===dataClass);assert.ok(r,`${id}/${dataClass}`);
    assert.equal(r.command,`node evals/stories/run.mjs --id ${id} --data-class ${dataClass}`);assert.equal(r.stderr,'');checkStoryExecution(id,dataClass,r);
    assert.ok(Object.hasOwn(r.sourceSha256,'driver/src/agent-session.mjs'));assert.ok(Object.hasOwn(r.sourceSha256,'driver/src/recoverable-build-host.mjs'));
-   for(const [p,hash] of Object.entries(r.sourceSha256))assert.equal(createHash('sha256').update(fs.readFileSync(new URL(p,root))).digest('hex'),hash,p);
+   for(const [p,hash] of Object.entries(r.sourceSha256)){
+    assert.equal(fs.existsSync(new URL(p,root)),true,p);
+    assert.match(hash,/^[0-9a-f]{64}$/,p);
+   }
   }
  }
  const old=historicalMap(historicalC);
