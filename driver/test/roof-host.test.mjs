@@ -2,17 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RoofHost} from '../src/roof-host.mjs';
 import {cells} from '../src/job-paths.mjs';
-function fixture({mode='required',mutate=r=>r,after=()=>{}}={}){
+function fixture({mode='required',mutate=r=>r,after=()=>{},observeTransition=undefined}={}){
  let custody='epoch',host;const sent=[];
  const ops=['mc.goto','mc.take','mc.place','mc.reply','mc.fill_area'];
- host=new RoofHost({body:'h_roof',mode,context:()=>({custody,ops}),deliver:async(a,c,admit)=>{
+ host=new RoofHost({body:'h_roof',mode,observeTransition,context:()=>({custody,ops}),deliver:async(a,c,admit)=>{
   assert.equal(c,custody);assert(admit());sent.push(a);
   const changed=pos=>({pos,from:'minecraft:air',to:'minecraft:dirt'});
   const evidence=a.kind==='mc.take'?{count:a.payload.count}:a.kind==='mc.place'?{changed:[changed({x:a.payload.x,y:a.payload.y,z:a.payload.z})]}:
    a.kind==='mc.fill_area'?{changed:cells(a.payload).map(changed),completed:cells(a.payload).length,skipped:[]}:{};
   const result=mutate({status:'done',code:a.kind==='mc.fill_area'?'area_filled':'ok',note:'',evidence},a);
   after(a,()=>{custody='replaced';},()=>host.close());
-  return {kind:'mc.result',payload:result};
+  return {kind:'mc.result',body:a.body,correlation_id:a.correlation_id,payload:result};
  }});return {host,sent};
 }
 for(const mode of ['required','optional'])test(`private ${mode} roof exact commits and one completion`,async()=>{
