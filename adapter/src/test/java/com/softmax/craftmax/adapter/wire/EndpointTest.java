@@ -227,7 +227,11 @@ class EndpointTest {
         Runnable activateA = queue.poll(5, TimeUnit.SECONDS); assertNotNull(activateA); activateA.run();
         assertEquals("body.appeared",a.next().path("method").asText());
         Object old = owner.get();
+        assertTrue(endpoint.connected(old));
+        assertFalse(endpoint.connected(new Object()));
         Client b = ready();
+        // Transport custody changes before the queued server-thread cancellation.
+        assertFalse(endpoint.connected(old));
         // A tick from the old task during the network/server-thread gap must not leak to b.
         endpoint.event("mc.stuck", "h_test", java.util.Map.of("task","old-task","pos",java.util.Map.of("x",0,"y",80,"z",0),"reason","blocked"));
         assertNull(b.in.poll(100,TimeUnit.MILLISECONDS));

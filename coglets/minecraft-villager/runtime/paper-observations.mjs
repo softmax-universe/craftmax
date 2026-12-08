@@ -20,8 +20,11 @@ export function parsePaperObservation(raw,body,sentAt,now=performance.now()) {
   // Project fields, never preserve unrelated staff payloads. Request SEND time
   // is conservative: RCON latency cannot create extra observation lifetime.
   return {session:s.session,snapshot:{generation:s.generation,validUntil:sentAt+TTL,
-    location:structuredClone(s.location),players:s.players.map(p=>({id:p.id,data_class:p.data_class,
-      online:true,location:structuredClone(p.location)})),click:null}};
+    location:structuredClone(s.location),players:s.players.map(p=>({id:p.id,name:typeof p.name==='string'?p.name:null,data_class:p.data_class,
+      online:true,location:structuredClone(p.location),
+      looking_at:bodyId(p.looking_at)?p.looking_at:null,
+      looking_block:p.looking_block&&['x','y','z'].every(k=>Number.isSafeInteger(p.looking_block[k]))?structuredClone(p.looking_block):null,
+      helpers:Array.isArray(p.helpers)&&p.helpers.length<=4?p.helpers.filter(h=>bodyId(h.body)&&location(h.location)).map(h=>structuredClone(h)):[]})),click:null}};
 }
 
 export class PaperObservations {
