@@ -1,12 +1,9 @@
 # craftmax Project Notes (`.repopt/notes/project.md`)
 
-- Browser voice: `connector/voice/README.md`; optional authenticated adult-only ingress, durable single-use pairing, ordinary `mc.heard`/grounding/reply-filter/Paper moderation. Offline bridge tests mock Bukkit/STT, not physical Paper qualification.
+- Browser voice: `connector/voice/README.md`; offline mocks, not physical Paper.
 
-- CM-1: ticket sinks/digest: `connector/README.md`.
+- Tickets/CM-1: sinks/digest: `connector/README.md`.
 - `docs/knowledge/`
-
-- Tickets: `connector/README.md`.
-
 
 - Duplex helper: `coglets/minecraft-helper/README.md`; isolated WASI guest, command-seat/actuator links; `bash coglets/minecraft-helper/check.sh`.
 
