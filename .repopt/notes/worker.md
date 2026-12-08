@@ -54,7 +54,7 @@
 - Merchant: closed MCP unions; clone Vec3 snapshots.
 - Connector: `connector/{README.md,runtime/README.md}`.
   - SIGUSR1 stops/reaps; durable kill/cancellation persist. `poll_child`: mask polls only, restore in `finally`, check detachment. No masking DB/fsync/queues/waits or swallowing `TimeoutExpired`. Test locked poll/send + EOF stderr.
-  - String hold IDs; revoke on fresh-generation health, no drain cancellation. Ready lease≤grant; post-fsync fence. Expiry regression: early dispatch, wire-fsync stall, entered<expiry≤released.
+  - String hold IDs; revoke on fresh-generation health, no drain cancellation. Ready lease≤grant; post-fsync fence. Expiry: admit early; stall fsync; entered<expiry≤released.
   - Faults: arm at `mc.state.task`; separate dedup/replay; live proxy/closes.
   - `npm --prefix connector run paper:restart`: force-load plots; jitter1–2s→2–4s (hello reset), recovery10s/no replay.
 - **Client adapter (`client-adapter/README.md`):**
