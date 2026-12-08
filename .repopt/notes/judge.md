@@ -18,7 +18,7 @@
 
 ## Physical and native proof
 
-- Fabric: test unload-safe pickup, cross-half policy lock/loot and snapshot dismissal; no stale state/roster writes. Native max Y is inclusive.
+- Fabric: full13 on real `demo/fabric-server.sh`; require protection jar/replacement-position proof, physics-enabled owners. Unload/cross-half/snapshot fences stay native; max Y inclusive.
 
 - OWN17 capture: distinguish current `product-away` full volatile checkpoints from historical `reference-away` durable projection. Require both classes, real return summary, then stopped ports and exact guarded commands; matching failed prefixes are not story passes.
 

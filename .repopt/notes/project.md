@@ -1,6 +1,6 @@
 # CraftMax project notes
 
-- Fabric Allay: `adapter/fabric/README.md` (atomic pickup, callback custody; separate fixture, FB-4 bridge).
+- Fabric: `adapter/fabric/README.md`; disposable pinned server/proxy and full Allay CI: `demo/fabric-server.md`.
 
 - Tickets/CM-1: sinks/digest: `connector/README.md`.
 
