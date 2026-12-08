@@ -1,5 +1,7 @@
 # craftmax Project Notes (`.repopt/notes/project.md`)
 
+- Prompt hygiene: `docs/knowledge/README.md` pins Java1.21.8; generated full wire reference is distinct from mechanics/world memory. Host reasoning policy and repeated-failure hints: `minds/{model-port,memory}/README.md`; no provider/runtime placement in mechanics.
+
 - CM-1: ticket sinks/digest: `connector/README.md`.
 
 

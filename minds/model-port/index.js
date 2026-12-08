@@ -17,8 +17,23 @@ export function canonicalJSON(value) {
   throw new TypeError('Expected a JSON value');
 }
 
-export function recordingKey({ purpose, prompt, schema }) {
-  return createHash('sha256').update(canonicalJSON({ purpose, prompt, schema })).digest('hex');
+const EFFORTS = Object.freeze(['none', 'medium', 'high']);
+// Closed purpose policy, not prompt/prose classification. Unknown purposes leave
+// provider defaults alone. Applied by live hosts only; legacy replay stays exact.
+export function reasoningEffortForPurpose(purpose) {
+  if (['owner-how-to', 'owner-status', 'owner-reply', 'villager-line', 'village-conversation'].includes(purpose)) return 'none';
+  if (['move-block-replan', 'instruction-grounding', 'program-owner-grounding', 'basement-owner-grounding', 'owner-team', 'storage-instruction'].includes(purpose)) return 'medium';
+  if (['arc-program', 'program-synthesis', 'program-repair', 'skill-synthesis'].includes(purpose)) return 'high';
+  return undefined;
+}
+
+function requestFields({ purpose, prompt, schema, reasoningEffort }) {
+  if (reasoningEffort !== undefined && !EFFORTS.includes(reasoningEffort)) throw new TypeError('Invalid reasoningEffort');
+  return { purpose, prompt, schema, ...(reasoningEffort === undefined ? {} : { reasoningEffort }) };
+}
+
+export function recordingKey(request) {
+  return createHash('sha256').update(canonicalJSON(requestFields(request))).digest('hex');
 }
 
 function recordingPath(directory, key) {
@@ -57,7 +72,7 @@ export function scriptedBackend(complete) {
   return { complete };
 }
 
-/** Adapter contract: complete({purpose,prompt,schema}) -> Promise<JSON value>.
+/** Adapter contract: complete({purpose,prompt,schema,reasoningEffort?}) -> Promise<JSON value>.
  * No provider, credentials, or model is selected here. The host supplies the adapter.
  */
 export function liveBackend(adapter) {
@@ -69,8 +84,9 @@ export function liveBackend(adapter) {
  * function and enqueues the returned event in a later step, never in that step.
  * Missing recordings are fatal, not an ordinary model failure that tests can ignore.
  */
-export function createModelPort({ backend = recordedBackend(), record = false, directory = DEFAULT_RECORDINGS, mode = 'recorded' } = {}) {
+export function createModelPort({ backend = recordedBackend(), record = false, directory = DEFAULT_RECORDINGS, mode = 'recorded', routeReasoning = mode === 'live' } = {}) {
   if (record && mode !== 'live') throw new TypeError('record requires the live backend');
+  if (typeof routeReasoning !== 'boolean') throw new TypeError('routeReasoning must be a boolean');
   if (typeof backend?.complete !== 'function') throw new TypeError('backend.complete must be a function');
   // No coercion, default insertion, remote refs, or removal of additional fields.
   const ajv = new Ajv2020({ strict: true, allErrors: true, validateFormats: true, addUsedSchema: false });
@@ -97,8 +113,12 @@ export function createModelPort({ backend = recordedBackend(), record = false, d
         throw new TypeError('Expected purpose, prompt and JSON Schema in payload');
       }
       // Snapshot before yielding: caller mutation must not change validation or keys.
+      // Live hosts infer defaults unless disabled; replay may opt in to match. Hints
+      // are keyed/recorded, so different budgets can never alias recordings.
+      const reasoningEffort = action.payload.reasoningEffort === undefined && routeReasoning
+        ? reasoningEffortForPurpose(purpose) : action.payload.reasoningEffort;
       const correlation_id = action.correlation_id;
-      const request = JSON.parse(canonicalJSON({ purpose, prompt, schema }));
+      const request = JSON.parse(canonicalJSON(requestFields({ purpose, prompt, schema, reasoningEffort })));
       const validate = validatorFor(request.schema);
       const replyEvent = payload => ({ kind: 'llm.reply', correlation_id, payload });
       let reply;
@@ -143,5 +163,5 @@ export async function modelPortFromConfig({ env = process.env, config = {}, scri
     }
     backend = liveBackend(adapter);
   } else throw new TypeError(`Unknown model backend: ${mode}`);
-  return createModelPort({ backend, record, directory, mode });
+  return createModelPort({ backend, record, directory, mode, routeReasoning: config.routeReasoning });
 }

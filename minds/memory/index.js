@@ -3,6 +3,8 @@ import * as fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { initialMemory, step } from '../core/index.js';
+import { projectReflections, reflectFailure, REFLECTION_BYTES } from './reflections.js';
+export { failureLessons } from './reflections.js';
 
 export const CAPS = Object.freeze({ job: 262144, places: 16384, notes: 4096 });
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -63,6 +65,7 @@ export class HelperMemory {
     if (job.version !== 1 || job.helperId !== this.helperId || job.core?.body !== this.helperId
       || !Array.isArray(job.outbox) || !places || typeof places !== 'object' || Array.isArray(places)
       || !Array.isArray(notes)) throw new Error('incompatible helper checkpoint');
+    if (job.reflections !== undefined) job.reflections = projectReflections(job.reflections);
     return { ...job, places, notes };
   }
   save(snapshot) {
@@ -70,6 +73,10 @@ export class HelperMemory {
     if (s.helperId !== this.helperId || s.core?.body !== this.helperId || s.version !== 1) throw new Error('wrong helper checkpoint');
     // History is diagnostic, not controller state. Never retain observation/player text.
     s.core = durableCoreMemory(s.core);
+    if (s.reflections !== undefined) {
+      s.reflections = projectReflections(s.reflections);
+      if (bytes(s.reflections) > REFLECTION_BYTES) throw new Error('reflection memory cap exceeded');
+    }
     const { places, notes, ...job } = s;
     const files = { job, places, notes };
     for (const [key, value] of Object.entries(files)) if (bytes(value) > CAPS[key]) throw new Error(`${key} memory cap exceeded`);
@@ -150,7 +157,7 @@ export class HelperRuntime {
         // Process via the same normalization and persistence path, without publishing
         // an intermediate checkpoint that has forgotten the receipt or pending action.
         const remaining = s.outbox.slice(1);
-        const next = transition({ ...clone(s), outbox: [] }, event);
+        const next = transition({ ...clone(s), outbox: [] }, event, action);
         next.outbox = [...remaining, ...next.outbox];
         s = this.store.save(next);
       }
@@ -158,9 +165,14 @@ export class HelperRuntime {
     } finally { this.draining = false; }
   }
 }
-function transition(s, event) {
+function transition(s, event, deliveredAction) {
   if (s.outbox.length) throw new Error('drain pending actions before accepting another event');
   if (event.body !== s.helperId) throw new Error('wrong helper event');
+  // Use the already-bound target, never receipt evidence, sign/chat or an LLM
+  // explanation. A duplicate/stale result while stopping cannot count twice.
+  const active = deliveredAction ?? (!s.core.stop ? s.core.inFlight?.action : null);
+  const reflections = reflectFailure(s.reflections, event, active);
+  if (reflections.length || s.reflections !== undefined) s.reflections = reflections;
   let e = clone(event);
   // Observations can contain player information. They are not durable memory.
   if (e.kind === 'mc.state') return s;
