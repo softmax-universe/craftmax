@@ -140,6 +140,11 @@ public final class ProtectionFixture extends JavaPlugin implements Listener, Com
         if(survivalCallback("till")) e.setCancelled(true);
     }
     @EventHandler public void breakBlock(org.bukkit.event.block.BlockBreakEvent e) {
+        if(mode.equals("forestry-break-marker")) {
+            mode="off";last="forestry:break:marker";
+            e.getBlock().getRelative(1,0,0).setType(Material.GLASS,false);
+            return; // Deliberately NOT cancelled: the adapter's final guard must reject.
+        }
         if(survivalCallback("break")) e.setCancelled(true);
         if(nativeRevoked && e.getPlayer().getName().equals("ClientProof")) e.setCancelled(true);
     }

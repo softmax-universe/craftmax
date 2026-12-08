@@ -16,6 +16,12 @@ import org.bukkit.util.*;
 
 /** Server-thread world port. Only this platform layer knows blocks, rays or equipment. */
 final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
+    private static final int SCAN_RADIUS = 16;
+    private static final int QUERY_LIMIT = 256;
+    private static final int RECENT_TARGET_LIMIT = 32;
+    private static final List<BlockFace> FACES = List.of(
+        BlockFace.DOWN, BlockFace.UP, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST);
+    private final Set<Location> recentTargets = new LinkedHashSet<>();
     private final AdapterPlugin plugin;
     private final Mob entity;
     private final HelperInventory inventory;
@@ -75,7 +81,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     // Exclude tile entities, multi-block/gravity/stateful mechanics: no hidden storage may be destroyed.
     private boolean simple(Material m) {
         return Set.of(Material.DIRT,Material.STONE,Material.COBBLESTONE,Material.GRASS_BLOCK,
-            Material.OAK_LOG,Material.OAK_PLANKS,Material.GLASS,Material.DIAMOND_BLOCK,Material.GOLD_BLOCK,
+            Material.OAK_LOG,Material.SPRUCE_LOG,Material.BIRCH_LOG,Material.JUNGLE_LOG,
+            Material.ACACIA_LOG,Material.DARK_OAK_LOG,Material.CHERRY_LOG,
+            Material.OAK_PLANKS,Material.GLASS,Material.DIAMOND_BLOCK,Material.GOLD_BLOCK,
             Material.IRON_BLOCK,Material.EMERALD_BLOCK,Material.DEEPSLATE,Material.NETHERRACK).contains(m);
     }
     public String observeCheck(Action a) {
@@ -86,6 +94,19 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         Player p=owner.get();
         return p==null || !p.getWorld().equals(entity.getWorld()) ? "no_owner_online" : null;
     }
+    // A restrictive reference-adapter guard, not a hidden-block observation.
+    // check() runs at admission, each dig tick and again AFTER protection callbacks
+    // on the server thread, immediately before mutation. Multi-view clients cannot
+    // make this atomic safety decision from stale ray-visible scans alone.
+    static boolean protectedLog(Block block) {
+        if (!block.getType().name().endsWith("_LOG")) return false;
+        for (BlockFace face : FACES) {
+            String name = block.getRelative(face).getType().name();
+            if (name.matches(".*(_PLANKS|_SLAB|_STAIRS|_DOOR|_TRAPDOOR|TORCH|GLASS(_PANE)?)$")
+                || name.matches(".*(WATER|LAVA|CHEST|BARREL|SHULKER|HOPPER|FURNACE).*")) return true;
+        }
+        return false;
+    }
     public String check(Action a,String original) {
         if(!validHeight(a)) return "not_in_claim";
         Block b=at(a); Location center=b.getLocation().add(.5,.5,.5);
@@ -95,13 +116,19 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         ItemStack h=hand();
         if(a.op().equals("mc.dig")) {
             if(a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(block(a))) return "target_changed";
-            if(!simple(b.getType())) return "unbreakable";
+            if(!simple(b.getType()) || protectedLog(b)) return "unbreakable";
             if(HelperInventory.receive(inventory.snapshot(),new ItemStack(b.getType()),1)!=1) return "inventory_full";
         } else {
             Material requested=Material.matchMaterial((String)a.args().get("block"));
-            if(requested==null || !simple(requested)) return "no_item";
+            boolean sapling=requested!=null && Set.of(Material.OAK_SAPLING,Material.SPRUCE_SAPLING,
+                Material.BIRCH_SAPLING,Material.JUNGLE_SAPLING,Material.ACACIA_SAPLING,
+                Material.DARK_OAK_SAPLING,Material.CHERRY_SAPLING).contains(requested);
+            if(requested==null || (!simple(requested) && !sapling)) return "no_item";
             if(HelperInventory.find(inventory.snapshot(),requested,true)<0) return "no_item";
             if(!b.getType().isAir()) return "occupied";
+            if(sapling && (!a.args().getOrDefault("face","top").equals("top") || !Set.of(
+                Material.DIRT,Material.GRASS_BLOCK,Material.PODZOL,Material.MOSS_BLOCK,Material.ROOTED_DIRT)
+                .contains(b.getRelative(BlockFace.DOWN).getType()))) return "no_support";
             BoundingBox box=new BoundingBox(b.getX(),b.getY(),b.getZ(),b.getX()+1,b.getY()+1,b.getZ()+1);
             if(entity.getWorld().getNearbyEntities(box,e->e.getBoundingBox().overlaps(box)).size()>0) return "occupied";
             if(support(a,b)==null) return "no_support";
@@ -159,6 +186,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(dig) HelperInventory.receive(before,new ItemStack(old.getType()),1);
         else HelperInventory.remove(before,used,1);
         inventory.write(before);
+        rememberMutation(b);
         // Vanilla equipment detection ignores count-only differences. Publish the actual
         // hand so the independent client agrees with inventory/state even on 63 -> 64.
         for(Player viewer:entity.getWorld().getPlayers())
@@ -168,30 +196,72 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         evidence.put("changed",List.of(Map.of("pos",Map.of("x",b.getX(),"y",b.getY(),"z",b.getZ()),"from",old.getType().getKey().toString(),"to",material.getKey().toString())));
         evidence.put("held",held()); return new Result("done",dig?"broken":"placed","",evidence);
     }
-    private List<Map<String,Object>> blocks(boolean near) { return blocks(near, near ? 128 : 256); }
-    private List<Map<String,Object>> blocks(boolean near, int max) {
-        Location eye=entity.getEyeLocation(); int radius=near?(int)Math.ceil(reach()):16;
+    void rememberMutation(Block block) {
+        Location target = block.getLocation();
+        recentTargets.remove(target);
+        recentTargets.add(target);
+        if (recentTargets.size() > RECENT_TARGET_LIMIT) {
+            recentTargets.remove(recentTargets.iterator().next());
+        }
+    }
+    private static boolean scanAir(Material material) {
+        return material == Material.AIR || material == Material.CAVE_AIR || material == Material.VOID_AIR;
+    }
+    private void addVisibleAir(Location eye, Location target, Set<Block> air) {
+        World world = eye.getWorld();
+        int x = target.getBlockX(), y = target.getBlockY(), z = target.getBlockZ();
+        if (!world.equals(target.getWorld()) || y < world.getMinHeight() || y >= world.getMaxHeight()) return;
+        Location center = target.clone().add(.5, .5, .5);
+        if (eye.distanceSquared(center) > SCAN_RADIUS * SCAN_RADIUS || !world.isChunkLoaded(x >> 4, z >> 4)
+            || !visible(center, null, SCAN_RADIUS)) return;
+        Block block = world.getBlockAt(x, y, z);
+        if (scanAir(block.getType())) air.add(block);
+    }
+    private List<Map<String,Object>> blocks(boolean near, int max, boolean explicitAir) {
+        Location eye=entity.getEyeLocation(); int radius=near?(int)Math.ceil(reach()):SCAN_RADIUS;
         List<Block> candidates=new ArrayList<>(); World w=entity.getWorld();
         for(int x=eye.getBlockX()-radius;x<=eye.getBlockX()+radius;x++)
             for(int y=Math.max(w.getMinHeight(),eye.getBlockY()-radius);y<=Math.min(w.getMaxHeight()-1,eye.getBlockY()+radius);y++)
                 for(int z=eye.getBlockZ()-radius;z<=eye.getBlockZ()+radius;z++) {
                     if(!w.isChunkLoaded(x>>4,z>>4)) continue;
                     Block b=w.getBlockAt(x,y,z);
-                    if(b.getType().isAir()) continue;
+                    if(scanAir(b.getType())) continue;
                     Location center=b.getLocation().add(.5,.5,.5);
                     if(near && entity.getLocation().distanceSquared(center)>reach()*reach()) continue;
-                    if(visible(center,b,near?reach():16)) candidates.add(b);
+                    // A low-eye walker can see a floor's exposed top even when
+                    // its centre ray hits the preceding floor voxel. Observe a
+                    // surface point too; the same first-hit ray still fences
+                    // occluded blocks. Action reach/centre checks stay unchanged.
+                    if(visible(center,b,near?reach():SCAN_RADIUS) ||
+                        visible(b.getLocation().add(.5,.999,.5),b,near?reach():SCAN_RADIUS)) candidates.add(b);
                 }
         // Bound the frame, favour points of interest over the ubiquitous terrain floor.
-        candidates.sort(Comparator.<Block>comparingInt(b->b.getType()==Material.STONE?1:0)
+        Comparator<Block> scanOrder = Comparator.<Block>comparingInt(b->b.getType()==Material.STONE?1:0)
             .thenComparingDouble(b->b.getLocation().add(.5,.5,.5).distanceSquared(eye))
-            .thenComparingInt(Block::getX).thenComparingInt(Block::getY).thenComparingInt(Block::getZ));
+            .thenComparingInt(Block::getX).thenComparingInt(Block::getY).thenComparingInt(Block::getZ);
+        candidates.sort(scanOrder);
+        if (explicitAir) {
+            Set<Block> recentAir = new LinkedHashSet<>();
+            for (Location target : recentTargets) addVisibleAir(eye, target, recentAir);
+            Set<Block> logAir = new LinkedHashSet<>();
+            for (Block log : candidates.subList(0, Math.min(max, candidates.size()))) {
+                if (!log.getType().name().endsWith("_LOG")) continue;
+                for (BlockFace face : FACES) {
+                    addVisibleAir(eye, log.getLocation().add(face.getModX(), face.getModY(), face.getModZ()), logAir);
+                }
+            }
+            logAir.removeAll(recentAir);
+            candidates.addAll(logAir);
+            candidates.sort(scanOrder);
+            // Retain visible evidence of our own recent writes even near dense terrain.
+            candidates.addAll(0, recentAir);
+        }
         return candidates.stream().limit(max).map(b->Map.<String,Object>of(
-            "pos",Map.of("x",b.getX(),"y",b.getY(),"z",b.getZ()),"block",b.getType().getKey().toString())).toList();
+            "pos",Map.of("x",b.getX(),"y",b.getY(),"z",b.getZ()),
+            "block",scanAir(b.getType())?"minecraft:air":b.getType().getKey().toString())).toList();
     }
-    List<Map<String,Object>> near() { return blocks(true); }
-    List<Map<String,Object>> scan() { return blocks(false); }
-    List<Map<String,Object>> stateScan() { return blocks(false, Integer.MAX_VALUE); }
+    List<Map<String,Object>> near() { return blocks(true, 128, false); }
+    List<Map<String,Object>> stateScan() { return blocks(false, Integer.MAX_VALUE, false); }
     List<Map<String,Object>> entities() {
         return entity.getNearbyEntities(16,16,16).stream()
             .filter(e -> !GolemVisual.isPart(e, new NamespacedKey(plugin, "golem_part")))
@@ -205,7 +275,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     }
     public Map<String,Object> query(String what) {
         return switch(what) {
-            case "nearest_blocks" -> Map.of("what",what,"blocks",scan());
+            case "nearest_blocks" -> Map.of("what",what,"blocks",blocks(false, QUERY_LIMIT, true));
             case "inventory" -> Map.of("what",what,"inventory",inventory());
             case "entities" -> Map.of("what",what,"entities",entities());
             case "clear_path" -> Map.of("what",what,"clear",owner.get()!=null && owner.get().isOnline() && visible(owner.get()));
@@ -277,6 +347,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
            !Arrays.equals(before,inventory.snapshot())) return "target_changed";
         if(!active.getAsBoolean()) return "interrupted";
         b.setBlockData(desired,false); inventory.write(after);
+        rememberMutation(b);
         return null;
     }
     private Action survivalAction;
