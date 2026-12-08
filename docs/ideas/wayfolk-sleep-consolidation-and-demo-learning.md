@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: shipped
 priority: medium
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (docs/harness.md, ideas.md)
@@ -8,7 +8,7 @@ source: monofuel/wayfolk@0db23d9 (docs/harness.md, ideas.md)
 # Idle sleep-time consolidation and observation-only learning by demonstration
 
 - **Subsystem:** minds
-- **Depends on:** `arc-job-programs.md` (#88, shipped), `cogent-skill-synthesis-loop.md` (ready), `wayfolk-scoped-memory-privacy.md` (proposed)
+- **Depends on:** `arc-job-programs.md` (#88, shipped). This bounded reference slice preserves scope labels locally; full scoped-memory distribution and the broader synthesis runtime remain separate ideas.
 
 ## Problem / Motivation
 
@@ -30,6 +30,16 @@ No passive capture of bystanders, raw chat/sign/book retention, automatic execut
 
 ## Acceptance Criteria
 
-- [ ] Unit tests in `minds/test/` prove sleep-time consolidation deduplicates structured failure reflections, respects budget caps, and preserves `owner_private` vs. `plot_shared` boundaries.
-- [ ] Demonstration tests prove a recorded sequence of owner block changes compiles into a valid, bounded `minds/programs/` JSON plan that fails closed on unconfirmed execution and strips all raw world text.
-- [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+- [x] Unit tests in `minds/test/` prove sleep-time consolidation deduplicates structured failure reflections, respects budget caps, and preserves `owner_private` vs. `plot_shared` boundaries.
+- [x] Demonstration tests prove a recorded sequence of owner block changes compiles into a valid, bounded `minds/programs/` JSON plan that fails closed on unconfirmed execution and strips all raw world text.
+- [x] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+
+## Shipped scope
+
+Opt-in reference host seams: `minds/memory/consolidation.js` and
+`minds/programs/demonstration.js`, with contracts and integration in
+[`minds/programs/LEARNING.md`](../../minds/programs/LEARNING.md).
+The host supplies authenticated owner action attribution, verified deltas and LOS;
+this slice adds no new adapter event, passive recorder or production scheduler.
+Confirmation gates both savable JSON export and replay through the existing
+program machine. Tests are offline synthetic observations, not live Paper proof.

@@ -132,6 +132,19 @@ class EndpointTest {
 		assertTrue(endpoint.connected());
 	}
 
+	@Test void helloSessionNonceIsStableOnOneConnectionAndFreshOnReplacement() throws Exception {
+        Client first=connect();
+        JsonNode initial=first.call(hello("h1","0.1",TOKEN));
+        String nonce=initial.at("/result/session").asText();
+        assertEquals(nonce,java.util.UUID.fromString(nonce).toString());
+        assertEquals(nonce,first.call(hello("h2","0.1",TOKEN)).at("/result/session").asText());
+        Client replacement=connect();
+        JsonNode next=replacement.call(hello("h3","0.1",TOKEN));
+        assertNotEquals(nonce,next.at("/result/session").asText());
+        assertEquals(List.of(),SpecExamplesTest.toRuntime(next,"hello"));
+        replacement.closeBlocking();first.closeBlocking();
+    }
+
 	@Test void aBadTokenIsRefusedAndClosed4001() throws Exception {
 		Client c = connect();
 		JsonNode r = c.call(hello("h", "0.1", "nope"));
