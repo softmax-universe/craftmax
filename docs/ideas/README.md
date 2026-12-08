@@ -131,3 +131,10 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 | [wayfolk-owner-delegation](wayfolk-owner-delegation.md) | proposed | medium | adapter, spec, minds | Host-gated owner delegation with dual-checkpoint rechecks & work parking |
 | [wayfolk-browser-voice-pairing](wayfolk-browser-voice-pairing.md) | proposed | medium | connector, adapter, examples | Zero-client-mod browser-paired voice sidecar for helpers |
 | [wayfolk-mc-knowledgebase-and-prompt-hygiene](wayfolk-mc-knowledgebase-and-prompt-hygiene.md) | shipped | medium | minds, docs | Version-pinned MC 1.21.8 knowledgebase, schema-generated tool docs & reasoning split |
+| [wayfolk-zero-llm-upkeep](wayfolk-zero-llm-upkeep.md) | proposed | high | minds | Zero-LLM background homestead upkeep with modest stock ceilings |
+| [wayfolk-scoped-memory-privacy](wayfolk-scoped-memory-privacy.md) | proposed | high | minds | Scoped memory privacy (`owner_private` vs. `plot_shared` vs. `village_public`) |
+| [wayfolk-token-activity-timeout](wayfolk-token-activity-timeout.md) | proposed | high | minds, connector | Token-activity inactivity timeout for streaming LLM calls |
+| [wayfolk-sleep-consolidation-and-demo-learning](wayfolk-sleep-consolidation-and-demo-learning.md) | proposed | medium | minds | Idle sleep-time consolidation & observation-only learning by demonstration |
+| [wayfolk-death-recovery-and-survival-skills](wayfolk-death-recovery-and-survival-skills.md) | proposed | medium | client_adapter, minds | Client-adapter death drop recovery, pastures, villager trading & bounded Nether round-trips |
+| [wayfolk-micro-scenario-fixtures](wayfolk-micro-scenario-fixtures.md) | proposed | medium | evals, driver | Single-invariant micro-scenario fixtures for fast edge-case regression coverage |
+| [wayfolk-file-size-and-prompt-source-hygiene](wayfolk-file-size-and-prompt-source-hygiene.md) | proposed | medium | docs, ops | File-size decomposition ratchet probe & fix-model-at-source engineering hygiene |
