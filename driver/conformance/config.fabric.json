@@ -1,0 +1,21 @@
+{
+  "comment": "Disposable Fabric 26.3 plus ViaProxy (demo/fabric-server.sh up). Evaluate its env output before conformance. No suite exclusions.",
+  "host": "127.0.0.1",
+  "port": 25880,
+  "token_file": "~/.cache/craftmax/fabric-server/adapter.token",
+  "minecraft": {"port": 25865},
+  "rcon": {"port": 25875, "password_file": "~/.cache/craftmax/fabric-server/rcon.secret"},
+  "action_log": "~/.cache/craftmax/fabric-server/fabric/config/craftmax/actions.jsonl",
+  "moderation": {"reply_chars": {"minor": 120, "adult": 300}},
+  "fixtures": {
+    "container_protection": {"command": "cmprotect {mode}"},
+    "set_class": {"command": "helper class {player} {class}"},
+    "kill": {"command": "helper kill {name}"},
+    "release": {"command": "helper release {name}"},
+    "resting_line": "resting",
+    "spawn_helper": {"chat": "/helper spawn Pip"},
+    "dismiss_helper": {"chat": "/helper dismiss Pip"},
+    "claim_here": {"chat": "/helper claim"}
+  },
+  "restart": {"timeout_ms": 720000, "stop": ["bash", "demo/fabric-server.sh", "down"], "start": ["bash", "demo/fabric-server.sh", "up"]}
+}

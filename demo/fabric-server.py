@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Owned disposable fixture; no production settings, credentials or world reuse."""
+import hashlib
+import fcntl
+import json
+import os
+from pathlib import Path
+import secrets
+import shlex
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+
+ROOT = Path(__file__).resolve().parent.parent
+CACHE = Path(os.environ.get('XDG_CACHE_HOME', str(Path.home() / '.cache'))) / 'craftmax'
+STATE = Path(os.environ.get('CRAFTMAX_STATE', str(CACHE / 'fabric-server'))).resolve()
+SERVER = STATE / 'fabric'
+PROXY = STATE / 'proxy'
+PINS = {
+    'installer': ('https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.1.2/fabric-installer-1.1.2.jar',
+                  '61e035bf7bf70153e127440ce34de47c9036f0a2d0c65d1529454bd35ceefe4f'),
+    'loader': ('https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar',
+               'd0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad'),
+    'api': ('https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.0+26.3/fabric-api-0.169.0+26.3.jar',
+            'd8d7182b2228979ba75efcbcb5610112d95a2035d0f682394b2d5ac0cfccee0b'),
+    'proxy': ('https://github.com/ViaVersion/ViaProxy/releases/download/v3.4.14/ViaProxy-3.4.14.jar',
+              '2894bbfb2f4342f8fde887af6c689313efd5b0e46a8006775eea0e21e2948ab5'),
+}
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def download(name):
+    url, expected = PINS[name]
+    target = CACHE / 'fabric-downloads' / (expected + '.jar')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists():
+        part = target.with_suffix('.part')
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response, part.open('wb') as out:
+                shutil.copyfileobj(response, out)
+            if digest(part) != expected:
+                raise RuntimeError(f'checksum mismatch: {name}')
+            part.replace(target)
+        finally:
+            part.unlink(missing_ok=True)
+    if digest(target) != expected:
+        raise RuntimeError(f'checksum mismatch in cache: {name}; remove {target}')
+    return target
+
+
+def listening(port):
+    try:
+        with socket.create_connection(('127.0.0.1', int(port)), timeout=.3):
+            return True
+    except OSError:
+        return False
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+        # A zombie cannot own ports and must not consume the shutdown budget.
+        proc = Path(f'/proc/{pid}/stat')
+        return not (proc.exists() and proc.read_text().split(')')[-1].split()[0] == 'Z')
+    except ProcessLookupError:
+        return False
+
+
+def process(name):
+    file = STATE / (name + '.pid')
+    if not file.exists():
+        return None
+    record = json.loads(file.read_text())
+    pid = record['pid']
+    if not alive(pid):
+        return None
+    # A recycled PID must never authorize signalling someone else's process.
+    if identity(pid) != record['identity']:
+        raise RuntimeError(f'{name} PID custody lost; refusing to signal PID {pid}')
+    return pid
+
+
+def identity(pid):
+    return subprocess.check_output(['ps', '-p', str(pid), '-o', 'lstart=', '-o', 'command='], text=True).strip()
+
+
+def stop():
+    for name in ['proxy', 'fabric']:
+        pid = process(name)
+        if pid and alive(pid):
+            os.kill(pid, signal.SIGTERM)
+            deadline = time.monotonic() + 45
+            while alive(pid) and time.monotonic() < deadline:
+                time.sleep(.2)
+            if alive(pid):
+                os.kill(pid, signal.SIGKILL)
+                deadline = time.monotonic() + 10
+                while alive(pid) and time.monotonic() < deadline:
+                    time.sleep(.1)
+                if alive(pid):
+                    raise RuntimeError(f'{name} did not exit; retaining custody record and refusing wipe')
+        (STATE / (name + '.pid')).unlink(missing_ok=True)
+
+
+def launch(name, command, cwd):
+    with (STATE / (name + '.log')).open('wb') as log:
+        child = subprocess.Popen(command, cwd=cwd, stdin=subprocess.DEVNULL,
+                                 stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    try:
+        (STATE / (name + '.pid')).write_text(json.dumps({'pid': child.pid, 'identity': identity(child.pid)}))
+    except BaseException:
+        child.kill()
+        child.wait(timeout=10)
+        raise
+    return child
+
+
+def ports():
+    values = {key: int(os.environ.get(key, default)) for key, default in
+              [('MC_PORT', '25865'), ('FABRIC_MC_PORT', '25866'), ('RCON_PORT', '25875'), ('ADAPTER_PORT', '25880')]}
+    if len(set(values.values())) != len(values) or any(not 1024 <= p <= 65535 for p in values.values()):
+        raise RuntimeError('fixture ports must be distinct integers between 1024 and 65535')
+    return values
+
+
+def up():
+    def terminated(signum, frame):
+        raise InterruptedError('fixture launch terminated')
+
+    signal.signal(signal.SIGTERM, terminated)
+    if os.environ.get('BIND', '127.0.0.1') != '127.0.0.1':
+        raise RuntimeError('Fabric fixture is offline-mode and loopback-only; BIND must be 127.0.0.1')
+    p = ports()
+    if any(process(n) and alive(process(n)) for n in ['fabric', 'proxy']):
+        raise RuntimeError('fixture already running (or partially running); use down before up')
+    if any(listening(port) for port in p.values()):
+        raise RuntimeError('fixture port already in use; choose isolated ports')
+    jar = Path(os.environ.get('ADAPTER_JAR', str(ROOT / 'adapter/fabric/build/libs/craftmax-fabric-adapter.jar'))).resolve()
+    if not jar.is_file():
+        raise RuntimeError('build adapter/fabric first: ./gradlew --no-daemon check test jar')
+    java = os.environ.get('JAVA') or subprocess.check_output([str(ROOT / 'demo/jdk.sh'), '--major', '25'], text=True).strip()
+    artifacts = {name: download(name) for name in PINS}
+    SERVER.mkdir(parents=True, exist_ok=True)
+    PROXY.mkdir(parents=True, exist_ok=True)
+    # Installer pins the complete vanilla server and loader library graph. Verify
+    # our independently pinned loader even on an already-installed fixture.
+    with (STATE / 'install.log').open('wb') as log:
+        subprocess.run([java, '-jar', str(artifacts['installer']), 'server', '-mcversion', '26.3',
+                        '-loader', '0.20.1', '-downloadMinecraft'], cwd=SERVER,
+                       stdout=log, stderr=subprocess.STDOUT, check=True, timeout=180)
+    loader = SERVER / 'libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar'
+    if digest(loader) != PINS['loader'][1]:
+        raise RuntimeError('installed Fabric loader checksum mismatch')
+    (SERVER / 'mods').mkdir(exist_ok=True)
+    shutil.copyfile(artifacts['api'], SERVER / 'mods/fabric-api.jar')
+    shutil.copyfile(jar, SERVER / 'mods/craftmax-fabric-adapter.jar')
+    config = SERVER / 'config/craftmax'
+    config.mkdir(parents=True, exist_ok=True)
+    for name in ['rcon.secret', 'adapter.token']:
+        path = STATE / name
+        if not path.exists():
+            path.write_text(secrets.token_hex(24))
+        path.chmod(0o600)
+    (SERVER / 'eula.txt').write_text('eula=true\n')
+    generator = json.dumps({'layers': [{'block': 'minecraft:bedrock', 'height': 1},
+                                      {'block': 'minecraft:stone', 'height': 140}], 'biome': 'minecraft:plains'})
+    props = {'server-ip': '127.0.0.1', 'server-port': p['FABRIC_MC_PORT'], 'online-mode': 'false',
+             'white-list': 'false', 'enforce-whitelist': 'false',
+             'enable-rcon': 'true', 'rcon.port': p['RCON_PORT'], 'rcon.password': (STATE / 'rcon.secret').read_text(),
+             'broadcast-rcon-to-ops': 'false', 'enforce-secure-profile': 'false', 'spawn-protection': 0,
+             'view-distance': 8, 'simulation-distance': 6, 'difficulty': 'peaceful', 'gamemode': 'survival',
+             'pvp': 'false', 'level-type': 'minecraft\\:flat', 'level-seed': 1,
+             'generator-settings': generator, 'generate-structures': 'false', 'max-players': 20}
+    properties = SERVER / 'server.properties'
+    properties.write_text(''.join(f'{key}={value}\n' for key, value in props.items()))
+    properties.chmod(0o600)
+    # Use a relative token path: Java .properties escaping must not reinterpret
+    # operator directory names containing backslashes or spaces.
+    shutil.copyfile(STATE / 'adapter.token', config / 'token')
+    (config / 'token').chmod(0o600)
+    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\n')
+    (STATE / 'ports.json').write_text(json.dumps(p))
+    try:
+        server = launch('fabric', [java, '-Xms512M', '-Xmx' + os.environ.get('FABRIC_XMX', '2G'),
+                                  '-jar', 'fabric-server-launch.jar', '--nogui'], SERVER)
+        deadline = time.monotonic() + 180
+        while time.monotonic() < deadline:
+            if server.poll() is not None:
+                raise RuntimeError('Fabric exited; see ' + str(STATE / 'fabric.log'))
+            if all(listening(p[key]) for key in ['FABRIC_MC_PORT', 'RCON_PORT', 'ADAPTER_PORT']):
+                break
+            time.sleep(.5)
+        else:
+            raise RuntimeError('Fabric readiness timed out')
+        proxy = launch('proxy', [java, '-Xms128M', '-Xmx512M', '-jar', str(artifacts['proxy']), 'cli',
+                                '--bind-address', f'127.0.0.1:{p["MC_PORT"]}', '--target-address', f'127.0.0.1:{p["FABRIC_MC_PORT"]}',
+                                '--target-version', '26.3', '--auth-method', 'NONE', '--proxy-online-mode', 'false',
+                                '--chat-signing', 'false'], PROXY)
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            if proxy.poll() is not None:
+                raise RuntimeError('ViaProxy exited; see ' + str(STATE / 'proxy.log'))
+            if listening(p['MC_PORT']):
+                print(f'up: Fabric 26.3 on 127.0.0.1:{p["FABRIC_MC_PORT"]}; test-owner proxy {p["MC_PORT"]}; state {STATE}')
+                return
+            time.sleep(.5)
+        raise RuntimeError('ViaProxy readiness timed out')
+    except BaseException:
+        stop()
+        raise
+
+
+def main():
+    os.umask(0o077)
+    STATE.mkdir(parents=True, exist_ok=True)
+    # One writer for installation, configuration, process records and world wipe.
+    # Keep this fd alive until the command exits; children do not inherit it.
+    lock = (STATE / '.fixture.lock').open('a')
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    marker = STATE / '.fabric-fixture'
+    if not marker.exists():
+        if SERVER.exists() or PROXY.exists():
+            raise RuntimeError('unmarked fixture state; refusing to adopt or wipe existing directories')
+        marker.write_text('craftmax disposable Fabric fixture v1\n')
+    command = sys.argv[1] if len(sys.argv) == 2 else 'status' if len(sys.argv) == 1 else ''
+    if command == 'up':
+        up()
+    elif command in ['down', 'wipe']:
+        stop()
+        if command == 'wipe':
+            shutil.rmtree(SERVER, ignore_errors=True)
+            shutil.rmtree(PROXY, ignore_errors=True)
+        print('Fabric fixture stopped' + (' and wiped' if command == 'wipe' else ''))
+    elif command in ['env', 'status']:
+        p = json.loads((STATE / 'ports.json').read_text()) if (STATE / 'ports.json').exists() else ports()
+        if command == 'status':
+            for name in ['fabric', 'proxy']:
+                pid = process(name)
+                print(f'{name}: ' + ('running' if pid and alive(pid) else 'stopped'))
+            for key, port in p.items():
+                print(f'{key} {port}: ' + ('open' if listening(port) else 'closed'))
+        else:
+            if not (STATE / 'rcon.secret').exists():
+                raise RuntimeError('run up first')
+            exports = dict(p, MC_HOST='127.0.0.1', RCON_PASSWORD=(STATE / 'rcon.secret').read_text(),
+                           ADAPTER_TOKEN_FILE=str(STATE / 'adapter.token'), CRAFTMAX_STATE=str(STATE),
+                           CRAFTMAX_ACTION_LOG=str(SERVER / 'config/craftmax/actions.jsonl'), CRAFTMAX_TRANSPORT='ws', ADAPTER_AUTH='token')
+            print('export ' + ' '.join(f'{key}={shlex.quote(str(value))}' for key, value in exports.items()))
+    else:
+        raise RuntimeError('usage: fabric-server.sh up|down|wipe|env|status')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception as error:
+        print(f'fabric-server.sh: {error}', file=sys.stderr)
+        sys.exit(1)

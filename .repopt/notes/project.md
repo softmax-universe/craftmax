@@ -1,5 +1,7 @@
 # CraftMax project notes
 
+- Fabric FB-4 fixture is WIP: `demo/fabric-server.md`; startup/login is not thirteen-suite acceptance.
+
 - Fabric FB-2: `adapter/fabric/README.md`.
 
 - Tickets/CM-1: sinks/digest: `connector/README.md`.

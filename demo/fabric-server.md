@@ -1,0 +1,52 @@
+# Disposable Fabric fixture (FB-4, work in progress)
+
+This is an offline-mode, loopback-only test server, not a production launcher.
+It accepts the Minecraft EULA for this disposable fixture. Do not point it at
+an existing world. Python 3, curl (JDK bootstrap), and Java 25 are required.
+
+    export JAVA_HOME="$(demo/jdk.sh --major 25 home)"
+    (cd adapter/fabric && ./gradlew --no-daemon check test jar)
+    npm --prefix driver ci
+    demo/fabric-server.sh up
+    eval "$(demo/fabric-server.sh env)"
+    npm --prefix driver run conformance -- --config conformance/config.fabric.json --suite connection --suite bodies --suite results --suite movement --suite blocks --suite sight --suite talk --suite kill --suite reconnect --suite containers --suite pointing --suite limits --suite opening
+    demo/fabric-server.sh down
+
+`env` emits credentials: evaluate it locally, never capture it in CI logs.
+`status` shows processes/ports without credentials. `wipe` stops both processes
+before deleting only marked fixture server/proxy directories. Downloads/secrets
+are retained. The default state is `$XDG_CACHE_HOME/craftmax/fabric-server`
+(or `~/.cache/craftmax/fabric-server`). Set `CRAFTMAX_STATE` for isolation.
+Override the four distinct loopback ports with `MC_PORT` (25865, proxy),
+`FABRIC_MC_PORT` (25866, direct vanilla 26.3), `RCON_PORT` (25875),
+`ADAPTER_PORT` (25880). Use `FABRIC_XMX` to bound heap (default 2G).
+
+Fabric installer 1.1.2, loader 0.20.1, API 0.169.0+26.3, and ViaProxy 3.4.14
+are SHA-256 pinned in `fabric-server.py`. All cached artifacts are rechecked.
+ViaProxy includes ViaBackwards; Mineflayer stays unmodified at 1.21.8. No files
+under `client-adapter/` are changed. Direct players use vanilla 26.3.
+
+Required invariant: all thirteen named suites execute and pass against the
+real packaged Fabric adapter, including owner/world/audit views. Neither unit
+tests, server startup, nor a successful protocol handshake establishes this.
+
+Current evidence / remaining work:
+
+- Real packaged Fabric 26.3 plus pinned proxy booted, with all four loopback
+  ports open. Existing Fabric `check test jar` passed locally.
+- Mineflayer logs in through the proxy, and with physics disabled can receive
+  real command replies and spawn a native Allay. This diagnostic is NOT the
+  acceptance owner backend: suites requiring owner movement retain physics.
+- Acceptance is NOT green: the pinned proxy currently produces an invalid
+  movement disconnect shortly after physics-enabled Mineflayer login. Resolve
+  the bridge rather than disabling physics or dropping movement assertions.
+- Fabric rejects repeated `/helper claim` instead of returning Paper's
+  idempotent response; dismissal, class UUIDs, opening syntax/status and helper
+  name policies also need explicit fixture/native compatibility work.
+- Fabric FB-2 does not implement `mc.pickup` or install a `cmprotect` fixture.
+  The unchanged containers suite requires both; the config does not claim they
+  exist. Implement genuine native fixture callbacks, never fake their replies.
+- The CI job deliberately runs all thirteen suites and is expected to fail
+  until these gaps are resolved. Do not merge this work-in-progress as green.
+
+Offline fixture safety tests: `python3 demo/test_fabric_server.py`.

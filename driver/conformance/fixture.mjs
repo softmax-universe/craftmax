@@ -32,7 +32,7 @@ export async function owner() { return joinOwner({host:process.env.MC_HOST ?? co
 export async function command(o, line, response) {
   const observed=new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>{o.bot.off('messagestr',onMessage);reject(new Error(`no response to ${line}`));},5000);
-    const onMessage=text=>{ if(text.includes(response)) {clearTimeout(timer);o.bot.off('messagestr',onMessage);resolve(text);} };
+    const onMessage=text=>{ if(text.toLowerCase().includes(response.toLowerCase())) {clearTimeout(timer);o.bot.off('messagestr',onMessage);resolve(text);} };
     o.bot.on('messagestr',onMessage);
   });
   o.bot.chat(line); return observed;
@@ -48,7 +48,7 @@ export async function fixture(t, options = {}) {
   // after RCON succeeds. Always release sockets even if dismissal itself throws.
   t.after(async()=>{
     try {
-      if(f.o && !f.o.bot._client.ended) {f.o.bot.chat('/helper dismiss'); await sleep(250);}
+      if(f.o && !f.o.bot._client.ended) {f.o.bot.chat(config.fixtures?.dismiss_helper?.chat ?? '/helper dismiss'); await sleep(250);}
     } finally {
       try { f.c?.close(); } finally { try { f.o?.quit(); } finally { f.r?.close(); } }
     }
@@ -93,7 +93,7 @@ export async function restart(f) {
   assert.ok(config.restart?.stop && config.restart?.start,'config needs explicit operator restart commands');
   f.c.close();f.o.quit();f.r.close();
   for(const command of [config.restart.stop,config.restart.start]) {
-    const r=spawnSync(command[0],command.slice(1),{cwd:root,env:process.env,encoding:'utf8',timeout:120000});
+    const r=spawnSync(command[0],command.slice(1),{cwd:root,env:process.env,encoding:'utf8',timeout:config.restart.timeout_ms ?? 120000});
     assert.equal(r.status,0,`restart command failed: ${r.stderr}`);
   }
   f.r=await rcon();f.o=await owner();f.c=await connector();

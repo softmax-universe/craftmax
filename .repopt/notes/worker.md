@@ -1,5 +1,7 @@
 # Worker notes
 
+- Fabric fixture: `demo/fabric-server.md`; retain real owner physics and container protection assertions when resolving protocol/native gaps.
+
 - Fabric: `adapter/fabric/README.md`.
 
 - `minds/model-port/README.md`: token refresh; no partial recordings.
