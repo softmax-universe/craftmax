@@ -116,7 +116,7 @@ test('index.json matches the files', () => {
 test('tasks and instant actions follow wire.md', () => {
   const tasks = opNames().filter((op) => opKind(op) === 'task');
   const instant = opNames().filter((op) => opKind(op) === 'instant');
-  assert.deepEqual(tasks, ['mc.attack', 'mc.blueprint', 'mc.breed', 'mc.clear_area', 'mc.collect', 'mc.craft', 'mc.dig', 'mc.eat', 'mc.explore', 'mc.feed', 'mc.fill_area', 'mc.follow', 'mc.goto', 'mc.harvest', 'mc.pickup', 'mc.place', 'mc.sleep', 'mc.smelt','mc.trade', 'mc.store', 'mc.take', 'mc.till_sow', 'mc.torch', 'mc.view_container', 'villager.move']);
+  assert.deepEqual(tasks, ['mc.attack', 'mc.blueprint', 'mc.breed', 'mc.clear_area', 'mc.collect', 'mc.craft', 'mc.dig', 'mc.eat', 'mc.explore', 'mc.feed', 'mc.fill_area', 'mc.follow', 'mc.goto', 'mc.harvest', 'mc.pickup', 'mc.place', 'mc.sleep', 'mc.smelt', 'mc.store', 'mc.take', 'mc.till_sow', 'mc.torch', 'mc.trade', 'mc.view_container', 'villager.move']);
   assert.deepEqual(instant, ['mc.query', 'mc.reply', 'mc.stop', 'menu.open', 'villager.look', 'villager.say', 'villager.say_local']);
 });
 
