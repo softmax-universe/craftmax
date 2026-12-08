@@ -26,4 +26,6 @@ jobs:
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund
       - name: Real policy and loopback AIDE 2 smoke (no keys or JVM)
         working-directory: craftmax
-        run: node examples/cogent-e2e/run.mjs --offline --coglet-dir ../coglet
+        run: |
+          node --test examples/cogent-e2e/demo.test.mjs
+          node examples/cogent-e2e/run.mjs --offline --coglet-dir ../coglet

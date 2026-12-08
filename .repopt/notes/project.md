@@ -1,11 +1,8 @@
 # Project notes
 
-- Cogent E2E: `examples/cogent-e2e/README.md`; shared real AIDE loopback/Paper policy, deterministic provider, CM-1 ticket projection and no-refresh replay.
+- Cogent E2E: `examples/cogent-e2e/README.md`.
+- Knowledge/learning: `docs/knowledge/`, `minds/programs/LEARNING.md` (reference).
 
-- `docs/knowledge/`
-- Learning: `minds/programs/LEARNING.md` (reference only).
-
-- Tickets: `connector/README.md`.
 
 
 - Duplex helper: `coglets/minecraft-helper/README.md`; isolated WASI guest, command-seat/actuator links; `bash coglets/minecraft-helper/check.sh`.

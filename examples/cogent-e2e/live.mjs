@@ -1,5 +1,6 @@
 // Disposable Paper scaffolding only. No RCON helper actions or forged observations.
 import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { execFile } from 'node:child_process';
@@ -44,6 +45,11 @@ export async function createLive({connector,disposable}) {
       async verify(){
         const e=await until(()=>player.entities('allay').find(e=>player.customName(e)==='[AI] Pip'));
         const text=await rcon.run(`data get entity ${e.uuid} Pos`);
+        const list=/\[((?:[-+\d.eE]+d?,?\s*){3})\]\s*$/.exec(text)?.[1];
+        const numbers=list?.match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:[Ee][-+]?\d+)?/g)?.map(Number);
+        assert.equal(numbers?.length,3,`RCON position must have three coordinates: ${text}`);
+        assert.ok(Math.hypot(numbers[0],numbers[2]-2)<=1.5,`helper did not reach final marker: ${text}`);
+        assert.ok(Math.abs(numbers[1]-78)<=1.5,`helper wrong height: ${text}`);
         if(!messages.some(s=>s.includes('Factory ticket')))throw Error('owner never observed ticket chat');
         return {paper:'1.21.8',entityPosition:text,ownerSawTicket:true};
       },

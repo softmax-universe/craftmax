@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 const require = createRequire(new URL('../../connector/package.json', import.meta.url));
 const { WebSocketServer } = require('ws');
-export async function createOffline({ FixtureAide, fixtureConfig }) {
+export async function createOffline({ FixtureAide, fixtureConfig, heartbeatMs = 60, stateBeforeReply = false }) {
   const world = new FixtureAide(); world.position = {x:0,y:78,z:0};
   const body = fixtureConfig.body, owner = fixtureConfig.owner;
   const appeared = JSON.parse(await readFile(new URL('../../spec/v0.1/examples/valid/event.body.appeared.json', import.meta.url))).message;
@@ -30,14 +30,20 @@ export async function createOffline({ FixtureAide, fixtureConfig }) {
         if(m.method==='mc.reply') result={status:'done',code:'shown',note:'',evidence:{shown:m.params.args.text,moderation:'passed'}};
         else if(m.method==='mc.query') result=await world.pull(fixtureConfig.query,m.params,fixtureConfig.app);
         else result=await world.act(fixtureConfig.operations[m.method],m.params,fixtureConfig.app);
-        ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result})); state();
+        if(stateBeforeReply)state();
+        ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result}));
+        if(!stateBeforeReply)state();
       } catch { ws.close(1011); }
     });
   });
-  const timer=setInterval(state,60);
+  const timer=heartbeatMs>0?setInterval(state,heartbeatMs):null;
   return {body,owner,world,server:{id:'demo',url:`ws://127.0.0.1:${wss.address().port}`,token:'offline-demo'},
     request(text){send('mc.heard',{player:owner,data_class:'adult',text:`Pip, ${text}`,owner_pos:{x:0,y:78,z:0},looking_at:null});},
-    async refresh(){ops.push('mc.collect');announce();},
+    async refresh({resetSeq=false}={}){
+      if(!ops.includes('mc.collect'))ops.push('mc.collect');
+      if(resetSeq){seq=0;socket.close(1012,'offline restart');}
+      else announce();
+    },
     async close(){clearInterval(timer);for(const ws of wss.clients)ws.terminate();await new Promise(r=>wss.close(r));}
   };
 }

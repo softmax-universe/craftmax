@@ -20,11 +20,14 @@ export async function runDemo(options={}) {
   const load=name=>import(pathToFileURL(join(pack,name)).href);
   const [{runPolicy,atomicJSON},{FixtureAide,config:fixtureConfig},{OPERATIONS}]=await Promise.all([load('policy.mjs'),load('tests/fixture.mjs'),load('adapter.mjs')]);
   const out=options.out?resolve(options.out):await mkdtemp(join(tmpdir(),'cogent-e2e-'));
-  await mkdir(out,{recursive:true,mode:0o700});
+  // Explicit output must be create-only, including empty dirs and dangling symlinks.
+  // Never reuse checkpoints, skills or tickets from an uncertain prior execution.
+  if(options.out) {
+    try{await mkdir(out,{mode:0o700});}catch(e){if(e.code==='EEXIST')throw Error('output directory already exists; choose a fresh --out');throw e;}
+  }
   const dataDir=join(out,'policy'),taskFile=join(out,'task.json'),synthesizedDir=join(out,'skills'),ticketPath=join(out,'tickets.jsonl');
-  // Fresh output is required: never clear an uncertain previous run to manufacture success.
-  try{await access(join(out,'report.json'));throw Error('output directory already contains a report; choose a fresh --out');}catch(e){if(e.code!=='ENOENT')throw e;}
-  let fixture,loop,connector,webhook;
+  const controller=new AbortController();
+  let fixture,loop,connector,webhook,policy,cli;
   const tickets=[],requests=[];
   try {
     if(options.offline) fixture=await createOffline({FixtureAide,fixtureConfig});
@@ -49,28 +52,28 @@ export async function runDemo(options={}) {
     let generationCalls=0,simulationCalls=0;
     const provider=async({request})=>{generationCalls++;if(request.text!==novelRequest)throw Error('deterministic demo provider only handles the marker tour');return source;};
     const simulator=async()=>{simulationCalls++;const io=new FixtureAide();io.position={x:0,y:78,z:0};return {io,config:structuredClone(fixtureConfig),verify:({io})=>io.position.x===0&&io.position.z===2&&io.calls.filter(c=>c.method==='act').length===2};};
-    const controller=new AbortController();
-    let nextId=0,policyError;
-    loop=await createLoopback({connector,body:fixture.body,owner:fixture.owner,renderChat,onOwnerRequest:async text=>{
+    let nextId=0,policyError,requestWork=Promise.resolve();
+    loop=await createLoopback({connector,body:fixture.body,owner:fixture.owner,renderChat,onOwnerRequest:text=>{
       const clean=text.replace(/^Pip,\s*/,'');const command={id:`request-${++nextId}`,requester:fixture.owner,text:clean};
-      requests.push(command);await atomicJSON(taskFile,command);
+      requestWork=requestWork.then(async()=>{await atomicJSON(taskFile,command);requests.push(command);});
+      return requestWork;
     }});
     await loop.ready();await until(()=>connector.routes.has(fixture.body));
     const run=()=>runPolicy({io:loop.io,config,taskFile,dataDir,synthesizedDir,provider,simulator,signal:controller.signal,
       sink:{type:'webhook',url:`http://127.0.0.1:${webhook.address().port}/tickets`}});
-    const policy=run().catch(e=>{policyError=e;controller.abort();});
+    policy=run().catch(e=>{policyError=e;controller.abort();cli?.close();});
     const check=()=>{if(policyError)throw policyError;};
     if(options.interactive){
       const {createInterface}=await import('node:readline/promises');
-      const cli=createInterface({input:process.stdin,output:process.stdout});
+      cli=createInterface({input:process.stdin,output:process.stdout});
       try {
         console.log('Say Pip, <request> in Minecraft, or type a request here. /refresh enables collect by restarting disposable Paper; /quit exits.');
         for await(const line of cli){check();if(line==='/quit')break;if(line==='/refresh')await fixture.refresh();else fixture.request(line);}
-      }finally{cli.close();controller.abort();await policy;}
+      }finally{cli.close();controller.abort();}
       check();return {mode:'interactive',out};
     }
     const ask=async text=>{const n=requests.length;fixture.request(text);await until(()=>{check();return requests.length>n;});return requests.at(-1);};
-    const completed=async command=>until(async()=>{check();try{return (await json(join(dataDir,'tasks',`${command.id}.json`))).status==='done';}catch(e){if(e.code==='ENOENT')return false;throw e;}},90000);
+    const completed=async command=>until(async()=>{check();try{const checkpoint=await json(join(dataDir,'tasks',`${command.id}.json`));if(checkpoint.status==='done')return true;if(!['running','in_flight'].includes(checkpoint.status))throw Error(`task ${command.id}: ${checkpoint.status}`);return false;}catch(e){if(e.code==='ENOENT')return false;throw e;}},90000);
     const recalled=await ask(recallRequest);await completed(recalled);assert.equal(generationCalls,0);
     const novel=await ask(novelRequest);await completed(novel);assert.equal(generationCalls,1);assert.equal(simulationCalls,1);
     await access(join(synthesizedDir,'demo-marker-tour.mjs'));
@@ -96,7 +99,17 @@ export async function runDemo(options={}) {
     await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));
     console.log(JSON.stringify({status:'passed',mode:report.mode,paths:report.paths,ticketLines:1,out}));
     return report;
-  } finally {await loop?.close();connector?.stop();await fixture?.close();if(webhook)await new Promise(r=>webhook.close(r));}
+  } finally {
+    controller.abort();cli?.close();
+    // Close IO first to release pending pulls/acts, then join the policy before
+    // releasing its files and fixtures. No detached writer survives an error.
+    try{await loop?.close();}finally{
+      try{await policy;}finally{
+        connector?.stop();
+        try{await fixture?.close();}finally{if(webhook)await new Promise(r=>webhook.close(r));}
+      }
+    }
+  }
 }
 async function main(){
   const options={};const args=process.argv.slice(2);

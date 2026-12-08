@@ -1,13 +1,14 @@
 # Worker notes
 
-- Cogent E2E: Paper emits changed state, not heartbeat; fence against pre-dispatch state, since post-act state may precede the terminal reply. Fresh disposable output, no uncertain replay.
+- Micro: `evals/micro/README.md`.
+- Cogent E2E: fence pre-dispatch state (Paper state may precede replies); fresh output; join all writers.
 
 - `coglets/minecraft-villager/README.md`.
 - `minds/model-port/`
-- Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
+- Learning: `minds/programs/LEARNING.md`; confirm before export/replay.
 - Hygiene: source `<1,000` LOC; `minds/` review at 500. `python3 scripts/file_size_ratchet.py`: shrink allowances. Fix model behavior at source, not regex intent routers: trace → prompt/schema/grounding + eval. Keep safety/auth guards.
 
-- Tickets: no uncertain POST retry (`connector/README.md`).
+- Tickets: `connector/README.md`; no POST retry.
 - Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
 
 - Compose: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
@@ -18,15 +19,13 @@
 
 - Image: `ops/image/PRODUCT.md`: Paper vs synthetic checks, socket-only EPIPE fencing.
 
-- Micro: `evals/micro/README.md`.
-
 - Gate: driver/minds/evals deps; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify ratchets. Full: isolated Paper/jobs consent; `notRun`≠pass. Physical PR: fresh fixture (known prose cheap pass); bad refs/unknown paths fail closed. actionlint; no runner context in job env.
 
 - Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; decoder fuzz `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact credentials, including historical mesh tokens. CVEs: #212.
 
 - Wire: update `spec/v0.1/` schemas/examples/codes together (Node22+); `npm --prefix driver ci && npm --prefix driver test`. Follow README draft2020-12 Java/networknt subset. `act/request/sendRaw`: trusted `textSafety` (`docs/demo/driver.md`); raw probes: `driver/test-support/fixture-client.mjs`. Client/import edits require extracted-kit boundary + `driver/test/text-safety.test.mjs`.
 - **Trusted text hosts (#71):** `AgentSession` shares durable `~/.craftmax-text-safety`; tools cannot grant templates. Ingest validated events before `next()`/last-hop. Grants bind session/body epochs (ABA-safe); logical≠wire IDs. Click≠silent-revocation lease; `too_late` terminal/no retry. Persist facts, not text; recovery requires live producer. Non-demo packs/unreviewed vocabulary fail closed. Review AST census deltas before refresh; tests never refresh.
-- **Demo & Paper lifecycle:** `demo/run.sh [--hold]` owns isolated state/ports and failure/signal teardown. Nonloopback `BIND`=local tailnet IP + valid `WHITELIST` (offline whitelist≠auth). Cleanup before RCON/join. State: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; `os.homedir()` may differ from `$HOME`. Never stage state/credentials. Viewer1.33.0 incompatible with Paper1.21.8 (`driver/spike/viewer-support.mjs`).
+- **Paper lifecycle:** `demo/run.sh [--hold]` owns ports/state/teardown. Nonloopback needs local `BIND` + `WHITELIST` (offline≠auth). Cleanup before RCON/join. State: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; homedir≠HOME. Never stage credentials. Viewer1.33.0 incompatible (`driver/spike/viewer-support.mjs`).
 - **Paper conformance:**
   - Drain initial `mc.state` before result/replay assertions. RCON: await first response before marker; read slots individually (whole-inventory SNBT truncates); compare structurally.
   - `--suite containers` requires the separate protection fixture jar from `./gradlew jar` (never bundled in `craftmax-adapter.jar`). Paper 1.21.8 uses lowercase `lock` predicates; integer summons center at `+0.5`. After final snapshot/access/deadline gating, resolve live inventory for no-callback transfers (tile-entity replacement trap).
@@ -59,7 +58,7 @@
   - Stories: coverage≠execution; status accepts completed main pushes and `(stories)` owner only. Claims mutation: only US-NBR-01 fails; 10m/catalog, 35m CI, unchanged <=180s/story; timeout retains phase/output.
   - Counterfactuals: `evals/counterfactual/README.md` owns trial/stock/rescue/late-receipt invariants. Bad trials harmful; trusted errors invalidate/abort; never repair recordings.
   - Saved jobs: explicit disposable loopback only, no endpoint overrides/retries. ONE connector, 1..4 claimed owner/body slots for all families. Force-load first; scoped reset/drop/comparison and body-ID kill/release (never shared name). Follow views use leased plot. Drain before close; serialize JSON. `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation; legacy fixtures stay serial. Give deferred #180.
-- Operator: README≠delivery; release dry-run; tags/private assets≠certification. Java tests need driver+connector deps. See `session-gotchas.md`.
+- Operator: `session-gotchas.md`; README/tags≠delivery. Java tests require driver/connector deps.
 - **AIDE & MCP:**
   - Scale: `ops/aide-scale/README.md`, `node --test ops/aide-scale/*.test.mjs`; event acks start≠completion; cgroup CPU includes bwrap descendants; retain failures/stops. Pre-pointing wire rev `a9a1f31bda61bcf9602aeae132365c38727b76b2`.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.

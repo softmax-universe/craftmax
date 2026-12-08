@@ -26,7 +26,7 @@ export async function createLoopback({ connector, body, owner, onOwnerRequest, r
   const token = randomBytes(32).toString('hex');
   const thread = `cogent-demo-${randomUUID()}`;
   const registrations = [], acts = [], chats = [];
-  const pending = new Map(), waiters = new Set(), listeners = new Set(), tasks = new Set();
+  const pending = new Map(), waiters = new Set(), listeners = new Set(), tasks = new Set(), hostWork = new Set();
   let socket, bridge, closed = false, fatal, registration, revision = 0, subscribed = -1;
   let latest = null, samples = 0, freshAfter = -1, freshSeq = -1, lastSenseSeq = 0, chatSeq = 0, ownerSeq = 0;
   let subscriptionWork, chatWork = Promise.resolve(), chatPoisoned = false, closing;
@@ -103,6 +103,9 @@ export async function createLoopback({ connector, body, owner, onOwnerRequest, r
       registration = structuredClone(message.params);
       registrations.push(structuredClone(message.params));
       revision++; subscribed = -1; latest = null;
+      // A refreshed registration is a new subscription epoch (wire seq may reset).
+      // Require a sample from that epoch, never an old cached body state.
+      freshAfter = samples; freshSeq = -1;
       reply(ws, message, { chat: { thread, last_seq: chatSeq, busy: false } });
       wake();
       return;
@@ -114,7 +117,8 @@ export async function createLoopback({ connector, body, owner, onOwnerRequest, r
       reply(ws, message, { seq: ++ownerSeq });
       const copy = structuredClone(context);
       defer(() => {
-        Promise.resolve().then(() => onOwnerRequest?.(text, copy)).catch(fail);
+        const work = Promise.resolve().then(() => onOwnerRequest?.(text, copy)).catch(fail);
+        hostWork.add(work);work.finally(() => hostWork.delete(work));
       });
       return;
     }
@@ -297,7 +301,7 @@ export async function createLoopback({ connector, body, owner, onOwnerRequest, r
     tasks.clear(); listeners.clear();
     bridge.off('status', onStatus); bridge.stop();
     for (const ws of wss.clients) ws.terminate();
-    closing = new Promise(resolve => wss.close(() => resolve()));
+    closing = Promise.all([new Promise(resolve => wss.close(() => resolve())), ...hostWork]);
     await closing;
   }
   try { bridge.start(); }
