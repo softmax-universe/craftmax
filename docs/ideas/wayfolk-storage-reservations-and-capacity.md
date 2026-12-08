@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: shipped
 priority: high
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (native/storage_skills/)
@@ -28,6 +28,25 @@ All container access remains gated by the Paper adapter's claim and container-lo
 
 ## Acceptance Criteria
 
-- [ ] Pure-step unit tests in `minds/test/` prove two concurrent/queued jobs under an owner collective cannot double-allocate the same chest stock, and cancelling/parking job A releases its reservation for job B.
-- [ ] Transfer-recovery tests prove mid-transfer interruption (`disconnected` / `timed_out`) reconciles against fresh `mc.view_container` + `mc.state.inventory` and transfers only the exact remaining count.
-- [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+- [x] Pure-step unit tests in `minds/test/` prove two concurrent/queued jobs under an owner collective cannot double-allocate the same chest stock, and cancelling/parking job A releases its reservation for job B.
+- [x] Transfer-recovery tests prove mid-transfer interruption (`disconnected` / `timed_out`) reconciles against fresh `mc.view_container` + full inventory (correlated `mc.query`, not stale pushed state) and transfers only the exact remaining count.
+- [x] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+
+## Evidence & Outcome
+
+The opt-in owner storage collective is exported by `minds/core/owner-team.js`;
+its executor and host contract are in `minds/core/storage-network.{js,README.md}`,
+with coordinate-only accounting in `minds/core/storage-accounting.js` and a
+`minds/memory/storage-network.js` facade. The focused
+`minds/test/storage-network.test.js` suite covers atomic multi-supply admission,
+queued helpers, release, multi-chest stack capacity, partial/lost receipts,
+fresh-session stop fences, halted-session dispatch retirement, incompatible-stack
+fallback after zero-effect reconciliation, and exact remainder reconciliation. Physical mutations
+are deliberately serialized across the network; active/queued reservations remain
+owner-wide. No signs, labels or world prose enter memory or prompts.
+
+This ships the pure reference seam, not production hosting, distributed snapshots,
+durable writers or exclusive custody delivery (#296). Hosts must hold exclusive
+cargo/container custody across disconnects, reject double-chest aliases, and retain
+the whole JSON journal before dispatch. Cancel/park releases promises but active
+uncertainty halts physical reuse until separately reconciled; cargo is never dropped.
