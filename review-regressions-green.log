@@ -1,0 +1,19 @@
+✔ strict schemas constrain species, fields and operation-specific evidence (1.760792ms)
+✔ native feed and distinct-pair breed require hearts plus exact inbound food loss (1.283916ms)
+✔ late look revocation, deadline, target replacement and unsafe metadata prevent sends (0.392291ms)
+✔ final packet gate refuses wrong target, hand, attack and callback-mutated target (0.340125ms)
+✔ preflight pair rejects named second animal without consuming first food (0.063791ms)
+✔ hotbar, survival, vanilla components, reachable and visible target are mandatory (0.330083ms)
+✔ eligible hotbar food is selected past earlier unusable or insufficient stacks (0.278542ms)
+✔ late survival-mode loss sends nothing, releases cleanly and permits reuse (0.160084ms)
+✔ final packet callback revalidates survival mode before any native effect (0.107542ms)
+✔ physics and navigation cannot extend feeding authority (0.167791ms)
+✔ wire advertisement is optional and cannot advertise a missing implementation (1.247542ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 108.974375

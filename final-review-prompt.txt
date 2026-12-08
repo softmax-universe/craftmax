@@ -1,0 +1,2736 @@
+Independent final source-only review of exact HEAD bdb052fa16d95e656bd8a33f095bbc2886238f4b, base aeb4ce33141586e7b3da9fbecaa87e0175e5d2f9. Acceptance: advertised schema-validated optional native player mc.feed/mc.breed acts, native tests, no Paper claim weakening. Narrow stationary safe-hotbar unnamed adult farm animals, breed means two distinct adults in love mode, not offspring. Do not presume approval. Return APPROVE or REQUEST_CHANGES and exact HEAD plus AXIS_1_FAITHFUL/AXIS_2_IMPACT/AXIS_3_REPO. No test execution claims. Prior independent reviewer requested changes at 3b17d43; prior verdict follows. Evaluate whether remediation fixes both issues without regression and remaining full patch.
+PRIOR REVIEW
+**REQUEST_CHANGES**
+
+**HEAD:** `3b17d43a95623ca120ff9836d17391eaa8c6fbb6`  
+**Base:** `aeb4ce33141586e7b3da9fbecaa87e0175e5d2f9`
+
+Source-only review of the supplied patch and call context. I did **not** execute tests or the physical harness, and cannot independently verify the documented physical-run claim.
+
+### Findings
+
+#### 1. P2 — Food selection rejects usable hotbar food when another matching stack appears first
+
+**Evidence:** `client-adapter/survival-livestock.mjs`, initial food selection:
+
+```js
+const food=bot.inventory.items().find(s=>foods[args.animal]?.includes(s.name));
+if(!food || food.count<count)return rejected('missing_materials');
+```
+
+Hotbar eligibility and supported components are checked only **after** this selection:
+
+```js
+const safeFood=s=>s?.name===food.name && s.slot>=36&&s.slot<45&&
+  bot.inventory.slots[s.slot]===s&&supportedComponents(s);
+if(!safeFood(food)||...)return rejected('unsupported');
+```
+
+An ordinary inventory containing wheat in a main-inventory slot and usable wheat in the hotbar can therefore reject feeding: the first matching stack is selected and subsequently rejected instead of choosing the usable hotbar stack. Likewise, breeding rejects `missing_materials` when the first matching stack has one item even if a later safe hotbar stack contains enough for the pair.
+
+This does not require broadening the stationary profile or adding inventory movement. Select a stack satisfying the hotbar, component, and required-count conditions in the first place.
+
+**Missing regression coverage:** Add cases with an earlier main-inventory matching stack, and an earlier insufficient stack, followed by a sufficient safe hotbar stack. Both should use the eligible hotbar stack without inventory transfers.
+
+#### 2. P2 — Survival mode is not revalidated at the final feeding packet gate
+
+**Evidence:** `client-adapter/survival-livestock.mjs` checks:
+
+```js
+bot.game.gameMode!=='survival'
+```
+
+only during initial preflight. Neither `live()`, `check()`, nor `gate.send()` repeats this condition. The execution subsequently crosses asynchronous boundaries:
+
+```js
+await bot.equip(selected,'hand');
+...
+await bot.lookAt(...,true);
+...
+await bot.activateEntity(e);
+```
+
+If the server changes the actor to creative mode while equip/look is pending, all subsequent checks can pass and `use_entity` is still sent. Creative feeding can put the animal into love mode without consuming the food. The executor then cannot satisfy its required exact food decrement, reaches the unconfirmed-outcome path, and permanently fences the actor.
+
+Thus a mode change before dispatch causes both an effect outside the advertised survival-only profile and an avoidable cleanup failure, rather than a clean refusal before feeding.
+
+**Requested fix:** Include survival mode in the continuously evaluated native eligibility check, including the final packet gate. Add a late-look mode-change regression asserting zero feeding packets and clean executor release. The existing test changes mode only before execution, so it does not cover this race.
+
+### Assessment axes
+
+- **AXIS_1_FAITHFUL — Partial / changes required.** Optional advertisement, strict species schemas, session routing, distinct-pair execution, native status/inventory evidence, tests, and a physical harness are present. The two runtime defects above prevent full acceptance of the documented hotbar-only, survival-only behavior.
+- **AXIS_2_IMPACT — Bounded but material correctness/availability impact.** Valid hotbar configurations can fail; a late game-mode change can produce an out-of-profile effect and unnecessarily fence actor reuse. I am not asserting a demonstrated claim-boundary exploit.
+- **AXIS_3_REPO — Generally scoped appropriately.** Protocol definitions, generated types/reference, documentation, and census snapshot were updated. No Paper claim-rule weakening appears in the supplied patch. Tests should be extended for the concrete failures above before approval.
+REMEDIATION PATCH
+diff --git a/client-adapter/survival-livestock.mjs b/client-adapter/survival-livestock.mjs
+index cd33465..79683b4 100644
+--- a/client-adapter/survival-livestock.mjs
++++ b/client-adapter/survival-livestock.mjs
+@@ -36,13 +36,16 @@ export async function runNativeLivestock({bot,kernel,op,args,options,observe,nea
+  if(kernel.livestockExecution)throw new PortError('busy','feeding owns actor');
+  const rejected=code=>({receipt:{status:'rejected',code,cleanup:'released'}});
+  const count=op==='mc.breed'?2:1,origin=bot.entity.position.clone();
+- const food=bot.inventory.items().find(s=>foods[args.animal]?.includes(s.name));
+- if(!food || food.count<count)return rejected('missing_materials');
++ const available=bot.inventory.items().filter(s=>foods[args.animal]?.includes(s.name)&&s.count>=count);
++ if(!available.length)return rejected('missing_materials');
++ const food=available.find(s=>s.slot>=36&&s.slot<45&&bot.inventory.slots[s.slot]===s&&supportedComponents(s));
++ if(!food)return rejected('unsupported');
+  const safeFood=s=>s?.name===food.name && s.slot>=36&&s.slot<45&&bot.inventory.slots[s.slot]===s&&supportedComponents(s);
+  if(!safeFood(food)||bot.currentWindow||bot.inventory.slots.slice(0,5).some(Boolean)||bot.inventory.slots[45]||bot.game.gameMode!=='survival')return rejected('unsupported');
+  if(!bot.entity.onGround)return rejected('out_of_reach');
+  let error,target,sent=false,hearts=false,nativeCount,foodCount,fed=0;
+  const live=()=>{if(error)throw error;if(now()>=options.expiresAt)throw new PortError('deadline','feeding deadline expired');
++  if(bot.game.gameMode!=='survival')throw new PortError('unsupported','feeding requires survival mode');
+   if(bot.health<=0||bot.interrupt_code||bot.currentWindow)throw new PortError('body_gone','feeding actor unavailable');
+   if(bot.vehicle||bot.entity.elytraFlying||bot.usingHeldItem||!bot.entity.onGround||origin.distanceTo(bot.entity.position)>.05)throw new PortError('out_of_reach','feeding requires stationary actor');};
+  const allowed=p=>{live();const yes=options.validateEffect({...p});live();if(yes!==true)throw new PortError('not_in_claim','feeding policy revoked');};
+diff --git a/docs/demo/client-livestock.md b/docs/demo/client-livestock.md
+index 6217e96..c55a8df 100644
+--- a/docs/demo/client-livestock.md
++++ b/docs/demo/client-livestock.md
+@@ -5,7 +5,7 @@ Required invariants
+ - `mc.feed` and `mc.breed` are opt-in player capabilities, not Paper helper capabilities. They are advertised only with an enabled native implementation. Paper claim rules are unchanged.
+ - Args are exactly `{animal: "cow" | "sheep" | "pig" | "chicken" | "rabbit"}`. Feed confirms one adult; breed confirms two distinct adults entered love mode. Neither promises an offspring.
+ - Restrict to stationary survival actors, safe carried hotbar food, unnamed adult farm animals, ordinary perception, line of sight and 2.75-block reach. No navigation or extra block/inventory mutation authority.
+-- Recheck target identity, policy over actor/target volume, deadline, and cancellation before actual native packets, including after async look/equip. Confirm inbound status 18 plus exact selected-slot food decrement. Uncertain sent effects fence actor reuse.
++- Recheck survival mode, target identity, policy over actor/target volume, deadline, and cancellation before actual native packets, including after async look/equip. Select a sufficient safe hotbar stack even when earlier matching inventory stacks are ineligible. Confirm inbound status 18 plus exact selected-slot food decrement. Uncertain sent effects fence actor reuse.
+ 
+ Suggested verification mechanism
+ 
+diff --git a/driver/test-support/send-site-census.snapshot.json b/driver/test-support/send-site-census.snapshot.json
+index 707333e..7202388 100644
+--- a/driver/test-support/send-site-census.snapshot.json
++++ b/driver/test-support/send-site-census.snapshot.json
+@@ -593,9 +593,9 @@
+   },
+   "client-adapter/survival-livestock.mjs": {
+     "classification": "reviewed-runtime",
+-    "executableSignature": "9356985e6d386a6ff52274bb5c88e690272f26b7145f120b28d20dc16d1e6f48",
+-    "callsSignature": "7e4d819a81164fadadba7f9b162920d60bcb1d528d38cbeae42075961e0caa9d",
+-    "callCount": 155,
++    "executableSignature": "abc48884cb1779d49f69bb7829bc2632a89ce4bf6ad56cfdc0e05fa94c133333",
++    "callsSignature": "e33a95a5f43b67fc1505f90daf3b6789ced43d14f61e8ecdb996838fc31f9441",
++    "callCount": 159,
+     "sendSites": [
+       {
+         "context": "<module>/installLivestockFence",
+diff --git a/driver/test/client-survival-livestock.test.mjs b/driver/test/client-survival-livestock.test.mjs
+index 333665a..7435bfd 100644
+--- a/driver/test/client-survival-livestock.test.mjs
++++ b/driver/test/client-survival-livestock.test.mjs
+@@ -47,6 +47,20 @@ test('preflight pair rejects named second animal without consuming first food',a
+ test('hotbar, survival, vanilla components, reachable and visible target are mandatory',async()=>{
+  for(const change of [f=>{f.bot.inventory.slots[37].components=[{type:'food',data:{}}];},f=>{f.bot.game.gameMode='creative';},f=>{f.bot.inventory.slots[45]={name:'wheat'};},f=>{f.bot.world.raycast=()=>({});}]){const f=fixture();change(f);try{const r=await f.run();assert.notEqual(r.receipt.status,'done');}catch(e){assert(e.code);}assert.equal(f.sends,0);}
+ });
++test('eligible hotbar food is selected past earlier unusable or insufficient stacks',async()=>{
++ for(const slot of [9,36]){const f=fixture({op:'mc.breed'});f.bot.inventory.slots[slot]={name:'wheat',count:slot===9?64:1,slot};
++  assert.deepEqual((await f.run()).evidence,{animal:'cow',fed:2});assert.equal(f.sends,2);assert.equal(f.bot.inventory.slots[slot].count,slot===9?64:1);
++ }
++});
++test('late survival-mode loss sends nothing, releases cleanly and permits reuse',async()=>{
++ const f=fixture({look:f=>{f.bot.game.gameMode='creative';}});
++ await assert.rejects(f.run(),e=>e.code==='unsupported');assert.equal(f.sends,0);assert.equal(f.kernel.livestockExecution,null);assert.notEqual(f.kernel.fenced,true);
++ f.bot.game.gameMode='survival';f.bot.lookAt=async()=>{};assert.equal((await f.run()).receipt.status,'done');assert.equal(f.sends,1);
++});
++test('final packet callback revalidates survival mode before any native effect',async()=>{
++ const f=fixture({look:f=>{const prior=f.ctx.options.validateEffect;f.ctx.options.validateEffect=p=>{f.bot.game.gameMode='creative';return prior(p);};}});
++ await assert.rejects(f.run(),e=>e.code==='unsupported');assert.equal(f.sends,0);assert.equal(f.kernel.livestockExecution,null);
++});
+ test('physics and navigation cannot extend feeding authority',async()=>{
+  const f=fixture({look:f=>{assert.throws(()=>f.bot.pathfinder.goto({}),e=>e.code==='unsupported');const s=f.bot.physics.simulatePlayer();s.pos.x++;s.apply(f.bot);assert.equal(f.bot.entity.position.x,.5);}});await assert.rejects(f.run());assert.equal(f.sends,0);
+ });
+
+FULL BASE PATCH
+diff --git a/client-adapter/body-bridge.mjs b/client-adapter/body-bridge.mjs
+index 5c4ce30..bfbe46e 100644
+--- a/client-adapter/body-bridge.mjs
++++ b/client-adapter/body-bridge.mjs
+@@ -15,6 +15,7 @@ import { installTillSowFence, runNativeTillSow } from './survival-till-sow.mjs';
+ import { installCraftFence, runNativeCraft } from './survival-craft.mjs';
+ import { installSmeltFence, runNativeSmelt } from './survival-smelt.mjs';
+ import { runWithTargetReach } from './survival-reach.mjs';
++import {installLivestockFence,runNativeLivestock} from './survival-livestock.mjs';
+ import { checkedSurvivalProfiles } from './survival-profiles.mjs';
+ 
+ // One pinned body/toolkit per Minecraft actor: createBody decorates bot methods.
+@@ -23,7 +24,7 @@ const kernels = new WeakMap();
+ 
+ // Each bridge owns a fresh wire-session port/cache over one released player body.
+ export async function createBodyBridge(bot, upstream, observationContext, { sessionId = randomUUID(), log = console, protection = null, survivalOps = [], survivalProfiles = [] } = {}) {
+-  if (!Array.isArray(survivalOps) || survivalOps.some(op => !['mc.eat', 'mc.torch', 'mc.sleep', 'mc.explore', 'mc.attack', 'mc.harvest', 'mc.till_sow', 'mc.craft', 'mc.smelt'].includes(op))) throw new Error('unknown survival operation');
++  if (!Array.isArray(survivalOps) || survivalOps.some(op => !['mc.eat', 'mc.torch', 'mc.sleep', 'mc.explore', 'mc.attack', 'mc.harvest', 'mc.till_sow', 'mc.craft', 'mc.smelt', 'mc.feed', 'mc.breed'].includes(op))) throw new Error('unknown survival operation');
+   survivalOps = [...new Set(survivalOps)];
+   survivalProfiles = checkedSurvivalProfiles(survivalProfiles, survivalOps);
+   if (!bot.entity || !observationContext?.events) throw new Error('spawned bot and observation event log required');
+@@ -77,6 +78,7 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
+   if (survivalOps.includes('mc.till_sow')) installTillSowFence(bot,kernel);
+   if (survivalOps.includes('mc.craft')) installCraftFence(bot,kernel);
+   if (survivalOps.includes('mc.smelt')) installSmeltFence(bot,kernel);
++  if(survivalOps.some(op=>['mc.feed','mc.breed'].includes(op)))installLivestockFence(bot,kernel);
+   const port = createTaskPort({ body, frame, sessionId, cleanupMs: survivalOps.includes('mc.eat') ? 3000 : 2000, optionalTasks: survivalOps.filter(op => ['mc.eat','mc.sleep','mc.attack','mc.till_sow','mc.craft','mc.smelt'].includes(op)).map(op => op === 'mc.sleep' ? 'bed' : op.slice(3)), cancelPending:reason=>{ kernel.smeltExecution?.cancel?.(reason); kernel.exploreExecution?.cancel?.(reason); kernel.sleepExecution?.cancel(reason); if(kernel.cancelOpen) { kernel.cancelOpen(); if(!['protection_refused','not_in_claim'].includes(reason)) throw new Error('unconfirmed container open cancellation'); } },
+     subscribeRefusal: protection === 'cogent-guard' ? (callback, act) => attachGuard(bot, callback, act) : undefined,
+     validateAct(act, observation) {
+@@ -108,6 +110,13 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
+     port, body, observe: frame,
+     survivalOps: Object.freeze(survivalOps),
+     survivalProfiles,
++    runLivestock(id,op,args,options) {
++      if(!survivalOps.includes(op))throw new PortError('unsupported','feeding not enabled');
++      if(kernel.livestockPromise)throw new PortError('busy','feeding owns native actor');
++      const pending=Promise.resolve().then(()=>runNativeLivestock({bot,kernel,op,args,options,observe:frame,nearOthers:upstream.nearOthers,protection}));
++      kernel.livestockPromise=pending;
++      return pending.finally(()=>{if(kernel.livestockPromise===pending)kernel.livestockPromise=null;});
++    },
+     runEat(id, args, options) {
+       if (!survivalOps.includes('mc.eat')) throw new PortError('unsupported', 'eat not enabled');
+       return runNativeEat({ bot, kernel, port, id, args, options, validateEffect: options.validateEffect });
+@@ -281,7 +290,7 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
+     async close() {
+       connected = false;
+       try {
+-        const settled = await Promise.allSettled([port.close(), kernel.sleepPromise, kernel.explorePromise, kernel.attackPromise, kernel.harvestPromise, kernel.tillSowPromise, kernel.craftPromise, kernel.smeltPromise]);
++        const settled = await Promise.allSettled([port.close(), kernel.livestockPromise, kernel.sleepPromise, kernel.explorePromise, kernel.attackPromise, kernel.harvestPromise, kernel.tillSowPromise, kernel.craftPromise, kernel.smeltPromise]);
+         const failed = settled.find(x => x.status === 'rejected');
+         if (failed) throw failed.reason;
+         if (kernel.fenced) throw new PortError('cleanup_failed', 'native actor fenced');
+diff --git a/client-adapter/player.mjs b/client-adapter/player.mjs
+index 87af919..c8b8c3f 100644
+--- a/client-adapter/player.mjs
++++ b/client-adapter/player.mjs
+@@ -28,7 +28,7 @@ export async function createPlayerLifecycle(options, dependencies = {}) {
+ async function makePlayer({ connection, ownerUuid, upstream, events, authorize, reply, dataClass = 'minor', survivalOps = [], survivalProfiles = [] },
+   { joinOwner = joinPlayer, createBridge = createBodyBridge, createSession = createWireSession } = {}, reset) {
+   const linkedUuid = checkedUuid(ownerUuid);
+-  if (!Array.isArray(survivalOps) || survivalOps.some(op => !['mc.eat', 'mc.torch', 'mc.sleep', 'mc.explore', 'mc.attack', 'mc.harvest', 'mc.till_sow', 'mc.craft', 'mc.smelt'].includes(op))) throw new Error('unknown survival operation');
++  if (!Array.isArray(survivalOps) || survivalOps.some(op => !['mc.eat', 'mc.torch', 'mc.sleep', 'mc.explore', 'mc.attack', 'mc.harvest', 'mc.till_sow', 'mc.craft', 'mc.smelt', 'mc.feed', 'mc.breed'].includes(op))) throw new Error('unknown survival operation');
+   survivalOps = [...new Set(survivalOps)];
+   survivalProfiles = checkedSurvivalProfiles(survivalProfiles, survivalOps);
+   if (!['minor', 'adult'].includes(dataClass)) throw new Error('invalid owner data class');
+diff --git a/client-adapter/session.mjs b/client-adapter/session.mjs
+index 3ac83c1..376c210 100644
+--- a/client-adapter/session.mjs
++++ b/client-adapter/session.mjs
+@@ -94,6 +94,7 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
+   if (bridge.survivalOps?.includes('mc.smelt') && typeof bridge.runSmelt==='function') sessionOps.push('mc.smelt');
+   if (bridge.survivalOps?.includes('mc.craft') && typeof bridge.runCraft==='function') sessionOps.push('mc.craft');
+   if (bridge.survivalOps?.includes('mc.till_sow') && typeof bridge.runTillSow==='function') sessionOps.push('mc.till_sow');
++  for(const op of ['mc.feed','mc.breed'])if(bridge.survivalOps?.includes(op)&&typeof bridge.runLivestock==='function')sessionOps.push(op);
+   const replies = new Map();
+   function observe() { return clone(bridge.observe()); }
+   function live(o) { return o.connected === true && o.own && !o.own.dead; }
+@@ -241,6 +242,21 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
+       cancelled = interrupted(op, record); if (cancelled) return cancelled;
+       if (allowed !== true) return result(op, 'rejected', allowed);
+       if (performance.now() >= record.expiresAt) return result(op, 'timed_out', 'deadline');
++      if(op==='mc.feed'||op==='mc.breed') {
++        const validateEffect=p=>{
++          if(closed||record.reason||performance.now()>=record.expiresAt)return false;
++          const current=observe();
++          if(!live(current)||current.sessionId!==before.sessionId)return false;
++          const allowed=permit(request,current)===true&&permit({...request,method:'mc.goto',params:{...request.params,args:{...pos(p),r:1}}},current)===true;
++          return allowed&&!closed&&!record.reason&&performance.now()<record.expiresAt;
++        };
++        const {receipt,evidence}=await bridge.runLivestock(request.id,op,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
++        if(bridge.port.quarantined||receipt?.cleanup!=='released')throw new PortError('cleanup_failed','feeding executor not released');
++        cancelled=interrupted(op,record);if(cancelled)return cancelled;
++        if(performance.now()>=record.expiresAt)return result(op,'timed_out','deadline');
++        if(receipt.status!=='done')return rejected.has(receipt.code)&&receipt.status==='rejected'?result(op,'rejected',receipt.code):result(op,...failure(receipt));
++        return evidence?.animal===args.animal&&evidence.fed===(op==='mc.feed'?1:2)?result(op,'done',op==='mc.feed'?'fed':'bred',evidence):result(op,'failed','interrupted');
++      }
+       if (op === 'mc.craft' || op === 'mc.smelt') {
+         const validateEffect = p => {
+           if(closed || record.reason || performance.now()>=record.expiresAt) return false;
+@@ -545,9 +561,9 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
+       return result(op, 'failed', 'interrupted');
+     } catch (error) {
+       if (bridge.port.quarantined) throw new PortError('cleanup_failed', 'port quarantined after task rejection');
+-      if(['mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt'].includes(op) && error?.code!=='cleanup_failed') { const stop=interrupted(op,record); if(stop) return stop; }
++      if(['mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt','mc.feed','mc.breed'].includes(op) && error?.code!=='cleanup_failed') { const stop=interrupted(op,record); if(stop) return stop; }
+       if (error instanceof PortError && error.code === 'protection_refused') return result(op, 'failed', 'interrupted');
+-      if (['mc.eat','mc.torch','mc.sleep','mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt'].includes(op) && error instanceof PortError && rejected.has(error.code)) return interrupted(op, record) ?? result(op, 'rejected', error.code);
++      if (['mc.eat','mc.torch','mc.sleep','mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt','mc.feed','mc.breed'].includes(op) && error instanceof PortError && rejected.has(error.code)) return interrupted(op, record) ?? result(op, 'rejected', error.code);
+       if (error instanceof PortError && error.code === 'not_in_claim') return interrupted(op, record) ?? result(op, 'rejected', 'not_in_claim');
+       if (error instanceof PortError && error.code === 'not_here') return result(op, 'rejected', 'not_here');
+       if (error instanceof PortError && error.code === 'deadline') return result(op, 'timed_out', 'deadline');
+diff --git a/client-adapter/survival-livestock.mjs b/client-adapter/survival-livestock.mjs
+new file mode 100644
+index 0000000..79683b4
+--- /dev/null
++++ b/client-adapter/survival-livestock.mjs
+@@ -0,0 +1,105 @@
++// Stationary hotbar-only native feeding. Love status is not an offspring claim.
++import {performance} from 'node:perf_hooks';
++import {PortError} from './task-port.mjs';
++import {supportedComponents} from './components.mjs';
++import {attachGuard} from './guard.mjs';
++const foods={cow:['wheat'],sheep:['wheat'],pig:['carrot','potato','beetroot'],chicken:['wheat_seeds','beetroot_seeds','melon_seeds','pumpkin_seeds'],rabbit:['carrot','dandelion']};
++const pause=()=>new Promise(r=>setTimeout(r,20));
++const motion=new Set(['position','position_look','look','flying']);
++const mutations=new Set(['block_place','block_dig','window_click','craft_recipe_request','use_item','set_creative_slot']);
++export function installLivestockFence(bot,kernel) {
++ if(kernel.livestockFence)return;
++ if(typeof bot.physics?.simulatePlayer!=='function')throw new PortError('unsupported','native physics gate required');
++ kernel.livestockFence=true;
++ const simulate=bot.physics.simulatePlayer;
++ bot.physics.simulatePlayer=function(...args){const s=simulate.apply(this,args),apply=s.apply;
++  s.apply=function(target){const g=kernel.livestockExecution;if(target===bot&&g){try{g.motion(s.pos);}catch(e){g.fail(e);bot.entity.velocity?.set(0,0,0);return;}}return apply.call(this,target);};return s;};
++ for(const key of ['goto','setGoal']){const original=bot.pathfinder[key];bot.pathfinder[key]=function(...args){if(kernel.livestockExecution&&args[0]!=null)throw new PortError('unsupported','feeding cannot navigate');return original.apply(this,args);};}
++ const control=bot.setControlState;
++ bot.setControlState=function(key,value){if(kernel.livestockExecution&&value)throw new PortError('unsupported','feeding cannot move');return control.call(this,key,value);};
++ const equip=bot.equip;
++ bot.equip=function(item,destination){kernel.livestockExecution?.equip(item,destination);return equip.call(this,item,destination);};
++ const activate=bot.activateEntity;
++ bot.activateEntity=function(entity,...args){kernel.livestockExecution?.target(entity);return activate.call(this,entity,...args);};
++ const write=bot._client.write;
++ bot._client.write=function(name,packet){const g=kernel.livestockExecution;
++  if(!g || (name==='block_dig'&&packet.status===5))return write.call(this,name,packet);
++  if(motion.has(name)){try{g.motion(['position','position_look'].includes(name)?packet:bot.entity.position);}catch(e){g.fail(e);return;}}
++  else if(name==='use_entity')g.send(packet);
++  else if(name==='held_item_slot')g.select(packet.slotId);
++  else if(mutations.has(name))throw new PortError('unsupported','feeding has no extra mutation authority');
++  return write.call(this,name,packet);
++ };
++}
++export async function runNativeLivestock({bot,kernel,op,args,options,observe,nearOthers,protection=null,now=()=>performance.now(),poll=pause}) {
++ if(typeof nearOthers!=='function'||typeof options.validateEffect!=='function'||!Number.isFinite(options.expiresAt))throw new PortError('unsupported','finite native policy required');
++ if(kernel.livestockExecution)throw new PortError('busy','feeding owns actor');
++ const rejected=code=>({receipt:{status:'rejected',code,cleanup:'released'}});
++ const count=op==='mc.breed'?2:1,origin=bot.entity.position.clone();
++ const available=bot.inventory.items().filter(s=>foods[args.animal]?.includes(s.name)&&s.count>=count);
++ if(!available.length)return rejected('missing_materials');
++ const food=available.find(s=>s.slot>=36&&s.slot<45&&bot.inventory.slots[s.slot]===s&&supportedComponents(s));
++ if(!food)return rejected('unsupported');
++ const safeFood=s=>s?.name===food.name && s.slot>=36&&s.slot<45&&bot.inventory.slots[s.slot]===s&&supportedComponents(s);
++ if(!safeFood(food)||bot.currentWindow||bot.inventory.slots.slice(0,5).some(Boolean)||bot.inventory.slots[45]||bot.game.gameMode!=='survival')return rejected('unsupported');
++ if(!bot.entity.onGround)return rejected('out_of_reach');
++ let error,target,sent=false,hearts=false,nativeCount,foodCount,fed=0;
++ const live=()=>{if(error)throw error;if(now()>=options.expiresAt)throw new PortError('deadline','feeding deadline expired');
++  if(bot.game.gameMode!=='survival')throw new PortError('unsupported','feeding requires survival mode');
++  if(bot.health<=0||bot.interrupt_code||bot.currentWindow)throw new PortError('body_gone','feeding actor unavailable');
++  if(bot.vehicle||bot.entity.elytraFlying||bot.usingHeldItem||!bot.entity.onGround||origin.distanceTo(bot.entity.position)>.05)throw new PortError('out_of_reach','feeding requires stationary actor');};
++ const allowed=p=>{live();const yes=options.validateEffect({...p});live();if(yes!==true)throw new PortError('not_in_claim','feeding policy revoked');};
++ const native=e=>{
++  live();const keys=bot.registry.entitiesByName[e?.name]?.metadataKeys;
++  const named=keys?.indexOf('custom_name'),baby=keys?.indexOf('baby');
++  // Vanilla omits default metadata (null custom name, false baby) on spawn.
++  if(!e||e!==target||bot.entities[e.id]!==e||e.name!==args.animal||e.type==='player'||named<0||baby<0||!keys||e.metadata?.[baby]===true||
++   (e.metadata?.[named]!=null&&e.metadata[named]!==false&&e.metadata[named]?.present!==false)||e.vehicle!=null||e.leashHolder!=null||e.leashed===true)throw new PortError('target_changed','unsafe farm target');
++  if(!Number.isFinite(e.width)||e.width<=0||e.width>2||!Number.isFinite(e.height)||e.height<=0||e.height>2||!['x','y','z'].every(k=>Number.isFinite(e.position?.[k])))throw new PortError('target_changed','unknown farm dimensions');
++  if(origin.distanceTo(e.position)>2.75)throw new PortError('out_of_reach','farm target moved');
++  const eye=bot.entity.position.offset(0,1.62,0),center=e.position.offset(0,e.height/2,0),delta=center.minus(eye),d=delta.norm();
++  if(!bot.blockAt(eye)||!bot.blockAt(center)||(d&&bot.world.raycast(eye,delta.scaled(1/d),d)))throw new PortError('out_of_reach','farm target occluded');
++ };
++ const check=()=>{
++  live();const o=observe();live();
++  if(!o.connected||o.own?.dead||!(o.entities??[]).some(e=>e.id===target?.id&&e.name===args.animal&&e.visible===true&&e.loaded!==false&&!e.isPlayer))throw new PortError('out_of_reach','farm target not perceived');
++  native(target);const at=target.position.clone(),actor=bot.entity.position.clone(),width=target.width,height=target.height;
++  for(const [p,w,h]of [[at,width,height],[actor,.6,1.8]])
++   for(let x=Math.floor(p.x-w/2);x<=Math.floor(p.x+w/2);x++)for(let y=Math.floor(p.y)-1;y<=Math.floor(p.y+h);y++)for(let z=Math.floor(p.z-w/2);z<=Math.floor(p.z+w/2);z++)allowed({x,y,z});
++  if(nearOthers(bot,at.floored(),3))throw new PortError('not_in_claim','feeding near foreign build');
++  native(target);
++  if(at.distanceTo(target.position)>1e-8||actor.distanceTo(bot.entity.position)>1e-8||width!==target.width||height!==target.height)throw new PortError('target_changed','farm target changed during policy');
++ };
++ const held=()=>{if(!safeFood(bot.heldItem)||bot.heldItem.slot!==food.slot)throw new PortError('unsupported','feeding held item changed');};
++ const herd=Object.values(bot.entities).filter(e=>e.name===args.animal).sort((a,b)=>origin.distanceTo(a.position)-origin.distanceTo(b.position)).slice(0,count);
++ if(herd.length<count)return rejected('none_found');
++ const gate={check,fail:e=>{error??=e;},
++  motion(p){live();if(!['x','y','z'].every(k=>Number.isFinite(p[k]))||origin.distanceTo(p)>1e-8)throw new PortError('out_of_reach','feeding cannot move');check();},
++  equip(item,destination){check();if(destination!=='hand'||item?.slot!==food.slot||!safeFood(item))throw new PortError('unsupported','feeding requires safe hotbar food');},
++  select(slot){check();if(slot!==food.slot-36||!safeFood(bot.inventory.slots[food.slot]))throw new PortError('unsupported','unexpected feeding selection');},
++  target(e){check();if(e!==target)throw new PortError('target_changed','unexpected feeding target');held();},
++  send(p){const id=p.target,mouse=p.mouse,hand=p.hand;check();held();if(sent||id!==target.id||p.target!==id||mouse!==0||p.mouse!==mouse||hand!==0||p.hand!==hand)throw new PortError('unsupported','unexpected feeding packet');foodCount=bot.heldItem.count;sent=true;}
++ };
++ const status=p=>{if(sent&&p.entityId===target.id&&bot.entities[target.id]===target&&p.entityStatus===18)hearts=true;};
++ const inventory=p=>{if(!sent||p.windowId!==0)return;const item=Array.isArray(p.items)?p.items[food.slot]:p.slot===food.slot?p.item:undefined;if(!Array.isArray(p.items)&&p.slot!==food.slot)return;nativeCount=item?.itemCount??0;if(item?.itemId!=null&&bot.registry.items[item.itemId]?.name!==food.name)nativeCount=NaN;};
++ const playerInventory=p=>{if(p.slotId>=0&&p.slotId<=8)inventory({windowId:0,slot:p.slotId+36,item:p.contents});};
++ kernel.livestockExecution=gate;
++ const guard=protection==='cogent-guard'?attachGuard(bot,()=>gate.fail(new PortError('protection_refused','server refused feeding')),{kind:'breed'}):null;
++ bot._client.on('entity_status',status);bot._client.on('set_slot',inventory);bot._client.on('window_items',inventory);bot._client.on('set_player_inventory',playerInventory);
++ try {
++  // Preflight the complete pair before consuming any food.
++  for(const e of herd){target=e;check();}
++  for(const e of herd){target=e;sent=false;hearts=false;nativeCount=undefined;const selected=bot.inventory.slots[food.slot];check();await bot.equip(selected,'hand');check();await bot.lookAt(e.position.offset(0,e.height/2,0),true);check();await bot.activateEntity(e);
++   const end=Math.min(options.expiresAt,now()+1000);
++   while((!hearts||nativeCount!==foodCount-1)&&now()<end){check();await poll();}
++   check();if(!sent||!hearts||nativeCount!==foodCount-1)throw new PortError('cleanup_failed','unconfirmed feeding outcome');
++   sent=false;fed++;
++  }
++  return {receipt:{status:'done',cleanup:'released'},evidence:{animal:args.animal,fed}};
++ } finally {
++  bot._client.off('entity_status',status);bot._client.off('set_slot',inventory);bot._client.off('window_items',inventory);bot._client.off('set_player_inventory',playerInventory);guard?.close();
++  bot.clearControlStates();bot.jumpQueued=false;bot.jumpTicks=0;bot.entity.velocity?.set(0,0,0);
++  if(sent&&(!hearts||nativeCount!==foodCount-1)){kernel.fenced=true;const deny=()=>{throw new PortError('cleanup_failed','unreconciled feeding executor');};kernel.livestockExecution={check:deny,motion:deny,equip:deny,select:deny,target:deny,send:deny,fail:()=>{}};throw new PortError('cleanup_failed','unconfirmed feeding outcome');}
++  kernel.livestockExecution=null;
++ }
++}
+diff --git a/docs/demo/client-livestock.md b/docs/demo/client-livestock.md
+new file mode 100644
+index 0000000..c55a8df
+--- /dev/null
++++ b/docs/demo/client-livestock.md
+@@ -0,0 +1,20 @@
++# Native player livestock profile
++
++Required invariants
++
++- `mc.feed` and `mc.breed` are opt-in player capabilities, not Paper helper capabilities. They are advertised only with an enabled native implementation. Paper claim rules are unchanged.
++- Args are exactly `{animal: "cow" | "sheep" | "pig" | "chicken" | "rabbit"}`. Feed confirms one adult; breed confirms two distinct adults entered love mode. Neither promises an offspring.
++- Restrict to stationary survival actors, safe carried hotbar food, unnamed adult farm animals, ordinary perception, line of sight and 2.75-block reach. No navigation or extra block/inventory mutation authority.
++- Recheck survival mode, target identity, policy over actor/target volume, deadline, and cancellation before actual native packets, including after async look/equip. Select a sufficient safe hotbar stack even when earlier matching inventory stacks are ineligible. Confirm inbound status 18 plus exact selected-slot food decrement. Uncertain sent effects fence actor reuse.
++
++Suggested verification mechanism
++
++Run `node --test driver/test/client-survival-livestock.test.mjs driver/test/schema.test.mjs` after installing driver dependencies. The tests cover strict schemas, capability gating, native pair preflight, policy/deadline/identity races, packet fields, physics and uncertain-outcome fencing.
++
++For physical evidence, build the unchanged adapter jar, start an owned disposable loopback Paper through `demo/server.sh`, export its `env`, then run:
++
++    CRAFTMAX_CLIENT_SURVIVAL=yes COWORLD_DIR=/absolute/pinned/coworld node driver/spike/client-livestock.mjs
++
++The pinned upstream is enforced by `client-adapter/upstream.mjs`. Never run this reset harness on a persistent world. The actor uses pinned upstream Mineflayer; the observer and independent RCON reads do not manufacture actor metadata or inventory.
++
++Verified physical run: Paper 1.21.8 build 60, upstream 5effc0c6668f554775ab3b50255d4ef414305e9a. Five feed species and a distinct cow pair passed native status/inventory and independent RCON checks. Replayed action IDs caused no second consumption. Policy revocation, Stop and deadline at final look sent no feed, and subsequent reuse fed successfully.
+diff --git a/docs/demo/wire.md b/docs/demo/wire.md
+index 2aec182..d66c423 100644
+--- a/docs/demo/wire.md
++++ b/docs/demo/wire.md
+@@ -147,6 +147,8 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next
+ | `mc.harvest` | `crop` (wheat/carrots/potatoes/beetroots), `count` (1–64) | Authorized ripe crops harvested (`harvested`) | Confirmed integer `changed`, `replanted` counts |
+ | `mc.till_sow` | `x,y,z`, `seed` | Authorized soil tilled and seed planted (`sown`) | Soil `pos`, `seed` |
+ | `mc.explore` | `seconds` (1–60), optional `dir` (north/south/east/west), `distance` (16–64), `block`, `entity` | Bounded surface outing completed or target perceived (`explored`) | Final `pos`, `found` |
++| `mc.feed` | Farm `animal` (cow/sheep/pig/chicken/rabbit) | One adult fed (`fed`) | `animal`, `fed: 1` |
++| `mc.breed` | Farm `animal` (same whitelist) | Two distinct adults fed (`bred`), not offspring proof | `animal`, `fed: 2` |
+ | `mc.attack` | Hostile `mob`, optional `kill` | Authorized hostile attacked, requested kill confirmed (`attacked`) | `mob`, `killed` |
+ | `mc.eat` | optional food `item` | Confirmed safe food consumed (`eaten`) | Actual `item`, `count` |
+ | `mc.sleep` | none or complete `x,y,z` | Slept in an owned perceived bed and woke (`slept`) | `slept: true` |
+@@ -344,7 +346,7 @@ Only the clicker sees the moderated runtime or scripted line, never nearby playe
+ 
+ | `status` | `code` | Meaning |
+ | --- | --- | --- |
+-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `eaten`, `slept`, `looked` | See the table above |
++| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `eaten`, `slept`, `looked` | See the table above |
+ | `rejected` | `unknown_body` | No such helper on this server |
+ | `rejected` | `not_here` | The helper has left for another server |
+ | `rejected` | `owner_away` | Owner offline with away work off |
+diff --git a/docs/interface.md b/docs/interface.md
+index ea210b1..2b67d14 100644
+--- a/docs/interface.md
++++ b/docs/interface.md
+@@ -94,7 +94,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
+ 
+ | Group | Events (the host server → Softmax) | Actions (Softmax → the host server) |
+ | --- | --- | --- |
+-| `mc` (helpers) | `mc.clicked`, `mc.heard` (its owner's chat addressed to it), `mc.state`, `mc.stuck` | Every helper: `mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.query`, `mc.stop`, `mc.reply`. Optional: `mc.collect`, `mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.give`, `mc.craft`, `mc.smelt`, `mc.torch`, `mc.harvest`, `mc.till_sow`, `mc.explore`, `mc.attack`, `mc.eat`, `mc.sleep` |
++| `mc` (helpers) | `mc.clicked`, `mc.heard` (its owner's chat addressed to it), `mc.state`, `mc.stuck` | Every helper: `mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.query`, `mc.stop`, `mc.reply`. Optional: `mc.collect`, `mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.give`, `mc.craft`, `mc.smelt`, `mc.torch`, `mc.harvest`, `mc.till_sow`, `mc.feed`, `mc.breed`, `mc.explore`, `mc.attack`, `mc.eat`, `mc.sleep` |
+ | `villager` | `villager.clicked` (player, data class, villager, quest state) | `villager.say` (to the clicking player only); optional reference extensions: `villager.move`, `villager.look`, `villager.say_local` |
+ | `menu` | `menu.chosen` (player, helper, job, parameters) | `menu.open` (a vanilla chest menu of jobs) |
+ | `body` | `body.appeared` (helper, kind, owner, claim, capabilities); `body.gone` (helper, reason, such as killed or switched off); optional `body.arrived` and `body.departed` (helper, server) | none |
+@@ -126,6 +126,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
+ | `mc.craft`, `mc.smelt` | `item`, `count` | Optional survival recipe or furnace work with carried materials; actual output evidence |
+ | `mc.torch` | optional `force` | Place a carried torch, or report a nearby visible torch |
+ | `mc.harvest` | `crop`, `count` | Harvest only ripe authorized crops, report harvest and replant separately |
++| `mc.feed`, `mc.breed` | `animal` (cow/sheep/pig/chicken/rabbit) | Optional stationary native player feeding: one/two distinct unnamed adults, native love status and exact food loss; `bred` does not assert an offspring |
+ | `mc.till_sow` | `x,y,z`, `seed` | Till authorized soil with a carried hoe and plant carried seed |
+ | `mc.explore` | `seconds`, optional `dir`, `distance`, `block`, `entity` | Bounded surface outing, no digging/scaffolding and no hidden search |
+ | `mc.attack` | `mob`, optional `kill` | Hostile-only combat; never players, pets, named mobs, passive animals, villagers or golems |
+diff --git a/docs/knowledge/tool-reference.md b/docs/knowledge/tool-reference.md
+index 27c96cc..269526c 100644
+--- a/docs/knowledge/tool-reference.md
++++ b/docs/knowledge/tool-reference.md
+@@ -227,6 +227,96 @@ Kind: task. Done code: `blueprint_built`. Source: `spec/v0.1/ops/mc.blueprint.js
+ }
+ ```
+ 
++### mc.breed
++
++Optional stationary native player capability. Feed 2 distinct unnamed adult farm animals; confirmed love status and exact food loss, not an offspring claim. No navigation, pets or villagers.
++
++Kind: task. Done code: `bred`. Source: `spec/v0.1/ops/mc.breed.json`.
++
++```json
++{
++  "$defs": {
++    "done": {
++      "properties": {
++        "code": {
++          "const": "bred"
++        },
++        "evidence": {
++          "additionalProperties": false,
++          "properties": {
++            "animal": {
++              "enum": [
++                "cow",
++                "sheep",
++                "pig",
++                "chicken",
++                "rabbit"
++              ],
++              "type": "string"
++            },
++            "fed": {
++              "const": 2
++            }
++          },
++          "required": [
++            "animal",
++            "fed"
++          ],
++          "type": "object"
++        },
++        "status": {
++          "const": "done"
++        }
++      },
++      "required": [
++        "status",
++        "code",
++        "evidence"
++      ],
++      "type": "object"
++    }
++  },
++  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.breed.json",
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "additionalProperties": false,
++  "description": "Optional stationary native player capability. Feed 2 distinct unnamed adult farm animals; confirmed love status and exact food loss, not an offspring claim. No navigation, pets or villagers.",
++  "properties": {
++    "args": {
++      "additionalProperties": false,
++      "properties": {
++        "animal": {
++          "enum": [
++            "cow",
++            "sheep",
++            "pig",
++            "chicken",
++            "rabbit"
++          ],
++          "type": "string"
++        }
++      },
++      "required": [
++        "animal"
++      ],
++      "type": "object"
++    },
++    "body": {
++      "$ref": "../defs.json#/$defs/body_id"
++    },
++    "deadline_s": {
++      "$ref": "../defs.json#/$defs/deadline_s"
++    }
++  },
++  "required": [
++    "body",
++    "deadline_s",
++    "args"
++  ],
++  "title": "mc.breed params",
++  "type": "object"
++}
++```
++
+ ### mc.clear_area
+ 
+ Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
+@@ -781,6 +871,96 @@ Kind: task. Done code: `explored`. Source: `spec/v0.1/ops/mc.explore.json`.
+ }
+ ```
+ 
++### mc.feed
++
++Optional stationary native player capability. Feed 1 distinct unnamed adult farm animals; confirmed love status and exact food loss, not an offspring claim. No navigation, pets or villagers.
++
++Kind: task. Done code: `fed`. Source: `spec/v0.1/ops/mc.feed.json`.
++
++```json
++{
++  "$defs": {
++    "done": {
++      "properties": {
++        "code": {
++          "const": "fed"
++        },
++        "evidence": {
++          "additionalProperties": false,
++          "properties": {
++            "animal": {
++              "enum": [
++                "cow",
++                "sheep",
++                "pig",
++                "chicken",
++                "rabbit"
++              ],
++              "type": "string"
++            },
++            "fed": {
++              "const": 1
++            }
++          },
++          "required": [
++            "animal",
++            "fed"
++          ],
++          "type": "object"
++        },
++        "status": {
++          "const": "done"
++        }
++      },
++      "required": [
++        "status",
++        "code",
++        "evidence"
++      ],
++      "type": "object"
++    }
++  },
++  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.feed.json",
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "additionalProperties": false,
++  "description": "Optional stationary native player capability. Feed 1 distinct unnamed adult farm animals; confirmed love status and exact food loss, not an offspring claim. No navigation, pets or villagers.",
++  "properties": {
++    "args": {
++      "additionalProperties": false,
++      "properties": {
++        "animal": {
++          "enum": [
++            "cow",
++            "sheep",
++            "pig",
++            "chicken",
++            "rabbit"
++          ],
++          "type": "string"
++        }
++      },
++      "required": [
++        "animal"
++      ],
++      "type": "object"
++    },
++    "body": {
++      "$ref": "../defs.json#/$defs/body_id"
++    },
++    "deadline_s": {
++      "$ref": "../defs.json#/$defs/deadline_s"
++    }
++  },
++  "required": [
++    "body",
++    "deadline_s",
++    "args"
++  ],
++  "title": "mc.feed params",
++  "type": "object"
++}
++```
++
+ ### mc.fill_area
+ 
+ Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
+@@ -3055,12 +3235,14 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
+   "done_code_by_op": {
+     "mc.attack": "attacked",
+     "mc.blueprint": "blueprint_built",
++    "mc.breed": "bred",
+     "mc.clear_area": "area_cleared",
+     "mc.collect": "collected",
+     "mc.craft": "crafted",
+     "mc.dig": "broken",
+     "mc.eat": "eaten",
+     "mc.explore": "explored",
++    "mc.feed": "fed",
+     "mc.fill_area": "area_filled",
+     "mc.follow": "deadline_reached",
+     "mc.goto": "arrived",
+@@ -3158,7 +3340,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
+       "explored",
+       "attacked",
+       "eaten",
+-      "slept"
++      "slept",
++      "fed",
++      "bred"
+     ],
+     "failed": [
+       "no_path",
+@@ -3686,7 +3870,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
+             "explored",
+             "attacked",
+             "eaten",
+-            "slept"
++            "slept",
++            "fed",
++            "bred"
+           ]
+         },
+         "status": {
+@@ -3795,6 +3981,16 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
+       "additionalProperties": false,
+       "description": "Any of the known evidence fields; on done the op's schema says which are required.",
+       "properties": {
++        "animal": {
++          "enum": [
++            "cow",
++            "sheep",
++            "pig",
++            "chicken",
++            "rabbit"
++          ],
++          "type": "string"
++        },
+         "blocks": {
+           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/blocks"
+         },
+@@ -3827,6 +4023,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
+         "entities": {
+           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/entities"
+         },
++        "fed": {
++          "maximum": 2,
++          "minimum": 1,
++          "type": "integer"
++        },
+         "found": {
+           "type": "boolean"
+         },
+diff --git a/driver/spike/client-livestock.mjs b/driver/spike/client-livestock.mjs
+new file mode 100644
+index 0000000..16742c9
+--- /dev/null
++++ b/driver/spike/client-livestock.mjs
+@@ -0,0 +1,59 @@
++// Physical proof on an explicitly owned disposable loopback Paper only.
++import assert from 'node:assert/strict';
++import {randomBytes} from 'node:crypto';
++import {joinOwner} from '../src/owner.mjs';
++import {Rcon} from '../src/rcon.mjs';
++import {Connector} from '../src/client.mjs';
++import {loadUpstream} from '../../client-adapter/upstream.mjs';
++import {createBodyBridge} from '../../client-adapter/body-bridge.mjs';
++import {createPlayerLifecycle} from '../../client-adapter/player.mjs';
++import {startEndpoint} from '../../client-adapter/endpoint.mjs';
++if(process.env.CRAFTMAX_CLIENT_SURVIVAL!=='yes'||process.env.MC_HOST!=='127.0.0.1')throw new Error('owned disposable loopback fixture required');
++const until=async fn=>{for(let i=0;i<200;i++){if(await fn())return;await new Promise(r=>setTimeout(r,50));}throw new Error('native livestock observation did not converge');};
++let rcon,observer,lifecycle,endpoint,client;
++try {
++ const upstream=await loadUpstream(process.env.COWORLD_DIR);
++ rcon=await Rcon.connect({host:'127.0.0.1',port:+process.env.RCON_PORT,password:process.env.RCON_PASSWORD});
++ observer=await joinOwner({port:+process.env.MC_PORT,username:'FarmOwner'});
++ await rcon.run('gamemode creative FarmOwner');await rcon.run('gamerule doMobSpawning false');
++ let policy=true,bot;
++ lifecycle=await createPlayerLifecycle({connection:{host:'127.0.0.1',port:+process.env.MC_PORT,username:'FarmProof'},ownerUuid:observer.bot.player.uuid,upstream,
++  events:{dead:false,drain:()=>[],snapshot:()=>({events:[],chat:[]})},survivalOps:['mc.feed','mc.breed'],authorize:req=>req.method==='mc.stop'?true:policy},
++  {createBridge:async(...a)=>{bot=a[0];return createBodyBridge(...a);}});
++ await rcon.run('fill -3 76 -3 6 76 4 stone');await rcon.run('fill -3 77 -3 6 81 4 air');
++ await rcon.run('tp FarmOwner 0.5 77 3.5');await rcon.run('tp FarmProof 0.5 77 0.5');await rcon.run('gamemode survival FarmProof');
++ const token=randomBytes(32).toString('hex');endpoint=await startEndpoint({token,createSession:()=>lifecycle.createSession()});
++ client=new Connector({url:endpoint.url,token});await client.connect();
++ const appeared=await client.next(m=>m.method==='body.appeared'),body=appeared.params.body;
++ for(const op of ['mc.feed','mc.breed'])assert(appeared.params.data.capabilities.ops.includes(op));
++ await client.next(m=>m.method==='mc.state');
++ const reset=async(animal='cow',food='wheat',count=2,extra='')=>{
++  await rcon.run('kill @e[tag=livestock-proof]');await rcon.run('clear FarmProof');
++  await until(()=>!bot.inventory.items().length);
++  await rcon.run(`item replace entity FarmProof hotbar.1 with ${food} 4`);
++  for(let i=0;i<count;i++)await rcon.run(`summon ${animal} ${2+i*.5} 77 0.5 {NoAI:1b,PersistenceRequired:1b,Tags:["livestock-proof","farm-${i}"],Age:0${extra}}`);
++  await bot.waitForTicks(3);
++  await until(()=>bot.entity.onGround&&bot.inventory.slots[37]?.count===4&&Object.values(bot.entities).filter(e=>e.name===animal).length===count);
++ };
++ for(const [animal,food] of Object.entries({cow:'wheat',sheep:'wheat',pig:'carrot',chicken:'wheat_seeds',rabbit:'carrot'})) {
++  await reset(animal,food,1);
++  const request={id:`feed-${animal}`,deadline_s:5},args={animal};
++  const r=await client.act('mc.feed',body,args,request);assert.equal(r.result.code,'fed',JSON.stringify(r));assert.deepEqual(r.result.evidence,{animal,fed:1});
++  assert.match(await rcon.run('data get entity FarmProof Inventory[{Slot:1b}].count'),/3/);
++  assert.match(await rcon.run('data get entity @e[tag=farm-0,limit=1] InLove'),/[1-9][0-9]*/);
++  assert.deepEqual(await client.act('mc.feed',body,args,request),r);
++ }
++ await reset();const pair=await client.act('mc.breed',body,{animal:'cow'},{id:'breed-cows',deadline_s:5});assert.equal(pair.result.code,'bred',JSON.stringify(pair));assert.deepEqual(pair.result.evidence,{animal:'cow',fed:2});
++ assert.match(await rcon.run('data get entity FarmProof Inventory[{Slot:1b}].count'),/2/);
++ for(let i=0;i<2;i++)assert.match(await rcon.run(`data get entity @e[tag=farm-${i},limit=1] InLove`),/[1-9][0-9]*/);
++ console.log('PASS native livestock: five species feed, distinct cow pair breed, native hearts + inventory loss, independent RCON, immutable replay');
++ await reset();const look=bot.lookAt;
++ const unchanged=async()=>assert.match(await rcon.run('data get entity FarmProof Inventory[{Slot:1b}].count'),/4/);
++ try{bot.lookAt=async function(...a){policy='not_in_claim';return look.apply(this,a);};const r=await client.act('mc.feed',body,{animal:'cow'},{id:'revoked'});assert.notEqual(r.result.status,'done');await unchanged();}finally{bot.lookAt=look;policy=true;}
++ await bot.waitForTicks(3);let stop;
++ try{bot.lookAt=async function(...a){stop??=client.act('mc.stop',body,{},{id:'stop-feed'});await new Promise(r=>setTimeout(r,100));return look.apply(this,a);};const r=await client.act('mc.feed',body,{animal:'cow'},{id:'stopped'});assert(stop,JSON.stringify(r));assert.equal((await stop).result.code,'stopped');assert.equal(r.result.code,'stopped');await unchanged();}finally{bot.lookAt=look;}
++ await bot.waitForTicks(3);
++ try{bot.lookAt=async function(...a){await new Promise(r=>setTimeout(r,1200));return look.apply(this,a);};const r=await client.act('mc.feed',body,{animal:'cow'},{id:'expired',deadline_s:1});assert.equal(r.result.code,'deadline',JSON.stringify(r));await unchanged();}finally{bot.lookAt=look;}
++ await bot.waitForTicks(3);const reuse=await client.act('mc.feed',body,{animal:'cow'},{id:'reuse',deadline_s:5});assert.equal(reuse.result.code,'fed',JSON.stringify(reuse));assert.deepEqual(client.violations,[]);
++ console.log('PASS native livestock: final-look policy/Stop/deadline deny sends, full unwind, subsequent real feed');
++} finally {client?.close();await endpoint?.close().catch(()=>{});await lifecycle?.close().catch(()=>{});observer?.quit();await rcon?.close();}
+diff --git a/driver/src/protocol.d.ts b/driver/src/protocol.d.ts
+index 94fe758..52f7ab1 100644
+--- a/driver/src/protocol.d.ts
++++ b/driver/src/protocol.d.ts
+@@ -33,12 +33,14 @@ type WireMenuArgs = { "items": Array<{ "icon": string; "job": string; "label": s
+ export interface OpArgsMap {
+   "mc.attack": { "kill"?: boolean; "mob": string; };
+   "mc.blueprint": { "block": string; "shape": "floor" | "wall" | "hut" | "pillar"; "size": { "x": number; "y": number; "z": number; }; "x": number; "y": number; "z": number; };
++  "mc.breed": { "animal": "cow" | "sheep" | "pig" | "chicken" | "rabbit"; };
+   "mc.clear_area": { "x": number; "x2": number; "y": number; "y2": number; "z": number; "z2": number; };
+   "mc.collect": { "block": string; "count": number; };
+   "mc.craft": { "count": number; "item": string; };
+   "mc.dig": { "expectedBlock"?: string; "x": number; "y": number; "z": number; };
+   "mc.eat": { "item"?: string; };
+   "mc.explore": { "block"?: string; "dir"?: "north" | "south" | "east" | "west"; "distance"?: number; "entity"?: string; "seconds": number; };
++  "mc.feed": { "animal": "cow" | "sheep" | "pig" | "chicken" | "rabbit"; };
+   "mc.fill_area": { "block": string; "hollow"?: boolean; "x": number; "x2": number; "y": number; "y2": number; "z": number; "z2": number; };
+   "mc.follow": { "dist": number; "player": string; "seconds": number; };
+   "mc.goto": ({ "player"?: never; "r"?: number; "x": number; "y": number; "z": number; } | { "player": string; "r"?: number; "x"?: never; "y"?: never; "z"?: never; });
+@@ -65,12 +67,14 @@ export interface OpArgsMap {
+ export interface OpDoneEvidenceMap {
+   "mc.attack": { "killed": boolean; "mob": string; };
+   "mc.blueprint": { "changed": Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }>; "completed": number; "held"?: ({ "count": number; "item": string; } | null); "skipped": Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; };
++  "mc.breed": { "animal": "cow" | "sheep" | "pig" | "chicken" | "rabbit"; "fed": 2; };
+   "mc.clear_area": { "changed": Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }>; "completed": number; "held"?: ({ "count": number; "item": string; } | null); "skipped": Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; };
+   "mc.collect": { "changed": Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }>; "completed": number; "held"?: ({ "count": number; "item": string; } | null); "skipped": Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; };
+   "mc.craft": { "count": number; "item": string; };
+   "mc.dig": { "changed": Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }>; "held": ({ "count": number; "item": string; } | null); };
+   "mc.eat": { "count": number; "item": string; };
+   "mc.explore": { "found": boolean; "pos": { "x": number; "y": number; "z": number; }; };
++  "mc.feed": { "animal": "cow" | "sheep" | "pig" | "chicken" | "rabbit"; "fed": 1; };
+   "mc.fill_area": { "changed": Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }>; "completed": number; "held"?: ({ "count": number; "item": string; } | null); "skipped": Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; };
+   "mc.follow": { "pos": { "x": number; "y": number; "z": number; }; };
+   "mc.goto": { "pos": { "x": number; "y": number; "z": number; }; };
+@@ -97,12 +101,14 @@ export interface OpDoneEvidenceMap {
+ export interface OpDoneCodeMap {
+   "mc.attack": "attacked";
+   "mc.blueprint": "blueprint_built";
++  "mc.breed": "bred";
+   "mc.clear_area": "area_cleared";
+   "mc.collect": "collected";
+   "mc.craft": "crafted";
+   "mc.dig": "broken";
+   "mc.eat": "eaten";
+   "mc.explore": "explored";
++  "mc.feed": "fed";
+   "mc.fill_area": "area_filled";
+   "mc.follow": "deadline_reached";
+   "mc.goto": "arrived";
+@@ -126,7 +132,7 @@ export interface OpDoneCodeMap {
+   "villager.say_local": "shown";
+ }
+ 
+-type ResultEvidence = { "blocks"?: Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "cancelled"?: (string | null); "changed"?: (Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }> | number); "clear"?: boolean; "completed"?: number; "count"?: number; "entities"?: Array<{ "data_class"?: "minor" | "adult"; "kind": string; "player"?: string; "pos": { "x": number; "y": number; "z": number; }; }>; "found"?: boolean; "held"?: ({ "count": number; "item": string; } | null); "inventory"?: Array<{ "count": number; "item": string; }>; "item"?: string; "items"?: Array<{ "count": number; "item": string; "slot": number; }>; "killed"?: boolean; "mob"?: string; "moderation"?: "passed" | "rewritten"; "placed"?: boolean; "pos"?: { "x": number; "y": number; "z": number; }; "replanted"?: number; "retry_after_ms"?: number; "seed"?: string; "shown"?: string; "skipped"?: Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; "slept"?: true; "slots"?: number; "what"?: "nearest_blocks" | "inventory" | "entities" | "clear_path"; };
++type ResultEvidence = { "animal"?: "cow" | "sheep" | "pig" | "chicken" | "rabbit"; "blocks"?: Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "cancelled"?: (string | null); "changed"?: (Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }> | number); "clear"?: boolean; "completed"?: number; "count"?: number; "entities"?: Array<{ "data_class"?: "minor" | "adult"; "kind": string; "player"?: string; "pos": { "x": number; "y": number; "z": number; }; }>; "fed"?: number; "found"?: boolean; "held"?: ({ "count": number; "item": string; } | null); "inventory"?: Array<{ "count": number; "item": string; }>; "item"?: string; "items"?: Array<{ "count": number; "item": string; "slot": number; }>; "killed"?: boolean; "mob"?: string; "moderation"?: "passed" | "rewritten"; "placed"?: boolean; "pos"?: { "x": number; "y": number; "z": number; }; "replanted"?: number; "retry_after_ms"?: number; "seed"?: string; "shown"?: string; "skipped"?: Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; "slept"?: true; "slots"?: number; "what"?: "nearest_blocks" | "inventory" | "entities" | "clear_path"; };
+ export type OpResult<K extends keyof OpArgsMap> = K extends keyof OpArgsMap ?
+   | { status: "done"; code: OpDoneCodeMap[K]; note: string; evidence: OpDoneEvidenceMap[K] }
+   | { status: "rejected"; code: "unknown_body" | "not_here" | "killed" | "unsupported" | "busy" | "not_in_claim" | "out_of_reach" | "inventory_full" | "no_item" | "occupied" | "no_support" | "unbreakable" | "target_changed" | "moderation_dropped" | "no_owner_online" | "rate_limited" | "not_a_container" | "container_full" | "too_late" | "invalid_region" | "switched_off" | "owner_away" | "away_cap" | "missing_materials" | "none_found" | "protected" | "blocked" | "not_night" | "hostile_near" | "already_satisfied"; note: string; evidence: ResultEvidence }
+diff --git a/driver/test-support/send-site-census.snapshot.json b/driver/test-support/send-site-census.snapshot.json
+index 46c17fc..7202388 100644
+--- a/driver/test-support/send-site-census.snapshot.json
++++ b/driver/test-support/send-site-census.snapshot.json
+@@ -1,9 +1,9 @@
+ {
+   "client-adapter/body-bridge.mjs": {
+     "classification": "reviewed-runtime",
+-    "executableSignature": "38d5e6102557391b6f7731e4a1b1365636ee2607f9e89560edef0abb0c81cfd4",
+-    "callsSignature": "9f8fc48802c85f96d575b0d2d91acad5622b8f306e93a3046fa40afac44b7e45",
+-    "callCount": 235,
++    "executableSignature": "e56455b7de9f582758e11991a69e316b41aefe5fdf1ba303f3ec99bc060996ad",
++    "callsSignature": "22672eeb3888643ba1405400a25eb6696600cc27cf461908b36700ef13721f0b",
++    "callCount": 245,
+     "sendSites": [],
+     "imports": [
+       {
+@@ -108,6 +108,12 @@
+         "target": "client-adapter/survival-reach.mjs",
+         "signature": "8021342809424c257e9a380d1fb9c24f47e0626ca465dc3e266211b3eb6077bc"
+       },
++      {
++        "kind": "ImportDeclaration",
++        "specifier": "./survival-livestock.mjs",
++        "target": "client-adapter/survival-livestock.mjs",
++        "signature": "c0041278eb2ca0b55effccd23d6cc143d2ecee667274759a5d91900a2f0f0496"
++      },
+       {
+         "kind": "ImportDeclaration",
+         "specifier": "./survival-profiles.mjs",
+@@ -318,8 +324,8 @@
+   },
+   "client-adapter/player.mjs": {
+     "classification": "reviewed-runtime",
+-    "executableSignature": "63cb5341ddb37eefedb66d29bffde128bf863d1b99c80d27aff8047b66127b10",
+-    "callsSignature": "a36970354254cab16c253b74216e3c6083c293d1928e512e5260bdf2b080a1fc",
++    "executableSignature": "a205f099ef5d4f13a2f8197cfa63b1a042dc379f98b52e405899d39eac09126a",
++    "callsSignature": "72f6220ad34631b6f848d986914b214f244de9c272302ffb2754c725cba195ca",
+     "callCount": 66,
+     "sendSites": [],
+     "imports": [
+@@ -357,9 +363,9 @@
+   },
+   "client-adapter/session.mjs": {
+     "classification": "reviewed-runtime",
+-    "executableSignature": "31213b8984221b0bfeb04fbfb0ced0c3df6afa99916d3c1752425affa1e168d8",
+-    "callsSignature": "bf002492fe8c7d4a7e5ca5676aa82d9a58a2c3b7c6d535882f77a114a3ec5740",
+-    "callCount": 697,
++    "executableSignature": "fab0c44b101d4322916a5774e943e575e1da5aefea4941e180eaecef69292b77",
++    "callsSignature": "568560799412e9937a0c3895891bd57b6c7bf13c6f9d31c0ab50673281b46eb9",
++    "callCount": 717,
+     "sendSites": [],
+     "imports": [
+       {
+@@ -585,6 +591,46 @@
+       }
+     ]
+   },
++  "client-adapter/survival-livestock.mjs": {
++    "classification": "reviewed-runtime",
++    "executableSignature": "abc48884cb1779d49f69bb7829bc2632a89ce4bf6ad56cfdc0e05fa94c133333",
++    "callsSignature": "e33a95a5f43b67fc1505f90daf3b6789ced43d14f61e8ecdb996838fc31f9441",
++    "callCount": 159,
++    "sendSites": [
++      {
++        "context": "<module>/installLivestockFence",
++        "callee": "g.send",
++        "type": "CallExpression",
++        "signature": "889c39457d0484f5f31698299db0d584fbfa96bbed3b1695aee8bf4490baad5a"
++      }
++    ],
++    "imports": [
++      {
++        "kind": "ImportDeclaration",
++        "specifier": "node:perf_hooks",
++        "target": null,
++        "signature": "e1ed67f2811f4ecacd7b54d665ef5b8c878a69c71cc0dc0db54f54bcce1fa97c"
++      },
++      {
++        "kind": "ImportDeclaration",
++        "specifier": "./task-port.mjs",
++        "target": "client-adapter/task-port.mjs",
++        "signature": "2b175ad9e26a609bef062111ee2900a152918fc8fe4328890b0058c01cfcf3df"
++      },
++      {
++        "kind": "ImportDeclaration",
++        "specifier": "./components.mjs",
++        "target": "client-adapter/components.mjs",
++        "signature": "baf7c94424128fda35791827b7cf0bdd5aa63cda9248d880dc2762672ee9facc"
++      },
++      {
++        "kind": "ImportDeclaration",
++        "specifier": "./guard.mjs",
++        "target": "client-adapter/guard.mjs",
++        "signature": "b523e77912899371f5dedc505fa7d19250572b7324dc556274ae2e1651e473aa"
++      }
++    ]
++  },
+   "client-adapter/survival-profiles.mjs": {
+     "classification": "reviewed-runtime",
+     "executableSignature": "3e01dc2b63eea8499e59d422c10b753f7eb998a6990b5e8e04f818d9756fe6db",
+@@ -5106,6 +5152,118 @@
+       }
+     ]
+   },
++  "driver/spike/client-livestock.mjs": {
++    "classification": "fixture-only",
++    "executableSignature": "64562079e73e97705b5ee4d19bb50bada3ccd0a0095653b2ddeee086b663f471",
++    "callsSignature": "6c9db54cecbfed03027789a6e5517d398a4675ecf86890958cc4b22e5eb6b6c5",
++    "callCount": 98,
++    "sendSites": [
++      {
++        "context": "<module>/r",
++        "callee": "client.act",
++        "type": "CallExpression",
++        "signature": "c2d14ce07144786dec9ee46e5bf46925cc07b78cc4321ae28a7d63ccd4572afd"
++      },
++      {
++        "context": "<module>",
++        "callee": "client.act",
++        "type": "CallExpression",
++        "signature": "c2d14ce07144786dec9ee46e5bf46925cc07b78cc4321ae28a7d63ccd4572afd"
++      },
++      {
++        "context": "<module>/pair",
++        "callee": "client.act",
++        "type": "CallExpression",
++        "signature": "5703f506c4a4ca0524cfbd09c5c141045781443a956c56f68c54f154597979d9"
++      },
++      {
++        "context": "<module>/r",
++        "callee": "client.act",
++        "type": "CallExpression",
++        "signature": "da9d4ffd6ac306b1d3950919436ea448167cd4ebaa42ceb8d44e5d17d94fcf2c"
++      },
++      {
++        "context": "<module>",
++        "callee": "client.act",
++        "type": "CallExpression",
++        "signature": "305f2667996b3ec58b7ab2c8931ca56e7617d0e84289d676865a84686c84d55a"
++      },
++      {
++        "context": "<module>/r",
++        "callee": "client.act",
++        "type": "CallExpression",
++        "signature": "1d6af59ee11cb9b7849e0c683302c23d7d3a1458db939c288695cf15d875596a"
++      },
++      {
++        "context": "<module>/r",
++        "callee": "client.act",
++        "type": "CallExpression",
++        "signature": "0feff6845f489ffd96e5bffbd0690bbcb3ec9874335c148e18ead2d022566a63"
++      },
++      {
++        "context": "<module>/reuse",
++        "callee": "client.act",
++        "type": "CallExpression",
++        "signature": "4f0b1045aced40224cb89cde556e1817de50a805bcb866e07ddf1723e0d9534b"
++      }
++    ],
++    "imports": [
++      {
++        "kind": "ImportDeclaration",
++        "specifier": "node:assert/strict",
++        "target": null,
++        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
++      },
++      {
++        "kind": "ImportDeclaration",
++        "specifier": "node:crypto",
++        "target": null,
++        "signature": "2f407bae0d4a899e2d1a0ac7cf1c8a44ed26587e7efca5f7dcc0ab9a80b45a79"
++      },
++      {
++        "kind": "ImportDeclaration",
++        "specifier": "../src/owner.mjs",
++        "target": "driver/src/owner.mjs",
++        "signature": "ccccc936a262f110db9e18025858d3d6174a402d83a4612158191b1aef37ba99"
++      },
++      {
++        "kind": "ImportDeclaration",
++        "specifier": "../src/rcon.mjs",
++        "target": "driver/src/rcon.mjs",
++        "signature": "01b0de670fe539f608fe0bca33cba7580e66215831f985ba94daeaa8f7a14507"
++      },
++      {
++        "kind": "ImportDeclaration",
++        "specifier": "../src/client.mjs",
++        "target": "driver/src/client.mjs",
++        "signature": "ad194f3ffc815b0f6aa4ee959359e78d23fbb746863866e122aca4717a0d64a8"
++      },
++      {
++        "kind": "ImportDeclaration",
++        "specifier": "../../client-adapter/upstream.mjs",
++        "target": "client-adapter/upstream.mjs",
++        "signature": "44c6328b1306661c7b26ba5e6d84f863863e290b7d6cb7d42c847a1f59007c72"
++      },
++      {
++        "kind": "ImportDeclaration",
++        "specifier": "../../client-adapter/body-bridge.mjs",
++        "target": "client-adapter/body-bridge.mjs",
++        "signature": "a4beb5c05cb1c5ab3cff970316c209031ba4efa3cd026de056d257c9c5dcaddc"
++      },
++      {
++        "kind": "ImportDeclaration",
++        "specifier": "../../client-adapter/player.mjs",
++        "target": "client-adapter/player.mjs",
++        "signature": "523abde1d74824cbe137e05ffc24d7ac353d3e54f6ab3f0d7c78c8750220a614"
++      },
++      {
++        "kind": "ImportDeclaration",
++        "specifier": "../../client-adapter/endpoint.mjs",
++        "target": "client-adapter/endpoint.mjs",
++        "signature": "445af155daa6e6d7afd4f9d46c6e8fb95508dcca5c88283c1d853bb5e133f05d"
++      }
++    ]
++  },
+   "driver/spike/client-mobile-attack.mjs": {
+     "classification": "fixture-only",
+     "executableSignature": "b6ebfbea5c51c6d1f8fa28ea46aadb23e2c148473d2c99ab39d6a8dfb5f0a990",
+diff --git a/driver/test/client-survival-livestock.test.mjs b/driver/test/client-survival-livestock.test.mjs
+new file mode 100644
+index 0000000..7435bfd
+--- /dev/null
++++ b/driver/test/client-survival-livestock.test.mjs
+@@ -0,0 +1,74 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {EventEmitter} from 'node:events';
++import {Vec3} from 'vec3';
++import {installLivestockFence,runNativeLivestock} from '../../client-adapter/survival-livestock.mjs';
++import {validateMessage,validateResult} from '../src/schema.mjs';
++import {createWireSession} from '../../client-adapter/session.mjs';
++function fixture({op='mc.feed',effect=true,look=()=>{},policy=()=>true,packet=p=>p}={}) {
++ let time=0,sends=0,checks=0;
++ const client=new EventEmitter(),kernel={},bot=new EventEmitter();
++ Object.assign(bot,{_client:client,entity:{id:1,position:new Vec3(.5,64,.5),onGround:true,velocity:{set(){}}},health:20,game:{gameMode:'survival'},
++  inventory:{slots:Array(46).fill(null),items(){return this.slots.filter(Boolean);}},registry:{items:{1:{name:'wheat'}},entitiesByName:{cow:{metadataKeys:['custom_name','baby']}}},
++  physics:{simulatePlayer(){return {pos:bot.entity.position.clone(),apply(target){target.entity.position=this.pos;}};}},pathfinder:{goto(){},setGoal(){}},setControlState(){},clearControlStates(){},
++  blockAt:()=>({name:'air'}),world:{raycast:()=>null},
++  async equip(item){client.write('held_item_slot',{slotId:item.slot-36});bot.heldItem=item;},
++  async lookAt(){await look(f);},async activateEntity(e){client.write('use_entity',packet({target:e.id,mouse:0,hand:0}));}});
++ bot.inventory.slots[37]={name:'wheat',count:4,slot:37};
++ bot.entities=Object.fromEntries([2,3].map(id=>[id,{id,name:'cow',type:'animal',width:.9,height:1.4,metadata:[],position:new Vec3(2+(id-2)*.5,64,.5)}]));
++ client.write=(name,p)=>{if(name!=='use_entity')return;sends++;if(effect){const old=bot.inventory.slots[37];bot.inventory.slots[37]={...old,count:old.count-1};bot.heldItem=bot.inventory.slots[37];client.emit('entity_status',{entityId:p.target,entityStatus:18});client.emit('set_slot',{windowId:0,slot:37,item:{itemId:1,itemCount:old.count-1}});}};
++ installLivestockFence(bot,kernel);
++ const ctx={bot,kernel,op,args:{animal:'cow'},options:{expiresAt:1000,validateEffect:p=>{checks++;return policy(p,f);}},nearOthers:()=>false,observe:()=>({connected:true,own:{dead:false},entities:Object.values(bot.entities).map(e=>({...e,visible:true,loaded:true}))}),now:()=>time,poll:async()=>{time+=100;}};
++ const f={...ctx,ctx,run:()=>runNativeLivestock(ctx),setTime:n=>{time=n;},get sends(){return sends;},get checks(){return checks;}};return f;
++}
++test('strict schemas constrain species, fields and operation-specific evidence',()=>{
++ for(const op of ['mc.feed','mc.breed']){
++  const m={jsonrpc:'2.0',id:'feed',method:op,params:{body:'h_test',deadline_s:5,args:{animal:'cow'}}};
++  assert.equal(validateMessage('to_adapter',m).ok,true);
++  for(const args of [{animal:'wolf'},{animal:'cow',count:10},{animal:'minecraft:cow'},{}])assert.equal(validateMessage('to_adapter',{...m,params:{...m.params,args}}).ok,false);
++  const result={status:'done',code:op==='mc.feed'?'fed':'bred',note:'',evidence:{animal:'cow',fed:op==='mc.feed'?1:2}};
++  assert.equal(validateResult(op,result).ok,true);assert.equal(validateResult(op,{...result,evidence:{animal:'cow',fed:3}}).ok,false);
++ }
++});
++test('native feed and distinct-pair breed require hearts plus exact inbound food loss',async()=>{
++ for(const op of ['mc.feed','mc.breed']){const f=fixture({op});assert.deepEqual((await f.run()).evidence,{animal:'cow',fed:op==='mc.feed'?1:2});assert.equal(f.sends,op==='mc.feed'?1:2);assert.equal(f.kernel.livestockExecution,null);assert.equal(f.client,undefined);assert.equal(f.bot._client.listenerCount('entity_status'),0);}
++ const f=fixture({effect:false});await assert.rejects(f.run(),e=>e.code==='cleanup_failed');assert.equal(f.kernel.fenced,true);
++});
++test('late look revocation, deadline, target replacement and unsafe metadata prevent sends',async()=>{
++ for(const look of [f=>{f.ctx.options.validateEffect=()=>false;},f=>f.setTime(1001),f=>{f.bot.entities[2]={...f.bot.entities[2]};},f=>{f.bot.entities[2].metadata[0]='named';},f=>{f.bot.entities[2].metadata[1]=true;},f=>{f.bot.entities[2].position.x=10;}]){
++  const f=fixture({look});await assert.rejects(f.run());assert.equal(f.sends,0);assert.equal(f.kernel.livestockExecution,null);
++ }
++});
++test('final packet gate refuses wrong target, hand, attack and callback-mutated target',async()=>{
++ for(const packet of [p=>({...p,target:3}),p=>({...p,mouse:1}),p=>({...p,hand:1})]){const f=fixture({packet});await assert.rejects(f.run());assert.equal(f.sends,0);}
++ const f=fixture({look:f=>{const prior=f.ctx.options.validateEffect;f.ctx.options.validateEffect=p=>{f.bot.entities[2].position.x+=.001;return prior(p);};}});await assert.rejects(f.run());assert.equal(f.sends,0);
++});
++test('preflight pair rejects named second animal without consuming first food',async()=>{const f=fixture({op:'mc.breed'});f.bot.entities[3].metadata[0]='pet';await assert.rejects(f.run());assert.equal(f.sends,0);});
++test('hotbar, survival, vanilla components, reachable and visible target are mandatory',async()=>{
++ for(const change of [f=>{f.bot.inventory.slots[37].components=[{type:'food',data:{}}];},f=>{f.bot.game.gameMode='creative';},f=>{f.bot.inventory.slots[45]={name:'wheat'};},f=>{f.bot.world.raycast=()=>({});}]){const f=fixture();change(f);try{const r=await f.run();assert.notEqual(r.receipt.status,'done');}catch(e){assert(e.code);}assert.equal(f.sends,0);}
++});
++test('eligible hotbar food is selected past earlier unusable or insufficient stacks',async()=>{
++ for(const slot of [9,36]){const f=fixture({op:'mc.breed'});f.bot.inventory.slots[slot]={name:'wheat',count:slot===9?64:1,slot};
++  assert.deepEqual((await f.run()).evidence,{animal:'cow',fed:2});assert.equal(f.sends,2);assert.equal(f.bot.inventory.slots[slot].count,slot===9?64:1);
++ }
++});
++test('late survival-mode loss sends nothing, releases cleanly and permits reuse',async()=>{
++ const f=fixture({look:f=>{f.bot.game.gameMode='creative';}});
++ await assert.rejects(f.run(),e=>e.code==='unsupported');assert.equal(f.sends,0);assert.equal(f.kernel.livestockExecution,null);assert.notEqual(f.kernel.fenced,true);
++ f.bot.game.gameMode='survival';f.bot.lookAt=async()=>{};assert.equal((await f.run()).receipt.status,'done');assert.equal(f.sends,1);
++});
++test('final packet callback revalidates survival mode before any native effect',async()=>{
++ const f=fixture({look:f=>{const prior=f.ctx.options.validateEffect;f.ctx.options.validateEffect=p=>{f.bot.game.gameMode='creative';return prior(p);};}});
++ await assert.rejects(f.run(),e=>e.code==='unsupported');assert.equal(f.sends,0);assert.equal(f.kernel.livestockExecution,null);
++});
++test('physics and navigation cannot extend feeding authority',async()=>{
++ const f=fixture({look:f=>{assert.throws(()=>f.bot.pathfinder.goto({}),e=>e.code==='unsupported');const s=f.bot.physics.simulatePlayer();s.pos.x++;s.apply(f.bot);assert.equal(f.bot.entity.position.x,.5);}});await assert.rejects(f.run());assert.equal(f.sends,0);
++});
++test('wire advertisement is optional and cannot advertise a missing implementation',async()=>{
++ const observe=()=>({connected:true,sessionId:'s',sequence:1,own:{pos:{x:0,y:64,z:0},hp:20},inventory:[],entities:[]});
++ for(const enabled of [false,true]){const events=[];const bridge={observe,port:{quarantined:false,stop:async()=>{}},survivalOps:['mc.feed','mc.breed'],...(enabled?{runLivestock(){}}:{}),close:async()=>{}};
++  const session=createWireSession({bridge,bodyId:'h_test',name:'[AI] Player',owner:{player:'p_test',data_class:'minor'},authorize:()=>true});
++  await session.announce((method,p)=>events.push({method,p}));const caps=events.find(e=>e.method==='body.appeared').p.data.capabilities.ops;
++  assert.equal(caps.includes('mc.feed'),enabled);assert.equal(caps.includes('mc.breed'),enabled);await session.close();
++ }
++});
+diff --git a/driver/test/schema.test.mjs b/driver/test/schema.test.mjs
+index 0885f9e..58c73e9 100644
+--- a/driver/test/schema.test.mjs
++++ b/driver/test/schema.test.mjs
+@@ -94,7 +94,7 @@ test('every action and event in wire.md has a schema, and nothing else does', ()
+   const events = tableUnder('## Events').map((r) => ticks(r[0])[0]).sort();
+   assert.deepEqual(opNames(), ops);
+   assert.deepEqual(eventNames(), events);
+-  assert.equal(ops.length, 29);
++  assert.equal(ops.length, 31);
+   assert.equal(events.length, 10);
+   for (const op of ops) assert.ok(actionSchema(op)?.properties?.args, `${op} has args`);
+   for (const ev of events) assert.ok(eventSchema(ev)?.properties?.data, `${ev} has data`);
+@@ -116,7 +116,7 @@ test('index.json matches the files', () => {
+ test('tasks and instant actions follow wire.md', () => {
+   const tasks = opNames().filter((op) => opKind(op) === 'task');
+   const instant = opNames().filter((op) => opKind(op) === 'instant');
+-  assert.deepEqual(tasks, ['mc.attack', 'mc.blueprint', 'mc.clear_area', 'mc.collect', 'mc.craft', 'mc.dig', 'mc.eat', 'mc.explore', 'mc.fill_area', 'mc.follow', 'mc.goto', 'mc.harvest', 'mc.pickup', 'mc.place', 'mc.sleep', 'mc.smelt', 'mc.store', 'mc.take', 'mc.till_sow', 'mc.torch', 'mc.view_container', 'villager.move']);
++  assert.deepEqual(tasks, ['mc.attack', 'mc.blueprint', 'mc.breed', 'mc.clear_area', 'mc.collect', 'mc.craft', 'mc.dig', 'mc.eat', 'mc.explore', 'mc.feed', 'mc.fill_area', 'mc.follow', 'mc.goto', 'mc.harvest', 'mc.pickup', 'mc.place', 'mc.sleep', 'mc.smelt', 'mc.store', 'mc.take', 'mc.till_sow', 'mc.torch', 'mc.view_container', 'villager.move']);
+   assert.deepEqual(instant, ['mc.query', 'mc.reply', 'mc.stop', 'menu.open', 'villager.look', 'villager.say', 'villager.say_local']);
+ });
+ 
+diff --git a/sdk/js/src/protocol.d.ts b/sdk/js/src/protocol.d.ts
+index 94fe758..52f7ab1 100644
+--- a/sdk/js/src/protocol.d.ts
++++ b/sdk/js/src/protocol.d.ts
+@@ -33,12 +33,14 @@ type WireMenuArgs = { "items": Array<{ "icon": string; "job": string; "label": s
+ export interface OpArgsMap {
+   "mc.attack": { "kill"?: boolean; "mob": string; };
+   "mc.blueprint": { "block": string; "shape": "floor" | "wall" | "hut" | "pillar"; "size": { "x": number; "y": number; "z": number; }; "x": number; "y": number; "z": number; };
++  "mc.breed": { "animal": "cow" | "sheep" | "pig" | "chicken" | "rabbit"; };
+   "mc.clear_area": { "x": number; "x2": number; "y": number; "y2": number; "z": number; "z2": number; };
+   "mc.collect": { "block": string; "count": number; };
+   "mc.craft": { "count": number; "item": string; };
+   "mc.dig": { "expectedBlock"?: string; "x": number; "y": number; "z": number; };
+   "mc.eat": { "item"?: string; };
+   "mc.explore": { "block"?: string; "dir"?: "north" | "south" | "east" | "west"; "distance"?: number; "entity"?: string; "seconds": number; };
++  "mc.feed": { "animal": "cow" | "sheep" | "pig" | "chicken" | "rabbit"; };
+   "mc.fill_area": { "block": string; "hollow"?: boolean; "x": number; "x2": number; "y": number; "y2": number; "z": number; "z2": number; };
+   "mc.follow": { "dist": number; "player": string; "seconds": number; };
+   "mc.goto": ({ "player"?: never; "r"?: number; "x": number; "y": number; "z": number; } | { "player": string; "r"?: number; "x"?: never; "y"?: never; "z"?: never; });
+@@ -65,12 +67,14 @@ export interface OpArgsMap {
+ export interface OpDoneEvidenceMap {
+   "mc.attack": { "killed": boolean; "mob": string; };
+   "mc.blueprint": { "changed": Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }>; "completed": number; "held"?: ({ "count": number; "item": string; } | null); "skipped": Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; };
++  "mc.breed": { "animal": "cow" | "sheep" | "pig" | "chicken" | "rabbit"; "fed": 2; };
+   "mc.clear_area": { "changed": Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }>; "completed": number; "held"?: ({ "count": number; "item": string; } | null); "skipped": Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; };
+   "mc.collect": { "changed": Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }>; "completed": number; "held"?: ({ "count": number; "item": string; } | null); "skipped": Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; };
+   "mc.craft": { "count": number; "item": string; };
+   "mc.dig": { "changed": Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }>; "held": ({ "count": number; "item": string; } | null); };
+   "mc.eat": { "count": number; "item": string; };
+   "mc.explore": { "found": boolean; "pos": { "x": number; "y": number; "z": number; }; };
++  "mc.feed": { "animal": "cow" | "sheep" | "pig" | "chicken" | "rabbit"; "fed": 1; };
+   "mc.fill_area": { "changed": Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }>; "completed": number; "held"?: ({ "count": number; "item": string; } | null); "skipped": Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; };
+   "mc.follow": { "pos": { "x": number; "y": number; "z": number; }; };
+   "mc.goto": { "pos": { "x": number; "y": number; "z": number; }; };
+@@ -97,12 +101,14 @@ export interface OpDoneEvidenceMap {
+ export interface OpDoneCodeMap {
+   "mc.attack": "attacked";
+   "mc.blueprint": "blueprint_built";
++  "mc.breed": "bred";
+   "mc.clear_area": "area_cleared";
+   "mc.collect": "collected";
+   "mc.craft": "crafted";
+   "mc.dig": "broken";
+   "mc.eat": "eaten";
+   "mc.explore": "explored";
++  "mc.feed": "fed";
+   "mc.fill_area": "area_filled";
+   "mc.follow": "deadline_reached";
+   "mc.goto": "arrived";
+@@ -126,7 +132,7 @@ export interface OpDoneCodeMap {
+   "villager.say_local": "shown";
+ }
+ 
+-type ResultEvidence = { "blocks"?: Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "cancelled"?: (string | null); "changed"?: (Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }> | number); "clear"?: boolean; "completed"?: number; "count"?: number; "entities"?: Array<{ "data_class"?: "minor" | "adult"; "kind": string; "player"?: string; "pos": { "x": number; "y": number; "z": number; }; }>; "found"?: boolean; "held"?: ({ "count": number; "item": string; } | null); "inventory"?: Array<{ "count": number; "item": string; }>; "item"?: string; "items"?: Array<{ "count": number; "item": string; "slot": number; }>; "killed"?: boolean; "mob"?: string; "moderation"?: "passed" | "rewritten"; "placed"?: boolean; "pos"?: { "x": number; "y": number; "z": number; }; "replanted"?: number; "retry_after_ms"?: number; "seed"?: string; "shown"?: string; "skipped"?: Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; "slept"?: true; "slots"?: number; "what"?: "nearest_blocks" | "inventory" | "entities" | "clear_path"; };
++type ResultEvidence = { "animal"?: "cow" | "sheep" | "pig" | "chicken" | "rabbit"; "blocks"?: Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "cancelled"?: (string | null); "changed"?: (Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }> | number); "clear"?: boolean; "completed"?: number; "count"?: number; "entities"?: Array<{ "data_class"?: "minor" | "adult"; "kind": string; "player"?: string; "pos": { "x": number; "y": number; "z": number; }; }>; "fed"?: number; "found"?: boolean; "held"?: ({ "count": number; "item": string; } | null); "inventory"?: Array<{ "count": number; "item": string; }>; "item"?: string; "items"?: Array<{ "count": number; "item": string; "slot": number; }>; "killed"?: boolean; "mob"?: string; "moderation"?: "passed" | "rewritten"; "placed"?: boolean; "pos"?: { "x": number; "y": number; "z": number; }; "replanted"?: number; "retry_after_ms"?: number; "seed"?: string; "shown"?: string; "skipped"?: Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; "slept"?: true; "slots"?: number; "what"?: "nearest_blocks" | "inventory" | "entities" | "clear_path"; };
+ export type OpResult<K extends keyof OpArgsMap> = K extends keyof OpArgsMap ?
+   | { status: "done"; code: OpDoneCodeMap[K]; note: string; evidence: OpDoneEvidenceMap[K] }
+   | { status: "rejected"; code: "unknown_body" | "not_here" | "killed" | "unsupported" | "busy" | "not_in_claim" | "out_of_reach" | "inventory_full" | "no_item" | "occupied" | "no_support" | "unbreakable" | "target_changed" | "moderation_dropped" | "no_owner_online" | "rate_limited" | "not_a_container" | "container_full" | "too_late" | "invalid_region" | "switched_off" | "owner_away" | "away_cap" | "missing_materials" | "none_found" | "protected" | "blocked" | "not_night" | "hostile_near" | "already_satisfied"; note: string; evidence: ResultEvidence }
+diff --git a/spec/v0.1/codes.json b/spec/v0.1/codes.json
+index da2fb68..6380816 100644
+--- a/spec/v0.1/codes.json
++++ b/spec/v0.1/codes.json
+@@ -28,7 +28,9 @@
+       "explored",
+       "attacked",
+       "eaten",
+-      "slept"
++      "slept",
++      "fed",
++      "bred"
+     ],
+     "rejected": [
+       "unknown_body",
+@@ -111,7 +113,9 @@
+     "mc.explore": "explored",
+     "mc.attack": "attacked",
+     "mc.eat": "eaten",
+-    "mc.sleep": "slept"
++    "mc.sleep": "slept",
++    "mc.feed": "fed",
++    "mc.breed": "bred"
+   },
+   "jsonrpc_errors": [
+     {
+diff --git a/spec/v0.1/examples/valid/action.mc.breed.json b/spec/v0.1/examples/valid/action.mc.breed.json
+new file mode 100644
+index 0000000..904e7d0
+--- /dev/null
++++ b/spec/v0.1/examples/valid/action.mc.breed.json
+@@ -0,0 +1,17 @@
++{
++  "direction": "to_adapter",
++  "kind": "action",
++  "op": "mc.breed",
++  "message": {
++    "jsonrpc": "2.0",
++    "id": "breed",
++    "method": "mc.breed",
++    "params": {
++      "body": "h_test",
++      "deadline_s": 5,
++      "args": {
++        "animal": "cow"
++      }
++    }
++  }
++}
+diff --git a/spec/v0.1/examples/valid/action.mc.feed.json b/spec/v0.1/examples/valid/action.mc.feed.json
+new file mode 100644
+index 0000000..f1649ee
+--- /dev/null
++++ b/spec/v0.1/examples/valid/action.mc.feed.json
+@@ -0,0 +1,17 @@
++{
++  "direction": "to_adapter",
++  "kind": "action",
++  "op": "mc.feed",
++  "message": {
++    "jsonrpc": "2.0",
++    "id": "feed",
++    "method": "mc.feed",
++    "params": {
++      "body": "h_test",
++      "deadline_s": 5,
++      "args": {
++        "animal": "cow"
++      }
++    }
++  }
++}
+diff --git a/spec/v0.1/examples/valid/result.mc.breed.json b/spec/v0.1/examples/valid/result.mc.breed.json
+new file mode 100644
+index 0000000..c02862c
+--- /dev/null
++++ b/spec/v0.1/examples/valid/result.mc.breed.json
+@@ -0,0 +1,18 @@
++{
++  "direction": "to_runtime",
++  "kind": "result",
++  "op": "mc.breed",
++  "message": {
++    "jsonrpc": "2.0",
++    "id": "breed",
++    "result": {
++      "status": "done",
++      "code": "bred",
++      "note": "",
++      "evidence": {
++        "animal": "cow",
++        "fed": 2
++      }
++    }
++  }
++}
+diff --git a/spec/v0.1/examples/valid/result.mc.feed.json b/spec/v0.1/examples/valid/result.mc.feed.json
+new file mode 100644
+index 0000000..d0a8d65
+--- /dev/null
++++ b/spec/v0.1/examples/valid/result.mc.feed.json
+@@ -0,0 +1,18 @@
++{
++  "direction": "to_runtime",
++  "kind": "result",
++  "op": "mc.feed",
++  "message": {
++    "jsonrpc": "2.0",
++    "id": "feed",
++    "result": {
++      "status": "done",
++      "code": "fed",
++      "note": "",
++      "evidence": {
++        "animal": "cow",
++        "fed": 1
++      }
++    }
++  }
++}
+diff --git a/spec/v0.1/index.json b/spec/v0.1/index.json
+index ff1600f..8db5dab 100644
+--- a/spec/v0.1/index.json
++++ b/spec/v0.1/index.json
+@@ -159,6 +159,16 @@
+       "file": "ops/mc.sleep.json",
+       "kind": "task",
+       "done_code": "slept"
++    },
++    "mc.feed": {
++      "file": "ops/mc.feed.json",
++      "kind": "task",
++      "done_code": "fed"
++    },
++    "mc.breed": {
++      "file": "ops/mc.breed.json",
++      "kind": "task",
++      "done_code": "bred"
+     }
+   },
+   "events": {
+diff --git a/spec/v0.1/ops/mc.breed.json b/spec/v0.1/ops/mc.breed.json
+new file mode 100644
+index 0000000..64285a2
+--- /dev/null
++++ b/spec/v0.1/ops/mc.breed.json
+@@ -0,0 +1,81 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.breed.json",
++  "title": "mc.breed params",
++  "description": "Optional stationary native player capability. Feed 2 distinct unnamed adult farm animals; confirmed love status and exact food loss, not an offspring claim. No navigation, pets or villagers.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "body",
++    "deadline_s",
++    "args"
++  ],
++  "properties": {
++    "body": {
++      "$ref": "../defs.json#/$defs/body_id"
++    },
++    "deadline_s": {
++      "$ref": "../defs.json#/$defs/deadline_s"
++    },
++    "args": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "animal"
++      ],
++      "properties": {
++        "animal": {
++          "type": "string",
++          "enum": [
++            "cow",
++            "sheep",
++            "pig",
++            "chicken",
++            "rabbit"
++          ]
++        }
++      }
++    }
++  },
++  "$defs": {
++    "done": {
++      "type": "object",
++      "required": [
++        "status",
++        "code",
++        "evidence"
++      ],
++      "properties": {
++        "status": {
++          "const": "done"
++        },
++        "code": {
++          "const": "bred"
++        },
++        "evidence": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "animal",
++            "fed"
++          ],
++          "properties": {
++            "animal": {
++              "type": "string",
++              "enum": [
++                "cow",
++                "sheep",
++                "pig",
++                "chicken",
++                "rabbit"
++              ]
++            },
++            "fed": {
++              "const": 2
++            }
++          }
++        }
++      }
++    }
++  }
++}
+diff --git a/spec/v0.1/ops/mc.feed.json b/spec/v0.1/ops/mc.feed.json
+new file mode 100644
+index 0000000..acaf3d9
+--- /dev/null
++++ b/spec/v0.1/ops/mc.feed.json
+@@ -0,0 +1,81 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.feed.json",
++  "title": "mc.feed params",
++  "description": "Optional stationary native player capability. Feed 1 distinct unnamed adult farm animals; confirmed love status and exact food loss, not an offspring claim. No navigation, pets or villagers.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "body",
++    "deadline_s",
++    "args"
++  ],
++  "properties": {
++    "body": {
++      "$ref": "../defs.json#/$defs/body_id"
++    },
++    "deadline_s": {
++      "$ref": "../defs.json#/$defs/deadline_s"
++    },
++    "args": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "animal"
++      ],
++      "properties": {
++        "animal": {
++          "type": "string",
++          "enum": [
++            "cow",
++            "sheep",
++            "pig",
++            "chicken",
++            "rabbit"
++          ]
++        }
++      }
++    }
++  },
++  "$defs": {
++    "done": {
++      "type": "object",
++      "required": [
++        "status",
++        "code",
++        "evidence"
++      ],
++      "properties": {
++        "status": {
++          "const": "done"
++        },
++        "code": {
++          "const": "fed"
++        },
++        "evidence": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "animal",
++            "fed"
++          ],
++          "properties": {
++            "animal": {
++              "type": "string",
++              "enum": [
++                "cow",
++                "sheep",
++                "pig",
++                "chicken",
++                "rabbit"
++              ]
++            },
++            "fed": {
++              "const": 1
++            }
++          }
++        }
++      }
++    }
++  }
++}
+diff --git a/spec/v0.1/result.schema.json b/spec/v0.1/result.schema.json
+index 28de235..c330fdc 100644
+--- a/spec/v0.1/result.schema.json
++++ b/spec/v0.1/result.schema.json
+@@ -127,6 +127,21 @@
+         },
+         "mob": {
+           "$ref": "defs.json#/$defs/resource_id"
++        },
++        "animal": {
++          "type": "string",
++          "enum": [
++            "cow",
++            "sheep",
++            "pig",
++            "chicken",
++            "rabbit"
++          ]
++        },
++        "fed": {
++          "type": "integer",
++          "minimum": 1,
++          "maximum": 2
+         }
+       }
+     }
+@@ -165,7 +180,9 @@
+             "explored",
+             "attacked",
+             "eaten",
+-            "slept"
++            "slept",
++            "fed",
++            "bred"
+           ]
+         }
+       }
+
+FULL CONTEXT client-adapter/session.mjs
+// Partial session; server protection is opt-in at the body bridge, not #35 completion.
+// Narrow plain-stack container/pickup profile; no general claims or copied primitives.
+import { randomUUID } from 'node:crypto';
+import { ownSlots, room, bareDrop, exactDelta, transferItems } from './items.mjs';
+import { partialPickupCount } from './partial-pickup.mjs';
+import { uniformComponents, componentDelta } from './components.mjs';
+import { validateMessage, validateResult, validateEvent, schemas } from '../driver/src/schema.mjs';
+import { performance } from 'node:perf_hooks';
+import { PortError } from './task-port.mjs';
+import { smeltOutput } from './survival-profiles.mjs';
+
+const clone = x => structuredClone(x);
+const rejected = new Set(schemas.get('result.schema.json').oneOf[1].properties.code.enum);
+const cancellations = new Set(['stopped', 'killed', 'disconnected', 'crossing', 'body_gone']);
+const ops = ['mc.goto', 'mc.follow', 'mc.dig', 'mc.place', 'mc.stop', 'mc.query', 'mc.take', 'mc.store', 'mc.view_container', 'mc.pickup'];
+// Partial placement deliberately excludes orientation, gravity and item/block aliases.
+const placeable = new Set(['minecraft:dirt', 'minecraft:stone', 'minecraft:cobblestone']);
+const countItem = (o, item) => inventory(o).filter(s => s.item === item).reduce((n, s) => n + s.count, 0);
+const air = name => ['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air'].includes(name);
+function resource(name) {
+  const value = typeof name === 'string' && !name.includes(':') ? `minecraft:${name}` : name;
+  if (typeof value !== 'string' || value.length > 128 || !/^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(value)) throw new Error('invalid resource');
+  return value;
+}
+function pos(p) {
+  if (!p || !['x', 'y', 'z'].every(k => Number.isFinite(p[k]))) throw new Error('missing position');
+  const out = Object.fromEntries(['x', 'y', 'z'].map(k => [k, Math.floor(p[k])]));
+  if (Math.abs(out.x) > 30000000 || Math.abs(out.z) > 30000000 || out.y < -2048 || out.y > 2047) throw new Error('position outside wire bounds');
+  return out;
+}
+const same = (a, b) => ['x', 'y', 'z'].every(k => a[k] === b[k]);
+function relative(e, origin, block = false) {
+  const p = Object.fromEntries(['x', 'y', 'z'].map(k => [k, origin[k] + e[`d${k}`]]));
+  // Upstream block deltas are rounded to .01; the underlying block is integral.
+  return pos(block ? Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Math.round(v)])) : p);
+}
+function stack(s) {
+  if (!s || !Number.isInteger(s.count) || s.count < 1 || s.count > 64) throw new Error('invalid stack');
+  return { item: resource(s.name), count: s.count };
+}
+const inventory = o => ownSlots(o).map(stack);
+function blocks(entries, o) {
+  return (entries ?? []).slice(0, 4096).map(e => ({ pos: relative(e, o.own.pos, true), block: resource(e.name) }));
+}
+function nearest(o) {
+  const unique = new Map();
+  for (const b of [...blocks(o.near, o), ...blocks(o.view, o)]) unique.set(JSON.stringify(b.pos), b);
+  const distance = b => Math.hypot(...['x', 'y', 'z'].map(k => b.pos[k] - o.own.pos[k]));
+  return [...unique.values()].sort((a, b) => distance(a) - distance(b)).slice(0, 4096);
+}
+function entities(o, owner) {
+  // Upstream only authenticates the linked owner. Never infer identities from names.
+  return (o.entities ?? []).filter(e => !e.isPlayer || (e.isOwner === true && e.loaded === true)).slice(0, 256)
+    .map(e => ({ kind: resource(e.isPlayer ? 'player' : e.name), pos: e.pos ? pos(e.pos) : relative(e, o.own.pos),
+      ...(e.isPlayer ? owner : {}) }));
+}
+function linkedOwner(o) {
+  const entries = (o.entities ?? []).filter(e => e.isPlayer === true && e.isOwner === true && e.loaded === true);
+  return entries.length === 1 ? entries[0] : null;
+}
+function ownerPosition(o) {
+  const e = linkedOwner(o);
+  if (!e) return null;
+  return e.pos ?? Object.fromEntries(['x', 'y', 'z'].map(k => [k, o.own.pos[k] + e[`d${k}`]]));
+}
+function state(o, owner, task) {
+  const linked = (o.entities ?? []).find(e => e.isPlayer === true && e.isOwner === true && e.loaded === true);
+  return { pos: pos(o.own.pos), hp: o.own.hp, inventory: inventory(o),
+    owner: linked ? { online: true, pos: linked.pos ? pos(linked.pos) : relative(linked, o.own.pos) } : { online: false },
+    near: blocks(o.near, o), scan: blocks(o.view, o), entities: entities(o, owner), task };
+}
+function checked(validation) {
+  if (!validation.ok) throw new Error(validation.errors.join('; '));
+}
+function failure(receipt) {
+  // Same semantics as reference BlockWorld's cancelled protection callbacks.
+  // This is not evidence of a claim boundary or a local-heuristic refusal.
+  if (receipt?.code === 'protection_refused') return ['failed', 'interrupted'];
+  if (receipt?.code === 'cleanup_failed') throw new PortError('cleanup_failed', 'body cleanup failed');
+  if (receipt?.status === 'timed_out' && receipt.code === 'deadline') return ['timed_out', 'deadline'];
+  if (receipt?.status === 'cancelled' && cancellations.has(receipt.code)) return ['cancelled', receipt.code];
+  // Never turn upstream's local 'protected' heuristic into a claim assertion.
+  const refusals = { not_in_claim: 'not_in_claim', out_of_reach: 'out_of_reach', target_changed: 'target_changed', target_missing: 'target_changed' };
+  if (['rejected', 'failed'].includes(receipt?.status) && refusals[receipt.code]) return ['rejected', refusals[receipt.code]];
+  if (['rejected', 'failed'].includes(receipt?.status) && ['no_path', 'no_progress'].includes(receipt.code)) return ['failed', 'no_path'];
+  return ['failed', 'interrupted'];
+}
+
+export function createWireSession({ bridge, bodyId, name, owner, authorize, reply }) {
+  // Snapshot supplied pseudonym metadata; neither callers nor policy may rewrite it.
+  owner = clone(owner);
+  let active = null, closed = false, closing, emit;
+  const sessionOps = [...ops, ...(bridge.survivalOps?.includes('mc.eat') && typeof bridge.runEat === 'function' ? ['mc.eat'] : []), ...(bridge.survivalOps?.includes('mc.torch') && typeof bridge.runTorch === 'function' ? ['mc.torch'] : []), ...(bridge.survivalOps?.includes('mc.sleep') && typeof bridge.runSleep === 'function' ? ['mc.sleep'] : []), ...(bridge.survivalOps?.includes('mc.explore') && typeof bridge.runExplore === 'function' ? ['mc.explore'] : []), ...(bridge.survivalOps?.includes('mc.attack') && typeof bridge.runAttack === 'function' ? ['mc.attack'] : []), ...(bridge.survivalOps?.includes('mc.harvest') && typeof bridge.runHarvest === 'function' ? ['mc.harvest'] : []), ...(typeof reply === 'function' ? ['mc.reply'] : [])];
+  if (bridge.survivalOps?.includes('mc.smelt') && typeof bridge.runSmelt==='function') sessionOps.push('mc.smelt');
+  if (bridge.survivalOps?.includes('mc.craft') && typeof bridge.runCraft==='function') sessionOps.push('mc.craft');
+  if (bridge.survivalOps?.includes('mc.till_sow') && typeof bridge.runTillSow==='function') sessionOps.push('mc.till_sow');
+  for(const op of ['mc.feed','mc.breed'])if(bridge.survivalOps?.includes(op)&&typeof bridge.runLivestock==='function')sessionOps.push(op);
+  const replies = new Map();
+  function observe() { return clone(bridge.observe()); }
+  function live(o) { return o.connected === true && o.own && !o.own.dead; }
+  function result(op, status, code, evidence = {}, note = '') {
+    const value = { status, code, note, evidence };
+    checked(validateResult(op, value)); return value;
+  }
+  function event(method, data, publish = true) {
+    const payload = { body: bodyId, data: clone(data) };
+    checked(validateEvent(method, { ...payload, seq: 1, at: 0 }));
+    if (publish && !closed) emit?.(method, payload);
+  }
+  // Validate all immutable metadata immediately, without an observation callback.
+  const appeared = { kind: 'player', name, owner, pos: { x: 0, y: 0, z: 0 }, capabilities: {
+    moves: 'walk', inventory_stacks: 36, bare_hand_drops: 'vanilla', ops: sessionOps, handoff: false, data_class: true,
+  } };
+  event('body.appeared', appeared, false);
+  function permit(request, o) {
+    if (typeof authorize !== 'function') return 'unsupported';
+    const answer = authorize(clone(request), clone(o));
+    // An async rejection must not become an unhandled process rejection.
+    if (answer && typeof answer.then === 'function') { Promise.resolve(answer).catch(() => {}); return 'unsupported'; }
+    // Async policy and arbitrary truthy answers are not authorization.
+    return answer === true ? true : typeof answer === 'string' && rejected.has(answer) ? answer : 'unsupported';
+  }
+  function interrupted(op, record) {
+    return closed || record?.reason ? result(op, 'cancelled', closed ? 'disconnected' : record.reason) : null;
+  }
+  async function itemTask(request, record, before) {
+    const op=request.method,args=request.params.args, options={deadline_s:request.params.deadline_s,expiresAt:record.expiresAt};
+    const gate = () => interrupted(op,record) ?? (performance.now()>=record.expiresAt ? result(op,'timed_out','deadline') : null);
+    const completed = receipt => {
+      const stop=gate(); if(stop) return stop;
+      if(receipt?.code==='cleanup_failed' || bridge.port.quarantined) throw new PortError('cleanup_failed','container cleanup failed');
+      if(receipt?.status!=='done') return result(op,...failure(receipt));
+      if(receipt.cleanup!=='released') throw new PortError('cleanup_failed','item executor not released');
+      return null;
+    };
+    const held = o => o.held ? stack(o.held) : null;
+    const fresh = o => live(o) && o.sessionId===before.sessionId && o.sequence>before.sequence;
+    if(op==='mc.pickup') {
+      const drops=bridge.inspectDrops?.();
+      if(!drops || typeof bridge.runPickup!=='function') return result(op,'rejected','unsupported');
+      const distance=d=>Math.hypot(...['x','y','z'].map(k=>d.pos[k]-before.own.pos[k]));
+      const candidates=[];
+      for(const d of drops.filter(d=>distance(d)<8)) {
+        const allowed=permit({...request,method:'mc.pickup',params:{...request.params,args:pos(d.pos)}},before);
+        // A foreign drop is not an available item. Do not disclose its presence,
+        // even through a different refusal for occlusion or inventory fullness.
+        if(allowed==='not_in_claim') continue;
+        if(allowed!==true) return result(op,'rejected',allowed);
+        candidates.push(d);
+      }
+      if(!candidates.length) return result(op,'rejected','no_item');
+      if(candidates.some(d=>d.visible!==true)) return result(op,'rejected','out_of_reach');
+      const item=resource(candidates[0].name);
+      // Upstream pickup sweeps nearby drops dynamically. Refuse a heterogeneous
+      // or expanding sweep rather than promise one wire item while collecting more.
+      if(drops.length!==candidates.length || candidates.some(d=>resource(d.name)!==item) || !transferItems.has(item)) return result(op,'rejected','unsupported');
+      if(!room(before,item)) return result(op,'rejected','inventory_full');
+      const stop=gate(); if(stop) return stop;
+      const {receipt,collected,inventoryUpdates=[]}=await bridge.runPickup(request.id,{},{...options,dropIds:candidates.map(d=>d.id)});
+      const failed=completed(receipt); if(failed) return failed;
+      const after=observe();
+      const count=collected.length?collected.reduce((n,s)=>n+s.count,0):partialPickupCount(before,after,candidates,inventoryUpdates,item);
+      if(!fresh(after) || !count || collected.some(s=>s.item!==item || !candidates.some(d=>d.id===s.id)) || !exactDelta(inventory(before),inventory(after),item,count)) return result(op,'failed','interrupted');
+      return result(op,'done','picked_up',{item,count,held:held(after)});
+    }
+    const target=bridge.inspectBlock?.(args);
+    if(!target || target.sessionId!==before.sessionId || target.sequence<=before.sequence || !same(target.pos,args) || !target.visible || target.distance>4 || target.grounded!==true) return result(op,'rejected','out_of_reach');
+    if(!['minecraft:chest','minecraft:barrel','minecraft:shulker_box'].includes(resource(target.block))) return result(op,'rejected','not_a_container');
+    // Classification of a visible selected block does not authorize walking or
+    // opening it. Retain the actual toolkit's narrower stationary-open reach.
+    if(target.distance>2) return result(op,'rejected','out_of_reach');
+    if(target.covered===true) return result(op,'rejected','out_of_reach');
+    const containerPermit=(current,o)=>{
+      if(current.single===false && (!Array.isArray(current.halves) || current.halves.length!==2)) return 'unsupported';
+      for(const half of current.halves??[args]) {
+        const allowed=permit({...request,params:{...request.params,args:{...args,...half}}},o);
+        if(allowed!==true) return allowed;
+      }
+      return true;
+    };
+    const access=containerPermit(target,before); if(access!==true) return result(op,'rejected',access);
+    if(typeof bridge.runContainer!=='function') return result(op,'rejected','unsupported');
+    let stop=gate(); if(stop) return stop;
+    const initialWindow=(window,block)=>{
+      const current=bridge.inspectBlock?.(args),o=observe();
+      return !gate() && fresh(o) && block && same(block.position,args) && current?.visible===true &&
+        current.covered!==true && current.distance<=2 && current.grounded===true &&
+        resource(current.block)===resource(target.block) && containerPermit(current,o)===true &&
+        window.inventoryStart===(current.single===false?54:27);
+    };
+    const first=await bridge.runContainer(randomUUID(),'mc.view_container',pos(args),{...options,validateWindow:initialWindow});
+    let failed=completed(first.receipt); if(failed) return failed;
+    // Both halves were authorized before disclosing any double-container slots.
+    if(![27,54].includes(first.size) || !Array.isArray(first.items)) return result(op,'rejected','unsupported');
+    const wireItems=items=>items.map(({slot,item,count})=>({slot,item,count}));
+    if(op==='mc.view_container') return result(op,'done','container_viewed',{items:wireItems(first.items)});
+    const item=args.item, limit=transferItems.get(item);
+    // Native transfer selects by type. Reject ambiguous variants, even supported
+    // ones, rather than merging a custom name into a different stack.
+    const playerBefore=ownSlots(before);
+    if(!limit || !uniformComponents([...first.items,...playerBefore]) || inventory(before).some(s=>!transferItems.has(s.item))) return result(op,'rejected','unsupported');
+    const available=op==='mc.take' ? first.items.filter(s=>s.item===item).reduce((n,s)=>n+s.count,0) : countItem(before,item);
+    if(!available) return result(op,'rejected','no_item');
+    const capacity=op==='mc.take' ? room(before,item)+playerBefore.filter(s=>resource(s.name)===item && s.components?.length).reduce((n,s)=>n+Math.max(0,limit-s.count),0) : (first.size-first.items.length)*limit+first.items.filter(s=>s.item===item).reduce((n,s)=>n+Math.max(0,limit-s.count),0);
+    if(!capacity) return result(op,'rejected',op==='mc.take'?'inventory_full':'container_full');
+    const count=Math.min(args.count,available,capacity);
+    // Pinned store handles only its first matching player stack. Bound the request
+    // instead of reporting a transfer that the upstream implementation cannot make.
+    const n=op==='mc.store'?Math.min(count,inventory(before).find(s=>s.item===item).count):count;
+    const allowed=permit(request,observe()); if(allowed!==true) return result(op,'rejected',allowed);
+    stop=gate(); if(stop) return stop;
+    const transfer=await bridge.runContainer(request.id,op,{...args,item:item.replace(/^minecraft:/,''),count:n},{...options,
+      validateWindow(window,block) {
+        const current=bridge.inspectBlock?.(args), observation=observe();
+        return !gate() && fresh(observation) && block && same(block.position,args) &&
+          current?.visible===true && current.covered!==true && current.distance<=2 && current.grounded===true &&
+          resource(current.block)===resource(target.block) && containerPermit(current,observation)===true &&
+          window.inventoryStart===first.size && Array.isArray(window.slots) &&
+          window.slots.every(s=>!s || transferItems.has(resource(s.name))) &&
+          uniformComponents([...first.items,...playerBefore,...window.slots]);
+      }});
+    failed=completed(transfer.receipt); if(failed) return failed;
+    // Reopen through the server: clickWindow's local prediction is not transfer
+    // evidence. A new window_items populates both container and all player slots.
+    const confirmed=await bridge.runContainer(randomUUID(),'mc.view_container',pos(args),{...options,validateWindow:initialWindow});
+    failed=completed(confirmed.receipt); if(failed) return failed;
+    const after=observe(),delta=op==='mc.take'?n:-n;
+    const source=(op==='mc.take'?first.items:playerBefore).find(s=>(s.item??resource(s.name))===item);
+    if(!componentDelta(first.items,confirmed.items??[],item,-delta,source) ||
+       !componentDelta(playerBefore,ownSlots(after),item,delta,source)) return result(op,'failed','interrupted');
+    if(!fresh(after) || confirmed.size!==first.size || !Array.isArray(confirmed.items) || !exactDelta(first.items,confirmed.items,item,-delta) || !exactDelta(inventory(before),inventory(after),item,delta) || Math.hypot(...['x','y','z'].map(k=>after.own.pos[k]-before.own.pos[k]))>.05) return result(op,'failed','interrupted');
+    return result(op,'done',op==='mc.take'?'taken':'stored',{item,count:n,held:held(after)});
+  }
+  async function task(request, record) {
+    const op = request.method, args = request.params.args;
+    try {
+      let cancelled = interrupted(op, record); if (cancelled) return cancelled;
+      const before = observe();
+      cancelled = interrupted(op, record); if (cancelled) return cancelled;
+      if (!live(before)) return result(op, 'rejected', before.own?.dead ? 'killed' : 'not_here');
+      const allowed = permit(request, before);
+      cancelled = interrupted(op, record); if (cancelled) return cancelled;
+      if (allowed !== true) return result(op, 'rejected', allowed);
+      if (performance.now() >= record.expiresAt) return result(op, 'timed_out', 'deadline');
+      if(op==='mc.feed'||op==='mc.breed') {
+        const validateEffect=p=>{
+          if(closed||record.reason||performance.now()>=record.expiresAt)return false;
+          const current=observe();
+          if(!live(current)||current.sessionId!==before.sessionId)return false;
+          const allowed=permit(request,current)===true&&permit({...request,method:'mc.goto',params:{...request.params,args:{...pos(p),r:1}}},current)===true;
+          return allowed&&!closed&&!record.reason&&performance.now()<record.expiresAt;
+        };
+        const {receipt,evidence}=await bridge.runLivestock(request.id,op,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        if(bridge.port.quarantined||receipt?.cleanup!=='released')throw new PortError('cleanup_failed','feeding executor not released');
+        cancelled=interrupted(op,record);if(cancelled)return cancelled;
+        if(performance.now()>=record.expiresAt)return result(op,'timed_out','deadline');
+        if(receipt.status!=='done')return rejected.has(receipt.code)&&receipt.status==='rejected'?result(op,'rejected',receipt.code):result(op,...failure(receipt));
+        return evidence?.animal===args.animal&&evidence.fed===(op==='mc.feed'?1:2)?result(op,'done',op==='mc.feed'?'fed':'bred',evidence):result(op,'failed','interrupted');
+      }
+      if (op === 'mc.craft' || op === 'mc.smelt') {
+        const validateEffect = p => {
+          if(closed || record.reason || performance.now()>=record.expiresAt) return false;
+          const current=observe();
+          if(!live(current)||current.sessionId!==before.sessionId)return false;
+          const permitted=permit(request,current)===true && permit({...request,method:'mc.goto',params:{...request.params,args:{...pos(p),r:1}}},current)===true;
+          return permitted && !closed && !record.reason && performance.now()<record.expiresAt;
+        };
+        const {receipt,evidence}=await bridge[op==='mc.craft'?'runCraft':'runSmelt'](request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        cancelled=interrupted(op,record);if(cancelled)return cancelled;
+        if(bridge.port.quarantined || receipt?.cleanup!=='released')throw new PortError('cleanup_failed','craft executor not released');
+        if(performance.now()>=record.expiresAt)return result(op,'timed_out','deadline');
+        if(receipt.status!=='done')return rejected.has(receipt.code)&&receipt.status==='rejected'?result(op,'rejected',receipt.code):result(op,...failure(receipt));
+        if(op==='mc.smelt') {
+          const output=smeltOutput(args.item,bridge.survivalProfiles);
+          return output && evidence?.item===output && evidence.count===args.count ? result(op,'done','smelted',evidence) : result(op,'failed','interrupted');
+        }
+        return evidence?.item===args.item && Number.isInteger(evidence.count) && evidence.count>=args.count && evidence.count<=4096 ? result(op,'done','crafted',evidence) : result(op,'failed','interrupted');
+      }
+      const validateMovement = cells => {
+        const reachProfile=op==='mc.harvest'?'harvest-reach-v2':op==='mc.till_sow'?'till-sow-reach-v2':op==='mc.attack'?'attack-mobile-v2':null;
+        if(!reachProfile || !bridge.survivalProfiles?.includes(reachProfile))return false;
+        if(closed || record.reason || performance.now()>=record.expiresAt)return false;
+        const current=observe();
+        if(!live(current)||current.sessionId!==before.sessionId||permit(request,current)!==true)return false;
+        for(const p of cells) {
+          if(closed||record.reason||performance.now()>=record.expiresAt||permit({...request,method:'mc.goto',params:{...request.params,args:{...pos(p),r:1}}},current)!==true)return false;
+        }
+        return !closed&&!record.reason&&performance.now()<record.expiresAt;
+      };
+      if (op === 'mc.till_sow') {
+        const validateEffect = p => {
+          if(closed || record.reason || performance.now()>=record.expiresAt) return false;
+          const current=observe();
+          if(!live(current) || current.sessionId!==before.sessionId) return false;
+          const permitted=permit(request,current)===true && permit({...request,method:'mc.place',params:{...request.params,args:{...pos(p),block:args.seed}}},current)===true;
+          return permitted && !closed && !record.reason && performance.now()<record.expiresAt;
+        };
+        const {receipt,evidence}=await bridge.runTillSow(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect,validateMovement});
+        cancelled=interrupted(op,record);if(cancelled)return cancelled;
+        if(bridge.port.quarantined || receipt?.cleanup!=='released')throw new PortError('cleanup_failed','farming executor not released');
+        if(performance.now()>=record.expiresAt)return result(op,'timed_out','deadline');
+        if(receipt.status!=='done')return rejected.has(receipt.code)&&receipt.status==='rejected'?result(op,'rejected',receipt.code):result(op,...failure(receipt));
+        return evidence?.seed===args.seed && evidence.pos && ['x','y','z'].every(k=>evidence.pos[k]===args[k]) ? result(op,'done','sown',evidence) : result(op,'failed','interrupted');
+      }
+      if (op === 'mc.harvest') {
+        const validateEffect = p => {
+          if(closed || record.reason || performance.now()>=record.expiresAt) return false;
+          const current=observe();
+          if(!live(current) || current.sessionId!==before.sessionId) return false;
+          const allowed=permit(request,current)===true && permit({...request,method:'mc.dig',params:{...request.params,args:pos(p)}},current)===true;
+          return allowed && !closed && !record.reason && performance.now()<record.expiresAt;
+        };
+        const replant=args.replant===true && bridge.survivalProfiles?.includes('harvest-replant-v2');
+        if(args.replant===true && !replant)return result(op,'rejected','unsupported',{changed:0,replanted:0});
+        const validatePlant = p => {
+          if(!replant || closed || record.reason || performance.now()>=record.expiresAt)return false;
+          const current=observe();
+          if(!live(current) || current.sessionId!==before.sessionId)return false;
+          const seed={wheat:'wheat_seeds',carrots:'carrot',potatoes:'potato',beetroots:'beetroot_seeds'}[args.crop];
+          const allowed=permit(request,current)===true && permit({...request,method:'mc.place',params:{...request.params,args:{...pos(p),block:`minecraft:${seed}`}}},current)===true;
+          return allowed && !closed && !record.reason && performance.now()<record.expiresAt;
+        };
+        const {receipt,evidence}=await bridge.runHarvest(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect,validateMovement,validatePlant});
+        if(bridge.port.quarantined || receipt?.cleanup!=='released') throw new PortError('cleanup_failed','harvest executor not released');
+        const progress=evidence && Number.isInteger(evidence.changed) && evidence.changed>=0 && evidence.changed<=args.count && Number.isInteger(evidence.replanted) && evidence.replanted>=0 && evidence.replanted<=Math.min(evidence.changed,replant?1:0) ? evidence : {changed:0,replanted:0};
+        cancelled=interrupted(op,record); if(cancelled) return {...cancelled,evidence:progress};
+        if(performance.now()>=record.expiresAt) return result(op,'timed_out','deadline',progress);
+        if(receipt.status!=='done') return receipt.code==='none_found' ? result(op,'failed','none_found',progress) : rejected.has(receipt.code) && receipt.status==='rejected' ? result(op,'rejected',receipt.code,progress) : result(op,...failure(receipt),progress);
+        return progress.changed>0 ? result(op,'done','harvested',progress) : result(op,'failed','interrupted',progress);
+      }
+      if (op === 'mc.attack') {
+        const validateEffect = p => {
+          if(closed || record.reason || performance.now()>=record.expiresAt) return false;
+          const current=observe();
+          if(!live(current) || current.sessionId!==before.sessionId) return false;
+          const allowed=permit(request,current)===true && permit({...request,method:'mc.goto',params:{...request.params,args:{...pos(p),r:1}}},current)===true;
+          return allowed && !closed && !record.reason && performance.now()<record.expiresAt;
+        };
+        const {receipt,evidence}=await bridge.runAttack(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect,validateMovement});
+        cancelled=interrupted(op,record); if(cancelled) return cancelled;
+        if(bridge.port.quarantined || receipt?.cleanup!=='released') throw new PortError('cleanup_failed','combat executor not released');
+        if(performance.now()>=record.expiresAt) return result(op,'timed_out','deadline');
+        if(receipt.status!=='done') return rejected.has(receipt.code) && receipt.status==='rejected' ? result(op,'rejected',receipt.code) : result(op,...failure(receipt));
+        return evidence?.mob===args.mob && typeof evidence.killed==='boolean' && (args.kill===false || evidence.killed) ? result(op,'done','attacked',evidence) : result(op,'failed','interrupted');
+      }
+      if (op === 'mc.explore') {
+        const validateEffect = cells => {
+          if (closed || record.reason || performance.now() >= record.expiresAt) return false;
+          const current=observe();
+          if (!live(current) || current.sessionId!==before.sessionId) return false;
+          if(permit(request,current)!==true) return false;
+          for(const p of cells) {
+            if(closed || record.reason || performance.now()>=record.expiresAt || permit({...request,method:'mc.goto',params:{...request.params,args:{...pos(p),r:1}}},current)!==true) return false;
+          }
+          return !closed && !record.reason && performance.now()<record.expiresAt;
+        };
+        const {receipt,evidence}=await bridge.runExplore(request.id,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        cancelled=interrupted(op,record); if(cancelled) return cancelled;
+        if(bridge.port.quarantined || receipt?.cleanup!=='released') throw new PortError('cleanup_failed','explore executor not released');
+        if(performance.now()>=record.expiresAt) return result(op,'timed_out','deadline');
+        if(receipt.status!=='done') return ['none_found','stuck'].includes(receipt.code) ? result(op,'failed',receipt.code) : result(op,...failure(receipt));
+        const after=observe();
+        cancelled=interrupted(op,record); if(cancelled) return cancelled;
+        if(!live(after) || after.sessionId!==before.sessionId || after.sequence<=before.sequence || !evidence || Math.hypot(...['x','y','z'].map(k=>after.own.pos[k]-evidence.pos[k]))>.1) return result(op,'failed','interrupted');
+        if(performance.now()>=record.expiresAt) return result(op,'timed_out','deadline');
+        return result(op,'done','explored',{pos:pos(evidence.pos),found:evidence.found});
+      }
+      if (op === 'mc.sleep') {
+        const bed = args.x !== undefined ? pos(args) : [...blocks(before.near,before), ...blocks(before.view,before)].find(b => /_bed$/.test(b.block))?.pos;
+        if (!bed) return result(op,'rejected','none_found');
+        const validateEffect = p => {
+          if (closed || record.reason || performance.now() >= record.expiresAt) return false;
+          const current = observe();
+          if (!live(current) || current.sessionId !== before.sessionId) return false;
+          const allowed = permit(request,current) === true && permit({...request,params:{...request.params,args:pos(p)}},current) === true;
+          return allowed && !closed && !record.reason && performance.now() < record.expiresAt;
+        };
+        const {receipt,evidence} = await bridge.runSleep(request.id,bed,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        cancelled = interrupted(op,record); if (cancelled) return cancelled;
+        if (bridge.port.quarantined || receipt?.cleanup !== 'released') throw new PortError('cleanup_failed','sleep executor not released');
+        if (performance.now() >= record.expiresAt) return result(op,'timed_out','deadline');
+        if (receipt?.status !== 'done') {
+          if (['not_night','hostile_near','occupied','none_found'].includes(receipt?.code)) return result(op,'rejected',receipt.code);
+          return result(op,...failure(receipt));
+        }
+        return evidence?.slept === true && evidence?.woke === true ? result(op,'done','slept',{slept:true}) : result(op,'failed','interrupted');
+      }
+      if (op === 'mc.torch') {
+        const validateEffect = p => {
+          if (closed || record.reason || performance.now() >= record.expiresAt) return false;
+          const current = observe();
+          if (!live(current) || current.sessionId !== before.sessionId) return false;
+          const allowed = permit(request, current) === true && permit({ ...request, method: 'mc.place', params: { ...request.params, args: { ...pos(p), block: 'minecraft:torch' } } }, current) === true;
+          return allowed && !closed && !record.reason && performance.now() < record.expiresAt;
+        };
+        const existing = [...blocks(before.near, before), ...blocks(before.view, before)].find(b => ['minecraft:torch', 'minecraft:wall_torch'].includes(b.block))?.pos;
+        const { receipt, evidence } = await bridge.runTorch(request.id, args, { deadline_s: request.params.deadline_s, expiresAt: record.expiresAt, validateEffect, existing });
+        cancelled = interrupted(op, record); if (cancelled) return cancelled;
+        if (performance.now() >= record.expiresAt) return result(op, 'timed_out', 'deadline');
+        if (bridge.port.quarantined || receipt?.cleanup !== 'released') throw new PortError('cleanup_failed', 'torch executor not released');
+        if (receipt?.status !== 'done') {
+          if (['unsupported', 'blocked'].includes(receipt?.code)) return result(op, 'rejected', receipt.code);
+          return result(op, ...failure(receipt));
+        }
+        return evidence ? result(op, 'done', 'lit', evidence) : result(op, 'failed', 'interrupted');
+      }
+      if (op === 'mc.eat') {
+        const validateEffect = () => {
+          if (closed || record.reason || performance.now() >= record.expiresAt) return false;
+          const current = observe();
+          if (!live(current) || current.sessionId !== before.sessionId) return false;
+          const allowed = permit(request, current);
+          return allowed === true && !closed && !record.reason && performance.now() < record.expiresAt;
+        };
+        const { receipt, evidence } = await bridge.runEat(request.id, args, {
+          deadline_s: request.params.deadline_s, expiresAt: record.expiresAt, validateEffect,
+        });
+        cancelled = interrupted(op, record); if (cancelled) return cancelled;
+        if (performance.now() >= record.expiresAt) return result(op, 'timed_out', 'deadline');
+        if (bridge.port.quarantined || receipt?.cleanup !== 'released') throw new PortError('cleanup_failed', 'eat executor not released');
+        if (receipt?.status !== 'done') {
+          if (['no_item', 'already_satisfied', 'unsupported'].includes(receipt?.code)) return result(op, 'rejected', receipt.code);
+          return result(op, ...failure(receipt));
+        }
+        if (!evidence) return result(op, 'failed', 'interrupted');
+        return result(op, 'done', 'eaten', evidence);
+      }
+      let previous, targetOwner, expectedDrop, groundBefore;
+      if (['mc.take','mc.store','mc.view_container','mc.pickup'].includes(op)) return await itemTask(request, record, before);
+      if (args.player) {
+        // Only the supplied owner pseudonym can select the authenticated owner.
+        if (args.player !== owner.player) return result(op, 'rejected', 'not_here');
+        targetOwner = linkedOwner(before);
+        if (!targetOwner || targetOwner.visible !== true || typeof targetOwner.name !== 'string' || !/^[A-Za-z0-9_]{1,16}$/.test(targetOwner.name)) return result(op, 'rejected', 'not_here');
+      }
+      if (op === 'mc.dig') {
+        // A selected loaded block can be behind an occluder and omitted from
+        // near/view. Fresh inspection distinguishes reach from target mismatch.
+        const selected = bridge.inspectBlock?.(args);
+        previous = selected?.block ? resource(selected.block) : [...blocks(before.near, before), ...blocks(before.view, before)].find(b => same(b.pos, args))?.block;
+        if (selected?.visible === false) return result(op, 'rejected', 'out_of_reach');
+        if (!previous || air(previous) || (args.expectedBlock && previous !== args.expectedBlock)) return result(op, 'rejected', 'target_changed');
+        if (Math.hypot(...['x', 'y', 'z'].map(k => before.own.pos[k] - args[k])) > 4) return result(op, 'rejected', 'out_of_reach');
+        const target = bridge.inspectBlock?.(args);
+        cancelled = interrupted(op, record); if (cancelled) return cancelled;
+        if (!target || target.sessionId !== before.sessionId || target.sequence <= before.sequence || !same(target.pos, args) || !target.visible || !Number.isFinite(target.distance) || target.distance > 4) return result(op, 'rejected', 'out_of_reach');
+        if (resource(target.block) !== previous) return result(op, 'rejected', 'target_changed');
+        inventory(before);
+        if (previous === 'minecraft:bedrock') return result(op,'rejected','unbreakable');
+        expectedDrop = bareDrop(previous,before);
+        if (expectedDrop === undefined) return result(op,'rejected','unsupported');
+        if (expectedDrop && room(before,expectedDrop) < 1) return result(op,'rejected','inventory_full');
+        groundBefore = bridge.inspectDrops?.() ?? [];
+      }
+      if (op === 'mc.place') {
+        if (!placeable.has(args.block)) return result(op, 'rejected', 'unsupported');
+        if (!countItem(before, args.block)) return result(op, 'rejected', 'no_item');
+        const target = bridge.inspectBlock?.(args);
+        cancelled = interrupted(op, record); if (cancelled) return cancelled;
+        if (!target || target.sessionId !== before.sessionId || target.sequence <= before.sequence || !same(target.pos, args) || !target.visible || !Number.isFinite(target.distance) || target.distance > 4 || !Number.isFinite(target.eyeDistance) || target.eyeDistance > 4.5 || target.grounded !== true) return result(op, 'rejected', 'out_of_reach');
+        previous = resource(target.block);
+        if (!air(previous) || target.overlaps !== false) return result(op, 'rejected', 'occupied');
+        if (!target.supportFace) return result(op, 'rejected', 'no_support');
+        // Upstream chooses a support, not the requested wire face. Refuse mismatches.
+        if (args.face && args.face !== target.supportFace && !(args.face === 'side' && !['top', 'bottom'].includes(target.supportFace))) return result(op, 'rejected', target.requestedSupport === false ? 'no_support' : 'unsupported');
+      }
+      const upstreamArgs = { ...args, ...(op === 'mc.goto' ? { r: args.r ?? 1 } : {}),
+        // Pinned follow waits until distance+1 before approaching. Reserve that
+        // tolerance internally; never broaden the wire's requested distance.
+        ...(op === 'mc.follow' ? { dist: Math.max(1, args.dist - 2) } : {}),
+        ...(targetOwner ? { player: targetOwner.name } : {}) };
+      if (upstreamArgs.block) upstreamArgs.block = upstreamArgs.block.replace(/^minecraft:/, '');
+      if (upstreamArgs.expectedBlock) upstreamArgs.expectedBlock = upstreamArgs.expectedBlock.replace(/^minecraft:/, '');
+      const submittedAt = performance.now();
+      if (op === 'mc.goto') {
+        let anchor = { ...before.own.pos }, lastProgress = submittedAt, sent = false;
+        record.progressTimer = setInterval(() => {
+          if (closed || record.reason || record.monitorError) return;
+          try {
+            const current = observe();
+            if (!live(current) || current.sessionId !== before.sessionId) return;
+            const p = current.own.pos;
+            if (Math.hypot(...['x','y','z'].map(k => p[k] - anchor[k])) > .1) {
+              anchor = { ...p }; lastProgress = performance.now(); sent = false;
+            } else if (!sent && performance.now() - lastProgress >= 3000) {
+              event('mc.stuck', { task: request.id, pos: pos(p), reason: 'no_progress' });
+              sent = true;
+            }
+          } catch (error) {
+            // Observation/event failures must not leave an unobserved executor.
+            record.monitorError = error;
+            bridge.port.stop('body_gone').catch(() => {});
+          }
+        }, 50);
+      }
+      let receipt = await bridge.port.run(request.id, op, upstreamArgs, { deadline_s: request.params.deadline_s, expiresAt: record.expiresAt });
+      if (receipt?.code === 'cleanup_failed' || bridge.port.quarantined) throw new PortError('cleanup_failed', 'port quarantined');
+      if (op === 'mc.goto' && receipt?.cleanup === 'released' && ['no_path','no_progress'].includes(receipt.code) && ['failed','rejected'].includes(receipt.status)) {
+        // The wire goto remains reserved and observable after a bounded planner
+        // refusal. No uncertain task is resubmitted; stop/close still win, and
+        // only the original outer deadline can complete this blocked attempt.
+        while (!closed && !record.reason && !record.monitorError && performance.now() < record.expiresAt) {
+          const current = observe();
+          if (!live(current) || current.sessionId !== before.sessionId) return result(op, 'cancelled', 'body_gone');
+          await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        receipt = { ...receipt, status: 'timed_out', code: 'deadline' };
+      }
+      if (record.monitorError) throw record.monitorError;
+      cancelled = interrupted(op, record); if (cancelled) return cancelled;
+      if (receipt?.status !== 'done') {
+        const [status, code] = failure(receipt);
+        const evidence = status === 'timed_out' && ['mc.goto', 'mc.follow'].includes(op)
+          ? { pos: pos(observe().own.pos) } : {};
+        return result(op, status, code, evidence);
+      }
+      if (receipt.cleanup !== 'released') throw new PortError('cleanup_failed', 'receipt did not release input');
+      const after = observe();
+      cancelled = interrupted(op, record); if (cancelled) return cancelled;
+      if (!live(after)) return result(op, 'cancelled', 'body_gone');
+      if (performance.now() >= record.expiresAt) return result(op, 'timed_out', 'deadline');
+      if (after.sessionId !== before.sessionId || !(after.sequence > before.sequence)) return result(op, 'failed', 'interrupted');
+      if (op === 'mc.goto') {
+        const p = after.own.pos;
+        const target = targetOwner ? ownerPosition(after) : args;
+        if (target && Math.hypot(...['x', 'y', 'z'].map(k => p[k] - target[k])) <= (args.r ?? 1)) return result(op, 'done', 'arrived', { pos: pos(p) });
+      } else if (op === 'mc.follow') {
+        // Soft upstream timeout is the requested duration, NOT the outer deadline.
+        // A settled/early return is not proof of following for that duration.
+        const target = ownerPosition(after), p = after.own.pos;
+        if (receipt.code === 'time_up' && performance.now() - submittedAt >= args.seconds * 1000 && target &&
+            Math.hypot(...['x', 'y', 'z'].map(k => p[k] - target[k])) <= args.dist && Math.abs(p.y - target.y) <= .5) return result(op, 'done', 'deadline_reached', { pos: pos(p) });
+      } else if (op === 'mc.place') {
+        const post = bridge.inspectBlock?.(args);
+        cancelled = interrupted(op, record); if (cancelled) return cancelled;
+        if (performance.now() >= record.expiresAt) return result(op, 'timed_out', 'deadline');
+        const stationary = Math.hypot(...['x', 'y', 'z'].map(k => after.own.pos[k] - before.own.pos[k])) < .05;
+        if (receipt.completion === 'observed_effect' && post && same(post.pos, args) && post.sessionId === before.sessionId && post.sequence > after.sequence && post.visible && resource(post.block) === args.block && stationary && countItem(before, args.block) - countItem(after, args.block) === 1) {
+          return result(op, 'done', 'placed', { changed: [{ pos: pos(args), from: previous, to: args.block }], held: after.held ? stack(after.held) : null });
+        }
+      } else {
+        const target = receipt.evidence?.target;
+        const post = bridge.inspectBlock?.(args);
+        cancelled = interrupted(op, record); if (cancelled) return cancelled;
+        if (performance.now() >= record.expiresAt) return result(op, 'timed_out', 'deadline');
+        // Neither omission from near/view nor a settled receipt proves air.
+        if (receipt.completion === 'observed_effect' && target && same(target, args) && resource(target.block) === previous && post && same(post.pos, args) && post.sessionId === before.sessionId && post.sequence > after.sequence && post.visible && air(resource(post.block))) {
+          inventory(after);
+          const ground = drops => drops.filter(d=>Math.hypot(...['x','y','z'].map(k=>d.pos[k]-args[k]))<2).map(d=>({item:resource(d.name),count:d.count}));
+          const startItems=[...inventory(before),...ground(groundBefore)];
+          let end=after;
+          while (!exactDelta(startItems,[...inventory(end),...ground(bridge.inspectDrops?.()??[])],expectedDrop??previous,expectedDrop?1:0)) {
+            cancelled=interrupted(op,record); if(cancelled) return cancelled;
+            if(performance.now()>=record.expiresAt) return result(op,'timed_out','deadline');
+            await new Promise(resolve=>setTimeout(resolve,20)); end=observe();
+            if(!live(end)) return result(op,'cancelled','body_gone');
+          }
+          return result(op, 'done', 'broken', { changed: [{ pos: pos(args), from: previous, to: resource(post.block) }], held: end.held ? stack(end.held) : null });
+        }
+      }
+      return result(op, 'failed', 'interrupted');
+    } catch (error) {
+      if (bridge.port.quarantined) throw new PortError('cleanup_failed', 'port quarantined after task rejection');
+      if(['mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt','mc.feed','mc.breed'].includes(op) && error?.code!=='cleanup_failed') { const stop=interrupted(op,record); if(stop) return stop; }
+      if (error instanceof PortError && error.code === 'protection_refused') return result(op, 'failed', 'interrupted');
+      if (['mc.eat','mc.torch','mc.sleep','mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt','mc.feed','mc.breed'].includes(op) && error instanceof PortError && rejected.has(error.code)) return interrupted(op, record) ?? result(op, 'rejected', error.code);
+      if (error instanceof PortError && error.code === 'not_in_claim') return interrupted(op, record) ?? result(op, 'rejected', 'not_in_claim');
+      if (error instanceof PortError && error.code === 'not_here') return result(op, 'rejected', 'not_here');
+      if (error instanceof PortError && error.code === 'deadline') return result(op, 'timed_out', 'deadline');
+      if (error instanceof PortError && cancellations.has(error.code)) return result(op, 'cancelled', error.code);
+      throw error; // In particular cleanup_failed must fence the endpoint.
+    } finally { clearInterval(record.progressTimer); if (active === record) active = null; }
+  }
+  return {
+    get closed() { return closed; },
+    act(raw) {
+      const request = clone(raw), op = request.method;
+      checked(validateMessage('to_adapter', request));
+      if (closed) return Promise.resolve(result(op, 'cancelled', 'disconnected'));
+      if (bridge.port.quarantined) throw new PortError('cleanup_failed', 'port quarantined');
+      if (request.params.body !== bodyId) return Promise.resolve(result(op, 'rejected', 'unknown_body'));
+      const args = request.params.args;
+      if (!sessionOps.includes(op) || (op === 'mc.query' && args.what === 'clear_path')) return Promise.resolve(result(op, 'rejected', 'unsupported'));
+      if (op === 'mc.reply') {
+        // Trusted private moderation+delivery service, not an LLM or public chat.
+        // It must honor signal before dispatch and settle after all delivery I/O.
+        const controller = new AbortController();
+        const expiresAt = performance.now() + request.params.deadline_s * 1000;
+        const expired = () => controller.signal.aborted || performance.now() >= expiresAt;
+        const timer = setTimeout(() => controller.abort('deadline'), request.params.deadline_s * 1000);
+        const pending = Promise.resolve().then(async () => {
+          const o = observe();
+          if (closed) return result(op, 'cancelled', 'disconnected');
+          if (!live(o)) return result(op, 'rejected', o.own?.dead ? 'killed' : 'not_here');
+          const allowed = permit(request, o);
+          if (closed) return result(op, 'cancelled', 'disconnected');
+          if (allowed !== true) return result(op, 'rejected', allowed);
+          if (!linkedOwner(o)) return result(op, 'rejected', 'not_here');
+          if (expired()) return result(op, 'timed_out', 'deadline');
+          const answer = await reply({ text: args.text, owner: clone(owner), signal: controller.signal });
+          if (closed) return result(op, 'cancelled', 'disconnected');
+          if (expired()) return result(op, 'timed_out', 'deadline');
+          if (answer?.code === 'moderation_dropped') return result(op, 'rejected', 'moderation_dropped');
+          if (answer?.moderation === 'passed' && answer.shown === args.text) return result(op, 'done', 'shown', { shown: answer.shown, moderation: 'passed' });
+          return result(op, 'failed', 'interrupted');
+        }).finally(() => { clearTimeout(timer); replies.delete(controller); });
+        replies.set(controller, pending);
+        return pending;
+      }
+      if (op === 'mc.query') {
+        const o = observe();
+        if (closed) return Promise.resolve(result(op, 'cancelled', 'disconnected'));
+        if (!live(o)) return Promise.resolve(result(op, 'rejected', o.own?.dead ? 'killed' : 'not_here'));
+        const what = args.what;
+        const key = what === 'nearest_blocks' ? 'blocks' : what;
+        const data = what === 'inventory' ? inventory(o) : what === 'entities' ? entities(o, owner) : nearest(o);
+        return Promise.resolve(result(op, 'done', 'queried', { what, [key]: data }));
+      }
+      if (op === 'mc.stop') return (async () => {
+        const o = observe();
+        if (closed) return result(op, 'cancelled', 'disconnected');
+        const allowed = permit(request, o);
+        if (closed) return result(op, 'cancelled', 'disconnected');
+        if (allowed !== true) return result(op, 'rejected', allowed);
+        const record = active;
+        if (record) record.reason = 'stopped';
+        await bridge.port.stop();
+        if (record) await record.promise;
+        return result(op, 'done', 'stopped', { cancelled: record?.id ?? null });
+      })();
+      if (active) return Promise.resolve(result(op, 'rejected', 'busy'));
+      const record = { id: request.id, expiresAt: performance.now() + request.params.deadline_s * 1000 };
+      active = record; // Reserve before observation/policy callbacks or ANY await.
+      record.promise = Promise.resolve().then(() => task(request, record));
+      return record.promise;
+    },
+    announce(publish) {
+      if (closed) return;
+      emit = publish;
+      const o = observe();
+      if (closed) return;
+      if (!live(o)) throw new Error('live body required for announcement');
+      const data = state(o, owner, active?.id ?? null);
+      event('mc.state', data, false); // Validate both before publishing either.
+      event('body.appeared', { ...appeared, pos: pos(o.own.pos) });
+      if (!closed) event('mc.state', data);
+    },
+    afterResult() {
+      if (closed) return;
+      const o = observe();
+      if (closed) return;
+      if (!live(o)) throw new Error('body unavailable for fresh state');
+      event('mc.state', state(o, owner, active?.id ?? null));
+    },
+    close() {
+      closed = true;
+      if (active) active.reason = 'disconnected';
+      for (const controller of replies.keys()) controller.abort('disconnected');
+      return closing ??= (async () => {
+        try {
+          const settled = await Promise.allSettled([Promise.resolve().then(() => bridge.close()), active?.promise, ...replies.values()]);
+          const failed = settled.find(x => x.status === 'rejected');
+          if (failed) throw failed.reason;
+        } finally { if (bridge.port.quarantined) throw new PortError('cleanup_failed', 'quarantined body cannot report released ownership'); }
+      })();
+    },
+  };
+}
+
+FULL CONTEXT client-adapter/body-bridge.mjs
+import { randomUUID } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
+import { createTaskPort, PortError } from './task-port.mjs';
+import { attachGuard } from './guard.mjs';
+import { installCancellableOpen } from './container-open.mjs';
+import { withContinuousFollow } from './composite-body.mjs';
+import { componentData, supportedComponents } from './components.mjs';
+import { installEatFence, runNativeEat } from './survival-eat.mjs';
+import { installTorchFence, runNativeTorch } from './survival-torch.mjs';
+import { installSleepFence, runNativeSleep } from './survival-sleep.mjs';
+import { installExploreFence, runNativeExplore } from './survival-explore.mjs';
+import { installAttackFence, runNativeAttack } from './survival-attack.mjs';
+import { installHarvestFence, runNativeHarvest } from './survival-harvest.mjs';
+import { installTillSowFence, runNativeTillSow } from './survival-till-sow.mjs';
+import { installCraftFence, runNativeCraft } from './survival-craft.mjs';
+import { installSmeltFence, runNativeSmelt } from './survival-smelt.mjs';
+import { runWithTargetReach } from './survival-reach.mjs';
+import {installLivestockFence,runNativeLivestock} from './survival-livestock.mjs';
+import { checkedSurvivalProfiles } from './survival-profiles.mjs';
+
+// One pinned body/toolkit per Minecraft actor: createBody decorates bot methods.
+// Re-wrapping on every wire reconnect leaks wrappers and stale scheduler contexts.
+const kernels = new WeakMap();
+
+// Each bridge owns a fresh wire-session port/cache over one released player body.
+export async function createBodyBridge(bot, upstream, observationContext, { sessionId = randomUUID(), log = console, protection = null, survivalOps = [], survivalProfiles = [] } = {}) {
+  if (!Array.isArray(survivalOps) || survivalOps.some(op => !['mc.eat', 'mc.torch', 'mc.sleep', 'mc.explore', 'mc.attack', 'mc.harvest', 'mc.till_sow', 'mc.craft', 'mc.smelt', 'mc.feed', 'mc.breed'].includes(op))) throw new Error('unknown survival operation');
+  survivalOps = [...new Set(survivalOps)];
+  survivalProfiles = checkedSurvivalProfiles(survivalProfiles, survivalOps);
+  if (!bot.entity || !observationContext?.events) throw new Error('spawned bot and observation event log required');
+  if (protection !== null && protection !== 'cogent-guard') throw new Error('unknown server protection integration');
+  let kernel = kernels.get(bot);
+  if (kernel?.fenced) throw new PortError('cleanup_failed','unreconciled native click fenced this actor');
+  if (kernel?.owned) throw new Error('player body is still owned or fenced');
+  if (kernel && kernel.upstream !== upstream) throw new Error('player upstream cannot change');
+  if (!kernel) { kernel = { owned: true, upstream }; kernels.set(bot, kernel); }
+  else kernel.owned = true; // Reserve before asynchronous toolkit attachment.
+  let connected = true, sequence = 0, latest, body = kernel.body, pickupIds=null;
+  const frame = () => {
+    latest = { ...upstream.observe(bot, { ...observationContext, actions: body }), version: 1, sessionId, sequence: ++sequence };
+    latest.connected &&= connected;
+    if (latest.inventory) for (const s of latest.inventory) {
+      const raw=(bot.currentWindow ?? bot.inventory).slots[s.slot];
+      Object.assign(s,componentData(raw));
+      s.complex=!supportedComponents(raw);
+    }
+    if (kernel.frame === frame) kernel.latest = latest;
+    return latest;
+  };
+  kernel.frame = frame;
+  const visibleDrop = e => {
+    if(!e?.position || !bot.blockAt(e.position)) return false;
+    const eye=bot.entity.position.offset(0,1.62,0), target=e.position.offset(0,.125,0);
+    const delta=target.minus(eye), distance=delta.norm();
+    return distance===0 || !bot.world.raycast(eye,delta.scaled(1/distance),distance);
+  };
+  if (!body) {
+    const { pf } = await upstream.attachToolkit(bot, log);
+    if (!pf) throw new Error('pinned pathfinder failed to load; straight-line fallback is not an adapter');
+    frame();
+    installCancellableOpen(bot,kernel);
+    if (bot.pathfinder?.setMovements) {
+      const setMovements=bot.pathfinder.setMovements.bind(bot.pathfinder);
+      bot.pathfinder.setMovements=movements=>{
+        movements.canDig=false; movements.allow1by1towers=false;
+        movements.scafoldingBlocks=[]; movements.canOpenDoors=false;
+        return setMovements(movements);
+      };
+    }
+    body = kernel.body = withContinuousFollow(upstream.createBody(bot, { pf, log, now: () => performance.now(), context: () => kernel.latest }), bot, pf);
+  } else frame();
+  if (survivalOps.includes('mc.eat') && !kernel.eatFence) { installEatFence(bot, kernel); kernel.eatFence = true; }
+  if (survivalOps.includes('mc.torch') && !kernel.torchFence) { installTorchFence(bot, kernel); kernel.torchFence = true; }
+  if (survivalOps.includes('mc.sleep')) installSleepFence(bot, kernel);
+  if (survivalOps.includes('mc.explore') || survivalProfiles.some(p=>['harvest-reach-v2','till-sow-reach-v2','attack-mobile-v2'].includes(p))) installExploreFence(bot, kernel);
+  if (survivalOps.includes('mc.attack')) installAttackFence(bot, kernel);
+  if (survivalOps.includes('mc.harvest')) installHarvestFence(bot, kernel);
+  if (survivalOps.includes('mc.till_sow')) installTillSowFence(bot,kernel);
+  if (survivalOps.includes('mc.craft')) installCraftFence(bot,kernel);
+  if (survivalOps.includes('mc.smelt')) installSmeltFence(bot,kernel);
+  if(survivalOps.some(op=>['mc.feed','mc.breed'].includes(op)))installLivestockFence(bot,kernel);
+  const port = createTaskPort({ body, frame, sessionId, cleanupMs: survivalOps.includes('mc.eat') ? 3000 : 2000, optionalTasks: survivalOps.filter(op => ['mc.eat','mc.sleep','mc.attack','mc.till_sow','mc.craft','mc.smelt'].includes(op)).map(op => op === 'mc.sleep' ? 'bed' : op.slice(3)), cancelPending:reason=>{ kernel.smeltExecution?.cancel?.(reason); kernel.exploreExecution?.cancel?.(reason); kernel.sleepExecution?.cancel(reason); if(kernel.cancelOpen) { kernel.cancelOpen(); if(!['protection_refused','not_in_claim'].includes(reason)) throw new Error('unconfirmed container open cancellation'); } },
+    subscribeRefusal: protection === 'cogent-guard' ? (callback, act) => attachGuard(bot, callback, act) : undefined,
+    validateAct(act, observation) {
+    if (kernel.torchExecution) { try { kernel.torchExecution.check(); } catch { return false; } }
+    if (kernel.exploreExecution) { try { kernel.exploreExecution.check(); } catch { return false; } }
+    if (kernel.attackExecution) { try { kernel.attackExecution.check(); } catch { return false; } }
+    if (kernel.smeltExecution) { try { kernel.smeltExecution.check(); } catch { return false; } }
+    if (kernel.craftExecution) { try { kernel.craftExecution.check(); } catch { return false; } }
+    if (kernel.tillSowExecution) { try { kernel.tillSowExecution.check(); } catch { return false; } }
+    if (kernel.harvestExecution) { try { kernel.harvestExecution.check(); } catch { return false; } }
+    if (act.kind === 'eat' && kernel.eatExecution) {
+      try { kernel.eatExecution.check(); } catch { return false; }
+    }
+    if(act.kind==='pickup' && pickupIds && Object.values(bot.entities).some(e=>e.name==='item' && (!pickupIds.has(e.id) || !visibleDrop(e)))) return false;
+    if (!act.player) return true;
+    // Observation names are private routing hints, never identities. Revalidate
+    // the actual lookup that the upstream act uses against the linked UUID.
+    const owners = (observation.entities ?? []).filter(e => e.isPlayer === true && e.isOwner === true && e.loaded === true);
+    if (owners.length !== 1) return false;
+    const owner = owners[0], entity = bot.players?.[act.player]?.entity;
+    return owner.name === act.player && owner.id === entity?.id && typeof entity?.uuid === 'string' &&
+      observationContext.isOwnerUuid?.(entity.uuid.toLowerCase()) === true;
+  } });
+  // Minecraft disconnects invalidate the observation immediately. No automatic
+  // resubmission: the endpoint is responsible for re-announcing a new session.
+  const ended = () => { connected = false; };
+  bot.on('end', ended);
+  return {
+    port, body, observe: frame,
+    survivalOps: Object.freeze(survivalOps),
+    survivalProfiles,
+    runLivestock(id,op,args,options) {
+      if(!survivalOps.includes(op))throw new PortError('unsupported','feeding not enabled');
+      if(kernel.livestockPromise)throw new PortError('busy','feeding owns native actor');
+      const pending=Promise.resolve().then(()=>runNativeLivestock({bot,kernel,op,args,options,observe:frame,nearOthers:upstream.nearOthers,protection}));
+      kernel.livestockPromise=pending;
+      return pending.finally(()=>{if(kernel.livestockPromise===pending)kernel.livestockPromise=null;});
+    },
+    runEat(id, args, options) {
+      if (!survivalOps.includes('mc.eat')) throw new PortError('unsupported', 'eat not enabled');
+      return runNativeEat({ bot, kernel, port, id, args, options, validateEffect: options.validateEffect });
+    },
+    runTorch(id, args, options) {
+      if (!survivalOps.includes('mc.torch')) throw new PortError('unsupported', 'torch not enabled');
+      return runNativeTorch({ bot, kernel, port, id, args, options, inspect: p => this.inspectBlock(p) });
+    },
+    runSmelt(id,args,options) {
+      if (!survivalOps.includes('mc.smelt')) throw new PortError('unsupported','smelt not enabled');
+      if(kernel.smeltPromise) throw new PortError('busy','smelt owns native actor');
+      const pending=Promise.resolve().then(()=>runNativeSmelt({bot,kernel,port,id,args,options,survivalProfiles,inspect:p=>this.inspectBlock(p),mayBreak:upstream.mayBreak}));
+      kernel.smeltPromise=pending;
+      return pending.finally(()=>{if(kernel.smeltPromise===pending)kernel.smeltPromise=null;});
+    },
+    runCraft(id,args,options) {
+      if (!survivalOps.includes('mc.craft')) throw new PortError('unsupported','craft not enabled');
+      if(kernel.craftPromise) throw new PortError('busy','craft owns native actor');
+      const pending=Promise.resolve().then(()=>runNativeCraft({bot,kernel,port,id,args,options,survivalProfiles,inspect:p=>this.inspectBlock(p),mayBreak:upstream.mayBreak}));
+      kernel.craftPromise=pending;
+      return pending.finally(()=>{if(kernel.craftPromise===pending)kernel.craftPromise=null;});
+    },
+    runTillSow(id,args,options) {
+      if (!survivalOps.includes('mc.till_sow')) throw new PortError('unsupported','farming not enabled');
+      if(kernel.tillSowPromise) throw new PortError('busy','farming owns native actor');
+      const pending=Promise.resolve().then(()=>runWithTargetReach({op:'mc.till_sow',survivalProfiles,bot,kernel,port,args,options,observe:frame,inspect:p=>this.inspectBlock(p),nearOthers:upstream.nearOthers,run:()=>runNativeTillSow({bot,kernel,port,id,args,options,inspect:p=>this.inspectBlock(p),nearOthers:upstream.nearOthers})}));
+      kernel.tillSowPromise=pending;
+      return pending.finally(()=>{if(kernel.tillSowPromise===pending)kernel.tillSowPromise=null;});
+    },
+    runHarvest(id,args,options) {
+      if (!survivalOps.includes('mc.harvest')) throw new PortError('unsupported','harvest not enabled');
+      if(kernel.harvestPromise) throw new PortError('busy','harvest owns native actor');
+      const pending=Promise.resolve().then(()=>runWithTargetReach({op:'mc.harvest',survivalProfiles,bot,kernel,port,args,options,observe:frame,inspect:p=>this.inspectBlock(p),mayBreak:upstream.mayBreak,run:({observe})=>runNativeHarvest({bot,kernel,port,args,options,observe,survivalProfiles,nearOthers:upstream.nearOthers,inspect:p=>this.inspectBlock(p),mayBreak:upstream.mayBreak})}));
+      kernel.harvestPromise=pending;
+      return pending.finally(()=>{if(kernel.harvestPromise===pending)kernel.harvestPromise=null;});
+    },
+    runAttack(id,args,options) {
+      if (!survivalOps.includes('mc.attack')) throw new PortError('unsupported','attack not enabled');
+      if(kernel.attackPromise) throw new PortError('busy','attack owns native actor');
+      const pending=Promise.resolve().then(()=>runNativeAttack({bot,kernel,port,args,options,survivalProfiles,observe:frame,isHostileTarget:upstream.isHostileTarget}));
+      kernel.attackPromise=pending;
+      return pending.finally(()=>{if(kernel.attackPromise===pending)kernel.attackPromise=null;});
+    },
+    runExplore(id,args,options) {
+      if (!survivalOps.includes('mc.explore')) throw new PortError('unsupported','explore not enabled');
+      if(kernel.explorePromise) throw new PortError('busy','explore still owns native actor');
+      // Reserve the composite before any policy/observation can re-enter close.
+      const pending=Promise.resolve().then(()=>runNativeExplore({bot,kernel,port,id,args,options,observe:frame}));
+      kernel.explorePromise=pending;
+      return pending.finally(()=>{if(kernel.explorePromise===pending)kernel.explorePromise=null;});
+    },
+    runSleep(id, args, options) {
+      if (!survivalOps.includes('mc.sleep')) throw new PortError('unsupported', 'sleep not enabled');
+      if (kernel.sleepPromise) throw new PortError('busy', 'sleep still owns native actor');
+      const pending = runNativeSleep({ bot, kernel, port, id, args, options, inspect: p => this.inspectBlock(p), mayBreak: upstream.mayBreak });
+      kernel.sleepPromise = pending;
+      return pending.finally(() => { if (kernel.sleepPromise === pending) kernel.sleepPromise = null; });
+    },
+    inspectDrops() {
+      return Object.values(bot.entities).filter(e => e.name === 'item').map(e => {
+        const s = e.getDroppedItem?.();
+        return s ? { id:e.id, name:s.name, count:s.count, visible:visibleDrop(e), pos:{x:e.position.x,y:e.position.y,z:e.position.z} } : null;
+      }).filter(Boolean);
+    },
+    async runPickup(id, args, {dropIds,...options}) {
+      pickupIds=new Set(dropIds);
+      const collected = [];
+      const initial=new Map(dropIds.map(id=>[id,bot.entities[id]?.getDroppedItem?.()]).filter(([,s])=>s).map(([id,s])=>[id,{name:s.name,count:s.count}]));
+      const onCollect = p => {
+        if (p.collectorEntityId !== bot.entity.id) return;
+        const s = bot.entities[p.collectedEntityId]?.getDroppedItem?.();
+        if (s) collected.push({id:p.collectedEntityId,item:`minecraft:${s.name}`,count:p.pickupItemCount});
+      };
+      const inventoryUpdates=new Map();
+      const onInventory=p=>{
+        if(p.windowId!==0) return;
+        if(Array.isArray(p.items)) p.items.forEach((item,slot)=>inventoryUpdates.set(slot,item));
+        else if(Number.isInteger(p.slot)) inventoryUpdates.set(p.slot,p.item);
+      };
+      bot._client.on('set_slot',onInventory);
+      bot._client.on('window_items',onInventory);
+      bot._client.on('collect',onCollect);
+      try {
+        const receipt=await port.run(id,'mc.pickup',args,options);
+        // Vanilla partial pickups leave the same entity with reduced metadata
+        // and send no collect animation. Retain that observed remainder delta;
+        // disappearance alone is never evidence, and wire checks also require
+        // the exact opposite player-inventory change.
+        const settleUntil=Math.min(options.expiresAt??Infinity,performance.now()+500);
+        do {
+          for(const [id,before] of initial) {
+            const after=bot.entities[id]?.getDroppedItem?.();
+            if(!collected.some(s=>s.id===id) && after?.name===before.name && after.count>0 && after.count<before.count)
+              collected.push({id,item:`minecraft:${before.name}`,count:before.count-after.count});
+          }
+          if(collected.length || receipt.status!=='done' || performance.now()>=settleUntil) break;
+          await new Promise(resolve=>setTimeout(resolve,20));
+        } while(true);
+
+        return {receipt,collected,inventoryUpdates:[...inventoryUpdates].map(([slot,item])=>({slot,item:bot.registry?.items[item?.itemId]?.name,count:item?.itemCount??0}))};
+      }
+      finally { pickupIds=null; bot._client.off('collect',onCollect); bot._client.off('set_slot',onInventory); bot._client.off('window_items',onInventory); }
+    },
+    async runContainer(id, op, args, {validateWindow,...options}) {
+      // Evidence comes from the real opened window, never console/stash memory.
+      let window;
+      const opened = w => { window = w; };
+      bot.on('windowOpen', opened);
+      kernel.validateWindow=validateWindow;
+      try {
+        const receipt = await port.run(id,op,args,options);
+        if(kernel.fenced) throw new PortError('cleanup_failed','native click did not reconcile');
+        const size = window?.inventoryStart;
+        const items = window?.slots.slice(0,size).flatMap((s,slot)=>s?[{slot,item:`minecraft:${s.name}`,count:s.count,
+          ...componentData(s),complex: !supportedComponents(s)}]:[]);
+        return {receipt,items,size};
+      } finally {
+        bot.off('windowOpen',opened);
+        kernel.validateWindow=null;
+        if (bot.currentWindow) bot.closeWindow(bot.currentWindow);
+      }
+    },
+    // A narrow fresh read of an already selected target, including air. General
+    // upstream near/view deliberately omit air; omission cannot prove a dig.
+    inspectBlock(target) {
+      const observation = frame();
+      if (!observation.connected || observation.own?.dead) return null;
+      const feet = bot.entity.position, p = new feet.constructor(target.x, target.y, target.z);
+      const block = bot.blockAt(p);
+      if (!block) return null;
+      const eye = feet.offset(0, 1.62, 0), center = p.offset(.5, .5, .5);
+      const delta = center.minus(eye), distance = delta.norm();
+      const hit = distance > 0 ? bot.world.raycast(eye, delta.scaled(1 / distance), distance) : null;
+      const visible = !hit || hit.position.equals(p);
+      const support = upstream.placementSupport(bot, p);
+      // Validate an explicit wire face without selecting/copying a placement
+      // primitive. The pinned upstream still owns the actual support choice.
+      const offset = { top:[0,-1,0], bottom:[0,1,0], north:[0,0,1], south:[0,0,-1], east:[-1,0,0], west:[1,0,0] }[target.face];
+      const requestedSupport = offset ? bot.blockAt(p.offset(...offset))?.boundingBox === 'block' : undefined;
+      const faces = { '0,1,0': 'top', '0,-1,0': 'bottom', '0,0,-1': 'north', '0,0,1': 'south', '1,0,0': 'east', '-1,0,0': 'west' };
+      const intersects = entity => {
+        if (!entity?.position || entity.name === 'item' || entity.name === 'experience_orb') return false;
+        const q = entity.position, half = (entity.width ?? .6) / 2;
+        return q.x + half > p.x && q.x - half < p.x + 1 &&
+          q.y + (entity.height ?? 1.8) > p.y && q.y < p.y + 1 &&
+          q.z + half > p.z && q.z - half < p.z + 1;
+      };
+      const overlaps = intersects(bot.entity) || Object.values(bot.entities ?? {}).some(intersects);
+      const halves=[p];
+      if(block.name==='chest' && block.getProperties().type!=='single') {
+        const {facing,type}=block.getProperties();
+        const [dx,dz]={north:[1,0],south:[-1,0],east:[0,1],west:[0,-1]}[facing]??[0,0];
+        const partner=p.offset(dx*(type==='left'?1:-1),0,dz*(type==='left'?1:-1));
+        const other=bot.blockAt(partner);
+        if(other?.name!=='chest' || other.getProperties().facing!==facing || other.getProperties().type!==(type==='left'?'right':'left')) return null;
+        halves.push(partner);
+      }
+      const covered=block.name==='chest' && halves.some(h=>
+        bot.blockAt(h.offset(0,1,0))?.boundingBox==='block' ||
+        Object.values(bot.entities??{}).some(e=>e.name==='cat' && (e.metadata?.[17]&1)!==0 &&
+          Math.floor(e.position.x)===h.x && Math.floor(e.position.y)===h.y+1 && Math.floor(e.position.z)===h.z));
+      return { sessionId: observation.sessionId, sequence: observation.sequence,
+        pos: { x: target.x, y: target.y, z: target.z }, block: block.name,
+        visible, distance: feet.distanceTo(p), eyeDistance: distance, overlaps, requestedSupport,
+        single: halves.length===1, halves:halves.map(h=>({x:h.x,y:h.y,z:h.z})), covered,
+        grounded: bot.entity.onGround === true,
+        floorStateId: bot.blockAt(p.offset(0,-1,0))?.stateId,
+        // Same support selector as the pinned place act, not a copied primitive.
+        supportFace: support ? faces[[support.face.x, support.face.y, support.face.z].join(',')] : null };
+    },
+    async close() {
+      connected = false;
+      try {
+        const settled = await Promise.allSettled([port.close(), kernel.livestockPromise, kernel.sleepPromise, kernel.explorePromise, kernel.attackPromise, kernel.harvestPromise, kernel.tillSowPromise, kernel.craftPromise, kernel.smeltPromise]);
+        const failed = settled.find(x => x.status === 'rejected');
+        if (failed) throw failed.reason;
+        if (kernel.fenced) throw new PortError('cleanup_failed', 'native actor fenced');
+        if (kernel.frame === frame && !port.quarantined) kernel.owned = false;
+      } finally { bot.off('end', ended); }
+    },
+  };
+}
+
+FULL CONTEXT client-adapter/task-port.mjs
+// Scheduling seam for the pinned coworld body, NOT a wire endpoint.
+// A terminal receipt alone is insufficient: the executor must also release input.
+import { performance } from 'node:perf_hooks';
+import { randomUUID } from 'node:crypto';
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const clone = value => structuredClone(value);
+const TASKS = new Set(['goto', 'follow', 'dig', 'place', 'take', 'store', 'view_container', 'pickup']);
+const TERMINAL = new Set(['done', 'failed', 'rejected', 'cancelled', 'timed_out']);
+
+export class PortError extends Error {
+  constructor(code, message) { super(message); this.code = code; }
+}
+
+export function createTaskPort({ body, frame, sessionId = randomUUID(), now = () => performance.now(), pollMs = 20, cleanupMs = 2000, validateAct = () => true, subscribeRefusal, cancelPending = () => {}, optionalTasks = [] }) {
+  if (!Array.isArray(optionalTasks) || optionalTasks.some(k => !['eat', 'bed', 'attack', 'till_sow', 'craft', 'smelt'].includes(k))) throw new Error('unknown optional task');
+  const tasks = new Set([...TASKS, ...optionalTasks]);
+  if (!(pollMs > 0 && cleanupMs > 0)) throw new Error('positive polling and cleanup budgets required');
+  const receipts = new Map();
+  const readReceipt = promise => promise.then(clone, error => { throw new PortError(error.code ?? 'execution_failed', error.message); });
+  let active = null, closed = false, quarantined = false, serial = 0;
+  const cancel = (record, reason, note) => {
+    if (record.reason) return;
+    record.reason = reason; record.cancelAt = now();
+    try { cancelPending(reason); } catch(e) { record.cancelError=e; quarantined=true; }
+    try { if (record.submitted) body.cancel(note); } catch (e) { record.cancelError = e; }
+  };
+  const quarantine = message => {
+    quarantined = true;
+    throw new PortError('cleanup_failed', message);
+  };
+  function valid(act, observation) {
+    const answer = validateAct(clone(act), clone(observation));
+    if (answer && typeof answer.then === 'function') { Promise.resolve(answer).catch(() => {}); return false; }
+    return answer === true;
+  }
+  async function execute(record, act) {
+    let protection;
+    try {
+      // Listen only while this execution owns input. Replays never subscribe.
+      // A callback cancels immediately; the existing release/unwind fence and
+      // immutable receipt cache still own completion, including cleanup errors.
+      protection = subscribeRefusal?.(reason => cancel(record, reason === 'container_locked' ? 'not_in_claim' : reason === 'frozen' ? 'killed' : 'protection_refused', 'server protection refused'), clone(act));
+      if (record.reason) throw new PortError(record.reason, 'cancelled before body submission');
+      if (now() >= record.endAt) throw new PortError('deadline', 'deadline expired before body submission');
+      const observation = frame();
+      // Observation is a caller callback: it can consume the budget or re-enter
+      // stop/close. Neither may be followed by a fresh submission.
+      if (record.reason) throw new PortError(record.reason, 'cancelled during initial observation');
+      if (now() >= record.endAt) throw new PortError('deadline', 'deadline expired during initial observation');
+      if (observation.sessionId !== sessionId || !observation.connected || observation.own?.dead) {
+        throw new PortError('body_gone', 'a live observation in this session is required');
+      }
+      // Resolve/check identity at the last synchronous submission gate. A policy
+      // callback can re-enter stop/close or spend the budget, just like frame().
+      if (!valid(act, observation)) throw new PortError('not_here', 'task target is not authenticated and loaded');
+      if (record.reason) throw new PortError(record.reason, 'cancelled during target validation');
+      if (now() >= record.endAt) throw new PortError('deadline', 'deadline expired during target validation');
+      // Caller-controlled session/tag/deadline cannot replace the port's fences.
+      record.submitted = true;
+      body.start({ ...act, tag: record.tag, sessionId, observationSequence: observation.sequence, timeout: record.deadline_s });
+      for (;;) {
+        // Deadline wins even if body.start blocked or a client callback settled late.
+        let t = now();
+        if (!record.reason && t >= record.endAt) cancel(record, 'deadline', 'external monotonic deadline');
+        let observation;
+        try {
+          observation = frame();
+          if (observation.sessionId !== sessionId || !observation.connected || observation.own?.dead) cancel(record, 'body_gone', 'body session ended');
+          if (!valid(act, observation)) cancel(record, 'target_gone', 'authenticated target disappeared');
+          body.advance(observation);
+        } catch (e) { cancel(record, 'body_gone', 'observation failed'); }
+        t = now();
+        if (!record.reason && t >= record.endAt) cancel(record, 'deadline', 'external monotonic deadline');
+        const receipt = body.results().find(r => r.tag === record.tag && r.sessionId === sessionId);
+        if (receipt && TERMINAL.has(receipt.status) && receipt.cleanup === 'released' && body.unwound && !body.running) {
+          // A skill's settled receipt is not a wire-success claim. The endpoint must
+          // still validate operation-specific evidence against its fresh observations.
+          if (record.reason) return { ...clone(receipt), status: record.reason === 'deadline' ? 'timed_out' : record.reason === 'protection_refused' ? 'failed' : record.reason === 'not_in_claim' ? 'rejected' : 'cancelled', code: record.reason };
+          if (receipt.status === 'done' && protection?.confirmed && !protection.confirmed()) {
+            // Executor is released, but local prediction is not a server effect.
+            // Retain the slot and callbacks up to the original outer deadline.
+            await sleep(pollMs); continue;
+          }
+          return clone(receipt);
+        }
+        // A terminal-but-not-unwound executor is still the sole input owner.
+        if (receipt && TERMINAL.has(receipt.status) && record.terminalAt === undefined) record.terminalAt = t;
+        const cleanupAt = record.cancelAt ?? record.terminalAt;
+        if (cleanupAt !== undefined && t - cleanupAt >= cleanupMs) {
+          quarantine('body did not release its executor before cleanup budget');
+        }
+        await sleep(pollMs);
+      }
+    } catch (e) {
+      // Even an exception from start/status/advance must not reopen the task slot
+      // while submitted client calls could still be running.
+      if (body.running || !body.unwound) {
+        cancel(record, 'body_gone', 'task-port failure');
+        quarantined = true;
+      }
+      throw e;
+    } finally { protection?.close(); if (active === record) active = null; }
+  }
+  return {
+    sessionId,
+    get busy() { return active !== null; },
+    get quarantined() { return quarantined; },
+    run(id, op, args, { deadline_s = 10, expiresAt = Infinity } = {}) {
+      if (typeof id !== 'string' || !id.length || id.length > 128) throw new PortError('invalid_request', 'id must be 1–128 characters');
+      // Connection-scoped idempotency: changed args still replay the first result.
+      // Clone on EACH read; callers cannot mutate the cached receipt or evidence.
+      if (receipts.has(id)) return readReceipt(receipts.get(id));
+      if (closed || quarantined) throw new PortError('unavailable', 'port closed or quarantined');
+      if (active) throw new PortError('busy', 'previous executor still owns input');
+      if (!Number.isFinite(deadline_s) || deadline_s < 1 || deadline_s > 60) throw new PortError('invalid_request', 'deadline_s must be 1–60');
+      if (expiresAt !== Infinity && !Number.isFinite(expiresAt)) throw new PortError('invalid_request', 'expiresAt must be monotonic finite time');
+      const kind = op?.startsWith('mc.') ? op.slice(3) : '';
+      if (!tasks.has(kind)) throw new PortError('unsupported', 'not a task operation');
+      const act = { ...clone(args), kind, ...(['goto', 'follow'].includes(kind) ? { gentle: true } : {}) };
+      const record = { tag: `${sessionId}:${++serial}`, endAt: Math.min(now() + deadline_s * 1000, expiresAt), deadline_s };
+      active = record;
+      // Defer start until the immutable promise is cached, including synchronous
+      // body callbacks which may re-enter the port.
+      const promise = Promise.resolve().then(() => execute(record, act));
+      record.promise = promise; receipts.set(id, promise);
+      return readReceipt(promise);
+    },
+    async stop(reason = 'stopped') {
+      if (!['stopped', 'disconnected', 'body_gone', 'killed'].includes(reason)) throw new PortError('invalid_request', 'unknown cancellation reason');
+      const record = active;
+      if (!record) return;
+      cancel(record, reason, reason);
+      await record.promise;
+    },
+    async close() {
+      closed = true;
+      if (quarantined) throw new PortError('cleanup_failed', 'quarantined port cannot release ownership');
+      const record = active;
+      if (record) { cancel(record, 'disconnected', 'connection closed'); await record.promise; }
+    },
+  };
+}
+
+FULL CONTEXT client-adapter/guard.mjs
+// The pinned guard sends plain system messages directly to the restricted player.
+// This is a refusal-only signal: silence NEVER grants permission or proves effects.
+import { watchNativeBlocks } from './native-block-changes.mjs';
+const rules = new Set(['frozen', 'human-block', 'human-container', 'rate-limit',
+  'hazard-near-human', 'trap', 'no-harm', 'command', 'owner-only']);
+
+export function attachGuard(bot, onRefusal, act) {
+  let closed = false, replaced = false, confirmed = !['dig', 'place'].includes(act?.kind);
+  // Snapshot before body.start: Mineflayer applies inbound packets to its world
+  // before this listener runs, and dig later predicts air locally. Neither is a
+  // safe source for the original target once execution has started.
+  let original = act?.expectedBlock;
+  if (act?.kind === 'dig' && !original && bot.blockAt && bot.entity?.position) {
+    const p = bot.entity.position;
+    original = bot.blockAt(new p.constructor(act.x, act.y, act.z))?.name;
+  }
+  function blockChange(packet) {
+    const p = packet.location;
+    if (closed || replaced || !act || !['dig','place'].includes(act.kind) || !p || !['x', 'y', 'z'].every(k => p[k] === act[k])) return;
+    const name = bot.registry.blocksByStateId[packet.type]?.name;
+    const air = ['air', 'cave_air', 'void_air'].includes(name);
+    confirmed = act.kind === 'dig' ? air : name === act.block;
+    if (act.kind === 'dig' && !air && original && name !== original) {
+      // Refuse synchronously so the task port cancels the active dig before its
+      // finish timer can break the replacement. Later air cannot undo refusal.
+      replaced = true;
+      onRefusal('target_changed');
+    }
+  }
+  function message(text, position, json, sender) {
+    // Player chat, whispers, action bars and signed/disguised player messages are
+    // not guard callbacks. Never forward raw detail (which contains real names).
+    if (closed || !['system','game_info'].includes(position) || sender != null || typeof text !== 'string') return;
+    // Vanilla sends locked-container translations as an unsigned action bar.
+    // Accept only that structured translation there, never action-bar text or
+    // signed/disguised player chat claiming to be a protection callback.
+    const raw=json?.json ?? json;
+
+    if (raw?.translate==='container.isLocked' && ['view_container','take','store'].includes(act?.kind)) { onRefusal('container_locked'); return; }
+    if (position !== 'system') return;
+    const match = /^blocked: ([a-z-]+) [^\r\n]+$/.exec(text);
+    if (match && rules.has(match[1])) onRefusal(match[1]);
+  }
+  const locked=packet=>{
+    // 1.21.8 has a distinct action_bar packet which this pinned Mineflayer
+    // version does not forward to messagestr. Decode only the exact structured
+    // vanilla denial. No plain text, user name, or client inference is trusted.
+    const text=packet.text;
+    if(!closed && ['view_container','take','store'].includes(act?.kind) &&
+        text?.type==='compound' && text.value?.translate?.type==='string' &&
+        text.value.translate.value==='container.isLocked') onRefusal('container_locked');
+  };
+  bot._client?.on('action_bar',locked);
+  bot.on('messagestr', message);
+  const unwatch=watchNativeBlocks(bot,blockChange);
+  return {
+    // Mineflayer dig mutates its own world to air BEFORE server acceptance.
+    // Only an actual inbound target update can confirm guarded block effects.
+    confirmed: () => confirmed,
+    close() { closed = true; bot.off('messagestr', message); bot._client?.off('action_bar',locked); unwatch(); },
+  };
+}

@@ -1,0 +1,39 @@
+✔ AST census admits only exact reviewed module, invocation and import identities (21.484ms)
+✔ browser voice runtime is inventoried as product ingress, Java bridge fixture stays unreachable (0.065333ms)
+✔ hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable (0.05875ms)
+✔ product away host imports only the pure policy; legacy callback host remains unreachable (1087.618792ms)
+✔ staff village builder remains fixture-only and product-unreachable (0.071333ms)
+✔ disposable village host is graph-fenced even after snapshot refresh: examples/demo-village.mjs (1450.157375ms)
+✔ disposable village host is graph-fenced even after snapshot refresh: examples/village-model.mjs (1364.716917ms)
+✔ disposable village host is graph-fenced even after snapshot refresh: examples/quickstart-sidecar.mjs (1243.109708ms)
+✔ load capture and stop-probe send sites remain fixture-only and product-unreachable (0.178583ms)
+✔ mutation: raw socket send added to existing concrete host is rejected (1081.0595ms)
+✔ mutation: raw send in a brand-new unimported product module is rejected (1055.326416ms)
+✔ mutation: new raw callback with an innocuous alias is rejected (1047.095667ms)
+✔ mutation: computed and optional send are discovered, not hidden by spelling (1175.498375ms)
+✔ mutation: callback capability export without a new invocation is rejected (1046.185125ms)
+✔ mutation: a pure reducer acquires a send callback (1051.930583ms)
+✔ discovery stays a reachable pure reducer with no imports and fences new effects (1044.830708ms)
+✔ mutation: duplicate of an existing invocation cannot reuse a reviewed signature (1037.487375ms)
+✔ mutation: product static import into hostile fixture is graph-rejected (1138.155292ms)
+✔ mutation: product dynamic literal import into hostile fixture is graph-rejected (1245.696667ms)
+✔ mutation: product dynamic folded-string import into hostile fixture is graph-rejected (1035.543041ms)
+✔ mutation: product export-all into hostile fixture is graph-rejected (1023.504333ms)
+✔ mutation: product named re-export into hostile fixture is graph-rejected (1015.085958ms)
+✔ mutation: product require import into hostile fixture is graph-rejected (1045.05075ms)
+✔ mutation: transitive new-module re-export route into fixture is graph-rejected (1034.925625ms)
+✔ mutation: non-literal dynamic import fails closed for product closure (1296.35125ms)
+✔ mutation: importing legacy callback villager/runtime.js fails independently of snapshot (1039.088959ms)
+✔ mutation: importing legacy callback villager/crowd-runtime.js fails independently of snapshot (1042.317917ms)
+✔ mutation: importing legacy callback away/runtime.js fails independently of snapshot (1063.029041ms)
+✔ mutation: unparseable source fails closed rather than disappearing (1076.86125ms)
+✔ control: comments, whitespace and comment send/import decoys do not alter identities (1055.3095ms)
+✔ control: raw fixture sends still exist and are allowed in isolated fixture graph (0.057375ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29207.081084

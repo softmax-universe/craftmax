@@ -1,0 +1,2377 @@
+
+> craftmax-driver@0.0.0 test
+> node --test "test/**/*.test.mjs"
+
+✔ capture failure closes every private host, Connector and waiter without hiding fault (56.328125ms)
+✔ disconnect pump owns teardown capture failure and retains original disconnect (11.85875ms)
+✔ Connector and listener failures cannot skip remaining teardown listeners (0.106833ms)
+✔ away authority requires online admission, build kind and all physical capabilities (0.820458ms)
+✔ offline continuation requires current opt-in; raw result notifications cannot progress (9.039083ms)
+✔ setting off parks and permanently rejects a late receipt even after re-enable (0.61525ms)
+✔ body.appeared permanently closes the host (0.315917ms)
+✔ body.gone permanently closes the host (0.275708ms)
+✔ custody ABA cannot revive the captured action admission (0.281375ms)
+✔ awayContext survives logout but speech custody does not; missing setting is off (1.997ms)
+✔ awayContext fences class ABA, owner ABA and body replacement monotonically (1.375125ms)
+✔ route closure, closing, protocol violations and malformed observations deny awayContext (0.392875ms)
+✔ offline completion stays private and return summary is fresh (minor) (2.570833ms)
+✔ offline completion stays private and return summary is fresh (adult) (0.988583ms)
+✔ REGRESSION: same-owner logout observed on another body must start this build away episode (0.496709ms)
+✔ roof engineering budget is pinned and accepts baseline and inclusive limit (1.297708ms)
+✔ roof rejects slower, missing, extra, duplicated and rejected placements (2.795958ms)
+✔ legacy reference capability declaration remains unchanged and usable (0.602042ms)
+✔ player capabilities are honest walk, full inventory and explicit vanilla loot (0.062125ms)
+✔ allay arrival uses its declared movement (0.058ms)
+✔ player arrival uses its declared movement (0.0415ms)
+✔ allay bare-hand drop expectations preserve its declared rules (0.38575ms)
+✔ player bare-hand drop expectations preserve its declared rules (0.076791ms)
+✔ unknown and missing capabilities fail rather than silently skipping scenarios (0.158583ms)
+✔ new player and multi-stack messages validate alongside legacy single-stack messages (5.3585ms)
+✔ upstream loader requires checkout root at exact pin before loading code (134.040416ms)
+✔ bridge refuses unspawned bot, missing event log and toolkit fallback (1.58725ms)
+✔ bridge feeds fresh frames and invalidates session immediately on Minecraft end (22.848584ms)
+✔ player routing revalidates the actual upstream name lookup against the linked UUID at submission and every frame (24.636166ms)
+✔ target inspection projects real vector geometry and every upstream support normal (0.62475ms)
+✔ reconnect reuses one pinned toolkit/body but creates fresh port, context and receipts (1.995458ms)
+✔ reservation precedes toolkit await and failed attachment permanently fences the actor (0.160667ms)
+✔ body upstream cannot change across a released actor (0.123584ms)
+✔ native right-click empty-slot prediction and split retain the exact source components (0.818875ms)
+✔ native take/store prediction roundtrip serializes components through the real protocol codec (140.526958ms)
+✔ profile admits literal custom names only and refuses ambiguous native type-only transfers (0.262458ms)
+✔ component delta rejects name loss/substitution despite equal material counts (0.136042ms)
+✔ wire session admits named roundtrip but proves component-bearing opposite deltas (48.601542ms)
+✔ wire session rejects unsupported components without a transfer (0.226583ms)
+✔ wire session rejects mixed components without a transfer (0.164667ms)
+✔ wire session rejects swap components without a transfer (0.22925ms)
+✔ real player connection cannot fall back to an inherited reference endpoint (207.846125ms)
+✔ real player results cannot fall back to an inherited reference endpoint (214.193792ms)
+✔ real player movement cannot fall back to an inherited reference endpoint (195.986125ms)
+✔ real player blocks cannot fall back to an inherited reference endpoint (141.707583ms)
+✔ real player containers cannot fall back to an inherited reference endpoint (126.761ms)
+✔ real player reconnect cannot fall back to an inherited reference endpoint (118.108042ms)
+✔ plan-only remains available without a live player, tokens, or upstream (108.248167ms)
+✔ live target replans on one owner cell without shrinking its inherited end radius (88.660125ms)
+✔ continuous follow holds the actual live entity, releases before receipt and does not use base snapshot follow (124.583ms)
+✔ continuous follow cancellation cannot reacquire movement after release (86.299666ms)
+✔ 32 follow completions cannot hide later base receipts or break a fresh session port (1.028833ms)
+✔ continuous follow fails closed on changed authenticated entity (83.980709ms)
+✔ post-result events follow both first response and replay with immutable request snapshots (17.345584ms)
+✔ replayed publication cleanup failure fences later factories (10.018208ms)
+✔ capacity-denied socket with oversized buffered input cannot crash the process (28.922459ms)
+✔ exact Unicode token strings cannot alias through UTF-8 replacement encoding (4.892166ms)
+✔ disconnect cancels announcement immediately but replacement still waits for full unwind (3.460666ms)
+✔ actions are refused until asynchronous announcement succeeds (6.670584ms)
+✖ shared real connection suite against transport-only no-body session (41023.599125ms)
+ℹ CONFORMANCE SUITE PLAN - execution follows; this is not a test result
+suite policy: /Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/conformance/client-skips.json
+required client suites: connection, results, movement, blocks, containers, reconnect
+selected suites (1): connection
+policy skips (20):
+SKIP bodies: Optional reference lifecycle: /helper spawn, dismiss and persisted allay classes are not provided by the pinned player body and cogent-guard pair.
+SKIP sight: Optional reference sight rig uses allay-specific observation and equipment fixtures; player-specific fixtures are not implemented.
+SKIP talk: Optional full talk suite requires reference clicked/heard routing, persisted data classes and owner-only moderation fixtures not provided by this pair.
+SKIP kill: Optional reference global and helper-ID persisted kill latches are not equivalent to cogent-guard freeze; no equivalent lifecycle fixture is implemented.
+SKIP pointing: Optional reference stick selection and single-use claim-clipped region events are not provided by cogent-guard.
+SKIP menu: Optional owner-only reference job menus and local Stop windows are not provided by the pinned player body and cogent-guard pair.
+SKIP villager: Scripted NPC click windows are a server-side reference fixture, not provided by the pinned player adapter.
+SKIP optional: Reference composites and per-operation restart toggles are not supplied by the pinned player adapter; required primitives remain mandatory.
+SKIP haul: Optional typed-mind haul fixtures require reference allay equipment and owner commands; player inventory and protection integration is not implemented.
+SKIP build: Optional typed-mind build fixtures require reference allay equipment, operator block observations and owner commands; equivalent player build fixtures are not implemented.
+SKIP mine: Optional typed-mind mining fixtures require authoritative reference claim geometry, allay hand receipts and three-view owner checks; player integration is not implemented.
+SKIP limits: Optional reference limits world rig uses allay owner-display and light-block fixtures; equivalent player world fixtures are not implemented. Client endpoint limit enforcement is checked separately by endpoint tests.
+SKIP opening: Reference-only operator staged-opening controls; not implemented by client adapter.
+SKIP away: Reference-only owner away-work policy, offline protection actor and chunk tickets are not supplied by the pinned player adapter.
+SKIP border: Requires two mesh servers and a proxy; single player-body adapter has no mesh handoff.
+SKIP golem: Reference iron-golem body and nine-slot storage; the client profile controls a player body.
+SKIP faults: Optional reference fault rig requires owner-readable terminal audit and kill injection; equivalent player lifecycle fixtures are not implemented.
+SKIP mcp: Optional MCP fixture requires reference helper discovery and allay equipment views; an actual player endpoint fixture is not implemented.
+SKIP examples: Optional aggregate examples suite includes follow-owner and answer-owner reference fixtures; this does not waive the separate unchanged dual-adapter fetch-a-block acceptance check.
+SKIP wire-log: Connector file-log acceptance requires the owned reference Paper audit and recorded model fixture, not player endpoint conformance.
+not selected by --suite (5): results, movement, blocks, reconnect, containers
+SUBSET RUN - does not establish full configured conformance
+✔ hello answers the version, the server name and the limits (12.871167ms)
+✔ a wrong credential is refused before application access (4.028333ms)
+✔ an unsupported version is refused and the adapter closes 4002 (3.509917ms)
+✔ a request before hello is bad_message and the connection stays open (3.226917ms)
+✔ malformed messages get protocol errors and the connection stays open (10.257125ms)
+✔ every action gets one result and a resent id gets the same result (507.97825ms)
+✔ a second hello replaces the first connection with 4003 (2.960291ms)
+✔ a frame over 64 KB closes the connection (1.888833ms)
+✔ a runtime that stops answering pings is dropped within 30 s plus a ping (39993.40875ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 40735.707541
+
+✔ listener is loopback-only and factory is never called for invalid hello (4.3815ms)
+✔ in-flight duplicates run once; completed duplicates replay immutable first result even with changed args (104.442958ms)
+✔ replacement waits for close AND in-flight unwind; queued actions cannot acquire old body (34.018584ms)
+✔ racing valid hellos serialize factories and cleanup (1.540292ms)
+✔ disconnect during factory creation closes its late session before next admission (33.700958ms)
+✔ failed cleanup permanently fences new factories and close reports failure (1.682542ms)
+✔ events are schema-checked, sequenced per connection and revoked on disconnect (1.512583ms)
+✔ cleanup timeout fences permanently, including late completion (5006.145875ms)
+✔ factory failures and announcement failures fence; cleanup failure from act also fences (14.706375ms)
+✔ binary frames are refused without executing actions; invalid session results close without fake success (6.165542ms)
+✔ native zero-velocity cleanup needs fresh physics before grounded readmission (109.465333ms)
+✔ only pinned server system refusal syntax is accepted; no raw names escape (0.619833ms)
+✔ block confirmation uses inbound target state, never optimistic local blockUpdate or unrelated packets (0.178083ms)
+✔ dig replacement refuses synchronously from the original target, not the updated local world (0.216667ms)
+✔ inbound mid-dig replacement cancels before a finish can destroy it and caches the failure (9.990375ms)
+✔ guard cancellation waits for unwind, caches refusal, and detaches before next task (81.180334ms)
+✔ optimistic done cannot outrun a later server refusal; absent confirmation times out without quarantine (1029.682292ms)
+✔ actual server freeze cancels as killed only after executor unwind (37.984ms)
+✔ guard callback never hides failed executor cleanup or clears quarantine (66.895083ms)
+✔ shared inventory assertion rejects omitted nonselected slot even with an unchanged hand (5.362042ms)
+✔ shared inventory assertion rejects wrong nonselected count even with an unchanged hand (0.501209ms)
+✔ matching wire and state cannot hide a missing server-side nonselected stack (0.777833ms)
+✔ player storage maps exactly main9..35 and hotbar0..8, never equipment/offhand (0.107792ms)
+✔ fullness fills declared storage, not just selected hand; allay remains one stack (0.119417ms)
+✔ unknown layouts fail closed rather than assuming 36 slots from player kind (0.189209ms)
+✔ stack comparison ignores order only, retains duplicates and exact counts (0.077542ms)
+✔ writes validate every slot before first command; clears empty slots explicitly (0.451125ms)
+✔ per-slot scalar reader includes late main/hotbar slots, not truncated bulk SNBT (0.152917ms)
+✔ unknown server responses and failed fixture writes are not empty/success (2.319709ms)
+✔ selected-hand evidence is independently read from hotbar slot, held=null (0.82225ms)
+✔ selected-hand evidence is independently read from hotbar slot, held={"item":"minecraft:dirt","count":32} (0.176208ms)
+✔ allay reader retains mainhand id/count; malformed count fails (0.205167ms)
+✔ non-block actions cannot be held until deadline by unrelated target block updates (0.93225ms)
+✔ cancel native denied-open waiters without fabricated window events; later windows cannot resume old work (3.173292ms)
+✔ capacity includes all36 storage slots, partial nonselected stacks, excludes armor and component stacks (0.399083ms)
+✔ dig fullness is enforced across all36 slots before submission (2.233708ms)
+✔ full inventory pickup refuses before invoking body; only collection packets plus exact inventory delta prove success (1.981959ms)
+✔ foreign drops are opaque no_item before visibility/fullness checks, never dispatched (0.721ms)
+✔ a different policy refusal is preserved, not hidden as absent pickup (0.149791ms)
+✔ container preflight refuses double chest without opening; view uses real window snapshot (1.93275ms)
+✔ occluded or unverified drops refuse without dispatch or movement (0.359791ms)
+✔ actual transfer window gate rejects double/component/stop/target transition before first native click (2.917083ms)
+✔ take clamps capacity and requires equal opposite container and player deltas (7.548084ms)
+✔ double containers authorize both halves before opening or disclosing slots (0.192584ms)
+✔ covered container refuses before opening (0.071417ms)
+✔ locked-open signal requires an actual vanilla server system denial during a container act (0.088375ms)
+✔ merge-space withdrawal uses real lower-level transfer only when empty slots are absent (0.087292ms)
+✔ server denial is opaque and does not submit transfer; stop between view and transfer prevents mutation (0.135709ms)
+✔ client endpoint advertises and enforces body/connection budgets before execution, replay before admission (1089.841209ms)
+✔ rolling oracle: refusals charge neither bucket, boundary expires exactly, defaults validate (0.219292ms)
+✔ 5000 observations capped as full UTF-8 frames, fixed removal order and mandatory data immutable (18.751375ms)
+✔ player inventory minimum is checked before listening and valid full announcement does not fence (4.127125ms)
+✔ live state cap, per-body cadence, latest coalescing and replacement revoke timers (466.582584ms)
+✔ native join requires the upstream factory and leaves observer construction independent (1.105708ms)
+✔ native join kicked destroys only the owned connection and removes listeners (0.151375ms)
+✔ native join end destroys only the owned connection and removes listeners (0.067417ms)
+✔ native join error destroys only the owned connection and removes listeners (0.051792ms)
+✔ native join abort destroys only the owned connection and removes listeners (0.061542ms)
+✔ native join deadline destroys only the owned connection and removes listeners (6.070125ms)
+✔ capacity-limited pickup requires authoritative changed player slot without inventing collect (2.33975ms)
+✔ partial pickup rejects no-packet (0.253792ms)
+✔ partial pickup rejects wrong-count (4.709709ms)
+✔ partial pickup rejects wrong-item (0.244084ms)
+✔ partial pickup rejects wrong-slot (0.157875ms)
+✔ partial pickup rejects multiple-drops (0.075833ms)
+✔ partial pickup rejects not-partial (0.076542ms)
+✔ partial pickup rejects not-full (0.254167ms)
+✔ partial pickup rejects other-change (0.197583ms)
+✔ pickup partial uses observed entity custody without inventing animation (1.719542ms)
+✔ pickup gone uses observed entity custody without inventing animation (511.637167ms)
+✔ pickup changed-type uses observed entity custody without inventing animation (513.95425ms)
+✔ pickup unchanged uses observed entity custody without inventing animation (521.207042ms)
+✔ pickup collect uses observed entity custody without inventing animation (0.287459ms)
+✔ lifecycle waits for body cleanup after an aborting reply rejects (9.1145ms)
+✔ lifecycle waits for private delivery unwind when body cleanup fails (4.475458ms)
+✔ joins once, snapshots private UUID identities, uses guard and fresh bridge/session per adapter connection (7.523375ms)
+✔ same UUID links share a process pseudonym; different owner/actor UUIDs do not alias (0.316542ms)
+✔ concurrent replacements wait for cleanup before touching the actor again (2.79725ms)
+✔ cleanup failure permanently fences creation but still disposes actor (0.200125ms)
+✔ end revokes current and future sessions without Minecraft reconnect or respawn (0.162208ms)
+✔ death revokes current and future sessions without Minecraft reconnect or respawn (0.123709ms)
+✔ close during asynchronous bridge attachment releases late bridge and never creates a session (0.311833ms)
+✔ metadata failure after join disposes actor; bad input before join does not connect (0.094916ms)
+✔ dead-on-arrival player is disposed instead of attached (0.0565ms)
+✔ disposable-only reset releases session before fixture hook, preserves identity, and serializes fresh sessions (0.321ms)
+✔ death interrupts an in-flight action and waits for executor release before disposal (4.148ms)
+✔ failed session construction releases the orphan bridge and fences reuse (0.335959ms)
+✔ failed disposable reset does not permit any new session (0.25575ms)
+✔ profile configuration is validated before joining and snapshotted across bridge replacements (0.324042ms)
+✔ real endpoint accepts reconnect with stable private identity and fresh per-session bridge (15.433792ms)
+✔ announcement and afterResult validate actual schemas, order, capabilities, immutable metadata (6.615292ms)
+✔ projection uses absolute integer blocks; no unlinked player identities or raw names leak (9.895083ms)
+✔ inventory only own slots 9..44, never items/hotbar/container/armor (0.617917ms)
+✔ mutation authorization fails closed: absent, async and arbitrary truthy (2.151875ms)
+✔ preflight expected mismatch, absent target, dead body and unsupported operations submit nothing (1.389333ms)
+✔ occluded loaded dig target is out of reach, not a mismatched block (0.772125ms)
+✔ movement timeout includes the fresh stopped position (0.445083ms)
+✔ released no-path goto keeps its wire slot until stop without resubmission (44.886167ms)
+✔ stationary goto emits a three-second stuck event without completing (3254.988209ms)
+✔ goto requires fresh Euclidean reach, not a resolved or lying receipt (0.634458ms)
+✔ dig requires done observed_effect, matching target and explicit fresh air (not absent near) (2.086792ms)
+✔ synchronously reserved slot denies reentrant mutations but permits query while busy; stop awaits release (0.28225ms)
+✔ reentrant stop from authorize cancels before body submission (0.091583ms)
+✔ close in observation or policy prevents submission and queued actions; close is idempotent (0.177208ms)
+✔ receipt failures and PortError cancellation/deadline map conservatively; exceptions/quarantine propagate (0.764916ms)
+✔ server protection receipts map to reference failed/interrupted, never not_in_claim (0.133792ms)
+✔ nearest_blocks merges, deduplicates and orders fresh near/view observations (0.249917ms)
+✔ request and policy observation snapshots cannot change the execution (0.068125ms)
+✔ close during initial emit suppresses subsequent state; no publication after close (0.071709ms)
+✔ cleanup_failed receipts or pending cleanup are never hidden as ordinary failure (0.339709ms)
+✔ real port start-throw quarantine fences both ordinary and cancellation-coded errors on action and close (0.58375ms)
+✔ real task-port exception permanently denies new endpoint factories (12.888667ms)
+✔ dig preflight refuses occluded, stale, distant and wrong-target reads without input (0.476625ms)
+✔ slow synchronous authorization spends the original budget and submits nothing (1010.166ms)
+✔ dig target read reentrant close prevents input and success (0.23ms)
+✔ place requires a fresh visible block change AND exactly one own item consumed without movement (1.901792ms)
+✔ place preflight refuses unsupported items, missing inventory, occupied/overlap, support/face and reach before submitting (0.428208ms)
+✔ place read reentrant close suppresses submission; side face must match actual side support (0.128125ms)
+✔ owner movement routes only the supplied pseudonym to a loaded visible authenticated owner (0.711958ms)
+✔ owner goto checks the fresh fractional owner position, not stale arrival or floored cells (0.152041ms)
+✔ follow requires requested duration, soft time_up, fresh nearby owner and released cleanup (5033.803042ms)
+✔ owner movement target disappears at submission; deadline and stop still win over soft success (1012.780875ms)
+✔ instant reply requires private trusted delivery, remains independent of task slot, and fails closed (1.328375ms)
+✔ reply close aborts before dispatch and waits for in-flight private delivery unwind (0.3075ms)
+✔ reply deadline includes authorization and delivery without inventing shown or dispatching expired work (1010.226833ms)
+✔ invalid state/result data cannot escape schema checks; projections bounded (8.941083ms)
+✔ checked-in policy classifies all suites and retains the six acceptance gates (1.08775ms)
+✔ required connection cannot be removed from the client policy (0.234583ms)
+✔ required connection cannot be relabelled as skipped (0.117542ms)
+✔ required results cannot be removed from the client policy (0.092167ms)
+✔ required results cannot be relabelled as skipped (0.776166ms)
+✔ required movement cannot be removed from the client policy (0.170292ms)
+✔ required movement cannot be relabelled as skipped (0.083625ms)
+✔ required blocks cannot be removed from the client policy (0.081166ms)
+✔ required blocks cannot be relabelled as skipped (0.096625ms)
+✔ required containers cannot be removed from the client policy (0.119291ms)
+✔ required containers cannot be relabelled as skipped (0.087166ms)
+✔ required reconnect cannot be removed from the client policy (0.096208ms)
+✔ required reconnect cannot be relabelled as skipped (0.069417ms)
+✔ client policy refuses unknown suite (0.131542ms)
+✔ client policy refuses duplicate run (0.066375ms)
+✔ client policy refuses duplicate skip (0.071583ms)
+✔ client policy refuses run/skip overlap (0.061291ms)
+✔ client policy refuses unclassified shipped suite (0.062375ms)
+✔ client policy refuses empty reason (0.059292ms)
+✔ client policy refuses blank reason (0.057666ms)
+✔ client policy refuses multiline reason (0.04975ms)
+✔ client policy refuses terminal control reason (0.047084ms)
+✔ client policy refuses long reason (0.052ms)
+✔ client policy refuses unknown field (0.045584ms)
+✔ client policy refuses unknown skip field (0.051167ms)
+✔ client policy refuses unknown version (0.049583ms)
+✔ client policy refuses unknown profile (0.059625ms)
+✔ client policy refuses non-array run (0.045917ms)
+✔ real CLI plan prints exactly the checked-in skip list without running suites or reading tokens (202.359833ms)
+✖ real CLI dispatches all six selected sentinel files and prints the same policy skips (375.149041ms)
+✔ selected sentinel failure is propagated, never converted to a skip or success (308.59425ms)
+✖ subset run is visibly labelled and cannot override a policy skip (194.375084ms)
+✔ missing required suite fails even in plan-only mode (120.70175ms)
+✔ invalid or missing policy fails before suite execution (228.524708ms)
+✔ optional suite may be enabled only by explicitly updating the exhaustive policy (0.252875ms)
+✔ reference config retains all shipped suites and no policy skips (0.226375ms)
+✔ mobile profile requires independent operation opt-in and keeps stationary default (1.318709ms)
+✔ mobile combat walks under native swept fence then single-hits the same hostile (2.322209ms)
+✔ mobile navigation denies identity/name/pet/LOS/radius drift, policy, Stop and deadline before attack (0.919458ms)
+✔ mobile movement denies foreign claim support cells and cannot send block effects (0.344416ms)
+✔ mobile target cannot be substituted in pinned single-hit after navigation (0.444375ms)
+✔ mobile native death retains own-damage attribution (0.481625ms)
+✔ mobile kill re-approaches knockback, waits cooldown and requires fresh own damage (1.072542ms)
+✔ mobile no-death combat has a hard 32-hit bound in addition to outer deadline (8.670458ms)
+✔ mobile session authorizes swept goto without advertising explore (5.538083ms)
+✔ mobile arrived stationary phase fences swept support/corner and rolls back denied unsent prediction (1.464ms)
+✔ combat requires own native damage, and kill requires explicit native death (0.849291ms)
+✔ combat never infers death from a disappearing damaged target (0.129708ms)
+✔ combat cannot target a player, passive, named, leashed or replaced hostile (0.201958ms)
+✔ combat rejects unsafe hand/equipment and never performs main inventory transfers (0.126209ms)
+✔ combat uses fresh native LOS even when upstream calls close occluded entities visible (0.125292ms)
+✔ combat revalidates identity/reach/name/position AFTER the last policy callback (0.437167ms)
+✔ combat classifies deadline or Stop that occurs inside a false policy callback before claim loss (0.188417ms)
+✔ combat final-send policy revocation denies effect (0.084042ms)
+✔ combat fences hidden pursuit, item/block effects, and speculative motion (0.466833ms)
+✔ combat uncertainty retains native deny fence after task quarantine (0.117709ms)
+✔ combat uses installed native attach_entity projection to exclude attached hostiles (70.98375ms)
+✔ combat motion policy receives a copy and cannot mutate the sent native packet/projection (0.217042ms)
+✔ combat does not attribute a foreign last damage/death or reused entity ID to its own hit (0.224792ms)
+✔ combat bridge close awaits the entire composite before native actor reuse (13.085792ms)
+✔ combat capability needs independent opt-in and executable bridge; absent paths do not observe (0.729084ms)
+✔ craft requires native output AND exact recipe material delta, not settled receipt (2.648833ms)
+✔ craft final click uses incremental native source/component updates, including vanilla inventory mapping (0.509958ms)
+✔ craft caps result pickups before transmission, including pinned retry paths (0.229333ms)
+✔ craft success is checked against the final cleanup frame, not an earlier output witness (0.279875ms)
+✔ craft refuses complex inventory, occupied grid, armor, offhand, table and unknown namespace without submitting (0.275333ms)
+✔ craft fences nested solver effects, movement and changed recipe at native boundaries (0.707916ms)
+✔ craft authorizes current actor footprint before a click even after small inbound correction (0.177292ms)
+✔ craft restores tracked unsent prediction only and retains native deny fence on uncertainty (0.520333ms)
+✔ native unfinished-grid return capacity never drops material into the world (0.126792ms)
+✔ installed native initial-sync wait is bounded and its waiter removed on deadline without synthetic events (1617.614291ms)
+✔ craft absent/missing/enabled profiles gate before observations and independently advertise (3.543459ms)
+✔ native eat needs inbound consumption AND physiology, not receipts or predictions (1.608917ms)
+✔ post-equip policy, deadline, death, window and cancellation fence consume (0.357042ms)
+✔ eat false policy after deadline or Stop preserves terminal cause (0.149667ms)
+✔ unsafe/absent food, full hunger and open windows refuse without input (0.094166ms)
+✔ only an opted-in executable bridge advertises eat; absent gating does not observe (3.450417ms)
+✔ component-modified food and main-inventory-only food never acquire input (0.196459ms)
+✔ same-name main inventory source is replaced by safe hotbar selection; no transfer (0.382333ms)
+✔ held components swapped during equip are revalidated before consume (0.219667ms)
+✔ inventory corrections before consume update the baseline without becoming consumption evidence (0.138666ms)
+✔ unrelated same-name stack loss plus healing cannot prove the selected food was eaten (0.17025ms)
+✔ selected-slot player-inventory packets prove a bite after native pre-consume corrections (0.123959ms)
+✔ explore composes four bounded gentle goto legs, retains actual position and releases fence (1.571709ms)
+✔ explore requested target absent at bounded exhaustion is none_found (0.159791ms)
+✔ explore only ordinary perceived target is an early found witness (0.211458ms)
+✔ explore close entity visibility still requires native identity, loaded cells and unobstructed LOS (0.521625ms)
+✔ explore receipt without actual leg progress is stuck, never explored (0.08975ms)
+✔ explore native sends refuse claim gaps, interactions and radius escape without throwing into timer (0.435833ms)
+✔ explore uncertain cleanup retains permanent native deny fence (0.101583ms)
+✔ explore policy callback reentrancy cannot become a fresh leg submission (0.083209ms)
+✔ explore retains inner exhaustion when task-port validation sees it before native physics (0.104833ms)
+✔ explore port-first inner cancellation cannot turn its native interrupt into body loss (0.136ms)
+✔ explore port-first expiry retains body death, outer expiry and explicit protection refusal (0.17325ms)
+✔ explore false policy at inner exhaustion never becomes successful progress (0.139833ms)
+✔ explore false policy after outer deadline or Stop retains terminal cause (0.136667ms)
+✔ explore AABB policy includes support, head and corner cells (0.102583ms)
+✔ explore capability requires opt-in and executable bridge; absent request performs no observation (4.2605ms)
+✔ explore maximum-length wire IDs use bounded fresh internal task identifiers (0.214625ms)
+✔ explore explicit protection refusal wins over target revealed while unwinding (0.087792ms)
+✔ explore inner duration exhaustion is deterministic despite a boundary physics packet (0.08875ms)
+✔ explore rejects native physics projection before apply, with no delayed unauthorized packet (0.139042ms)
+✔ explore final packet revocation discards only unsent local prediction before cleanup (0.135917ms)
+✔ explore swept AABB refuses an intermediate diagonal claim corner (0.094959ms)
+✔ explore cleanup clears deferred native jump even if projection never applies (0.079375ms)
+✔ installed native physics: denied queued jump and swept diagonal cannot escape cleanup (69.422417ms)
+✔ explore bridge close awaits the composite between native legs before actor reuse (16.806708ms)
+✔ explore refuses mounted, gliding or already-using actors before executor admission (0.325ms)
+✔ explore permanent mutation fence still permits native release-use cleanup (0.161083ms)
+✔ harvest requires ripe visible farmland crop and actual inbound air, not a receipt (2.892333ms)
+✔ harvest checks target and soil authority before inspection and revalidates native state after policy (0.38875ms)
+✔ harvest false policy after deadline or Stop preserves terminal cause (0.350708ms)
+✔ harvest final send catches late revocation and crop replacement (0.206209ms)
+✔ harvest refuses inventory/equipment, mounted and occluded actors (0.143208ms)
+✔ harvest denies native movement, hidden inventory/place/pickup effects, and mutated packets (0.2625ms)
+✔ harvest blocks late sends permanently after uncertain cleanup (0.230958ms)
+✔ harvest retains confirmed progress when final policy revokes (0.113334ms)
+✔ installed digging timer denial never throws out of the timer and prediction waits for inbound confirmation (107.528291ms)
+✔ harvest accepts actual native section block updates without accepting local prediction (0.329417ms)
+✔ harvest wire capability requires independent opt-in and executable bridge, with replay and progress (4.144583ms)
+✔ harvest shared guard recognizes section confirmation and replacement updates (0.5535ms)
+✔ harvest final native gate revalidates no-grief custody after the installed look await (0.161083ms)
+✔ harvest native packet fields cannot be mutated by final policy callbacks (0.115542ms)
+✔ harvest bridge close waits through the whole composite before native actor reuse (11.023833ms)
+✔ harvest wire capability absence has no observation/policy/executor side effects (0.332916ms)
+✔ sent replant requires both native crop and seed reconciliation before actor reuse (3.28475ms)
+✔ sent unresolved replant stays fenced on Stop, deadline and policy loss (0.453959ms)
+✔ pre-send planting denial preserves confirmed harvest and safely releases actor (0.352042ms)
+✔ installed native placement timeout without server replies permanently fences replant (5002.926708ms)
+✔ whole native placement promise remains owned until settled (1.846042ms)
+✔ strict schemas constrain species, fields and operation-specific evidence (1.756ms)
+✔ native feed and distinct-pair breed require hearts plus exact inbound food loss (1.912541ms)
+✔ late look revocation, deadline, target replacement and unsafe metadata prevent sends (0.585666ms)
+✔ final packet gate refuses wrong target, hand, attack and callback-mutated target (0.489167ms)
+✔ preflight pair rejects named second animal without consuming first food (0.092542ms)
+✔ hotbar, survival, vanilla components, reachable and visible target are mandatory (0.193875ms)
+✔ physics and navigation cannot extend feeding authority (0.1805ms)
+✔ wire advertisement is optional and cannot advertise a missing implementation (1.676292ms)
+✔ reach profiles require their own operation; unrelated profile cannot grant authority (0.739917ms)
+✔ default and unrelated profile remain reached-only without target reads or movement (0.372167ms)
+✔ mc.harvest reaches one ordinarily perceived bounded target then runs stationary operation (1.479125ms)
+✔ mc.till_sow reaches one ordinarily perceived bounded target then runs stationary operation (0.954166ms)
+✔ reached target skips goto but still revalidates identity and custody (0.222666ms)
+✔ settled native goto without real grounded arrival cannot execute harvest (0.968042ms)
+✔ no target outside ordinary near/view or beyond sixteen blocks can be selected (0.141166ms)
+✔ movement-time target replacement and no-grief revocation prevent stationary effects (0.467292ms)
+✔ identical raw inbound crop/soil replacement during transit invalidates selected identity (0.340292ms)
+✔ reach native LOS rechecks after policy callbacks rather than trusting stale inspection (0.115459ms)
+✔ native protection and Stop receipts take precedence over an actual arrival (0.14525ms)
+✔ outer deadline after arrival cannot become stationary success (0.091917ms)
+✔ reach physics/packet gate covers swept support/corner cells and rejects inventory/world effects (0.729584ms)
+✔ movement gate denial retains its cause behind task-port target_gone (0.1485ms)
+✔ final movement packet is not mutable by policy callbacks (0.136583ms)
+✔ wire movement policy is selected-profile-only and authorizes each swept cell as goto (85.93975ms)
+✔ reach bridge close owns navigation and never advertises explore implicitly (20.367041ms)
+✔ uncertain goto cleanup retains permanent deny fence and never runs stationary operation (0.27525ms)
+✔ harvest rejects unsupported loadout before observations or navigation (0.177958ms)
+✔ till sow requires safe carried hotbar hoe and exact seed before navigation (0.26275ms)
+✔ farming loadout is rechecked after movement policy callbacks at native send (0.367875ms)
+✔ combined replant reach admits safe seed with an empty selected slot (0.393209ms)
+✔ replant stationary phase fences support/corner claims and rolls back revoked unsent prediction (3.064458ms)
+✔ replant requires both trusted profile and explicit true; default inventory profile remains narrow (0.337625ms)
+✔ all four crops use safe carried hotbar seed, barehand dig and independent native replant evidence (1.317209ms)
+✔ installed native generic/place plugins own the actual placement and awaited block witness (64.033041ms)
+✔ replant never substitutes receipt, local crop prediction or a seed-only update for both native witnesses (1.146416ms)
+✔ replant refuses hidden inventory, decorated seeds, occupied selected slot, offhand and crafting grid before digging (0.14075ms)
+✔ replant final native look/send fences policy, Stop, deadline, soil identity and foreign build revocation (1.201625ms)
+✔ confirmed harvest and replant progress survives final Stop/deadline/policy loss independently (0.862375ms)
+✔ late harvest custody loss, identical replacement and passively filled hand prevent planting (0.283583ms)
+✔ replant denies hidden mutation/equipment/navigation and duplicate/wrong placement packets (0.359916ms)
+✔ native placement is fully owned across an awaited look and observes cancellation before sending (0.282042ms)
+✔ native full-frame and hotbar inventory packet shapes both establish selected seed decrement (0.358833ms)
+✔ local predicted crop and raw ripe replacement cannot establish a new planting witness (0.27725ms)
+✔ denied native hotbar prediction restores only its unsent selected-slot projection (0.219959ms)
+✔ wake adapts legacy bed command from the actual protocol mapper, not stale feature flags (22.567916ms)
+✔ sleep rechecks selected-bed custody after awaited look despite identical states (2.914834ms)
+✔ sleep accepts native single-half placement custody without inventing partner ownership (0.410541ms)
+✔ sleep rechecks callback-free native LOS after final policy and custody hooks (0.414834ms)
+✔ sleep requires a native custody rail before acquiring execution (0.09275ms)
+✔ sleep false policy after deadline or Stop preserves terminal cause (0.177291ms)
+✔ sleep denies nested navigation and motion while preserving input release (0.14275ms)
+✔ composes mc.bed and requires native sleep then native wake; listeners released (0.48775ms)
+✔ fence installation is idempotent and transparent without an execution (0.084334ms)
+✔ no explosive bed interaction in dimension the_nether (0.092833ms)
+✔ no explosive bed interaction in dimension minecraft:the_nether (0.047084ms)
+✔ no explosive bed interaction in dimension the_end (0.037417ms)
+✔ no explosive bed interaction in dimension custom (0.030208ms)
+✔ no explosive bed interaction in dimension undefined (0.026916ms)
+✔ final packet after awaited native look rejects dimension changed (0.46875ms)
+✔ final packet after awaited native look rejects claim revoked (0.242542ms)
+✔ final packet after awaited native look rejects deadline (0.197875ms)
+✔ final packet after awaited native look rejects Stop (0.275125ms)
+✔ final packet after awaited native look rejects death (0.293541ms)
+✔ final packet after awaited native look rejects disconnect (0.252584ms)
+✔ final packet after awaited native look rejects moved (0.217916ms)
+✔ final packet after awaited native look rejects occupied head (0.20325ms)
+✔ final packet after awaited native look rejects changed foot state (0.186542ms)
+✔ final packet after awaited native look rejects changed head state (0.180458ms)
+✔ final packet after awaited native look rejects removed head (1.213916ms)
+✔ final packet after awaited native look rejects held item (0.277625ms)
+✔ policy covers both bed halves before observing them (0.202291ms)
+✔ partner policy denial prevents native submission (0.071875ms)
+✔ authorization and inspection reentrant Stop cannot be followed by a send (0.703083ms)
+✔ perceived reach/visibility refusal {"visible":false} (0.225458ms)
+✔ perceived reach/visibility refusal {"distance":5} (0.349584ms)
+✔ perceived reach/visibility refusal {"eyeDistance":6} (0.108292ms)
+✔ perceived reach/visibility refusal {"eyeDistance":null} (0.084083ms)
+✔ invalid or occupied/mismatched halves are not repaired (0.473083ms)
+✔ native generic sleep/wake and a done receipt cannot establish evidence (1.772917ms)
+✔ foreign native sleeping entities cannot establish evidence (0.254625ms)
+✔ submitted click without native sleep is quarantined, not retried (0.682459ms)
+✔ stopped releases sleeping state through native wake and awaits confirmation (0.301833ms)
+✔ disconnected releases sleeping state through native wake and awaits confirmation (0.227292ms)
+✔ deadline while asleep wakes but does not report success (0.348334ms)
+✔ wake failure retains deny fence {"wakeEffect":false} (0.444792ms)
+✔ wake failure retains deny fence {"wakeError":true} (0.643625ms)
+✔ Stop during a pending body call awaits task-port stop and release (0.286958ms)
+✔ body that does not unwind is permanently fenced (0.432166ms)
+✔ released native pose does not substitute for unreleased body (0.408834ms)
+✔ sleep denies mining and inventory packets while owning input (0.232333ms)
+✔ policy loss while sleeping performs native wake before releasing ownership (0.278208ms)
+✔ late native look continuation cannot send after an apparent body release (0.737458ms)
+✔ queued body submission cannot escape a synchronous policy refusal (0.190375ms)
+✔ thenable policy is not synchronous authority (0.097625ms)
+✔ post-inspection authority callback cannot spend deadline and send anyway (0.243584ms)
+✔ manual wake reconciles stale Mineflayer sleeping projection only from own native standing metadata (0.520958ms)
+✔ malformed requests, absent native policy, and competing executors are rejected (0.095666ms)
+✔ pinned Mineflayer bed plugin drives actual sleep/wake handlers (20.435ms)
+✔ smelt uses pinned task seam and proves actual output plus exact carried ore/coal delta (3.275875ms)
+✔ settled receipt and output witness cannot conceal unrelated inventory changes (0.34825ms)
+✔ smelt refuses non-input names, table/dependency inventory, equipment and complex stacks before execution (0.219375ms)
+✔ strict args reject extra fields and invalid counts (0.110709ms)
+✔ owned furnace requires empty actual input/fuel/output, native LOS and ordinary perception (0.409709ms)
+✔ public and lexical hidden world effects, motion and equipment are denied before send (1.086875ms)
+✔ native transfer caps apply before any excess send, not only after inventory evidence (0.459625ms)
+✔ native cursor and player slot incremental updates are used at final lexical click (0.644125ms)
+✔ claim authorization covers actor footprint and is rechecked after native open awaits (0.234042ms)
+✔ cancelled executor is awaited and an interrupted material-bearing furnace stays fenced (26.871208ms)
+✔ cursor capacity model refuses overflow without drops or synthetic inventory writes (0.142041ms)
+✔ actual native inventory transfer awaits deferred server reconciliation and permits release-use only (56.636792ms)
+✔ smelt absent/missing profiles reject before observation; enabled profile requires actual output identity/count (2.968875ms)
+✔ missing authoritative synchronization is bounded and fences the actor (1517.045ms)
+✔ smelt-inputs-v2 sand: independent opt-in, native effects and exact output evidence (0.967458ms)
+✔ smelt-inputs-v2 cobblestone: independent opt-in, native effects and exact output evidence (0.644583ms)
+✔ smelt-inputs-v2 stone: independent opt-in, native effects and exact output evidence (0.638042ms)
+✔ smelt-inputs-v2 clay_ball: independent opt-in, native effects and exact output evidence (0.415708ms)
+✔ smelt-inputs-v2 clay: independent opt-in, native effects and exact output evidence (0.395417ms)
+✔ smelt-inputs-v2 beef: independent opt-in, native effects and exact output evidence (0.3585ms)
+✔ smelt-inputs-v2 porkchop: independent opt-in, native effects and exact output evidence (0.48875ms)
+✔ smelt-inputs-v2 chicken: independent opt-in, native effects and exact output evidence (0.714166ms)
+✔ smelt-inputs-v2 mutton: independent opt-in, native effects and exact output evidence (0.637792ms)
+✔ smelt-inputs-v2 rabbit: independent opt-in, native effects and exact output evidence (0.607708ms)
+✔ smelt-inputs-v2 cod: independent opt-in, native effects and exact output evidence (0.568667ms)
+✔ smelt-inputs-v2 salmon: independent opt-in, native effects and exact output evidence (0.587959ms)
+✔ smelt-inputs-v2 potato: independent opt-in, native effects and exact output evidence (0.600125ms)
+✔ profile validation is fail-closed, snapshots caller config and grants no operation by itself (0.144917ms)
+✔ expanded smelt session rejects wrong output identity/count and unselected extra recipes (0.497292ms)
+✔ table profile uses actual Vec3 activation, native window layout and exact output/material witnesses (2.079959ms)
+✔ table profile supports native reopen with distinct menu IDs for multiple output batches (0.585167ms)
+✔ table final activation denies held block, item-use tool, sneaking and authoritative selected-slot correction during look (0.604291ms)
+✔ table policy, native LOS and no-grief custody revalidate after native look and before any interaction (0.633458ms)
+✔ table slot corrections cannot substitute unrelated ingredients or grant outside-drop authority (0.701708ms)
+✔ interrupted opened table returns native materials but retains a permanent native deny gate (0.411167ms)
+✔ pinned unawaited activateBlock rejection is owned and cancels execution instead of becoming unhandled (2.031ms)
+✔ farming admits native vanilla hoe Damage NBT but not effect-bearing components or extra NBT (48.518458ms)
+✔ till/sow composes pinned act and requires native crop plus selected seed loss (1.242833ms)
+✔ till/sow retires after sent sow with neither, crop-only, seed-only or wrong seed count (0.421541ms)
+✔ till/sow denies final-look policy revocation and occupied/replaced cells (0.336209ms)
+✔ till/sow authorizes soil and planting cell before reads; no hidden transfers (0.185958ms)
+✔ till/sow blocks movement, extra interactions and late writes after uncertain cleanup (0.348417ms)
+✔ till/sow rolls back only tracked unsent predictions and fences unreconciled native movement (0.223208ms)
+✔ till/sow stationary tolerance cannot cross an unauthorized actor support/corner cell (0.10625ms)
+✔ till/sow consumes real set_player_inventory slotId shape, never receipt-only evidence (0.139042ms)
+✔ till/sow bridge close retains ownership until the complete native operation unwinds (11.560167ms)
+✔ till/sow absent, missing and enabled capability profiles gate before observation (4.947625ms)
+✔ torch capability requires opt-in plus executable bridge (4.443625ms)
+✔ torch composes pinned place and requires inbound target plus selected inventory decrement (0.890542ms)
+✔ torch final native send rechecks LOS and entity overlap after final policy callback (0.3435ms)
+✔ torch settled receipt without authoritative native effects never succeeds (0.2865ms)
+✔ torch revalidates at native send after awaited equip and prevents post-revocation placement (0.118583ms)
+✔ torch refuses main-inventory-only items and dirty crafting grids without executor access (0.078666ms)
+✔ torch preserves a permanent native deny fence after unconfirmed cleanup (0.118375ms)
+✔ torch native executor never grants inventory-click authority (0.067833ms)
+✔ unexpected native menu after a raced support replacement permanently fences torch actor (0.152708ms)
+✔ torch rechecks policy after final inspection callback reentrancy (0.157333ms)
+✔ torch fences native support identity across equipment and look awaits (0.103042ms)
+✔ torch foreign selected-slot replacement is not one-item consumption (0.09475ms)
+✔ torch false policy after deadline or Stop preserves terminal cause (0.144541ms)
+✔ torch no-op requires a visible nearby existing torch and live native policy (0.074916ms)
+✔ all nine survival methods refuse unsupported without observation, policy or executor access when absent (3.2125ms)
+✔ session/tag/sequence/deadline fixed; goto forced gentle; caller args cloned (4.736666ms)
+✔ settled/running and terminal-but-not-unwound never free the task slot (8.723291ms)
+✔ duplicate IDs start once and replay immutable first receipt despite changed args (2.651333ms)
+✔ stop cancels once and waits for physical unwind; new task cannot race cleanup (5.569959ms)
+✔ external monotonic deadline wins over late body success (1.633958ms)
+✔ deadline crossed inside synchronous observation/advance cannot return late success (0.137959ms)
+✔ failed cleanup quarantines permanently rather than allowing delayed effects into a new task (4.244542ms)
+✔ close cancels active task and permanently rejects new submissions (2.941375ms)
+✔ immediate stop before deferred submission never starts the body (0.247209ms)
+✔ reentrant initial observation stop submits no body input (0.147375ms)
+✔ reentrant initial observation close submits no body input and closes port (0.122708ms)
+✔ deadline expired before deferred execution submits no body input (0.112166ms)
+✔ initial observation consuming deadline submits no body input (0.113375ms)
+✔ outer monotonic expiry shortens but can never extend the original deadline (4.695083ms)
+✔ follow is always gentle and retains the requested soft duration separately from deadline (1.781333ms)
+✔ target gate is synchronous, cloned and rechecks cancellation/deadline before start (3.007875ms)
+✔ async/truthy target gates fail closed without unhandled rejections (0.194708ms)
+✔ target loss while running cancels and waits for input release; never redirects a task (5.457458ms)
+✔ invalid IDs/deadlines/operations rejected without body input (0.167625ms)
+✔ native click correction stops a sequential transfer before any continuation packet (0.851292ms)
+✔ unreconciled native click fences actor reuse and never sends another packet (0.085542ms)
+✔ matching first snapshot never suppresses a later correction before continuation (0.275667ms)
+✔ authoritative matching snapshots permit subsequent real clicks only after reconciliation (0.087708ms)
+✔ cancelled executor cannot issue a real native continuation (0.079291ms)
+✔ first-click mutated cursor cleanup never resumes the transfer (0.281583ms)
+✔ first-click cancelled cursor cleanup never resumes the transfer (0.100583ms)
+✔ first-click replaced cursor cleanup never resumes the transfer (0.099958ms)
+✔ first-click unsettled cursor cleanup never resumes the transfer (0.120084ms)
+✔ exception before the write hook restores authoritative cursor before returning it (0.244792ms)
+✔ unresolved closed cursor permanently fences actor reuse (0.448583ms)
+✔ unresolved occupied cursor permanently fences actor reuse (0.100167ms)
+✔ unresolved multiple cursor permanently fences actor reuse (0.067292ms)
+✔ refused unsent prediction is rewound from the actual server snapshot before cursor return (0.1475ms)
+✔ opt-in diagnostics correlate requests and closes without args, hello token or close reason (12.575125ms)
+✔ pre-restart snapshots are unique, retain old bytes and audit identity, exclude fixture secrets (63.03425ms)
+✔ CI enables diagnostics before boot only for WSS interaction and uploads only on failure (0.66975ms)
+✔ collect snapshot order/dedupe/bound is deterministic (0.585042ms)
+✔ required collect selects only matching blocks and respects count (5.157625ms)
+✔ collect reports shortfall and foreign skip without invented inventory gains (0.281041ms)
+✔ collect normalizes primitive refusal and retains confirmed evidence (0.162625ms)
+✔ collect native advertisement dispatches once, refusal never falls back (0.122708ms)
+✔ collect rejects native overcount, mismatched block, duplicate and contradictory primitive receipts (1.872875ms)
+✔ collect late final receipt times out but preserves confirmed mutation (2102.094708ms)
+✔ collect one-second budget dispatches nothing; invalid input and paced fallback refused (0.249875ms)
+✔ give remains unsupported without dispatch or mutation even if a descriptor claims support (0.096958ms)
+✔ default runner refuses missing connection, proxy=false (110.461333ms)
+✔ default runner refuses missing connection, proxy=true (121.380834ms)
+✔ explicit runner refuses missing connection (133.703459ms)
+✔ default runner refuses missing bodies, proxy=false (123.076ms)
+✔ default runner refuses missing bodies, proxy=true (126.326125ms)
+✔ explicit runner refuses missing bodies (114.047708ms)
+✔ default runner refuses missing results, proxy=false (100.247708ms)
+✔ default runner refuses missing results, proxy=true (98.746583ms)
+✔ explicit runner refuses missing results (124.610583ms)
+✔ default runner refuses missing movement, proxy=false (119.328167ms)
+✔ default runner refuses missing movement, proxy=true (112.589208ms)
+✔ explicit runner refuses missing movement (120.081958ms)
+✔ default runner refuses missing blocks, proxy=false (123.471083ms)
+✔ default runner refuses missing blocks, proxy=true (120.040625ms)
+✔ explicit runner refuses missing blocks (110.1505ms)
+✔ default runner refuses missing sight, proxy=false (114.299292ms)
+✔ default runner refuses missing sight, proxy=true (107.750708ms)
+✔ explicit runner refuses missing sight (115.346375ms)
+✔ default runner refuses missing talk, proxy=false (113.968ms)
+✔ default runner refuses missing talk, proxy=true (119.459958ms)
+✔ explicit runner refuses missing talk (131.449041ms)
+✔ default runner refuses missing kill, proxy=false (152.773917ms)
+✔ default runner refuses missing kill, proxy=true (136.871833ms)
+✔ explicit runner refuses missing kill (142.093459ms)
+✔ default runner refuses missing reconnect, proxy=false (137.129583ms)
+✔ default runner refuses missing reconnect, proxy=true (112.366209ms)
+✔ explicit runner refuses missing reconnect (111.451875ms)
+✔ default runner refuses missing containers, proxy=false (96.28975ms)
+✔ default runner refuses missing containers, proxy=true (98.923584ms)
+✔ explicit runner refuses missing containers (120.355625ms)
+✔ default runner refuses missing pointing, proxy=false (127.768208ms)
+✔ default runner refuses missing pointing, proxy=true (119.038666ms)
+✔ explicit runner refuses missing pointing (118.79225ms)
+✔ default runner refuses missing menu, proxy=false (124.840875ms)
+✔ default runner refuses missing menu, proxy=true (112.77625ms)
+✔ explicit runner refuses missing menu (120.31325ms)
+✔ default runner refuses missing villager, proxy=false (120.537208ms)
+✔ default runner refuses missing villager, proxy=true (113.400083ms)
+✔ explicit runner refuses missing villager (117.931666ms)
+✔ default runner refuses missing optional, proxy=false (128.18625ms)
+✔ default runner refuses missing optional, proxy=true (129.759917ms)
+✔ explicit runner refuses missing optional (119.281417ms)
+✔ default runner refuses missing haul, proxy=false (141.537917ms)
+✔ default runner refuses missing haul, proxy=true (136.18575ms)
+✔ explicit runner refuses missing haul (137.193041ms)
+✔ default runner refuses missing build, proxy=false (134.322833ms)
+✔ default runner refuses missing build, proxy=true (107.646542ms)
+✔ explicit runner refuses missing build (118.637583ms)
+✔ default runner refuses missing mine, proxy=false (134.279292ms)
+✔ default runner refuses missing mine, proxy=true (145.580083ms)
+✔ explicit runner refuses missing mine (169.143083ms)
+✔ default runner refuses missing limits, proxy=false (152.32475ms)
+✔ default runner refuses missing limits, proxy=true (135.604291ms)
+✔ explicit runner refuses missing limits (135.449209ms)
+✔ default runner refuses missing opening, proxy=false (132.691584ms)
+✔ default runner refuses missing opening, proxy=true (110.066292ms)
+✔ explicit runner refuses missing opening (100.5915ms)
+✔ default runner refuses missing away, proxy=false (109.717166ms)
+✔ default runner refuses missing away, proxy=true (113.035708ms)
+✔ explicit runner refuses missing away (114.647458ms)
+✔ default runner refuses missing border, proxy=false (116.371916ms)
+✔ default runner refuses missing border, proxy=true (98.395375ms)
+✔ explicit runner refuses missing border (113.443875ms)
+✔ default runner refuses missing golem, proxy=false (105.071709ms)
+✔ default runner refuses missing golem, proxy=true (103.317625ms)
+✔ explicit runner refuses missing golem (105.576166ms)
+✔ default runner refuses missing faults, proxy=false (132.09725ms)
+✔ default runner refuses missing faults, proxy=true (115.85475ms)
+✔ explicit runner refuses missing faults (123.658583ms)
+✔ default runner refuses missing mcp, proxy=false (119.650083ms)
+✔ default runner refuses missing mcp, proxy=true (138.949333ms)
+✔ explicit runner refuses missing mcp (100.468125ms)
+✔ default runner refuses missing examples, proxy=false (109.8175ms)
+✔ default runner refuses missing examples, proxy=true (101.548083ms)
+✔ explicit runner refuses missing examples (109.261291ms)
+✔ unknown suite is rejected before config loading or suite execution (116.941292ms)
+✔ running waits past an idle state arriving while the query is pending (0.70025ms)
+✔ running ignores another body and a different task (0.094208ms)
+✔ running still refuses a connection that never witnesses the requested task (0.213208ms)
+✔ query without a predicate retains its first-state behavior (0.072334ms)
+✔ graceful close retains peer code and reason (9.284542ms)
+✔ local graceful close is acknowledged normally (1.907042ms)
+✔ silent peer cannot keep local close or pending requests alive (1002.378875ms)
+✔ whenClosed timeout removes its waiter without declaring a live transport closed (20.635917ms)
+✔ failed test teardown exits nonzero without waiting for a silent socket (1132.094375ms)
+✔ demo observes actual shown receipt, not requested CLI prose (0.396792ms)
+✔ demo requires exact helper line, not substrings or a different helper (0.084917ms)
+✔ demo only considers owner messages after the CLI action boundary (2.75675ms)
+✔ demo accepts unchanged shown text too, without a hardcoded fallback oracle (0.054458ms)
+✔ demo rejects missing/empty/malformed shown evidence and non-shown results (0.840292ms)
+✔ drive rejects missing body before connecting (0.464125ms)
+✔ drive rejects old wire name before connecting (0.061916ms)
+✔ drive rejects unknown field before connecting (0.162542ms)
+✔ drive rejects deadline before connecting (0.059333ms)
+✔ drive rejects bad JSON before connecting (0.037667ms)
+✔ drive validates current names and preserves exact body/args (0.353208ms)
+✔ tailnet validation rejects public, wildcard, unassigned and injected whitelist (28.4525ms)
+✖ run success stops the server it owns (11.493875ms)
+✖ run installs Connector before tests/build and the default conformance catalog (9.157708ms)
+✖ hold success retains server only after story passed (8.932916ms)
+✖ hold failure (suites) stops and preserves nonzero exit (9.597375ms)
+✖ hold failure (story) stops and preserves nonzero exit (10.555958ms)
+✖ hold failure (watchdog) stops and preserves nonzero exit (9.429125ms)
+✖ hold failure (story-watchdog) stops and preserves nonzero exit (9.571375ms)
+✖ shell-only SIGTERM reaps blocked story and tears down held server (4362.5185ms)
+✖ shell-only SIGINT reaps blocked story and tears down held server (4381.566708ms)
+✖ run refuses existing server and never stops it (8.950708ms)
+✔ run refuses unknown flags before launching anything (16.070333ms)
+✔ US-OWN-14 helper witness parses the exact failed main observation (0.691791ms)
+✔ shared owner/helper witness accepts signed exponents and ordinary SNBT doubles (0.292084ms)
+✔ transparent proxy preserves text/binary payloads and invalid JSON (13.506ms)
+✔ nth selects message N, duplicate preserves order, rules reset for each connection (9.480625ms)
+✔ hold releases exact payloads and does not block unrelated traffic (13.490834ms)
+✔ reorder swaps a pair, then passes subsequent notifications (5.874625ms)
+✔ reorder nth starts the pair at that matching message, not at message one (7.859ms)
+✔ shutdown terminates a silent peer even after its session was closed upstream (8.288166ms)
+✔ delay really waits and throttle spaces selected messages (136.595042ms)
+✔ drop closes both transports without admitting the selected request (23.464542ms)
+✔ truncate closes both transports without admitting the selected request (22.47125ms)
+✔ closing clears holds and timers rather than sending into a later session (54.614291ms)
+✔ one fetch program uses observed inventory, ground drop=false (355.395583ms)
+✔ one fetch program uses observed inventory, ground drop=true (405.101291ms)
+✔ haul owner inspection waits for a fresh teleport ACK at unchanged coordinates (1.306083ms)
+✔ haul owner inspection fails closed on a missing fresh teleport ACK (22.689917ms)
+✔ haul owner inspection cleans listener on RCON failure (0.205333ms)
+✔ haul owner inspection propagates an evidence-read failure and closes the window (0.126208ms)
+✔ goto accepts exactly one complete coordinate or player target (0.687792ms)
+✔ dig uses flat coordinates and optional expectedBlock, rejecting old shapes (0.24975ms)
+✔ place uses flat coordinates, block and optional named face (0.272542ms)
+✔ follow uses owner player, dist and seconds, not an implicit owner or radius (0.2075ms)
+✔ mc.take transfers report positive actual movement with strict held evidence (1.572334ms)
+✔ mc.store transfers report positive actual movement with strict held evidence (0.624167ms)
+✔ mc.pickup transfers report positive actual movement with strict held evidence (0.556041ms)
+✔ mc.take requires flat coordinates, item and a positive requested count (0.2185ms)
+✔ mc.store requires flat coordinates, item and a positive requested count (0.168ms)
+✔ view_container returns only strict bounded slot entries; pickup takes no arguments (0.865875ms)
+✔ query requires a supported question and returns its typed answer, not an event cursor (4.021ms)
+✔ state requires the complete pushed observation with strict nested shapes (0.911083ms)
+✔ mc.craft: strict arguments, evidence, and ordinary unsupported refusal (0.81175ms)
+✔ mc.smelt: strict arguments, evidence, and ordinary unsupported refusal (0.536542ms)
+✔ mc.torch: strict arguments, evidence, and ordinary unsupported refusal (1.266666ms)
+✔ mc.harvest: strict arguments, evidence, and ordinary unsupported refusal (0.863917ms)
+✔ mc.till_sow: strict arguments, evidence, and ordinary unsupported refusal (1.712459ms)
+✔ mc.explore: strict arguments, evidence, and ordinary unsupported refusal (0.839083ms)
+✔ mc.attack: strict arguments, evidence, and ordinary unsupported refusal (0.624458ms)
+✔ mc.eat: strict arguments, evidence, and ordinary unsupported refusal (0.551459ms)
+✔ mc.sleep: strict arguments, evidence, and ordinary unsupported refusal (0.483708ms)
+✔ survival ranges and aliases fail closed (0.172584ms)
+✔ atomic checkpoints retain private permissions (2.544834ms)
+✔ atomic checkpoints retain host-readable permissions (1.378125ms)
+✔ qualification requires complete reference pass and exact single-rule mutant failure (0.608458ms)
+✔ qualification rejects missing suite (0.468459ms)
+✔ qualification rejects missing check (0.103084ms)
+✔ qualification rejects skipped check (0.063125ms)
+✔ qualification rejects extra failing suite (0.101917ms)
+✔ qualification rejects wrong failure (0.071875ms)
+✔ qualification rejects reference failure (1.946958ms)
+✔ qualification rejects unexpected exit (0.095375ms)
+✔ qualification rejects no wire evidence (0.088ms)
+✔ qualification rejects empty inventory (0.074125ms)
+✔ missing extracted mesh fixture is a qualification failure, not an allowed mutant difference (0.185584ms)
+✔ fixed shard catalog exactly partitions every packaged suite for both variants (1.958125ms)
+✔ shard aggregate rejects missing shard (0.550541ms)
+✔ shard aggregate rejects wrong archive (0.616916ms)
+✔ shard aggregate rejects wrong inventory (0.313042ms)
+✔ shard aggregate rejects incomplete report (0.389291ms)
+✔ shard aggregate rejects unexpected exit (0.317083ms)
+✔ shard aggregate rejects missing check (0.24925ms)
+✔ shard aggregate rejects skip (0.243791ms)
+✔ shard aggregate rejects extra failure (0.527916ms)
+✔ shard aggregate rejects missing wire (0.408292ms)
+✔ shard aggregate rejects extra execution (0.306959ms)
+✔ mutant non-connection shards must pass, not just exit nonzero (0.237458ms)
+✔ standalone catalog retains every shipped interface suite, excluding only mind integration (0.911ms)
+✔ kit discovers every generated check without endpoint credentials or callbacks (5479.366667ms)
+✔ kit rejects invalid invocation ["--suite","missing"] (24.313125ms)
+✔ kit rejects invalid invocation ["--transport","wss","--list"] (24.369458ms)
+✔ kit rejects invalid invocation ["--suite"] (27.044ms)
+✔ kit rejects invalid invocation ["--config"] (24.1335ms)
+✔ kit rejects invalid invocation ["--bad"] (22.436375ms)
+✔ kit rejects invalid invocation [] (21.848334ms)
+✖ kit archive is reproducible, partner-clean and has no server, eval or private state payload (339.648291ms)
+✖ builder works from tracked source without generated SDK assets (1498.254458ms)
+✔ builder rejects boundary leaks and source symlinks before producing an archive (135.807041ms)
+✔ redaction handles keys, nested secrets and malformed raw frames without losing context (1.750916ms)
+✔ report runner preserves pass/fail/skip, failure wire and credential redaction (124.695334ms)
+✔ operator config reaches tool subprocesses and secondary owners without demo environment (205.030208ms)
+✔ missing packaged suite fails before config access (28.866459ms)
+✔ selected skip or import failure cannot produce green: import {test} from ' (96.172083ms)
+✔ selected skip or import failure cannot produce green: throw new Error('imp (88.523958ms)
+✔ setup failure is never a pass and report escapes hostile diagnostics (1.247958ms)
+✔ product act/request/raw ambient text cannot bypass trusted text custody (112.81025ms)
+✔ mobile villager schemas require integer destinations, typed nearby IDs and bounded ambient text (3.30275ms)
+✔ Demo Village plan is deterministic, bounded and spawns five profession/home bindings (0.387125ms)
+✔ builder refuses failed staff commands/spawns and missing physical readback (0.565125ms)
+✔ T-LOG-schema valid/action.json (1.82375ms)
+✔ T-LOG-schema valid/decision.json (0.381ms)
+✔ T-LOG-schema valid/model_call.json (0.290375ms)
+✔ T-LOG-schema invalid/credential-redaction-marker.json (0.272459ms)
+✔ T-LOG-schema invalid/direction.json (0.291042ms)
+✔ T-LOG-schema invalid/inbound-request.json (0.373125ms)
+✔ T-LOG-schema invalid/payload.json (0.445375ms)
+✔ T-LOG-schema invalid/seq.json (0.287958ms)
+✔ T-LOG-schema invalid/source.json (0.2025ms)
+✔ T-LOG-schema invalid/unknown.json (0.216333ms)
+✔ T-LOG-schema invalid/version.json (0.160875ms)
+✔ MCP tools are generated for every action, fully inline, and retain wire argument constraints (12.125167ms)
+✔ MCP calls validate locally, select the sole helper, preserve refusals and require explicit body for ambiguity (24.581042ms)
+✔ event ring has stable cursors, filtered long polling, overflow reporting and prompt shutdown (10.416167ms)
+✔ adapter event pump drains notifications without stealing action results; disconnect fails closed (0.26525ms)
+✔ menu.open is instant and requires the normal strict action envelope (1.30375ms)
+✔ job items require bounded slots, labels, resource IDs and no unknown fields (0.242875ms)
+✔ menu.open shares bounded job identifiers and deliberately flat scalar params (0.340875ms)
+✔ menu.chosen shares bounded job identifiers and deliberately flat scalar params (0.794667ms)
+✔ menu.chosen has standard event framing, required owner observations and no wire menu ID (0.6215ms)
+✔ menu.open done evidence counts only job slots and cannot leak menu contents (1.901417ms)
+✔ body capabilities can advertise menu.open through the generic operation-name schema (0.44975ms)
+✔ mesh routes late departure only removes its own server; no implicit replay (0.669917ms)
+✔ mesh routing keeps other helpers and never routes from state data (0.084ms)
+✔ typed direct host still rejects unrelated controller and unknown job envelopes (1.339042ms)
+✔ restored uncertainty contains structured facts, not trusted prose, and never replays callbacks (29.974ms)
+✔ legacy plaintext outbox and forged completion facts are diagnostic only, not product deliveries (23.127042ms)
+✔ public forged result notification cannot manufacture completion (0.394083ms)
+✔ reviewed haul positive completion through owner custody (minor) (25.144ms)
+✔ reviewed build positive completion through owner custody (minor) (31.990333ms)
+✔ reviewed haul positive completion through owner custody (adult) (28.820834ms)
+✔ reviewed build positive completion through owner custody (adult) (25.111291ms)
+✔ failed prediction, one scripted replan, named reviewed help and triage (minor) (28.897125ms)
+✔ failed prediction, one scripted replan, named reviewed help and triage (adult) (25.933333ms)
+✔ without a scripted replan port the existing suppression remains explicit (0.534042ms)
+✔ scripted empty reply cannot bypass the reducer or mint owner text (0.478666ms)
+✔ scripted text reply cannot bypass the reducer or mint owner text (0.41ms)
+✔ scripted reply action reply cannot bypass the reducer or mint owner text (0.397708ms)
+✔ scripted receipt reply cannot bypass the reducer or mint owner text (0.767625ms)
+✔ scripted banned replay reply cannot bypass the reducer or mint owner text (0.482417ms)
+✔ scripted changed destination reply cannot bypass the reducer or mint owner text (0.401917ms)
+✔ scripted oversized reply cannot bypass the reducer or mint owner text (0.370458ms)
+✔ scripted throw reply cannot bypass the reducer or mint owner text (0.349333ms)
+✔ failed stop confirmation cannot authorize a replan (0.325375ms)
+✔ pending scripted replan cannot revive after close (0.348584ms)
+✔ pending scripted replan cannot revive after custody (0.292708ms)
+✔ a valid supplied remaining plan can finish without a second escalation (0.587834ms)
+✔ mine shell snapshot waits for every chunk, retaining solids, air and properties (103.15425ms)
+✔ mine shell snapshot fails closed when a chunk never arrives (10050.23575ms)
+✔ mine shell comparison waits for reloaded owner blocks, never accepting missing as air (104.940416ms)
+✔ mine host discards unsent dig on newly observed hazard, keeping stop before question (1.368041ms)
+✔ actual mine host dispatches stop while dig is unresolved, then fences its late receipt (27.39725ms)
+✔ T-SCHEMA-names: spec ops exactly match interface tables, with owned later ideas (0.793083ms)
+✔ T-SCHEMA-names: required mc actions are true pinned upstream acts except reply (0.132541ms)
+✔ names checker distinguishes events and actions across all Operations groups (0.662084ms)
+✔ names checker catches missing, added, deferred and unowned operation drift (1.039958ms)
+✔ names checker catches upstream drift and widening the CraftMax-only exemption (0.208542ms)
+✔ raw capture snapshots metadata and collect before downstream mutations, then detaches (0.556084ms)
+✔ missing count update retracks via actual unload/spawn/metadata and preserves raw collect (2.254083ms)
+✔ already-current observation needs no teleport (0.190125ms)
+OBSERVER_RETRACK {"phase":"stale-before-retrack","id":42,"uuid":"drop-uuid","count":3,"packets":[{"name":"entity_metadata","packet":{"entityId":42,"metadata":[{"key":8,"value":{"itemId":10,"itemCount":3}}]}},{"name":"entity_metadata","packet":{"entityId":42,"metadata":[{"key":8,"value":{"itemId":10,"itemCount":2}}]}}]}
+✔ expected raw count with a stale cache is a decoding failure, not retracking permission (2.555375ms)
+OBSERVER_RETRACK {"phase":"stale-before-retrack","id":42,"uuid":"drop-uuid","count":3,"packets":[{"name":"entity_metadata","packet":{"entityId":42,"metadata":[{"key":8,"value":{"itemId":10,"itemCount":3}}]}}]}
+OBSERVER_RETRACK {"phase":"after-retrack","id":42,"uuid":"drop-uuid","packets":[{"name":"entity_destroy","packet":{"entityIds":[42]}},{"name":"spawn_entity","packet":{"entityId":42,"objectUUID":"drop-uuid"}},{"name":"entity_metadata","packet":{"entityId":42,"metadata":[{"key":8,"value":{"itemId":10,"itemCount":3}}]}}]}
+✔ retracking rejects unchanged count and restores observer (8.308792ms)
+OBSERVER_RETRACK {"phase":"stale-before-retrack","id":42,"uuid":"drop-uuid","count":3,"packets":[{"name":"entity_metadata","packet":{"entityId":42,"metadata":[{"key":8,"value":{"itemId":10,"itemCount":3}}]}}]}
+OBSERVER_RETRACK {"phase":"after-retrack","id":42,"uuid":"drop-uuid","packets":[{"name":"entity_destroy","packet":{"entityIds":[42]}},{"name":"spawn_entity","packet":{"entityId":42,"objectUUID":"drop-uuid"}}]}
+✔ retracking rejects missing fresh metadata and restores observer (7.628292ms)
+OBSERVER_RETRACK {"phase":"stale-before-retrack","id":42,"uuid":"drop-uuid","count":3,"packets":[{"name":"entity_metadata","packet":{"entityId":42,"metadata":[{"key":8,"value":{"itemId":10,"itemCount":3}}]}}]}
+OBSERVER_RETRACK {"phase":"after-retrack","id":42,"uuid":"drop-uuid","packets":[{"name":"entity_destroy","packet":{"entityIds":[42]}},{"name":"entity_metadata","packet":{"entityId":42,"metadata":[{"key":8,"value":{"itemId":10,"itemCount":2}}]}}]}
+✔ retracking rejects missing fresh spawn and restores observer (8.050833ms)
+OBSERVER_RETRACK {"phase":"stale-before-retrack","id":42,"uuid":"drop-uuid","count":3,"packets":[{"name":"entity_metadata","packet":{"entityId":42,"metadata":[{"key":8,"value":{"itemId":10,"itemCount":3}}]}}]}
+OBSERVER_RETRACK {"phase":"after-retrack","id":42,"uuid":"drop-uuid","packets":[{"name":"entity_destroy","packet":{"entityIds":[42]}},{"name":"spawn_entity","packet":{"entityId":42,"objectUUID":"other"}},{"name":"entity_metadata","packet":{"entityId":42,"metadata":[{"key":8,"value":{"itemId":10,"itemCount":2}}]}}]}
+✔ retracking rejects different item UUID and restores observer (6.830333ms)
+OBSERVER_RETRACK {"phase":"stale-before-retrack","id":42,"uuid":"drop-uuid","count":3,"packets":[{"name":"entity_metadata","packet":{"entityId":42,"metadata":[{"key":8,"value":{"itemId":10,"itemCount":3}}]}}]}
+✔ retracking rejects missing unload and restores observer (8.085875ms)
+OBSERVER_RETRACK {"phase":"stale-before-retrack","id":42,"uuid":"drop-uuid","count":3,"packets":[]}
+✔ no initial raw capture fails closed before any teleport (1.752833ms)
+✔ absent and ambiguous observations are not repaired (2.930459ms)
+✔ stale tracker refresh real-metadata never supplies an item count (8.089917ms)
+✔ stale tracker refresh custody-changed never supplies an item count (8.179417ms)
+✔ stale tracker refresh no-packet never supplies an item count (13.208375ms)
+✔ planner normalizes inclusive corners and orders clear top-down vs fill bottom-up (1.096041ms)
+✔ all four shapes use the same fill planner and hollow retains floor and roof (0.4935ms)
+✔ planner rejects invalid dimensions, schema values, envelope volumes and expanded bounds (0.176916ms)
+✔ native advertised dispatch is exactly one act, without reads or speculative fallback (2.349292ms)
+✔ fallback requires trusted observations and advertised required primitives before any act (0.546ms)
+✔ forceFallback uses serial required acts even when composite is advertised (0.980458ms)
+✔ skips already-air/occupied and host claim exclusions, never reads omitted blocks as air (0.202292ms)
+✔ primitive claim refusal is skipped; all other failures stop with aggregate confirmed receipts (1.326125ms)
+✔ does not fabricate successful mutations from empty or mismatched primitive receipts (0.440917ms)
+✔ transport/read exceptions retain committed evidence without retrying (0.280959ms)
+✔ one monotonic deadline includes reads and prohibits dispatch after budget (1102.246291ms)
+✔ late foreign-cell observation cannot turn expired fallback into done; earlier progress survives (2000.853167ms)
+✔ late final primitive receipt times out while preserving confirmed changes and held state (4205.04325ms)
+✔ fallback blueprint and fill execute deterministic cells with no replace or navigation (4.3035ms)
+✔ 96-cell fallback stays serial and receipts aggregate all committed changes (4.142584ms)
+✔ protocol failures never fall back or retry and paced admission is refused (0.198208ms)
+✔ short fallback budget dispatches nothing; an unresolved observation is bounded (2001.294666ms)
+✔ native progress must match planned cells, mutations, status and complete coverage (0.618125ms)
+✔ native partial progress accounts for a processed prefix, never later cells or no-op changes (0.195541ms)
+✔ partial primitive admission rejection matches native aggregate interruption and preserves refusal reason (0.143542ms)
+✔ rejected primitive cannot contribute contradictory changed evidence (0.0905ms)
+✔ optional schemas enforce evidence bounds and all new examples validate as declared (2.413ms)
+✔ wall grammar checks dimensions, material, source and every wall cell before dispatch (0.737167ms)
+✔ one wall question and zero physical sends before answer; checked answer dispatches build (3.63275ms)
+✔ custody loss permanently fences queued wall answer, including owner ABA (0.836417ms)
+✔ authenticated aliases persist under owner+body, no effect replay, foreign owners cannot recall (10.032584ms)
+✔ forged result, unknown storage, nonchest ray and revoked alias stay silent (0.392917ms)
+✔ reviewed question/alias vocabulary requires template provenance (minor) (0.105917ms)
+✔ reviewed question/alias vocabulary requires template provenance (adult) (0.056375ms)
+✔ owner physics defaults on; stationary fixture explicitly opts out without replacing the client (0.517875ms)
+✔ 10,000 actions / 100 bodies obey independent strict rolling windows, including delayed timers (25.304541ms)
+✔ negotiated rates, early timer wakeups and no idle burst (0.5195ms)
+✔ synchronous serialization/send stalls cannot compress actual send intervals (0.100417ms)
+✔ all four hello limits are required positive integers (0.330791ms)
+✔ close cancels queued work, and send failure does not cause retries or block later admissions (0.189ms)
+✔ Connector hello/act integration: opt-in pacing covers stop, sends before timeout starts, preserves IDs/deadlines (73.738542ms)
+✔ Connector default act and raw request remain unpaced even while paced actions queue (56.426667ms)
+✔ Connector rejects queued actions on local close without sending (0.460125ms)
+✔ Connector rejects queued actions on disconnect without sending (0.224584ms)
+✔ paced act requires hello and rejects missing negotiated limits (0.284375ms)
+✔ adapter errors are returned once, never retried (0.559334ms)
+✔ T-PATH-reference: bridge-gap regenerates exactly and edge-replays at ratio one (15.5505ms)
+✔ T-PATH-reference: claim-edge regenerates exactly and edge-replays at ratio one (7.194542ms)
+✔ T-PATH-reference: door regenerates exactly and edge-replays at ratio one (8.347042ms)
+✔ T-PATH-reference: flat regenerates exactly and edge-replays at ratio one (6.543875ms)
+✔ T-PATH-reference: ladder regenerates exactly and edge-replays at ratio one (5.752833ms)
+✔ T-PATH-reference: lava-edge regenerates exactly and edge-replays at ratio one (6.411584ms)
+✔ T-PATH-reference: pit regenerates exactly and edge-replays at ratio one (5.206042ms)
+✔ T-PATH-reference: stairs regenerates exactly and edge-replays at ratio one (6.37325ms)
+✔ T-PATH-reference: wall regenerates exactly and edge-replays at ratio one (14.434458ms)
+✔ T-PATH-reference: water regenerates exactly and edge-replays at ratio one (8.93975ms)
+✔ all ten required scenarios are saved, including edits and two distinct body limitations (8.741708ms)
+✔ comparison independently costs paths; never trusts submitted cost or edits (14.074167ms)
+✔ claim edge prevents forbidden detours even with legal final goal (1.86925ms)
+✔ saved volume is finite, uses exact state properties and defaults, never unknown-air outside (0.452ms)
+✔ cost policy is explicit: no parkour/entity detection/towering; edit stock is bounded (18.794459ms)
+✔ committed actual Paper evidence covers exactly the current ten worlds, with eight real arrivals (0.559584ms)
+✔ check command verifies checked-in files without server, rewriting, or network (197.3725ms)
+✔ instruction eval reads owner, pointed block and inclusive region from the wire, without aliases (0.665834ms)
+✔ unresolved place is null; click does not invent a selection or job (0.121458ms)
+✔ place-input consumer refuses missing fields, unrelated events and impossible boxes (0.285542ms)
+✔ guard observer fault minor closes actual session without sending (347.131875ms)
+✔ guard observer fault adult closes actual session without sending (346.795667ms)
+✔ owner-wall owner-wall.admit observer fault survives actual AgentSession subprocess (331.807125ms)
+✔ owner-wall mc.state observer fault survives actual AgentSession subprocess (340.988209ms)
+✔ product owner reply host minor: hostile answer and moderation drop=false (311.702708ms)
+✔ product owner reply host minor: hostile ask and moderation drop=false (278.758666ms)
+✔ product owner reply host minor: hostile decline and moderation drop=false (266.269875ms)
+✔ product owner reply host minor: hostile answer and moderation drop=true (311.008875ms)
+✔ product owner reply host minor: hostile ask and moderation drop=true (331.684583ms)
+✔ product owner reply host minor: hostile decline and moderation drop=true (311.176958ms)
+✔ product owner reply host adult: hostile answer and moderation drop=false (256.896458ms)
+✔ product owner reply host adult: hostile ask and moderation drop=false (274.803542ms)
+✔ product owner reply host adult: hostile decline and moderation drop=false (268.595375ms)
+✔ product owner reply host adult: hostile answer and moderation drop=true (323.943792ms)
+✔ product owner reply host adult: hostile ask and moderation drop=true (337.620625ms)
+✔ product owner reply host adult: hostile decline and moderation drop=true (330.868542ms)
+✔ non-Pip limits minor addressed stop reaches actual receiver without inference (831.961541ms)
+✔ non-Pip program minor addressed stop reaches actual receiver without inference (845.161375ms)
+✔ non-Pip replies minor addressed stop reaches actual receiver without inference (851.6245ms)
+✔ non-Pip limits adult addressed stop reaches actual receiver without inference (827.537167ms)
+✔ non-Pip program adult addressed stop reaches actual receiver without inference (830.501625ms)
+✔ non-Pip replies adult addressed stop reaches actual receiver without inference (830.808083ms)
+✔ menu minor stop fences an already paced follow at the actual receiver (1064.342792ms)
+✔ menu minor close fences an already paced follow at the actual receiver (1019.731208ms)
+✔ menu adult stop fences an already paced follow at the actual receiver (1070.239875ms)
+✔ menu adult close fences an already paced follow at the actual receiver (1057.823292ms)
+✔ owner-wide minor offline observation stops both actual product bodies (301.086167ms)
+✔ owner-wide adult offline observation stops both actual product bodies (315.947875ms)
+✔ product small job minor/collect: positive frames and bounded follow renewal (944.016042ms)
+✔ product small job minor/come: positive frames and bounded follow renewal (594.660667ms)
+✔ product small job minor/wait: positive frames and bounded follow renewal (510.271ms)
+✔ product small job minor/follow: positive frames and bounded follow renewal (627.273875ms)
+✔ product small job adult/collect: positive frames and bounded follow renewal (897.418208ms)
+✔ product small job adult/come: positive frames and bounded follow renewal (614.018583ms)
+✔ product small job adult/wait: positive frames and bounded follow renewal (530.056792ms)
+✔ product small job adult/follow: positive frames and bounded follow renewal (628.286917ms)
+✔ product mine minor/complete: cancellation and positive bytes (597.422792ms)
+✔ product mine minor/offline: cancellation and positive bytes (395.350083ms)
+✔ product mine minor/emergency: cancellation and positive bytes (439.012417ms)
+✔ product mine adult/complete: cancellation and positive bytes (620.426375ms)
+✔ product mine adult/offline: cancellation and positive bytes (418.784208ms)
+✔ product mine adult/emergency: cancellation and positive bytes (388.427667ms)
+✔ CLI authenticated minor/mc.reply: positive and hostile bytes (243.768459ms)
+✔ MCP SDK stdio authenticated minor/mc.reply: positive and hostile bytes (244.862958ms)
+✔ CLI authenticated minor/menu.open: positive and hostile bytes (256.20025ms)
+✔ MCP SDK stdio authenticated minor/menu.open: positive and hostile bytes (255.656708ms)
+✔ CLI authenticated minor/villager.say: positive and hostile bytes (234.107042ms)
+✔ MCP SDK stdio authenticated minor/villager.say: positive and hostile bytes (231.148209ms)
+✔ CLI authenticated adult/mc.reply: positive and hostile bytes (233.999125ms)
+✔ MCP SDK stdio authenticated adult/mc.reply: positive and hostile bytes (247.1ms)
+✔ CLI authenticated adult/menu.open: positive and hostile bytes (265.451917ms)
+✔ MCP SDK stdio authenticated adult/menu.open: positive and hostile bytes (235.621417ms)
+✔ CLI authenticated adult/villager.say: positive and hostile bytes (235.580875ms)
+✔ MCP SDK stdio authenticated adult/villager.say: positive and hostile bytes (237.6005ms)
+✔ authority is event-only, missing/old/disconnected/invalid state fails closed (2.343208ms)
+✔ event-only authority stays strict without a current-class lease, including silent downgrade (0.820167ms)
+✔ mismatched clicked-body observation invalidates previously available click authority (0.090708ms)
+✔ AgentSession ingests before synchronous dequeue-to-pump gap, actual socket stays live (121.883375ms)
+✔ custody changes on ownership/class/presence ABA but not ordinary world-state updates (0.563083ms)
+✔ semantic acknowledgment cannot be forged through public observation or resurrected after owner ABA (102.468333ms)
+✔ answer-owner example minor/normal preserves fixed acknowledgement (120.827125ms)
+✔ answer-owner example minor/hostile preserves fixed acknowledgement (122.786917ms)
+✔ follow-owner example minor preserves actual completion; caller cannot choose template (406.359917ms)
+✔ premature follow receipt minor cannot manufacture completion privilege (5240.970917ms)
+✔ untrusted example phrase minor/I heard you.: CLI and MCP stay answer-only (338.614833ms)
+✔ untrusted example phrase minor/Done following.: CLI and MCP stay answer-only (283.307125ms)
+✔ MCP minor: silent server revocation is terminal adapter authority, no resend (274.9055ms)
+✔ MCP minor: observed offline revokes text while pacing waits (1196.178625ms)
+✔ MCP minor: observed click change after enqueue suppresses old click (1204.073625ms)
+✔ MCP to CLI minor: owner drop survives process/surface-host restart (313.964792ms)
+✔ answer-owner example adult/normal preserves fixed acknowledgement (120.155583ms)
+✔ answer-owner example adult/hostile preserves fixed acknowledgement (122.071709ms)
+✔ follow-owner example adult preserves actual completion; caller cannot choose template (437.153416ms)
+✔ premature follow receipt adult cannot manufacture completion privilege (5267.182167ms)
+✔ untrusted example phrase adult/I heard you.: CLI and MCP stay answer-only (378.56675ms)
+✔ untrusted example phrase adult/Done following.: CLI and MCP stay answer-only (279.26575ms)
+✔ MCP adult: silent server revocation is terminal adapter authority, no resend (261.223917ms)
+✔ MCP adult: observed offline revokes text while pacing waits (1196.092458ms)
+✔ MCP adult: observed click change after enqueue suppresses old click (1218.75475ms)
+✔ MCP to CLI adult: owner drop survives process/surface-host restart (310.984083ms)
+✔ product villager minor: stalled backends stay bounded across click deadlines (46.439125ms)
+✔ product villager adult: stalled backends stay bounded across click deadlines (19.554084ms)
+✔ click class minor propagates across helpers/villagers and invalidates ABA custody (0.314375ms)
+✔ click class adult propagates across helpers/villagers and invalidates ABA custody (0.131292ms)
+✔ authenticated click class ABA minor invalidates heard evidence at real socket (103.061875ms)
+✔ authenticated click class ABA adult invalidates heard evidence at real socket (99.674708ms)
+✔ CLI minor: reviewed multi-page menu vocabulary retains exact job and label (252.175667ms)
+✔ real product minor/direct producer retains move completion (370.523ms)
+✔ real product minor/memory producer retains move completion (400.092125ms)
+✔ product villager minor/reviewed pack at actual socket (175.159416ms)
+✔ product villager minor/hostile at actual socket (122.930292ms)
+✔ CLI adult: reviewed multi-page menu vocabulary retains exact job and label (242.238584ms)
+✔ real product adult/direct producer retains move completion (381.955958ms)
+✔ real product adult/memory producer retains move completion (415.2285ms)
+✔ product villager adult/reviewed pack at actual socket (168.111708ms)
+✔ product villager adult/hostile at actual socket (128.348125ms)
+✔ restock minor/restock uses actual product socket and owner gate (4303.00875ms)
+✔ restock minor/stop uses actual product socket and owner gate (2838.789375ms)
+✔ restock minor/drop uses actual product socket and owner gate (4327.384375ms)
+✔ restock adult/restock uses actual product socket and owner gate (4349.455459ms)
+✔ restock adult/stop uses actual product socket and owner gate (2852.7105ms)
+✔ restock adult/drop uses actual product socket and owner gate (4329.940541ms)
+✔ program owner-chat ack and verified completion minor (34.9805ms)
+✔ limits owner-chat ack and verified completion minor (23.471417ms)
+✔ replies owner-chat ack and verified completion minor (28.512833ms)
+✔ program owner-chat ack and verified completion adult (22.692583ms)
+✔ limits owner-chat ack and verified completion adult (24.469292ms)
+✔ replies owner-chat ack and verified completion adult (26.682375ms)
+✔ one shared limits runtime denies the second helper without a second model call minor (39.260084ms)
+✔ one shared limits runtime denies the second helper without a second model call adult (40.711917ms)
+✔ program ignores wrong-player heard and cannot finish from public forged results (7.80375ms)
+✔ exhausted quotas cannot prevent authenticated emergency stop minor (30.707292ms)
+✔ exhausted quotas cannot prevent authenticated emergency stop adult (31.011833ms)
+✔ limits authenticated non-Pip emergency Dot, stop minor (29.9885ms)
+✔ limits authenticated non-Pip emergency dot: STOP! minor (22.071667ms)
+✔ limits authenticated non-Pip emergency stop minor (20.920417ms)
+✔ program authenticated non-Pip emergency Dot, stop minor (26.127708ms)
+✔ program authenticated non-Pip emergency dot: STOP! minor (22.72875ms)
+✔ program authenticated non-Pip emergency stop minor (27.790333ms)
+✔ replies authenticated non-Pip emergency Dot, stop minor (18.227625ms)
+✔ replies authenticated non-Pip emergency dot: STOP! minor (14.005542ms)
+✔ replies authenticated non-Pip emergency stop minor (15.025583ms)
+✔ limits authenticated non-Pip emergency Dot, stop adult (21.623542ms)
+✔ limits authenticated non-Pip emergency dot: STOP! adult (22.002709ms)
+✔ limits authenticated non-Pip emergency stop adult (22.945291ms)
+✔ program authenticated non-Pip emergency Dot, stop adult (24.980458ms)
+✔ program authenticated non-Pip emergency dot: STOP! adult (23.89225ms)
+✔ program authenticated non-Pip emergency stop adult (29.9585ms)
+✔ replies authenticated non-Pip emergency Dot, stop adult (14.309042ms)
+✔ replies authenticated non-Pip emergency dot: STOP! adult (14.003958ms)
+✔ replies authenticated non-Pip emergency stop adult (13.004792ms)
+✔ cross-helper replacement acknowledges the newly released helper (42.080542ms)
+✔ product owner replies redirect hostile model output with no physical act minor (14.554959ms)
+✔ product owner replies redirect hostile model output with no physical act adult (15.131375ms)
+✔ superseded replies retire private intentions queued minor (23.752834ms)
+✔ superseded replies retire private intentions final-admission minor (21.967833ms)
+✔ superseded replies retire private intentions queued adult (21.075334ms)
+✔ superseded replies retire private intentions final-admission adult (26.940333ms)
+✔ mine completion retains exact counts through owner gate (minor,durable=false) (19.126458ms)
+✔ mine completion retains exact counts through owner gate (minor,durable=true) (157.852708ms)
+✔ mine completion retains exact counts through owner gate (adult,durable=false) (20.063625ms)
+✔ mine completion retains exact counts through owner gate (adult,durable=true) (161.2455ms)
+✔ mining context is required host setup, never taken from job payload (9.001625ms)
+✔ hazard stop dispatches before unresolved dig; late dig cannot create completion or help before stop (16.691708ms)
+✔ unconfirmed stop withholds help and ordinary continuation (8.122083ms)
+{"probe":"real websocket status bursts","dataClass":"minor","waves":3,"pendingBefore":0,"pendingAfter":0,"receiverFrames":94,"framesAfterFinalRequest":1,"modelCalls":0,"violations":0,"fault":null}
+✔ paced superseded replies retire intentions at actual receiver minor (6861.846ms)
+{"probe":"real websocket status bursts","dataClass":"adult","waves":3,"pendingBefore":0,"pendingAfter":0,"receiverFrames":94,"framesAfterFinalRequest":1,"modelCalls":0,"violations":0,"fault":null}
+✔ paced superseded replies retire intentions at actual receiver adult (6637.57175ms)
+✔ product restock minor/restock: one exact shortage, serialized polls, no new instruction (2033.699125ms)
+✔ product restock minor/close: one exact shortage, serialized polls, no new instruction (1062.375041ms)
+✔ product restock minor/custody: one exact shortage, serialized polls, no new instruction (2064.460459ms)
+✔ product restock adult/restock: one exact shortage, serialized polls, no new instruction (2031.332584ms)
+✔ product restock adult/close: one exact shortage, serialized polls, no new instruction (1063.1305ms)
+✔ product restock adult/custody: one exact shortage, serialized polls, no new instruction (2063.67925ms)
+✔ guard retains visit latches and exact owner-gated report minor (34.415875ms)
+✔ guard retains visit latches and exact owner-gated report adult (38.681083ms)
+✔ collect reviewed product feedback minor (22.17825ms)
+✔ come reviewed product feedback minor (29.003208ms)
+✔ wait reviewed product feedback minor (31.118417ms)
+✔ collect reviewed product feedback adult (19.384375ms)
+✔ come reviewed product feedback adult (22.556541ms)
+✔ wait reviewed product feedback adult (26.783709ms)
+✔ follow renewal and wait preemption minor (44.0275ms)
+✔ follow renewal and wait preemption adult (39.121791ms)
+✔ collection will not approach above the trusted claim, even when the target itself is inside (29.035042ms)
+✔ aggregate team completion minor/1 helpers retains whole-design meaning (388.861041ms)
+✔ aggregate team completion minor/2 helpers retains whole-design meaning (272.181708ms)
+✔ aggregate team completion adult/1 helpers retains whole-design meaning (404.268791ms)
+✔ aggregate team completion adult/2 helpers retains whole-design meaning (240.082959ms)
+✔ protocol declarations are deterministic and byte-for-byte fresh (44.967917ms)
+✔ every driver source opts into JS checking, without checking unrelated imported minds (1.155709ms)
+✔ tsc checks src and positive/negative JSDoc fixtures without emitting JS (366.820708ms)
+✔ removing negative fixture directives really produces wire-contract errors (69.253791ms)
+✔ generation follows schema and label changes and rejects unsupported constructs (84.467875ms)
+✔ greeting, addressed/bare chat, follow, menu choice, status, stop and villager click (798.892291ms)
+✔ 54-cell chest-backed house: actual counted take/goto/place protocol, no pickup (6642.194917ms)
+✔ Stop revokes continuation while an already-submitted place receipt is delayed (928.714ms)
+✔ explicit Stop survives a queued data-class change, never a body replacement (510.62775ms)
+✔ owner-wide class revocation sends physical Stop while follow receipt is held: heard (435.652834ms)
+✔ owner-wide class revocation sends physical Stop while follow receipt is held: villager (439.807791ms)
+✔ unconfirmed explicit Stop disconnects rather than leaving a held follow alive (314.218167ms)
+✔ a class change on an old menu choice revokes that choice before physical work (516.664125ms)
+✔ source chest replaced by a barrel during navigation requires fresh owner selection (424.401166ms)
+✔ empty source scan requires explicit dropped-material pickup opt-in=false (313.759542ms)
+✔ empty source scan requires explicit dropped-material pickup opt-in=true (335.660667ms)
+✔ build drops never withdraws from a visible chest (332.477ms)
+✔ a capped scan cannot establish an unpointed unique chest (331.118833ms)
+✔ remote plaintext endpoints are rejected before request; local Docker Ollama requires placeholder key (0.476834ms)
+✔ explicit source never falls back to another chest or pickup (scan length 0) (320.009167ms)
+✔ explicit source never falls back to another chest or pickup (scan length 1) (334.812583ms)
+✔ early menu choice waits for matching open receipt, refusal=false (430.670084ms)
+✔ early menu choice waits for matching open receipt, refusal=true (433.987666ms)
+✔ cozy shell has supported floor/roof and open doorway; address forms normalize (0.213167ms)
+✔ buffered owner command cannot cross body replacement; offline appearance can return online (424.641875ms)
+✔ hung compatible model is aborted and returns offline fallback (33.766167ms)
+✔ offline mode makes no provider request; local OpenAI-compatible endpoint and bounded fallback (4.220792ms)
+✔ provider redirect 301 never forwards owner text (1.363791ms)
+✔ provider redirect 302 never forwards owner text (0.688875ms)
+✔ provider redirect 303 never forwards owner text (0.693792ms)
+✔ provider redirect 307 never forwards owner text (0.590959ms)
+✔ provider redirect 308 never forwards owner text (0.913209ms)
+✔ fixture closes acquired RCON when owner join fails (process exits without watchdog) (244.523375ms)
+✔ runs commands in order and joins split responses (1.389417ms)
+✔ waits for command output before marker, including empty and multipart replies (82.150334ms)
+✔ refuses a wrong password (0.779666ms)
+✔ silent RCON auth timeout destroys its socket (101.216542ms)
+✔ silent RCON auth abort destroys its socket (0.648958ms)
+✔ RCON pre-aborted connect does not open a socket (0.11125ms)
+✔ synchronous RCON connection refusal clears its long timer (26.173292ms)
+✖ recovery starts only with fresh stop and inventory; durable record has no text/actions (8.070083ms)
+✖ single writer and owner/class/claim mismatches fail closed (5.805667ms)
+✖ terminal body removal persists and never resumes or replays text (7.613375ms)
+✖ expired intent stops but never continues physical work (2.465584ms)
+✖ owner cancellation is a durable terminal fence, not transport recovery (2.569042ms)
+✖ an unconfirmed failure stop cannot be bypassed by a new job (2.680209ms)
+✖ loss of the lock supervisor revokes dispatch and releases the inherited lock (2.526083ms)
+✖ admission cannot create an intent larger than the recovery reader limit (2.403833ms)
+✔ examples are wrapped as {direction, kind, message} (1.939458ms)
+✔ valid/action.id-128-chars.json is accepted as action (0.533625ms)
+✔ valid/action.mc.blueprint.json is accepted as action (0.292542ms)
+✔ valid/action.mc.breed.json is accepted as action (0.116542ms)
+✔ valid/action.mc.clear_area.json is accepted as action (0.196417ms)
+✔ valid/action.mc.collect.json is accepted as action (0.133792ms)
+✔ valid/action.mc.dig.json is accepted as action (0.143666ms)
+✔ valid/action.mc.dig.no-expect.json is accepted as action (0.039084ms)
+✔ valid/action.mc.feed.json is accepted as action (0.110083ms)
+✔ valid/action.mc.fill_area.json is accepted as action (0.236375ms)
+✔ valid/action.mc.follow.duration.json is accepted as action (0.15425ms)
+✔ valid/action.mc.follow.json is accepted as action (0.0505ms)
+✔ valid/action.mc.goto.json is accepted as action (0.216542ms)
+✔ valid/action.mc.goto.player.json is accepted as action (0.030667ms)
+✔ valid/action.mc.goto.with-r.json is accepted as action (0.023917ms)
+✔ valid/action.mc.pickup.json is accepted as action (0.071042ms)
+✔ valid/action.mc.place.face.json is accepted as action (0.129166ms)
+✔ valid/action.mc.place.json is accepted as action (0.017083ms)
+✔ valid/action.mc.query.inventory.json is accepted as action (0.077333ms)
+✔ valid/action.mc.query.json is accepted as action (0.016667ms)
+✔ valid/action.mc.reply.json is accepted as action (0.079375ms)
+✔ valid/action.mc.stop.json is accepted as action (0.016625ms)
+✔ valid/action.mc.store.json is accepted as action (0.129667ms)
+✔ valid/action.mc.take.json is accepted as action (0.12125ms)
+✔ valid/action.mc.view_container.json is accepted as action (0.1035ms)
+✔ valid/action.menu.open.empty.json is accepted as action (0.315542ms)
+✔ valid/action.menu.open.json is accepted as action (0.078417ms)
+✔ valid/action.villager.look.json is accepted as action (0.119583ms)
+✔ valid/action.villager.move.json is accepted as action (0.097792ms)
+✔ valid/action.villager.say.json is accepted as action (0.098708ms)
+✔ valid/action.villager.say_local.json is accepted as action (0.063583ms)
+✔ valid/body.arrived.json is accepted as event (0.283375ms)
+✔ valid/body.departed.json is accepted as event (0.120666ms)
+✔ valid/error.bad_args.json is accepted as error (0.288708ms)
+✔ valid/error.bad_message.json is accepted as error (0.028583ms)
+✔ valid/error.parse_error.json is accepted as error (0.026333ms)
+✔ valid/error.unauthorized.json is accepted as error (0.063084ms)
+✔ valid/error.unknown_op.json is accepted as error (0.224625ms)
+✔ valid/error.unsupported_version.json is accepted as error (0.047167ms)
+✔ valid/event.body.appeared.away.json is accepted as event (0.4645ms)
+✔ valid/event.body.appeared.golem.json is accepted as event (0.061208ms)
+✔ valid/event.body.appeared.json is accepted as event (0.030167ms)
+✔ valid/event.body.appeared.player.json is accepted as event (0.03925ms)
+✔ valid/event.body.gone.died.json is accepted as event (0.133459ms)
+✔ valid/event.body.gone.killed.json is accepted as event (0.023ms)
+✔ valid/event.body.gone.removed.json is accepted as event (0.025084ms)
+✔ valid/event.body.gone.switched-off.json is accepted as event (0.02525ms)
+✔ valid/event.mc.clicked.json is accepted as event (0.285167ms)
+✔ valid/event.mc.heard.json is accepted as event (0.275709ms)
+✔ valid/event.mc.heard.region.json is accepted as event (0.156208ms)
+✔ valid/event.mc.state.away.json is accepted as event (0.683917ms)
+✔ valid/event.mc.state.idle.json is accepted as event (0.028875ms)
+✔ valid/event.mc.state.json is accepted as event (0.026083ms)
+✔ valid/event.mc.state.multi-stack.json is accepted as event (0.025083ms)
+✔ valid/event.mc.state.observation.empty.json is accepted as event (0.025667ms)
+✔ valid/event.mc.state.observation.json is accepted as event (0.0435ms)
+✔ valid/event.mc.state.player-full.json is accepted as event (0.051417ms)
+✔ valid/event.mc.state.truncated.json is accepted as event (0.071916ms)
+✔ valid/event.mc.stuck.json is accepted as event (0.297666ms)
+✔ valid/event.menu.chosen.json is accepted as event (0.379792ms)
+✔ valid/event.menu.chosen.region.json is accepted as event (0.132167ms)
+✔ valid/event.villager.clicked.chat.json is accepted as event (0.122ms)
+✔ valid/event.villager.clicked.json is accepted as event (0.013459ms)
+✔ valid/hello.mtls.json is accepted as hello (0.132833ms)
+✔ valid/hello.request.json is accepted as hello (0.035667ms)
+✔ valid/hello.request.other-version.json is accepted as hello (0.013958ms)
+✔ valid/hello.result.json is accepted as hello_result (0.203875ms)
+✔ valid/result.cancelled.away_cap.json is accepted as result (0.420833ms)
+✔ valid/result.cancelled.body_gone.json is accepted as result (0.035875ms)
+✔ valid/result.cancelled.crossing.json is accepted as result (0.018917ms)
+✔ valid/result.cancelled.disconnected.json is accepted as result (0.0175ms)
+✔ valid/result.cancelled.killed.json is accepted as result (0.024875ms)
+✔ valid/result.cancelled.owner_away.json is accepted as result (0.018833ms)
+✔ valid/result.cancelled.stopped.json is accepted as result (0.01925ms)
+✔ valid/result.cancelled.switched-off.json is accepted as result (0.025459ms)
+✔ valid/result.done.mc.dig.json is accepted as result (1.315834ms)
+✔ valid/result.done.mc.follow.json is accepted as result (0.844875ms)
+✔ valid/result.done.mc.goto.json is accepted as result (0.739292ms)
+✔ valid/result.done.mc.pickup.json is accepted as result (0.85625ms)
+✔ valid/result.done.mc.place.json is accepted as result (0.726584ms)
+✔ valid/result.done.mc.query.clear_path.json is accepted as result (3.070333ms)
+✔ valid/result.done.mc.query.entities.json is accepted as result (0.159875ms)
+✔ valid/result.done.mc.query.inventory.json is accepted as result (0.046125ms)
+✔ valid/result.done.mc.query.json is accepted as result (0.102458ms)
+✔ valid/result.done.mc.query.multi-stack.json is accepted as result (0.073542ms)
+✔ valid/result.done.mc.reply.json is accepted as result (0.587875ms)
+✔ valid/result.done.mc.stop.json is accepted as result (0.680583ms)
+✔ valid/result.done.mc.stop.nothing-running.json is accepted as result (0.038833ms)
+✔ valid/result.done.mc.store.json is accepted as result (0.689667ms)
+✔ valid/result.done.mc.take.json is accepted as result (1.12075ms)
+✔ valid/result.done.mc.view_container.empty.json is accepted as result (0.995375ms)
+✔ valid/result.done.mc.view_container.json is accepted as result (0.054458ms)
+✔ valid/result.done.menu.open.json is accepted as result (0.465709ms)
+✔ valid/result.done.villager.look.json is accepted as result (0.305292ms)
+✔ valid/result.done.villager.move.json is accepted as result (0.593417ms)
+✔ valid/result.done.villager.say.json is accepted as result (0.390792ms)
+✔ valid/result.done.villager.say.rewritten.json is accepted as result (0.025958ms)
+✔ valid/result.done.villager.say_local.json is accepted as result (0.347959ms)
+✔ valid/result.failed.interrupted.json is accepted as result (0.031166ms)
+✔ valid/result.failed.no_path.json is accepted as result (0.023583ms)
+✔ valid/result.mc.blueprint.json is accepted as result (1.546625ms)
+✔ valid/result.mc.breed.json is accepted as result (0.402125ms)
+✔ valid/result.mc.clear_area.json is accepted as result (1.1565ms)
+✔ valid/result.mc.collect.json is accepted as result (1.365333ms)
+✔ valid/result.mc.feed.json is accepted as result (0.339708ms)
+✔ valid/result.mc.fill_area.cancelled.json is accepted as result (0.033ms)
+✔ valid/result.mc.fill_area.json is accepted as result (1.036792ms)
+✔ valid/result.mc.fill_area.timed_out.json is accepted as result (0.025708ms)
+✔ valid/result.rate-limited.json is accepted as result (0.023375ms)
+✔ valid/result.rejected.away_cap.json is accepted as result (0.014459ms)
+✔ valid/result.rejected.busy.json is accepted as result (0.014042ms)
+✔ valid/result.rejected.invalid_region.json is accepted as result (0.013416ms)
+✔ valid/result.rejected.inventory_full.json is accepted as result (0.0115ms)
+✔ valid/result.rejected.killed.json is accepted as result (0.011042ms)
+✔ valid/result.rejected.mc.pickup.no_item.json is accepted as result (0.010583ms)
+✔ valid/result.rejected.mc.store.container_full.json is accepted as result (0.009792ms)
+✔ valid/result.rejected.mc.take.not_a_container.json is accepted as result (0.009584ms)
+✔ valid/result.rejected.mc.view_container.not_in_claim.json is accepted as result (0.009958ms)
+✔ valid/result.rejected.moderation_dropped.json is accepted as result (0.009708ms)
+✔ valid/result.rejected.no_item.json is accepted as result (0.009041ms)
+✔ valid/result.rejected.no_owner_online.json is accepted as result (0.009375ms)
+✔ valid/result.rejected.no_support.json is accepted as result (0.008875ms)
+✔ valid/result.rejected.not_here.json is accepted as result (0.009458ms)
+✔ valid/result.rejected.not_in_claim.json is accepted as result (0.009292ms)
+✔ valid/result.rejected.occupied.json is accepted as result (0.008584ms)
+✔ valid/result.rejected.out_of_reach.json is accepted as result (0.008833ms)
+✔ valid/result.rejected.owner_away.json is accepted as result (0.009041ms)
+✔ valid/result.rejected.target_changed.json is accepted as result (0.008333ms)
+✔ valid/result.rejected.too_late.json is accepted as result (0.010834ms)
+✔ valid/result.rejected.unbreakable.json is accepted as result (0.009583ms)
+✔ valid/result.rejected.unknown_body.json is accepted as result (0.00975ms)
+✔ valid/result.rejected.unsupported.json is accepted as result (0.008584ms)
+✔ valid/result.switched-off.json is accepted as result (0.009292ms)
+✔ valid/result.timed_out.deadline.json is accepted as result (0.01325ms)
+✔ valid/result.untyped-op.json is accepted as result (0.011042ms)
+✔ valid/survival-already_satisfied.json is accepted as result (0.010458ms)
+✔ valid/survival-attack-action.json is accepted as action (0.080292ms)
+✔ valid/survival-attack-done.json is accepted as result (0.41775ms)
+✔ valid/survival-blocked.json is accepted as result (0.044833ms)
+✔ valid/survival-craft-action.json is accepted as action (0.119833ms)
+✔ valid/survival-craft-done.json is accepted as result (0.548ms)
+✔ valid/survival-eat-action.json is accepted as action (0.094542ms)
+✔ valid/survival-eat-done.json is accepted as result (0.433791ms)
+✔ valid/survival-explore-action.json is accepted as action (0.150416ms)
+✔ valid/survival-explore-done.json is accepted as result (0.63925ms)
+✔ valid/survival-explore-not-found.json is accepted as result (0.024792ms)
+✔ valid/survival-harvest-action.json is accepted as action (0.101667ms)
+✔ valid/survival-harvest-done.json is accepted as result (0.395583ms)
+✔ valid/survival-hostile_near.json is accepted as result (0.021541ms)
+✔ valid/survival-missing_materials.json is accepted as result (0.016875ms)
+✔ valid/survival-none_found.json is accepted as result (0.01625ms)
+✔ valid/survival-not_night.json is accepted as result (0.014833ms)
+✔ valid/survival-protected.json is accepted as result (0.014875ms)
+✔ valid/survival-sleep-action.json is accepted as action (0.163667ms)
+✔ valid/survival-sleep-done.json is accepted as result (0.277292ms)
+✔ valid/survival-smelt-action.json is accepted as action (0.151042ms)
+✔ valid/survival-smelt-done.json is accepted as result (0.459583ms)
+✔ valid/survival-stuck.json is accepted as result (0.018459ms)
+✔ valid/survival-till_sow-action.json is accepted as action (0.106666ms)
+✔ valid/survival-till_sow-done.json is accepted as result (0.525125ms)
+✔ valid/survival-torch-action.json is accepted as action (0.062375ms)
+✔ valid/survival-torch-done.json is accepted as result (0.600709ms)
+✔ invalid/action.bad-body-id.json is refused (0.146166ms)
+✔ invalid/action.deadline-0.json is refused (0.035541ms)
+✔ invalid/action.deadline-61.json is refused (0.025125ms)
+✔ invalid/action.deadline-float.json is refused (0.031125ms)
+✔ invalid/action.id-129-chars.json is refused (0.020417ms)
+✔ invalid/action.id-empty.json is refused (0.016875ms)
+✔ invalid/action.id-number.json is refused (0.017209ms)
+✔ invalid/action.mc.blueprint.bounds.json is refused (0.035083ms)
+✔ invalid/action.mc.blueprint.missing.json is refused (0.026333ms)
+✔ invalid/action.mc.blueprint.replace.json is refused (0.035583ms)
+✔ invalid/action.mc.clear_area.bounds.json is refused (0.025ms)
+✔ invalid/action.mc.clear_area.missing.json is refused (0.019ms)
+✔ invalid/action.mc.clear_area.replace.json is refused (0.01875ms)
+✔ invalid/action.mc.collect.missing-block.json is refused (0.022ms)
+✔ invalid/action.mc.collect.too-many.json is refused (0.016083ms)
+✔ invalid/action.mc.collect.unknown-field.json is refused (0.016166ms)
+✔ invalid/action.mc.collect.zero.json is refused (0.017958ms)
+✔ invalid/action.mc.fill_area.bounds.json is refused (0.019417ms)
+✔ invalid/action.mc.fill_area.missing.json is refused (0.017834ms)
+✔ invalid/action.mc.fill_area.replace.json is refused (0.016833ms)
+✔ invalid/action.mc.follow.dist-1.json is refused (0.017125ms)
+✔ invalid/action.mc.goto.r-0.json is refused (0.027625ms)
+✔ invalid/action.mc.goto.r-9.json is refused (0.018583ms)
+✔ invalid/action.mc.pickup.with-count.json is refused (0.018208ms)
+✔ invalid/action.mc.pickup.with-item.json is refused (0.014458ms)
+✔ invalid/action.mc.pickup.with-radius.json is refused (0.015875ms)
+✔ invalid/action.mc.pickup.with-x.json is refused (0.014584ms)
+✔ invalid/action.mc.place.no-block.json is refused (0.016292ms)
+✔ invalid/action.mc.query.missing-what.json is refused (0.01875ms)
+✔ invalid/action.mc.query.unknown-what.json is refused (0.017416ms)
+✔ invalid/action.mc.reply.empty.json is refused (0.021625ms)
+✔ invalid/action.mc.stop.with-args.json is refused (0.015958ms)
+✔ invalid/action.mc.store.count-float.json is refused (0.01825ms)
+✔ invalid/action.mc.store.count-negative.json is refused (0.016ms)
+✔ invalid/action.mc.store.count-zero.json is refused (0.0155ms)
+✔ invalid/action.mc.store.item-unqualified.json is refused (0.017375ms)
+✔ invalid/action.mc.store.missing-count.json is refused (0.014541ms)
+✔ invalid/action.mc.store.missing-item.json is refused (0.021834ms)
+✔ invalid/action.mc.store.missing-x.json is refused (0.024208ms)
+✔ invalid/action.mc.store.missing-y.json is refused (0.015958ms)
+✔ invalid/action.mc.store.missing-z.json is refused (0.015208ms)
+✔ invalid/action.mc.store.pos-float.json is refused (0.017292ms)
+✔ invalid/action.mc.store.unknown-field.json is refused (0.01725ms)
+✔ invalid/action.mc.take.count-float.json is refused (0.025083ms)
+✔ invalid/action.mc.take.count-negative.json is refused (0.014625ms)
+✔ invalid/action.mc.take.count-zero.json is refused (0.014375ms)
+✔ invalid/action.mc.take.item-unqualified.json is refused (0.014625ms)
+✔ invalid/action.mc.take.missing-count.json is refused (0.014125ms)
+✔ invalid/action.mc.take.missing-item.json is refused (0.018791ms)
+✔ invalid/action.mc.take.missing-x.json is refused (0.018125ms)
+✔ invalid/action.mc.take.missing-y.json is refused (0.01625ms)
+✔ invalid/action.mc.take.missing-z.json is refused (0.015084ms)
+✔ invalid/action.mc.take.pos-float.json is refused (0.018916ms)
+✔ invalid/action.mc.take.unknown-field.json is refused (0.016833ms)
+✔ invalid/action.mc.view_container.missing-z.json is refused (0.015334ms)
+✔ invalid/action.mc.view_container.pos-float.json is refused (0.016458ms)
+✔ invalid/action.mc.view_container.unknown-field.json is refused (0.015042ms)
+✔ invalid/action.menu.open.array-params.json is refused (0.600875ms)
+✔ invalid/action.menu.open.bad-icon.json is refused (0.046375ms)
+✔ invalid/action.menu.open.bad-job.json is refused (0.038625ms)
+✔ invalid/action.menu.open.bad-param-key.json is refused (0.02575ms)
+✔ invalid/action.menu.open.duplicate-item.json is refused (0.035459ms)
+✔ invalid/action.menu.open.empty-label.json is refused (0.019417ms)
+✔ invalid/action.menu.open.extra-item-field.json is refused (0.020334ms)
+✔ invalid/action.menu.open.fractional-slot.json is refused (0.017833ms)
+✔ invalid/action.menu.open.long-param.json is refused (0.019833ms)
+✔ invalid/action.menu.open.long-title.json is refused (0.018625ms)
+✔ invalid/action.menu.open.negative-overflow.json is refused (0.016375ms)
+✔ invalid/action.menu.open.nested-params.json is refused (0.0145ms)
+✔ invalid/action.menu.open.overflow.json is refused (0.014ms)
+✔ invalid/action.menu.open.reserved-slot.json is refused (0.021ms)
+✔ invalid/action.menu.open.too-large.json is refused (0.019083ms)
+✔ invalid/action.menu.open.too-many-items.json is refused (0.272125ms)
+✔ invalid/action.menu.open.too-many-params.json is refused (0.023083ms)
+✔ invalid/action.missing-args.json is refused (0.01725ms)
+✔ invalid/action.missing-body.json is refused (0.018625ms)
+✔ invalid/action.missing-id.json is refused (0.013958ms)
+✔ invalid/action.missing-pos.json is refused (0.0185ms)
+✔ invalid/action.pos-float.json is refused (0.015125ms)
+✔ invalid/action.unknown-field-args.json is refused (0.015459ms)
+✔ invalid/action.unknown-field-params.json is refused (0.014375ms)
+✔ invalid/action.unknown-field-pos.json is refused (0.016541ms)
+✔ invalid/action.unknown-field-top.json is refused (0.01375ms)
+✔ invalid/action.unknown-op.json is refused (0.012333ms)
+✔ invalid/action.villager.look.extra.json is refused (0.018709ms)
+✔ invalid/action.villager.move.extra.json is refused (0.015917ms)
+✔ invalid/action.villager.say.empty_click.json is refused (0.014875ms)
+✔ invalid/action.villager.say.empty_text.json is refused (0.013459ms)
+✔ invalid/action.villager.say.long_click.json is refused (0.0195ms)
+✔ invalid/action.villager.say.long_text.json is refused (0.10175ms)
+✔ invalid/action.villager.say.missing_click.json is refused (0.101625ms)
+✔ invalid/action.villager.say.player_id.json is refused (0.029166ms)
+✔ invalid/action.villager.say.unknown_arg.json is refused (0.025291ms)
+✔ invalid/action.villager.say.villager_id.json is refused (0.02525ms)
+✔ invalid/action.villager.say_local.extra.json is refused (0.021125ms)
+✔ invalid/action.wrong-jsonrpc.json is refused (0.014375ms)
+✔ invalid/batch.json is refused (0.011792ms)
+✔ invalid/body.arrived.empty-server.json is refused (0.028667ms)
+✔ invalid/body.arrived.missing-server.json is refused (0.01475ms)
+✔ invalid/body.arrived.unknown-field.json is refused (0.013875ms)
+✔ invalid/body.departed.empty-server.json is refused (0.015875ms)
+✔ invalid/body.departed.missing-server.json is refused (0.01375ms)
+✔ invalid/body.departed.unknown-field.json is refused (0.016666ms)
+✔ invalid/error.code-mismatch.json is refused (0.0425ms)
+✔ invalid/error.missing-data.json is refused (0.025167ms)
+✔ invalid/error.unknown-data-code.json is refused (0.033208ms)
+✔ invalid/error.unknown-field.json is refused (0.022875ms)
+✔ invalid/event.body.appeared.bad-away.json is refused (0.034709ms)
+✔ invalid/event.body.appeared.no-ai-tag.json is refused (0.018125ms)
+✔ invalid/event.body.appeared.unknown-drops.json is refused (0.028125ms)
+✔ invalid/event.body.appeared.unknown-kind.json is refused (0.016667ms)
+✔ invalid/event.body.gone.bad-reason.json is refused (0.01675ms)
+✔ invalid/event.body.gone.unknown-opening.json is refused (0.017ms)
+✔ invalid/event.mc.clicked.bad-player.json is refused (0.02025ms)
+✔ invalid/event.mc.heard.bad-class.json is refused (0.021583ms)
+✔ invalid/event.mc.heard.bad-ray.json is refused (0.024708ms)
+✔ invalid/event.mc.heard.extra-region-field.json is refused (0.02275ms)
+✔ invalid/event.mc.heard.fractional-region.json is refused (0.023167ms)
+✔ invalid/event.mc.heard.missing-owner.json is refused (0.027125ms)
+✔ invalid/event.mc.state.bad-away.json is refused (0.035291ms)
+✔ invalid/event.mc.state.inventory-count-0.json is refused (0.020375ms)
+✔ invalid/event.mc.state.multi-stack-bad-count.json is refused (0.016375ms)
+✔ invalid/event.mc.state.negative-hp.json is refused (0.017875ms)
+✔ invalid/event.mc.stuck.bad-reason.json is refused (0.018916ms)
+✔ invalid/event.menu.chosen.menu-id.json is refused (0.035375ms)
+✔ invalid/event.menu.chosen.missing-looking_at.json is refused (0.032417ms)
+✔ invalid/event.menu.chosen.missing-owner_pos.json is refused (0.025125ms)
+✔ invalid/event.menu.chosen.missing-params.json is refused (0.019541ms)
+✔ invalid/event.missing-seq.json is refused (0.015417ms)
+✔ invalid/event.seq-0.json is refused (0.015ms)
+✔ invalid/event.unknown-field-data.json is refused (0.015167ms)
+✔ invalid/event.unknown-field-params.json is refused (0.015334ms)
+✔ invalid/event.unknown.json is refused (0.014875ms)
+✔ invalid/event.villager.clicked.looking_at.json is refused (0.01775ms)
+✔ invalid/event.villager.clicked.missing_click.json is refused (0.014833ms)
+✔ invalid/event.villager.clicked.owner_pos.json is refused (0.015542ms)
+✔ invalid/event.villager.clicked.quest_array.json is refused (0.029292ms)
+✔ invalid/event.villager.clicked.quest_many.json is refused (0.019375ms)
+✔ invalid/event.with-id.json is refused (0.012667ms)
+✔ invalid/hello.result.unknown-limit.json is refused (0.024ms)
+✔ invalid/hello.result.wrong-version.json is refused (0.025041ms)
+✔ invalid/hello.unknown-field.json is refused (0.015833ms)
+✔ invalid/hello.zero-action-rate.json is refused (0.016417ms)
+✔ invalid/not-an-object.json is refused (0.011167ms)
+✔ invalid/result.bad-status.json is refused (0.030209ms)
+✔ invalid/result.done-missing-evidence.json is refused (0.0215ms)
+✔ invalid/result.done-wrong-code-for-op.json is refused (0.021291ms)
+✔ invalid/result.done.mc.pickup.count-zero.json is refused (0.032125ms)
+✔ invalid/result.done.mc.pickup.missing-evidence.json is refused (0.01925ms)
+✔ invalid/result.done.mc.pickup.wrong-code.json is refused (0.020125ms)
+✔ invalid/result.done.mc.query.multi-stack-bad-count.json is refused (0.04925ms)
+✔ invalid/result.done.mc.reply.bad-moderation.json is refused (0.0235ms)
+✔ invalid/result.done.mc.store.count-float.json is refused (0.025625ms)
+✔ invalid/result.done.mc.store.count-zero.json is refused (0.019459ms)
+✔ invalid/result.done.mc.store.held-zero.json is refused (0.023708ms)
+✔ invalid/result.done.mc.store.missing-evidence.json is refused (0.015792ms)
+✔ invalid/result.done.mc.store.unknown-field.json is refused (0.021167ms)
+✔ invalid/result.done.mc.store.wrong-code.json is refused (0.018834ms)
+✔ invalid/result.done.mc.take.count-float.json is refused (0.023208ms)
+✔ invalid/result.done.mc.take.count-zero.json is refused (0.018166ms)
+✔ invalid/result.done.mc.take.held-zero.json is refused (0.019375ms)
+✔ invalid/result.done.mc.take.missing-evidence.json is refused (0.015ms)
+✔ invalid/result.done.mc.take.unknown-field.json is refused (0.018375ms)
+✔ invalid/result.done.mc.take.wrong-code.json is refused (0.020875ms)
+✔ invalid/result.done.mc.view_container.count-zero.json is refused (0.022292ms)
+✔ invalid/result.done.mc.view_container.missing-evidence.json is refused (0.013833ms)
+✔ invalid/result.done.mc.view_container.slot-54.json is refused (0.021792ms)
+✔ invalid/result.done.mc.view_container.slot-float.json is refused (0.023584ms)
+✔ invalid/result.done.mc.view_container.slot-negative.json is refused (0.018041ms)
+✔ invalid/result.done.mc.view_container.too-many-items.json is refused (0.044291ms)
+✔ invalid/result.done.mc.view_container.unknown-field.json is refused (0.020833ms)
+✔ invalid/result.done.mc.view_container.wrong-code.json is refused (0.024416ms)
+✔ invalid/result.done.switched-off.json is refused (0.0185ms)
+✔ invalid/result.done.villager.say.missing_moderation.json is refused (0.018875ms)
+✔ invalid/result.mc.blueprint.completed.json is refused (0.034709ms)
+✔ invalid/result.mc.blueprint.skip-code.json is refused (0.024916ms)
+✔ invalid/result.mc.clear_area.completed.json is refused (0.021584ms)
+✔ invalid/result.mc.clear_area.skip-code.json is refused (0.020125ms)
+✔ invalid/result.mc.fill_area.completed.json is refused (0.020625ms)
+✔ invalid/result.mc.fill_area.skip-code.json is refused (0.028917ms)
+✔ invalid/result.menu.open.private-content.json is refused (0.018375ms)
+✔ invalid/result.menu.open.too-many-slots.json is refused (0.020042ms)
+✔ invalid/result.missing-note.json is refused (0.017417ms)
+✔ invalid/result.rate-limited-no-retry.json is refused (0.020708ms)
+✔ invalid/result.status-code-mismatch.json is refused (0.013417ms)
+✔ invalid/result.timed_out-wrong-code.json is refused (0.012833ms)
+✔ invalid/result.unknown-code.json is refused (0.014583ms)
+✔ invalid/result.unknown-evidence-field.json is refused (0.01575ms)
+✔ invalid/result.unknown-field.json is refused (0.016917ms)
+✔ invalid/result.with-error.json is refused (0.024458ms)
+✔ invalid/result.wrong-jsonrpc.json is refused (0.012333ms)
+✔ invalid/to_runtime.batch.json is refused (0.011292ms)
+✔ invalid/to_runtime.request.json is refused (0.01025ms)
+✔ examples cover every message kind (0.581917ms)
+✔ every action and event in wire.md has a schema, and nothing else does (0.327375ms)
+✔ index.json matches the files (0.079375ms)
+✔ tasks and instant actions follow wire.md (0.054083ms)
+✔ arg ranges and defaults follow wire.md (0.056125ms)
+✔ every code in codes.json appears in wire.md under the same status (0.139375ms)
+✔ JSON-RPC errors and close codes in codes.json match wire.md (0.190375ms)
+✔ schemas encode codes.json (0.08075ms)
+✔ every schema has a $id matching its path and only relative $refs (0.378458ms)
+✔ validateResult checks a done result against its op (0.058667ms)
+✔ validateMessage rejects an unknown direction (0.135291ms)
+✔ AST census admits only exact reviewed module, invocation and import identities (24.741291ms)
+✔ browser voice runtime is inventoried as product ingress, Java bridge fixture stays unreachable (0.072875ms)
+✔ hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable (0.064959ms)
+✔ product away host imports only the pure policy; legacy callback host remains unreachable (1259.409833ms)
+✔ staff village builder remains fixture-only and product-unreachable (0.072625ms)
+✔ disposable village host is graph-fenced even after snapshot refresh: examples/demo-village.mjs (1163.952709ms)
+✔ disposable village host is graph-fenced even after snapshot refresh: examples/village-model.mjs (1108.071625ms)
+✔ disposable village host is graph-fenced even after snapshot refresh: examples/quickstart-sidecar.mjs (1109.54125ms)
+✔ load capture and stop-probe send sites remain fixture-only and product-unreachable (0.244417ms)
+✔ mutation: raw socket send added to existing concrete host is rejected (1149.898208ms)
+✔ mutation: raw send in a brand-new unimported product module is rejected (1348.587125ms)
+✔ mutation: new raw callback with an innocuous alias is rejected (1220.247042ms)
+✔ mutation: computed and optional send are discovered, not hidden by spelling (1398.963833ms)
+✔ mutation: callback capability export without a new invocation is rejected (1535.2235ms)
+✔ mutation: a pure reducer acquires a send callback (1142.038125ms)
+✔ discovery stays a reachable pure reducer with no imports and fences new effects (1358.966583ms)
+✔ mutation: duplicate of an existing invocation cannot reuse a reviewed signature (1104.87875ms)
+✔ mutation: product static import into hostile fixture is graph-rejected (1134.777625ms)
+✔ mutation: product dynamic literal import into hostile fixture is graph-rejected (1149.55325ms)
+✔ mutation: product dynamic folded-string import into hostile fixture is graph-rejected (1112.056334ms)
+✔ mutation: product export-all into hostile fixture is graph-rejected (1096.051416ms)
+✔ mutation: product named re-export into hostile fixture is graph-rejected (1096.740334ms)
+✔ mutation: product require import into hostile fixture is graph-rejected (1131.711084ms)
+✔ mutation: transitive new-module re-export route into fixture is graph-rejected (1032.262416ms)
+✔ mutation: non-literal dynamic import fails closed for product closure (1350.818625ms)
+✔ mutation: importing legacy callback villager/runtime.js fails independently of snapshot (1181.53625ms)
+✔ mutation: importing legacy callback villager/crowd-runtime.js fails independently of snapshot (1173.413791ms)
+✔ mutation: importing legacy callback away/runtime.js fails independently of snapshot (1107.124084ms)
+✔ mutation: unparseable source fails closed rather than disappearing (1203.484875ms)
+✔ control: comments, whitespace and comment send/import decoys do not alter identities (1124.818625ms)
+✔ control: raw fixture sends still exist and are allowed in isolated fixture graph (0.057458ms)
+✔ server up waits for delayed-log after MC/RCON are listening (3257.396542ms)
+✔ server up waits for delayed-endpoint after MC/RCON are listening (3344.437875ms)
+✔ server up fails closed promptly when child exits with missing-log (3246.057458ms)
+✔ server up fails closed promptly when child exits with missing-rcon (2245.143333ms)
+✔ server up fails closed promptly when child exits with missing-endpoint (3227.513083ms)
+✔ adult blocklist act: prose, sanitized menus and current-click villager reach socket (281.968083ms)
+✔ adult blocklist request: prose, sanitized menus and current-click villager reach socket (268.433ms)
+✔ adult blocklist sendRaw: prose, sanitized menus and current-click villager reach socket (261.829542ms)
+✔ adult act: reserved factual menu fields suppress the whole menu (256.363ms)
+✔ adult request: reserved factual menu fields suppress the whole menu (260.083167ms)
+✔ adult sendRaw: reserved factual menu fields suppress the whole menu (270.96275ms)
+✔ adult blocklist uses negotiated limits and retains sanitized moderation drops across restart (99.018333ms)
+✔ blocklist selection never relaxes minor socket output (107.252209ms)
+✔ adult custom menu deduplicates ledger-equivalent fields without changing displayed text (46.786375ms)
+✔ mandatory gate minor / act / mc.reply (14.511958ms)
+✔ mandatory gate minor / act / menu.open (16.922667ms)
+✔ mandatory gate minor / act / villager.say (18.022875ms)
+✔ mandatory gate minor / request / mc.reply (14.873958ms)
+✔ mandatory gate minor / request / menu.open (19.105375ms)
+✔ mandatory gate minor / request / villager.say (15.234541ms)
+✔ mandatory gate minor / sendRaw / mc.reply (24.74525ms)
+✔ mandatory gate minor / sendRaw / menu.open (22.922666ms)
+✔ mandatory gate minor / sendRaw / villager.say (17.061667ms)
+✔ mandatory gate adult / act / mc.reply (18.957375ms)
+✔ mandatory gate adult / act / menu.open (23.04ms)
+✔ mandatory gate adult / act / villager.say (15.748625ms)
+✔ mandatory gate adult / request / mc.reply (16.93575ms)
+✔ mandatory gate adult / request / menu.open (24.014709ms)
+✔ mandatory gate adult / request / villager.say (15.958417ms)
+✔ mandatory gate adult / sendRaw / mc.reply (14.959791ms)
+✔ mandatory gate adult / sendRaw / menu.open (16.038875ms)
+✔ mandatory gate adult / sendRaw / villager.say (15.858875ms)
+✔ missing host context blocks all text via act, nontext raw stays synchronous (144.209292ms)
+✔ invalid text schema via act never reaches socket (151.60425ms)
+✔ missing host context blocks all text via request, nontext raw stays synchronous (145.978375ms)
+✔ invalid text schema via request never reaches socket (151.140959ms)
+✔ missing host context blocks all text via sendRaw, nontext raw stays synchronous (146.15575ms)
+✔ invalid text schema via sendRaw never reaches socket (151.714875ms)
+✔ raw serialized, binary, batch and ambiguous objects fail synchronously without frames (28.885125ms)
+✔ whole-menu atomicity and current-click custody via act (485.226208ms)
+✔ whole-menu atomicity and current-click custody via request (489.114542ms)
+✔ whole-menu atomicity and current-click custody via sendRaw (497.123667ms)
+✔ host context fails closed: unavailable (47.113375ms)
+✔ host context fails closed: offline (36.806375ms)
+✔ host context fails closed: revoked (36.007917ms)
+✔ host context fails closed: unknown (38.197416ms)
+✔ host context fails closed: throwing (28.3605ms)
+✔ host context fails closed: async (27.671959ms)
+✔ fresh authenticated context is read three times; hello limits override host limits (107.127375ms)
+✔ revocation at context lookup #2 suppresses text (39.152167ms)
+✔ revocation at context lookup #3 suppresses text (53.492917ms)
+✔ caller mutation while paced queue waits is isolated: act (131.497792ms)
+✔ caller mutation while paced queue waits is isolated: request (138.95725ms)
+✔ caller mutation while paced queue waits is isolated: sendRaw (128.964167ms)
+✔ queued text uses fresh context rather than pre-queue authorization (142.269333ms)
+✔ final context reentrancy: close fences outer socket effect (44.504333ms)
+✔ final context reentrancy: close-pacer fences outer socket effect (47.504792ms)
+✔ final context reentrancy: nested-nontext fences outer socket effect (39.417542ms)
+✔ final context reentrancy: slow-nested-nontext fences outer socket effect (123.080083ms)
+✔ real trace hook revoke is fenced before socket effect (54.214ms)
+✔ real trace hook slow-nested is fenced before socket effect (120.280333ms)
+✔ text IDs cannot reuse old raw receipts or be reused by raw nontext (114.830125ms)
+✔ pace:true anchors cadence after slow final lookup and does not serialize receipts (192.031125ms)
+✔ pace:false cannot bypass admission for any product text route (148.663959ms)
+✔ owner busy rejects concurrent helpers without a hidden text queue (54.052708ms)
+✔ durable menu drop bans every field across helpers and connector restart (177.631ms)
+✔ uncertain disconnect retains durable reservation across connectors/helpers (42.758292ms)
+✔ SIGKILL after actual socket effect preserves uncertainty across true process restart (316.642542ms)
+✔ durable moderation drop crosses a true process boundary and a different helper (166.790792ms)
+✔ owner change at context lookup #2 suppresses old authority (36.475666ms)
+✔ owner change at context lookup #3 suppresses old authority (36.682292ms)
+✔ wire arguments cannot supply authenticated host context (28.214125ms)
+✔ text requires successful hello even when socket is already open (28.425625ms)
+✖ single-session open cannot move queued act text to a new socket (127.525ms)
+✖ single-session open cannot move queued request text to a new socket (129.525ms)
+✖ single-session open cannot move queued sendRaw text to a new socket (125.367458ms)
+✖ single-session connect cannot move queued act text to a new socket (124.1125ms)
+✖ single-session connect cannot move queued request text to a new socket (121.995084ms)
+✖ single-session connect cannot move queued sendRaw text to a new socket (123.326792ms)
+✔ single-session open at gate context #2 cannot replace admitted socket (45.115458ms)
+✔ single-session connect at gate context #2 cannot replace admitted socket (46.3885ms)
+✔ single-session open at gate context #3 cannot replace admitted socket (41.109667ms)
+✔ single-session connect at gate context #3 cannot replace admitted socket (50.769625ms)
+✔ concurrent open claims the only session before the socket opens (1.479167ms)
+✔ premature receipt cannot settle minor / act / mc.reply; missing receipt stays durable (184.069708ms)
+✔ premature receipt cannot settle minor / act / menu.open; missing receipt stays durable (181.796083ms)
+✔ premature receipt cannot settle minor / act / villager.say; missing receipt stays durable (185.214917ms)
+✔ premature receipt cannot settle minor / request / mc.reply; missing receipt stays durable (188.605334ms)
+✔ premature receipt cannot settle minor / request / menu.open; missing receipt stays durable (191.093375ms)
+✔ premature receipt cannot settle minor / request / villager.say; missing receipt stays durable (175.624791ms)
+✔ premature receipt cannot settle minor / sendRaw / mc.reply; missing receipt stays durable (182.982333ms)
+✔ premature receipt cannot settle minor / sendRaw / menu.open; missing receipt stays durable (192.104083ms)
+✔ premature receipt cannot settle minor / sendRaw / villager.say; missing receipt stays durable (171.327333ms)
+✔ premature receipt cannot settle adult / act / mc.reply; missing receipt stays durable (178.057375ms)
+✔ premature receipt cannot settle adult / act / menu.open; missing receipt stays durable (199.741584ms)
+✔ premature receipt cannot settle adult / act / villager.say; missing receipt stays durable (185.1395ms)
+✔ premature receipt cannot settle adult / request / mc.reply; missing receipt stays durable (185.8255ms)
+✔ premature receipt cannot settle adult / request / menu.open; missing receipt stays durable (187.495708ms)
+✔ premature receipt cannot settle adult / request / villager.say; missing receipt stays durable (181.676291ms)
+✔ premature receipt cannot settle adult / sendRaw / mc.reply; missing receipt stays durable (177.527291ms)
+✔ premature receipt cannot settle adult / sendRaw / menu.open; missing receipt stays durable (202.335625ms)
+✔ premature receipt cannot settle adult / sendRaw / villager.say; missing receipt stays durable (184.034042ms)
+✔ only a post-issuance socket receipt completes act text (53.813291ms)
+✔ only a post-issuance socket receipt completes request text (50.830917ms)
+✔ only a post-issuance socket receipt completes sendRaw text (49.124333ms)
+✔ product CLI, MCP and examples recursive import graph cannot reach raw fixture transport (2.594834ms)
+✖ extracted source kit keeps product import graph isolated and enforces actual socket gate (230.179083ms)
+✔ T-JOB-throughput: exact bounded scene geometry (0.460959ms)
+✔ T-JOB-throughput: roof paths match cells, stock and wire schema (2.185084ms)
+✔ T-JOB-throughput: pit paths match cells, stock and wire schema (0.722208ms)
+✔ T-JOB-throughput: haul paths match cells, stock and wire schema (0.274875ms)
+✔ T-JOB-throughput: partial composite does not become a success (0.161917ms)
+✔ T-JOB-throughput: real unit rates, no invalid time (0.071084ms)
+✔ T-JOB-throughput: custom remote fixture override fails before destructive acquisition (0.052542ms)
+✔ T-JOB-throughput: padded scenes retain all neighbours and support (0.632584ms)
+✔ T-JOB-throughput: 10% guard rejects drift, duplicate/partial baselines and false accounting (0.547875ms)
+✔ config-only wss/token credentials reach raw liveness and fault proxy (195.914417ms)
+✔ config-only wss/mtls credentials reach raw liveness and fault proxy (185.771708ms)
+✔ config-only tls/token credentials reach raw liveness and fault proxy (148.061625ms)
+✔ config-only tls/mtls credentials reach raw liveness and fault proxy (152.134125ms)
+✔ TLS framing controls use the shared strict schema, separate from helper events (0.45725ms)
+✔ TLS controls reject unknown, oversized, fractional, null and array payloads (0.068167ms)
+✔ mTLS endpoint configuration never reads a bearer file and refuses plaintext mTLS (0.700166ms)
+✔ conformance runner accepts each transport and rejects misspelled transport before network access (389.936583ms)
+✔ TLS remote close fences coalesced and later application records and has bounded teardown (571.9965ms)
+✔ TLS pending output is capped and a paused authenticated peer cannot retain closing sockets (583.29325ms)
+✔ recorded director crosses actual product gate/wire; click and chat use current private tokens (390.605458ms)
+✔ ungranted ambient prose fails closed; malicious text cannot mint village provenance (2.633542ms)
+✔ moderation drops remain fenced across subsequent attempts in the village ledger (252.32675ms)
+✔ suppressed private welcomes do not stop the host or prevent another eligible visitor (142.865292ms)
+✔ uncertain transport delivery remains fatal rather than becoming an ordinary refusal (4.916ms)
+✔ player interruption after ambient dispatch cannot hide uncertain delivery (135.6135ms)
+✔ OpenAI-compatible adapter uses configured endpoint/model and finite JSON, without a live call (5.940708ms)
+✔ foreground launcher reports issued delivery uncertainty even when body.gone closes the event pump (455.65075ms)
+﹣ owned Paper: five routines, recorded mob conversation, actual player click and addressed chat (0.254167ms) # SKIP
+✔ villager.say is instant with mc.reply-compatible done evidence (1.559125ms)
+✔ all villager envelope and payload fields are required (0.301834ms)
+✔ click token bounds are identical on event and action and permit opaque strings (0.084958ms)
+✔ villager IDs, player IDs and data class use shared bounded definitions (0.277375ms)
+✔ villager text and action deadline retain standard bounds (0.066209ms)
+✔ villager click quest state is an opaque object with at most 32 properties (0.102541ms)
+✔ too_late is a normal rejected result, not a JSON-RPC error or done code (0.239709ms)
+✔ cross-field equality and click lifetime are handler checks, not schema claims (0.035833ms)
+✔ tls default plan reports unsupported Connector integration without selecting it (98.473125ms)
+✔ wss default plan reports unsupported Connector integration without selecting it (96.304916ms)
+✔ explicit tls wire-log selection fails before launching fixtures (97.581625ms)
+✔ explicit wss wire-log selection fails before launching fixtures (123.218208ms)
+✔ WebSocket plan selects wire-log integration normally (108.530458ms)
+ℹ tests 1609
+ℹ suites 0
+ℹ pass 1578
+ℹ fail 30
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 77767.809875
+
+✖ failing tests:
+
+test at test/client-endpoint.test.mjs:27:1
+✖ shared real connection suite against transport-only no-body session (41023.599125ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /# tests 9/. Input:
+  
+  'CONFORMANCE SUITE PLAN - execution follows; this is not a test result\n' +
+    'suite policy: /Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/conformance/client-skips.json\n' +
+    'required client suites: connection, results, movement, blocks, containers, reconnect\n' +
+    'selected suites (1): connection\n' +
+    'policy skips (20):\n' +
+    'SKIP bodies: Optional reference lifecycle: /helper spawn, dismiss and persisted allay classes are not provided by the pinned player body and cogent-guard pair.\n' +
+    'SKIP sight: Optional reference sight rig uses allay-specific observation and equipment fixtures; player-specific fixtures are not implemented.\n' +
+    'SKIP talk: Optional full talk suite requires reference clicked/heard routing, persisted data classes and owner-only moderation fixtures not provided by this pair.\n' +
+    'SKIP kill: Optional reference global and helper-ID persisted kill latches are not equivalent to cogent-guard freeze; no equivalent lifecycle fixture is implemented.\n' +
+    'SKIP pointing: Optional reference stick selection and single-use claim-clipped region events are not provided by cogent-guard.\n' +
+    'SKIP menu: Optional owner-only reference job menus and local Stop windows are not provided by the pinned player body and cogent-guard pair.\n' +
+    'SKIP villager: Scripted NPC click windows are a server-side reference fixture, not provided by the pinned player adapter.\n' +
+    'SKIP optional: Reference composites and per-operation restart toggles are not supplied by the pinned player adapter; required primitives remain mandatory.\n' +
+    'SKIP haul: Optional typed-mind haul fixtures require reference allay equipment and owner commands; player inventory and protection integration is not implemented.\n' +
+    'SKIP build: Optional typed-mind build fixtures require reference allay equipment, operator block observations and owner commands; equivalent player build fixtures are not implemented.\n' +
+    'SKIP mine: Optional typed-mind mining fixtures require authoritative reference claim geometry, allay hand receipts and three-view owner checks; player integration is not implemented.\n' +
+    'SKIP limits: Optional reference limits world rig uses allay owner-display and light-block fixtures; equivalent player world fixtures are not implemented. Client endpoint limit enforcement is checked separately by endpoint tests.\n' +
+    'SKIP opening: Reference-only operator staged-opening controls; not implemented by client adapter.\n' +
+    'SKIP away: Reference-only owner away-work policy, offline protection actor and chunk tickets are not supplied by the pinned player adapter.\n' +
+    'SKIP border: Requires two mesh servers and a proxy; single player-body adapter has no mesh handoff.\n' +
+    'SKIP golem: Reference iron-golem body and nine-slot storage; the client profile controls a player body.\n' +
+    'SKIP faults: Optional reference fault rig requires owner-readable terminal audit and kill injection; equivalent player lifecycle fixtures are not implemented.\n' +
+    'SKIP mcp: Optional MCP fixture requires reference helper discovery and allay equipment views; an actual player endpoint fixture is not implemented.\n' +
+    'SKIP examples: Optional aggregate examples suite includes follow-owner and answer-owner reference fixtures; this does not waive the separate unchanged dual-adapter fetch-a-block acceptance check.\n' +
+    'SKIP wire-log: Connector file-log acceptance requires the owned reference Paper audit and recorded model fixture, not player endpoint conformance.\n' +
+    'not selected by --suite (5): results, movement, blocks, reconnect, containers\n' +
+    'SUBSET RUN - does not establish full configured conformance\n' +
+    '✔ hello answers the version, the server name and the limits (12.871167ms)\n' +
+    '✔ a wrong credential is refused before application access (4.028333ms)\n' +
+    '✔ an unsupported version is refused and the adapter closes 4002 (3.509917ms)\n' +
+    '✔ a request before hello is bad_message and the connection stays open (3.226917ms)\n' +
+    '✔ malformed messages get protocol errors and the connection stays open (10.257125ms)\n' +
+    '✔ every action gets one result and a resent id gets the same result (507.97825ms)\n' +
+    '✔ a second hello replaces the first connection with 4003 (2.960291ms)\n' +
+    '✔ a frame over 64 KB closes the connection (1.888833ms)\n' +
+    '✔ a runtime that stops answering pings is dropped within 30 s plus a ping (39993.40875ms)\n' +
+    'ℹ tests 9\n' +
+    'ℹ suites 0\n' +
+    'ℹ pass 9\n' +
+    'ℹ fail 0\n' +
+    'ℹ cancelled 0\n' +
+    'ℹ skipped 0\n' +
+    'ℹ todo 0\n' +
+    'ℹ duration_ms 40735.707541\n'
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/client-endpoint.test.mjs:47:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'CONFORMANCE SUITE PLAN - execution follows; this is not a test result\nsuite policy: /Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/conformance/client-skips.json\nrequired client suites: connection, results, movement, blocks, containers, reconnect\nselected suites (1): connection\npolicy skips (20):\nSKIP bodies: Optional reference lifecycle: /helper spawn, dismiss and persisted allay classes are not provided by the pinned player body and cogent-guard pair.\nSKIP sight: Optional reference sight rig uses allay-specific observation and equipment fixtures; player-specific fixtures are not implemented.\nSKIP talk: Optional full talk suite requires reference clicked/heard routing, persisted data classes and owner-only moderation fixtures not provided by this pair.\nSKIP kill: Optional reference global and helper-ID persisted kill latches are not equivalent to cogent-guard freeze; no equivalent lifecycle fixture is implemented.\nSKIP pointing: Optional reference stick selection and single-use claim-clipped region events are not provided by cogent-guard.\nSKIP menu: Optional owner-only reference job menus and local Stop windows are not provided by the pinned player body and cogent-guard pair.\nSKIP villager: Scripted NPC click windows are a server-side reference fixture, not provided by the pinned player adapter.\nSKIP optional: Reference composites and per-operation restart toggles are not supplied by the pinned player adapter; required primitives remain mandatory.\nSKIP haul: Optional typed-mind haul fixtures require reference allay equipment and owner commands; player inventory and protection integration is not implemented.\nSKIP build: Optional typed-mind build fixtures require reference allay equipment, operator block observations and owner commands; equivalent player build fixtures are not implemented.\nSKIP mine: Optional typed-mind mining fixtures require authoritative reference claim geometry, allay hand receipts and three-view owner checks; player integration is not implemented.\nSKIP limits: Optional reference limits world rig uses allay owner-display and light-block fixtures; equivalent player world fixtures are not implemented. Client endpoint limit enforcement is checked separately by endpoint tests.\nSKIP opening: Reference-only operator staged-opening controls; not implemented by client adapter.\nSKIP away: Reference-only owner away-work policy, offline protection actor and chunk tickets are not supplied by the pinned player adapter.\nSKIP border: Requires two mesh servers and a proxy; single player-body adapter has no mesh handoff.\nSKIP golem: Reference iron-golem body and nine-slot storage; the client profile controls a player body.\nSKIP faults: Optional reference fault rig requires owner-readable terminal audit and kill injection; equivalent player lifecycle fixtures are not implemented.\nSKIP mcp: Optional MCP fixture requires reference helper discovery and allay equipment views; an actual player endpoint fixture is not implemented.\nSKIP examples: Optional aggregate examples suite includes follow-owner and answer-owner reference fixtures; this does not waive the separate unchanged dual-adapter fetch-a-block acceptance check.\nSKIP wire-log: Connector file-log acceptance requires the owned reference Paper audit and recorded model fixture, not player endpoint conformance.\nnot selected by --suite (5): results, movement, blocks, reconnect, containers\nSUBSET RUN - does not establish full configured conformance\n✔ hello answers the version, the server name and the limits (12.871167ms)\n✔ a wrong credential is refused before application access (4.028333ms)\n✔ an unsupported version is refused and the adapter closes 4002 (3.509917ms)\n✔ a request before hello is bad_message and the connection stays open (3.226917ms)\n✔ malformed messages get protocol errors and the connection stays open (10.257125ms)\n✔ every action gets one result and a resent id gets the same result (507.97825ms)\n✔ a second hello replaces the first connection with 4003 (2.960291ms)\n✔ a frame over 64 KB closes the connection (1.888833ms)\n✔ a runtime that stops answering pings is dropped within 30 s plus a ping (39993.40875ms)\nℹ tests 9\nℹ suites 0\nℹ pass 9\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 40735.707541\n',
+    expected: /# tests 9/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/client-suite-policy.test.mjs:97:1
+✖ real CLI dispatches all six selected sentinel files and prints the same policy skips (375.149041ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /# tests 6/. Input:
+  
+  'CONFORMANCE SUITE PLAN - execution follows; this is not a test result\n' +
+    'suite policy: /Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/tmp/craftmax-client-policy-6KNZjp/conformance/client-skips.json\n' +
+    'required client suites: connection, results, movement, blocks, containers, reconnect\n' +
+    'selected suites (6): connection, results, movement, blocks, reconnect, containers\n' +
+    'policy skips (20):\n' +
+    'SKIP bodies: Optional reference lifecycle: /helper spawn, dismiss and persisted allay classes are not provided by the pinned player body and cogent-guard pair.\n' +
+    'SKIP sight: Optional reference sight rig uses allay-specific observation and equipment fixtures; player-specific fixtures are not implemented.\n' +
+    'SKIP talk: Optional full talk suite requires reference clicked/heard routing, persisted data classes and owner-only moderation fixtures not provided by this pair.\n' +
+    'SKIP kill: Optional reference global and helper-ID persisted kill latches are not equivalent to cogent-guard freeze; no equivalent lifecycle fixture is implemented.\n' +
+    'SKIP pointing: Optional reference stick selection and single-use claim-clipped region events are not provided by cogent-guard.\n' +
+    'SKIP menu: Optional owner-only reference job menus and local Stop windows are not provided by the pinned player body and cogent-guard pair.\n' +
+    'SKIP villager: Scripted NPC click windows are a server-side reference fixture, not provided by the pinned player adapter.\n' +
+    'SKIP optional: Reference composites and per-operation restart toggles are not supplied by the pinned player adapter; required primitives remain mandatory.\n' +
+    'SKIP haul: Optional typed-mind haul fixtures require reference allay equipment and owner commands; player inventory and protection integration is not implemented.\n' +
+    'SKIP build: Optional typed-mind build fixtures require reference allay equipment, operator block observations and owner commands; equivalent player build fixtures are not implemented.\n' +
+    'SKIP mine: Optional typed-mind mining fixtures require authoritative reference claim geometry, allay hand receipts and three-view owner checks; player integration is not implemented.\n' +
+    'SKIP limits: Optional reference limits world rig uses allay owner-display and light-block fixtures; equivalent player world fixtures are not implemented. Client endpoint limit enforcement is checked separately by endpoint tests.\n' +
+    'SKIP opening: Reference-only operator staged-opening controls; not implemented by client adapter.\n' +
+    'SKIP away: Reference-only owner away-work policy, offline protection actor and chunk tickets are not supplied by the pinned player adapter.\n' +
+    'SKIP border: Requires two mesh servers and a proxy; single player-body adapter has no mesh handoff.\n' +
+    'SKIP golem: Reference iron-golem body and nine-slot storage; the client profile controls a player body.\n' +
+    'SKIP faults: Optional reference fault rig requires owner-readable terminal audit and kill injection; equivalent player lifecycle fixtures are not implemented.\n' +
+    'SKIP mcp: Optional MCP fixture requires reference helper discovery and allay equipment views; an actual player endpoint fixture is not implemented.\n' +
+    'SKIP examples: Optional aggregate examples suite includes follow-owner and answer-owner reference fixtures; this does not waive the separate unchanged dual-adapter fetch-a-block acceptance check.\n' +
+    'SKIP wire-log: Connector file-log acceptance requires the owned reference Paper audit and recorded model fixture, not player endpoint conformance.\n' +
+    'not selected by --suite (0): none\n' +
+    '✔ blocks runner sentinel (0.283875ms)\n' +
+    '✔ connection runner sentinel (0.222125ms)\n' +
+    '✔ containers runner sentinel (0.22875ms)\n' +
+    '✔ movement runner sentinel (0.230333ms)\n' +
+    '✔ reconnect runner sentinel (0.294709ms)\n' +
+    '✔ results runner sentinel (0.293959ms)\n' +
+    'ℹ tests 6\n' +
+    'ℹ suites 0\n' +
+    'ℹ pass 6\n' +
+    'ℹ fail 0\n' +
+    'ℹ cancelled 0\n' +
+    'ℹ skipped 0\n' +
+    'ℹ todo 0\n' +
+    'ℹ duration_ms 196.390541\n'
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/client-suite-policy.test.mjs:100:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'CONFORMANCE SUITE PLAN - execution follows; this is not a test result\nsuite policy: /Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/tmp/craftmax-client-policy-6KNZjp/conformance/client-skips.json\nrequired client suites: connection, results, movement, blocks, containers, reconnect\nselected suites (6): connection, results, movement, blocks, reconnect, containers\npolicy skips (20):\nSKIP bodies: Optional reference lifecycle: /helper spawn, dismiss and persisted allay classes are not provided by the pinned player body and cogent-guard pair.\nSKIP sight: Optional reference sight rig uses allay-specific observation and equipment fixtures; player-specific fixtures are not implemented.\nSKIP talk: Optional full talk suite requires reference clicked/heard routing, persisted data classes and owner-only moderation fixtures not provided by this pair.\nSKIP kill: Optional reference global and helper-ID persisted kill latches are not equivalent to cogent-guard freeze; no equivalent lifecycle fixture is implemented.\nSKIP pointing: Optional reference stick selection and single-use claim-clipped region events are not provided by cogent-guard.\nSKIP menu: Optional owner-only reference job menus and local Stop windows are not provided by the pinned player body and cogent-guard pair.\nSKIP villager: Scripted NPC click windows are a server-side reference fixture, not provided by the pinned player adapter.\nSKIP optional: Reference composites and per-operation restart toggles are not supplied by the pinned player adapter; required primitives remain mandatory.\nSKIP haul: Optional typed-mind haul fixtures require reference allay equipment and owner commands; player inventory and protection integration is not implemented.\nSKIP build: Optional typed-mind build fixtures require reference allay equipment, operator block observations and owner commands; equivalent player build fixtures are not implemented.\nSKIP mine: Optional typed-mind mining fixtures require authoritative reference claim geometry, allay hand receipts and three-view owner checks; player integration is not implemented.\nSKIP limits: Optional reference limits world rig uses allay owner-display and light-block fixtures; equivalent player world fixtures are not implemented. Client endpoint limit enforcement is checked separately by endpoint tests.\nSKIP opening: Reference-only operator staged-opening controls; not implemented by client adapter.\nSKIP away: Reference-only owner away-work policy, offline protection actor and chunk tickets are not supplied by the pinned player adapter.\nSKIP border: Requires two mesh servers and a proxy; single player-body adapter has no mesh handoff.\nSKIP golem: Reference iron-golem body and nine-slot storage; the client profile controls a player body.\nSKIP faults: Optional reference fault rig requires owner-readable terminal audit and kill injection; equivalent player lifecycle fixtures are not implemented.\nSKIP mcp: Optional MCP fixture requires reference helper discovery and allay equipment views; an actual player endpoint fixture is not implemented.\nSKIP examples: Optional aggregate examples suite includes follow-owner and answer-owner reference fixtures; this does not waive the separate unchanged dual-adapter fetch-a-block acceptance check.\nSKIP wire-log: Connector file-log acceptance requires the owned reference Paper audit and recorded model fixture, not player endpoint conformance.\nnot selected by --suite (0): none\n✔ blocks runner sentinel (0.283875ms)\n✔ connection runner sentinel (0.222125ms)\n✔ containers runner sentinel (0.22875ms)\n✔ movement runner sentinel (0.230333ms)\n✔ reconnect runner sentinel (0.294709ms)\n✔ results runner sentinel (0.293959ms)\nℹ tests 6\nℹ suites 0\nℹ pass 6\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 196.390541\n',
+    expected: /# tests 6/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/client-suite-policy.test.mjs:112:1
+✖ subset run is visibly labelled and cannot override a policy skip (194.375084ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /# tests 1/. Input:
+  
+  'CONFORMANCE SUITE PLAN - execution follows; this is not a test result\n' +
+    'suite policy: /Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/tmp/craftmax-client-policy-HY5ZmG/conformance/client-skips.json\n' +
+    'required client suites: connection, results, movement, blocks, containers, reconnect\n' +
+    'selected suites (1): connection\n' +
+    'policy skips (20):\n' +
+    'SKIP bodies: Optional reference lifecycle: /helper spawn, dismiss and persisted allay classes are not provided by the pinned player body and cogent-guard pair.\n' +
+    'SKIP sight: Optional reference sight rig uses allay-specific observation and equipment fixtures; player-specific fixtures are not implemented.\n' +
+    'SKIP talk: Optional full talk suite requires reference clicked/heard routing, persisted data classes and owner-only moderation fixtures not provided by this pair.\n' +
+    'SKIP kill: Optional reference global and helper-ID persisted kill latches are not equivalent to cogent-guard freeze; no equivalent lifecycle fixture is implemented.\n' +
+    'SKIP pointing: Optional reference stick selection and single-use claim-clipped region events are not provided by cogent-guard.\n' +
+    'SKIP menu: Optional owner-only reference job menus and local Stop windows are not provided by the pinned player body and cogent-guard pair.\n' +
+    'SKIP villager: Scripted NPC click windows are a server-side reference fixture, not provided by the pinned player adapter.\n' +
+    'SKIP optional: Reference composites and per-operation restart toggles are not supplied by the pinned player adapter; required primitives remain mandatory.\n' +
+    'SKIP haul: Optional typed-mind haul fixtures require reference allay equipment and owner commands; player inventory and protection integration is not implemented.\n' +
+    'SKIP build: Optional typed-mind build fixtures require reference allay equipment, operator block observations and owner commands; equivalent player build fixtures are not implemented.\n' +
+    'SKIP mine: Optional typed-mind mining fixtures require authoritative reference claim geometry, allay hand receipts and three-view owner checks; player integration is not implemented.\n' +
+    'SKIP limits: Optional reference limits world rig uses allay owner-display and light-block fixtures; equivalent player world fixtures are not implemented. Client endpoint limit enforcement is checked separately by endpoint tests.\n' +
+    'SKIP opening: Reference-only operator staged-opening controls; not implemented by client adapter.\n' +
+    'SKIP away: Reference-only owner away-work policy, offline protection actor and chunk tickets are not supplied by the pinned player adapter.\n' +
+    'SKIP border: Requires two mesh servers and a proxy; single player-body adapter has no mesh handoff.\n' +
+    'SKIP golem: Reference iron-golem body and nine-slot storage; the client profile controls a player body.\n' +
+    'SKIP faults: Optional reference fault rig requires owner-readable terminal audit and kill injection; equivalent player lifecycle fixtures are not implemented.\n' +
+    'SKIP mcp: Optional MCP fixture requires reference helper discovery and allay equipment views; an actual player endpoint fixture is not implemented.\n' +
+    'SKIP examples: Optional aggregate examples suite includes follow-owner and answer-owner reference fixtures; this does not waive the separate unchanged dual-adapter fetch-a-block acceptance check.\n' +
+    'SKIP wire-log: Connector file-log acceptance requires the owned reference Paper audit and recorded model fixture, not player endpoint conformance.\n' +
+    'not selected by --suite (5): results, movement, blocks, reconnect, containers\n' +
+    'SUBSET RUN - does not establish full configured conformance\n' +
+    '✔ connection runner sentinel (0.293458ms)\n' +
+    'ℹ tests 1\n' +
+    'ℹ suites 0\n' +
+    'ℹ pass 1\n' +
+    'ℹ fail 0\n' +
+    'ℹ cancelled 0\n' +
+    'ℹ skipped 0\n' +
+    'ℹ todo 0\n' +
+    'ℹ duration_ms 37.280333\n'
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/client-suite-policy.test.mjs:115:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'CONFORMANCE SUITE PLAN - execution follows; this is not a test result\nsuite policy: /Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/tmp/craftmax-client-policy-HY5ZmG/conformance/client-skips.json\nrequired client suites: connection, results, movement, blocks, containers, reconnect\nselected suites (1): connection\npolicy skips (20):\nSKIP bodies: Optional reference lifecycle: /helper spawn, dismiss and persisted allay classes are not provided by the pinned player body and cogent-guard pair.\nSKIP sight: Optional reference sight rig uses allay-specific observation and equipment fixtures; player-specific fixtures are not implemented.\nSKIP talk: Optional full talk suite requires reference clicked/heard routing, persisted data classes and owner-only moderation fixtures not provided by this pair.\nSKIP kill: Optional reference global and helper-ID persisted kill latches are not equivalent to cogent-guard freeze; no equivalent lifecycle fixture is implemented.\nSKIP pointing: Optional reference stick selection and single-use claim-clipped region events are not provided by cogent-guard.\nSKIP menu: Optional owner-only reference job menus and local Stop windows are not provided by the pinned player body and cogent-guard pair.\nSKIP villager: Scripted NPC click windows are a server-side reference fixture, not provided by the pinned player adapter.\nSKIP optional: Reference composites and per-operation restart toggles are not supplied by the pinned player adapter; required primitives remain mandatory.\nSKIP haul: Optional typed-mind haul fixtures require reference allay equipment and owner commands; player inventory and protection integration is not implemented.\nSKIP build: Optional typed-mind build fixtures require reference allay equipment, operator block observations and owner commands; equivalent player build fixtures are not implemented.\nSKIP mine: Optional typed-mind mining fixtures require authoritative reference claim geometry, allay hand receipts and three-view owner checks; player integration is not implemented.\nSKIP limits: Optional reference limits world rig uses allay owner-display and light-block fixtures; equivalent player world fixtures are not implemented. Client endpoint limit enforcement is checked separately by endpoint tests.\nSKIP opening: Reference-only operator staged-opening controls; not implemented by client adapter.\nSKIP away: Reference-only owner away-work policy, offline protection actor and chunk tickets are not supplied by the pinned player adapter.\nSKIP border: Requires two mesh servers and a proxy; single player-body adapter has no mesh handoff.\nSKIP golem: Reference iron-golem body and nine-slot storage; the client profile controls a player body.\nSKIP faults: Optional reference fault rig requires owner-readable terminal audit and kill injection; equivalent player lifecycle fixtures are not implemented.\nSKIP mcp: Optional MCP fixture requires reference helper discovery and allay equipment views; an actual player endpoint fixture is not implemented.\nSKIP examples: Optional aggregate examples suite includes follow-owner and answer-owner reference fixtures; this does not waive the separate unchanged dual-adapter fetch-a-block acceptance check.\nSKIP wire-log: Connector file-log acceptance requires the owned reference Paper audit and recorded model fixture, not player endpoint conformance.\nnot selected by --suite (5): results, movement, blocks, reconnect, containers\nSUBSET RUN - does not establish full configured conformance\n✔ connection runner sentinel (0.293458ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 37.280333\n',
+    expected: /# tests 1/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/demo.test.mjs:65:1
+✖ run success stops the server it owns (11.493875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/demo.test.mjs:65:75)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/demo.test.mjs:66:1
+✖ run installs Connector before tests/build and the default conformance catalog (9.157708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/demo.test.mjs:68:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/demo.test.mjs:76:1
+✖ hold success retains server only after story passed (8.932916ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/demo.test.mjs:76:90)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/demo.test.mjs:77:70
+✖ hold failure (suites) stops and preserves nonzero exit (9.597375ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /server down/. Input:
+  
+  ''
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/demo.test.mjs:77:225)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /server down/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/demo.test.mjs:77:70
+✖ hold failure (story) stops and preserves nonzero exit (10.555958ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /server down/. Input:
+  
+  ''
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/demo.test.mjs:77:225)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /server down/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/demo.test.mjs:77:70
+✖ hold failure (watchdog) stops and preserves nonzero exit (9.429125ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /server down/. Input:
+  
+  ''
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/demo.test.mjs:77:225)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /server down/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/demo.test.mjs:77:70
+✖ hold failure (story-watchdog) stops and preserves nonzero exit (9.571375ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /server down/. Input:
+  
+  ''
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/demo.test.mjs:77:225)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /server down/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/demo.test.mjs:78:43
+✖ shell-only SIGTERM reaps blocked story and tears down held server (4362.5185ms)
+  AssertionError [ERR_ASSERTION]: story descendant started
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/demo.test.mjs:86:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/demo.test.mjs:78:43
+✖ shell-only SIGINT reaps blocked story and tears down held server (4381.566708ms)
+  AssertionError [ERR_ASSERTION]: story descendant started
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/demo.test.mjs:86:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/demo.test.mjs:96:1
+✖ run refuses existing server and never stops it (8.950708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + ''
+  - 'server status\n'
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/demo.test.mjs:96:146)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: 'server status\n',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/kit.test.mjs:42:1
+✖ kit archive is reproducible, partner-clean and has no server, eval or private state payload (339.648291ms)
+  AssertionError [ERR_ASSERTION]: file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/kit/build.mjs:85
+    if(r.status!==0) throw new Error(r.stderr);
+                           ^
+  
+  Error: tar: Option --sort=name is not supported
+  Usage:
+    List:    tar -tf <archive-filename>
+    Extract: tar -xf <archive-filename>
+    Create:  tar -cf <archive-filename> [filenames...]
+    Help:    tar --help
+  
+      at file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/kit/build.mjs:85:26
+      at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+      at async node:internal/modules/esm/loader:650:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+  
+  Node.js v26.12.1
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/kit.test.mjs:45:26)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/kit.test.mjs:83:1
+✖ builder works from tracked source without generated SDK assets (1498.254458ms)
+  AssertionError [ERR_ASSERTION]: file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/tmp/kit-test-NREUXE/source/driver/kit/build.mjs:85
+    if(r.status!==0) throw new Error(r.stderr);
+                           ^
+  
+  Error: tar: Option --sort=name is not supported
+  Usage:
+    List:    tar -tf <archive-filename>
+    Extract: tar -xf <archive-filename>
+    Create:  tar -cf <archive-filename> [filenames...]
+    Help:    tar --help
+  
+      at file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/tmp/kit-test-NREUXE/source/driver/kit/build.mjs:85:26
+      at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+      at async node:internal/modules/esm/loader:650:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+  
+  Node.js v26.12.1
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/kit.test.mjs:94:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/recoverable-build-host.test.mjs:12:1
+✖ recovery starts only with fresh stop and inventory; durable record has no text/actions (8.070083ms)
+  Error: spawn flock ENOENT
+      at ChildProcess._handle.onexit (node:internal/child_process:315:19)
+      at onErrorNT (node:internal/child_process:553:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawn flock',
+    path: 'flock',
+    spawnargs: [ '--nonblock', '/Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/tmp/build-host-test-CyfGwX/safety-builds/8b9118388f9de7a15727cb5872322fdec99907847009b080b74dc3469d17afdc/writer.lock', '/Users/daveey/.bb-hermes/tools/node-26.12.1-darwin-arm64/bin/node', '-e', "process.stdout.write('locked\\n');process.stdin.resume();process.stdin.on('end',()=>process.exit(0));" ]
+  }
+
+test at test/recoverable-build-host.test.mjs:25:1
+✖ single writer and owner/class/claim mismatches fail closed (5.805667ms)
+  Error: spawn flock ENOENT
+      at ChildProcess._handle.onexit (node:internal/child_process:315:19)
+      at onErrorNT (node:internal/child_process:553:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawn flock',
+    path: 'flock',
+    spawnargs: [ '--nonblock', '/Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/tmp/build-host-test-0TzxO5/safety-builds/8b9118388f9de7a15727cb5872322fdec99907847009b080b74dc3469d17afdc/writer.lock', '/Users/daveey/.bb-hermes/tools/node-26.12.1-darwin-arm64/bin/node', '-e', "process.stdout.write('locked\\n');process.stdin.resume();process.stdin.on('end',()=>process.exit(0));" ]
+  }
+
+test at test/recoverable-build-host.test.mjs:31:1
+✖ terminal body removal persists and never resumes or replays text (7.613375ms)
+  Error: spawn flock ENOENT
+      at ChildProcess._handle.onexit (node:internal/child_process:315:19)
+      at onErrorNT (node:internal/child_process:553:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawn flock',
+    path: 'flock',
+    spawnargs: [ '--nonblock', '/Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/tmp/build-host-test-skuLrS/safety-builds/8b9118388f9de7a15727cb5872322fdec99907847009b080b74dc3469d17afdc/writer.lock', '/Users/daveey/.bb-hermes/tools/node-26.12.1-darwin-arm64/bin/node', '-e', "process.stdout.write('locked\\n');process.stdin.resume();process.stdin.on('end',()=>process.exit(0));" ]
+  }
+
+test at test/recoverable-build-host.test.mjs:37:1
+✖ expired intent stops but never continues physical work (2.465584ms)
+  Error: spawn flock ENOENT
+      at ChildProcess._handle.onexit (node:internal/child_process:315:19)
+      at onErrorNT (node:internal/child_process:553:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawn flock',
+    path: 'flock',
+    spawnargs: [ '--nonblock', '/Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/tmp/build-host-test-YS4TTO/safety-builds/8b9118388f9de7a15727cb5872322fdec99907847009b080b74dc3469d17afdc/writer.lock', '/Users/daveey/.bb-hermes/tools/node-26.12.1-darwin-arm64/bin/node', '-e', "process.stdout.write('locked\\n');process.stdin.resume();process.stdin.on('end',()=>process.exit(0));" ]
+  }
+
+test at test/recoverable-build-host.test.mjs:43:1
+✖ owner cancellation is a durable terminal fence, not transport recovery (2.569042ms)
+  Error: spawn flock ENOENT
+      at ChildProcess._handle.onexit (node:internal/child_process:315:19)
+      at onErrorNT (node:internal/child_process:553:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawn flock',
+    path: 'flock',
+    spawnargs: [ '--nonblock', '/Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/tmp/build-host-test-hqah2f/safety-builds/8b9118388f9de7a15727cb5872322fdec99907847009b080b74dc3469d17afdc/writer.lock', '/Users/daveey/.bb-hermes/tools/node-26.12.1-darwin-arm64/bin/node', '-e', "process.stdout.write('locked\\n');process.stdin.resume();process.stdin.on('end',()=>process.exit(0));" ]
+  }
+
+test at test/recoverable-build-host.test.mjs:50:1
+✖ an unconfirmed failure stop cannot be bypassed by a new job (2.680209ms)
+  Error: spawn flock ENOENT
+      at ChildProcess._handle.onexit (node:internal/child_process:315:19)
+      at onErrorNT (node:internal/child_process:553:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawn flock',
+    path: 'flock',
+    spawnargs: [ '--nonblock', '/Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/tmp/build-host-test-fDNUCu/safety-builds/8b9118388f9de7a15727cb5872322fdec99907847009b080b74dc3469d17afdc/writer.lock', '/Users/daveey/.bb-hermes/tools/node-26.12.1-darwin-arm64/bin/node', '-e', "process.stdout.write('locked\\n');process.stdin.resume();process.stdin.on('end',()=>process.exit(0));" ]
+  }
+
+test at test/recoverable-build-host.test.mjs:57:1
+✖ loss of the lock supervisor revokes dispatch and releases the inherited lock (2.526083ms)
+  Error: spawn flock ENOENT
+      at ChildProcess._handle.onexit (node:internal/child_process:315:19)
+      at onErrorNT (node:internal/child_process:553:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawn flock',
+    path: 'flock',
+    spawnargs: [ '--nonblock', '/Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/tmp/build-host-test-i6H9CD/safety-builds/8b9118388f9de7a15727cb5872322fdec99907847009b080b74dc3469d17afdc/writer.lock', '/Users/daveey/.bb-hermes/tools/node-26.12.1-darwin-arm64/bin/node', '-e', "process.stdout.write('locked\\n');process.stdin.resume();process.stdin.on('end',()=>process.exit(0));" ]
+  }
+
+test at test/recoverable-build-host.test.mjs:64:1
+✖ admission cannot create an intent larger than the recovery reader limit (2.403833ms)
+  Error: spawn flock ENOENT
+      at ChildProcess._handle.onexit (node:internal/child_process:315:19)
+      at onErrorNT (node:internal/child_process:553:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'spawn flock',
+    path: 'flock',
+    spawnargs: [ '--nonblock', '/Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/tmp/build-host-test-LDfjNF/safety-builds/8b9118388f9de7a15727cb5872322fdec99907847009b080b74dc3469d17afdc/writer.lock', '/Users/daveey/.bb-hermes/tools/node-26.12.1-darwin-arm64/bin/node', '-e', "process.stdout.write('locked\\n');process.stdin.resume();process.stdin.on('end',()=>process.exit(0));" ]
+  }
+
+test at test/text-safety.test.mjs:312:3
+✖ single-session open cannot move queued act text to a new socket (127.525ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/text-safety.test.mjs:322:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/text-safety.test.mjs:312:3
+✖ single-session open cannot move queued request text to a new socket (129.525ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/text-safety.test.mjs:322:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/text-safety.test.mjs:312:3
+✖ single-session open cannot move queued sendRaw text to a new socket (125.367458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/text-safety.test.mjs:322:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/text-safety.test.mjs:312:3
+✖ single-session connect cannot move queued act text to a new socket (124.1125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/text-safety.test.mjs:322:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/text-safety.test.mjs:312:3
+✖ single-session connect cannot move queued request text to a new socket (121.995084ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/text-safety.test.mjs:322:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/text-safety.test.mjs:312:3
+✖ single-session connect cannot move queued sendRaw text to a new socket (123.326792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/text-safety.test.mjs:322:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/text-safety.test.mjs:383:1
+✖ extracted source kit keeps product import graph isolated and enforces actual socket gate (230.179083ms)
+  AssertionError [ERR_ASSERTION]: file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/kit/build.mjs:85
+    if(r.status!==0) throw new Error(r.stderr);
+                           ^
+  
+  Error: tar: Option --sort=name is not supported
+  Usage:
+    List:    tar -tf <archive-filename>
+    Extract: tar -xf <archive-filename>
+    Create:  tar -cf <archive-filename> [filenames...]
+    Help:    tar --help
+  
+      at file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/kit/build.mjs:85:26
+      at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+      at async node:internal/modules/esm/loader:650:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+  
+  Node.js v26.12.1
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/text-safety.test.mjs:386:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,1764 @@
+﻿2026-12-08T06:37:30.2682239Z Current runner version: '2.338.2'
+2026-12-08T06:37:30.2703336Z ##[group]Runner Image Provisioner
+2026-12-08T06:37:30.2704279Z Hosted Compute Agent
+2026-12-08T06:37:30.2704798Z Version: 20261111.635
+2026-12-08T06:37:30.2705306Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-08T06:37:30.2706004Z Build Date: 2026-11-11T01:49:01Z
+2026-12-08T06:37:30.2706552Z Worker ID: {6776d4a8-4533-430c-87d9-b17d2c39607a}
+2026-12-08T06:37:30.2707161Z Region: westus2
+2026-12-08T06:37:30.2707645Z Cloud: Azure
+2026-12-08T06:37:30.2708085Z ##[endgroup]
+2026-12-08T06:37:30.2709500Z ##[group]Operating System
+2026-12-08T06:37:30.2710016Z Ubuntu
+2026-12-08T06:37:30.2710487Z 26.04.1
+2026-12-08T06:37:30.2710953Z LTS
+2026-12-08T06:37:30.2711378Z ##[endgroup]
+2026-12-08T06:37:30.2711895Z ##[group]Runner Image
+2026-12-08T06:37:30.2712394Z Image: ubuntu-26.04
+2026-12-08T06:37:30.2712879Z Version: 20261129.15.1
+2026-12-08T06:37:30.2714159Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-08T06:37:30.2715399Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-08T06:37:30.2716203Z ##[endgroup]
+2026-12-08T06:37:30.2717145Z ##[group]GITHUB_TOKEN Permissions
+2026-12-08T06:37:30.2718669Z Contents: read
+2026-12-08T06:37:30.2719205Z Metadata: read
+2026-12-08T06:37:30.2719676Z ##[endgroup]
+2026-12-08T06:37:30.2721346Z Secret source: Actions
+2026-12-08T06:37:30.2722220Z Cache mode: write
+2026-12-08T06:37:30.2722779Z Prepare workflow directory
+2026-12-08T06:37:30.2983264Z Prepare all required actions
+2026-12-08T06:37:30.3037676Z Getting action download info
+2026-12-08T06:37:30.5978802Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-08T06:37:30.6867163Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-08T06:37:30.7722345Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-12-08T06:37:31.1632324Z Complete job name: connector-unit
+2026-12-08T06:37:31.2454149Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-08T06:37:31.2455397Z with:
+2026-12-08T06:37:31.2455894Z   repository: softmax-universe/craftmax
+2026-12-08T06:37:31.2461421Z   token: ***
+2026-12-08T06:37:31.2461975Z   ssh-strict: true
+2026-12-08T06:37:31.2462511Z   ssh-user: git
+2026-12-08T06:37:31.2463058Z   persist-credentials: true
+2026-12-08T06:37:31.2463682Z   clean: true
+2026-12-08T06:37:31.2464383Z   sparse-checkout-cone-mode: true
+2026-12-08T06:37:31.2465041Z   fetch-depth: 1
+2026-12-08T06:37:31.2465583Z   fetch-tags: false
+2026-12-08T06:37:31.2466129Z   show-progress: true
+2026-12-08T06:37:31.2466673Z   lfs: false
+2026-12-08T06:37:31.2467172Z   submodules: false
+2026-12-08T06:37:31.2467733Z   set-safe-directory: true
+2026-12-08T06:37:31.2468355Z   allow-unsafe-pr-checkout: false
+2026-12-08T06:37:31.2469257Z ##[endgroup]
+2026-12-08T06:37:32.2476020Z Syncing repository: softmax-universe/craftmax
+2026-12-08T06:37:32.2478416Z ##[group]Getting Git version info
+2026-12-08T06:37:32.2479233Z Working directory is '/home/runner/work/craftmax/craftmax'
+2026-12-08T06:37:32.2480996Z [command]/usr/bin/git version
+2026-12-08T06:37:32.2481973Z git version 2.56.1
+2026-12-08T06:37:32.2496272Z ##[endgroup]
+2026-12-08T06:37:32.2508671Z Temporarily overriding HOME='/home/runner/work/_temp/037bb8fc-75b5-4705-b951-d1dc9166c1ff' before making global git config changes
+2026-12-08T06:37:32.2510666Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-08T06:37:32.2513001Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/craftmax/craftmax
+2026-12-08T06:37:32.2583475Z Deleting the contents of '/home/runner/work/craftmax/craftmax'
+2026-12-08T06:37:32.2587296Z ##[group]Initializing the repository
+2026-12-08T06:37:32.2591868Z [command]/usr/bin/git init /home/runner/work/craftmax/craftmax
+2026-12-08T06:37:32.2664678Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-08T06:37:32.2666877Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-08T06:37:32.2668737Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-08T06:37:32.2670780Z hint: call:
+2026-12-08T06:37:32.2671917Z hint:
+2026-12-08T06:37:32.2673027Z hint: 	git config --global init.defaultBranch <name>
+2026-12-08T06:37:32.2674553Z hint:
+2026-12-08T06:37:32.2675762Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-08T06:37:32.2677668Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-08T06:37:32.2679568Z hint:
+2026-12-08T06:37:32.2680528Z hint: 	git branch -m <name>
+2026-12-08T06:37:32.2681590Z hint:
+2026-12-08T06:37:32.2682970Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-08T06:37:32.2685655Z Initialized empty Git repository in /home/runner/work/craftmax/craftmax/.git/
+2026-12-08T06:37:32.2689786Z [command]/usr/bin/git remote add origin https://github.com/softmax-universe/craftmax
+2026-12-08T06:37:32.2726030Z ##[endgroup]
+2026-12-08T06:37:32.2727644Z ##[group]Disabling automatic garbage collection
+2026-12-08T06:37:32.2729488Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-08T06:37:32.2762936Z ##[endgroup]
+2026-12-08T06:37:32.2765025Z ##[group]Setting up auth
+2026-12-08T06:37:32.2767543Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-08T06:37:32.2798397Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-08T06:37:32.3146915Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-08T06:37:32.3175572Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-08T06:37:32.3409207Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-08T06:37:32.3438126Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-08T06:37:32.3678531Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-08T06:37:32.3712850Z ##[endgroup]
+2026-12-08T06:37:32.3714618Z ##[group]Fetching the repository
+2026-12-08T06:37:32.3722509Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +1020f8dccc2f38e613b2cfa0a14eeccc7629b059:refs/remotes/pull/60/merge
+2026-12-08T06:37:33.8767018Z From https://github.com/softmax-universe/craftmax
+2026-12-08T06:37:33.8768303Z  * [new ref]         1020f8dccc2f38e613b2cfa0a14eeccc7629b059 -> pull/60/merge
+2026-12-08T06:37:33.8770001Z ##[endgroup]
+2026-12-08T06:37:33.8770448Z ##[group]Determining the checkout info
+2026-12-08T06:37:33.8772245Z ##[endgroup]
+2026-12-08T06:37:33.8776905Z [command]/usr/bin/git sparse-checkout disable
+2026-12-08T06:37:33.8821258Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-08T06:37:33.8848584Z ##[group]Checking out the ref
+2026-12-08T06:37:33.8851524Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/60/merge
+2026-12-08T06:37:34.2738947Z Note: switching to 'refs/remotes/pull/60/merge'.
+2026-12-08T06:37:34.2739392Z 
+2026-12-08T06:37:34.2739603Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-08T06:37:34.2740067Z changes and commit them, and you can discard any commits you make in this
+2026-12-08T06:37:34.2740531Z state without impacting any branches by switching back to a branch.
+2026-12-08T06:37:34.2740828Z 
+2026-12-08T06:37:34.2741049Z If you want to create a new branch to retain commits you create, you may
+2026-12-08T06:37:34.2741938Z do so (now or later) by using -c with the switch command. Example:
+2026-12-08T06:37:34.2742188Z 
+2026-12-08T06:37:34.2742327Z   git switch -c <new-branch-name>
+2026-12-08T06:37:34.2742501Z 
+2026-12-08T06:37:34.2742646Z Or undo this operation with:
+2026-12-08T06:37:34.2743043Z 
+2026-12-08T06:37:34.2819983Z   git switch -
+2026-12-08T06:37:34.2820403Z 
+2026-12-08T06:37:34.2820775Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-08T06:37:34.2821226Z 
+2026-12-08T06:37:34.2821692Z HEAD is now at 1020f8d Merge bdb052fa16d95e656bd8a33f095bbc2886238f4b into aeb4ce33141586e7b3da9fbecaa87e0175e5d2f9
+2026-12-08T06:37:34.2823499Z ##[endgroup]
+2026-12-08T06:37:34.2824491Z [command]/usr/bin/git log -1 --format=%H
+2026-12-08T06:37:34.2833407Z 1020f8dccc2f38e613b2cfa0a14eeccc7629b059
+2026-12-08T06:37:34.4171315Z ##[group]Run actions/setup-node@v4
+2026-12-08T06:37:34.4171607Z with:
+2026-12-08T06:37:34.4171825Z   node-version: 22
+2026-12-08T06:37:34.4172054Z   cache: npm
+2026-12-08T06:37:34.4172378Z   cache-dependency-path: driver/package-lock.json
+connector/package-lock.json
+
+2026-12-08T06:37:34.4172750Z   always-auth: false
+2026-12-08T06:37:34.4172969Z   check-latest: false
+2026-12-08T06:37:34.4175286Z   token: ***
+2026-12-08T06:37:34.4175497Z ##[endgroup]
+2026-12-08T06:37:34.5635305Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-08T06:37:34.5638707Z (node:2197) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-08T06:37:34.5639492Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-08T06:37:34.5640716Z ##[group]Environment details
+2026-12-08T06:37:34.8632471Z node: v22.23.5
+2026-12-08T06:37:34.8632944Z npm: 10.9.9
+2026-12-08T06:37:34.8633218Z yarn: 1.22.22
+2026-12-08T06:37:34.8634378Z ##[endgroup]
+2026-12-08T06:37:34.8650000Z [command]/opt/hostedtoolcache/node/22.23.5/x64/bin/npm config get cache
+2026-12-08T06:37:34.9506293Z /home/runner/.npm
+2026-12-08T06:37:35.2564822Z Cache hit for: node-cache-Linux-x64-npm-e2166011c90f27001f021b4136764858242eef211b97ebdc3a4c9977ecde45c3
+2026-12-08T06:37:35.2647618Z (node:2197) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-08T06:37:36.5443143Z Received 25165824 of 42976443 (58.6%), 24.0 MBs/sec
+2026-12-08T06:37:36.7169285Z Received 42976443 of 42976443 (100.0%), 35.0 MBs/sec
+2026-12-08T06:37:36.7169749Z Cache Size: ~41 MB (42976443 B)
+2026-12-08T06:37:36.7189706Z [command]/usr/bin/tar -xf /home/runner/work/_temp/fec207f3-f3df-4575-83b6-81c3390e2f26/cache.tzst -P -C /home/runner/work/craftmax/craftmax --use-compress-program unzstd
+2026-12-08T06:37:36.8007908Z Cache restored successfully
+2026-12-08T06:37:36.8029084Z Cache restored from key: node-cache-Linux-x64-npm-e2166011c90f27001f021b4136764858242eef211b97ebdc3a4c9977ecde45c3
+2026-12-08T06:37:36.8217940Z ##[group]Run npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix connector test
+2026-12-08T06:37:36.8219018Z [36;1mnpm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix connector test[0m
+2026-12-08T06:37:36.8256801Z shell: /usr/bin/bash -e {0}
+2026-12-08T06:37:36.8257035Z ##[endgroup]
+2026-12-08T06:37:39.0677344Z npm warn deprecated uuid@8.3.2: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+2026-12-08T06:37:39.1391941Z npm warn deprecated uuid@10.0.0: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+2026-12-08T06:37:41.2917037Z 
+2026-12-08T06:37:41.2917858Z added 189 packages in 4s
+2026-12-08T06:37:41.5902986Z 
+2026-12-08T06:37:41.5903792Z added 1 package in 181ms
+2026-12-08T06:37:42.0305724Z 
+2026-12-08T06:37:42.0306438Z added 5 packages in 392ms
+2026-12-08T06:37:42.1141458Z 
+2026-12-08T06:37:42.1142330Z > craftmax-connector@0.0.0 test
+2026-12-08T06:37:42.1142834Z > node --test test/*.test.mjs
+2026-12-08T06:37:42.1143055Z 
+2026-12-08T06:37:42.1615989Z TAP version 13
+2026-12-08T06:37:42.7395813Z # Subtest: negotiated connection gap applies across bodies, without a queue or idle burst credit
+2026-12-08T06:37:42.7435267Z ok 1 - negotiated connection gap applies across bodies, without a queue or idle burst credit
+2026-12-08T06:37:42.7436303Z   ---
+2026-12-08T06:37:42.7464591Z   duration_ms: 50.204859
+2026-12-08T06:37:42.7479806Z   type: 'test'
+2026-12-08T06:37:42.7480272Z   ...
+2026-12-08T06:37:42.7558730Z # Subtest: negotiated body gap is independent; local minimum can only tighten admission
+2026-12-08T06:37:42.7581718Z ok 2 - negotiated body gap is independent; local minimum can only tighten admission
+2026-12-08T06:37:42.7582591Z   ---
+2026-12-08T06:37:42.7585299Z   duration_ms: 17.677826
+2026-12-08T06:37:42.7585843Z   type: 'test'
+2026-12-08T06:37:42.7586268Z   ...
+2026-12-08T06:37:42.7731129Z # Subtest: invalid calls consume no admission and pending cap does not release paced calls
+2026-12-08T06:37:42.7747057Z ok 3 - invalid calls consume no admission and pending cap does not release paced calls
+2026-12-08T06:37:42.7747890Z   ---
+2026-12-08T06:37:42.7748306Z   duration_ms: 16.395943
+2026-12-08T06:37:42.7748758Z   type: 'test'
+2026-12-08T06:37:42.7749166Z   ...
+2026-12-08T06:37:43.7863351Z # Subtest: reconnect negotiates new budgets and forgets old admission, never uncertain work
+2026-12-08T06:37:43.7875932Z ok 4 - reconnect negotiates new budgets and forgets old admission, never uncertain work
+2026-12-08T06:37:43.7876777Z   ---
+2026-12-08T06:37:43.7877299Z   duration_ms: 1016.103134
+2026-12-08T06:37:43.7877806Z   type: 'test'
+2026-12-08T06:37:43.7878296Z   ...
+2026-12-08T06:37:43.7945924Z # Subtest: admission is per endpoint, even when both advertise one action per second
+2026-12-08T06:37:43.7947439Z ok 5 - admission is per endpoint, even when both advertise one action per second
+2026-12-08T06:37:43.7947921Z   ---
+2026-12-08T06:37:43.7948204Z   duration_ms: 7.659439
+2026-12-08T06:37:43.7948572Z   type: 'test'
+2026-12-08T06:37:43.7948886Z   ...
+2026-12-08T06:37:43.8081057Z # Subtest: stalled and reentrant outbound logger cannot bunch actual sends or overfill pending
+2026-12-08T06:37:43.8083226Z ok 6 - stalled and reentrant outbound logger cannot bunch actual sends or overfill pending
+2026-12-08T06:37:43.8083810Z   ---
+2026-12-08T06:37:43.8084592Z   duration_ms: 13.72093
+2026-12-08T06:37:43.8084900Z   type: 'test'
+2026-12-08T06:37:43.8085160Z   ...
+2026-12-08T06:37:43.8148296Z # Subtest: send cadence starts after a synchronous log stall, not before it
+2026-12-08T06:37:43.8150030Z ok 7 - send cadence starts after a synchronous log stall, not before it
+2026-12-08T06:37:43.8150649Z   ---
+2026-12-08T06:37:43.8150931Z   duration_ms: 7.024596
+2026-12-08T06:37:43.8151231Z   type: 'test'
+2026-12-08T06:37:43.8151496Z   ...
+2026-12-08T06:37:43.8209246Z # Subtest: invalid negotiated actions_per_s_connection 0 fails closed before routing
+2026-12-08T06:37:43.8210287Z ok 8 - invalid negotiated actions_per_s_connection 0 fails closed before routing
+2026-12-08T06:37:43.8211131Z   ---
+2026-12-08T06:37:43.8211526Z   duration_ms: 6.104787
+2026-12-08T06:37:43.8211751Z   type: 'test'
+2026-12-08T06:37:43.8211932Z   ...
+2026-12-08T06:37:43.8271218Z # Subtest: invalid negotiated actions_per_s_connection -1 fails closed before routing
+2026-12-08T06:37:43.8274443Z ok 9 - invalid negotiated actions_per_s_connection -1 fails closed before routing
+2026-12-08T06:37:43.8276751Z   ---
+2026-12-08T06:37:43.8277236Z   duration_ms: 5.858678
+2026-12-08T06:37:43.8277728Z   type: 'test'
+2026-12-08T06:37:43.8278214Z   ...
+2026-12-08T06:37:43.8338583Z # Subtest: invalid negotiated actions_per_s_connection 1.5 fails closed before routing
+2026-12-08T06:37:43.8339909Z ok 10 - invalid negotiated actions_per_s_connection 1.5 fails closed before routing
+2026-12-08T06:37:43.8340719Z   ---
+2026-12-08T06:37:43.8341124Z   duration_ms: 6.437576
+2026-12-08T06:37:43.8341557Z   type: 'test'
+2026-12-08T06:37:43.8341965Z   ...
+2026-12-08T06:37:43.8398864Z # Subtest: invalid negotiated actions_per_s_connection null fails closed before routing
+2026-12-08T06:37:43.8400239Z ok 11 - invalid negotiated actions_per_s_connection null fails closed before routing
+2026-12-08T06:37:43.8401022Z   ---
+2026-12-08T06:37:43.8401633Z   duration_ms: 6.057085
+2026-12-08T06:37:43.8402204Z   type: 'test'
+2026-12-08T06:37:43.8402597Z   ...
+2026-12-08T06:37:43.8448971Z # Subtest: invalid negotiated actions_per_s_connection "2" fails closed before routing
+2026-12-08T06:37:43.8450428Z ok 12 - invalid negotiated actions_per_s_connection "2" fails closed before routing
+2026-12-08T06:37:43.8451367Z   ---
+2026-12-08T06:37:43.8451886Z   duration_ms: 5.097196
+2026-12-08T06:37:43.8452215Z   type: 'test'
+2026-12-08T06:37:43.8452489Z   ...
+2026-12-08T06:37:43.8496769Z # Subtest: invalid negotiated actions_per_s_connection undefined fails closed before routing
+2026-12-08T06:37:43.8500242Z ok 13 - invalid negotiated actions_per_s_connection undefined fails closed before routing
+2026-12-08T06:37:43.8500837Z   ---
+2026-12-08T06:37:43.8501104Z   duration_ms: 4.948112
+2026-12-08T06:37:43.8501394Z   type: 'test'
+2026-12-08T06:37:43.8501655Z   ...
+2026-12-08T06:37:43.8550080Z # Subtest: invalid negotiated actions_per_s_body 0 fails closed before routing
+2026-12-08T06:37:43.8550970Z ok 14 - invalid negotiated actions_per_s_body 0 fails closed before routing
+2026-12-08T06:37:43.8551494Z   ---
+2026-12-08T06:37:43.8551758Z   duration_ms: 5.16725
+2026-12-08T06:37:43.8552053Z   type: 'test'
+2026-12-08T06:37:43.8552304Z   ...
+2026-12-08T06:37:43.8595684Z # Subtest: invalid negotiated actions_per_s_body -1 fails closed before routing
+2026-12-08T06:37:43.8596811Z ok 15 - invalid negotiated actions_per_s_body -1 fails closed before routing
+2026-12-08T06:37:43.8597512Z   ---
+2026-12-08T06:37:43.8597776Z   duration_ms: 4.864306
+2026-12-08T06:37:43.8598070Z   type: 'test'
+2026-12-08T06:37:43.8598324Z   ...
+2026-12-08T06:37:43.8652756Z # Subtest: invalid negotiated actions_per_s_body 1.5 fails closed before routing
+2026-12-08T06:37:43.8654115Z ok 16 - invalid negotiated actions_per_s_body 1.5 fails closed before routing
+2026-12-08T06:37:43.8654952Z   ---
+2026-12-08T06:37:43.8655422Z   duration_ms: 5.685628
+2026-12-08T06:37:43.8655674Z   type: 'test'
+2026-12-08T06:37:43.8655854Z   ...
+2026-12-08T06:37:43.8709484Z # Subtest: invalid negotiated actions_per_s_body null fails closed before routing
+2026-12-08T06:37:43.8710787Z ok 17 - invalid negotiated actions_per_s_body null fails closed before routing
+2026-12-08T06:37:43.8711309Z   ---
+2026-12-08T06:37:43.8711721Z   duration_ms: 5.635273
+2026-12-08T06:37:43.8712328Z   type: 'test'
+2026-12-08T06:37:43.8712510Z   ...
+2026-12-08T06:37:43.8784947Z # Subtest: invalid negotiated actions_per_s_body "2" fails closed before routing
+2026-12-08T06:37:43.8804872Z ok 18 - invalid negotiated actions_per_s_body "2" fails closed before routing
+2026-12-08T06:37:43.8805545Z   ---
+2026-12-08T06:37:43.8805953Z   duration_ms: 5.841492
+2026-12-08T06:37:43.8806402Z   type: 'test'
+2026-12-08T06:37:43.8806617Z   ...
+2026-12-08T06:37:43.8830658Z # Subtest: invalid negotiated actions_per_s_body undefined fails closed before routing
+2026-12-08T06:37:43.8832188Z ok 19 - invalid negotiated actions_per_s_body undefined fails closed before routing
+2026-12-08T06:37:43.8832833Z   ---
+2026-12-08T06:37:43.8833581Z   duration_ms: 5.794592
+2026-12-08T06:37:43.8834235Z   type: 'test'
+2026-12-08T06:37:43.8834529Z   ...
+2026-12-08T06:37:44.8396582Z # Subtest: deterministic 10,000-action socket oracle respects both rolling budgets and bounds body memory
+2026-12-08T06:37:44.8398092Z ok 20 - deterministic 10,000-action socket oracle respects both rolling budgets and bounds body memory
+2026-12-08T06:37:44.8408751Z   ---
+2026-12-08T06:37:44.8413422Z   duration_ms: 956.993764
+2026-12-08T06:37:44.8413874Z   type: 'test'
+2026-12-08T06:37:44.8414476Z   ...
+2026-12-08T06:37:44.8415534Z # 10000 connector actions / 100 fixture bodies / 10000 unique IDs; independent rolling-window oracle, synthetic admission time, real loopback sockets; not a wall-clock hour or Paper proof
+2026-12-08T06:37:44.8539104Z # Subtest: unmodified aed968b relay + registration compiler accept CraftMax AIDE 2
+2026-12-08T06:37:44.8540208Z ok 21 - unmodified aed968b relay + registration compiler accept CraftMax AIDE 2 # SKIP
+2026-12-08T06:37:44.8540992Z   ---
+2026-12-08T06:37:44.8541561Z   duration_ms: 0.648993
+2026-12-08T06:37:44.8541895Z   type: 'test'
+2026-12-08T06:37:44.8542162Z   ...
+2026-12-08T06:37:45.0805385Z # Subtest: AIDE 2 constants, TLS URL fence and schema/capability-derived registration
+2026-12-08T06:37:45.0806206Z ok 22 - AIDE 2 constants, TLS URL fence and schema/capability-derived registration
+2026-12-08T06:37:45.0806655Z   ---
+2026-12-08T06:37:45.0806957Z   duration_ms: 148.927021
+2026-12-08T06:37:45.0818523Z   type: 'test'
+2026-12-08T06:37:45.0819050Z   ...
+2026-12-08T06:37:45.0819957Z # Subtest: act/pull preserve adapter receipt, validate args and never replay duplicate IDs
+2026-12-08T06:37:45.0821158Z ok 23 - act/pull preserve adapter receipt, validate args and never replay duplicate IDs
+2026-12-08T06:37:45.0821887Z   ---
+2026-12-08T06:37:45.0822293Z   duration_ms: 149.251363
+2026-12-08T06:37:45.0822737Z   type: 'test'
+2026-12-08T06:37:45.0823136Z   ...
+2026-12-08T06:37:45.0823861Z # Subtest: subscribe latest state, ordered bounded event batches and unsubscribe
+2026-12-08T06:37:45.0825079Z ok 24 - subscribe latest state, ordered bounded event batches and unsubscribe
+2026-12-08T06:37:45.0825757Z   ---
+2026-12-08T06:37:45.0826180Z   duration_ms: 391.96551
+2026-12-08T06:37:45.0826685Z   type: 'test'
+2026-12-08T06:37:45.0827106Z   ...
+2026-12-08T06:37:45.0827902Z # Subtest: capability change and endpoint disconnect withdraw stale registration/routes
+2026-12-08T06:37:45.0828954Z ok 25 - capability change and endpoint disconnect withdraw stale registration/routes
+2026-12-08T06:37:45.0829654Z   ---
+2026-12-08T06:37:45.0830060Z   duration_ms: 23.119392
+2026-12-08T06:37:45.0830522Z   type: 'test'
+2026-12-08T06:37:45.0830922Z   ...
+2026-12-08T06:37:45.0831725Z # Subtest: relay loss cancels uncertain work; reconnect registers anew with no replay/subscriptions
+2026-12-08T06:37:45.0832877Z ok 26 - relay loss cancels uncertain work; reconnect registers anew with no replay/subscriptions
+2026-12-08T06:37:45.0833636Z   ---
+2026-12-08T06:37:45.0834189Z   duration_ms: 52.697754
+2026-12-08T06:37:45.0834644Z   type: 'test'
+2026-12-08T06:37:45.0835037Z   ...
+2026-12-08T06:37:45.0835708Z # Subtest: backend presence replacement fences old actions and registers again
+2026-12-08T06:37:45.0837146Z ok 27 - backend presence replacement fences old actions and registers again
+2026-12-08T06:37:45.0837929Z   ---
+2026-12-08T06:37:45.0838366Z   duration_ms: 29.650554
+2026-12-08T06:37:45.0838701Z   type: 'test'
+2026-12-08T06:37:45.0838997Z   ...
+2026-12-08T06:37:45.0845766Z # Subtest: bidirectional pinned owner chat uses text gate; no user echo, history or duplicate delivery
+2026-12-08T06:37:45.0846726Z ok 28 - bidirectional pinned owner chat uses text gate; no user echo, history or duplicate delivery
+2026-12-08T06:37:45.0847265Z   ---
+2026-12-08T06:37:45.0847509Z   duration_ms: 140.136016
+2026-12-08T06:37:45.0847790Z   type: 'test'
+2026-12-08T06:37:45.0848029Z   ...
+2026-12-08T06:37:45.0871279Z # Subtest: every event sensor uses its spec-derived value shape
+2026-12-08T06:37:45.0871897Z ok 29 - every event sensor uses its spec-derived value shape
+2026-12-08T06:37:45.0872305Z   ---
+2026-12-08T06:37:45.0872629Z   duration_ms: 114.68486
+2026-12-08T06:37:45.0872944Z   type: 'test'
+2026-12-08T06:37:45.0873235Z   ...
+2026-12-08T06:37:45.0873729Z # Subtest: duplicate in-flight acts dispatch only once; bounded ID cache fails closed
+2026-12-08T06:37:45.0874723Z ok 30 - duplicate in-flight acts dispatch only once; bounded ID cache fails closed
+2026-12-08T06:37:45.0875161Z   ---
+2026-12-08T06:37:45.0875465Z   duration_ms: 29.008321
+2026-12-08T06:37:45.0875788Z   type: 'test'
+2026-12-08T06:37:45.0876077Z   ...
+2026-12-08T06:37:45.0876559Z # Subtest: late hello on a lost connection cannot revive it; stop cancels handshake/RPCs
+2026-12-08T06:37:45.0877181Z ok 31 - late hello on a lost connection cannot revive it; stop cancels handshake/RPCs
+2026-12-08T06:37:45.0877616Z   ---
+2026-12-08T06:37:45.0877911Z   duration_ms: 109.318602
+2026-12-08T06:37:45.0878227Z   type: 'test'
+2026-12-08T06:37:45.0878512Z   ...
+2026-12-08T06:37:45.0878978Z # Subtest: hostile relay binary input fences the adapter session and reconnects cleanly
+2026-12-08T06:37:45.0879609Z ok 32 - hostile relay binary input fences the adapter session and reconnects cleanly
+2026-12-08T06:37:45.0880055Z   ---
+2026-12-08T06:37:45.0880349Z   duration_ms: 38.662798
+2026-12-08T06:37:45.0880660Z   type: 'test'
+2026-12-08T06:37:45.0880972Z   ...
+2026-12-08T06:37:45.0881425Z # Subtest: chat cannot bypass missing OwnerTextGate context or pinned owner
+2026-12-08T06:37:45.0882000Z ok 33 - chat cannot bypass missing OwnerTextGate context or pinned owner
+2026-12-08T06:37:45.0882413Z   ---
+2026-12-08T06:37:45.0882699Z   duration_ms: 71.737051
+2026-12-08T06:37:45.0883023Z   type: 'test'
+2026-12-08T06:37:45.0883310Z   ...
+2026-12-08T06:37:45.0883783Z # Subtest: registration digest ignores route/ops/key ordering, retaining schema changes
+2026-12-08T06:37:45.0885002Z ok 34 - registration digest ignores route/ops/key ordering, retaining schema changes
+2026-12-08T06:37:45.0885438Z   ---
+2026-12-08T06:37:45.0885653Z   duration_ms: 3.677025
+2026-12-08T06:37:45.0885899Z   type: 'test'
+2026-12-08T06:37:45.0886118Z   ...
+2026-12-08T06:37:45.0886686Z # Subtest: live multi-server union refresh dedupes repeats and preserves another server capabilities
+2026-12-08T06:37:45.0887571Z ok 35 - live multi-server union refresh dedupes repeats and preserves another server capabilities
+2026-12-08T06:37:45.0888111Z   ---
+2026-12-08T06:37:45.0888321Z   duration_ms: 1152.246045
+2026-12-08T06:37:45.0888600Z   type: 'test'
+2026-12-08T06:37:45.0888980Z   ...
+2026-12-08T06:37:45.2375747Z # Subtest: capability changes during in-flight hello converge once; unchanged events do not clear subscriptions
+2026-12-08T06:37:45.2395082Z ok 36 - capability changes during in-flight hello converge once; unchanged events do not clear subscriptions
+2026-12-08T06:37:45.2404427Z   ---
+2026-12-08T06:37:45.2434525Z   duration_ms: 157.888939
+2026-12-08T06:37:45.2434770Z   type: 'test'
+2026-12-08T06:37:45.2434967Z   ...
+2026-12-08T06:37:45.2528889Z # Subtest: backoff: equal jitter bounded 1..4 seconds, capped at long outages
+2026-12-08T06:37:45.2529909Z ok 37 - backoff: equal jitter bounded 1..4 seconds, capped at long outages
+2026-12-08T06:37:45.2530722Z   ---
+2026-12-08T06:37:45.2531202Z   duration_ms: 0.851007
+2026-12-08T06:37:45.2532138Z   type: 'test'
+2026-12-08T06:37:45.2532567Z   ...
+2026-12-08T06:37:45.2533355Z # Subtest: configuration rejects duplicate IDs, unsafe remote plaintext and invalid bounds
+2026-12-08T06:37:45.2534567Z ok 38 - configuration rejects duplicate IDs, unsafe remote plaintext and invalid bounds
+2026-12-08T06:37:45.2535282Z   ---
+2026-12-08T06:37:45.2535682Z   duration_ms: 1.088112
+2026-12-08T06:37:45.2536113Z   type: 'test'
+2026-12-08T06:37:45.2536525Z   ...
+2026-12-08T06:37:45.2537235Z # Subtest: authenticated hello, validated act/result and token-redacted detached logs
+2026-12-08T06:37:45.2538238Z ok 39 - authenticated hello, validated act/result and token-redacted detached logs
+2026-12-08T06:37:45.2538924Z   ---
+2026-12-08T06:37:45.2539325Z   duration_ms: 27.451015
+2026-12-08T06:37:45.2539770Z   type: 'test'
+2026-12-08T06:37:45.2540173Z   ...
+2026-12-08T06:37:45.2541000Z # Subtest: schema, capability, advertised deadline and conservative reply budgets reject before send
+2026-12-08T06:37:45.2545299Z ok 40 - schema, capability, advertised deadline and conservative reply budgets reject before send
+2026-12-08T06:37:45.2546907Z   ---
+2026-12-08T06:37:45.2547315Z   duration_ms: 7.725027
+2026-12-08T06:37:45.2547764Z   type: 'test'
+2026-12-08T06:37:45.2548158Z   ...
+2026-12-08T06:37:45.2548854Z # Subtest: local pacing is explicit, per connection, and never queues hidden sends
+2026-12-08T06:37:45.2549831Z ok 41 - local pacing is explicit, per connection, and never queues hidden sends
+2026-12-08T06:37:45.2550482Z   ---
+2026-12-08T06:37:45.2550878Z   duration_ms: 108.051801
+2026-12-08T06:37:45.2551330Z   type: 'test'
+2026-12-08T06:37:45.2551722Z   ...
+2026-12-08T06:37:45.2552367Z # Subtest: max pending bounds memory and caller promises settle on stop
+2026-12-08T06:37:45.2553229Z ok 42 - max pending bounds memory and caller promises settle on stop
+2026-12-08T06:37:45.2553825Z   ---
+2026-12-08T06:37:45.2554364Z   duration_ms: 13.392517
+2026-12-08T06:37:45.2554817Z   type: 'test'
+2026-12-08T06:37:45.2555224Z   ...
+2026-12-08T06:37:45.2555924Z # Subtest: bad JSON, binary, off-spec response and duplicate sequence fail closed
+2026-12-08T06:37:45.2556896Z ok 43 - bad JSON, binary, off-spec response and duplicate sequence fail closed
+2026-12-08T06:37:45.2557538Z   ---
+2026-12-08T06:37:45.2557941Z   duration_ms: 44.472537
+2026-12-08T06:37:45.2558396Z   type: 'test'
+2026-12-08T06:37:45.2558799Z   ...
+2026-12-08T06:37:45.2559410Z # Subtest: duplicate completed replies never create another outcome
+2026-12-08T06:37:45.2560239Z ok 44 - duplicate completed replies never create another outcome
+2026-12-08T06:37:45.2560826Z   ---
+2026-12-08T06:37:45.2561218Z   duration_ms: 13.539999
+2026-12-08T06:37:45.2561659Z   type: 'test'
+2026-12-08T06:37:45.2562055Z   ...
+2026-12-08T06:37:45.2562717Z # Subtest: log failure disables connection without sending an unlogged action
+2026-12-08T06:37:45.2563631Z ok 45 - log failure disables connection without sending an unlogged action
+2026-12-08T06:37:45.2564471Z   ---
+2026-12-08T06:37:45.2564869Z   duration_ms: 7.051036
+2026-12-08T06:37:45.2565319Z   type: 'test'
+2026-12-08T06:37:45.2565706Z   ...
+2026-12-08T06:37:45.2566420Z # Subtest: a newer appearance owns the route; late gone or socket close cannot erase it
+2026-12-08T06:37:45.2567430Z ok 46 - a newer appearance owns the route; late gone or socket close cannot erase it
+2026-12-08T06:37:45.2568088Z   ---
+2026-12-08T06:37:45.2568479Z   duration_ms: 17.523924
+2026-12-08T06:37:45.2568911Z   type: 'test'
+2026-12-08T06:37:45.2569295Z   ...
+2026-12-08T06:37:45.2569973Z # Subtest: decimal parsing is exact and never multiplies binary approximations
+2026-12-08T06:37:45.2571170Z ok 47 - decimal parsing is exact and never multiplies binary approximations
+2026-12-08T06:37:45.2571810Z   ---
+2026-12-08T06:37:45.2572207Z   duration_ms: 1.641052
+2026-12-08T06:37:45.2572632Z   type: 'test'
+2026-12-08T06:37:45.2573027Z   ...
+2026-12-08T06:37:45.2573562Z # Subtest: malformed or ambiguous markers fail closed
+2026-12-08T06:37:45.2574680Z ok 48 - malformed or ambiguous markers fail closed
+2026-12-08T06:37:45.2575292Z   ---
+2026-12-08T06:37:45.2575736Z   duration_ms: 0.436966
+2026-12-08T06:37:45.2576168Z   type: 'test'
+2026-12-08T06:37:45.2576562Z   ...
+2026-12-08T06:37:45.2577273Z # Subtest: selected-event inverse never touches action outcomes, controls or scope
+2026-12-08T06:37:45.2578251Z ok 49 - selected-event inverse never touches action outcomes, controls or scope
+2026-12-08T06:37:45.2578908Z   ---
+2026-12-08T06:37:45.2579305Z   duration_ms: 0.821022
+2026-12-08T06:37:45.2579734Z   type: 'test'
+2026-12-08T06:37:45.2580122Z   ...
+2026-12-08T06:37:45.2580616Z # Subtest: decoder refuses over-deep trees
+2026-12-08T06:37:45.2581218Z ok 50 - decoder refuses over-deep trees
+2026-12-08T06:37:45.2581714Z   ---
+2026-12-08T06:37:45.2582112Z   duration_ms: 0.165929
+2026-12-08T06:37:45.2582537Z   type: 'test'
+2026-12-08T06:37:45.2582932Z   ...
+2026-12-08T06:37:45.2583624Z # Subtest: actual backend relay latches decode failure before later buffered lines
+2026-12-08T06:37:45.2584779Z ok 51 - actual backend relay latches decode failure before later buffered lines
+2026-12-08T06:37:45.2585598Z   ---
+2026-12-08T06:37:45.2585996Z   duration_ms: 2.094982
+2026-12-08T06:37:45.2610739Z   type: 'test'
+2026-12-08T06:37:45.2611340Z   ...
+2026-12-08T06:37:45.2612056Z # Subtest: actual relay line and EOF handlers preserve a fatal nonzero exit
+2026-12-08T06:37:45.2612989Z ok 52 - actual relay line and EOF handlers preserve a fatal nonzero exit
+2026-12-08T06:37:45.2613631Z   ---
+2026-12-08T06:37:45.2614188Z   duration_ms: 104.389404
+2026-12-08T06:37:45.2614713Z   type: 'test'
+2026-12-08T06:37:45.2615116Z   ...
+2026-12-08T06:37:45.2615871Z # Subtest: missing result deadline fences the connection even while pongs arrive
+2026-12-08T06:37:45.2616836Z ok 53 - missing result deadline fences the connection even while pongs arrive
+2026-12-08T06:37:45.2617481Z   ---
+2026-12-08T06:37:45.2617892Z   duration_ms: 1032.682972
+2026-12-08T06:37:45.2618349Z   type: 'test'
+2026-12-08T06:37:45.2618751Z   ...
+2026-12-08T06:37:45.2619443Z # Subtest: current-owner gone is delivered exactly once and removes the route
+2026-12-08T06:37:45.2620400Z ok 54 - current-owner gone is delivered exactly once and removes the route
+2026-12-08T06:37:45.2621032Z   ---
+2026-12-08T06:37:45.2621426Z   duration_ms: 12.540571
+2026-12-08T06:37:45.2621879Z   type: 'test'
+2026-12-08T06:37:45.2622271Z   ...
+2026-12-08T06:37:45.2622933Z # Subtest: log redacts a token echoed by the peer as well as the outgoing hello
+2026-12-08T06:37:45.2623854Z ok 55 - log redacts a token echoed by the peer as well as the outgoing hello
+2026-12-08T06:37:45.2624708Z   ---
+2026-12-08T06:37:45.2625099Z   duration_ms: 15.920781
+2026-12-08T06:37:45.2625547Z   type: 'test'
+2026-12-08T06:37:45.2625935Z   ...
+2026-12-08T06:37:45.2626614Z # Subtest: unknown helper and stop-before-start cannot send; start is idempotent
+2026-12-08T06:37:45.2627569Z ok 56 - unknown helper and stop-before-start cannot send; start is idempotent
+2026-12-08T06:37:45.2628216Z   ---
+2026-12-08T06:37:45.2628623Z   duration_ms: 7.113309
+2026-12-08T06:37:45.2629071Z   type: 'test'
+2026-12-08T06:37:45.2629466Z   ...
+2026-12-08T06:37:46.1253651Z # Subtest: committed actual Paper wall-hour archive reconciles raw wire/audit/owner observations
+2026-12-08T06:37:46.1255122Z ok 57 - committed actual Paper wall-hour archive reconciles raw wire/audit/owner observations
+2026-12-08T06:37:46.1255993Z   ---
+2026-12-08T06:37:46.1256437Z   duration_ms: 1255.620991
+2026-12-08T06:37:46.1256913Z   type: 'test'
+2026-12-08T06:37:46.1257319Z   ...
+2026-12-08T06:37:46.1801107Z # Subtest: hour setup preserves every authored recorded answer through production text custody
+2026-12-08T06:37:46.1825029Z ok 58 - hour setup preserves every authored recorded answer through production text custody
+2026-12-08T06:37:46.1833572Z   ---
+2026-12-08T06:37:46.1834152Z   duration_ms: 686.366939
+2026-12-08T06:37:46.1834623Z   type: 'test'
+2026-12-08T06:37:46.1835023Z   ...
+2026-12-08T06:37:46.1836033Z # Subtest: hour context fails closed for wrong owner
+2026-12-08T06:37:46.1836776Z ok 59 - hour context fails closed for wrong owner
+2026-12-08T06:37:46.1837291Z   ---
+2026-12-08T06:37:46.1837678Z   duration_ms: 32.586378
+2026-12-08T06:37:46.1838123Z   type: 'test'
+2026-12-08T06:37:46.1838513Z   ...
+2026-12-08T06:37:46.1839036Z # Subtest: hour context fails closed for offline owner
+2026-12-08T06:37:46.1839731Z ok 60 - hour context fails closed for offline owner
+2026-12-08T06:37:46.1840249Z   ---
+2026-12-08T06:37:46.1840633Z   duration_ms: 8.808462
+2026-12-08T06:37:46.1841069Z   type: 'test'
+2026-12-08T06:37:46.1841443Z   ...
+2026-12-08T06:37:46.1842109Z # Subtest: hour configuration does not privilege unsafe or obsolete fixture prose
+2026-12-08T06:37:46.1843072Z ok 61 - hour configuration does not privilege unsafe or obsolete fixture prose
+2026-12-08T06:37:46.1843694Z   ---
+2026-12-08T06:37:46.1844293Z   duration_ms: 144.059886
+2026-12-08T06:37:46.1844729Z   type: 'test'
+2026-12-08T06:37:46.1845163Z   ...
+2026-12-08T06:37:46.1845902Z # Subtest: hour setup retains actual moderation drop custody, without resending dropped text
+2026-12-08T06:37:46.1847212Z ok 62 - hour setup retains actual moderation drop custody, without resending dropped text
+2026-12-08T06:37:46.1847889Z   ---
+2026-12-08T06:37:46.1848284Z   duration_ms: 99.357791
+2026-12-08T06:37:46.1848699Z   type: 'test'
+2026-12-08T06:37:46.1849074Z   ...
+2026-12-08T06:37:46.1849793Z # Subtest: hour verifier accepts sustained synthetic control (not physical evidence)
+2026-12-08T06:37:46.1850756Z ok 63 - hour verifier accepts sustained synthetic control (not physical evidence)
+2026-12-08T06:37:46.1851392Z   ---
+2026-12-08T06:37:46.1851798Z   duration_ms: 53.005666
+2026-12-08T06:37:46.1852226Z   type: 'test'
+2026-12-08T06:37:46.1852602Z   ...
+2026-12-08T06:37:46.1853165Z # Subtest: hour verifier rejects short monotonic hour
+2026-12-08T06:37:46.1853819Z ok 64 - hour verifier rejects short monotonic hour
+2026-12-08T06:37:46.1854574Z   ---
+2026-12-08T06:37:46.1854960Z   duration_ms: 28.438076
+2026-12-08T06:37:46.1855387Z   type: 'test'
+2026-12-08T06:37:46.1855778Z   ...
+2026-12-08T06:37:46.1856303Z # Subtest: hour verifier rejects accelerated wall clock
+2026-12-08T06:37:46.1856975Z ok 65 - hour verifier rejects accelerated wall clock
+2026-12-08T06:37:46.1857497Z   ---
+2026-12-08T06:37:46.1857875Z   duration_ms: 25.142863
+2026-12-08T06:37:46.1858285Z   type: 'test'
+2026-12-08T06:37:46.1858661Z   ...
+2026-12-08T06:37:46.1859188Z # Subtest: hour verifier rejects dirty source
+2026-12-08T06:37:46.1859788Z ok 66 - hour verifier rejects dirty source
+2026-12-08T06:37:46.1860262Z   ---
+2026-12-08T06:37:46.1860634Z   duration_ms: 17.829453
+2026-12-08T06:37:46.1861044Z   type: 'test'
+2026-12-08T06:37:46.1861410Z   ...
+2026-12-08T06:37:46.1861974Z # Subtest: hour verifier rejects missing authoritative receipt
+2026-12-08T06:37:46.1862700Z ok 67 - hour verifier rejects missing authoritative receipt
+2026-12-08T06:37:46.1863236Z   ---
+2026-12-08T06:37:46.1863609Z   duration_ms: 50.059927
+2026-12-08T06:37:46.1864134Z   type: 'test'
+2026-12-08T06:37:46.1864498Z   ...
+2026-12-08T06:37:46.1865008Z # Subtest: hour verifier rejects duplicate application
+2026-12-08T06:37:46.1865644Z ok 68 - hour verifier rejects duplicate application
+2026-12-08T06:37:46.1866137Z   ---
+2026-12-08T06:37:46.1866510Z   duration_ms: 33.102623
+2026-12-08T06:37:46.1866924Z   type: 'test'
+2026-12-08T06:37:46.1867293Z   ...
+2026-12-08T06:37:46.1867815Z # Subtest: hour verifier rejects adapter rate limited
+2026-12-08T06:37:46.1868458Z ok 69 - hour verifier rejects adapter rate limited
+2026-12-08T06:37:46.1868951Z   ---
+2026-12-08T06:37:46.1869330Z   duration_ms: 34.674831
+2026-12-08T06:37:46.1869737Z   type: 'test'
+2026-12-08T06:37:46.1870124Z   ...
+2026-12-08T06:37:46.1870658Z # Subtest: hour verifier rejects missing owner observations
+2026-12-08T06:37:46.1871378Z ok 70 - hour verifier rejects missing owner observations
+2026-12-08T06:37:46.1871902Z   ---
+2026-12-08T06:37:46.1872275Z   duration_ms: 40.812426
+2026-12-08T06:37:46.1872698Z   type: 'test'
+2026-12-08T06:37:46.1873261Z   ...
+2026-12-08T06:37:46.1873840Z # Subtest: hour verifier rejects negotiated body budget exceeded
+2026-12-08T06:37:46.1874695Z ok 71 - hour verifier rejects negotiated body budget exceeded
+2026-12-08T06:37:46.1875214Z   ---
+2026-12-08T06:37:46.1875567Z   duration_ms: 49.151023
+2026-12-08T06:37:46.1875981Z   type: 'test'
+2026-12-08T06:37:46.1876332Z   ...
+2026-12-08T06:37:46.1876787Z # Subtest: hour verifier rejects count inflation
+2026-12-08T06:37:46.1877379Z ok 72 - hour verifier rejects count inflation
+2026-12-08T06:37:46.1877832Z   ---
+2026-12-08T06:37:46.1878176Z   duration_ms: 38.805606
+2026-12-08T06:37:46.1878569Z   type: 'test'
+2026-12-08T06:37:46.1878937Z   ...
+2026-12-08T06:37:46.1879426Z # Subtest: hour verifier rejects missing terminal marker
+2026-12-08T06:37:46.1880065Z ok 73 - hour verifier rejects missing terminal marker
+2026-12-08T06:37:46.1880557Z   ---
+2026-12-08T06:37:46.1880909Z   duration_ms: 15.280279
+2026-12-08T06:37:46.1881302Z   type: 'test'
+2026-12-08T06:37:46.1881674Z   ...
+2026-12-08T06:37:46.1882479Z # Subtest: hour verifier rejects uncertain action
+2026-12-08T06:37:46.1883092Z ok 74 - hour verifier rejects uncertain action
+2026-12-08T06:37:46.1883536Z   ---
+2026-12-08T06:37:46.1884110Z   duration_ms: 19.062283
+2026-12-08T06:37:46.1884522Z   type: 'test'
+2026-12-08T06:37:46.1884883Z   ...
+2026-12-08T06:37:46.1885322Z # Subtest: hour verifier rejects no states
+2026-12-08T06:37:46.1885881Z ok 75 - hour verifier rejects no states
+2026-12-08T06:37:46.1886363Z   ---
+2026-12-08T06:37:46.1886728Z   duration_ms: 31.163253
+2026-12-08T06:37:46.1887148Z   type: 'test'
+2026-12-08T06:37:46.1887506Z   ...
+2026-12-08T06:37:46.1887995Z # Subtest: hour verifier rejects empty source hashes
+2026-12-08T06:37:46.1888644Z ok 76 - hour verifier rejects empty source hashes
+2026-12-08T06:37:46.1889148Z   ---
+2026-12-08T06:37:46.1889514Z   duration_ms: 21.521972
+2026-12-08T06:37:46.1889927Z   type: 'test'
+2026-12-08T06:37:46.1890291Z   ...
+2026-12-08T06:37:46.1890821Z # Subtest: hour verifier rejects unmatched rate limit audit
+2026-12-08T06:37:46.1891527Z ok 77 - hour verifier rejects unmatched rate limit audit
+2026-12-08T06:37:46.1892057Z   ---
+2026-12-08T06:37:46.1892421Z   duration_ms: 55.766455
+2026-12-08T06:37:46.1892833Z   type: 'test'
+2026-12-08T06:37:46.1893197Z   ...
+2026-12-08T06:37:46.1893697Z # Subtest: hour verifier rejects different deployed jar
+2026-12-08T06:37:46.1894525Z ok 78 - hour verifier rejects different deployed jar
+2026-12-08T06:37:46.1895025Z   ---
+2026-12-08T06:37:46.1895381Z   duration_ms: 23.117285
+2026-12-08T06:37:46.1895783Z   type: 'test'
+2026-12-08T06:37:46.1896146Z   ...
+2026-12-08T06:37:46.1896611Z # Subtest: hour verifier rejects unrecorded text
+2026-12-08T06:37:46.1897232Z ok 79 - hour verifier rejects unrecorded text
+2026-12-08T06:37:46.1897712Z   ---
+2026-12-08T06:37:46.1898103Z   duration_ms: 34.631616
+2026-12-08T06:37:46.1898534Z   type: 'test'
+2026-12-08T06:37:46.1898889Z   ...
+2026-12-08T06:37:46.1899379Z # Subtest: hour verifier rejects wrong helper in audit
+2026-12-08T06:37:46.1900030Z ok 80 - hour verifier rejects wrong helper in audit
+2026-12-08T06:37:46.1900516Z   ---
+2026-12-08T06:37:46.1900874Z   duration_ms: 27.649212
+2026-12-08T06:37:46.1901280Z   type: 'test'
+2026-12-08T06:37:46.1901638Z   ...
+2026-12-08T06:37:46.1902365Z # Subtest: historical real Paper mesh capture has complete results and independent physical views
+2026-12-08T06:37:46.1903422Z ok 81 - historical real Paper mesh capture has complete results and independent physical views
+2026-12-08T06:37:46.1904266Z   ---
+2026-12-08T06:37:46.1904629Z   duration_ms: 3.746129
+2026-12-08T06:37:46.1905034Z   type: 'test'
+2026-12-08T06:37:46.1905382Z   ...
+2026-12-08T06:37:46.1905738Z # Subtest: mesh evidence verifier refuses missing-result
+2026-12-08T06:37:46.1906193Z ok 82 - mesh evidence verifier refuses missing-result
+2026-12-08T06:37:46.1906540Z   ---
+2026-12-08T06:37:46.1906802Z   duration_ms: 6.084596
+2026-12-08T06:37:46.1907092Z   type: 'test'
+2026-12-08T06:37:46.1907355Z   ...
+2026-12-08T06:37:46.1908194Z # Subtest: mesh evidence verifier refuses duplicate-application
+2026-12-08T06:37:46.1908743Z ok 83 - mesh evidence verifier refuses duplicate-application
+2026-12-08T06:37:46.1909118Z   ---
+2026-12-08T06:37:46.1909387Z   duration_ms: 2.63369
+2026-12-08T06:37:46.1909678Z   type: 'test'
+2026-12-08T06:37:46.1909973Z   ...
+2026-12-08T06:37:46.1910307Z # Subtest: mesh evidence verifier refuses wrong-client
+2026-12-08T06:37:46.1910732Z ok 84 - mesh evidence verifier refuses wrong-client
+2026-12-08T06:37:46.1911079Z   ---
+2026-12-08T06:37:46.1911343Z   duration_ms: 3.980851
+2026-12-08T06:37:46.1911634Z   type: 'test'
+2026-12-08T06:37:46.1911898Z   ...
+2026-12-08T06:37:46.1912236Z # Subtest: mesh evidence verifier refuses wrong-world
+2026-12-08T06:37:46.1912662Z ok 85 - mesh evidence verifier refuses wrong-world
+2026-12-08T06:37:46.1912999Z   ---
+2026-12-08T06:37:46.1913264Z   duration_ms: 7.329254
+2026-12-08T06:37:46.1913548Z   type: 'test'
+2026-12-08T06:37:46.1913805Z   ...
+2026-12-08T06:37:46.4385605Z # Subtest: T-CONN-discovery: poll add works <30s; remove waits for all receipts, zero cancellations
+2026-12-08T06:37:46.4397140Z ok 86 - T-CONN-discovery: poll add works <30s; remove waits for all receipts, zero cancellations
+2026-12-08T06:37:46.4404515Z   ---
+2026-12-08T06:37:46.4405050Z   duration_ms: 70.294808
+2026-12-08T06:37:46.4405560Z   type: 'test'
+2026-12-08T06:37:46.4405989Z   ...
+2026-12-08T06:37:46.4406614Z # add_ms=43.56048800000002; applied=1; adapter_results=1; cancelled=0
+2026-12-08T06:37:46.7320266Z # Subtest: T-OPS-token-rotate: drain held result, rotate file, reannounce <10s, redact historical secrets
+2026-12-08T06:37:46.7321656Z ok 87 - T-OPS-token-rotate: drain held result, rotate file, reannounce <10s, redact historical secrets
+2026-12-08T06:37:46.7322426Z   ---
+2026-12-08T06:37:46.7322807Z   duration_ms: 299.05884
+2026-12-08T06:37:46.7323227Z   type: 'test'
+2026-12-08T06:37:46.7323592Z   ...
+2026-12-08T06:37:46.7324610Z # rotation_ms=6.661022000000003; applied=3; adapter_results=3; cancelled=0; log_token_matches=0
+2026-12-08T06:37:46.9921631Z # Subtest: invalid membership/secret snapshots preserve last good sessions and log no input
+2026-12-08T06:37:46.9923033Z ok 88 - invalid membership/secret snapshots preserve last good sessions and log no input
+2026-12-08T06:37:46.9934797Z   ---
+2026-12-08T06:37:46.9935365Z   duration_ms: 257.954282
+2026-12-08T06:37:46.9936008Z   type: 'test'
+2026-12-08T06:37:46.9936478Z   ...
+2026-12-08T06:37:47.0139733Z # Subtest: membership ABA increments generation; removal can be withdrawn before last receipt
+2026-12-08T06:37:47.0160768Z ok 89 - membership ABA increments generation; removal can be withdrawn before last receipt
+2026-12-08T06:37:47.0161646Z   ---
+2026-12-08T06:37:47.0162077Z   duration_ms: 23.042701
+2026-12-08T06:37:47.0162525Z   type: 'test'
+2026-12-08T06:37:47.0162939Z   ...
+2026-12-08T06:37:47.0210070Z # Subtest: reentrant logger cannot dispatch onto a newly draining session
+2026-12-08T06:37:47.0229190Z ok 90 - reentrant logger cannot dispatch onto a newly draining session
+2026-12-08T06:37:47.0230059Z   ---
+2026-12-08T06:37:47.0230476Z   duration_ms: 6.933234
+2026-12-08T06:37:47.0230911Z   type: 'test'
+2026-12-08T06:37:47.0231328Z   ...
+2026-12-08T06:37:48.1366855Z # Subtest: withdrawing removal during backoff restores the cancelled reconnect
+2026-12-08T06:37:48.1368147Z ok 91 - withdrawing removal during backoff restores the cancelled reconnect
+2026-12-08T06:37:48.1368871Z   ---
+2026-12-08T06:37:48.1369380Z   duration_ms: 1116.094809
+2026-12-08T06:37:48.1369918Z   type: 'test'
+2026-12-08T06:37:48.1370130Z   ...
+2026-12-08T06:37:58.3602744Z # Subtest: rotation keeps healthy helpers available while a valid receipt is held beyond ten seconds
+2026-12-08T06:37:58.3606515Z ok 92 - rotation keeps healthy helpers available while a valid receipt is held beyond ten seconds
+2026-12-08T06:37:58.3607142Z   ---
+2026-12-08T06:37:58.3607417Z   duration_ms: 10223.791779
+2026-12-08T06:37:58.3607731Z   type: 'test'
+2026-12-08T06:37:58.3607995Z   ...
+2026-12-08T06:37:58.3783148Z # Subtest: shared mesh token file supports two independent servers without coupling drains
+2026-12-08T06:37:58.3783801Z ok 93 - shared mesh token file supports two independent servers without coupling drains
+2026-12-08T06:37:58.3784378Z   ---
+2026-12-08T06:37:58.3784557Z   duration_ms: 18.40165
+2026-12-08T06:37:58.3784753Z   type: 'test'
+2026-12-08T06:37:58.3784920Z   ...
+2026-12-08T06:37:58.3978223Z # Subtest: HTTPS request is bounded, rejects bad snapshots, and cannot apply after stop
+2026-12-08T06:37:58.3978806Z ok 94 - HTTPS request is bounded, rejects bad snapshots, and cannot apply after stop
+2026-12-08T06:37:58.3979142Z   ---
+2026-12-08T06:37:58.3979338Z   duration_ms: 19.051656
+2026-12-08T06:37:58.3979535Z   type: 'test'
+2026-12-08T06:37:58.3979710Z   ...
+2026-12-08T06:37:58.4101288Z # Subtest: a joined poll can apply an older snapshot; observe state on the next automatic poll
+2026-12-08T06:37:58.4102183Z ok 95 - a joined poll can apply an older snapshot; observe state on the next automatic poll
+2026-12-08T06:37:58.4102800Z   ---
+2026-12-08T06:37:58.4102986Z   duration_ms: 12.812196
+2026-12-08T06:37:58.4103189Z   type: 'test'
+2026-12-08T06:37:58.4103371Z   ...
+2026-12-08T06:37:58.4321192Z # Subtest: credential issue/overlap/activate/revoke only use private external files; no overwrite on issue
+2026-12-08T06:37:58.4322093Z ok 96 - credential issue/overlap/activate/revoke only use private external files; no overwrite on issue
+2026-12-08T06:37:58.4322562Z   ---
+2026-12-08T06:37:58.4322762Z   duration_ms: 20.166578
+2026-12-08T06:37:58.4323040Z   type: 'test'
+2026-12-08T06:37:58.4323248Z   ...
+2026-12-08T06:37:58.4424103Z # Subtest: catalog bytes match the separately reviewed digest and contain exactly the six kinds
+2026-12-08T06:37:58.4425256Z ok 97 - catalog bytes match the separately reviewed digest and contain exactly the six kinds
+2026-12-08T06:37:58.4425905Z   ---
+2026-12-08T06:37:58.4426220Z   duration_ms: 2.159559
+2026-12-08T06:37:58.4426600Z   type: 'test'
+2026-12-08T06:37:58.4427019Z   ...
+2026-12-08T06:37:58.4428418Z # Subtest: one body binding refuses cross-body, cross-owner, wrong kind, target, catalog and expired work before effects
+2026-12-08T06:37:58.4429600Z ok 98 - one body binding refuses cross-body, cross-owner, wrong kind, target, catalog and expired work before effects
+2026-12-08T06:37:58.4430233Z   ---
+2026-12-08T06:37:58.4430486Z   duration_ms: 2.625658
+2026-12-08T06:37:58.4430782Z   type: 'test'
+2026-12-08T06:37:58.4431040Z   ...
+2026-12-08T06:37:58.4431637Z # Subtest: same owner independently dispatches Allay and Golem; body never defaults or aliases
+2026-12-08T06:37:58.4432564Z ok 99 - same owner independently dispatches Allay and Golem; body never defaults or aliases
+2026-12-08T06:37:58.4433117Z   ---
+2026-12-08T06:37:58.4433368Z   duration_ms: 0.864857
+2026-12-08T06:37:58.4433652Z   type: 'test'
+2026-12-08T06:37:58.4434072Z   ...
+2026-12-08T06:37:58.4434856Z # Subtest: confirmed ambient speech fans out moderated text only, nearby same-world siblings and voice, never private replies
+2026-12-08T06:37:58.4436071Z ok 100 - confirmed ambient speech fans out moderated text only, nearby same-world siblings and voice, never private replies
+2026-12-08T06:37:58.4436740Z   ---
+2026-12-08T06:37:58.4436981Z   duration_ms: 1.507331
+2026-12-08T06:37:58.4437248Z   type: 'test'
+2026-12-08T06:37:58.4437495Z   ...
+2026-12-08T06:37:58.4438134Z # Subtest: local uncertainty, dropped moderation and revoked authority produce no said events or retry
+2026-12-08T06:37:58.4439140Z ok 101 - local uncertainty, dropped moderation and revoked authority produce no said events or retry
+2026-12-08T06:37:58.4439723Z   ---
+2026-12-08T06:37:58.4439963Z   duration_ms: 0.984176
+2026-12-08T06:37:58.4440234Z   type: 'test'
+2026-12-08T06:37:58.4440479Z   ...
+2026-12-08T06:37:58.4441242Z # Subtest: actual Connector loopback dispatch preserves explicit body and real adapter receipt (not native provenance proof)
+2026-12-08T06:37:58.4442869Z ok 102 - actual Connector loopback dispatch preserves explicit body and real adapter receipt (not native provenance proof)
+2026-12-08T06:37:58.4443598Z   ---
+2026-12-08T06:37:58.4443847Z   duration_ms: 34.841781
+2026-12-08T06:37:58.4444274Z   type: 'test'
+2026-12-08T06:37:58.4444501Z   ...
+2026-12-08T06:37:58.4445123Z # Subtest: shared village product client uses reviewed provenance and mandatory gate for actual ambient sends
+2026-12-08T06:37:58.4446151Z ok 103 - shared village product client uses reviewed provenance and mandatory gate for actual ambient sends
+2026-12-08T06:37:58.4446720Z   ---
+2026-12-08T06:37:58.4446956Z   duration_ms: 15.064922
+2026-12-08T06:37:58.4447214Z   type: 'test'
+2026-12-08T06:37:58.4447440Z   ...
+2026-12-08T06:37:58.4448014Z # Subtest: live authority consumes the actual surface event source, not a forged coglet field
+2026-12-08T06:37:58.4448882Z ok 104 - live authority consumes the actual surface event source, not a forged coglet field
+2026-12-08T06:37:58.4449401Z   ---
+2026-12-08T06:37:58.4449624Z   duration_ms: 0.915323
+2026-12-08T06:37:58.4449888Z   type: 'test'
+2026-12-08T06:37:58.4450335Z   ...
+2026-12-08T06:37:58.4450809Z # Subtest: foreign owner, offline appearance and foreign source permanently refuse
+2026-12-08T06:37:58.4451554Z ok 105 - foreign owner, offline appearance and foreign source permanently refuse
+2026-12-08T06:37:58.4452038Z   ---
+2026-12-08T06:37:58.4452261Z   duration_ms: 0.354292
+2026-12-08T06:37:58.4452535Z   type: 'test'
+2026-12-08T06:37:58.4452774Z   ...
+2026-12-08T06:37:58.4453219Z # Subtest: owner offline, gone, and replacement cannot ABA-resume
+2026-12-08T06:37:58.4453804Z ok 106 - owner offline, gone, and replacement cannot ABA-resume
+2026-12-08T06:37:58.4454488Z   ---
+2026-12-08T06:37:58.4454728Z   duration_ms: 0.324216
+2026-12-08T06:37:58.4455017Z   type: 'test'
+2026-12-08T06:37:58.4455265Z   ...
+2026-12-08T06:37:58.4455747Z # Subtest: kill, stopped health and revoked grants latch before later data
+2026-12-08T06:37:58.4456469Z ok 107 - kill, stopped health and revoked grants latch before later data
+2026-12-08T06:37:58.4456954Z   ---
+2026-12-08T06:37:58.4457213Z   duration_ms: 0.392489
+2026-12-08T06:37:58.4457464Z   type: 'test'
+2026-12-08T06:37:58.4457701Z   ...
+2026-12-08T06:37:58.4458288Z # Subtest: nonterminal controls never create owner authority; valid state does not regrant
+2026-12-08T06:37:58.4459185Z ok 108 - nonterminal controls never create owner authority; valid state does not regrant
+2026-12-08T06:37:58.4459723Z   ---
+2026-12-08T06:37:58.4459958Z   duration_ms: 0.249204
+2026-12-08T06:37:58.4460230Z   type: 'test'
+2026-12-08T06:37:58.4460473Z   ...
+2026-12-08T06:37:58.4460982Z # Subtest: recorded response streams fail at byte bound without waiting for EOF
+2026-12-08T06:37:58.4461755Z ok 109 - recorded response streams fail at byte bound without waiting for EOF
+2026-12-08T06:37:58.4462267Z   ---
+2026-12-08T06:37:58.4462517Z   duration_ms: 33.364105
+2026-12-08T06:37:58.4462812Z   type: 'test'
+2026-12-08T06:37:58.4463073Z   ...
+2026-12-08T06:37:58.4463484Z # Subtest: recorded response has deadline even after headers
+2026-12-08T06:37:58.4464243Z ok 110 - recorded response has deadline even after headers
+2026-12-08T06:37:58.4464634Z   ---
+2026-12-08T06:37:58.4464879Z   duration_ms: 103.577494
+2026-12-08T06:37:58.4465167Z   type: 'test'
+2026-12-08T06:37:58.4465399Z   ...
+2026-12-08T06:37:58.4465784Z # Subtest: recorded complete reply is strict UTF8 JSON
+2026-12-08T06:37:58.4466285Z ok 111 - recorded complete reply is strict UTF8 JSON
+2026-12-08T06:37:58.4466649Z   ---
+2026-12-08T06:37:58.4466899Z   duration_ms: 6.199879
+2026-12-08T06:37:58.4467175Z   type: 'test'
+2026-12-08T06:37:58.4467408Z   ...
+2026-12-08T06:37:58.4467871Z # Subtest: deadline advances per action, but never beyond initial grant
+2026-12-08T06:37:58.4468561Z ok 112 - deadline advances per action, but never beyond initial grant
+2026-12-08T06:37:58.4468983Z   ---
+2026-12-08T06:37:58.4469215Z   duration_ms: 0.341312
+2026-12-08T06:37:58.4469502Z   type: 'test'
+2026-12-08T06:37:58.4469736Z   ...
+2026-12-08T06:37:58.4470638Z # Subtest: sequence gaps fail closed before publishing or accepting more actions
+2026-12-08T06:37:58.4471484Z ok 113 - sequence gaps fail closed before publishing or accepting more actions
+2026-12-08T06:37:58.4472007Z   ---
+2026-12-08T06:37:58.4472314Z   duration_ms: 42.540541
+2026-12-08T06:37:58.4472655Z   type: 'test'
+2026-12-08T06:37:58.4472888Z   ...
+2026-12-08T06:37:58.4473426Z # Subtest: protocol-failure listeners cannot send work on the failed session
+2026-12-08T06:37:58.4474433Z ok 114 - protocol-failure listeners cannot send work on the failed session
+2026-12-08T06:37:58.4475064Z   ---
+2026-12-08T06:37:58.4475310Z   duration_ms: 84.775946
+2026-12-08T06:37:58.4475606Z   type: 'test'
+2026-12-08T06:37:58.4475845Z   ...
+2026-12-08T06:37:58.4476424Z # Subtest: inbound log callbacks cannot dispatch through invalid sequence or departed routes
+2026-12-08T06:37:58.4477272Z ok 115 - inbound log callbacks cannot dispatch through invalid sequence or departed routes
+2026-12-08T06:37:58.4477784Z   ---
+2026-12-08T06:37:58.4478109Z   duration_ms: 125.527757
+2026-12-08T06:37:58.4478456Z   type: 'test'
+2026-12-08T06:37:58.4478941Z   ...
+2026-12-08T06:37:58.4479708Z # Subtest: every endpoint credential is redacted in both directions, including overlapping tokens and regex metacharacters
+2026-12-08T06:37:58.4480824Z ok 116 - every endpoint credential is redacted in both directions, including overlapping tokens and regex metacharacters
+2026-12-08T06:37:58.4481506Z   ---
+2026-12-08T06:37:58.4481739Z   duration_ms: 15.561626
+2026-12-08T06:37:58.4482055Z   type: 'test'
+2026-12-08T06:37:58.4482279Z   ...
+2026-12-08T06:38:01.1562663Z # Subtest: reconnect delay keeps exponential jitter inside the recovery budget at every outage age
+2026-12-08T06:38:01.1618506Z ok 117 - reconnect delay keeps exponential jitter inside the recovery budget at every outage age
+2026-12-08T06:38:01.1665326Z   ---
+2026-12-08T06:38:01.1702325Z   duration_ms: 0.694781
+2026-12-08T06:38:01.1714527Z   type: 'test'
+2026-12-08T06:38:01.1724354Z   ...
+2026-12-08T06:38:01.1734529Z # Subtest: long unauthenticated outage recovers routes within 10s of return without replay
+2026-12-08T06:38:01.1735580Z ok 118 - long unauthenticated outage recovers routes within 10s of return without replay
+2026-12-08T06:38:01.1736233Z   ---
+2026-12-08T06:38:01.1736582Z   duration_ms: 14055.921399
+2026-12-08T06:38:01.1736980Z   type: 'test'
+2026-12-08T06:38:01.1737321Z   ...
+2026-12-08T06:38:01.1793471Z # Subtest: T-CONN-reconnect: fresh hello/routes; uncertain in-flight action is never resent
+2026-12-08T06:38:01.1816354Z ok 119 - T-CONN-reconnect: fresh hello/routes; uncertain in-flight action is never resent
+2026-12-08T06:38:01.1834733Z   ---
+2026-12-08T06:38:01.1835494Z   duration_ms: 1034.073048
+2026-12-08T06:38:01.1835937Z   type: 'test'
+2026-12-08T06:38:01.1836277Z   ...
+2026-12-08T06:38:01.1836998Z # Subtest: T-CONN-routing simulation: 100 helpers/two fake servers, disconnect and reannounce within 10 s
+2026-12-08T06:38:01.1838101Z ok 120 - T-CONN-routing simulation: 100 helpers/two fake servers, disconnect and reannounce within 10 s
+2026-12-08T06:38:01.1838803Z   ---
+2026-12-08T06:38:01.1839100Z   duration_ms: 3340.824489
+2026-12-08T06:38:01.1839437Z   type: 'test'
+2026-12-08T06:38:01.1839758Z   ...
+2026-12-08T06:38:01.1840396Z # Subtest: reentrant host stop/start during backoff cannot schedule a stale retry or leak a socket
+2026-12-08T06:38:01.1842559Z ok 121 - reentrant host stop/start during backoff cannot schedule a stale retry or leak a socket
+2026-12-08T06:38:01.1843376Z   ---
+2026-12-08T06:38:01.1843623Z   duration_ms: 1163.488754
+2026-12-08T06:38:01.1844863Z   type: 'test'
+2026-12-08T06:38:01.1845147Z   ...
+2026-12-08T06:38:01.1845733Z # Subtest: protocol-failure listener restart cannot destroy the replacement generation
+2026-12-08T06:38:01.1846562Z ok 122 - protocol-failure listener restart cannot destroy the replacement generation
+2026-12-08T06:38:01.1847054Z   ---
+2026-12-08T06:38:01.1847298Z   duration_ms: 12.470495
+2026-12-08T06:38:01.1847618Z   type: 'test'
+2026-12-08T06:38:01.1847835Z   ...
+2026-12-08T06:38:01.1848699Z # Subtest: authentication rejection and replaced connection disable automatic reconnect
+2026-12-08T06:38:01.1849558Z ok 123 - authentication rejection and replaced connection disable automatic reconnect
+2026-12-08T06:38:01.1849958Z   ---
+2026-12-08T06:38:01.1850131Z   duration_ms: 2220.398638
+2026-12-08T06:38:01.1850322Z   type: 'test'
+2026-12-08T06:38:01.1850486Z   ...
+2026-12-08T06:38:01.1850844Z # Subtest: silence watchdog and bounded missing-result timer cancel and fence pending work
+2026-12-08T06:38:01.1851367Z ok 124 - silence watchdog and bounded missing-result timer cancel and fence pending work
+2026-12-08T06:38:01.1851699Z   ---
+2026-12-08T06:38:01.1851889Z   duration_ms: 103.540373
+2026-12-08T06:38:01.1852078Z   type: 'test'
+2026-12-08T06:38:01.1852244Z   ...
+2026-12-08T06:38:01.1852604Z # Subtest: logger mutation of caller args cannot bypass validation or diverge from the wire log
+2026-12-08T06:38:01.1853142Z ok 125 - logger mutation of caller args cannot bypass validation or diverge from the wire log
+2026-12-08T06:38:01.1853625Z   ---
+2026-12-08T06:38:01.1853800Z   duration_ms: 33.337638
+2026-12-08T06:38:01.1854184Z   type: 'test'
+2026-12-08T06:38:01.1854445Z   ...
+2026-12-08T06:38:01.1854968Z # Subtest: JSON conversion is validated once and invalid or reentrant payloads fail locally
+2026-12-08T06:38:01.1855790Z ok 126 - JSON conversion is validated once and invalid or reentrant payloads fail locally
+2026-12-08T06:38:01.1856342Z   ---
+2026-12-08T06:38:01.1856633Z   duration_ms: 19.366561
+2026-12-08T06:38:01.1856925Z   type: 'test'
+2026-12-08T06:38:01.1857136Z   ...
+2026-12-08T06:38:01.1857611Z # Subtest: reentrant to_adapter log hook restart, throws=false, fences old work
+2026-12-08T06:38:01.1858327Z ok 127 - reentrant to_adapter log hook restart, throws=false, fences old work
+2026-12-08T06:38:01.1858775Z   ---
+2026-12-08T06:38:01.1858993Z   duration_ms: 16.364244
+2026-12-08T06:38:01.1859258Z   type: 'test'
+2026-12-08T06:38:01.1859472Z   ...
+2026-12-08T06:38:01.1859910Z # Subtest: reentrant to_adapter log hook restart, throws=true, fences old work
+2026-12-08T06:38:01.1860599Z ok 128 - reentrant to_adapter log hook restart, throws=true, fences old work
+2026-12-08T06:38:01.1861033Z   ---
+2026-12-08T06:38:01.1861254Z   duration_ms: 12.846232
+2026-12-08T06:38:01.1861536Z   type: 'test'
+2026-12-08T06:38:01.1861769Z   ...
+2026-12-08T06:38:01.1862270Z # Subtest: reentrant to_runtime log hook restart, throws=false, fences old work
+2026-12-08T06:38:01.1862991Z ok 129 - reentrant to_runtime log hook restart, throws=false, fences old work
+2026-12-08T06:38:01.1863444Z   ---
+2026-12-08T06:38:01.1863669Z   duration_ms: 13.180995
+2026-12-08T06:38:01.1864078Z   type: 'test'
+2026-12-08T06:38:01.1864316Z   ...
+2026-12-08T06:38:01.1864756Z # Subtest: reentrant to_runtime log hook restart, throws=true, fences old work
+2026-12-08T06:38:01.1865456Z ok 130 - reentrant to_runtime log hook restart, throws=true, fences old work
+2026-12-08T06:38:01.1865929Z   ---
+2026-12-08T06:38:01.1866146Z   duration_ms: 12.322938
+2026-12-08T06:38:01.1866425Z   type: 'test'
+2026-12-08T06:38:01.1866662Z   ...
+2026-12-08T06:38:01.1867068Z # Subtest: residency captures preserve raw and compressed hashes
+2026-12-08T06:38:01.1867685Z ok 131 - residency captures preserve raw and compressed hashes
+2026-12-08T06:38:01.1868100Z   ---
+2026-12-08T06:38:01.1868337Z   duration_ms: 54.753931
+2026-12-08T06:38:01.1868614Z   type: 'test'
+2026-12-08T06:38:01.1868820Z   ...
+2026-12-08T06:38:01.1869388Z # Subtest: unchanged-main physical regression removes34 unloaded routes after100 spawns
+2026-12-08T06:38:01.1870241Z ok 132 - unchanged-main physical regression removes34 unloaded routes after100 spawns
+2026-12-08T06:38:01.1870751Z   ---
+2026-12-08T06:38:01.1870992Z   duration_ms: 10.73362
+2026-12-08T06:38:01.1871261Z   type: 'test'
+2026-12-08T06:38:01.1871492Z   ...
+2026-12-08T06:38:01.1872150Z # Subtest: pinned disposable plots retain original100-helper restart and physical no-replay acceptance
+2026-12-08T06:38:01.1873351Z ok 133 - pinned disposable plots retain original100-helper restart and physical no-replay acceptance
+2026-12-08T06:38:01.1874105Z   ---
+2026-12-08T06:38:01.1874338Z   duration_ms: 71.222663
+2026-12-08T06:38:01.1874626Z   type: 'test'
+2026-12-08T06:38:01.1874863Z   ...
+2026-12-08T06:38:01.1875341Z # Subtest: dual-Paper capture manifest preserves compressed and raw hashes
+2026-12-08T06:38:01.1876059Z ok 134 - dual-Paper capture manifest preserves compressed and raw hashes
+2026-12-08T06:38:01.1876501Z   ---
+2026-12-08T06:38:01.1876728Z   duration_ms: 50.588822
+2026-12-08T06:38:01.1877011Z   type: 'test'
+2026-12-08T06:38:01.1877244Z   ...
+2026-12-08T06:38:01.1877825Z # Subtest: dual-Paper historical100-helper capture verifies raw counts and per-route timing
+2026-12-08T06:38:01.1878730Z ok 135 - dual-Paper historical100-helper capture verifies raw counts and per-route timing
+2026-12-08T06:38:01.1879263Z   ---
+2026-12-08T06:38:01.1879498Z   duration_ms: 75.494335
+2026-12-08T06:38:01.1879770Z   type: 'test'
+2026-12-08T06:38:01.1880005Z   ...
+2026-12-08T06:38:01.1880373Z # Subtest: dual-Paper evidence rejects missing helper
+2026-12-08T06:38:01.1881027Z ok 136 - dual-Paper evidence rejects missing helper
+2026-12-08T06:38:01.1881401Z   ---
+2026-12-08T06:38:01.1881632Z   duration_ms: 33.191647
+2026-12-08T06:38:01.1881904Z   type: 'test'
+2026-12-08T06:38:01.1882144Z   ...
+2026-12-08T06:38:01.1882577Z # Subtest: dual-Paper evidence rejects duplicate world application
+2026-12-08T06:38:01.1883859Z ok 137 - dual-Paper evidence rejects duplicate world application
+2026-12-08T06:38:01.1884333Z   ---
+2026-12-08T06:38:01.1884559Z   duration_ms: 38.580109
+2026-12-08T06:38:01.1884817Z   type: 'test'
+2026-12-08T06:38:01.1885048Z   ...
+2026-12-08T06:38:01.1885406Z # Subtest: dual-Paper evidence rejects outbound replay
+2026-12-08T06:38:01.1885880Z ok 138 - dual-Paper evidence rejects outbound replay
+2026-12-08T06:38:01.1886229Z   ---
+2026-12-08T06:38:01.1886464Z   duration_ms: 42.723935
+2026-12-08T06:38:01.1886723Z   type: 'test'
+2026-12-08T06:38:01.1886949Z   ...
+2026-12-08T06:38:01.1887296Z # Subtest: dual-Paper evidence rejects late route
+2026-12-08T06:38:01.1887797Z ok 139 - dual-Paper evidence rejects late route
+2026-12-08T06:38:01.1888140Z   ---
+2026-12-08T06:38:01.1888380Z   duration_ms: 26.548082
+2026-12-08T06:38:01.1888672Z   type: 'test'
+2026-12-08T06:38:01.1888918Z   ...
+2026-12-08T06:38:01.1889322Z # Subtest: dual-Paper evidence rejects lost inventory delta
+2026-12-08T06:38:01.1889902Z ok 140 - dual-Paper evidence rejects lost inventory delta
+2026-12-08T06:38:01.1890292Z   ---
+2026-12-08T06:38:01.1890537Z   duration_ms: 47.33365
+2026-12-08T06:38:01.1890798Z   type: 'test'
+2026-12-08T06:38:01.1891044Z   ...
+2026-12-08T06:38:01.1891504Z # Subtest: dual-Paper evidence rejects missing independent client view
+2026-12-08T06:38:01.1892177Z ok 141 - dual-Paper evidence rejects missing independent client view
+2026-12-08T06:38:01.1892618Z   ---
+2026-12-08T06:38:01.1892858Z   duration_ms: 35.729589
+2026-12-08T06:38:01.1893140Z   type: 'test'
+2026-12-08T06:38:01.1893388Z   ...
+2026-12-08T06:38:01.1894210Z # Subtest: restart receipt hold refuses unbound IDs instead of matching notification IDs
+2026-12-08T06:38:01.1895068Z ok 142 - restart receipt hold refuses unbound IDs instead of matching notification IDs
+2026-12-08T06:38:01.1895589Z   ---
+2026-12-08T06:38:01.1895830Z   duration_ms: 0.850996
+2026-12-08T06:38:01.1896109Z   type: 'test'
+2026-12-08T06:38:01.1896345Z   ...
+2026-12-08T06:38:01.1896916Z # Subtest: restart fixture holds only the bound receipt while sequenced events keep flowing
+2026-12-08T06:38:01.1897766Z ok 143 - restart fixture holds only the bound receipt while sequenced events keep flowing
+2026-12-08T06:38:01.1898281Z   ---
+2026-12-08T06:38:01.1898525Z   duration_ms: 46.766809
+2026-12-08T06:38:01.1898803Z   type: 'test'
+2026-12-08T06:38:01.1899049Z   ...
+2026-12-08T06:38:01.1899728Z # Subtest: negative control: old undefined-ID predicate consumes a notification and creates a sequence gap
+2026-12-08T06:38:01.1900963Z ok 144 - negative control: old undefined-ID predicate consumes a notification and creates a sequence gap
+2026-12-08T06:38:01.1901565Z   ---
+2026-12-08T06:38:01.1901811Z   duration_ms: 12.275554
+2026-12-08T06:38:01.1902094Z   type: 'test'
+2026-12-08T06:38:01.1902334Z   ...
+2026-12-08T06:38:01.8825742Z # Subtest: appearance barrier waits for the matching replacement route after split IPC reads
+2026-12-08T06:38:01.8828328Z ok 145 - appearance barrier waits for the matching replacement route after split IPC reads
+2026-12-08T06:38:01.8828856Z   ---
+2026-12-08T06:38:01.8829104Z   duration_ms: 101.063884
+2026-12-08T06:38:01.8829398Z   type: 'test'
+2026-12-08T06:38:01.8829638Z   ...
+2026-12-08T06:38:01.8830180Z # Subtest: runtime authenticates all text surfaces, filters hostile bytes, and consumes clicks
+2026-12-08T06:38:01.8831011Z ok 146 - runtime authenticates all text surfaces, filters hostile bytes, and consumes clicks
+2026-12-08T06:38:01.8831576Z   ---
+2026-12-08T06:38:01.8831880Z   duration_ms: 998.410183
+2026-12-08T06:38:01.8832192Z   type: 'test'
+2026-12-08T06:38:01.8832493Z   ...
+2026-12-08T06:38:01.8833623Z # Subtest: runtime ignores config/IPC text authority and applies latest offline observation
+2026-12-08T06:38:01.8834756Z ok 147 - runtime ignores config/IPC text authority and applies latest offline observation
+2026-12-08T06:38:01.8835311Z   ---
+2026-12-08T06:38:01.8835684Z   duration_ms: 484.767766
+2026-12-08T06:38:01.8836093Z   type: 'test'
+2026-12-08T06:38:01.8836684Z   ...
+2026-12-08T06:38:01.8837447Z # Subtest: runtime isolates server sequence/owner authority and fences route transfer
+2026-12-08T06:38:01.8838479Z ok 148 - runtime isolates server sequence/owner authority and fences route transfer
+2026-12-08T06:38:01.8839107Z   ---
+2026-12-08T06:38:01.8839571Z   duration_ms: 428.659339
+2026-12-08T06:38:01.8840011Z   type: 'test'
+2026-12-08T06:38:01.8840427Z   ...
+2026-12-08T06:38:01.8935445Z # Subtest: runtime reconnect discards prior authority even when new session sequence restarts
+2026-12-08T06:38:01.8936502Z ok 149 - runtime reconnect discards prior authority even when new session sequence restarts
+2026-12-08T06:38:01.8937093Z   ---
+2026-12-08T06:38:01.8937339Z   duration_ms: 2131.784563
+2026-12-08T06:38:01.8937612Z   type: 'test'
+2026-12-08T06:38:01.8937851Z   ...
+2026-12-08T06:38:01.8938316Z # Subtest: runtime helpers/processes share the owner pending-text ledger
+2026-12-08T06:38:01.8939001Z ok 150 - runtime helpers/processes share the owner pending-text ledger
+2026-12-08T06:38:01.8939421Z   ---
+2026-12-08T06:38:01.8939665Z   duration_ms: 855.416866
+2026-12-08T06:38:01.8939937Z   type: 'test'
+2026-12-08T06:38:01.8940168Z   ...
+2026-12-08T06:38:01.8993145Z # Subtest: wire lexical depth, decoded strings/keys, nodes, UTF8 and binary limits
+2026-12-08T06:38:01.8994908Z ok 151 - wire lexical depth, decoded strings/keys, nodes, UTF8 and binary limits
+2026-12-08T06:38:01.8995399Z   ---
+2026-12-08T06:38:01.8995653Z   duration_ms: 6.797896
+2026-12-08T06:38:01.8995950Z   type: 'test'
+2026-12-08T06:38:01.8996195Z   ...
+2026-12-08T06:38:01.8996849Z # Subtest: redaction covers keys, arrays, overlapping tokens and metadata without altering source
+2026-12-08T06:38:01.8997793Z ok 152 - redaction covers keys, arrays, overlapping tokens and metadata without altering source
+2026-12-08T06:38:01.8998353Z   ---
+2026-12-08T06:38:01.8998596Z   duration_ms: 0.365648
+2026-12-08T06:38:01.8998881Z   type: 'test'
+2026-12-08T06:38:01.8999122Z   ...
+2026-12-08T06:38:01.8999602Z # Subtest: primitive and serialized representation redaction fails closed
+2026-12-08T06:38:01.9000298Z ok 153 - primitive and serialized representation redaction fails closed
+2026-12-08T06:38:01.9000758Z   ---
+2026-12-08T06:38:01.9000997Z   duration_ms: 0.296745
+2026-12-08T06:38:01.9001273Z   type: 'test'
+2026-12-08T06:38:01.9001524Z   ...
+2026-12-08T06:38:01.9002070Z # Subtest: numeric credential reflected through an accepted event stays out of wire sink
+2026-12-08T06:38:01.9002908Z ok 154 - numeric credential reflected through an accepted event stays out of wire sink
+2026-12-08T06:38:01.9003425Z   ---
+2026-12-08T06:38:01.9004381Z   duration_ms: 33.26216
+2026-12-08T06:38:01.9004689Z   type: 'test'
+2026-12-08T06:38:01.9004948Z   ...
+2026-12-08T06:38:01.9005484Z # Subtest: ingress bucket has bounded burst, elapsed refill, no backward-clock credit
+2026-12-08T06:38:01.9006277Z ok 155 - ingress bucket has bounded burst, elapsed refill, no backward-clock credit
+2026-12-08T06:38:01.9006590Z   ---
+2026-12-08T06:38:01.9006765Z   duration_ms: 0.261673
+2026-12-08T06:38:01.9006948Z   type: 'test'
+2026-12-08T06:38:01.9007108Z   ...
+2026-12-08T06:38:01.9007454Z # Subtest: redaction marker and its substrings cannot be configured as bearer credentials
+2026-12-08T06:38:01.9007982Z ok 156 - redaction marker and its substrings cannot be configured as bearer credentials
+2026-12-08T06:38:01.9008306Z   ---
+2026-12-08T06:38:01.9008486Z   duration_ms: 0.468723
+2026-12-08T06:38:01.9008684Z   type: 'test'
+2026-12-08T06:38:01.9008850Z   ...
+2026-12-08T06:38:01.9009178Z # Subtest: URL credentials/query/fragment rejected before any socket or log
+2026-12-08T06:38:01.9009632Z ok 157 - URL credentials/query/fragment rejected before any socket or log
+2026-12-08T06:38:01.9010102Z   ---
+2026-12-08T06:38:01.9010281Z   duration_ms: 0.307792
+2026-12-08T06:38:01.9010475Z   type: 'test'
+2026-12-08T06:38:01.9010642Z   ...
+2026-12-08T06:38:01.9011006Z # Subtest: real WebSocket deep attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9011541Z ok 158 - real WebSocket deep attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9011913Z   ---
+2026-12-08T06:38:01.9012088Z   duration_ms: 23.434329
+2026-12-08T06:38:01.9012292Z   type: 'test'
+2026-12-08T06:38:01.9012466Z   ...
+2026-12-08T06:38:01.9012821Z # Subtest: real WebSocket string attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9013361Z ok 159 - real WebSocket string attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9019399Z   ---
+2026-12-08T06:38:01.9019676Z   duration_ms: 17.988621
+2026-12-08T06:38:01.9020010Z   type: 'test'
+2026-12-08T06:38:01.9020278Z   ...
+2026-12-08T06:38:01.9020870Z # Subtest: real WebSocket nodes attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9021756Z ok 160 - real WebSocket nodes attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9024734Z   ---
+2026-12-08T06:38:01.9025003Z   duration_ms: 16.346388
+2026-12-08T06:38:01.9025313Z   type: 'test'
+2026-12-08T06:38:01.9025572Z   ...
+2026-12-08T06:38:01.9026177Z # Subtest: real WebSocket oversize attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9027093Z ok 161 - real WebSocket oversize attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9027642Z   ---
+2026-12-08T06:38:01.9027902Z   duration_ms: 16.739397
+2026-12-08T06:38:01.9028210Z   type: 'test'
+2026-12-08T06:38:01.9028466Z   ...
+2026-12-08T06:38:01.9029024Z # Subtest: real WebSocket utf8 attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9029875Z ok 162 - real WebSocket utf8 attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9030395Z   ---
+2026-12-08T06:38:01.9030649Z   duration_ms: 16.925437
+2026-12-08T06:38:01.9030956Z   type: 'test'
+2026-12-08T06:38:01.9031211Z   ...
+2026-12-08T06:38:01.9031721Z # Subtest: real WebSocket rate attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9032486Z ok 163 - real WebSocket rate attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9032987Z   ---
+2026-12-08T06:38:01.9033224Z   duration_ms: 17.40138
+2026-12-08T06:38:01.9033499Z   type: 'test'
+2026-12-08T06:38:01.9033760Z   ...
+2026-12-08T06:38:01.9034598Z # Subtest: real WebSocket ping attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9035440Z ok 164 - real WebSocket ping attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9035969Z   ---
+2026-12-08T06:38:01.9036221Z   duration_ms: 17.678556
+2026-12-08T06:38:01.9036520Z   type: 'test'
+2026-12-08T06:38:01.9037133Z   ...
+2026-12-08T06:38:01.9037762Z # Subtest: real WebSocket routes attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9038671Z ok 165 - real WebSocket routes attack fences routes/pending and never logs hostile bytes
+2026-12-08T06:38:01.9039219Z   ---
+2026-12-08T06:38:01.9039473Z   duration_ms: 18.291065
+2026-12-08T06:38:01.9039766Z   type: 'test'
+2026-12-08T06:38:01.9040031Z   ...
+2026-12-08T06:38:01.9040634Z # Subtest: T-BOUNDARY-secrets: accepted reflected error and server ID stay out of wire sink
+2026-12-08T06:38:01.9041529Z ok 166 - T-BOUNDARY-secrets: accepted reflected error and server ID stay out of wire sink
+2026-12-08T06:38:01.9042077Z   ---
+2026-12-08T06:38:01.9042330Z   duration_ms: 12.991376
+2026-12-08T06:38:01.9042625Z   type: 'test'
+2026-12-08T06:38:01.9042867Z   ...
+2026-12-08T06:38:01.9043416Z # Subtest: advertised ambient speech is suppressed with and without owner text context
+2026-12-08T06:38:01.9044435Z ok 167 - advertised ambient speech is suppressed with and without owner text context
+2026-12-08T06:38:01.9045191Z   ---
+2026-12-08T06:38:01.9045452Z   duration_ms: 45.017652
+2026-12-08T06:38:01.9045735Z   type: 'test'
+2026-12-08T06:38:01.9045987Z   ...
+2026-12-08T06:38:01.9046577Z # Subtest: blocklist route uses authenticated minor length budget, not minimum class limit
+2026-12-08T06:38:01.9047452Z ok 168 - blocklist route uses authenticated minor length budget, not minimum class limit
+2026-12-08T06:38:01.9047978Z   ---
+2026-12-08T06:38:01.9048234Z   duration_ms: 52.723305
+2026-12-08T06:38:01.9048511Z   type: 'test'
+2026-12-08T06:38:01.9048771Z   ...
+2026-12-08T06:38:01.9049325Z # Subtest: blocklist route uses authenticated adult length budget, not minimum class limit
+2026-12-08T06:38:01.9050184Z ok 169 - blocklist route uses authenticated adult length budget, not minimum class limit
+2026-12-08T06:38:01.9050698Z   ---
+2026-12-08T06:38:01.9050936Z   duration_ms: 36.496301
+2026-12-08T06:38:01.9051228Z   type: 'test'
+2026-12-08T06:38:01.9051475Z   ...
+2026-12-08T06:38:01.9052026Z # Subtest: text actions fail closed without host safety context, while stop is unaffected
+2026-12-08T06:38:01.9052860Z ok 170 - text actions fail closed without host safety context, while stop is unaffected
+2026-12-08T06:38:01.9053368Z   ---
+2026-12-08T06:38:01.9053607Z   duration_ms: 10.169944
+2026-12-08T06:38:01.9054044Z   type: 'test'
+2026-12-08T06:38:01.9054292Z   ...
+2026-12-08T06:38:01.9054926Z # Subtest: unsafe reply crosses only as independently approved redirect; socket receipt is synthetic
+2026-12-08T06:38:01.9055910Z ok 171 - unsafe reply crosses only as independently approved redirect; socket receipt is synthetic
+2026-12-08T06:38:01.9056483Z   ---
+2026-12-08T06:38:01.9056736Z   duration_ms: 132.571834
+2026-12-08T06:38:01.9057023Z   type: 'test'
+2026-12-08T06:38:01.9057272Z   ...
+2026-12-08T06:38:01.9057737Z # Subtest: drop ledger persists across Connector instances and helpers
+2026-12-08T06:38:01.9058396Z ok 172 - drop ledger persists across Connector instances and helpers
+2026-12-08T06:38:01.9058861Z   ---
+2026-12-08T06:38:01.9059113Z   duration_ms: 243.446824
+2026-12-08T06:38:01.9059397Z   type: 'test'
+2026-12-08T06:38:01.9059649Z   ...
+2026-12-08T06:38:01.9060116Z # Subtest: unavailable context and host lookup failure never send text
+2026-12-08T06:38:01.9060786Z ok 173 - unavailable context and host lookup failure never send text
+2026-12-08T06:38:01.9061225Z   ---
+2026-12-08T06:38:01.9061472Z   duration_ms: 15.317565
+2026-12-08T06:38:01.9061757Z   type: 'test'
+2026-12-08T06:38:01.9061999Z   ...
+2026-12-08T06:38:01.9062494Z # Subtest: uncertain disconnect retains reservation across restart
+2026-12-08T06:38:01.9063139Z ok 174 - uncertain disconnect retains reservation across restart
+2026-12-08T06:38:01.9063577Z   ---
+2026-12-08T06:38:01.9063818Z   duration_ms: 23.319686
+2026-12-08T06:38:01.9064236Z   type: 'test'
+2026-12-08T06:38:01.9064480Z   ...
+2026-12-08T06:38:01.9065033Z # Subtest: atomic menu and current-click villager filtering at Connector wire: minor
+2026-12-08T06:38:01.9066068Z ok 175 - atomic menu and current-click villager filtering at Connector wire: minor
+2026-12-08T06:38:01.9066580Z   ---
+2026-12-08T06:38:01.9066846Z   duration_ms: 152.158957
+2026-12-08T06:38:01.9067141Z   type: 'test'
+2026-12-08T06:38:01.9067392Z   ...
+2026-12-08T06:38:01.9067933Z # Subtest: atomic menu and current-click villager filtering at Connector wire: adult
+2026-12-08T06:38:01.9068740Z ok 176 - atomic menu and current-click villager filtering at Connector wire: adult
+2026-12-08T06:38:01.9069228Z   ---
+2026-12-08T06:38:01.9069484Z   duration_ms: 182.394743
+2026-12-08T06:38:01.9069766Z   type: 'test'
+2026-12-08T06:38:01.9070014Z   ...
+2026-12-08T06:38:01.9070524Z # Subtest: busy owner has no hidden queue; revocation suppresses the next text call
+2026-12-08T06:38:01.9071332Z ok 177 - busy owner has no hidden queue; revocation suppresses the next text call
+2026-12-08T06:38:01.9071841Z   ---
+2026-12-08T06:38:01.9072094Z   duration_ms: 115.993578
+2026-12-08T06:38:01.9072410Z   type: 'test'
+2026-12-08T06:38:01.9072674Z   ...
+2026-12-08T06:38:01.9073420Z # Subtest: hello length overrides host-proposed limits, with no send for tiny budgets
+2026-12-08T06:38:01.9074464Z ok 178 - hello length overrides host-proposed limits, with no send for tiny budgets
+2026-12-08T06:38:01.9074817Z   ---
+2026-12-08T06:38:01.9074977Z   duration_ms: 7.976594
+2026-12-08T06:38:01.9075162Z   type: 'test'
+2026-12-08T06:38:01.9075321Z   ...
+2026-12-08T06:38:01.9075669Z # Subtest: reentrant lookup session replacement cannot leak a filtered old-session frame
+2026-12-08T06:38:01.9076181Z ok 179 - reentrant lookup session replacement cannot leak a filtered old-session frame
+2026-12-08T06:38:01.9076513Z   ---
+2026-12-08T06:38:01.9076679Z   duration_ms: 11.116053
+2026-12-08T06:38:01.9076869Z   type: 'test'
+2026-12-08T06:38:01.9077036Z   ...
+2026-12-08T06:38:01.9077370Z # Subtest: context changes across the admission microtask are checked before reservation
+2026-12-08T06:38:01.9077871Z ok 180 - context changes across the admission microtask are checked before reservation
+2026-12-08T06:38:01.9078197Z   ---
+2026-12-08T06:38:01.9078358Z   duration_ms: 6.637059
+2026-12-08T06:38:01.9078547Z   type: 'test'
+2026-12-08T06:38:01.9078710Z   ...
+2026-12-08T06:38:01.9079050Z # Subtest: caller mutation and logger mutation cannot alter the filtered wire payload
+2026-12-08T06:38:01.9079561Z ok 181 - caller mutation and logger mutation cannot alter the filtered wire payload
+2026-12-08T06:38:01.9079890Z   ---
+2026-12-08T06:38:01.9080057Z   duration_ms: 7.529513
+2026-12-08T06:38:01.9080245Z   type: 'test'
+2026-12-08T06:38:01.9080509Z   ...
+2026-12-08T06:38:01.9080912Z # Subtest: logger revocation is rechecked after logging but before the text socket effect
+2026-12-08T06:38:01.9081426Z ok 182 - logger revocation is rechecked after logging but before the text socket effect
+2026-12-08T06:38:01.9081744Z   ---
+2026-12-08T06:38:01.9081920Z   duration_ms: 77.962947
+2026-12-08T06:38:01.9082111Z   type: 'test'
+2026-12-08T06:38:01.9082279Z   ...
+2026-12-08T06:38:01.9082662Z # Subtest: slow reentrant logger cannot consume admission then release an immediate text send
+2026-12-08T06:38:01.9083205Z ok 183 - slow reentrant logger cannot consume admission then release an immediate text send
+2026-12-08T06:38:01.9083535Z   ---
+2026-12-08T06:38:01.9083696Z   duration_ms: 94.243816
+2026-12-08T06:38:01.9084110Z   type: 'test'
+2026-12-08T06:38:01.9084328Z   ...
+2026-12-08T06:38:01.9084715Z # Subtest: slow reentrant final-context cannot consume admission then release an immediate text send
+2026-12-08T06:38:01.9085295Z ok 184 - slow reentrant final-context cannot consume admission then release an immediate text send
+2026-12-08T06:38:01.9085640Z   ---
+2026-12-08T06:38:01.9085805Z   duration_ms: 94.489289
+2026-12-08T06:38:01.9085994Z   type: 'test'
+2026-12-08T06:38:01.9086156Z   ...
+2026-12-08T06:38:01.9086506Z # Subtest: public Connector send API inventory has no request/raw/filter-bypass method
+2026-12-08T06:38:01.9087160Z ok 185 - public Connector send API inventory has no request/raw/filter-bypass method
+2026-12-08T06:38:01.9087488Z   ---
+2026-12-08T06:38:01.9087654Z   duration_ms: 0.167331
+2026-12-08T06:38:01.9087848Z   type: 'test'
+2026-12-08T06:38:01.9088009Z   ...
+2026-12-08T06:38:01.9088292Z # Subtest: strict ticket fields/types/limits validated before any I/O
+2026-12-08T06:38:01.9088688Z ok 186 - strict ticket fields/types/limits validated before any I/O
+2026-12-08T06:38:01.9088959Z   ---
+2026-12-08T06:38:01.9089118Z   duration_ms: 5.809794
+2026-12-08T06:38:01.9089301Z   type: 'test'
+2026-12-08T06:38:01.9089476Z   ...
+2026-12-08T06:38:01.9089847Z # Subtest: file persists structured JSONL and dedupes concurrently, across instances and restart
+2026-12-08T06:38:01.9090479Z ok 187 - file persists structured JSONL and dedupes concurrently, across instances and restart
+2026-12-08T06:38:01.9090869Z   ---
+2026-12-08T06:38:01.9091040Z   duration_ms: 22.762321
+2026-12-08T06:38:01.9091232Z   type: 'test'
+2026-12-08T06:38:01.9091455Z   ...
+2026-12-08T06:38:01.9091836Z # Subtest: file cross-process lock prevents duplicate writes and corrupt file fails closed
+2026-12-08T06:38:01.9092519Z ok 188 - file cross-process lock prevents duplicate writes and corrupt file fails closed
+2026-12-08T06:38:01.9092844Z   ---
+2026-12-08T06:38:01.9093018Z   duration_ms: 66.381981
+2026-12-08T06:38:01.9093210Z   type: 'test'
+2026-12-08T06:38:01.9093374Z   ...
+2026-12-08T06:38:01.9093824Z # Subtest: webhook POST uses optional env bearer and stable idempotency; duplicate receiver receipts survive restart
+2026-12-08T06:38:01.9094666Z ok 189 - webhook POST uses optional env bearer and stable idempotency; duplicate receiver receipts survive restart
+2026-12-08T06:38:01.9095056Z   ---
+2026-12-08T06:38:01.9095233Z   duration_ms: 26.06852
+2026-12-08T06:38:01.9095419Z   type: 'test'
+2026-12-08T06:38:01.9095580Z   ...
+2026-12-08T06:38:01.9096055Z # Subtest: webhook unauthenticated mode, invalid receipt, HTTP failure and timeout do not memoize success or expose secrets
+2026-12-08T06:38:01.9096759Z ok 190 - webhook unauthenticated mode, invalid receipt, HTTP failure and timeout do not memoize success or expose secrets
+2026-12-08T06:38:01.9097159Z   ---
+2026-12-08T06:38:01.9097327Z   duration_ms: 42.209
+2026-12-08T06:38:01.9097508Z   type: 'test'
+2026-12-08T06:38:01.9097672Z   ...
+2026-12-08T06:38:01.9098102Z # Subtest: GitHub lists all states with pagination, creates issue with labels and dedupes closed issue after restart
+2026-12-08T06:38:01.9098757Z ok 191 - GitHub lists all states with pagination, creates issue with labels and dedupes closed issue after restart
+2026-12-08T06:38:01.9099131Z   ---
+2026-12-08T06:38:01.9099294Z   duration_ms: 9.89425
+2026-12-08T06:38:01.9099485Z   type: 'test'
+2026-12-08T06:38:01.9099645Z   ...
+2026-12-08T06:38:01.9100009Z # Subtest: GitHub dedupe failure fails closed without POST; invalid creation receipt is rejected
+2026-12-08T06:38:01.9100562Z ok 192 - GitHub dedupe failure fails closed without POST; invalid creation receipt is rejected
+2026-12-08T06:38:01.9100974Z   ---
+2026-12-08T06:38:01.9101140Z   duration_ms: 5.975012
+2026-12-08T06:38:01.9101336Z   type: 'test'
+2026-12-08T06:38:01.9101499Z   ...
+2026-12-08T06:38:01.9101853Z # Subtest: unpair during microphone permission discards the late stream
+2026-12-08T06:38:01.9102273Z ok 193 - unpair during microphone permission discards the late stream
+2026-12-08T06:38:01.9102557Z   ---
+2026-12-08T06:38:01.9102726Z   duration_ms: 1.904246
+2026-12-08T06:38:01.9102905Z   type: 'test'
+2026-12-08T06:38:01.9103065Z   ...
+2026-12-08T06:38:01.9103373Z # Subtest: unpair discards onstop audio; ordinary stop sends one bounded turn
+2026-12-08T06:38:01.9103815Z ok 194 - unpair discards onstop audio; ordinary stop sends one bounded turn
+2026-12-08T06:38:01.9104213Z   ---
+2026-12-08T06:38:01.9104377Z   duration_ms: 1.806149
+2026-12-08T06:38:01.9104557Z   type: 'test'
+2026-12-08T06:38:01.9104717Z   ...
+2026-12-08T06:38:01.9105037Z # Subtest: old socket close cannot revoke a newly paired browser session
+2026-12-08T06:38:01.9105563Z ok 195 - old socket close cannot revoke a newly paired browser session
+2026-12-08T06:38:01.9105841Z   ---
+2026-12-08T06:38:01.9106006Z   duration_ms: 0.648172
+2026-12-08T06:38:01.9106184Z   type: 'test'
+2026-12-08T06:38:01.9106342Z   ...
+2026-12-08T06:38:01.9106776Z # Subtest: five-minute code expiry is exclusive; consumption is synchronous single-use including failed persistence
+2026-12-08T06:38:01.9107441Z ok 196 - five-minute code expiry is exclusive; consumption is synchronous single-use including failed persistence
+2026-12-08T06:38:01.9107816Z   ---
+2026-12-08T06:38:01.9107977Z   duration_ms: 2.320571
+2026-12-08T06:38:01.9108163Z   type: 'test'
+2026-12-08T06:38:01.9108322Z   ...
+2026-12-08T06:38:01.9108662Z # Subtest: durable store fsyncs a private atomic record; restart never resurrects grants
+2026-12-08T06:38:01.9109170Z ok 197 - durable store fsyncs a private atomic record; restart never resurrects grants
+2026-12-08T06:38:01.9109480Z   ---
+2026-12-08T06:38:01.9109674Z   duration_ms: 21.743302
+2026-12-08T06:38:01.9109869Z   type: 'test'
+2026-12-08T06:38:01.9110036Z   ...
+2026-12-08T06:38:01.9110509Z # Subtest: session creation and WS upgrade return 403 for missing, null, lookalike or unlisted Origin
+2026-12-08T06:38:01.9111078Z ok 198 - session creation and WS upgrade return 403 for missing, null, lookalike or unlisted Origin
+2026-12-08T06:38:01.9111423Z   ---
+2026-12-08T06:38:01.9111588Z   duration_ms: 34.463772
+2026-12-08T06:38:01.9111770Z   type: 'test'
+2026-12-08T06:38:01.9111941Z   ...
+2026-12-08T06:38:01.9112306Z # Subtest: browser confirmation waits for fsync AND Paper ready, browser cannot choose identity
+2026-12-08T06:38:01.9112846Z ok 199 - browser confirmation waits for fsync AND Paper ready, browser cannot choose identity
+2026-12-08T06:38:01.9113178Z   ---
+2026-12-08T06:38:01.9113337Z   duration_ms: 17.299427
+2026-12-08T06:38:01.9113539Z   type: 'test'
+2026-12-08T06:38:01.9113702Z   ...
+2026-12-08T06:38:01.9114214Z # Subtest: offline mock STT yields a standard mc.heard turn through real grounding and reply-filter reducers
+2026-12-08T06:38:01.9114840Z ok 200 - offline mock STT yields a standard mc.heard turn through real grounding and reply-filter reducers
+2026-12-08T06:38:01.9115204Z   ---
+2026-12-08T06:38:01.9115365Z   duration_ms: 16.500329
+2026-12-08T06:38:01.9115554Z   type: 'test'
+2026-12-08T06:38:01.9115713Z   ...
+2026-12-08T06:38:01.9116257Z # Subtest: unpair during asynchronous STT discards the late transcript and never sends a turn
+2026-12-08T06:38:01.9116921Z ok 201 - unpair during asynchronous STT discards the late transcript and never sends a turn
+2026-12-08T06:38:01.9117253Z   ---
+2026-12-08T06:38:01.9117416Z   duration_ms: 10.232418
+2026-12-08T06:38:01.9117690Z   type: 'test'
+2026-12-08T06:38:01.9117953Z   ...
+2026-12-08T06:38:01.9287067Z # Subtest: T-LOG-schema: real sockets record hello, trigger, decision, model, action and receipt; CLI joins id
+2026-12-08T06:38:01.9288321Z ok 202 - T-LOG-schema: real sockets record hello, trigger, decision, model, action and receipt; CLI joins id
+2026-12-08T06:38:01.9289138Z   ---
+2026-12-08T06:38:01.9289666Z   duration_ms: 354.453969
+2026-12-08T06:38:01.9290036Z   type: 'test'
+2026-12-08T06:38:01.9290300Z   ...
+2026-12-08T06:38:01.9917248Z # Subtest: T-LOG-complete oracle: exact multisets reject omitted, extra, duplicate, changed and uncertain results
+2026-12-08T06:38:01.9918235Z ok 203 - T-LOG-complete oracle: exact multisets reject omitted, extra, duplicate, changed and uncertain results
+2026-12-08T06:38:01.9918693Z   ---
+2026-12-08T06:38:01.9918917Z   duration_ms: 64.489457
+2026-12-08T06:38:01.9919118Z   type: 'test'
+2026-12-08T06:38:01.9919333Z   ...
+2026-12-08T06:38:02.0232676Z # Subtest: current and historical full-length bearers in helper IDs fail closed before envelope writes
+2026-12-08T06:38:02.0233458Z ok 204 - current and historical full-length bearers in helper IDs fail closed before envelope writes
+2026-12-08T06:38:02.0234134Z   ---
+2026-12-08T06:38:02.0234400Z   duration_ms: 31.429261
+2026-12-08T06:38:02.0234602Z   type: 'test'
+2026-12-08T06:38:02.0234822Z   ...
+2026-12-08T06:38:02.0427829Z # Subtest: current and historical credentials in endpoint IDs fail closed before any file row
+2026-12-08T06:38:02.0428496Z ok 205 - current and historical credentials in endpoint IDs fail closed before any file row
+2026-12-08T06:38:02.0428866Z   ---
+2026-12-08T06:38:02.0429044Z   duration_ms: 19.813668
+2026-12-08T06:38:02.0429246Z   type: 'test'
+2026-12-08T06:38:02.0429417Z   ...
+2026-12-08T06:38:02.1314100Z # Subtest: primitive credential reflections are redacted in wire files for current and historical tokens
+2026-12-08T06:38:02.1315219Z ok 206 - primitive credential reflections are redacted in wire files for current and historical tokens
+2026-12-08T06:38:02.1315845Z   ---
+2026-12-08T06:38:02.1316105Z   duration_ms: 87.788043
+2026-12-08T06:38:02.1316321Z   type: 'test'
+2026-12-08T06:38:02.1316489Z   ...
+2026-12-08T06:38:02.1316859Z # Subtest: numeric, boolean and null credential representations are removed recursively
+2026-12-08T06:38:02.1317418Z ok 207 - numeric, boolean and null credential representations are removed recursively
+2026-12-08T06:38:02.1318055Z   ---
+2026-12-08T06:38:02.1318234Z   duration_ms: 0.574251
+2026-12-08T06:38:02.1318424Z   type: 'test'
+2026-12-08T06:38:02.1318585Z   ...
+2026-12-08T06:38:02.1678615Z # Subtest: new credential matching a pending receipt body fences inherited envelope scope
+2026-12-08T06:38:02.1679235Z ok 208 - new credential matching a pending receipt body fences inherited envelope scope
+2026-12-08T06:38:02.1679580Z   ---
+2026-12-08T06:38:02.1679771Z   duration_ms: 36.826966
+2026-12-08T06:38:02.1679974Z   type: 'test'
+2026-12-08T06:38:02.1680147Z   ...
+2026-12-08T06:38:02.1790726Z # Subtest: wrong-stage trace is rejected before admission without disabling healthy endpoint
+2026-12-08T06:38:02.1791919Z ok 209 - wrong-stage trace is rejected before admission without disabling healthy endpoint
+2026-12-08T06:38:02.1792506Z   ---
+2026-12-08T06:38:02.1792770Z   duration_ms: 8.388968
+2026-12-08T06:38:02.1793084Z   type: 'test'
+2026-12-08T06:38:02.1793342Z   ...
+2026-12-08T06:38:02.1797515Z # Subtest: pre-dispatch root response is not an action receipt; post-dispatch duplicates remain visible
+2026-12-08T06:38:02.1798574Z ok 210 - pre-dispatch root response is not an action receipt; post-dispatch duplicates remain visible
+2026-12-08T06:38:02.1799158Z   ---
+2026-12-08T06:38:02.1799394Z   duration_ms: 2.392359
+2026-12-08T06:38:02.1799670Z   type: 'test'
+2026-12-08T06:38:02.1799900Z   ...
+2026-12-08T06:38:02.2015956Z # Subtest: local decision/model data scrubs current and historical credentials before hashing
+2026-12-08T06:38:02.2016886Z ok 211 - local decision/model data scrubs current and historical credentials before hashing
+2026-12-08T06:38:02.2017473Z   ---
+2026-12-08T06:38:02.2020846Z   duration_ms: 22.312837
+2026-12-08T06:38:02.2021178Z   type: 'test'
+2026-12-08T06:38:02.2021420Z   ...
+2026-12-08T06:38:02.4879086Z # Subtest: unsolicited UUID-shaped IDs are hashed; protocol-error duplicates fail completeness
+2026-12-08T06:38:02.4880138Z ok 212 - unsolicited UUID-shaped IDs are hashed; protocol-error duplicates fail completeness
+2026-12-08T06:38:02.4880531Z   ---
+2026-12-08T06:38:02.4880710Z   duration_ms: 199.45423
+2026-12-08T06:38:02.4880916Z   type: 'test'
+2026-12-08T06:38:02.4881103Z   ...
+2026-12-08T06:38:02.4881458Z # Subtest: bare-ID audit rejects same-ID requests across endpoint or generation scopes
+2026-12-08T06:38:02.4881965Z ok 213 - bare-ID audit rejects same-ID requests across endpoint or generation scopes
+2026-12-08T06:38:02.4882282Z   ---
+2026-12-08T06:38:02.4882459Z   duration_ms: 86.896972
+2026-12-08T06:38:02.4882653Z   type: 'test'
+2026-12-08T06:38:02.4882815Z   ...
+2026-12-08T06:38:03.1652869Z # Subtest: writer is exclusive to one Connector and enforces credentials at its public boundary
+2026-12-08T06:38:03.1653735Z ok 214 - writer is exclusive to one Connector and enforces credentials at its public boundary
+2026-12-08T06:38:03.1654345Z   ---
+2026-12-08T06:38:03.1654536Z   duration_ms: 677.692408
+2026-12-08T06:38:03.1654738Z   type: 'test'
+2026-12-08T06:38:03.1655208Z   ...
+2026-12-08T06:38:03.2545578Z # Subtest: audit comparison uses the same credential projection as received wire results
+2026-12-08T06:38:03.2546195Z ok 215 - audit comparison uses the same credential projection as received wire results
+2026-12-08T06:38:03.2546550Z   ---
+2026-12-08T06:38:03.2546732Z   duration_ms: 69.952243
+2026-12-08T06:38:03.2546931Z   type: 'test'
+2026-12-08T06:38:03.2547100Z   ...
+2026-12-08T06:38:03.2547496Z # Subtest: credential-redacted coordinates cannot turn changed audit evidence into equality
+2026-12-08T06:38:03.2548055Z ok 216 - credential-redacted coordinates cannot turn changed audit evidence into equality
+2026-12-08T06:38:03.2548406Z   ---
+2026-12-08T06:38:03.2548649Z   duration_ms: 18.607795
+2026-12-08T06:38:03.2548884Z   type: 'test'
+2026-12-08T06:38:03.2549051Z   ...
+2026-12-08T06:38:03.3073854Z # Subtest: verification rejects missing credentials, malformed audit rows and contradictory helper envelopes
+2026-12-08T06:38:03.3075184Z ok 217 - verification rejects missing credentials, malformed audit rows and contradictory helper envelopes
+2026-12-08T06:38:03.3076216Z   ---
+2026-12-08T06:38:03.3076551Z   duration_ms: 53.376098
+2026-12-08T06:38:03.3076853Z   type: 'test'
+2026-12-08T06:38:03.3077100Z   ...
+2026-12-08T06:38:03.4358646Z # Subtest: opaque quest resource-shaped fields and schema-key credentials are hashed, not promoted to public fields
+2026-12-08T06:38:03.4360141Z ok 218 - opaque quest resource-shaped fields and schema-key credentials are hashed, not promoted to public fields
+2026-12-08T06:38:03.4360930Z   ---
+2026-12-08T06:38:03.4361336Z   duration_ms: 126.943372
+2026-12-08T06:38:03.4361757Z   type: 'test'
+2026-12-08T06:38:03.4362103Z   ...
+2026-12-08T06:38:03.6874662Z # Subtest: T-LOG-schema: unknown fields, versions, kinds, source mismatches and missing ids fail
+2026-12-08T06:38:03.6876744Z ok 219 - T-LOG-schema: unknown fields, versions, kinds, source mismatches and missing ids fail
+2026-12-08T06:38:03.6877303Z   ---
+2026-12-08T06:38:03.6877589Z   duration_ms: 252.69844
+2026-12-08T06:38:03.6877890Z   type: 'test'
+2026-12-08T06:38:03.6878120Z   ...
+2026-12-08T06:38:03.6878877Z # Subtest: privacy defaults hash text, notes, menu/model content and unknown strings, preserving structural receipt fields
+2026-12-08T06:38:03.6880042Z ok 220 - privacy defaults hash text, notes, menu/model content and unknown strings, preserving structural receipt fields
+2026-12-08T06:38:03.6880675Z   ---
+2026-12-08T06:38:03.6880919Z   duration_ms: 0.348342
+2026-12-08T06:38:03.6881178Z   type: 'test'
+2026-12-08T06:38:03.6881418Z   ...
+2026-12-08T06:38:03.7055038Z # Subtest: trace provenance: no foreign, cloned, cross-body or old-generation context may dispatch
+2026-12-08T06:38:03.7056043Z ok 221 - trace provenance: no foreign, cloned, cross-body or old-generation context may dispatch
+2026-12-08T06:38:03.7056612Z   ---
+2026-12-08T06:38:03.7056883Z   duration_ms: 18.014434
+2026-12-08T06:38:03.7057180Z   type: 'test'
+2026-12-08T06:38:03.7057418Z   ...
+2026-12-08T06:38:03.7125782Z # Subtest: log write failure fences dispatch and file creation never overwrites or follows symlinks
+2026-12-08T06:38:03.7126803Z ok 222 - log write failure fences dispatch and file creation never overwrites or follows symlinks
+2026-12-08T06:38:03.7127375Z   ---
+2026-12-08T06:38:03.7127628Z   duration_ms: 7.175233
+2026-12-08T06:38:03.7127915Z   type: 'test'
+2026-12-08T06:38:03.7128159Z   ...
+2026-12-08T06:38:03.7192214Z # Subtest: local refusals and reentrant legacy log callbacks do not create phantom wire actions
+2026-12-08T06:38:03.7193238Z ok 223 - local refusals and reentrant legacy log callbacks do not create phantom wire actions
+2026-12-08T06:38:03.7193760Z   ---
+2026-12-08T06:38:03.7194203Z   duration_ms: 6.482475
+2026-12-08T06:38:03.7194505Z   type: 'test'
+2026-12-08T06:38:03.7194760Z   ...
+2026-12-08T06:38:03.7321141Z # Subtest: missing action ids fail lookup, and local uncertainty never becomes a received result
+2026-12-08T06:38:03.7322688Z ok 224 - missing action ids fail lookup, and local uncertainty never becomes a received result
+2026-12-08T06:38:03.7323439Z   ---
+2026-12-08T06:38:03.7323791Z   duration_ms: 12.532332
+2026-12-08T06:38:03.7324358Z   type: 'test'
+2026-12-08T06:38:03.7324607Z   ...
+2026-12-08T06:38:03.8773746Z # Subtest: receipt-triggered decisions retain the exact causal ancestor, excluding sibling decisions
+2026-12-08T06:38:03.8774973Z ok 225 - receipt-triggered decisions retain the exact causal ancestor, excluding sibling decisions
+2026-12-08T06:38:03.8775560Z   ---
+2026-12-08T06:38:03.8775819Z   duration_ms: 145.458318
+2026-12-08T06:38:03.8776132Z   type: 'test'
+2026-12-08T06:38:03.8776382Z   ...
+2026-12-08T06:38:04.0106766Z # Subtest: receipt-chain lookup bounds each decision model call at its dependent action dispatch
+2026-12-08T06:38:04.0107788Z ok 226 - receipt-chain lookup bounds each decision model call at its dependent action dispatch
+2026-12-08T06:38:04.0108368Z   ---
+2026-12-08T06:38:04.0108636Z   duration_ms: 133.023884
+2026-12-08T06:38:04.0108934Z   type: 'test'
+2026-12-08T06:38:04.0109223Z   ...
+2026-12-08T06:38:04.3134094Z # Subtest: CLI rejects incomplete crash tails and cross-helper trace contexts cannot dispatch
+2026-12-08T06:38:04.3135101Z ok 227 - CLI rejects incomplete crash tails and cross-helper trace contexts cannot dispatch
+2026-12-08T06:38:04.3135651Z   ---
+2026-12-08T06:38:04.3135867Z   duration_ms: 302.737184
+2026-12-08T06:38:04.3136071Z   type: 'test'
+2026-12-08T06:38:04.3136242Z   ...
+2026-12-08T06:38:04.5747779Z # Subtest: lookup excludes later model calls on reused decisions and retains every duplicate event-correlated receipt
+2026-12-08T06:38:04.5748695Z ok 228 - lookup excludes later model calls on reused decisions and retains every duplicate event-correlated receipt
+2026-12-08T06:38:04.5749178Z   ---
+2026-12-08T06:38:04.5749392Z   duration_ms: 261.371517
+2026-12-08T06:38:04.5749605Z   type: 'test'
+2026-12-08T06:38:04.5749779Z   ...
+2026-12-08T06:38:04.6018105Z # Subtest: tiny synthetic bearer preserves schema framing and original action IDs without logging auth
+2026-12-08T06:38:04.6025663Z ok 229 - tiny synthetic bearer preserves schema framing and original action IDs without logging auth
+2026-12-08T06:38:04.6026135Z   ---
+2026-12-08T06:38:04.6026393Z   duration_ms: 27.386718
+2026-12-08T06:38:04.6026694Z   type: 'test'
+2026-12-08T06:38:04.6026868Z   ...
+2026-12-08T06:38:04.6698299Z # Subtest: lookup cannot substitute a foreign-endpoint or new-generation unmatched receipt for missing work
+2026-12-08T06:38:04.6699516Z ok 230 - lookup cannot substitute a foreign-endpoint or new-generation unmatched receipt for missing work
+2026-12-08T06:38:04.6700125Z   ---
+2026-12-08T06:38:04.6700393Z   duration_ms: 67.582182
+2026-12-08T06:38:04.6700679Z   type: 'test'
+2026-12-08T06:38:04.6700925Z   ...
+2026-12-08T06:38:04.8524164Z # Subtest: reader rejects wrong-ID receipts and decision/model edges with impossible parent roles
+2026-12-08T06:38:04.8525112Z ok 231 - reader rejects wrong-ID receipts and decision/model edges with impossible parent roles
+2026-12-08T06:38:04.8525583Z   ---
+2026-12-08T06:38:04.8525971Z   duration_ms: 182.582745
+2026-12-08T06:38:04.8526310Z   type: 'test'
+2026-12-08T06:38:04.8526637Z   ...
+2026-12-08T06:38:04.8668960Z # Subtest: arbitrary unmatched response IDs are hashed in payload and correlation, not retained as private text
+2026-12-08T06:38:04.8670137Z ok 232 - arbitrary unmatched response IDs are hashed in payload and correlation, not retained as private text
+2026-12-08T06:38:04.8670848Z   ---
+2026-12-08T06:38:04.8671215Z   duration_ms: 15.239847
+2026-12-08T06:38:04.8671722Z   type: 'test'
+2026-12-08T06:38:04.8672095Z   ...
+2026-12-08T06:38:04.8793646Z 1..232
+2026-12-08T06:38:04.8794005Z # tests 232
+2026-12-08T06:38:04.8794202Z # suites 0
+2026-12-08T06:38:04.8794478Z # pass 231
+2026-12-08T06:38:04.8794746Z # fail 0
+2026-12-08T06:38:04.8794914Z # cancelled 0
+2026-12-08T06:38:04.8795098Z # skipped 1
+2026-12-08T06:38:04.8795280Z # todo 0
+2026-12-08T06:38:04.8795470Z # duration_ms 22737.190082
+2026-12-08T06:38:04.8984376Z ##[group]Run actions/setup-python@v5
+2026-12-08T06:38:04.8984625Z with:
+2026-12-08T06:38:04.8984805Z   python-version: 3.12
+2026-12-08T06:38:04.8984997Z   check-latest: false
+2026-12-08T06:38:04.8987088Z   token: ***
+2026-12-08T06:38:04.8987280Z   update-environment: true
+2026-12-08T06:38:04.8987503Z   allow-prereleases: false
+2026-12-08T06:38:04.8987692Z   freethreaded: false
+2026-12-08T06:38:04.8987874Z ##[endgroup]
+2026-12-08T06:38:05.0062649Z ##[group]Installed versions
+2026-12-08T06:38:05.0344852Z (node:2683) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-08T06:38:05.0345679Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-08T06:38:05.0346220Z Successfully set up CPython (3.12.16)
+2026-12-08T06:38:05.0346635Z ##[endgroup]
+2026-12-08T06:38:05.0460897Z ##[group]Run python3 -m pip install --require-hashes -r connector/runtime/requirements.txt
+2026-12-08T06:38:05.0461417Z [36;1mpython3 -m pip install --require-hashes -r connector/runtime/requirements.txt[0m
+2026-12-08T06:38:05.0462011Z [36;1mpython3 -m unittest discover -s connector/runtime -p 'test_*.py' -v[0m
+2026-12-08T06:38:05.0462370Z [36;1mpython3 connector/runtime/run_conformance.py[0m
+2026-12-08T06:38:05.0499785Z shell: /usr/bin/bash -e {0}
+2026-12-08T06:38:05.0500006Z env:
+2026-12-08T06:38:05.0500239Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T06:38:05.0500629Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-08T06:38:05.0500977Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T06:38:05.0501284Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T06:38:05.0501579Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-08T06:38:05.0501909Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-08T06:38:05.0502165Z ##[endgroup]
+2026-12-08T06:38:06.3012500Z Collecting attrs==26.1.0 (from -r connector/runtime/requirements.txt (line 3))
+2026-12-08T06:38:06.3474668Z   Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+2026-12-08T06:38:06.4321475Z Collecting cbor2==5.9.0 (from -r connector/runtime/requirements.txt (line 9))
+2026-12-08T06:38:06.4432031Z   Downloading cbor2-5.9.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (288 kB)
+2026-12-08T06:38:06.4765435Z Collecting jsonschema==4.25.1 (from -r connector/runtime/requirements.txt (line 55))
+2026-12-08T06:38:06.4865322Z   Downloading jsonschema-4.25.1-py3-none-any.whl (90 kB)
+2026-12-08T06:38:06.5880668Z Collecting jsonschema-specifications==2025.9.1 (from -r connector/runtime/requirements.txt (line 59))
+2026-12-08T06:38:06.5980063Z   Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)
+2026-12-08T06:38:06.6296595Z Collecting referencing==0.37.0 (from -r connector/runtime/requirements.txt (line 63))
+2026-12-08T06:38:06.6403823Z   Downloading referencing-0.37.0-py3-none-any.whl (26 kB)
+2026-12-08T06:38:06.8507812Z Collecting rpds-py==2026.9.1 (from -r connector/runtime/requirements.txt (line 69))
+2026-12-08T06:38:06.8607193Z   Downloading rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (371 kB)
+2026-12-08T06:38:06.8818240Z Collecting typing-extensions==4.16.0 (from -r connector/runtime/requirements.txt (line 201))
+2026-12-08T06:38:06.8914477Z   Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+2026-12-08T06:38:06.9890712Z Installing collected packages: typing-extensions, rpds-py, cbor2, attrs, referencing, jsonschema-specifications, jsonschema
+2026-12-08T06:38:07.2082328Z 
+2026-12-08T06:38:07.2093537Z Successfully installed attrs-26.1.0 cbor2-5.9.0 jsonschema-4.25.1 jsonschema-specifications-2025.9.1 referencing-0.37.0 rpds-py-2026.9.1 typing-extensions-4.16.0
+2026-12-08T06:38:08.0089500Z test_action_deadline_requires_wire_rounding_margin (product.test_contract.ContractTests.test_action_deadline_requires_wire_rounding_margin) ... ok
+2026-12-08T06:38:08.0119390Z test_action_identity_and_authorization (product.test_contract.ContractTests.test_action_identity_and_authorization) ... ok
+2026-12-08T06:38:08.0127701Z test_actual_wire_identifiers_not_uuid_owner_assumptions (product.test_contract.ContractTests.test_actual_wire_identifiers_not_uuid_owner_assumptions) ... ok
+2026-12-08T06:38:08.0145847Z test_bounds_and_exact_backend (product.test_contract.ContractTests.test_bounds_and_exact_backend) ... ok
+2026-12-08T06:38:08.0241114Z test_canonical_absolute_paths (product.test_contract.ContractTests.test_canonical_absolute_paths) ... ok
+2026-12-08T06:38:08.0249744Z test_distinct_goal_coordinates (product.test_contract.ContractTests.test_distinct_goal_coordinates) ... ok
+2026-12-08T06:38:08.0286590Z test_duplicate_servers_and_required_binding (product.test_contract.ContractTests.test_duplicate_servers_and_required_binding) ... ok
+2026-12-08T06:38:08.0308909Z test_goal_hash_covers_all_goal_identity (product.test_contract.ContractTests.test_goal_hash_covers_all_goal_identity) ... ok
+2026-12-08T06:38:08.0326603Z test_in_memory_size_bound (product.test_contract.ContractTests.test_in_memory_size_bound) ... ok
+2026-12-08T06:38:08.0438162Z test_integer_fields_reject_bools_strings_and_floats (product.test_contract.ContractTests.test_integer_fields_reject_bools_strings_and_floats) ... ok
+2026-12-08T06:38:08.1689270Z test_json_loader_strict_duplicates_nonfinite_utf8_and_size (product.test_contract.ContractTests.test_json_loader_strict_duplicates_nonfinite_utf8_and_size) ... ok
+2026-12-08T06:38:08.1711645Z test_json_only_python_values_and_finiteness (product.test_contract.ContractTests.test_json_only_python_values_and_finiteness) ... ok
+2026-12-08T06:38:08.1733067Z test_loopback_and_secure_urls (product.test_contract.ContractTests.test_loopback_and_secure_urls) ... ok
+2026-12-08T06:38:08.1791290Z test_no_success_promotion (product.test_contract.ContractTests.test_no_success_promotion) ... ok
+2026-12-08T06:38:08.1800768Z test_required_fields (product.test_contract.ContractTests.test_required_fields) ... ok
+2026-12-08T06:38:08.1813548Z test_resume_always_closed_even_with_forged_authority (product.test_contract.ContractTests.test_resume_always_closed_even_with_forged_authority) ... ok
+2026-12-08T06:38:08.1864576Z test_unknown_closed_nested_fields (product.test_contract.ContractTests.test_unknown_closed_nested_fields) ... ok
+2026-12-08T06:38:08.2006922Z test_url_rejections (product.test_contract.ContractTests.test_url_rejections) ... ok
+2026-12-08T06:38:08.2016010Z test_valid_inputs_return_identity_without_mutation (product.test_contract.ContractTests.test_valid_inputs_return_identity_without_mutation) ... ok
+2026-12-08T06:38:08.2023998Z test_versions_no_boolean_float_or_coercion (product.test_contract.ContractTests.test_versions_no_boolean_float_or_coercion) ... ok
+2026-12-08T06:38:08.2060892Z test_corrupt_or_nonprivate_journal_does_not_become_new_instruction (product.test_supervisor.SupervisorTests.test_corrupt_or_nonprivate_journal_does_not_become_new_instruction) ... ok
+2026-12-08T06:38:08.2133170Z test_dispatched_history_cannot_be_rewritten_removed_or_reordered (product.test_supervisor.SupervisorTests.test_dispatched_history_cannot_be_rewritten_removed_or_reordered) ... ok
+2026-12-08T06:38:08.2155844Z test_exact_prepared_mapping_is_single_use (product.test_supervisor.SupervisorTests.test_exact_prepared_mapping_is_single_use) ... ok
+2026-12-08T06:38:08.2169266Z test_exclusive_new_write_refuses_existing_or_symlink (product.test_supervisor.SupervisorTests.test_exclusive_new_write_refuses_existing_or_symlink) ... ok
+2026-12-08T06:38:08.2497305Z test_existing_job_refuses_before_any_backend_or_binding_process (product.test_supervisor.SupervisorTests.test_existing_job_refuses_before_any_backend_or_binding_process) ... ok
+2026-12-08T06:38:08.2543658Z test_goal_and_authorization_and_audit_cannot_be_rebound (product.test_supervisor.SupervisorTests.test_goal_and_authorization_and_audit_cannot_be_rebound) ... ok
+2026-12-08T06:38:08.2574626Z test_no_mapping_or_modified_args_cannot_dispatch (product.test_supervisor.SupervisorTests.test_no_mapping_or_modified_args_cannot_dispatch) ... ok
+2026-12-08T06:38:08.2585577Z test_no_process_or_grant_means_unready (product.test_supervisor.SupervisorTests.test_no_process_or_grant_means_unready) ... ok
+2026-12-08T06:38:08.2622866Z test_real_atomic_close_marks_unsettled_uncertain_without_changing_envelope (product.test_supervisor.SupervisorTests.test_real_atomic_close_marks_unsettled_uncertain_without_changing_envelope) ... ok
+2026-12-08T06:38:08.2640231Z test_unready_never_authorizes_prepared_action (product.test_supervisor.SupervisorTests.test_unready_never_authorizes_prepared_action) ... ok
+2026-12-08T06:38:08.3996025Z test_foreign_malformed_or_nonkill_notification_cannot_set_latch (test_adapter_kill.AdapterKillTests.test_foreign_malformed_or_nonkill_notification_cannot_set_latch) ... ok
+2026-12-08T06:38:08.4295609Z test_kill_precedes_earlier_private_event_in_same_poll (test_adapter_kill.AdapterKillTests.test_kill_precedes_earlier_private_event_in_same_poll) ... ok
+2026-12-08T06:38:08.4842804Z test_kill_without_subscription_persists_and_drops_buffered_results (test_adapter_kill.AdapterKillTests.test_kill_without_subscription_persists_and_drops_buffered_results) ... ok
+2026-12-08T06:38:08.5010655Z test_action_encoding_cannot_cross_deadline (test_aide_session.AuthorityRaceTests.test_action_encoding_cannot_cross_deadline) ... ok
+2026-12-08T06:38:08.5166222Z test_close_cancels_inflight_dial_and_denies_second_start (test_aide_session.AuthorityRaceTests.test_close_cancels_inflight_dial_and_denies_second_start) ... ok
+2026-12-08T06:38:08.5195522Z test_delayed_hello_does_not_extend_expired_grant (test_aide_session.AuthorityRaceTests.test_delayed_hello_does_not_extend_expired_grant) ... ok
+2026-12-08T06:38:08.5233457Z test_duplicate_positive_admission_fails_closed (test_aide_session.AuthorityRaceTests.test_duplicate_positive_admission_fails_closed) ... ok
+2026-12-08T06:38:08.5289351Z test_escaped_jsonl_is_bounded_before_write (test_aide_session.AuthorityRaceTests.test_escaped_jsonl_is_bounded_before_write) ... ok
+2026-12-08T06:38:08.5317445Z test_outcome_before_admission_is_never_released (test_aide_session.AuthorityRaceTests.test_outcome_before_admission_is_never_released) ... ok
+2026-12-08T06:38:08.5355218Z test_queued_unsent_action_cannot_accept_receipts (test_aide_session.AuthorityRaceTests.test_queued_unsent_action_cannot_accept_receipts) ... ok
+2026-12-08T06:38:08.7072054Z test_ready_before_overdue_timer_cannot_write_private_data (test_aide_session.AuthorityRaceTests.test_ready_before_overdue_timer_cannot_write_private_data) ... Executing <Task pending name='Task-57' coro=<AuthorityRaceTests.test_ready_before_overdue_timer_cannot_write_private_data() running at /home/runner/work/craftmax/craftmax/connector/runtime/test_aide_session.py:250> cb=[_run_until_complete_cb() at /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py:181] created at /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py:100> took 0.169 seconds
+2026-12-08T06:38:08.7077678Z ok
+2026-12-08T06:38:08.7132029Z test_resolved_reply_not_released_after_action_expiry_during_drain (test_aide_session.AuthorityRaceTests.test_resolved_reply_not_released_after_action_expiry_during_drain) ... ok
+2026-12-08T06:38:08.7183223Z test_resolved_reply_not_released_after_epoch_change_during_drain (test_aide_session.AuthorityRaceTests.test_resolved_reply_not_released_after_epoch_change_during_drain) ... ok
+2026-12-08T06:38:08.7237316Z test_resolved_reply_not_released_after_grant_expiry_during_drain (test_aide_session.AuthorityRaceTests.test_resolved_reply_not_released_after_grant_expiry_during_drain) ... ok
+2026-12-08T06:38:08.7288339Z test_resolved_reply_not_released_after_stop_during_drain (test_aide_session.AuthorityRaceTests.test_resolved_reply_not_released_after_stop_during_drain) ... ok
+2026-12-08T06:38:08.8339688Z test_blocked_private_writer_cannot_cross_expiry_with_peer_stopped (test_aide_session.ExclusiveExpiryTests.test_blocked_private_writer_cannot_cross_expiry_with_peer_stopped) ... Executing <Task pending name='Task-92' coro=<ExclusiveExpiryTests.test_blocked_private_writer_cannot_cross_expiry_with_peer_stopped() running at /home/runner/work/craftmax/craftmax/connector/runtime/test_aide_session.py:393> wait_for=<Future pending cb=[Task.task_wakeup()] created at /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py:448> cb=[_run_until_complete_cb() at /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py:181] created at /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py:100> took 0.104 seconds
+2026-12-08T06:38:11.5133256Z ok
+2026-12-08T06:38:11.5485189Z test_queued_private_event_revoked_on_grant_expiry (test_aide_session.RevocationQueueTests.test_queued_private_event_revoked_on_grant_expiry) ... ok
+2026-12-08T06:38:11.5739168Z test_queued_private_event_revoked_on_grant_replacement (test_aide_session.RevocationQueueTests.test_queued_private_event_revoked_on_grant_replacement) ... ok
+2026-12-08T06:38:11.5991504Z test_queued_private_event_revoked_on_kill (test_aide_session.RevocationQueueTests.test_queued_private_event_revoked_on_kill) ... ok
+2026-12-08T06:38:11.7542718Z test_aide_delivery_failure_stops_endpoint (test_aide_session.SessionTests.test_aide_delivery_failure_stops_endpoint) ... Executing <Task pending name='Task-125' coro=<SessionTests.asyncSetUp() running at /home/runner/work/craftmax/craftmax/connector/runtime/test_aide_session.py:426> wait_for=<Future pending cb=[Task.task_wakeup()] created at /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py:448> cb=[_run_until_complete_cb() at /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py:181] created at /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py:100> took 0.154 seconds
+2026-12-08T06:38:13.1737317Z ok
+2026-12-08T06:38:14.1208470Z test_backend_close_revokes_endpoint_session (test_aide_session.SessionTests.test_backend_close_revokes_endpoint_session) ... Executing <Task pending name='Task-134' coro=<SessionTests.asyncSetUp() running at /home/runner/work/craftmax/craftmax/connector/runtime/test_aide_session.py:426> wait_for=<Future pending cb=[Task.task_wakeup()] created at /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py:448> cb=[_run_until_complete_cb() at /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py:181] created at /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py:100> took 0.946 seconds
+2026-12-08T06:38:14.9256359Z ok
+2026-12-08T06:38:15.8686034Z test_blocked_aide_event_ack_does_not_delay_kill_fence (test_aide_session.SessionTests.test_blocked_aide_event_ack_does_not_delay_kill_fence) ... ok
+2026-12-08T06:38:18.2955877Z test_pending_deadline_stops_session_without_replay (test_aide_session.SessionTests.test_pending_deadline_stops_session_without_replay) ... ok
+2026-12-08T06:38:19.2523744Z test_real_action_and_exact_retry (test_aide_session.SessionTests.test_real_action_and_exact_retry) ... ok
+2026-12-08T06:38:19.2528873Z test_real_aide_backend_echo (test_aide_session.SessionTests.test_real_aide_backend_echo) ... skipped 'requires pinned private AIDE and working bwrap'
+2026-12-08T06:38:19.5638102Z test_request_snapshot_survives_caller_mutation (test_aide_session.SessionTests.test_request_snapshot_survives_caller_mutation) ... Executing <Task pending name='Task-172' coro=<SessionTests.asyncSetUp() running at /home/runner/work/craftmax/craftmax/connector/runtime/test_aide_session.py:426> wait_for=<Future pending cb=[Task.task_wakeup()] created at /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py:448> cb=[_run_until_complete_cb() at /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/base_events.py:181] created at /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/asyncio/runners.py:100> took 0.310 seconds
+2026-12-08T06:38:20.7542290Z ok
+2026-12-08T06:38:21.5800220Z test_wrong_agent_denied_before_wire (test_aide_session.SessionTests.test_wrong_agent_denied_before_wire) ... ok
+2026-12-08T06:38:21.5814398Z test_action_is_lossless_and_does_not_mutate_inputs (test_aide_shim.MappingTests.test_action_is_lossless_and_does_not_mutate_inputs) ... ok
+2026-12-08T06:38:21.5828808Z test_admission_is_not_completion (test_aide_shim.MappingTests.test_admission_is_not_completion) ... ok
+2026-12-08T06:38:21.5832338Z test_binding_scope_is_detached_and_immutable (test_aide_shim.MappingTests.test_binding_scope_is_detached_and_immutable) ... ok
+2026-12-08T06:38:21.5847507Z test_foreign_agent_scope_and_coglet_denied (test_aide_shim.MappingTests.test_foreign_agent_scope_and_coglet_denied) ... ok
+2026-12-08T06:38:21.5856940Z test_json_safe_boundary_integers_preserved (test_aide_shim.MappingTests.test_json_safe_boundary_integers_preserved) ... ok
+2026-12-08T06:38:21.5895203Z test_kill_health_pass_without_reset_or_translation_to_actions (test_aide_shim.MappingTests.test_kill_health_pass_without_reset_or_translation_to_actions) ... ok
+2026-12-08T06:38:21.5921575Z test_malformed_unknown_fields_floats_and_missing_authority_denied (test_aide_shim.MappingTests.test_malformed_unknown_fields_floats_and_missing_authority_denied) ... ok
+2026-12-08T06:38:21.5930113Z test_nested_event_json_unsafe_integers_refused (test_aide_shim.MappingTests.test_nested_event_json_unsafe_integers_refused) ... ok
+2026-12-08T06:38:21.5945423Z test_nested_outcome_json_unsafe_integers_refused (test_aide_shim.MappingTests.test_nested_outcome_json_unsafe_integers_refused) ... ok
+2026-12-08T06:38:21.5954606Z test_reserved_world_kind_is_wrapped_not_aide_control (test_aide_shim.MappingTests.test_reserved_world_kind_is_wrapped_not_aide_control) ... ok
+2026-12-08T06:38:21.5960477Z test_scope_bool_is_not_integer_authority (test_aide_shim.MappingTests.test_scope_bool_is_not_integer_authority) ... ok
+2026-12-08T06:38:21.6038480Z test_terminal_success_and_failure_are_preserved (test_aide_shim.MappingTests.test_terminal_success_and_failure_are_preserved) ... ok
+2026-12-08T06:38:21.6047921Z test_unknown_surface_message_and_oversized_event_refused (test_aide_shim.MappingTests.test_unknown_surface_message_and_oversized_event_refused) ... ok
+2026-12-08T06:38:21.6080899Z test_unmatched_outcomes_never_complete_aide_request (test_aide_shim.MappingTests.test_unmatched_outcomes_never_complete_aide_request) ... ok
+2026-12-08T06:38:23.1235459Z test_kill_notification_and_postkill_refusal_are_preserved (test_aide_shim.SocketMappingTests.test_kill_notification_and_postkill_refusal_are_preserved) ... ok
+2026-12-08T06:38:23.9925666Z test_stale_epoch_is_aide_error_not_success (test_aide_shim.SocketMappingTests.test_stale_epoch_is_aide_error_not_success) ... ok
+2026-12-08T06:38:25.2493985Z test_translated_action_real_custody_and_exact_retry (test_aide_shim.SocketMappingTests.test_translated_action_real_custody_and_exact_retry) ... ok
+2026-12-08T06:38:26.9404726Z test_authenticated_dispatch_durable_exact_retry_and_conflict (test_binding.RuntimeTests.test_authenticated_dispatch_durable_exact_retry_and_conflict) ... ok
+2026-12-08T06:38:27.4735650Z test_child_uses_custody_snapshot_not_replaced_config_path (test_binding.RuntimeTests.test_child_uses_custody_snapshot_not_replaced_config_path) ... ok
+2026-12-08T06:38:27.6004715Z test_duplicate_private_event_owners_refused (test_binding.RuntimeTests.test_duplicate_private_event_owners_refused) ... ok
+2026-12-08T06:38:28.8430583Z test_epoch_coglet_and_arguments_denied_before_endpoint (test_binding.RuntimeTests.test_epoch_coglet_and_arguments_denied_before_endpoint) ... ok
+2026-12-08T06:38:29.9576331Z test_expired_dispatch_lease_cannot_be_revived_before_watchdog_callback (test_binding.RuntimeTests.test_expired_dispatch_lease_cannot_be_revived_before_watchdog_callback) ... ok
+2026-12-08T06:38:31.1132437Z test_fractional_selected_events_cross_authenticated_sdk_and_node_ws (test_binding.RuntimeTests.test_fractional_selected_events_cross_authenticated_sdk_and_node_ws) ... ok
+2026-12-08T06:38:33.7722613Z test_grant_expiry_during_child_wire_fsync_prevents_send (test_binding.RuntimeTests.test_grant_expiry_during_child_wire_fsync_prevents_send) ... FAIL
+2026-12-08T06:38:36.4956871Z test_grant_expiry_during_parent_stall_prevents_child_dispatch (test_binding.RuntimeTests.test_grant_expiry_during_parent_stall_prevents_child_dispatch) ... ok
+2026-12-08T06:38:39.1829187Z test_grant_expiry_fences_endpoint_and_new_admission (test_binding.RuntimeTests.test_grant_expiry_fences_endpoint_and_new_admission) ... ok
+2026-12-08T06:38:40.8752455Z test_kill_marker_survives_restart_and_only_local_reset_clears (test_binding.RuntimeTests.test_kill_marker_survives_restart_and_only_local_reset_clears) ... ok
+2026-12-08T06:38:41.8321470Z test_kill_stops_child_latches_and_denies (test_binding.RuntimeTests.test_kill_stops_child_latches_and_denies) ... ok
+2026-12-08T06:38:43.6976466Z test_ledger_restart_preserves_terminal_without_resend (test_binding.RuntimeTests.test_ledger_restart_preserves_terminal_without_resend) ... ok
+2026-12-08T06:38:43.8351919Z test_local_kill_fences_queued_private_frame_before_runtime_write (test_binding.RuntimeTests.test_local_kill_fences_queued_private_frame_before_runtime_write) ... ok
+2026-12-08T06:38:44.0915669Z test_lost_ledger_and_rebinding_fail_closed (test_binding.RuntimeTests.test_lost_ledger_and_rebinding_fail_closed) ... ok
+2026-12-08T06:38:45.1365589Z test_numeric_reflection_is_redacted_in_actual_child_audit (test_binding.RuntimeTests.test_numeric_reflection_is_redacted_in_actual_child_audit) ... ok
+2026-12-08T06:38:47.1462831Z test_one_deadline_terminalizes_other_actions_in_shared_stop_domain (test_binding.RuntimeTests.test_one_deadline_terminalizes_other_actions_in_shared_stop_domain) ... ok
+2026-12-08T06:38:48.5599816Z test_parent_hang_lease_closes_endpoint_without_runtime_ack (test_binding.RuntimeTests.test_parent_hang_lease_closes_endpoint_without_runtime_ack) ... ok
+2026-12-08T06:38:48.7916059Z test_pinned_sdk_is_exact (test_binding.RuntimeTests.test_pinned_sdk_is_exact) ... ok
+2026-12-08T06:38:48.9357956Z test_poll_child_restores_exact_mask_on_success_and_exception (test_binding.RuntimeTests.test_poll_child_restores_exact_mask_on_success_and_exception) ... ok
+2026-12-08T06:38:49.4222308Z test_poll_does_not_swallow_current_child_pipe_failure (test_binding.RuntimeTests.test_poll_does_not_swallow_current_child_pipe_failure) ... ok
+2026-12-08T06:38:49.5239046Z test_private_directory_and_uid_required (test_binding.RuntimeTests.test_private_directory_and_uid_required) ... ok
+2026-12-08T06:38:49.6610187Z test_private_output_cannot_cross_grant_expiry_after_queue_check (test_binding.RuntimeTests.test_private_output_cannot_cross_grant_expiry_after_queue_check) ... ok
+2026-12-08T06:38:50.2776302Z test_receive_eof_bounds_stderr_with_inherited_writer (test_binding.RuntimeTests.test_receive_eof_bounds_stderr_with_inherited_writer) ... ok
+2026-12-08T06:38:50.4227560Z test_runtime_closed_before_queued_write_disconnects_cleanly (test_binding.RuntimeTests.test_runtime_closed_before_queued_write_disconnects_cleanly) ... ok
+2026-12-08T06:38:52.5566291Z test_runtime_reset_with_unread_health_stops_cleanly (test_binding.RuntimeTests.test_runtime_reset_with_unread_health_stops_cleanly) ... ok
+2026-12-08T06:38:53.0825702Z test_same_connection_route_aba_cannot_retarget_queued_intent (test_binding.RuntimeTests.test_same_connection_route_aba_cannot_retarget_queued_intent) ... ok
+2026-12-08T06:38:53.9664180Z test_signal_inside_endpoint_poll_retains_live_kill_and_terminal_custody (test_binding.RuntimeTests.test_signal_inside_endpoint_poll_retains_live_kill_and_terminal_custody) ... ok
+2026-12-08T06:38:55.0585705Z test_signal_inside_locked_endpoint_poll_preserves_kill_custody (test_binding.RuntimeTests.test_signal_inside_locked_endpoint_poll_preserves_kill_custody) ... ok
+2026-12-08T06:38:56.2576731Z test_signal_inside_locked_endpoint_send_preserves_kill_custody (test_binding.RuntimeTests.test_signal_inside_locked_endpoint_send_preserves_kill_custody) ... ok
+2026-12-08T06:38:57.4393685Z test_slow_child_start_arms_only_after_ready (test_binding.RuntimeTests.test_slow_child_start_arms_only_after_ready) ... ok
+2026-12-08T06:38:59.0403487Z test_uncertain_crash_recovers_failed_no_effect_replay (test_binding.RuntimeTests.test_uncertain_crash_recovers_failed_no_effect_replay) ... ok
+2026-12-08T06:38:59.6003820Z test_wrong_pid_receives_no_capabilities (test_binding.RuntimeTests.test_wrong_pid_receives_no_capabilities) ... ok
+2026-12-08T06:38:59.6283096Z test_integers_and_plain_shapes_pass_unchanged (test_event_numbers.EventNumberTests.test_integers_and_plain_shapes_pass_unchanged) ... ok
+2026-12-08T06:38:59.6549782Z test_nested_literal_marker_and_prototype_keys_are_not_interpreted (test_event_numbers.EventNumberTests.test_nested_literal_marker_and_prototype_keys_are_not_interpreted) ... ok
+2026-12-08T06:38:59.6552440Z test_nonfinite_nonjson_and_depth_fail_closed (test_event_numbers.EventNumberTests.test_nonfinite_nonjson_and_depth_fail_closed) ... ok
+2026-12-08T06:38:59.8642448Z test_shortest_decimal_roundtrips_binary64_through_json_safe_profile (test_event_numbers.EventNumberTests.test_shortest_decimal_roundtrips_binary64_through_json_safe_profile) ... ok
+2026-12-08T06:38:59.8643393Z 
+2026-12-08T06:38:59.8643663Z ======================================================================
+2026-12-08T06:38:59.8645123Z FAIL: test_grant_expiry_during_child_wire_fsync_prevents_send (test_binding.RuntimeTests.test_grant_expiry_during_child_wire_fsync_prevents_send)
+2026-12-08T06:38:59.8646110Z ----------------------------------------------------------------------
+2026-12-08T06:38:59.8646601Z Traceback (most recent call last):
+2026-12-08T06:38:59.8647361Z   File "/home/runner/work/craftmax/craftmax/connector/runtime/test_binding.py", line 881, in test_grant_expiry_during_child_wire_fsync_prevents_send
+2026-12-08T06:38:59.8647925Z     self.expiry_dispatch(block_audit=True)
+2026-12-08T06:38:59.8648405Z   File "/home/runner/work/craftmax/craftmax/connector/runtime/test_binding.py", line 874, in expiry_dispatch
+2026-12-08T06:38:59.8648971Z     self.assertTrue(any(r['type'] == 'wire' and r['direction'] == 'to_adapter'
+2026-12-08T06:38:59.8649326Z AssertionError: False is not true
+2026-12-08T06:38:59.8649476Z 
+2026-12-08T06:38:59.8649656Z ----------------------------------------------------------------------
+2026-12-08T06:38:59.8649962Z Ran 110 tests in 51.857s
+2026-12-08T06:38:59.8650080Z 
+2026-12-08T06:38:59.8650202Z FAILED (failures=1, skipped=1)
+2026-12-08T06:38:59.9134677Z ##[error]Process completed with exit code 1.
+2026-12-08T06:38:59.9241975Z Post job cleanup.
+2026-12-08T06:38:59.9934918Z [command]/usr/bin/git version
+2026-12-08T06:38:59.9999644Z git version 2.56.1
+2026-12-08T06:39:00.0028898Z Temporarily overriding HOME='/home/runner/work/_temp/d1b1471c-3f97-40f8-bcf6-497360c9b2d5' before making global git config changes
+2026-12-08T06:39:00.0030059Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-08T06:39:00.0033019Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/craftmax/craftmax
+2026-12-08T06:39:00.0064356Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-08T06:39:00.0094253Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-08T06:39:00.0343567Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-08T06:39:00.0364163Z http.https://github.com/.extraheader
+2026-12-08T06:39:00.0372396Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-08T06:39:00.0401086Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-08T06:39:00.0637131Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-08T06:39:00.0663308Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-08T06:39:00.1046026Z Cleaning up orphan processes
+2026-12-08T06:39:00.1376961Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/setup-node@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

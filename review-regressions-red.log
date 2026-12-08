@@ -1,0 +1,69 @@
+✔ strict schemas constrain species, fields and operation-specific evidence (1.760084ms)
+✔ native feed and distinct-pair breed require hearts plus exact inbound food loss (1.408709ms)
+✔ late look revocation, deadline, target replacement and unsafe metadata prevent sends (0.422542ms)
+✔ final packet gate refuses wrong target, hand, attack and callback-mutated target (0.335667ms)
+✔ preflight pair rejects named second animal without consuming first food (0.06375ms)
+✔ hotbar, survival, vanilla components, reachable and visible target are mandatory (0.144916ms)
+✖ eligible hotbar food is selected past earlier unusable or insufficient stacks (0.47175ms)
+✖ late survival-mode loss sends nothing, releases cleanly and permits reuse (0.122083ms)
+✖ final packet callback revalidates survival mode before any native effect (0.103083ms)
+✔ physics and navigation cannot extend feeding authority (0.153791ms)
+✔ wire advertisement is optional and cannot advertise a missing implementation (1.187083ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 8
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 122.009917
+
+✖ failing tests:
+
+test at driver/test/client-survival-livestock.test.mjs:50:1
+✖ eligible hotbar food is selected past earlier unusable or insufficient stacks (0.47175ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - {
+  -   animal: 'cow',
+  -   fed: 2
+  - }
+  
+      at TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/client-survival-livestock.test.mjs:52:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { animal: 'cow', fed: 2 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at driver/test/client-survival-livestock.test.mjs:55:1
+✖ late survival-mode loss sends nothing, releases cleanly and permits reuse (0.122083ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/client-survival-livestock.test.mjs:57:2)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at driver/test/client-survival-livestock.test.mjs:60:1
+✖ final packet callback revalidates survival mode before any native effect (0.103083ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/672db8b9-25b0-47c9-a0ab-857870d2b90b/work/driver/test/client-survival-livestock.test.mjs:62:2)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
