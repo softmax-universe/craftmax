@@ -179,6 +179,16 @@
       "file": "ops/mc.trade.json",
       "kind": "task",
       "done_code": "traded"
+    },
+    "mc.interact": {
+      "file": "ops/mc.interact.json",
+      "kind": "task",
+      "done_code": "interacted"
+    },
+    "mc.ignite": {
+      "file": "ops/mc.ignite.json",
+      "kind": "task",
+      "done_code": "ignited"
     }
   },
   "events": {
