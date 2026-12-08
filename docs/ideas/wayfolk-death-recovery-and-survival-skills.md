@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: shipped
 priority: medium
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (goal.md, native/pasture_skills/, native/trade_skills/, native/structure_skills/portals.nim)
@@ -8,8 +8,8 @@ source: monofuel/wayfolk@0db23d9 (goal.md, native/pasture_skills/, native/trade_
 # Client-adapter survival skills: death recovery, pastures, villager trading, and bounded Nether round-trips
 
 - **Subsystem:** client_adapter, minds
-- **Depends on:** `client-adapter.md` (#35, shipped), `wayfolk-bounded-resource-discovery.md` (proposed)
-- **Unshipped capability prerequisites:** Separately promoted client capability/spec work for entity feeding/breeding and merchant trading must land before this orchestration proposal is build-ready. No corresponding advertised acts exist today; intake must create and link those prerequisite cards before promotion, not assume container transfers provide them.
+- **Depends on:** `client-adapter.md` (#35), `wayfolk-bounded-resource-discovery.md` (bounded-route design), shipped native feed/breed #60, trade #67, gate/place/ignite #87.
+- **Implementation:** [player survival orchestration](../../client-adapter/survival-skills.md), `client-adapter/survival-skills.mjs`, read-only native observer and opt-in death lifecycle, pure checks in `minds/survival/verify.js`.
 
 ## Problem / Motivation
 
@@ -19,7 +19,7 @@ CraftMax's Mineflayer `client-adapter` already supports core survival acts (`sur
 
 Add bounded, verifiable survival skills scoped strictly to the `client-adapter` player profile (never weakening Paper partner-server claim rules):
 
-This is a dependent single-PR orchestration proposal, not an immediately build-ready capability implementation. Pasture feeding/breeding and trading remain blocked on the prerequisite advertised, schema-validated client acts and their native conformance proof; unsupported capabilities must refuse without effects.
+The capability prerequisites are shipped. This slice adds opt-in bounded orchestration, not low-level effects; absent advertised operations still refuse before dispatch. Default death-terminal behavior and all Paper helper claim rules remain unchanged.
 
 1. **Death drop recovery:** Record the bot's own death coordinates + pre-death inventory manifest; after respawn, navigate back on a bounded safe route and recover only drops with trusted ownership provenance or an exclusively fenced recovery area. Item type/count and location alone never prove ownership: skip ambiguous or merged foreign drops, keep the recovery obligation unresolved, and resume only after current inventory/custody reconciliation.
 2. **Pasture & livestock care:** Verify fenced enclosure/gate integrity, feed/breed cows, sheep, or chickens within a bounded pen population cap, and close gates behind the bot.
@@ -32,7 +32,16 @@ No Paper helper survival authority, arbitrary exploration, inventory-based owner
 
 ## Acceptance Criteria
 
-- [ ] Unit tests in `driver/test/` and `minds/test/` verify death-recovery manifest reconciliation, pasture population/gate invariants, villager-trade inventory delta verification, and Nether round-trip return-obligation persistence.
-- [ ] Recovery tests reject same-type/count foreign drops and mixed/merged entities without trusted provenance or exclusive fencing; uncertainty never resumes the interrupted job or reports recovery complete.
-- [ ] Linked capability prerequisites are shipped before promotion; tests prove absent feeding/breeding or trading capabilities refuse without effects. This slice does not invent private bypasses or implement those low-level acts.
-- [ ] Existing `client_adapter` fast checks and `bash scripts/check.sh fast` pass.
+- [x] Unit tests in `driver/test/client-survival-skills.test.mjs` and `minds/test/survival.test.js` verify all four invariants, schema-valid dispatch and checkpoint restoration.
+- [x] Recovery refuses same-type/count foreign drops without an exclusive lease, mixed/merged entities and manifest uncertainty; only reconciled holdings reach the unfinished-job resume callback.
+- [x] Prerequisite acts are shipped; absent feeding/breeding/trading capabilities refuse with zero effects. No private native bypass or new low-level act is added.
+- [x] Existing `client_adapter` fast checks and `bash scripts/check.sh fast` pass.
+
+## Evidence & scope
+
+The linked runbook specifies trusted durable host/custody responsibilities and the
+narrow native pickup profile. Death recovery is opt-in and waits for native
+respawn, not a new respawn act. Portal visits verify actual native dimensions,
+safe observed support and retain blocked return obligations; radius-1 arrival
+alone is insufficient. Unit/serialization proof is not physical composite,
+SIGKILL, production-host or arbitrary survival-engine qualification.

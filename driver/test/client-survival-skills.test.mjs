@@ -1,0 +1,155 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
+import {Vec3} from 'vec3';
+import {validateMessage} from '../src/schema.mjs';
+import {createSurvivalSkills} from '../../client-adapter/survival-skills.mjs';
+import {createPlayerLifecycle} from '../../client-adapter/player.mjs';
+import {portalCells} from '../../minds/survival/verify.js';
+const p={x:1,y:64,z:1},bodyId='h_survival';
+const dirt={item:'minecraft:dirt',count:3};
+const lease={id:'fence',dimension:'minecraft:overworld',bounds:{min:{x:0,y:60,z:0},max:{x:4,y:70,z:4}}};
+const caps=['mc.goto','mc.pickup','mc.query','mc.stop','mc.feed','mc.breed','mc.interact','mc.ignite','mc.place','mc.trade'];
+const offer={index:0,give:[{item:'minecraft:wheat',count:3}],get:{item:'minecraft:emerald',count:1},remaining:5};
+function harness(extra={}) {
+  let sequence=0,time=0;
+  const calls=[],saves=[],f={body:bodyId,pos:{...p},dimension:'minecraft:overworld',live:true,grounded:true,inventory:[],drops:[],blocks:[],animals:[]};
+  const options={bodyId,capabilities:caps,now:()=>time,wait:async ms=>{time+=ms;},observe:async()=>({...structuredClone(f),sequence:++sequence}),
+    persist:async s=>saves.push(structuredClone(s)),exclusiveRecovery:()=>lease,resumeJob:async()=>{},
+    session:()=>({act:async req=>{
+      assert.equal(validateMessage('to_adapter',req).ok,true,JSON.stringify(validateMessage('to_adapter',req)));
+      calls.push(req);
+      assert.ok(req.method==='mc.stop'||saves.at(-1)?.pending?.id===req.id,'persist before dispatch');
+      const e=await extra.effect?.(req,f);
+      if(e)return e;
+      if(req.method==='mc.goto')f.pos={x:req.params.args.x,y:req.params.args.y,z:req.params.args.z};
+      if(req.method==='mc.pickup'){f.inventory=[dirt];f.drops=[];}
+      if(req.method==='mc.trade'){
+        if(req.params.args.mode==='list')return {status:'done',code:'traded',evidence:{offers:[offer]}};
+        f.inventory=[offer.get];return {status:'done',code:'traded',evidence:{delta:[{item:'minecraft:emerald',count:1},{item:'minecraft:wheat',count:-3}]}};
+      }
+      return {status:'done',code:{'mc.goto':'arrived','mc.pickup':'picked_up','mc.stop':'stopped','mc.interact':'interacted','mc.feed':'fed','mc.breed':'bred','mc.place':'placed','mc.ignite':'ignited'}[req.method],evidence:{}};
+    }}),...extra.options};
+  const skills=createSurvivalSkills(options);
+  return {skills,f,calls,saves,options,setTime:t=>{time=t;}};
+}
+const capture=h=>h.skills.recordDeath({pos:p,dimension:'minecraft:overworld',inventory:[dirt],job:{id:'unfinished',kind:'mine',remaining:2},fence:'fence'});
+test('death recovery reconciles own exclusive drops and resumes only verified unfinished work',async()=>{
+  let resumed=0;const h=harness({options:{resumeJob:async(job,e)=>{assert.equal(job.remaining,2);assert.deepEqual(e.inventory,[dirt]);resumed++;}}});
+  await capture(h);h.f.drops=[{id:1,pos:p,...dirt,visible:true}];
+  assert.equal((await h.skills.recover()).status,'resumed');assert.equal(resumed,1);
+  assert.deepEqual(h.calls.map(r=>r.method),['mc.pickup']);
+  await assert.rejects(h.skills.recover());assert.equal(resumed,1);
+});
+for(const mode of ['foreign','merged','absent-lease'])test(`death recovery ${mode} cannot pick up or resume`,async()=>{
+  let resumed=0;const h=harness({options:{resumeJob:async()=>{resumed++;}}});await capture(h);
+  h.f.drops=[{id:1,pos:p,...dirt,visible:true,...(mode==='merged'?{mixed:true}:{})}];
+  if(mode==='foreign'||mode==='absent-lease')h.options.exclusiveRecovery=()=>null;
+  // Reconstruct as a restart so no mutable configuration shortcut can authorize.
+  const s=createSurvivalSkills({...h.options,checkpoint:h.skills.checkpoint()});
+  await assert.rejects(s.recover());assert.equal(h.calls.some(r=>r.method==='mc.pickup'),false);assert.equal(resumed,0);
+  assert.equal(s.checkpoint().death.status,'open');
+});
+test('pending effects survive JSON restart and are never replayed',async()=>{
+  const h=harness();const checkpoint={...h.skills.checkpoint(),pending:{id:'old',method:'mc.pickup',args:{}}};
+  const s=createSurvivalSkills({...h.options,checkpoint:JSON.parse(JSON.stringify(checkpoint))});
+  await assert.rejects(s.trade({...offer}),/fenced/);assert.equal(h.calls.length,0);
+});
+for(const op of ['mc.feed','mc.breed','mc.trade'])test(`absent ${op} refuses with zero native effects`,async()=>{
+  const h=harness({options:{capabilities:caps.filter(c=>c!==op)}});
+  await assert.rejects(op==='mc.trade'?h.skills.trade(offer):h.skills.pasture({pen:{},mob:'cow',breed:op==='mc.breed'}),/unsupported/);
+  assert.equal(h.calls.length,0);
+});
+function penFrame() {
+  const blocks=[];for(let x=0;x<=2;x++)for(let z=0;z<=2;z++) {
+    blocks.push({pos:{x,y:63,z},block:'minecraft:stone',solid:true,visible:true});
+    blocks.push({pos:{x,y:64,z},block:x===1&&z===1?'minecraft:air':x===1&&z===0?'minecraft:oak_fence_gate':'minecraft:oak_fence',visible:true,...(x===1&&z===0?{open:true}:{})});
+    blocks.push({pos:{x,y:65,z},block:'minecraft:air',visible:true});
+  }
+  return {blocks,animals:[{id:1,mob:'cow',pos:p,visible:true},{id:2,mob:'cow',pos:p,visible:true}]};
+}
+const pen={min:{x:0,y:64,z:0},max:{x:2,y:64,z:2}};
+test('pasture closes gates before care and at completion, reserves breeding population',async()=>{
+  const h=harness({effect:async(req,f)=>{if(req.method==='mc.interact')f.blocks.find(b=>Object.hasOwn(b,'open')).open=false;}});
+  Object.assign(h.f,penFrame());await h.skills.pasture({pen,mob:'cow',breed:true,count:1,cap:3});
+  assert.deepEqual(h.calls.map(r=>r.method),['mc.interact','mc.breed','mc.interact']);
+  assert.equal(h.f.blocks.find(b=>Object.hasOwn(b,'open')).open,false);
+});
+test('pasture cannot breed over cap or care in an incomplete pen',async()=>{
+  for(const invalid of ['cap','gap']) {
+    const h=harness({effect:async(req,f)=>{if(req.method==='mc.interact')f.blocks.find(b=>Object.hasOwn(b,'open')).open=false;}});
+    Object.assign(h.f,penFrame());if(invalid==='gap')h.f.blocks.pop();
+    await assert.rejects(h.skills.pasture({pen,mob:'cow',breed:true,count:2,cap:3}));
+    assert.equal(h.calls.some(r=>r.method==='mc.breed'),false);
+  }
+});
+test('trade uses visible offers, bounded purchases and verified whole inventory deltas',async()=>{
+  const h=harness();h.f.inventory=offer.give;assert.deepEqual(await h.skills.trade(offer),{traded:1});
+  assert.equal(h.calls.at(-1).params.args.times,1);
+});
+test('trade mismatch fences future effects and does not count success',async()=>{
+  const h=harness({effect:async(req,f)=>{if(req.method==='mc.trade'&&req.params.args.mode==='buy'){f.inventory=[offer.get,dirt];return {status:'done',code:'traded',evidence:{delta:[]}};}}});
+  h.f.inventory=offer.give;await assert.rejects(h.skills.trade(offer),/unreconciled/);
+  assert.equal(h.skills.checkpoint().blocked,true);
+});
+function exit(f,safe=true){f.blocks=[{pos:{...f.pos,y:f.pos.y-1},block:'minecraft:obsidian',solid:true,visible:true,hazard:!safe},{pos:{...f.pos},block:'minecraft:nether_portal',visible:true},{pos:{...f.pos,y:f.pos.y+1},block:'minecraft:nether_portal',visible:true}];}
+test('unsafe Nether exit keeps original return obligation through JSON restoration',async()=>{
+  const h=harness({effect:async(req,f)=>{if(req.method==='mc.goto'){f.pos={...p};f.dimension='minecraft:the_nether';exit(f,false);}}});
+  h.f.blocks=portalCells(p,'x').interior.map(pos=>({pos,block:'minecraft:nether_portal',visible:true}));
+  await assert.rejects(h.skills.visitPortal({entry:p,axis:'x'}),/unsafe_portal_exit/);
+  const s=createSurvivalSkills({...h.options,checkpoint:JSON.parse(JSON.stringify(h.skills.checkpoint()))});
+  assert.deepEqual(s.checkpoint().returnTo.portal,p);assert.equal(s.checkpoint().returnTo.status,'open');
+  assert.ok(h.saves.find(s=>s.returnTo&&!s.pending),'obligation persisted before entry');
+});
+test('coordinate-only arrival cannot falsely prove a dimension crossing',async()=>{
+  const h=harness();h.f.blocks=portalCells(p,'x').interior.map(pos=>({pos,block:'minecraft:nether_portal',visible:true}));
+  await assert.rejects(h.skills.visitPortal({entry:p,axis:'x',budget:1000}),/deadline/);
+  assert.notEqual(h.skills.checkpoint().returnTo,null);
+});
+test('portal build/light is separate and never creates a visit obligation',async()=>{
+  const h=harness({options:{observe:async cells=>({...h.f,sequence:h.saves.length+h.calls.length+1,blocks:cells.map(pos=>({pos,block:'minecraft:air',visible:true}))})}});
+  await h.skills.buildPortal({origin:p,axis:'x'});
+  assert.equal(h.calls.filter(r=>r.method==='mc.place').length,14);assert.equal(h.calls.at(-1).method,'mc.ignite');
+  assert.equal(h.skills.checkpoint().returnTo,null);
+});
+test('persistence failure precedes dispatch and permanently fences the host',async()=>{
+  const h=harness({options:{persist:async()=>{throw new Error('disk failure');}}});
+  h.f.inventory=offer.give;await assert.rejects(h.skills.trade(offer),/disk failure/);
+  assert.equal(h.calls.filter(r=>r.method!=='mc.stop').length,0);
+});
+test('opt-in native death lifecycle captures last live manifest, awaits respawn and never sends respawn controls',async()=>{
+  const bot=Object.assign(new EventEmitter(),{player:{uuid:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},health:20,entity:{position:new Vec3(1,64,1),onGround:true},game:{dimension:'overworld'},entities:{},world:{raycast:()=>null},blockAt:()=>({name:'air'})});
+  let inventory=[{slot:9,name:'dirt',count:3}],captured,quits=0,closed=0;
+  const dependencies={joinOwner:async()=>({bot,quit:()=>{quits++;}}),createBridge:async()=>({observe:()=>({connected:true,own:{dead:false},inventory}),inspectDrops:()=>[],close:async()=>{closed++;}}),
+    createSession:({bridge})=>({close:()=>bridge.close()})};
+  const player=await createPlayerLifecycle({ownerUuid:'11111111-2222-3333-4444-555555555555',upstream:{},events:{},authorize:()=>true,
+    deathRecovery:{timeoutMs:1000,capture:async f=>{captured=f;}}},dependencies);
+  await player.createSession();bot.health=0;inventory=[];bot.emit('death');
+  const pending=player.createSession();await new Promise(r=>setImmediate(r));
+  assert.equal(closed,1);assert.deepEqual(captured.inventory,[{...dirt,complex:false}]);assert.equal(quits,0);
+  bot.health=20;bot.emit('spawn');await pending;assert.equal(player.closed,false);
+  await player.close();assert.equal(quits,1);assert.equal(bot.listenerCount('spawn'),0);
+});
+test('bounded portal round-trip clears obligation only after actual dimension and supported home observations',async()=>{
+  let legs=0,seq=0;
+  const h=harness({effect:async(req,f)=>{
+    if(req.method==='mc.goto') {
+      legs++;f.pos={x:req.params.args.x,y:req.params.args.y,z:req.params.args.z};
+      if(legs===1)f.dimension='minecraft:the_nether';
+      if(legs===3)f.dimension='minecraft:overworld';
+    }
+  },options:{observe:async cells=>{
+    const f=structuredClone(h.f);
+    f.sequence=++seq;
+    f.blocks=cells.map(pos=>({pos,visible:true,block:pos.y===63?'minecraft:obsidian':pos.x>=p.x&&pos.x<=p.x+1&&pos.z===p.z?'minecraft:nether_portal':'minecraft:air',solid:pos.y===63}));
+    return f;
+  }}});
+  assert.deepEqual(await h.skills.visitPortal({entry:p,axis:'x'}),{returned:true});
+  assert.equal(legs,4);assert.equal(h.skills.checkpoint().returnTo,null);
+});
+test('blocked Nether return keeps obligation without attempting an unobserved escape',async()=>{
+  const h=harness({effect:async(req,f)=>{if(req.method==='mc.goto'){f.dimension='minecraft:the_nether';exit(f);}}});
+  h.f.blocks=portalCells(p,'x').interior.map(pos=>({pos,block:'minecraft:nether_portal',visible:true}));
+  await assert.rejects(h.skills.visitPortal({entry:p,axis:'x'}),/return_blocked/);
+  assert.equal(h.calls.filter(r=>r.method==='mc.goto').length,1);assert.ok(h.skills.checkpoint().returnTo);
+});
