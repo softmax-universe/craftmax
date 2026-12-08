@@ -97,3 +97,4 @@
 - NBR02/03/OWN19: no reducer. Source-pinned private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
 - OWN15: DirectMindHost/core captures failed routes, Stops and replan before effects; product text rendering mandatory. Never change fixture assertions.
 - Voice: `examples/voice-companion/`.
+- OWN15: DirectMindHost/core replay. NBR04: `product-owner-replies`; keep assertions/text gate.
