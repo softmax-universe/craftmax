@@ -15,6 +15,11 @@ This repository is continuously optimized using [`softmax-universe/repoptimizer`
 - **3-altitude Git memory:** Read `.repopt/notes/project.md`, `.repopt/notes/worker.md`, and `.repopt/notes/judge.md` before starting work, and update them in the same commit/PR whenever commands, gotchas, or architectural invariants change (keep each note `<= 4,000` tokens).
 - **One PR per focused slice:** Never bundle unrelated cleanups or multi-PR epics into a single PR. File out-of-scope improvements as a new idea doc instead of yak-shaving.
 
+## Source hygiene
+
+- **Required invariant:** Keep hand-written source files `<1,000` LOC; split by responsibility before growth, and review `minds/` modules at 500 LOC. The ratchet probe rejects `>1,000` (`minds/`: `>500`) physical lines, including blanks/comments. Existing oversized files may only shrink via `.repopt/file-size-allowlist.json`; no new exemptions or raised ceilings. Generated/vendor code, JSON recordings and lockfiles are excluded.
+- **Required invariant:** Fix model behavior at the source, not with regex intent-router bloat. **Suggested mechanism:** inspect failed traces, then improve prompts, tool schemas or grounding context and add a regression eval. Keep deterministic safety, authorization and protocol validation in code; prompts never replace those guards.
+
 ## Posting New Ideas & Design Docs for Auto-Build
 
 Humans and agents can drop a new **idea** or **design spec** directly into this repository to have it picked up, reviewed, decomposed, and auto-built by the CraftMax Hermes/Repopt loop:

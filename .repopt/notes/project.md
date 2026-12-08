@@ -1,7 +1,8 @@
-# craftmax Project Notes (`.repopt/notes/project.md`)
+# Project notes
 
-- CM-1: ticket sinks/digest: `connector/README.md`.
-
+- Tickets/CM-1: sinks/digest: `connector/README.md`.
+- `docs/knowledge/`
+- Learning: `minds/programs/LEARNING.md` (reference only).
 
 - Duplex helper: `coglets/minecraft-helper/README.md`; isolated WASI guest, command-seat/actuator links; `bash coglets/minecraft-helper/check.sh`.
 
@@ -10,7 +11,7 @@
 - Living Village: `minds/village-director/README.md`; five-persona disposable `demo/village.sh up`, external model selects finite reviewed lines through one-use village provenance + ordinary text ledger/minor moderation. Raw player data never enters model memory; no production host.
 - Away (#57): `minds/away/README.md`; stuck Stop/return summary, no stale outbox. Both-class US-OWN-17 uses reference-away replay with durable-checkpoint continuity. Production custody/routing remain #296/#71.
 
-- Helper UX: `/helper` and `/helper help` show permission-aware help; Tab suggests approved names/options. Spawn canonicalizes names to configured spelling (empty allowlist rejects); `HelperBodies` retains authorization, including staff-only status. Bukkit wrapper tests: adapter `./gradlew test --tests '*HelperCommandTest'`.
+- Helper UX: permission-aware `/helper help`, approved Tab options, canonical spawn names (empty allowlist rejects). `HelperBodies` retains staff authorization. Adapter test: `./gradlew test --tests '*HelperCommandTest'`.
 
 - Owner collective (#90): `minds/core/owner-team.README.md`; combined real basement/high-wall5/5, same two-scene shared1 vs independent2 recorded calls/instruction. Pure owner/hub reference seam, separate body receipts/custody; no production host/mesh/restart or live model. Crowd handoff: `minds/villager/crowd.README.md`; timed identity-free roster, whole-memory quiet erasure, not ordinary town movement.
 
@@ -33,9 +34,10 @@
 
 - **Program owner seam (#88):** opt-in `minds/programs/owner.js` reuses #54 checks; trusted context adds `acts`. Recorded owner chat compiles move-block/come; come waits for the real place receipt, exact stop bypasses model/gate. Fresh world state alone closes goals. Paper proof holds receipt delivery, not physical mutation. Production/golem and #139 model measurements stay separate.
 
-- Image: `ops/image/README.md`; stage inputs, `bash ops/image/check.sh` for v1 synthetic foundation, never Paper/resume. Tracked tar contexts work classic/BuildKit. `manifest.py` verifies docker-save before load, not signing/registry. New private `IMAGE_EVIDENCE_DIR` preserves failures; cutover separate.
+
+- Image foundation (partial #46): `ops/image/README.md`, `bash ops/image/check.sh`. Tracked-source tar supports classic/BuildKit without widening ignores. Non-root/read-only/tmpfs preserves UID/PID, ledger/kill fences; fake endpoints≠Paper/resume. `manifest.py create/verify` pins real docker-save before load, not registry/signing; fresh `IMAGE_EVIDENCE_DIR`. Install boundary qualified separately; hosted cutover remains release work.
 - Report snapshots: `ops/report/README.md`; `node --test ops/report/report.test.mjs`, owned Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs` (driver/Connector/minds deps). Private report credential/audit; join existing owner lines by full scope and received shown digest, never unhash text. Select in-window dispatch/receipt/owner confirmation; validate observable projected result schemas before completeness. HTML escapes text-node metacharacters in bulk; retain the full 36k-action rendering latency gate.
-- Limits replay: full shard checkpoint before effects; recorded time/replies, no metrics key.
+- Replay: limits=full shard/time/receipts, no metrics key; OWN11=wall+nested core before effects, not script.
 - Mission: Paper helpers (allays, villagers, golems, 18+ zone). Design: `docs/design.md`; partner: `docs/{integration,interface}.md`.
 - **Partner & repository boundary invariants:**
   - **Publication custody:** `softmax-universe/craftmax` is public; verify repo identity/PR target before landing. Never copy private predecessor material, change visibility, or bypass existing human holds.
@@ -50,7 +52,7 @@
 - **Border fixture (#32):** `demo/server.sh up|down|env|status --mesh`; `--suite border` uses two loopback Paper adapters and Velocity (see `demo/mesh.md`). Shared custody fences source release before destination acceptance; respawn preserves wire ID/serialized hand, not entity UUID. Reference only, not discovery/drain or crash recovery.
 - **Encrypted fixture:** `CRAFTMAX_TRANSPORT=ws|wss|tls`, `ADAPTER_AUTH=token|mtls` on server up; `server.sh env` supplies CA/client-file paths. TLS framing is bounded NDJSON with schema-checked liveness/close controls; mTLS gates all application reads. Test identities only; credential issuance/revocation stays separate.
 - **Adapter invariants:** Helpers/owners/claims/classes/safety/opening persist under plugin data (`bodies.yml`, `classes.yml`, `safety.yml`, `opening.txt`, `actions.jsonl`, `villagers.yml`, `moderation.yml`). Never bypass moderation, owner-only delivery, or killed latches; disconnect cancels without replay; `menu.open` reserves slot 26 for adapter-owned Stop; `villager.clicked`/`villager.say` require session-bound monotonic click tokens; `/helper open` exclusion cancels in place (`switched_off`).
-- **Minds & evals commands:** Node 22 ESM in `minds/` (`npm --prefix minds ci && npm --prefix minds test`; guarded offline check with `NODE_OPTIONS="--require=$PWD/minds/test-support/no-network.cjs"`). `modelPortFromConfig` defaults to recordings; live providers stay outside the repo. Key modules (see each README): `minds/core/` (pure `initialMemory`/`step`, haul `#50`, mine `#52`, small-jobs `#53`), `minds/instructions/` (`#54`/`#67`, 300-case eval), `minds/replies/` (`#55`), `minds/limits/` (`#58`), `minds/programs/` (`#88`), `minds/memory/` (`#49`), `minds/villager/` (`#62`), `evals/redteam/` (`#68`/`#60`, 237 cases), `evals/jobs/`, `ops/aide-scale/` (`#43`).
+- **Minds & evals:** Node22 ESM; `npm --prefix minds ci && npm --prefix minds test`; offline guard: `NODE_OPTIONS="--require=$PWD/minds/test-support/no-network.cjs"`. Module/test references: `minds/README.md`, `minds/core/README.md`, `evals/jobs/README.md`.
 - **Model-port cache:** canonical schema snapshots alone key validators; caller identity adds no shortcut. Keep mutation/overlap/boolean-schema regressions in `minds/test/model-port.test.js`; never regenerate recordings for cache changes.
 - Runtime binding (#41-A): `connector/runtime/README.md`; pinned coglet surface-0.1 SDK, authenticated UID/PID Unix CBOR, durable receipts/grant epochs, local kill. Fixture conformance is not physical/scale proof.
 - **Connector & client adapter:** `connector/` (`#41`, multi-server WebSocket, jittered reconnect, no uncertain replay, generation-fenced routes; `npm --prefix connector test`). `client-adapter/` (`#35`, pinned `coworld-minecraft` Mineflayer body bridge + loopback WS transport).
@@ -61,6 +63,7 @@
 - **Haul recovery (partial #56):** `minds/core/haul-resume.README.md`; opt-in fixed baseline/goals, current both-container+hand conservation after fresh-session stop. Requires host-enforced distinct exclusive inventories and immutable custody/claim revisions; no production lease delivery or SIGKILL/fleet claim. Legacy haul stays unchanged.
 - **Remaining-family recovery (partial #56):** `minds/core/remaining-resume.README.md`; opt-in mine/move/collect reconcile fixed cells+holdings, movement requires fresh owner state after stop; exclusive-custody host prerequisite, offline evidence only; give remains unsupported#180.
 - **Build recovery (partial #56):** `minds/core/build-resume.README.md`; bind trusted admission age/claim, fresh-session stop barrier, discard old queue, re-read hand/every cell. `body.gone` stays terminal; only transport loss is resumable. No durable/fleet completion claim.
+- **Bounded discovery:** `minds/core/discovery.README.md`; pure opt-in `discover` controller, fixed claim/origin budgets, walked-only return graph/support protection and fresh inventory deltas. Host traversal enrichment is mandatory; plain wire arrival is not a path witness. No production/native integration claim.
 - **Typed build (#51):** `minds/core/build.README.md`; required-act builds, supported frontier/material waits. Roof200 engineering gate <=90000ms/>=130blocks/min, zero rejected/duplicate placements (`driver/conformance/build-budget.mjs`); not David's launch work-rate gate or chat/menu integration.
 - **Storage (#49):** `minds/memory/README.md`: recorded storage chat, atomic IDs, authorization; host fencing/replay/dedupe/cancellation. Paper: `evals/jobs/storage-paper.test.mjs`. Not production/server reconciliation.
 

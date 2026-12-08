@@ -45,6 +45,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private final JobMenus menus;
     private final AiVillagers villagers;
     private final ActionAudit audit;
+    private VoiceBridge voice;
     private String sessionId;
     private Endpoint endpoint;
     private Object connection;
@@ -155,10 +156,18 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     void start(Endpoint endpoint) {
         this.endpoint = endpoint;
         villagers.start(endpoint);
+        if (plugin.getConfig().getBoolean("voice.enabled", false)) {
+            try {
+                voice = new VoiceBridge(plugin, voicePort());
+            } catch (IOException | IllegalArgumentException e) {
+                throw new IllegalStateException("cannot initialize opt-in voice", e);
+            }
+        }
         plugin.getCommand("cmvillager").setExecutor(villagers);
         // Register after initial chunk loading: load callbacks must not create rigs
         // that the startup stale-part sweep would immediately remove.
         plugin.getServer().getPluginManager().registerEvents(menus, plugin);
+
         // Load known chunks so hello can announce all helpers, including ones far from spawn.
         var section = index.getConfigurationSection("helpers");
         if (section != null) for (String id : section.getKeys(false)) {
@@ -169,6 +178,27 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         for (World w : Bukkit.getWorlds()) sweepParts(w.getEntities());
         for (World w : Bukkit.getWorlds()) for (Entity e : w.getEntities()) adopt(e);
+    }
+    VoiceBridge.Port voicePort() {
+        return new VoiceBridge.Port() {
+            public VoiceAuthority.Context context(UUID player, String body) { return voiceContext(player, body); }
+            public void heard(UUID player, String body, String text) {
+                Body b = bodies.get(body);
+                if (voiceContext(player, body).allowed()) HelperBodies.this.heard(player, b.name, text, body);
+            }
+            public void notice(UUID owner, String text) {
+                Player p = Bukkit.getPlayer(owner); if (p != null) p.sendMessage(text);
+            }
+        };
+    }
+    private VoiceAuthority.Context voiceContext(UUID player, String body) {
+        Body b = bodies.get(body);
+        Player p = Bukkit.getPlayer(player);
+        return new VoiceAuthority.Context(player, b == null ? null : b.owner, body,
+            Bukkit.getOnlineMode() && p != null && p.isOnline(), "adult".equals(dataClass(player)),
+            plugin.getConfig().getBoolean("voice.enabled", false) && plugin.getConfig().getBoolean("voice.allow-adults", false),
+            b != null && b.entity.isValid() && !kills.killed(b.id) && opening.allows(b.owner)
+                && audit.healthy() && connection != null && p != null && p.getWorld().equals(b.entity.getWorld()));
     }
     private void save() {
         try { index.save(indexFile); } catch (IOException e) { throw new IllegalStateException("cannot save body index", e); }
@@ -267,6 +297,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         menus.closeAll();
         if (connection != null && connection != c) for (Body b : bodies.values()) b.runner.cancel("disconnected");
         for (Body b : bodies.values()) b.clearSelection();
+        if (voice != null) voice.clear();
         connection = c; sessionId = UUID.randomUUID().toString();
         CloseDiagnostic.record("paper-opened", c, "session=" + sessionId);
         villagers.opened(c);
@@ -276,6 +307,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         CloseDiagnostic.record("paper-close-entry", c, "session=" + sessionId + " current=" + (connection == c));
         if (connection != c) return;
         connection = null;
+        if (voice != null) voice.clear();
         villagers.closed();
         menus.disconnected();
         for (Body b : bodies.values()) {
@@ -355,6 +387,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (b != null) state(b);
     }
     void tick() {
+        if (voice != null) voice.prune();
         if (!terrainReady()) return;
         villagers.tick();
         if (mesh != null) arrivals();
@@ -459,6 +492,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
     }
     void shutdown() {
+        if (voice != null) voice.shutdown();
         villagers.shutdown();
         menus.closeAll();
         connection = null;
@@ -471,6 +505,19 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (!(sender instanceof Player player)) { sender.sendMessage("helper: player command"); return true; }
         Body existing = bodies.values().stream().filter(b -> b.owner.equals(player.getUniqueId())).findFirst().orElse(null);
         switch (args[0]) {
+            case "unpair" -> {
+                if (args.length != 1) return false;
+                if (voice != null) voice.unpair(player.getUniqueId());
+                player.sendMessage("helper: voice unpaired");
+            }
+            case "pair" -> {
+                if (args.length < 2 || args.length > 3) return false;
+                List<Body> owned = bodies.values().stream().filter(b -> b.owner.equals(player.getUniqueId())
+                    && (args.length == 2 || b.name.equalsIgnoreCase(args[2]))).toList();
+                if (voice == null || owned.size() != 1 || !voice.pair(player.getUniqueId(), owned.getFirst().id, args[1]))
+                    player.sendMessage("helper: voice denied; select one owned helper and check host adult voice policy");
+                else player.sendMessage("helper: voice pairing pending durable confirmation");
+            }
             case "away" -> {
                 if (args.length != 2 || !Set.of("on", "off").contains(args[1])) {
                     player.sendMessage("helper: use away on|off"); break;
@@ -539,6 +586,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (args.length != 3 || !Set.of("minor", "adult").contains(args[2])) return false;
             Player player = Bukkit.getPlayerExact(args[1]);
             if (player == null) { sender.sendMessage("helper: player must be online"); return true; }
+            if (voice != null) voice.unpair(player.getUniqueId());
             classes.set(player.getUniqueId().toString(), args[2]);
             try { classes.save(classesFile); } catch (IOException e) { throw new IllegalStateException("cannot save classes", e); }
             sender.sendMessage("helper: class " + args[2]); return true;
@@ -651,6 +699,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         data.put("looking_at", looking); return data;
     }
     @EventHandler public void quit(org.bukkit.event.player.PlayerQuitEvent event) {
+        if (voice != null) voice.unpair(event.getPlayer().getUniqueId());
         clearSelection(event.getPlayer());
         for (Body b : bodies.values()) if (b.owner.equals(event.getPlayer().getUniqueId())) {
             b.actor = event.getPlayer();
@@ -698,8 +747,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         boolean addressed = bodies.values().stream().anyMatch(b -> b.owner.equals(owner) && b.name.equalsIgnoreCase(words[1]));
         if (addressed) { event.setCancelled(true); heard(owner, words[1], words[2]); }
     }
-    private void heard(UUID owner, String whisper, String text) {
+    private void heard(UUID owner, String whisper, String text) { heard(owner, whisper, text, null); }
+    private void heard(UUID owner, String whisper, String text, String onlyBody) {
         for (Body b : bodies.values()) {
+            if (onlyBody != null && !onlyBody.equals(b.id)) continue;
             if (!b.owner.equals(owner) || kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy() || b.player() == null) continue;
             if (whisper == null && !text.matches("(?is)^" + java.util.regex.Pattern.quote(b.name) + "(?:[,:]\\s*|\\s+).+")) continue;
             if (whisper != null && !b.name.equalsIgnoreCase(whisper)) continue;

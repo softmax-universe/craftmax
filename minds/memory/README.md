@@ -50,6 +50,40 @@ Job IDs are bounded tokens, materials are namespaced identifiers up to 128 chars
 and the existing core caps model plans at 16 actions. Host lifecycle/archival
 policy when admission fills is separate from this storage primitive.
 
+## Structured failure reflections
+
+Required invariant: lessons are bounded numeric/enumerated game facts, never
+sign/chat prose, raw receipt notes, player identities or model explanations.
+They are hints, not authority, safety bans, or permission to retry a failed act.
+
+`HelperRuntime.accept` and `drain` project correlated `mc.result` failures and
+`mc.stuck` for `mc.goto`/`mc.dig`/`mc.place`. Coordinates come from the bound
+outgoing action, never arbitrary receipt evidence. Closed codes `no_path`,
+`out_of_reach`, `no_support` map to fixed constraints `route_requires_clearance`,
+`target_requires_visible_reach`, `placement_requires_support`. A goto `mc.stuck`
+uses the route-clearance hint without retaining its explanation.
+
+`job.json.reflections` is optional for backward compatibility. Each entry is
+`{pos:{x,y,z},code,constraint,occurrences}`. At most 16 most-recent target/code
+entries and 4096 serialized bytes; counts saturate at 255. New target/code
+entries evict oldest hints only, never controller bans or consumed IDs. The first
+occurrence is a counter; `failureLessons(snapshot)` returns only counts >=2 for
+explicit host planning projection. No routine reply prompt gains these facts.
+The default reducer still refuses banned actions: reflections do not reset bans
+or create automatic retries. Duplicate/stale receipts do not count again.
+
+Suggested mechanism: import `failureLessons` from `minds/memory/index.js` when
+constructing a separately authorized planner context. Save/load positively
+project every reflection field; extra host-supplied fields cannot become prose.
+Reflection and receipt/controller/outbox state publish in the same generation;
+no new writer or file transaction is introduced. Existing single-writer custody
+and remote receipt deduplication requirements below still apply.
+
+Verification: `node --test minds/test/failure-reflections.test.js` covers bounded
+counts/eviction, malformed evidence, correlation/duplicate rejection, disk reopen,
+helper isolation and scanning committed generations for injected world text.
+This is offline memory proof, not new physical navigation acceptance.
+
 ## Host use and crash recovery
 
     const runtime = new HelperRuntime(dataRoot, helperId);
@@ -141,3 +175,13 @@ With Paper running, `eval "$(demo/server.sh env)"; CRAFTMAX_STORAGE_PAPER=1 node
 proves the literal two-session transfer (1 pass, 3/3 stone, no question) against
 wire, owner container packets and RCON. It runs in the full advanced CI shard,
 never added to the PR smoke budget.
+
+## Opt-in idle consolidation
+
+`consolidation.js` and `HelperRuntime.consolidate` maintain hints only, through
+the existing atomic checkpoint and single-writer guard. Legacy reflections are
+private; explicit `owner_private` and `plot_shared` scope labels survive save/load
+and never merge across scopes. No controller bans or consumed IDs are evicted.
+Only explicitly expiring low-value notes are pruned. See
+[`programs/LEARNING.md`](../programs/LEARNING.md) for the shared owner budget,
+idle/away gates, bounds and host-owned authentication/scheduling contract.
