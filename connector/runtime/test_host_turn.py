@@ -11,6 +11,7 @@ from unittest.mock import patch, Mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_binding
 from binding import now
+from coglet_surface import Surface
 from coglet_surface.codec import encode_profile, decode_profile
 
 
@@ -132,6 +133,38 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         self.assertEqual(len(f.control(type='stats')['applications']), len(ids))
         self.assertIsNone(f.proc.poll())
 
+    def test_sdk_operation_and_frame_validation_have_progress_boundary(self):
+        surface, endpoint = self.state_batch(1)
+        validate, emit = Surface._validate_operation, Surface._emit
+        def slow_validate(self, *args, **kwargs):
+            time.sleep(.23)
+            return validate(self, *args, **kwargs)
+        def slow_emit(self, *args, **kwargs):
+            time.sleep(.23)
+            return emit(self, *args, **kwargs)
+        endpoint.heartbeat(force=True)
+        started = now()
+        with patch.object(Surface, '_validate_operation', slow_validate), \
+                patch.object(Surface, '_emit', slow_emit):
+            self.fixture.binding.poll()
+        self.assertGreater(now() - started, 450_000)
+        endpoint.heartbeat(force=True)
+        self.assertIsNone(endpoint.process.poll())
+        self.assertEqual(decode_profile(surface.drain()[0])['body']['kind'], 'mc.state')
+
+    def test_stuck_frame_encoding_still_loses_lease(self):
+        surface, endpoint = self.state_batch(1)
+        emit = Surface._emit
+        def stalled(self, *args, **kwargs):
+            time.sleep(.55)
+            return emit(self, *args, **kwargs)
+        with patch.object(Surface, '_emit', stalled):
+            self.fixture.binding.poll()
+        self.assertIsNotNone(endpoint.process.poll())
+        with self.assertRaises(ChildProcessError):
+            endpoint.heartbeat(force=True)
+        self.assertEqual(self.fixture.control(type='stats')['applications'], [])
+
     def test_one_stuck_event_still_loses_lease(self):
         surface, endpoint = self.state_batch(1)
         original = surface.event
@@ -140,7 +173,8 @@ runpy.run_path(sys.argv[0], run_name='__main__')
             self.assertIsNotNone(endpoint.process.poll(), 'no background lease renewal allowed')
             return original(*args, **kwargs)
         with patch.object(surface, 'event', side_effect=stalled):
-            self.fixture.binding.poll()
+            with self.assertRaises(ChildProcessError):
+                self.fixture.binding.poll()
         self.assertEqual(self.fixture.control(type='stats')['applications'], [])
         with self.assertRaises(ChildProcessError):
             endpoint.heartbeat()

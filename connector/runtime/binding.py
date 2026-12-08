@@ -212,6 +212,22 @@ class Endpoint:
         return None
 
 
+class HostSurface(Surface):
+    """Pinned SDK semantics with a serialized host-progress boundary.
+
+    Operation validation and whole-frame validation/encoding each traverse large
+    Paper observations. Checkpoint between them, not on a timer while either is
+    stuck. The SDK still owns validation, custody, queues and final authority.
+    """
+    def __init__(self, *args, checkpoint, **kwargs):
+        self.checkpoint = checkpoint
+        super().__init__(*args, **kwargs)
+
+    def _emit(self, *args, **kwargs):
+        self.checkpoint(force=True)
+        return super()._emit(*args, **kwargs)
+
+
 class RuntimeBinding:
     """Serialized SDK authority, with all endpoint effects fenced by child lifetime."""
     def __init__(self, config_path, state, *, create=False, clock=None, fixture_stop=None):
@@ -276,8 +292,9 @@ class RuntimeBinding:
                 self.domain_stopped = True
             if fixture_stop is not None:
                 fixture_stop()
-        self.surface = Surface(self.config['surface'], self.bindings, self.state / 'receipts.sqlite',
-                               create=create, clock=clock, stop=stop_domain, extensions=extensions, schemas=schemas)
+        self.surface = HostSurface(self.config['surface'], self.bindings, self.state / 'receipts.sqlite',
+                               checkpoint=self.endpoint.heartbeat, create=create, clock=clock,
+                               stop=stop_domain, extensions=extensions, schemas=schemas)
         # Bind supervisor policy to identity/ledger: config changes cannot silently
         # reassign historical coglet receipts to another helper after a restart.
         binding_pin = hashlib.sha256(encode_profile(dict(bindings=self.config['bindings'], schema_pin=schema_pin,
