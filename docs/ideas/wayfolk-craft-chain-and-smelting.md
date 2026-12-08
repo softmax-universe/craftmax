@@ -29,7 +29,8 @@ Multi-step crafting (e.g., logs → planks → sticks → pickaxe, or raw iron �
 
 - [x] Pure-step unit tests in `minds/test/` verify multi-step craft planning (including intermediate planks/sticks and workstation checks), custom-stack preservation, and concrete blocker reporting when an ingredient is missing.
 - [x] Stateful furnace batch tests prove accurate fuel/output accounting across immediate burn-tick consumption and simulated mid-batch disconnect/resume without double-feeding.
-- [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+- [x] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+  Hosted `minds-unit` runs the full npm command; local fast gate and doctor probes pass.
 
 ## Implementation boundary
 

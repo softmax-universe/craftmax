@@ -37,7 +37,7 @@ export function furnaceBatchStep(event, memory) {
   }
   // Receipts are diagnostic only. A missing receipt never authorizes a retry.
   if (event.kind === 'transfer.result') {
-    if (b.pending && event.correlation_id===b.pending.id && !b.readId) read();
+    if (b.status==='running' && b.pending && event.correlation_id===b.pending.id && !b.readId) read();
     return {memory:b,actions};
   }
   if (event.kind!=='mc.result' || event.correlation_id!==b.readId || !b.readId) return {memory:b,actions};

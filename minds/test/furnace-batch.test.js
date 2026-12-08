@@ -81,3 +81,14 @@ test('adapter refuses non-quiescent old writer before reads, writes or checkpoin
   const deny=()=>assert.fail('unexpected effect');
   await assert.rejects(runSmeltBatch({memory:fresh(),quiesce:async()=>false,save:deny,view:deny,transfer:deny}),/not quiescent/);
 });
+for (const phase of ['input','fuel']) test(`late ${phase} ACK cannot bypass disconnected quiescence`,()=>{
+  const h=harness();h.send({kind:'resume',quiescent:true});let a=h.view([],carried());
+  if(phase==='fuel'){h.send({kind:'transfer.result',correlation_id:a.correlation_id});a=h.view([stack(0,raw,9)],carried(0));}
+  h.send({kind:'poll'});assert.equal(h.actions.length,0);
+  h.send({kind:'disconnect'});
+  h.send({kind:'transfer.result',correlation_id:a.correlation_id});assert.equal(h.actions.length,0);
+  h.send({kind:'resume'});assert.equal(h.actions.length,0);
+  h.send({kind:'poll'});assert.equal(h.actions.length,0);
+  assert.equal(h.memory.status,'disconnected');assert.equal(h.memory.pending.id,a.correlation_id);
+  assert.equal(h.send({kind:'resume',quiescent:true}).kind,'mc.view_container');
+});
