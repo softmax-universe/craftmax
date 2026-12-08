@@ -141,6 +141,19 @@ class NativePortTest {
             assertTrue(com.softmax.craftmax.adapter.wire.Schemas.load().validate("result.schema.json",FabricState.JSON.valueToTree(result)).isEmpty());
         }
     }
+    @Test void nativeBareHandBreakTimingUsesToolRequirementOnlyWhenNeeded() {
+        when(level.getBlockState(target)).thenReturn(Blocks.DIRT.defaultBlockState());
+        assertEquals(750,body.breakMillis(action("mc.dig")));
+        when(level.getBlockState(target)).thenReturn(Blocks.STONE.defaultBlockState());
+        assertEquals(11250,body.breakMillis(action("mc.dig")));
+    }
+    @Test void removalReasonDistinguishesDiscardUnloadAndDeathEvenWhenNotAlive() {
+        when(entity.isAlive()).thenReturn(false);
+        for(var reason:net.minecraft.world.entity.Entity.RemovalReason.values()) {
+            when(entity.getRemovalReason()).thenReturn(reason);
+            assertEquals(reason==net.minecraft.world.entity.Entity.RemovalReason.KILLED?"died":"removed",FabricRuntime.goneReason(entity));
+        }
+    }
     @Test void restrictedGameModesCannotEditEvenAfterCallbackModeChanges() {
         when(level.getBlockState(target)).thenReturn(Blocks.DIRT.defaultBlockState());
         for(var mode:List.of(net.minecraft.world.level.GameType.SPECTATOR,net.minecraft.world.level.GameType.ADVENTURE)) {

@@ -66,13 +66,14 @@ final class FabricRuntime implements ActionHandler {
         assertThread();
         orphanCandidates.remove(e);
         for(FabricBody b:List.copyOf(bodies.values())) if(b.entity==e) {
-            b.runner.cancel("body_gone"); bodies.remove(b.helper.id()); emit("body.gone",b,Map.of("reason",e.isAlive()?"removed":"died"));
+            b.runner.cancel("body_gone"); bodies.remove(b.helper.id()); emit("body.gone",b,Map.of("reason",goneReason(e)));
             if(e.getRemovalReason()!=null && e.getRemovalReason().shouldDestroy()) {
                 state.helpers.remove(b.helper.id());
                 try { state.save(); } catch(IOException failure) { healthy=false; throw new IllegalStateException("cannot retire removed helper",failure); }
             }
         }
     }
+    static String goneReason(Entity e) { return e.getRemovalReason()==Entity.RemovalReason.KILLED?"died":"removed"; }
     void spawn(ServerPlayer owner,String name) throws IOException {
         assertThread();
         if(!FabricState.validName(name)) throw new IllegalArgumentException("name must be 1..24 ASCII letters/digits (start with a letter)");

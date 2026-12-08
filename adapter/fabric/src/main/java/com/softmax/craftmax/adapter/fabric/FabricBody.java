@@ -145,7 +145,10 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         }
         return null;
     }
-    @Override public long breakMillis(Action a) { return Math.max(1, (long)(level().getBlockState(at(a)).getDestroySpeed(level(),at(a))*7500)); }
+    @Override public long breakMillis(Action a) {
+        BlockState block=level().getBlockState(at(a));
+        return Math.max(1,(long)(block.getDestroySpeed(level(),at(a))*1500*(block.requiresCorrectToolForDrops()?5:1)));
+    }
     @Override public void progress(Action a, float fraction) { if (claimed(at(a))) level().destroyBlockProgress(entity.getId(), at(a), fraction <= 0 ? -1 : Math.min(9,(int)(fraction*10))); }
     boolean useAllowed(BlockPos p, Direction face) {
         return net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(
