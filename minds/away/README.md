@@ -6,6 +6,10 @@ in `runtime.js` composes it with the landed atomic observed-job dispatcher. This
 is opt-in reference-fixture hosting, not a production scheduler/custody service.
 No model is called or selected.
 
+Independent standing chores: [deterministic upkeep](upkeep.README.md) is an opt-in
+reference scheduler for idle helpers, separate from continuing an admitted build.
+It never calls a model or grants new away/storage authority.
+
 ## Required invariant
 
 After observed owner departure with away work off, emit zero actions. With the

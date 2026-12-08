@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: shipped
 priority: high
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (native/upkeep/, docs/model-routing-and-traces.md)
@@ -31,6 +31,21 @@ No autonomous expansion outside the claim, unbounded stockpiling, new item-trans
 
 ## Acceptance Criteria
 
-- [ ] Pure-step unit tests in `minds/test/` prove upkeep selects ripe-crop / below-ceiling chores with zero model-port calls, stops cleanly when stock reaches ceiling, and never runs outside claim bounds.
-- [ ] Preemption tests prove an incoming owner command or `owner_away=off` cancels upkeep cleanly without losing carried items.
-- [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+- [x] Pure-step unit tests in `minds/test/upkeep.test.js` prove ripe-crop / below-ceiling selection, zero model-port calls, stock-ceiling idling and claim bounds.
+- [x] Preemption tests prove owner command, pause, stop and `owner_away=off` discard old work, wait for Stop and retain carried-item observations.
+- [x] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+
+## Shipped scope
+
+Opt-in reference scheduler in `minds/away/upkeep.js`, pure selector/executor in
+`minds/core/upkeep.js`. See [host contract](../../minds/away/upkeep.README.md).
+One stationary chore per fresh coherent observation: optional ripe-crop harvest
+with replant, one nearby owner-designated loose log, or claim-only stray pickup.
+Gross loot headroom, complete untargeted candidate sets, aggregate 64-log / 2-tool
+caps and lower-only per-item ceilings prevent stockpiling. Unknown/modded loot
+profiles fail closed. Fresh full-stock reconciliation follows correlated receipts.
+
+This ships the deterministic reference seam, not a production scheduler, raw-wire
+observation producer, durable restart host, whole-tree forestry or new storage
+authority. Trusted host admission/serialization and existing adapter gates remain
+mandatory. Offline tests are not Paper execution or production-custody proof.

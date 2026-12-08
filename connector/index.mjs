@@ -315,7 +315,7 @@ export class Connector extends EventEmitter {
   /** No hidden queue or replay. Pacing rejection means nothing was sent.
    * Each call receives a fresh transport ID; caller correlations belong to the host.
    */
-  async act(op, body, args = {}, { deadline_s = 10, trace, onStarted } = {}) {
+  async act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, admit = () => true } = {}) {
     const route = this.routes.get(body);
     const s = this.servers.get(route?.server);
     const id = `action-${randomUUID()}`;
@@ -333,7 +333,7 @@ export class Connector extends EventEmitter {
     let msg;
     // Snapshot JSON before validation: caller getters/toJSON and the synchronous
     // logger must not change the payload after its schema/limit checks.
-    try { msg = JSON.parse(JSON.stringify({ jsonrpc: '2.0', id, method: op, params: { body, deadline_s, args } })); }
+    try { msg = JSON.parse(JSON.stringify({ jsonrpc: '2.0', id, method: op, params: { body, deadline_s, args, ...(delegation === undefined ? {} : {delegation}) } })); }
     catch { return refuse('bad_args'); }
     if (s.ws !== transport || !s.ready || s.draining || this.routes.get(body) !== route) return refuse('disconnected');
     op = msg.method;
@@ -367,6 +367,7 @@ export class Connector extends EventEmitter {
       try {
         this.#log(s, 'to_adapter', msg);
         if (verify && !verify()) return Promise.resolve(refuse('text_suppressed'));
+        if (admit() !== true) return Promise.resolve(refuse('authority_revoked'));
       } catch {
         this.#disconnect(s, true, ws);
         return Promise.resolve(refuse('disconnected'));
