@@ -1,0 +1,97 @@
+Picked up JAVA_TOOL_OPTIONS:  -XX:ActiveProcessorCount=4
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :jar UP-TO-DATE
+> Task :assemble UP-TO-DATE
+> Task :compileTestJava NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :check UP-TO-DATE
+> Task :build UP-TO-DATE
+
+BUILD SUCCESSFUL in 3s
+3 actionable tasks: 3 up-to-date
+Picked up JAVA_TOOL_OPTIONS:  -XX:ActiveProcessorCount=4
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :compileJava UP-TO-DATE
+> Task :specManifest UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :jar UP-TO-DATE
+> Task :shadowJar UP-TO-DATE
+> Task :compileConformanceJava UP-TO-DATE
+> Task :processConformanceResources UP-TO-DATE
+> Task :conformanceClasses UP-TO-DATE
+> Task :protectionFixtureJar UP-TO-DATE
+
+[Incubating] Problems report is available at: file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/adapter/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2s
+8 actionable tasks: 8 up-to-date
+up: paper 45665, rcon 45675, adapter 45680 on 127.0.0.1 (whitelist false); state in /Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/tmp/craftmax-player.chpX59Uv
+PASS native gate open/already-open/close, independent observer + RCON, immutable replay
+native executor: PortError: interaction policy revoked
+    at allowed (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/survival-interact.mjs:64:95)
+    at check (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/survival-interact.mjs:75:24)
+    at awaitNative (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/survival-interact.mjs:128:60)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async runNativeInteract (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/survival-interact.mjs:141:3)
+    at async bridge.runInteract (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/driver/spike/client-interact.mjs:22:479)
+    at async task (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/session.mjs:257:34) {
+  code: 'not_in_claim'
+}
+native executor: PortError: interaction policy revoked
+    at allowed (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/survival-interact.mjs:64:95)
+    at check (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/survival-interact.mjs:75:24)
+    at awaitNative (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/survival-interact.mjs:128:60)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async runNativeInteract (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/survival-interact.mjs:141:3)
+    at async bridge.runInteract (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/driver/spike/client-interact.mjs:22:479)
+    at async task (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/session.mjs:257:34) {
+  code: 'not_in_claim'
+}
+native executor: PortError: interaction expired
+    at live (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/survival-interact.mjs:59:73)
+    at allowed (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/survival-interact.mjs:64:20)
+    at check (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/survival-interact.mjs:75:24)
+    at awaitNative (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/survival-interact.mjs:128:60)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async runNativeInteract (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/survival-interact.mjs:141:3)
+    at async bridge.runInteract (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/driver/spike/client-interact.mjs:22:479)
+    at async task (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/session.mjs:257:34) {
+  code: 'deadline'
+}
+PASS native gate final-look policy/Stop/deadline, no mutation and clean reuse
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: {"p":{"x":1,"y":76,"z":0},"r":{"jsonrpc":"2.0","id":"frame-0","result":{"status":"rejected","code":"occupied","note":"","evidence":{}}}}
++ actual - expected
+
++ 'occupied'
+- 'placed'
+
+    at file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/driver/spike/client-interact.mjs:57:117
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'occupied',
+  expected: 'placed',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.13.0
+stopped paper (82742)

@@ -1,0 +1,65 @@
+Picked up JAVA_TOOL_OPTIONS:  -XX:ActiveProcessorCount=4
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :jar UP-TO-DATE
+> Task :assemble UP-TO-DATE
+> Task :compileTestJava NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :check UP-TO-DATE
+> Task :build UP-TO-DATE
+
+BUILD SUCCESSFUL in 2s
+3 actionable tasks: 3 up-to-date
+Picked up JAVA_TOOL_OPTIONS:  -XX:ActiveProcessorCount=4
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :compileJava UP-TO-DATE
+> Task :specManifest UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :jar UP-TO-DATE
+> Task :shadowJar UP-TO-DATE
+> Task :compileConformanceJava UP-TO-DATE
+> Task :processConformanceResources UP-TO-DATE
+> Task :conformanceClasses UP-TO-DATE
+> Task :protectionFixtureJar UP-TO-DATE
+
+[Incubating] Problems report is available at: file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/adapter/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2s
+8 actionable tasks: 8 up-to-date
+up: paper 45665, rcon 45675, adapter 45680 on 127.0.0.1 (whitelist false); state in /Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/tmp/craftmax-player.PIVzMDqE
+native act: PortError: unconfirmed native interaction: gate changed
+    at runNativeInteract (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/survival-interact.mjs:135:10)
+    at async task (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/client-adapter/session.mjs:257:34) {
+  code: 'cleanup_failed'
+}
+file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/driver/node_modules/@softmax/craftmax-client/src/client.mjs:422
+          return reject(new WireError(`closed (${this.closed.code}) while waiting`));
+                        ^
+
+WireError: closed (1011) while waiting
+    at look (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/driver/node_modules/@softmax/craftmax-client/src/client.mjs:422:25)
+    at #wake (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/driver/node_modules/@softmax/craftmax-client/src/client.mjs:240:25)
+    at WebSocket.<anonymous> (file:///Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/driver/node_modules/@softmax/craftmax-client/src/client.mjs:191:19)
+    at callListener (/Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/driver/node_modules/ws/lib/event-target.js:290:14)
+    at WebSocket.onClose (/Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/driver/node_modules/ws/lib/event-target.js:220:9)
+    at WebSocket.emit (node:events:508:28)
+    at WebSocket.emitClose (/Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/driver/node_modules/ws/lib/websocket.js:300:10)
+    at Socket.socketOnClose (/Users/daveey/Library/Caches/hermes-worker/work/6c1497ea-e100-40b1-ac3f-09fc213cfc21/work/driver/node_modules/ws/lib/websocket.js:1436:15)
+    at Socket.emit (node:events:508:28)
+    at TCP.<anonymous> (node:net:346:12)
+
+Node.js v24.13.0
+stopped paper (57984)
