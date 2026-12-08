@@ -78,6 +78,46 @@ test('owner-wide limiter shares owner budgets and priority across helpers',()=>{
   assert.equal(r.metrics().owners[0].modelRequests,1);
 });
 
+function recoveringOwner() {
+  let out=step(instruction('owner',owner),init());
+  out=step(reply(out),out.memory);
+  const action=out.memory.core.inFlight.action;
+  return step({kind:'mc.result',body,correlation_id:action.correlation_id,
+    payload:{status:'failed',code:'stuck'}},out.memory);
+}
+test('owner recovery stop and model custody outrank delegates until both settle',()=>{
+  const out=recoveringOwner();
+  assert.equal(out.memory.core.job.status,'stopped');
+  assert.ok(out.memory.core.stop);assert.ok(out.memory.core.model);
+  assert.deepEqual(step(instruction('override-recovery'),out.memory).actions,[]);
+  for(const retained of ['stop','model']) {
+    const m=structuredClone(out.memory);
+    m.core[retained==='stop' ? 'model' : 'stop']=null;
+    assert.deepEqual(step(instruction(`override-${retained}`),m).actions,[]);
+  }
+  const r=new OwnerLimitedRuntime({config:{instructionsPerMinute:10,modelCallsPerHour:10,modelCallsPerDay:10},metricsKey:'private-test-key-123456'});
+  r.register(body,owner,ctx);r.register('second',owner,ctx);
+  let a=r.step(instruction('owner',owner),0).actions[0];
+  a=r.step({kind:'llm.reply',body,correlation_id:a.correlation_id,payload:{reply:move()}},1).actions[0];
+  r.step({kind:'mc.result',body,correlation_id:a.correlation_id,payload:{status:'failed',code:'stuck'}},2);
+  assert.ok(r.memory(body).core.model);
+  assert.deepEqual(r.step({...instruction('other-helper'),body:'second'},3).actions,[]);
+});
+test('final gate admits exact retained core recovery stop, retires it after receipt',()=>{
+  let out=recoveringOwner();
+  const stop=out.actions.find(a=>a.kind==='mc.stop');assert.ok(stop);
+  assert.equal(instructionDispatchable(stop,out.memory),true);
+  assert.equal(instructionDispatchable({...stop,correlation_id:'forged'},out.memory),false);
+  assert.equal(instructionDispatchable({...stop,payload:{forged:true}},out.memory),false);
+  out=step(receipt(stop),out.memory);
+  assert.equal(instructionDispatchable(stop,out.memory),false);
+  // A host safety stop remains admissible after authority is revoked; it only
+  // cancels the old task and is not authority to start delegated work.
+  let friend=step(instruction(),init());friend=step(reply(friend),friend.memory);
+  friend=revoke(friend.memory);
+  assert.equal(instructionDispatchable(friend.actions[0],friend.memory),true);
+});
+
 test('delegate answer text retains attribution and is fenced after revocation',()=>{
   let out=step(instruction(),init());
   out=step({...reply(out),payload:{reply:{type:'answer',topic:'status'}}},out.memory);

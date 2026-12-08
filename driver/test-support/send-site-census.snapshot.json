@@ -14775,7 +14775,7 @@
   },
   "minds/instructions/delegation.js": {
     "classification": "pure-reducer",
-    "executableSignature": "b0a9cb8534e0260c6e955fa089904823ab89b30175172cd5433dc4ef10b7b668",
+    "executableSignature": "a57d6397098a66972389522dc112e6ae18ce31d3ec6448256e5ea194eb0d4bc8",
     "callsSignature": "3770c17a9390366ee2b5555d3c6d5cdd9fff3c9e51d443bd017068363e4c1a85",
     "callCount": 31,
     "sendSites": [],

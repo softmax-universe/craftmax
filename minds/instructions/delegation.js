@@ -9,8 +9,8 @@ export function authorized(memory, player) {
 }
 export function ownerBusy(memory) {
   return [memory.pending, memory.ready, memory.clarification].some(p => p?.player === memory.owner)
-    || memory.jobPlayer === memory.owner && memory.core.job
-      && !['done','stopped','needs-help'].includes(memory.core.job.status);
+    || memory.jobPlayer === memory.owner && (memory.stop || memory.core.stop || memory.core.model
+      || memory.core.job && !['done','stopped','needs-help'].includes(memory.core.job.status));
 }
 export function instructionAllowed(memory, player) {
   return authorized(memory, player) && (player === memory.owner || !ownerBusy(memory));
@@ -50,7 +50,8 @@ const canonical = v => Array.isArray(v) ? `[${v.map(canonical).join(',')}]`
 export function instructionDispatchable(action, memory) {
   if (!action || action.body !== memory.body || !memory.available) return false;
   if (!(memory.effects ?? []).some(a => canonical(a) === canonical(action))) return false;
-  if (action.kind === 'mc.stop') return action.correlation_id === memory.stop;
+  if (action.kind === 'mc.stop') return action.correlation_id === memory.stop
+    || action.correlation_id === memory.core.stop?.action?.correlation_id;
   const player = action.player ?? memory.owner;
   if (player !== memory.owner && (!action.delegation || action.delegation.epoch !== memory.context.delegation?.epoch)) return false;
   if (!authorized(memory, player)) return false;
