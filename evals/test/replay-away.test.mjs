@@ -25,7 +25,8 @@ function rig(t,{setting='on',observe}={}) {
  return {rt,ep,file,inputs,get capture(){return capture;},state:online=>rt.observe({owner:{online,away_work:setting}}),drain:()=>rt.drain(a=>ep.apply(a))};
 }
 test('away binding is explicit reference mind, not helper core, product or script',()=>{
- assert.deepEqual(storyBinding({id:'US-OWN-17',fixture:'paper-away'}),{fixture:'paper-away',mode:'mind',mind:'reference-away'});
+ assert.throws(()=>storyBinding({id:'US-OWN-17',fixture:'paper-away'}),/not inventoried/);
+ assert.deepEqual(storyBinding({id:'US-OWN-17',fixture:'paper-product-instruction'}),{fixture:'paper-product-instruction',mode:'mind',mind:'product-away'});
  assert.throws(()=>storyBinding({id:'US-OWN-17',fixture:'paper-product-job'}));
 });
 test('actual persistent runtime transitions capture normalized inputs, exact parity and guarded replay',async t=>{
