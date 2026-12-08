@@ -50,6 +50,7 @@
   - Hold IDs are strings; revoke after new-generation health, no drain cancellation. Ready arms lease≤grant; recheck after fsync.
   - Faults: arm at `mc.state.task`; test dedup/terminal replay separately. Keep proxy controls live; track closes.
   - Restart (`npm --prefix connector run paper:restart`): force-load plots; jitter1–2s then2–4s (hello reset), recovery10s/no replay.
+- Merchant: closed MCP unions; clone Vec3 snapshots.
 - **Client adapter (`client-adapter/README.md`):**
   - `startEndpoint`: shared `reference-limits.json` budgets/state caps; replay before admission; `afterResult` observes refusals without execution; cleanup failure/>5s fences permanently.
   - LAB≠claims; await release/unwind, never reopen quarantine; stale bridges must not release new ownership. Require server target updates, not predicted air; gate actual windows before clicks; raycast pickup targets; read scalar per-slot RCON paths (`inventory[0]` ≠ selected hand).
@@ -85,7 +86,7 @@
 
 
 
-- Reports: `ops/report/README.md`; `node --test ops/report/report.test.mjs`; Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs`. Invariants: project notes (private joins, valid in-window results, escaping/full36k latency).
+- Reports: `ops/report/README.md`; `node --test ops/report/report.test.mjs`; Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs`. Project notes: private joins, in-window results, escaping/full36k latency.
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
