@@ -834,6 +834,7 @@ questions. Current claim/capability checks fence every physical delivery and
 restart replay. Host fencing, cancellation of already-in-flight work and durable
 receipt deduplication remain required; this is not the production shim.
 
+
 ### Owner delegation (host opt-in)
 
 The adapter defaults `delegation.enabled` and `delegation.allow-minors` to false.
@@ -861,3 +862,16 @@ configured container after stop confirmation, records a separately reconciled
 ledger only when conservation checks pass, and never resumes the parked job.
 Insufficient/conflicting observations remain uncertain for explicit host review.
 This is an opt-in reference library, not enablement of existing owner-only hosts.
+
+### Reference craft-chain and furnace controller
+
+`minds/crafting/` resolves bounded recursive recipes against exact plain inventory
+and authorized chest slots, preserving the original goal and concrete blockers.
+Workstations require current in-claim authorization. Hosts must not lower exact
+source allocations to item-type-only consumption. The furnace JSON journal
+reconciles fresh container and inventory reads with pre-effect durable intents;
+coal debits count even on the immediate burn tick. The adapter exports the same
+controller via `runSmeltBatch`. Slot-aware execution and durable storage are host
+callbacks, not new wire ops; old writers must be quiescent before resume. Legacy
+monolithic native smelting retains its interruption fence. See
+[minds/crafting/furnace.README.md](../minds/crafting/furnace.README.md).
