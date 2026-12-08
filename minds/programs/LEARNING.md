@@ -66,7 +66,9 @@ supply genuine attribution/LOS/delta proof; it must not manufacture attestations
 from the helper's `mc.result` or optimistic client caches.
 
 `observe(event)` records without emitting effects. `draft()` returns a detached
-`{id, program}` candidate. `confirm({owner, draftId})` authenticates the owner's
+`{id, program}` candidate, bound to a fresh private session nonce and owner/body.
+Delayed confirmations from another body or an old/recreated session cannot
+confirm an identical new program. `confirm({owner, draftId})` authenticates the owner's
 explicit decision through the host; a draft's caller-set `confirmed` property
 has no effect. `save(currentContext)` returns checked JSON only after confirmation
 for the host to persist. `replay(currentContext)` offers that exact program to

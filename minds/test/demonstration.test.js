@@ -103,3 +103,18 @@ test('Stop, kill and body loss bypass invalid kit and erase all draft confirmati
     assert.throws(() => demo.draft(),/closed/);
   }
 });
+
+test('confirmation binds session, owner and body; delayed old decisions cannot authorize a new demo', () => {
+  const old = learning(); old.observe(event('position',1));
+  const stale = old.draft();
+  old.accept({kind:'owner.stop',body:'h',payload:{player:'owner'}},null);
+  for (const opts of [{},{body:'h2'},{owner:'other'}]) {
+    const fresh = learning(opts);
+    fresh.observe(event('position',1,{owner:opts.owner ?? 'owner'}));
+    const draft = fresh.draft(); assert.notEqual(draft.id,stale.id);
+    assert.throws(() => fresh.confirm({owner:opts.owner ?? 'owner',draftId:stale.id}),/confirmation/);
+    assert.throws(() => fresh.replay(context),/unconfirmed/);
+    fresh.confirm({owner:opts.owner ?? 'owner',draftId:draft.id});
+    assert.equal(fresh.replay(context).actions[0].kind,'mc.goto');
+  }
+});

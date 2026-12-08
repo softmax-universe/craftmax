@@ -1,5 +1,5 @@
 // Trusted host observation seam, not a wire event decoder or player-text parser.
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {parseProgram, checkKit, initialMemory, step as programStep} from './index.js';
 const copy = v => structuredClone(v);
 const point = p => ({x:p.x,y:p.y,z:p.z});
@@ -68,6 +68,7 @@ export function compileDemonstration(events, {owner,context,maxActions = 16,maxF
 export class DemonstrationLearning {
   #enabled; #owner; #body; #kit; #max; #fuel; #nodes = []; #sequence = -1;
   #draft = null; #confirmed = null; #machine; #generation = 0; #closed = false;
+  #session = randomUUID();
   constructor({enabled = false,owner,body,context,maxActions = 16,maxFuel = 32}) {
     limits(maxActions,maxFuel);
     if (!identity(owner) || !identity(body)) throw new TypeError('invalid demonstration binding');
@@ -89,7 +90,8 @@ export class DemonstrationLearning {
   draft() {
     if (!this.#enabled || this.#closed) throw new Error('demonstration disabled or closed');
     const program = compileNodes(this.#nodes,this.#kit,this.#fuel);
-    if (!this.#draft) this.#draft = {id:`demo:${++this.#generation}:${digest(program)}`,program};
+    if (!this.#draft) this.#draft = {id:`demo:${++this.#generation}:${digest({
+      session:this.#session,owner:this.#owner,body:this.#body,program})}`,program};
     return copy(this.#draft);
   }
   confirm({owner,draftId}) {
