@@ -5,14 +5,14 @@
 
 - Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
 
-- Tickets: no uncertain POST retry (`connector/README.md`).
-- Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
+- Tickets: no uncertain POST retry.
+- `product-owner-wall`: pre-effect clarification/receipts+nested core; receive faults latch for flush.
 
 
 
 - Compose: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
 - Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md` (fresh output).
-- Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
+- Away: `minds/away/README.md`; replay retains inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
 
 - TLS: `OutboxTest` ordered drain <2s; `SecureEndpointTest` blocked encrypted replacement despite pongs. Drain250ms, independent close, force-close250ms; one pending ping. Separate WSS audit: `demo/close-diagnostic.md`.
 
