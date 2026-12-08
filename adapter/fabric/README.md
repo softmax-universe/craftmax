@@ -38,6 +38,8 @@ kill state, player data classes and opening policy persist under config/craftmax
 Restored claims require explicit integer coordinates; malformed snapshots fail closed.
 Dismiss also retires unloaded/missing helpers; later-loaded tagged orphan Allays are
 discarded, so an interrupted spawn cannot permanently occupy the owner's slot.
+Late orphan removals wait until end-of-tick, outside native entity tracking traversal,
+and recheck record ownership, tags and removal state; unload drops pending candidates.
 Recovery is explicit: `/helper dismiss <name>` retires missing or unloaded records
 before replacement. Startup never guesses that an unseen UUID is lost: its chunk
 may simply be unloaded. The spawn refusal explains the recovery command.
@@ -68,6 +70,7 @@ Endpoint.connected(session) query exposes transport custody without duplicating
 wire logic: replacing/closing a socket invalidates old native work even before
 the queued lifecycle callback cancels it. Reconnect never resubmits work. Per-body
 state publication reuses core StateCadence and the endpoint's advertised limit.
+Stop respects kill/opening/safety latches; only the owner-away gate permits Stop.
 Repeated opening/kill policy commands publish lifecycle events only on eligibility
 transitions. Owner-only `/msg`, `/tell` and `/w` helper whispers are intercepted
 before vanilla player-target resolution and fenced to the originating connection;

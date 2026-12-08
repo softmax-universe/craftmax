@@ -24,6 +24,7 @@ final class FabricRuntime implements ActionHandler {
     final ActionAudit audit;
     final Endpoint endpoint;
     final Map<String,FabricBody> bodies = new LinkedHashMap<>();
+    private final Set<Allay> orphanCandidates = Collections.newSetFromMap(new IdentityHashMap<>());
     final Moderator moderator;
     Object connection;
     boolean healthy = true;
@@ -54,13 +55,16 @@ final class FabricRuntime implements ActionHandler {
         assertThread(); if(!(e instanceof Allay allay)) return;
         FabricState.Helper h=state.helpers.values().stream().filter(v->v.entity().equals(e.getUUID())).findFirst().orElse(null);
         // A persisted dismissal wins even when the entity's chunk was not loaded.
-        if(h==null) { if(e.entityTags().contains("craftmax.helper")) e.discard(); return; }
+        // execute() may run inline inside native entity-section tracking iteration.
+        // Remove orphan candidates only at the end-of-tick boundary.
+        if(h==null) { if(e.entityTags().contains("craftmax.helper")) orphanCandidates.add(allay); return; }
         FabricBody previous=bodies.get(h.id()); if(previous!=null && previous.entity==e) return;
         if(previous!=null) previous.runner.cancel("body_gone");
         FabricBody b=new FabricBody(this,h,allay); bodies.put(h.id(),b); appeared(b);
     }
     void unloaded(Entity e) {
         assertThread();
+        orphanCandidates.remove(e);
         for(FabricBody b:List.copyOf(bodies.values())) if(b.entity==e) {
             b.runner.cancel("body_gone"); bodies.remove(b.helper.id()); emit("body.gone",b,Map.of("reason",e.isAlive()?"removed":"died"));
             if(e.getRemovalReason()!=null && e.getRemovalReason().shouldDestroy()) {
@@ -144,8 +148,9 @@ final class FabricRuntime implements ActionHandler {
         Consumer<Result> terminal=r->audit.finish(a,b==null?null:b.ownerId(),session,r,done);
         if(b==null) { terminal.accept(Result.rejected(state.kills.killed(a.body())?"killed":"unknown_body","helper unavailable")); return; }
         String gate=b.workRefusal();
+        if("disconnected".equals(gate)) { terminal.accept(new Result("cancelled","disconnected","transport custody lost",Map.of())); return; }
         if("owner_away".equals(gate) && a.op().equals("mc.reply")) gate="no_owner_online";
-        if(gate!=null && !a.op().equals("mc.stop")) { terminal.accept(Result.rejected("body_gone".equals(gate)?"unknown_body":gate,"host policy refused")); return; }
+        if(gate!=null && !(a.op().equals("mc.stop") && gate.equals("owner_away"))) { terminal.accept(Result.rejected("body_gone".equals(gate)?"unknown_body":gate,"host policy refused")); return; }
         if(!OPS.contains(a.op())) { terminal.accept(Result.rejected("unsupported","not advertised")); return; }
         if(a.op().equals("mc.reply")) {
             ServerPlayer owner=b.owner(); if(owner==null) { terminal.accept(Result.rejected("no_owner_online","owner unavailable")); return; }
@@ -165,6 +170,11 @@ final class FabricRuntime implements ActionHandler {
     @Override public void afterResult(Action a) { FabricBody b=bodies.get(a.body()); if(b!=null) state(b); }
     void tick() {
         assertThread(); ticks++;
+        var candidates=List.copyOf(orphanCandidates); orphanCandidates.clear();
+        for(Allay orphan:candidates) {
+            if(!orphan.isRemoved() && orphan.entityTags().contains("craftmax.helper")
+                && state.helpers.values().stream().noneMatch(h->h.entity().equals(orphan.getUUID()))) orphan.discard();
+        }
         for(FabricBody b:List.copyOf(bodies.values())) {
             if(b.entity.isRemoved()) { unloaded(b.entity); continue; }
             b.configure(); b.runner.tick(); if(ticks%20==0 && connection!=null) state(b);

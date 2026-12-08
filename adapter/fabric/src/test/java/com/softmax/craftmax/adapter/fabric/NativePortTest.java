@@ -101,9 +101,45 @@ class NativePortTest {
         runtime.dismiss(body.helper);
         assertTrue(new FabricState(dir).helpers.isEmpty());
         when(entity.entityTags()).thenReturn(Set.of("craftmax.helper")); when(entity.getUUID()).thenReturn(body.helper.entity());
-        runtime.adopt(entity); verify(entity).discard(); assertTrue(runtime.bodies.isEmpty());
+        runtime.adopt(entity); verify(entity,never()).discard(); runtime.tick(); verify(entity).discard(); assertTrue(runtime.bodies.isEmpty());
         Allay wild=mock(Allay.class); when(wild.entityTags()).thenReturn(Set.of());
         runtime.adopt(wild); verify(wild,never()).discard();
+    }
+    @SuppressWarnings("unchecked")
+    @Test void orphanCleanupWaitsForNativeTrackingTraversalAndRechecksCustody() throws Exception {
+        when(entity.entityTags()).thenReturn(Set.of("craftmax.helper")); when(entity.getUUID()).thenReturn(body.helper.entity());
+        when(entity.blockPosition()).thenReturn(BlockPos.ZERO);
+        var callback=new AtomicReference<net.minecraft.world.level.entity.EntityInLevelCallback>();
+        doAnswer(i->{callback.set(i.getArgument(0));return null;}).when(entity).setLevelCallback(any());
+        doAnswer(i->{callback.get().onRemove(net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);return null;}).when(entity).discard();
+        var callbacks=mock(net.minecraft.world.level.entity.LevelCallback.class);
+        doAnswer(i->{runtime.adopt(i.getArgument(0));return null;}).when(callbacks).onTrackingStart(any());
+        var storage=mock(net.minecraft.world.level.entity.EntityPersistentStorage.class);
+        var chunk=new net.minecraft.world.level.ChunkPos(0,0);
+        when(storage.loadEntities(chunk)).thenReturn(java.util.concurrent.CompletableFuture.completedFuture(new net.minecraft.world.level.entity.ChunkEntities<>(chunk,List.of())));
+        var sections=new net.minecraft.world.level.entity.PersistentEntitySectionManager<Allay>(Allay.class,callbacks,storage);
+        assertTrue(sections.addNewEntity(entity));
+        assertDoesNotThrow(()->sections.updateChunkStatus(chunk,net.minecraft.world.level.entity.Visibility.TRACKED));
+        verify(entity,never()).discard();
+        runtime.tick(); verify(entity).discard(); assertFalse(sections.isLoaded(body.helper.entity()));
+    }
+    @Test void queuedOrphansAreNotRemovedAfterRecordRestorationOrUnload() {
+        when(entity.entityTags()).thenReturn(Set.of("craftmax.helper")); when(entity.getUUID()).thenReturn(body.helper.entity());
+        runtime.adopt(entity); runtime.state.helpers.put(body.helper.id(),body.helper);
+        runtime.tick(); verify(entity,never()).discard();
+        runtime.state.helpers.clear(); runtime.adopt(entity); runtime.unloaded(entity);
+        runtime.tick(); verify(entity,never()).discard();
+    }
+    @Test void stopHonorsHostLatchesButRemainsAvailableForAwayOwner() {
+        runtime.bodies.put(body.helper.id(),body);
+        for(String gate:List.of("killed","switched_off","disconnected","body_gone","owner_away")) {
+            doReturn(gate).when(body).workRefusal(); var results=new ArrayList<Result>();
+            runtime.handle(new Action("stop-"+gate,"mc.stop",body.helper.id(),10,Map.of()),results::add);
+            Result result=results.getFirst();
+            assertEquals(gate.equals("owner_away")?"done":gate.equals("disconnected")?"cancelled":"rejected",result.status());
+            assertEquals(gate.equals("owner_away")?"stopped":gate.equals("body_gone")?"unknown_body":gate,result.code());
+            assertTrue(com.softmax.craftmax.adapter.wire.Schemas.load().validate("result.schema.json",FabricState.JSON.valueToTree(result)).isEmpty());
+        }
     }
     @Test void restrictedGameModesCannotEditEvenAfterCallbackModeChanges() {
         when(level.getBlockState(target)).thenReturn(Blocks.DIRT.defaultBlockState());
