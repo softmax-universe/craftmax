@@ -1,0 +1,38 @@
+D1b continuation checkpoint
+
+PR: https://github.com/softmax-universe/craftmax/pull/27
+Branch: feat/own-give-roof. NOT complete, NOT merged, no independent review yet.
+David's Dec 6 20:11 override authorizes required mc.give directly in public spec/Paper; no partner gate remains.
+
+Implemented:
+- required owner-only mc.give {item,count}, implicit owner, exact components, four-block/same-world/both-claim protection, snapshot/cancellation fences; unit tests and schema/types.
+- private AgentSession RoofHost paired required/optional product path; launch gates 120/150 blocks/min at 150 ms added RTT, 200 cells.
+- product SmallJobsHost ownerDelivery:true; collect transfers collected logs to owner and gives shortage text; typed give delivers cobblestone. Legacy reducer collect preserves held-inventory behavior unless trusted ownerDelivery:true. Legacy give remains unsupported without that opt-in. Do NOT call legacy behavior product acceptance.
+
+Real Paper results retained this run (not all at identical final source):
+- OWN05 minor: passed; required 142.3660642315077 / optional 196.8391507238052 blocks/min.
+- OWN05 adult: passed; required 143.90964077252372 / optional 195.69815439945225 blocks/min.
+- required-give physical component/full/partial/duplicate-ID tests: minor+adult passed, 2 tests zero skips.
+- OWN20 minor+adult passed (v3 and v4).
+- OWN07 adult passed v3 but failed v4 with observation did not converge; minor passed v4 but v3 failed 0!==1. Full both-class final qualification is NOT proven. Suspected pending follow/Stop/audit receipt drain race. Preserve actual traces on failure before rerunning: current fixture deletes its temp trace during cleanup, and run.mjs reports only error.message, so instrument convergence labels and retain failing trace. Do not weaken receipt/audit assertions or label these failures passed.
+- v1 transfer failures were stale installed SDK schemas (fixed npm --prefix driver ci then evals ci); v2 were incorrect RCON `run say no-drops` witness (fixed to execute-if-entity/Test failed plus client no-items); v3/v4 remaining failure is separate.
+
+Verification:
+- subprocedure core Gradle test jar: 551 tests zero failures/errors/skips; protocol selection 400 passed. Parent baseline jar/test passed and assembled jar built.
+- assembled driver full run: 1576 pass, 4 failures, 1 skip. Four failures were mock collect missing give, new files missing @ts-check, AST census delta. Fixed all four; subsequent targeted suite 136/136 passed before final product ownerDelivery/receipt-drain edits.
+- AST census refreshed only inspected 8 changed and 6 new modules; fixture-only collectors remain product-unreachable. Refresh precise final deltas if source changes.
+- repopt installed in sibling repopt-venv. Doctor found project/worker note caps and regression-fast failures. Notes pruned; latest doctor/evals results were still running at checkpoint, so read logs/CI, do not assume green.
+- evals readiness assertions were stale numeric totals; now inventory tool reports executable30/deferred45, selected product28/deferred7; remaining MIN01..05/GOL01..02. Updated tests accordingly.
+- prior D1 evidence stays immutable and is verified against original 5430c4d464c932a9690e9299892fe05344af940e, not falsely relabeled current qualification.
+
+Required invariant: all three product IDs minor+adult, independent exact-head review, exact-head CI green, squash merge and remote main readback. Suggested mechanisms: existing fixture/host organization; simplify safely if needed. No chest/drop/RCON runtime owner transfer.
+
+Next:
+1. Read PR/CI at latest pushed HEAD. Read durable logs if copied into evidence; worker-local logs are under workspace parent.
+2. Fix OWN07 race with retained actual trace and labeled assertions; rerun both classes plus OWN20 on assembled code. Requalify roof if effectful roof dependencies change (only @ts-check comments changed after its physical runs).
+3. Run full affected units, doctor fast gate, real give exam. Fix regressions without changing historical evidence.
+4. Commit source-hashed successful and failed evidence honestly. Request independent same-card review (hub profiles include alpha and askeve-reviewer; local profile only default, do not assign an unknown profile). PR currently draft; make ready after implementation qualification.
+5. CI wait uses typed github_pr_checks wait on softmax-universe/craftmax#27. Do not complete before merge/readback.
+
+Follow-up t_47c68af059c44623 was created in previous run for partner gate. A comment now tells it David superseded that gate and parent owns implementation; do not duplicate work. No new cards created this run.
+Hotspots: driver/src/agent-session.mjs; evals/stories/catalog.mjs/factory.mjs; evals/replies/story-map.json; driver/test-support/send-site-census.snapshot.json. Preserve sibling unions on base refresh.

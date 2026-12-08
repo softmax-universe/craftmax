@@ -1,0 +1,4 @@
+US-OWN-05 minor exit 1 elapsed 108.59
+{"id":"US-OWN-05","status":"failed","reason":"Expected values to be strictly equal:\n\n0 !== 1\n","transcript":[]}
+{"summary":{"stories":1,"passed":0,"failed":1,"skipped":0}}
+ 

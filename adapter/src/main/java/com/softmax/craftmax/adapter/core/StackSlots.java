@@ -11,6 +11,22 @@ public final class StackSlots {
         int maximum(T item);
         T amount(T item,int count);
     }
+    public record Transfer<T>(T[] source, T[] destination, int given) {}
+    /** Detached proposals only. Each component variant keeps its exact identity. */
+    public static <T> Transfer<T> transfer(T[] source, T[] destination, int count,
+            java.util.function.Predicate<T> requested, Items<T> items) {
+        if (count < 1 || count > 64) throw new IllegalArgumentException("count must be 1..64");
+        T[] from = source.clone(), to = destination.clone();
+        int given = 0;
+        for (int i = 0; i < from.length && given < count; i++) {
+            T item = from[i];
+            if (items.empty(item) || !requested.test(item)) continue;
+            int n = receive(to, item, Math.min(items.count(item), count - given), items);
+            if (n > 0) from[i] = items.amount(item, items.count(item) - n);
+            given += n;
+        }
+        return new Transfer<>(from, to, given);
+    }
     public static <T> int room(T held,T item,Items<T> items) {
         return items.empty(held)?Math.min(64,items.maximum(item)):
             items.similar(held,item)?Math.max(0,Math.min(64,items.maximum(held))-items.count(held)):0;

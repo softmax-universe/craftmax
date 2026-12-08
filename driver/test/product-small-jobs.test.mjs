@@ -22,7 +22,7 @@ for(const dataClass of ['minor','adult'])test(`guard retains visit latches and e
 function fixture(t,dataClass){
  const root=fs.mkdtempSync(path.join(tmpdir(),'small-product-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const c={owner:'p_owner',custody:'private:1',available:true,pos:{x:0,y:80,z:0},deadline_s_max:10,
-   ops:['mc.reply','mc.query','mc.goto','mc.dig','mc.stop'],policy:{data_class:dataClass,owner_online:true,reply_allowed:true,reply_chars:{minor:512,adult:512}}};
+   ops:['mc.reply','mc.query','mc.goto','mc.dig','mc.stop','mc.give'],policy:{data_class:dataClass,owner_online:true,reply_allowed:true,reply_chars:{minor:512,adult:512}}};
  const claim=[{min:{x:-8,y:60,z:-8},max:{x:8,y:100,z:8}}],sent=[],lines=[],gate=new OwnerTextGate(root,c.owner);let held=0;
  const receipt=(a,code,evidence={})=>({kind:'mc.result',body:a.body,correlation_id:a.correlation_id,payload:{status:'done',code,evidence}});
  const deliver=async(a,custody,admit)=>{
@@ -36,6 +36,7 @@ function fixture(t,dataClass){
      :{what:'nearest_blocks',blocks:held?[]:[{pos:{x:1,y:78,z:1},block:'minecraft:oak_log'}]});
    if(a.kind==='mc.goto')return receipt(a,'arrived',{pos:{x:a.payload.x??0,y:a.payload.y??80,z:a.payload.z??0}});
    if(a.kind==='mc.dig'){held++;return receipt(a,'broken',{changed:[{pos:{x:1,y:78,z:1},from:'minecraft:oak_log',to:'minecraft:air'}]});}
+   if(a.kind==='mc.give'){const n=Math.min(held,a.payload.count);held-=n;return receipt(a,'given',{item:a.payload.item,given:n});}
    if(a.kind==='mc.stop')return receipt(a,'stopped');
    throw Error(`unexpected ${a.kind}`);
  };
@@ -66,6 +67,20 @@ for(const dataClass of ['minor','adult'])test(`follow renewal and wait preemptio
  assert.equal(f.sent.filter(a=>a.kind==='mc.follow').length,3);
  assert.deepEqual(f.lines,['I will follow you at a distance of 3 blocks.','I will wait here.']);
  assert.equal(h.snapshot().pending,null);h.close();
+});
+test('completed product collection is terminal even with follow advertised and later online states',async t=>{
+ const f=fixture(t,'minor');f.c.ops.push('mc.follow');const h=new SmallJobsHost(f.options);
+ h.start({kind:'collect',params:{block:'minecraft:oak_log',count:2}});
+ await until(()=>f.lines.length===1);assert.equal(h.snapshot().job.status,'done');
+ for(let seq=1;seq<4;seq++)h.receive({method:'mc.state',params:{body:'h_small',seq,data:{owner:{online:true}}}},f.c.custody);
+ await sleep();assert.equal(h.snapshot().idle,false);assert.equal(h.snapshot().pending,null);
+ assert.equal(f.sent.some(a=>a.kind==='mc.follow'),false);h.close();
+});
+for(const dataClass of ['minor','adult'])for(const op of ['mc.query','mc.goto','mc.dig','mc.give','mc.reply','mc.stop'])test(`collection rejects missing ${op} before mutation ${dataClass}`,async t=>{
+ const f=fixture(t,dataClass);f.c.ops=f.c.ops.filter(x=>x!==op);
+ const h=new SmallJobsHost(f.options);
+ assert.throws(()=>h.start({kind:'collect',params:{block:'minecraft:oak_log',count:2}}),/missing required small-job capability/);
+ await sleep();assert.deepEqual(f.sent,[]);assert.equal(h.snapshot().job,null);h.close();
 });
 test('collection will not approach above the trusted claim, even when the target itself is inside',async t=>{
  const f=fixture(t,'minor');f.claim[0].max.y=78;

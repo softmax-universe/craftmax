@@ -1,0 +1,108 @@
+TAP version 13
+# Subtest: T-CONF-survival: absent gates, real torch/farm/explore and no hostile capability on Paper
+    # Subtest: none advertised returns ordinary unsupported for every optional method
+    ok 1 - none advertised returns ordinary unsupported for every optional method
+      ---
+      duration_ms: 1981.551242
+      type: 'test'
+      ...
+    # Subtest: actual torch placement and no-op preserve inventory and replay
+    ok 2 - actual torch placement and no-op preserve inventory and replay
+      ---
+      duration_ms: 4154.16192
+      type: 'test'
+      ...
+    # Subtest: golem tills with carried hoe/seeds and harvests ripe crops only
+    ok 3 - golem tills with carried hoe/seeds and harvests ripe crops only
+      ---
+      duration_ms: 1455.465625
+      type: 'test'
+      ...
+    # Subtest: bounded outing actually moves and failed search never asserts found
+    ok 4 - bounded outing actually moves and failed search never asserts found
+      ---
+      duration_ms: 2842.210021
+      type: 'test'
+      ...
+    1..4
+ok 1 - T-CONF-survival: absent gates, real torch/farm/explore and no hostile capability on Paper
+  ---
+  duration_ms: 56950.758752
+  type: 'test'
+  ...
+# Subtest: T-CONF-optional: none, each executable operation, all; T-JOB-equivalence exact world diff
+    # Subtest: capabilities none
+    ok 1 - capabilities none
+      ---
+      duration_ms: 21817.462017
+      type: 'test'
+      ...
+    # Subtest: capabilities mc.clear_area
+    ok 2 - capabilities mc.clear_area
+      ---
+      duration_ms: 20939.881615
+      type: 'test'
+      ...
+    # Subtest: capabilities mc.fill_area
+    ok 3 - capabilities mc.fill_area
+      ---
+      duration_ms: 20948.711595
+      type: 'test'
+      ...
+    # Subtest: capabilities mc.blueprint
+    ok 4 - capabilities mc.blueprint
+      ---
+      duration_ms: 21219.886591
+      type: 'test'
+      ...
+    # Subtest: capabilities mc.collect
+    ok 5 - capabilities mc.collect
+      ---
+      duration_ms: 21829.632982
+      type: 'test'
+      ...
+    # Subtest: capabilities mc.clear_area,mc.fill_area,mc.blueprint,mc.collect
+    ok 6 - capabilities mc.clear_area,mc.fill_area,mc.blueprint,mc.collect
+      ---
+      duration_ms: 21559.834855
+      type: 'test'
+      ...
+    # Subtest: claim-straddling boxes and shapes touch inside only
+    ok 7 - claim-straddling boxes and shapes touch inside only
+      ---
+      duration_ms: 2999.576214
+      type: 'test'
+      ...
+    # Subtest: deadline progress, new-ID resumption, idempotent replay and stop/busy
+    ok 8 - deadline progress, new-ID resumption, idempotent replay and stop/busy
+      ---
+      duration_ms: 3359.138805
+      type: 'test'
+      ...
+    # Subtest: collect claim exclusions, deadline/resume/replay and shared Stop/busy slot
+    ok 9 - collect claim exclusions, deadline/resume/replay and shared Stop/busy slot
+      ---
+      duration_ms: 15787.490246
+      type: 'test'
+      ...
+    # Subtest: shape dimensions/volume rejected atomically; all four named shapes run
+    ok 10 - shape dimensions/volume rejected atomically; all four named shapes run
+      ---
+      duration_ms: 5328.684358
+      type: 'test'
+      ...
+    1..10
+ok 2 - T-CONF-optional: none, each executable operation, all; T-JOB-equivalence exact world diff
+  ---
+  duration_ms: 332071.364972
+  type: 'test'
+  ...
+1..2
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 389789.895286

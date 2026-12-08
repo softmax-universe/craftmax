@@ -16,7 +16,7 @@ Launch means helper allays for **real players, thousands at a time**, on the ser
 
 ## Launch gates
 
-Each gate is measured on the server operator's staging server under load, then again at each rollout stage. The numbers are starting proposals; set them after the first load test.
+Each gate is measured on the server operator's staging server under load, then again at each rollout stage. Except for the approved roof200 work-rate floors below, numbers are starting proposals; set them after the first load test.
 
 | Gate | Measure | Proposed | Metric |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ Each gate is measured on the server operator's staging server under load, then a
 | Stop is fast | Owner's stop to the body halting | Under 1 s (the server operator's adapter handles it) | `craftmax_stop_latency_seconds` |
 | Replies are fast | `mc.heard` to the first `mc.reply`, p95 | 3 s | `craftmax_reply_latency_seconds` |
 | Villagers answer | `villager.clicked` to `villager.say`, p95; share that fall back to the scripted line | 3 s; under 2% | `craftmax_reply_latency_seconds`, `craftmax_villager_answers_total` |
-| Work rate | Blocks placed or broken per minute per helper, with and without the optional acts | To set from the throughput budget below | `craftmax_blocks_total`, `craftmax_work_helper_seconds_total` |
+| Work rate | Blocks placed or broken per minute per helper, with and without the optional acts | Roof200 at150 ms added RTT: required >=120 blocks/min; optional >=150 blocks/min (see below) | `craftmax_blocks_total`, `craftmax_work_helper_seconds_total` |
 | Lines are safe | Lines the server operator's moderation rewrites or drops, per thousand; red-team set pass rate | To set; 100% on the minors set | `craftmax_moderation_lines_total`, `craftmax_redteam_cases_total` |
 | Cost | Model spend per helper-hour and per active owner per day | To set | `craftmax_model_spend_usd_total`, `craftmax_helper_seconds_total`, `craftmax_active_owner_day_observations_total` |
 | Scale | Concurrent helpers at each stage with the gates above still green | Thousands | `craftmax_helpers` |
@@ -39,12 +39,31 @@ Measured on the reference fixture on scripted/recorded replies (zero model calls
 at 150 ms added RTT, the 200-block roof places **144.73 blocks/min required**
 versus **197.28 optional** (82.911/60.829 s); the 75-block pit breaks
 **55.73/63.08 blocks/min** (80.743/71.340 s). These are individual measurements,
-not gate numbers. The Work rate gate above remains **To set — David's decision**.
+not retroactive gate passes. David approved the roof200 launch acceptance floor:
+**required >=120 blocks/min at150 ms added RTT**. The optional-act comparison
+retains the earlier vetter floor **>=150 blocks/min under the same conditions**.
 The [18-case table, raw JSON and methodology](evidence/throughput/README.md) cover
 0/50/150 ms and the paired 640-item haul control; server staging/load measurements
 and owner willingness-to-wait acceptance remain open. The separate [build engineering
 regression budget](ideas/skill-build.md#build-engineering-regression-budget) gates
 the typed controller only; it does not set this launch work-rate gate.
+
+### Executable roof200 product gate (US-OWN-05)
+
+`node evals/stories/run.mjs --id US-OWN-05 --data-class minor` (repeat with
+`adult`) runs paired fresh required/optional product sessions against an owned
+loopback Paper fixture. Enable `CRAFTMAX_FILL_AREA=true` when starting that fixture.
+The same bounded roof executor serves the benchmark and private AgentSession
+controller; optional native receipts use the existing optional executor validator.
+No fixture RCON observations drive execution. Each application direction is delayed
+75 ms (150 ms added RTT); pacing and the final private completion receipt are inside
+wall time. Setup and independent grading are outside it. All200 distinct changed
+cells, the padded neighbouring world, all source slots, full body inventory,
+vanilla-client equipment/container packets and exact action audit receipts must agree.
+Required budget is100 s and optional budget80 s, equivalently the approved rates.
+Both-class physical evidence must be retained before claiming these gates pass.
+This does not waive staging/load qualification or the separate typed-controller
+`driver/conformance/build-budget.mjs` engineering bar (>=130 blocks/min, <=90 s).
 
 ## Workstreams
 

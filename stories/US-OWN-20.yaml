@@ -1,2 +1,11 @@
 id: US-OWN-20
-manual: "Not implemented end-to-end; tracked by [optional-acts](ideas/optional-acts.md), [skill-small-jobs](ideas/skill-small-jobs.md). Existing unit/fake tests are not three-view story evidence."
+needs: paper
+fixture: paper-product-transfer
+timeoutMs: 180000
+steps:
+  - view: wire
+    expect: {"product": true, "given": 16, "receiptsMatch": true, "modelCalls": 0, "violations": 0}
+  - view: owner
+    expect: {"inventoryGain": 16, "helperEmpty": true, "shortageReported": false}
+  - view: server
+    expect: {"inventoryGain": 16, "helperLoss": 16, "outsideUnchanged": true, "noDrops": true}
