@@ -38,7 +38,7 @@
 
 - Image foundation (partial #46): `ops/image/README.md`, `bash ops/image/check.sh`. Tracked-source tar supports classic/BuildKit without widening ignores. Non-root/read-only/tmpfs preserves UID/PID, ledger/kill fences; fake endpoints≠Paper/resume. `manifest.py create/verify` pins real docker-save before load, not registry/signing; fresh `IMAGE_EVIDENCE_DIR`. Install boundary qualified separately; hosted cutover remains release work.
 - Report snapshots: `ops/report/README.md`; `node --test ops/report/report.test.mjs`, owned Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs` (driver/Connector/minds deps). Private report credential/audit; join existing owner lines by full scope and received shown digest, never unhash text. Select in-window dispatch/receipt/owner confirmation; validate observable projected result schemas before completeness. HTML escapes text-node metacharacters in bulk; retain the full 36k-action rendering latency gate.
-- Limits replay: full shard checkpoint before effects; recorded time/replies, no metrics key. US-OWN-11: fixed owner-wall composite binding, not core-only or script.
+- Replay: limits=full shard/time/receipts, no metrics key; OWN11=wall+nested core before effects, not script.
 - Mission: Paper helpers (allays, villagers, golems, 18+ zone). Design: `docs/design.md`; partner: `docs/{integration,interface}.md`.
 - **Partner & repository boundary invariants:**
   - **Publication custody:** `softmax-universe/craftmax` is public; verify repo identity/PR target before landing. Never copy private predecessor material, change visibility, or bypass existing human holds.

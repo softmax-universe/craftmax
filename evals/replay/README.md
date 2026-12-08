@@ -491,12 +491,13 @@ No assertions, deadlines, model recordings or world expectations are changed.
 Owned disposable Paper qualification passed all three unchanged story views under
 both classes: exactly one clarification before any physical work, four placed wall
 cells, two private shown replies, and independent inventory/world/audit equality.
-Minor captured 55 inputs and adult 56; each emitted 28 controller/reducer actions
+Fresh latest-main qualification captured 58 minor inputs and 56 adult inputs;
+each emitted 28 controller/reducer actions
 (including one internal build admission). Counts reflect actual state timing.
 After stopping the owned Paper and independently verifying MC/RCON/adapter ports
 closed, both exact saved commands ran from `/` under the absolute
 `minds/test-support/no-network.cjs` guard: exit 0, zero divergence, respectively
-`{"status":"passed","steps":55}` and `{"status":"passed","steps":56}`.
+`{"status":"passed","steps":58}` and `{"status":"passed","steps":56}`.
 Tapes stayed 0600 under a 0700 directory outside Git and artifacts. This proves
 this host's captured inputs, not world replay or every-story acceptance. The
 historical aggregate report remains unchanged; successor aggregate QA owns closure.
@@ -606,7 +607,7 @@ Replay remains explicitly `scope: script-observations`, `mind: null` with
 prefix is diagnostic only, never a successful story. No reducer checkpoint,
 action or model reply is fabricated. Private tapes stay 0600 under an owned
 0700 directory outside Git/artifacts. These two IDs do not close every-story
-or world acceptance; the five remaining unsupported IDs above remain open.
+or world acceptance; the four remaining unsupported IDs above remain open.
 
 Owned Paper qualification passed all three views for both IDs under minor and
 adult. After stopping the owned server and verifying all three ports closed,
@@ -650,5 +651,5 @@ poisoning before next probe and failed prefixes. Those tests are NOT Paper proof
 A matching failed assertion or interrupted prefix remains diagnostic, never a
 successful story. Replay rechecks recorded observations, not external delivery,
 world restoration or a second physical execution. Current census: 27 executable =
-17 mind + five script + five unsupported. The aggregate re-QA/every-story and
+18 mind + five script + four unsupported. The aggregate re-QA/every-story and
 world-replay acceptance remain OPEN; the earlier 40-tape report is historical.
