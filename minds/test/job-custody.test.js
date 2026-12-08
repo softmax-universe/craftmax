@@ -56,7 +56,9 @@ test('pause is independent of unresolved task, retains ledger, survives reopen; 
   late();await new Promise(r=>setImmediate(r));assert.deepEqual(rt.snapshot(),before);
   rt.interrupt();const next=new CustodiedJobRuntime(root,body,options);next.connect(c.admission);
   assert.equal(next.status().status,'paused');await next.drain(a=>ep.apply(a));next.resume(c.admission);
-  const start=ep.sent.length;await next.drain(()=>assert.fail('resume needs a newer state'));
+  const start=ep.sent.length;await next.drain(a=>{
+    assert.equal(a.kind,'mc.stop','only an observation-triggering stop before newer state');return ep.apply(a);
+  });
   await settle(next,c,ep);
   const actions=ep.sent.slice(start);assert.equal(actions[0].kind,'mc.stop');
   assert.deepEqual(actions.filter(a=>a.kind==='mc.query').slice(0,2).map(a=>a.payload.what),['inventory','nearest_blocks']);
@@ -87,6 +89,23 @@ test('unaccounted inventory blocks without replacing or dropping the admitted go
   assert.equal(rt.status().status,'blocked');assert.equal(rt.status().reason.code,'reconciliation_required');
   assert.deepEqual(rt.status().goal,{id:c.event.payload.id,kind:c.event.payload.kind,params:c.event.payload.params});
   assert.equal(ep.mutations.length,0);
+});
+
+test('blocked reopen retains disposition and explicit resume requests stationary state',async t=>{
+  const {rt,c,ep,root,options}=setup(t);rt.pause();await rt.drain(a=>ep.apply(a));rt.resume(c.admission);
+  ep.world.held={item:'minecraft:glass',count:1};await settle(rt,c,ep);
+  const goal=rt.status().goal;assert.equal(rt.status().status,'blocked');rt.interrupt();
+  const next=new CustodiedJobRuntime(root,body,options);next.connect(c.admission);
+  await next.drain(a=>ep.apply(a));next.observe(ep.state());
+  assert.equal(next.status().status,'blocked');assert.deepEqual(next.status().goal,goal);
+  ep.world.held=null;next.resume(c.admission);
+  let requested=false;
+  await next.drain(a=>{
+    const receipt=ep.apply(a);
+    if(!requested){assert.equal(a.kind,'mc.stop');requested=true;next.observe(ep.state());}
+    return receipt;
+  });
+  assert.ok(requested);assert.equal(next.status().status,'done');assert.deepEqual(next.status().goal,goal);
 });
 
 for(const kind of ['build','haul','mine','collect','come'])test(`${kind}: pause retains admitted parameters and explicit resume reconciles`,async t=>{

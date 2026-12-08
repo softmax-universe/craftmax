@@ -49,7 +49,7 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
     } else next.custody={...(old ?? {jobId:j.id,epoch:0})};
     if (e.kind === 'transport.disconnected') {
       next.custody.epoch++;
-      if (!terminal.has(old?.status ?? j.status) && !suspended.has(old?.status)) next.custody.status='interrupted';
+      if (!terminal.has(old?.status ?? j.status) && !suspended.has(old?.status) && old?.status!=='blocked') next.custody.status='interrupted';
     } else if (!suspended.has(old?.status)) {
       if (j.status === 'done' || j.status === 'unsupported') next.custody.status=j.status;
       else if (['needs-help','waiting-material','stopping-material'].includes(j.status)) {
@@ -72,7 +72,7 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
     // an old receipt is never a restart reconciliation witness.
     this.awaitingState=copy(admission);
     this.connected=true;this.epoch++;
-    if (suspended.has(s.custody?.status)) {
+    if (suspended.has(s.custody?.status) || s.custody?.status==='blocked') {
       // The old stop may have been lost with its route. Replace its identity
       // with a fresh persisted barrier, without releasing the retained goal.
       this.awaitingState=null;
@@ -83,10 +83,13 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
   observe(payload) {
     const s=this.snapshot();
     if (this.poisoned || !this.connected) throw Error('fresh authenticated route required');
-    if (suspended.has(s.custody?.status)) return s;
+    if (suspended.has(s.custody?.status) || s.custody?.status==='blocked') return s;
     if (this.awaitingState) {
       if (!validState(payload)) return s;
       const admission=this.awaitingState;this.awaitingState=null;
+      // A fresh stop requested this observation. It may arrive before its
+      // receipt; retire that request before the family's new recovery barrier.
+      if(s.custody?.stopId){delete s.custody.stopId;this.save(s);}
       this.connected=false;
       super.connect(admission);
     }
@@ -125,7 +128,13 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
     else s.core.remainingEligible=true;
     s.custody={...s.custody,status:'interrupted',epoch:s.custody.epoch+1};
     delete s.custody.reason;
-    const saved=this.save(s);this.awaitingState=copy(admission);
+    // A stationary adapter need not publish unsolicited state. A new stop is a
+    // read-triggering barrier (Paper publishes state after every action result).
+    const next=this.reduce(s,{kind:'custody.control',body:s.helperId,payload:{status:'interrupted'}});
+    if (s.core.job.kind==='build') next.core.resumeEligible=true;
+    else if (s.core.job.kind==='haul') next.core.haulResumeEligible=true;
+    else next.core.remainingEligible=true;
+    const saved=this.save(next);this.awaitingState=copy(admission);
     return saved;
   }
   interrupt(kind='transport.disconnected') {

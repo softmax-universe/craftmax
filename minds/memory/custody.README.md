@@ -48,8 +48,9 @@ buttons are installed by this reference API.
 
 `pause(owner)` / `cancel(owner)` may run during `drain()`: the stop is independent.
 If not draining, drain the committed stop promptly. After its receipt,
-`resume(owner)` waits for the next normalized `mc.state` before reconciling. Drain
-new work only after a fresh observation; the stock API is deliberately NOT a resume
+`resume(owner)` commits a fresh stop to request normalized `mc.state` even from a
+stationary adapter; drain that stop promptly. No ordinary work is released until
+the newer observation permits reconciliation. The stock API is deliberately NOT a resume
 witness. Only Connector's explicitly local `paced` refusal proves nothing was
 sent: default delivery waits boundedly for admission (10 seconds). It never retries
 a network attempt, adapter refusal or uncertain transport result. Default delivery
@@ -65,6 +66,10 @@ returned predicate must be callback-free and restrictive only. Connector evaluat
 it after text-context lookups and pacing clocks, immediately before send custody.
 Custom delivery must prepare the fence and evaluate its returned predicate just
 before effects too. A superseded preparation returns `false`, never a send grant.
+
+Settled blocked goals retain their disposition/reason through text delivery or
+route loss. Reconnect confirms a new stop without auto-releasing the blocked goal;
+an explicit resume rechecks its prerequisites from a newly requested observation.
 
 ## Evidence boundary
 

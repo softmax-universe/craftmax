@@ -126,6 +126,18 @@ test('same-generation idle rebind fences a model completion from the previous bi
   assert.deepEqual(await pending,{disposition:'superseded'});assert.deepEqual(host.snapshot(),before);
 });
 
+test('owner lookup rebind after grounding cannot admit an old model result',async t=>{
+  const {options,c}=setup(t);let host,armed=false,reply;
+  host=new JobCustody({...options,root:path.join(options.root,'lookup'),context:()=>{
+    if(armed){armed=false;host.connect();}
+    return {owner:'p_owner',admission:c.admission};
+  }});
+  t.after(()=>host.close());host.connect();
+  const pending=host.admitGrounded('p_owner',()=>new Promise(r=>{reply=r;}),c.context);
+  armed=true;reply(c.event.payload);assert.deepEqual(await pending,{disposition:'superseded'});
+  assert.equal(host.status('p_owner').goal,null);
+});
+
 test('prepared final custody predicate runs after the injected pacing clock',async t=>{
   let current=true,armed=false;
   const wire=await wireEndpoint(t),c=new Connector({servers:[wire.config],now:()=>{

@@ -48,8 +48,10 @@ export class JobCustody {
     if(this.#runtime.connected)this.#runtime.interrupt(kind);
   }
   #owner(player) {
-    if(!this.#current() || this.#context(this.#body)?.owner!==player)throw Error('current owner authority required');
-    return this.#context(this.#body);
+    if(!this.#current())throw Error('current owner authority required');
+    const context=this.#context(this.#body);
+    if(!this.#current() || context?.owner!==player)throw Error('current owner authority required');
+    return context;
   }
   connect() {
     if(this.#closed)throw Error('job host closed');
@@ -74,7 +76,10 @@ export class JobCustody {
     if(!this.#current() || this.#route!==route
       || this.#runtime.status().epoch!==epoch)return {disposition:'superseded'};
     this.#owner(player);
-    this.admit(player,contextEvent,job);return {disposition:'admitted'};
+    if(!this.#current() || this.#route!==route || this.#runtime.status().epoch!==epoch)return {disposition:'superseded'};
+    this.#runtime.accept({...structuredClone(contextEvent),body:this.#body});
+    this.#runtime.accept({kind:'job.start',body:this.#body,payload:structuredClone(job)});
+    return {disposition:'admitted'};
   }
   pause(player) {this.#owner(player);return this.#runtime.pause();}
   resume(player) {const c=this.#owner(player);return this.#runtime.resume(c.admission);}
