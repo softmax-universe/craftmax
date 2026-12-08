@@ -1,16 +1,15 @@
 # Worker notes
 
-- Golem visuals: ten tagged nonpersistent parts; `scaled-iron` has none. SCALE=.4 fits doorways. Sweep before adoption; exclude parts before perception caps. Interpolate four-tick navigation steps and retain gait between them. Quarry: centre supported risers/centre faces first; preserve all45 digs/exterior comparison.
+- Golem: `docs/demo/adapter.md`.
 - `coglets/minecraft-villager/README.md`.
 - `minds/model-port/`
-- Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
+- `minds/programs/LEARNING.md`: scoped hints; confirm demos before export/replay.
 - Hygiene: source `<1,000` LOC; `minds/` review at 500; `python3 scripts/file_size_ratchet.py`. Trace → prompt/schema/grounding + eval, not regex intent routers; retain safety/auth guards.
 
 - Tickets: no uncertain POST retry (`connector/README.md`).
 - Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
 
 
-- Kit: `demo/kit-selftest.md`; Village: `minds/village-director/README.md`; duplex: `connector/runtime/minecraft-surface.md`.
 - Compose: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
 - Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md` (fresh output).
 - Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
@@ -65,8 +64,7 @@
   - Scale: `ops/aide-scale/README.md`, `node --test ops/aide-scale/*.test.mjs`; event acks start≠completion; cgroup CPU includes bwrap descendants; retain failures/stops. Pre-pointing wire rev `a9a1f31bda61bcf9602aeae132365c38727b76b2`.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
-- Replay: `evals/replay/README.md`; aggregate `docs/evidence/replay-aggregate-b6.md`. Current census before totals; new product hosts invalidate old denominators. Private tapes outside Git/artifacts, tests under no-network. Census≠execution, script≠reducer, prefix≠story/world pass; preserve failed attempts. Observers fence late replies. World exam: Linux ownership/shared lease, pinned scenes, exact results/plot/pose/health, TRUE final NBT clone.
-- Replies replay: strict reference policy, pre-effect ack order, unsent-text retirement. Limits: full shard checkpoint/recorded time, no metrics key.
+- Replies replay: strict policy; ack before effects; retire unsent text. Limits: full shard checkpoint/recorded time; no metrics key.
 - Replay: `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`. Census before totals. Private tapes outside Git/artifacts; no-network tests. Census≠execution, script≠reducer, prefix≠story/world pass. Preserve failures; fence late replies. World: Linux ownership/shared lease, pinned scenes, exact results/plot/pose/health, TRUE final NBT clone.
 
 - Timeline: `ops/timeline/README.md`; queue needs trusted journal, refusals≠job failures. Inspector: `ops/inspector/README.md`; plans must match decision digests. Prose withheld; roof capture≠operator provenance/world replay.

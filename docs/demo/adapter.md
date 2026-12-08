@@ -262,7 +262,8 @@ Displays carry `helper_id` and `golem_part` PDC keys and are nonpersistent: unlo
 death, dismissal, shutdown and mesh departure remove the live rig; adoption and
 mesh arrival build a fresh rig. Startup/chunk-load sweeps discard legacy tagged
 parts before adoption, so crashes cannot accumulate saved rigs. Transforms follow
-base position/yaw, interpolate at two ticks (position at one), and swing limbs
+base position/yaw, interpolate transforms over two ticks and navigation steps over
+four ticks, and swing limbs
 when walking or doing ordinary dig/place work. Budget: 11 entities per display
 helper including its base, or one in scaled-iron mode. Helper caps count bodies,
 not cosmetic parts; hosts should account for that multiplier.

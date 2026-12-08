@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture, serverPos, until, sleep, restart, distance } from './fixture.mjs';
+import { fixture, serverPos, until, sleep, restart, distance, command } from './fixture.mjs';
 
 async function agree(f,expected,radius=1.5) {
   const server=await serverPos(f);
@@ -21,6 +21,10 @@ async function go(f,x,y,z) {
 }
 async function inventory(f) { return (await act(f,'mc.query',{what:'inventory'})).evidence.inventory; }
 function count(inv) { return inv.reduce((n,s)=>n+s.count,0); }
+async function rigCount(f) {
+  const reply = await f.r.run(`execute as @e[type=minecraft:block_display,nbt={BukkitValues:{\"craftmaxadapter:helper_id\":\"${f.body}\"}}] run data get entity @s BukkitValues`);
+  return (reply.match(/craftmaxadapter:golem_part/g) ?? []).length;
+}
 async function dig(f,x,y,z) {
   await act(f,'mc.dig',{x,y,z,expectedBlock:'minecraft:dirt'});
   assert.match(await f.r.run(`execute if block ${x} ${y} ${z} air`),/Test passed/);
@@ -114,12 +118,16 @@ test('walker identity, kind and reserve inventory persist through a real Paper r
     await f.r.run(`item replace block 3 78 2 container.${slot} with ${item} 64`);
     await act(f,'mc.take',{x:3,y:78,z:2,item:`minecraft:${item}`,count:64});
   }
+  assert.equal(await rigCount(f),10);
   await f.r.run('save-all flush'); await restart(f);
   const appeared=await f.c.next(m=>m.method==='body.appeared' && m.params.body===f.body);
   assert.equal(appeared.params.data.kind,'golem'); assert.deepEqual(appeared.params.data.capabilities,f.data.capabilities);
   f.e=await until(()=>f.o.entityByUuid(uuid));
   assert.equal(count(await inventory(f)),128); assert.equal((await inventory(f)).length,2);
   await go(f,5.5,78,0.5);
+  assert.equal(await rigCount(f),10,'restart rebuilds exactly one rig');
+  await command(f.o,'/helper dismiss','dismissed');
+  assert.equal(await rigCount(f),0,'dismiss removes all display parts');
 });
 
 test('golem digs a three-deep quarry and its escape ramp, then walks out without any exterior block change',{timeout:180000},async t=>{
