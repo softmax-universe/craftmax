@@ -1,0 +1,17 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "op": "mc.breed",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "breed",
+    "method": "mc.breed",
+    "params": {
+      "body": "h_test",
+      "deadline_s": 5,
+      "args": {
+        "animal": "cow"
+      }
+    }
+  }
+}

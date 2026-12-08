@@ -19,7 +19,12 @@ final class GroundNavigation {
     private long nextStep;
     GroundNavigation(Mob entity,Predicate<Vec3> roam) { this.entity=entity; this.roam=roam; }
     private GroundRoute.Cell cell(Location p) { return new GroundRoute.Cell(p.getBlockX(),p.getBlockY(),p.getBlockZ()); }
-    private Location location(Vec3 p) { return new Location(entity.getWorld(),p.x(),p.y(),p.z()); }
+    private Location location(Vec3 p) {
+        Location from = entity.getLocation();
+        double dx = p.x() - from.getX(), dz = p.z() - from.getZ();
+        float yaw = dx * dx + dz * dz > .00001 ? (float)Math.toDegrees(Math.atan2(-dx, dz)) : from.getYaw();
+        return new Location(entity.getWorld(), p.x(), p.y(), p.z(), yaw, 0);
+    }
     private boolean clear(Vec3 p) {
         World w=entity.getWorld(); double hw=entity.getWidth()/2;
         if(!roam.test(p) || p.y()<w.getMinHeight() || p.y()+entity.getHeight()>=w.getMaxHeight()) return false;
