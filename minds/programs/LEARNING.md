@@ -9,9 +9,9 @@ change the wire contract, schedule a background job, or add a synthesis runtime.
   Controller bans, consumed instruction/job IDs, stop barriers and outboxes must
   remain intact. Busy helpers are never consolidated, even in away mode.
 - An authenticated owner has one consolidation budget shared across helpers.
-  Legacy unscoped rows are private. `owner_private` and `plot_shared` rows never
-  merge with each other. A helper store is bound by its host to one owner/plot;
-  the scope tag is not authorization to publish or migrate data between stores.
+  Legacy untagged rows are private and authorless rows unreadable. Reflections
+  merge only within identical author/visibility/plot-or-village tags; private
+  rows never become shared. Tags do not authorize publishing or migration.
 - Demonstration capture is deliberate, bounded, owner-only and structural.
   The host must verify actual block deltas, current claim membership and line of
   sight; client predictions, raw chat, model output and bystanders are not proof.
@@ -31,7 +31,10 @@ bounded input or does nothing; it never performs an unaccounted partial scan.
 Reflection occurrence counts saturate at 255. Only notes with `lowValue: true`
 and an elapsed nonnegative `expiresAt` are pruned; legacy/pinned preferences are
 not inferred stale. The runtime's trusted `rememberPreference` accepts optional
-`{scope, expiresAt}` and projects only these fields, never arbitrary prose.
+`{authorId, visibility, plotId, villageId, expiresAt}` and projects only typed
+privacy/expiry fields, never arbitrary prose. Missing/malformed visibility or
+incomplete sharing metadata defaults to private; old `scope` labels grant no
+sharing authority. Expiry metadata survives save/load but not reader projection.
 
 Create one `new OwnerConsolidator(owner, {rowsPerDay: 160})` per authenticated
 owner, shared across their helpers; call

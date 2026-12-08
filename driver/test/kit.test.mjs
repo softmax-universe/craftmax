@@ -68,6 +68,8 @@ test('kit archive is reproducible, partner-clean and has no server, eval or priv
   const graph=buildCensus(kit,sources);
   assert.deepEqual(graph.errors,[],'extracted product/import graph must be closed');
   assert.ok(graph.reachable.has('driver/vendor/reply-filter/reviewed-pack.js'));
+  assert.ok(graph.reachable.has('driver/vendor/memory/privacy.js'), 'instruction projection needs pure scoped privacy dependency');
+  assert.equal(manifest.files['driver/vendor/memory/index.js'],undefined, 'never package legacy memory runtime');
   const imported=spawnSync(process.execPath,['--input-type=module','-e',
     "await import('./driver/src/mind-hosts.mjs'); await import('./driver/src/villager-host.mjs'); await import('./driver/vendor/reply-filter/reviewed-pack.js');"],
     {cwd:kit,encoding:'utf8'});

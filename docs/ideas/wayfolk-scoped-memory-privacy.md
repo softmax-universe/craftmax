@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: shipped
 priority: high
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (native/memories/, docs/voice.md)
@@ -8,7 +8,7 @@ source: monofuel/wayfolk@0db23d9 (native/memories/, docs/voice.md)
 # Scoped memory privacy (owner-private vs. plot-shared vs. village-public)
 
 - **Subsystem:** minds
-- **Depends on:** `helper-memory.md` (#49, shipped), `wayfolk-owner-delegation.md` (proposed)
+- **Depends on:** `helper-memory.md` (#49, shipped). Delegation remains separate; this slice grants no delegate authority.
 
 ## Problem / Motivation
 
@@ -28,10 +28,23 @@ Once helpers support owner delegation, multi-player plots, or shared village spa
 
 ## What Not to Take / Non-Goals
 
-No implicit sharing, visibility promotion during consolidation, raw-world-text storage, or new delegation authority. Shared reads still require authenticated plot/village membership; missing reader or author identity denies access.
+No implicit sharing, visibility promotion during consolidation, raw-world-text storage, or new delegation authority. Shared reads require current authenticated plot/village membership even for the author; missing reader or author identity denies access.
 
 ## Acceptance Criteria
 
-- [ ] Unit tests in `minds/test/` prove `owner_private` facts are readable only by `authorId`, invisible to delegates/other `p_*` readers, and fail closed when visibility metadata is missing/malformed.
-- [ ] Red-team / prompt-projection tests confirm private owner facts cannot leak into delegate replies or village ambient turns.
-- [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+- [x] Unit tests in `minds/test/` prove `owner_private` facts are readable only by `authorId`, invisible to delegates/other `p_*` readers, and fail closed when visibility metadata is missing/malformed.
+- [x] Red-team / prompt-projection tests confirm private owner facts cannot leak into delegate replies or village ambient turns.
+- [x] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+
+## Implementation & Evidence
+
+`minds/memory/privacy.js` positively projects places/preferences and filters by
+authenticated reader and exact plot/village membership. Reflections retain the
+same tags, with scope-separated consolidation and bounded eviction. Storage binds
+the owner identity before dispatch; runtime named-place grounding requires an
+explicit reader. Legacy authorless rows remain quarantined, not adopted.
+`minds/test/scoped-memory-privacy.test.js` exercises private/shared/delegate and
+anonymous reads, malformed metadata, disk reopen and actual prompt boundaries.
+The [memory contract](../../minds/memory/README.md#scoped-fact-privacy) documents
+trusted checkpoint APIs versus reader-facing facts. No production membership,
+delegation authority or free-text memory is added.

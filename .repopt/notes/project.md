@@ -1,5 +1,6 @@
 # CraftMax project notes
 
+- Tickets/CM-1: `connector/README.md`.
 - Fabric FB-2: `adapter/fabric/README.md`.
 
 - Tickets/CM-1: sinks/digest: `connector/README.md`.
@@ -69,7 +70,7 @@
 - **Build recovery (partial #56):** `minds/core/build-resume.README.md`; bind trusted admission age/claim, fresh-session stop barrier, discard old queue, re-read hand/every cell. `body.gone` stays terminal; only transport loss is resumable. No durable/fleet completion claim.
 - **Bounded discovery:** `minds/core/discovery.README.md`; pure opt-in `discover` controller, fixed claim/origin budgets, walked-only return graph/support protection and fresh inventory deltas. Host traversal enrichment is mandatory; plain wire arrival is not a path witness. No production/native integration claim.
 - **Typed build (#51):** `minds/core/build.README.md`; required-act builds, supported frontier/material waits. Roof200 engineering gate <=90000ms/>=130blocks/min, zero rejected/duplicate placements (`driver/conformance/build-budget.mjs`); not David's launch work-rate gate or chat/menu integration.
-- **Storage (#49):** `minds/memory/README.md`: recorded storage chat, atomic IDs, authorization; host fencing/replay/dedupe/cancellation. Paper: `evals/jobs/storage-paper.test.mjs`. Not production/server reconciliation.
+- **Storage (#49):** `minds/memory/README.md`: atomic IDs, host fencing/dedupe/cancellation. Facts: author-only private reads, authenticated shared scopes; checkpoints host-only. Paper: `evals/jobs/storage-paper.test.mjs`. Not production reconciliation.
 
 - SDK: ws/ajv only; `sdk/js/README.md`.
 - Quickstart: `EULA=TRUE docker compose up --build`; disposable, loopback, mandatory text gate.
