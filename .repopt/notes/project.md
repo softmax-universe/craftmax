@@ -1,6 +1,5 @@
 # CraftMax project notes
 
-- Tickets/CM-1: `connector/README.md`.
 - Fabric FB-2: `adapter/fabric/README.md`.
 
 - Tickets/CM-1: sinks/digest: `connector/README.md`.
@@ -63,12 +62,6 @@
 - **Connector & client adapter:** `connector/` (`#41`, multi-server WebSocket, jittered reconnect, no uncertain replay, generation-fenced routes; `npm --prefix connector test`). `client-adapter/` (`#35`, pinned `coworld-minecraft` Mineflayer body bridge + loopback WS transport).
 - **Loop & DAG hygiene (`repoptimizer` v2):** `.repopt/repo-loop.yaml` maps subsystems + `craftmax-platform` (`M0`–`M9`); stamp `metadata.subsystem` and `metadata.milestone` on cards. Keep 1 PR per leaf card (`max_runs = 6–10`; rollup/cutover `16–20` only when needed); depend only on frozen contracts/specs or `git_ancestor` on `main`. Park queued PRs on native structural waits (`github_pr_checks`/`merge_queue`, never 30–60m `timer` polls). Run `repopt doctor . --run-probes --quiz` after `.repopt/`/`OPTIMIZE.md`/`docs/ideas/`/`docs/specs/` edits.
 - Optional acts (#26): independent disabled-by-default collect/clear/fill/blueprint use protected AreaWork/BlockWork. `--suite optional` restarts owned Paper. Area fallback needs trusted claim/visibility reads; collect uses required query/dig. No auto-navigation; required mc.give now supplies owner delivery (see #180 contract note).
-- Minds/evals: Node22 ESM; commands/offline guard: worker notes. Modules: `minds/README.md`, `minds/core/README.md`, `evals/jobs/README.md`.
-- **Model-port cache:** canonical schema snapshots alone key validators; caller identity adds no shortcut. Keep mutation/overlap/boolean-schema regressions in `minds/test/model-port.test.js`; never regenerate recordings for cache changes.
-- Runtime binding (#41-A): `connector/runtime/README.md`; pinned coglet surface-0.1 SDK, authenticated UID/PID Unix CBOR, durable receipts/grant epochs, local kill. Fixture conformance is not physical/scale proof.
-- **Connector & client adapter:** `connector/` (`#41`, multi-server WebSocket, jittered reconnect, no uncertain replay, generation-fenced routes; `npm --prefix connector test`). `client-adapter/` (`#35`, pinned `coworld-minecraft` Mineflayer body bridge + loopback WS transport).
-- Loop/DAG: `OPTIMIZE.md` §4 and manifest own subsystem/M0–M9 stamps, leaf/rollup limits, dependency split and native waits. Run `repopt doctor . --run-probes --quiz` after loop/idea/spec edits.
-- Optional acts (#26): independent disabled-by-default collect/clear/fill/blueprint use protected AreaWork/BlockWork. `--suite optional` restarts owned Paper. Area fallback needs trusted claim/visibility reads; collect uses required query/dig. No auto-navigation; give stays unsupported/no mutation pending #180.
 - **Kit qualification:** `demo/kit.sh --selftest`; fixture separate from archive; see `demo/kit-selftest.md`. Border needs an externally supplied `CRAFTMAX_MESH_MANIFEST`: warm Velocity assets at image build, seed fresh mesh worlds from asset-only caches per variant, and retain mesh logs. Never package launchers or excuse an extra failing suite.
 - **Recovery closeout (#56):** reference-adapter fixture host + recorded replies only; retained540/540 includes unsupported/no-effect give#180. Production custody#296 and #71 host engineering remain separate; keep product-unreachable. T-LOAD-recovery is owner-descoped, not a pass/gate. See `docs/ideas/resume-from-state.md`.
 - **Haul recovery (partial #56):** `minds/core/haul-resume.README.md`; opt-in fixed baseline/goals, current both-container+hand conservation after fresh-session stop. Requires host-enforced distinct exclusive inventories and immutable custody/claim revisions; no production lease delivery or SIGKILL/fleet claim. Legacy haul stays unchanged.
