@@ -63,8 +63,11 @@ function fits(gains,o,m) {
   const stock=holdings(o);
   if(!Object.entries(gains).every(([i,c])=>Object.hasOwn(m.ceilings,i)
     && (stock[i]??0)+c<=m.ceilings[i] && (o.room[i]??0)>=c)) return false;
-  const addedLogs=group(gains,log), addedTools=group(gains,tool);
-  return (!addedLogs || group(stock,log)+addedLogs<=64) && (!addedTools || group(stock,tool)+addedTools<=2);
+  // Stock classification is deliberately broader than the actionable allowlist:
+  // unsupported species and stripped logs still consume the shared stock budget.
+  const stockLog = item => /^minecraft:[a-z_]+_log$/.test(item);
+  const addedLogs=group(gains,stockLog), addedTools=group(gains,tool);
+  return (!addedLogs || group(stock,stockLog)+addedLogs<=64) && (!addedTools || group(stock,tool)+addedTools<=2);
 }
 
 // Select at most ONE stationary chore. No navigation, storage transfer or inference.

@@ -76,6 +76,19 @@ for(const [kind,scene,stock] of [
   split.inventory.push({...stock[0],count:1});assert.deepEqual(r.cycle(split).actions,[]);
 });
 
+test('unsupported and stripped logs in storage or hand count toward the aggregate log cap',()=>{
+  for(const existing of ['pale_oak_log','stripped_pale_oak_log','stripped_oak_log']) {
+    for(const location of ['stock','inventory']) for(const scene of [wood,()=>observe({drops:[drop('oak_log',64)]})]) {
+      const r=rig();r.policy();const o=scene();o[location].push(item(existing,64));
+      assert.deepEqual(r.cycle(o).actions,[],`${existing} in ${location} must idle`);
+    }
+  }
+  const m=initialUpkeepMemory(context);
+  assert.equal(selectUpkeep(observe({blocks:[block('pale_oak_log')]}),m),null,'counting stock grants no new harvest capability');
+  assert.equal(selectUpkeep(observe({drops:[drop('pale_oak_log')]}),m),null,'unsupported pickup remains fenced');
+  assert.equal(selectUpkeep(observe({blocks:[block('oak_log')],stock:[item('pale_oak_log',63)]}),m).kind,'wood');
+});
+
 test('wood reaches its modest ceiling after fresh inventory reconciliation and idles',()=>{
   const r=rig();r.policy();const scene=wood();scene.stock=[item('oak_log',63)];
   const a=r.cycle(scene).actions[0];r.result(a,done(a));
