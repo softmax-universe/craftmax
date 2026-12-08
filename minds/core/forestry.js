@@ -12,21 +12,26 @@ const soil=new Set(['dirt','grass_block','podzol','moss_block','rooted_dirt'].ma
 const species=['oak','spruce','birch','jungle','acacia','dark_oak','cherry'];
 const directions=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
 const adjacent=p=>directions.map(d=>at(p,...d));
+const observations=blocks=>new Map(blocks.map(b=>[key(b.pos),b.block]));
+const unsafe=b=>marker(b)||hazard(b);
+const trunk=b=>/_(?:log|wood|stem|hyphae)$/.test(b);
+const viewOffsets=[[-3,0],[3,0],[0,-3],[0,3],[-3,-3],[3,3],[-3,3],[3,-3]];
 const marker=b=>resource(b)&&/(_planks|_slab|_stairs|_door|_trapdoor|torch|glass(?:_pane)?)$/.test(b);
 const hazard=b=>/water|lava|chest|barrel|shulker|hopper|furnace/.test(b);
 const validBlocks=bs=>Array.isArray(bs)&&bs.length<=4096&&bs.every(b=>point(b?.pos)&&resource(b.block))&&new Set(bs.map(b=>key(b.pos))).size===bs.length;
 const inventory=ss=>Array.isArray(ss)&&ss.length<=36&&ss.every(s=>s&&Object.keys(s).sort().join(',')==='count,item'&&resource(s.item)&&Number.isSafeInteger(s.count)&&s.count>0&&s.count<=64);
-const changed=(e,p,from,to)=>Array.isArray(e?.changed)&&e.changed.length===1&&same(e.changed[0].pos,p)&&e.changed[0].from===from&&e.changed[0].to===to;
+const changed=(e,p,from,to)=>Array.isArray(e?.changed)&&e.changed.length===1&&same(e.changed[0]?.pos,p)&&e.changed[0].from===from&&e.changed[0].to===to;
 const required=['mc.query','mc.goto','mc.dig','mc.place','mc.pickup','mc.stop'];
 function validContext(c) {
   return c&&point(c.pos)&&point(c.claim?.min)&&point(c.claim?.max)&&['x','y','z'].every(k=>c.claim.min[k]<=c.claim.max[k])&&inside(c.pos,c.claim)
+    &&(c.width===undefined||Number.isFinite(c.width)&&c.width>=.4&&c.width<=1.4)
     &&['walk','fly'].includes(c.moves)&&Number.isFinite(c.reach)&&c.reach>=3&&c.reach<=4&&Array.isArray(c.ops)&&required.every(op=>c.ops.includes(op));
 }
 // Positive, local heuristic, not a provenance oracle. A hidden/omitted log is
 // never declared air. Only selected, positively observed logs enter the cut set.
 export function forestryTree(blocks,base,claim) {
   if(!validBlocks(blocks)||!point(base)||!claim)return null;
-  const map=new Map(blocks.map(b=>[key(b.pos),b.block])),log=map.get(key(base));
+  const map=observations(blocks),log=map.get(key(base));
   const type=species.find(s=>log===`minecraft:${s}_log`);
   if(!type||!soil.has(map.get(key(at(base,0,-1)))))return null;
   const logs=[],todo=[base],seen=new Set();
@@ -34,7 +39,10 @@ export function forestryTree(blocks,base,claim) {
     const p=todo.pop(),k=key(p);if(seen.has(k))continue;seen.add(k);
     if(map.get(k)!==log)continue;
     if(!inside(p,claim)||logs.length>=96||p.y<base.y||p.y>base.y+15)return null;
-    if(adjacent(p).some(q=>marker(map.get(key(q)))||hazard(map.get(key(q)))))return null;
+    if(adjacent(p).some(q=>{
+      const block=map.get(key(q));
+      return block===undefined||unsafe(block)||(trunk(block)&&block!==log);
+    }))return null;
     logs.push(p);todo.push(...adjacent(p));
   }
   const roots=logs.filter(p=>p.y===base.y);
@@ -51,7 +59,8 @@ export function forestryTree(blocks,base,claim) {
   }
   // Reject detached/branch-only constructions: every selected log must be in a
   // contiguous trunk column. Branched crowns are conservatively unsupported.
-  if(logs.some(p=>!roots.some(r=>r.x===p.x&&r.z===p.z)))return null;
+  if(logs.some(p=>!roots.some(r=>r.x===p.x&&r.z===p.z)
+    ||p.y>base.y&&map.get(key(at(p,0,-1)))!==log))return null;
   return {species:type,log,sapling:`minecraft:${type}_sapling`,roots:roots.sort((a,b)=>a.x-b.x||a.z-b.z),logs:logs.sort((a,b)=>b.y-a.y||a.x-b.x||a.z-b.z)};
 }
 export function initialForestryMemory(body) {
@@ -67,9 +76,12 @@ export function forestryStep(event,memory) {
     m.job.status='needs-help';m.job.reason=reason;if(!m.stop&&m.available)m.stop=emit('mc.stop',{});
   };
   const send=(kind,payload,phase)=>{
-    const j=m.job;if(++j.steps>900){halt('action-limit');return;}
+    const j=m.job;
+    // Keep a small reserve for reconciliation and scaffold removal on failure.
+    const limit=phase.startsWith('cleanup-')||phase==='recover'?924:900;
+    if(++j.steps>limit){halt('action-limit');return;}
     if(['mc.goto','mc.dig','mc.place'].includes(kind)&&!inside(payload,m.context.claim)){halt('not-in-claim');return;}
-    j.phase=phase;m.inFlight=emit(kind,payload);
+    j.phase=phase;m.inFlight=emit(kind,payload);return true;
   };
   const query=phase=>send('mc.query',{what:'nearest_blocks'},phase);
   const inv=phase=>send('mc.query',{what:'inventory'},phase);
@@ -78,17 +90,24 @@ export function forestryStep(event,memory) {
     const worst=['x','y','z'].reduce((n,k)=>n+Math.max(Math.abs(from[k]-(p[k]+.5)),Math.abs(from[k]+1-(p[k]+.5)))**2,0);
     return worst<=m.context.reach**2;
   };
+  const supported=(map,allowScaffold=true)=>{
+    const j=m.job,p=at(j.pos,0,-1),block=map.get(key(p));
+    return m.context.moves==='fly'||inside(p,m.context.claim)&&soil.has(block)
+      &&(allowScaffold||!j.pillar_blocks.some(b=>same(b.pos,p)));
+  };
   const go=(p,phase)=>send('mc.goto',{...p,r:1},phase);
   const finish=()=>{const j=m.job;if(j.pillar_blocks.length||j.uncertain){halt('pending-cleanup');return;}j.status=j.intent==='run'?'done':j.intent==='cancel'?'cancelled':'paused';j.phase='settled';};
+  const eligibleScaffold=()=>m.job.pillar_blocks.filter(b=>b.state==='placed'
+    &&!(m.job.cleanupSkipped??[]).includes(key(b.pos))
+    &&!m.job.pillar_blocks.some(other=>same(other.pos,at(b.pos,0,1))));
   const cleanup=()=>{
     const j=m.job;
-    if(j.pillar_blocks.some(b=>b.state==='placed')) {
-      // Descend to the original ground before dismantling. This two-high
-      // scaffold is wholly reachable there; never dig a block under the body.
-      if(!same(j.pos,j.ground)){go(j.ground,'cleanup-arrival');return;}
+    if(eligibleScaffold().length) {
       query('cleanup-scan');return;
     }
-    if(j.pillar_blocks.length||j.cleanupOnly){halt(j.cleanupReason??'uncertain-placement');return;}
+    if(j.pillar_blocks.length||j.uncertain||j.cleanupOnly){
+      j.status='needs-help';j.reason=j.cleanupReason??'pending-cleanup';return;
+    }
     if(j.intent!=='run'){finish();return;}
     if(j.afterCleanup&&j.remaining.length) {
       j.afterCleanup=false;j.scaffold=copy(j.scaffoldPlan);j.vantage=copy(j.vantagePlan);
@@ -96,47 +115,95 @@ export function forestryStep(event,memory) {
     }
     send('mc.pickup',{},'pickup');
   };
-  const plan=blocks=>{
-    const j=m.job,tree=forestryTree(blocks,j.base,m.context.claim);
-    if(!tree){halt('not-a-natural-tree');return;}
-    j.tree=tree;j.remaining=copy(tree.logs);j.replant=copy(tree.roots);
+  // Each proof starts afresh, merging only positively observed cells. The
+  // newest observation of a cell wins. No observation survives a stop or cut.
+  const observe=phase=>{
+    m.job.proof={blocks:{},attempted:[],origin:copy(m.job.pos)};
+    query(phase);
+  };
+  const anotherView=(phase,target)=>{
+    const j=m.job,proof=j.proof,map=observations(Object.values(proof.blocks));
+    const trunkType=map.get(key(j.base));
+    const crown=phase==='discover'&&trunkType&&trunk(trunkType)
+      ?Object.values(proof.blocks).reduce((y,b)=>b.block===trunkType&&Math.abs(b.pos.x-j.base.x)<=1
+        &&Math.abs(b.pos.z-j.base.z)<=1&&b.pos.y<=j.base.y+15?Math.max(y,b.pos.y):y,target.y)
+      :target.y;
+    const goals=viewOffsets.flatMap(([x,z])=>m.context.moves==='fly'
+      ?[at({...target,y:crown},x,1,z),at({...target,y:crown},x,4,z)]
+      :[at(j.base,x,0,z),at(j.base,x,-1,z)]);
+    // Walk toward observed surface cells when the ideal lookout's support is
+    // occluded. Never invent ground under a fixed tour coordinate.
+    if(m.context.moves==='walk') {
+      const surfaces=Object.values(proof.blocks).filter(b=>soil.has(b.block))
+        .map(b=>at(b.pos,0,1)).filter(p=>p.y>=j.base.y-1&&p.y<=j.base.y
+          &&Math.hypot(p.x-j.base.x,p.z-j.base.z)>=2
+          &&Math.hypot(p.x-j.base.x,p.z-j.base.z)<=7);
+      const cost=p=>Math.min(...goals.map(g=>Math.abs(g.x-p.x)+Math.abs(g.y-p.y)+Math.abs(g.z-p.z)));
+      surfaces.sort((a,b)=>cost(a)-cost(b)||a.x-b.x||a.z-b.z);
+      goals.push(...surfaces);
+    }
+    const goal=goals.find(p=>inside(p,m.context.claim)&&!same(p,j.pos)
+      &&!proof.attempted.includes(key(p))
+      &&(m.context.moves==='fly'||soil.has(map.get(key(at(p,0,-1))))
+        &&[p,at(p,0,1)].every(q=>!map.has(key(q))||map.get(key(q))===air)));
+    if(!goal||proof.attempted.length>=8)return false;
+    proof.attempted.push(key(goal));
+    go(goal,phase==='discover'?'discover-view':'cut-view');
+    return true;
+  };
+  const plan=(blocks,tree,origin)=>{
+    const j=m.job;
+    j.tree=tree;j.coverageVerified=true;j.remaining=copy(tree.logs);j.replant=copy(tree.roots);
     const map=new Map(blocks.map(b=>[key(b.pos),b.block]));
     // Three-block, two-step scaffold, NOT jump/place at occupied feet. Every
     // ascent is one block, every placement has a solid bottom support.
     // Trees beyond this bounded platform's reach are refused BEFORE cutting.
-    j.ground=copy(j.pos);j.scaffold=[];
-    if(!tree.logs.every(p=>reachable(p))) {
+    j.ground=copy(origin);j.scaffold=[];
+    if(tree.logs.every(p=>reachable(p)))j.ground=copy(j.pos);
+    else if(!tree.logs.every(p=>reachable(p,origin))) {
       if(m.context.moves==='fly') {
         const top=at(tree.roots[0],-1,Math.max(...tree.logs.map(p=>p.y))-j.base.y);
         if(!inside(top,m.context.claim)){halt('tree-too-tall');return;}j.vantage=top;
       } else {
-        const root=tree.roots[0],low=at(root,-2),high=at(root,-1),top=at(high,0,1);
-        const ground=at(low,-1),vantage=at(high,0,2);
-        if(![low,high,top,ground,vantage,at(vantage,0,1)].every(p=>inside(p,m.context.claim))
+        const root=tree.roots[0],wide=(m.context.width??.6)>1;
+        const low=at(root,wide?-3:-2),high=at(root,wide?-2:-1),top=at(high,0,1);
+        const ground=wide?at(root,-3,0,-2):at(low,-1),vantage=at(high,0,2);
+        j.wide=wide;j.approach=wide?at(vantage,1,0,1):vantage;
+        if([low,high,ground].some(p=>!map.has(key(at(p,0,-1))))) {
+          if(!anotherView('discover',j.base))halt('scaffold-soil-unobserved');
+          return;
+        }
+        if(![low,high,top,ground,vantage,j.approach,at(vantage,0,1)].every(p=>inside(p,m.context.claim))
           ||![low,high,ground].every(p=>soil.has(map.get(key(at(p,0,-1)))))
           ||[low,high,top,at(low,0,1),vantage,at(vantage,0,1)].some(p=>map.has(key(p))&&map.get(key(p))!==air)
           ||!tree.logs.every(p=>reachable(p,vantage))){halt('no-bounded-scaffold');return;}
         j.ground=ground;j.vantage=vantage;j.scaffold=[low,high,top];
       }
     }
+    j.proof=null;
     j.scaffoldPlan=copy(j.scaffold);j.vantagePlan=j.vantage?copy(j.vantage):null;
     inv('supplies');
   };
   const next=()=>{
     const j=m.job;
     if(j.intent!=='run'){cleanup();return;}
+    if(!j.coverageVerified){halt('tree-coverage-unverified');return;}
     if(j.scaffold.length) {
       const p=j.scaffold[0];
       // Intent is durable before placement is dispatched. Only an exact placed
       // receipt promotes it to owned dirt eligible for automatic cleanup.
-      j.pillar_blocks.push({pos:copy(p),state:'pending'});
-      send('mc.place',{...p,block:dirt,face:'top'},'pillar-place');return;
+      if(!reachable(p)){halt('scaffold-out-of-reach');return;}
+      if(send('mc.place',{...p,block:dirt,face:'top'},'pillar-place'))j.pillar_blocks.push({pos:copy(p),state:'pending'});
+      return;
     }
-    if(m.context.moves==='fly'&&j.remaining.length) {
-      const goal=at(j.remaining[0],-1);
-      if(!same(j.pos,goal)){go(goal,'cut-arrival');return;}
-    } else if(j.vantage&&!same(j.pos,j.vantage)){go(j.vantage,'cut-arrival');return;}
-    if(j.remaining.length){query('cut-scan');return;}
+    if(j.remaining.length){
+      const target=j.remaining[0];
+      if(!reachable(target)){
+        const goal=m.context.moves==='fly'?at(target,-1):j.approach??j.vantage??j.ground;
+        go(goal,'cut-arrival');return;
+      }
+      observe('cut-scan');return;
+    }
     cleanup();
   };
   const sow=blocks=>{
@@ -147,7 +214,9 @@ export function forestryStep(event,memory) {
     // mc.place itself requires air and an actual carried matching item. Never
     // dig a replacement block to make replanting succeed.
     if(map.has(key(p))&&map.get(key(p))!==air){halt('replant-cell-occupied');return;}
-    if(!reachable(p)) {
+    if(!reachable(p)||same(j.pos,p)||!supported(map)) {
+      if(j.plantApproached){halt('replant-out-of-reach');return;}
+      j.plantApproached=true;
       const minX=Math.min(...j.tree.roots.map(r=>r.x));
       go(at(p,p.x===minX?-1:1),'plant-arrival');return;
     }
@@ -161,42 +230,59 @@ export function forestryStep(event,memory) {
     const p=event.payload;
     if(!m.context||!m.available||m.inFlight||m.stop||j&&!['done','cancelled'].includes(j.status)||j?.pillar_blocks.length
       ||p?.kind!=='forestry'||typeof p.id!=='string'||!p.id||m.seenJobs.includes(p.id)||!point(p.params?.base)||!inside(p.params.base,m.context.claim))return {actions,memory:m};
-    m.seenJobs.push(p.id);m.job={id:p.id,kind:'forestry',base:copy(p.params.base),pos:copy(m.context.pos),status:'running',intent:'run',steps:0,pillar_blocks:[],uncertain:null,planted:0};query('discover');
+    m.seenJobs.push(p.id);m.job={id:p.id,kind:'forestry',base:copy(p.params.base),pos:copy(m.context.pos),status:'running',intent:'run',steps:0,pillar_blocks:[],uncertain:null,planted:0};observe('discover');
   } else if(['job.pause','job.cancel','transport.lost','body.gone'].includes(event.kind)&&j&&!['done','cancelled'].includes(j.status)) {
     j.intent=event.kind==='job.cancel'?'cancel':event.kind==='job.pause'?'pause':j.intent;
     if(m.inFlight&&['mc.dig','mc.place'].includes(m.inFlight.kind))j.uncertain={...copy(m.inFlight),phase:j.phase};
-    j.status='interrupted';m.inFlight=null;
+    j.status='interrupted';j.pos=null;j.proof=null;m.inFlight=null;
     if(['transport.lost','body.gone'].includes(event.kind)){m.available=false;m.stop=null;}
-    else if(!m.stop)m.stop=emit('mc.stop',{});
+    else if(!m.stop&&m.available)m.stop=emit('mc.stop',{});
   } else if(event.kind==='job.resume'&&j&&['interrupted','paused','needs-help'].includes(j.status)&&!m.stop) {
     // A trusted fresh-session host reattaches the SAME body only after its
     // former dispatch queue is discarded. No old action is ever re-emitted.
-    if(!point(event.payload?.pos)||!inside(event.payload.pos,m.context.claim))return {actions,memory:m};
-    m.available=true;j.pos=copy(event.payload.pos);j.status='recovering';
+    if(event.payload?.pos!==undefined&&(!point(event.payload.pos)||!inside(event.payload.pos,m.context.claim)))return {actions,memory:m};
+    m.available=true;j.status='recovering';
+    j.cleanupOnly=false;j.cleanupReason=null;j.cleanupSkipped=[];
     if(j.intent==='pause')j.intent='run';m.stop=emit('mc.stop',{});
-  } else if(event.kind==='mc.state'&&j&&Array.isArray(event.payload?.scan)) {
-    const bs=event.payload.scan;
-    if(validBlocks(bs)&&m.inFlight?.kind==='mc.dig'&&j.phase==='cut'
-      &&bs.some(b=>(marker(b.block)||hazard(b.block))&&adjacent(m.inFlight.payload).some(p=>same(p,b.pos))))halt('build-marker-appeared');
+  } else if(event.kind==='mc.state'&&j) {
+    const bs=event.payload?.scan,p=event.payload?.pos;
+    if(j.phase==='post-stop-position'&&m.available&&!m.stop&&j.status==='interrupted'
+      &&point(p)&&inside(p,m.context.claim)) {
+      j.pos=copy(p);j.status='running';
+      if(j.uncertain?.kind==='mc.place')cleanup();
+      else query('recover');
+    } else if(validBlocks(bs)&&m.inFlight?.kind==='mc.dig'&&j.phase==='cut'
+      &&bs.some(b=>unsafe(b.block)&&adjacent(m.inFlight.payload).some(p=>same(p,b.pos))))halt('build-marker-appeared');
   } else if(event.kind==='mc.result') {
     const r=event.payload,e=r?.evidence,a=m.inFlight;
     if(m.stop&&event.correlation_id===m.stop.correlation_id) {
       if(r?.status==='done'&&r.code==='stopped') {
-        m.stop=null;m.inFlight=null;
-        if(j.status==='needs-help')return {actions,memory:m};
-        // Uncertain placement remains a durable human-cleanup obligation. A
-        // fresh dirt observation alone cannot distinguish preexisting dirt.
-        if(j.uncertain?.kind==='mc.place') {
-          j.status='running';j.cleanupOnly=true;j.cleanupReason='uncertain-placement';cleanup();
-          return {actions,memory:m};
+        m.stop=null;m.inFlight=null;j.proof=null;
+        const failed=j.status==='needs-help';
+        if(j.uncertain?.kind==='mc.place'||failed){
+          j.cleanupOnly=true;j.cleanupReason=j.uncertain?.kind==='mc.place'?'uncertain-placement':j.reason;
         }
-        j.status='running';query('recover');
+        // A rejected removal is skipped for this cleanup pass. A failed
+        // stance or scan gives us no safe basis for another cleanup action.
+        if(failed&&(!eligibleScaffold().length||j.steps>=924
+          ||['cleanup-scan','cleanup-arrival'].includes(j.phase)))return {actions,memory:m};
+        if(failed&&j.tree)j.afterCleanup=true;
+        j.cleanupApproached=false;
+        j.pos=null;j.status='interrupted';j.phase='post-stop-position';
+      } else {
+        m.stop=null;m.inFlight=null;j.pos=null;j.status='needs-help';j.reason=r?.code??'unconfirmed-stop';
       }
     } else if(a&&event.correlation_id===a.correlation_id&&j?.status==='running'&&!m.stop) {
       m.inFlight=null;
       if(a.kind==='mc.pickup'&&r?.code==='no_item'&&['rejected','failed'].includes(r.status)){inv('plant-supplies');}
       else if(r?.status!=='done'||r.code!==({'mc.query':'queried','mc.goto':'arrived','mc.dig':'broken','mc.place':'placed','mc.pickup':'picked_up'})[a.kind]) {
-        if(['mc.place','mc.dig'].includes(a.kind))j.uncertain={...copy(a),phase:j.phase};
+        if(r?.status==='rejected'){
+          if(j.phase==='pillar-place')j.pillar_blocks=j.pillar_blocks.filter(b=>!same(b.pos,a.payload));
+          if(j.phase==='cleanup-dig')(j.cleanupSkipped??=[]).push(key(a.payload));
+        } else if(['mc.place','mc.dig'].includes(a.kind)){
+          j.uncertain={...copy(a),phase:j.phase};
+          if(j.phase==='cleanup-dig')j.pillar_blocks.find(b=>same(b.pos,a.payload)).state='uncertain-removal';
+        }
         halt(r?.code??'unconfirmed-result');
       } else if(a.kind==='mc.query') {
         if(e?.what!==a.payload.what){halt('invalid-query');}
@@ -208,61 +294,105 @@ export function forestryStep(event,memory) {
               else if(j.scaffold.length)go(j.ground,'scaffold-arrival');else next();
             } else query('plant-scan');
           }
-        } else if(!validBlocks(e.blocks)){halt('invalid-blocks');}
-        else if(j.phase==='discover')plan(e.blocks);
+        } else if(!validBlocks(e.blocks)||e.blocks.length>256){halt('invalid-blocks');}
+        else if(j.phase==='scaffold-stance'){
+          if(!supported(observations(e.blocks)))halt('unsupported-scaffold-stance');else next();
+        } else if(j.phase==='discover'||j.phase==='cut-scan'){
+          const proof=j.proof??={blocks:{},attempted:[],origin:copy(j.pos)};
+          for(const block of e.blocks)proof.blocks[key(block.pos)]=block;
+          const blocks=Object.values(proof.blocks);
+          if(j.phase==='discover'){
+            const tree=forestryTree(blocks,j.base,m.context.claim);
+            if(tree){const origin=j.proof.origin;plan(blocks,tree,origin);}
+            else if(!anotherView('discover',j.base))halt('not-a-natural-tree');
+          } else if(!j.coverageVerified)halt('tree-coverage-unverified');
+          else {
+            const p=j.remaining[0],map=observations(blocks),current=observations(e.blocks);
+            const neighbors=adjacent(p);
+            const unsafeNeighbor=neighbors.some(q=>{
+              const block=map.get(key(q));
+              const expected=j.remaining.some(log=>same(log,q));
+              return unsafe(block)||(expected?block!==undefined&&block!==j.tree.log:trunk(block));
+            });
+            if(unsafeNeighbor){halt('cut-target-not-safe');}
+            else if(neighbors.some(q=>!map.has(key(q)))){
+              if(!anotherView('cut-scan',p))halt('cut-target-not-safe');
+            } else if(current.get(key(p))===j.tree.log&&reachable(p)&&!same(j.pos,p)&&supported(current)){
+              j.proof=null;send('mc.dig',{...p,expectedBlock:j.tree.log},'cut');
+            } else if(!proof.returning&&!same(j.pos,proof.origin)){
+              proof.returning=true;go(proof.origin,'cut-view');
+            } else halt('cut-target-not-safe');
+          }
+        }
         else if(j.phase==='recover') {
           if(!j.tree) {
-            if(j.intent==='run')query('discover');else finish();
+            if(j.cleanupOnly)cleanup();else if(j.intent==='run')observe('discover');else finish();
             return {actions,memory:m};
           }
           if(j.uncertain) {
+            if(j.uncertain.phase==='cleanup-dig'){
+              const entry=j.pillar_blocks.find(v=>same(v.pos,j.uncertain.payload));
+              if(entry)entry.state='uncertain-removal';
+            }
             const p=j.uncertain.payload,b=e.blocks.find(b=>same(b.pos,p));
             // Omission is NOT air. Require explicit current evidence or retain
             // uncertainty; the reference adapter may need owner assistance.
             if(!b||![air,p.expectedBlock].includes(b.block)) {
-              if(j.uncertain.phase==='cleanup-dig') {
-                const entry=j.pillar_blocks.find(v=>same(v.pos,p));if(entry)entry.state='uncertain-removal';
-              }
-              j.cleanupOnly=true;j.cleanupReason='unconfirmed-cut';cleanup();return {actions,memory:m};
+              j.cleanupOnly=true;j.cleanupReason=j.uncertain.phase==='cleanup-dig'?'unconfirmed-removal':'unconfirmed-cut';
+              cleanup();return {actions,memory:m};
             }
             if(b.block===air) {
               if(j.uncertain.phase==='cleanup-dig')j.pillar_blocks=j.pillar_blocks.filter(q=>!same(q.pos,p));
               else j.remaining=j.remaining.filter(q=>!same(q,p));
+            } else if(j.uncertain.phase==='cleanup-dig'){
+              // Matching dirt could be a replacement after a committed dig.
+              j.cleanupOnly=true;j.cleanupReason='unconfirmed-removal';cleanup();return {actions,memory:m};
             }
             j.uncertain=null;
           }
-          if(j.intent==='run') {
+          if(j.cleanupOnly){cleanup();}
+          else if(j.intent==='run') {
             // A new-session stop and a fresh read fence every reused support.
             // Reuse confirmed scaffold, not its old action queue; rebuilding
             // would needlessly spend another three blocks on each disconnect.
             if(j.pillar_blocks.some(b=>b.state!=='placed'||!e.blocks.some(v=>same(v.pos,b.pos)&&v.block===dirt)))halt('pillar-not-confirmed-dirt');
-            else if(j.afterCleanup)cleanup();else next();
+            else if(j.afterCleanup||!j.remaining.length)cleanup();else next();
           } else {j.scaffold=[];j.vantage=null;j.afterCleanup=true;cleanup();}
-        } else if(j.phase==='cut-scan') {
-          const p=j.remaining[0],b=e.blocks.find(b=>same(b.pos,p));
-          if(!b||b.block!==j.tree.log||!reachable(p)||e.blocks.some(b=>(marker(b.block)||hazard(b.block))&&adjacent(p).some(q=>same(q,b.pos))))halt('cut-target-not-safe');
-          else send('mc.dig',{...p,expectedBlock:j.tree.log},'cut');
         } else if(j.phase==='cleanup-scan') {
-          const b=j.pillar_blocks.findLast(v=>v.state==='placed'),observed=e.blocks.find(v=>same(v.pos,b.pos));
-          if(!reachable(b.pos)||!observed||observed.block!==dirt){halt('pillar-not-confirmed-dirt');}
-          else send('mc.dig',{...b.pos,expectedBlock:dirt},'cleanup-dig');
+          const map=observations(e.blocks);
+          const safeStance=supported(map,false)
+            &&!j.pillar_blocks.some(b=>b.pos.x===j.pos.x&&b.pos.z===j.pos.z&&b.pos.y<=j.pos.y);
+          const b=safeStance&&eligibleScaffold().findLast(v=>!same(v.pos,j.pos)&&reachable(v.pos)&&map.get(key(v.pos))===dirt);
+          if(b)send('mc.dig',{...b.pos,expectedBlock:dirt},'cleanup-dig');
+          else if(!j.cleanupApproached&&!same(j.pos,j.ground)){
+            j.cleanupApproached=true;go(j.ground,'cleanup-arrival');
+          } else halt('pillar-not-confirmed-dirt');
         } else if(j.phase==='plant-scan')sow(e.blocks);
       } else if(a.kind==='mc.goto') {
-        if(!point(e?.pos)||!same(e.pos,{x:a.payload.x,y:a.payload.y,z:a.payload.z})){halt('unconfirmed-arrival');}
+        if(!point(e?.pos)||!inside(e.pos,m.context.claim)){halt('unconfirmed-arrival');}
         else {j.pos=copy(e.pos);
-          if(j.phase==='cleanup-arrival')cleanup();
+          if(j.phase==='cleanup-arrival')query('cleanup-scan');
           else if(j.phase==='plant-arrival')query('plant-scan');
-          else next();
+          else if(j.phase==='discover-view')query('discover');
+          else if(j.phase==='cut-view')query('cut-scan');
+          else if(j.phase==='cut-arrival'){
+            if(!reachable(j.remaining[0]))halt('cut-target-not-safe');else observe('cut-scan');
+          } else query('scaffold-stance');
         }
       } else if(a.kind==='mc.place') {
-        if(!changed(e,a.payload,air,a.payload.block)){j.uncertain={...copy(a),phase:j.phase};halt('unconfirmed-place');}
+        const from=e?.changed?.[0]?.from;
+        if(![air,'minecraft:cave_air','minecraft:void_air'].includes(from)||!changed(e,a.payload,from,a.payload.block)){j.uncertain={...copy(a),phase:j.phase};halt('unconfirmed-place');}
         else if(j.phase==='pillar-place') {
           j.pillar_blocks.at(-1).state='placed';j.scaffold.shift();
           // First rise to the low step, then place the higher block from it.
-          if(j.pillar_blocks.length===2)go(at(j.pillar_blocks[0].pos,0,1),'scaffold-step');else next();
-        } else {j.planted++;j.replant.shift();inv('plant-supplies');}
+          if(!j.wide&&j.pillar_blocks.length===2)go(at(j.pillar_blocks[0].pos,0,1),'scaffold-step');else next();
+        } else {j.planted++;j.plantApproached=false;j.replant.shift();inv('plant-supplies');}
       } else if(a.kind==='mc.dig') {
-        if(!changed(e,a.payload,a.payload.expectedBlock,air)){j.uncertain={...copy(a),phase:j.phase};halt('unconfirmed-dig');}
+        if(!changed(e,a.payload,a.payload.expectedBlock,air)){
+          j.uncertain={...copy(a),phase:j.phase};
+          if(j.phase==='cleanup-dig')j.pillar_blocks.find(b=>same(b.pos,a.payload)).state='uncertain-removal';
+          halt('unconfirmed-dig');
+        }
         else if(j.phase==='cleanup-dig'){j.pillar_blocks=j.pillar_blocks.filter(b=>!same(b.pos,a.payload));cleanup();}
         else {j.remaining.shift();next();}
       } else if(a.kind==='mc.pickup') {

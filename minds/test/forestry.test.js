@@ -5,12 +5,17 @@ const cp=v=>JSON.parse(JSON.stringify(v)),key=p=>`${p.x},${p.y},${p.z}`;
 const base={x:0,y:64,z:0},air='minecraft:air',dirt='minecraft:dirt';
 const claim={min:{x:-10,y:60,z:-10},max:{x:10,y:85,z:10}};
 const ops=['mc.query','mc.goto','mc.dig','mc.place','mc.pickup','mc.stop'];
-function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk',ownerClaim=claim}={}) {
+function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk',ownerClaim=claim,visible=()=>true,arrival=p=>p,reject=()=>false}={}) {
   const world=new Map(),set=(p,block)=>world.set(key(p),{pos:cp(p),block});
-  for(let x=-5;x<=3;x++)for(let z=-2;z<=3;z++)set({x,y:63,z},'minecraft:grass_block');
+  for(let x=-5;x<=3;x++)for(let z=-3;z<=3;z++)set({x,y:63,z},'minecraft:grass_block');
   for(let x=0;x<width;x++)for(let z=0;z<width;z++) {
     for(let y=64;y<64+height;y++)set({x,y,z},`minecraft:${species}_log`);
     set({x:x===0?-1:width,y:63+height,z},`minecraft:${species}_leaves`);
+  }
+  for(const {pos:p,block} of [...world.values()])if(block.endsWith('_log')){
+    for(const [x,y,z] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){
+      const q={x:p.x+x,y:p.y+y,z:p.z+z};if(!world.has(key(q)))set(q,air);
+    }
   }
   const stacks=[...(dirtCount?[{item:dirt,count:dirtCount}]:[]),...(saplings?[{item:`minecraft:${species}_sapling`,count:saplings}]:[])];
   let memory=initialForestryMemory('tree-body'),queue=[],pos={x:-1,y:64,z:0};
@@ -27,18 +32,21 @@ function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk'
     const p={x:a.payload.x,y:a.payload.y,z:a.payload.z};trace.push(cp(a));
     const inClaim=p=>['x','y','z'].every(k=>p[k]>=ownerClaim.min[k]&&p[k]<=ownerClaim.max[k]);
     if(['mc.dig','mc.place','mc.goto'].includes(a.kind))assert.ok(inClaim(p),'action within owner claim');
-    if(a.kind==='mc.query')return {status:'done',code:'queried',evidence:a.payload.what==='inventory'?{what:'inventory',inventory:cp(stacks)}:{what:'nearest_blocks',blocks:cp([...world.values()])}};
+    if(a.kind==='mc.query')return {status:'done',code:'queried',evidence:a.payload.what==='inventory'?{what:'inventory',inventory:cp(stacks)}:{what:'nearest_blocks',blocks:cp([...world.values()].filter(b=>visible(b,pos,memory.job.phase)))}};
     if(a.kind==='mc.goto') {
       assert.ok(Number.isInteger(a.payload.r)&&a.payload.r>=1&&a.payload.r<=8,'wire-valid navigation radius');
+      const actual=arrival(p,memory.job.phase);
+      assert.ok(Math.hypot(actual.x-p.x,actual.y-p.y,actual.z-p.z)<=1);
       if(moves==='walk') {
-        assert.notEqual(world.get(key({...p,y:p.y-1}))?.block,air,'supported arrival');
-        assert.ok(world.get(key({...p,y:p.y-1})),'known support');
-        assert.ok(!world.has(key(p))||world.get(key(p)).block===air,'feet not occupied');
+        assert.notEqual(world.get(key({...actual,y:actual.y-1}))?.block,air,'supported arrival');
+        assert.ok(world.get(key({...actual,y:actual.y-1})),'known support');
+        assert.ok(!world.has(key(actual))||world.get(key(actual)).block===air,'feet not occupied');
       }
-      pos=cp(p);return {status:'done',code:'arrived',evidence:{pos:cp(pos)}};
+      pos=cp(actual);return {status:'done',code:'arrived',evidence:{pos:cp(pos)}};
     }
     if(a.kind==='mc.stop')return {status:'done',code:'stopped',evidence:{}};
     if(a.kind==='mc.pickup')return {status:'rejected',code:'no_item',evidence:{}};
+    if(reject(a,mutations))return {status:'rejected',code:'occupied'};
     const from=world.get(key(p))?.block??air;
     const dist=Math.hypot(...['x','y','z'].map(k=>pos[k]-(p[k]+.5)));assert.ok(dist<=4,`physical feet reach ${dist}`);
     if(a.kind==='mc.dig') {
@@ -52,7 +60,14 @@ function rig({height=3,width=1,species='oak',saplings=4,dirtCount=3,moves='walk'
     }
     mutations.push(cp(a));return {status:'done',code:a.kind==='mc.dig'?'broken':'placed',evidence:{changed:[{pos:p,from,to:a.kind==='mc.dig'?air:a.payload.block}],held:cp(stacks[0]??null)}};
   };
-  const next=(receipt=true)=>{const a=queue.shift();assert.ok(a,'queued action');const r=apply(a);if(receipt)send('mc.result',r,a.correlation_id);return a;};
+  const next=(receipt=true,pushState=true)=>{
+    const a=queue.shift();assert.ok(a,'queued action');const r=apply(a);
+    if(receipt){
+      send('mc.result',r,a.correlation_id);
+      if(a.kind==='mc.stop'&&pushState)send('mc.state',{pos:cp(pos)});
+    }
+    return a;
+  };
   const run=()=>{let n=0;while(queue.length){assert.ok(++n<1000,'bounded');next();}return memory;};
   const until=predicate=>{let n=0;while(!predicate()){assert.ok(++n<1000);next();}};
   const disconnect=()=>{send('transport.lost');queue=[];memory=cp(memory);send('job.resume',{pos:cp(pos)});};
@@ -109,7 +124,7 @@ test('uncertain scaffold placement is retained, never inferred owned from visibl
 });
 test('cleanup never removes a replacement block, nor forgets its obligation',()=>{
   const r=rig({height:6});r.start();r.until(()=>r.memory.job.phase==='cleanup-scan');const b=r.memory.job.pillar_blocks.at(-1);r.set(b.pos,'minecraft:stone');r.run();
-  assert.equal(r.memory.job.reason,'pillar-not-confirmed-dirt');assert.equal(r.memory.job.pillar_blocks.length,3);assert.equal(r.world.get(key(b.pos)).block,'minecraft:stone');
+  assert.equal(r.memory.job.reason,'pillar-not-confirmed-dirt');assert.equal(r.memory.job.pillar_blocks.length,2);assert.equal(r.world.get(key(b.pos)).block,'minecraft:stone');
 });
 test('new marker after discovery stops the next cut',()=>{const r=rig();r.start();r.until(()=>r.memory.job.phase==='cut-scan');r.set({x:1,y:66,z:0},'minecraft:glass');r.run();assert.equal(r.mutations.filter(a=>a.kind==='mc.dig').length,0);});
 test('wrong-body, stale result and invalid input do not advance the skill',()=>{const r=rig();const before=cp(r.memory);assert.deepEqual(forestryStep({body:'other',kind:'job.start'},r.memory).memory,before);r.start();const n=r.memory.sequence;r.send('mc.result',{status:'done',code:'queried',evidence:{what:'nearest_blocks',blocks:[]}},'stale');assert.equal(r.memory.sequence,n);});
@@ -123,4 +138,78 @@ test('lost second placement receipt cleans first confirmed dirt but retains unce
   r.next(false);r.disconnect();r.run();assert.equal(r.memory.job.reason,'uncertain-placement');
   assert.equal(r.memory.job.pillar_blocks.length,1);assert.equal(r.memory.job.pillar_blocks[0].state,'pending');
   assert.equal(r.world.get('-2,64,0').block,air);assert.equal(r.world.get('-1,64,0').block,dirt);
+});
+test('classification requires positive observations behind, beside and above the trunk',()=>{
+  for(const [options,hidden] of [
+    [{},{x:1,y:65,z:0}],
+    [{},{x:0,y:67,z:0}],
+    [{width:2,species:'spruce'},{x:1,y:64,z:0}],
+  ]) {
+    const r=rig(options);
+    const blocks=[...r.world.values()].filter(b=>key(b.pos)!==key(hidden));
+    assert.equal(forestryTree(blocks,base,claim),null);
+  }
+});
+
+test('bounded discovery merges positive views and detects a marker behind the trunk',()=>{
+  for(const marker of [false,true]){
+    const hidden={x:1,y:65,z:0};
+    const r=rig({visible:(b,pos,phase)=>phase!=='discover'||key(b.pos)!==key(hidden)||pos.x>=3});
+    if(marker)r.set(hidden,'minecraft:oak_planks');
+    r.start();r.run();
+    assert.ok(r.trace.some(a=>a.kind==='mc.goto'));
+    if(marker)assert.equal(r.mutations.length,0);else clean(r,{logs:3,planted:1});
+  }
+});
+test('an omitted neighbor in every pre-cut view cannot authorize a dig',()=>{
+  const r=rig({visible:(b,pos,phase)=>phase!=='cut-scan'||key(b.pos)!=='1,66,0'});
+  r.start();r.run();assert.equal(r.memory.job.reason,'cut-target-not-safe');
+  assert.equal(r.mutations.length,0);
+});
+test('rejected second placement clears the pending entry and cleans the first',()=>{
+  const r=rig({height:6,reject:(a,mutations)=>a.kind==='mc.place'&&mutations.length===1});
+  r.start();r.run();assert.equal(r.memory.job.status,'needs-help');
+  assert.equal(r.memory.job.reason,'occupied');
+  assert.deepEqual(r.memory.job.pillar_blocks,[]);
+  assert.equal(r.memory.job.uncertain,null);
+  assert.equal(r.world.get('-2,64,0').block,air);
+});
+test('cleanup waits for post-stop position and accepts a supported radius-one descent',()=>{
+  const r=rig({height:6,arrival:(p,phase)=>phase==='cleanup-arrival'?{...p,z:1}:p});
+  r.start();r.until(()=>r.memory.job.phase==='scaffold-step');
+  // The in-flight move happened, but the reducer never got the receipt.
+  const cached=r.memory.job.pos;
+  r.next(false);
+  assert.notDeepEqual(r.pos,cached);
+  r.send('job.cancel');
+  r.send('mc.state',{pos:cached});
+  r.next(true,false);
+  assert.equal(r.queue.length,0,'pre-stop position cannot authorize cleanup');
+  r.send('mc.state',{pos:r.pos});r.run();
+  assert.equal(r.memory.job.status,'cancelled');
+  assert.deepEqual(r.memory.job.pillar_blocks,[]);
+  assert.ok(r.trace.some(a=>a.kind==='mc.goto'&&a.payload.x===-3&&a.payload.y===64));
+});
+test('lost cleanup receipt reconciles visible air and never claims matching dirt',()=>{
+  for(const replacement of [false,true]){
+    const r=rig({height:6});
+    r.start();r.until(()=>r.memory.job.phase==='cleanup-dig');
+    const a=r.next(false);
+    if(replacement){const {x,y,z}=a.payload;r.set({x,y,z},dirt);}
+    r.disconnect();r.run();
+    if(!replacement)clean(r,{logs:6,planted:1});
+    else {
+      assert.equal(r.memory.job.reason,'unconfirmed-removal');
+      assert.ok(r.memory.job.pillar_blocks.some(b=>b.state==='uncertain-removal'));
+      assert.equal(r.mutations.filter(b=>b.kind==='mc.dig'&&key(b.payload)===key(a.payload)).length,1);
+    }
+  }
+});
+test('a rejected cleanup dig leaves its ledger but still removes independent confirmed dirt',()=>{
+  const r=rig({height:6,reject:a=>a.kind==='mc.dig'&&key(a.payload)==='-1,65,0'});
+  r.start();r.run();
+  assert.equal(r.memory.job.status,'needs-help');
+  assert.equal(r.memory.job.reason,'occupied');
+  assert.equal(r.world.get('-2,64,0').block,air);
+  assert.deepEqual(r.memory.job.pillar_blocks.map(b=>key(b.pos)),['-1,64,0','-1,65,0']);
 });
