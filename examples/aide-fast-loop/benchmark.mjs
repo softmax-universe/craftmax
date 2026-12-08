@@ -31,6 +31,8 @@ export async function benchmark({ stateDir, harnessDir, mcPort, rconPort, adapte
   const report = { version: 1, startedAt: new Date().toISOString(),
     scope: 'Real Paper 1.21.8 + Connector + Aide2Bridge + unmodified aide-harness FL-2 daemon policy. Local AIDE transport adapter; not the full harness server/speaker or live inference.',
     latencyBoundary: 'owner Mineflayer chat send to policy pass after real follow task-start observation or terminal stop/dig receipt; includes Paper chat ingress and both WebSocket hops. Follow start is not completion.',
+    workload: { commandsPerOperation: 20, digBlock: 'minecraft:glass', normalBreakMs: 450,
+      note: 'Fixed in-reach glass workload at the default break multiplier, not a promise for harder blocks. Dirt alone takes 750ms; stone and many other blocks intrinsically exceed one second.' },
     samples: [], errors: [], builderWakes: 0, modelCalls: 0, idle: null };
   const abort = () => controller.abort();
   process.once('SIGINT', abort); process.once('SIGTERM', abort);
@@ -103,7 +105,15 @@ export async function benchmark({ stateDir, harnessDir, mcPort, rconPort, adapte
       const result = action.result;
       const confirmed = name === 'mc_follow'
         ? result.source === 'observation' && result.status === 'started' && request.id === result.id
-        : result.source === 'adapter' && result.result?.status === 'done' && request.id === result.id;
+          && result.body === body.body && result.state?.data.task === request.id
+        : result.source === 'adapter' && result.result?.status === 'done' && request.id === result.id
+          && result.result.code === (name === 'mc_stop' ? 'stopped' : 'broken');
+      if (name === 'mc_dig' && confirmed) {
+        const changed = result.result.evidence.changed;
+        assert.equal(changed.length, 1);
+        assert.equal(changed[0].from, 'minecraft:glass'); assert.equal(changed[0].to, 'minecraft:air');
+        for (const axis of ['x', 'y', 'z']) assert.equal(changed[0].pos[axis], request.params.args[axis]);
+      }
       const sample = { name, text, latencyMs, confirmed, request, receipt: result };
       report.samples.push(sample);
       assert.ok(confirmed, JSON.stringify(sample));
@@ -115,7 +125,7 @@ export async function benchmark({ stateDir, harnessDir, mcPort, rconPort, adapte
       const pos = bridge.states.get(body.body).data.pos;
       const target = { x: Math.floor(pos.x) + 1, y: 78, z: Math.floor(pos.z) };
       assert.ok(Math.abs(target.x) < 15 && Math.abs(target.z) < 15, 'owned plot only');
-      await rcon.run(`setblock ${target.x} ${target.y} ${target.z} dirt`);
+      await rcon.run(`setblock ${target.x} ${target.y} ${target.z} glass`);
       await command(`dig ${target.x} ${target.y} ${target.z}`, 'mc_dig');
       assert.match(await rcon.run(`execute if block ${target.x} ${target.y} ${target.z} air`), /Test passed/, 'independent Paper block verification');
       await until(() => owner.blockAt(target.x, target.y, target.z) === 'air');

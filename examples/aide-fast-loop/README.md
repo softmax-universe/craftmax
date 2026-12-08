@@ -39,8 +39,13 @@ The process prints a JSON verdict and exits nonzero on any failed gate.
   spacing between distinct commands are outside this timing window.
 - Follow confirms the exact action ID in a real `mc.state.task` observation. This
   proves **started**, not completion or arrival. Stop and dig require terminal
-  adapter `done` receipts. Each dig is additionally checked as air through both
-  Paper RCON and the independent owner-client view.
+  adapter `done` receipts. Dig uses a fixed **in-reach glass** block with the
+  ordinary 450ms reference break duration (no speed multiplier). Each dig is
+  additionally checked as air through both Paper RCON and the independent owner
+  client, with exact glass→air target evidence in the receipt. This is not a
+  sub-second guarantee for every material: dirt takes 750ms before transport and
+  stone takes much longer. An initial dirt workload measured 1027ms dig p95 and
+  correctly failed; it is not counted as passing evidence.
 - The known-command path invokes **zero builder prompts and zero model calls**.
   Any such request at the policy IO seam is counted and refused, not silently
   serviced or replaced with a fabricated result.
