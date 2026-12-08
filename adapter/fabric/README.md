@@ -12,6 +12,8 @@ bytecode from the existing core/wire sources. The distributable is
 build/libs/craftmax-fabric-adapter.jar, with private relocated WebSocket,
 schema-validator, Jackson, SnakeYAML and their additional private dependencies.
 Fabric API and Loader are host dependencies, not bundled copies.
+The wrapper launcher and distribution are pinned to Gradle 9.8.0. The bootstrap
+accepts only a matching JDK with a usable javac, not a runtime-only Java install.
 
 Install that jar and Fabric API on a dedicated Fabric 26.3 server. The mod is
 server-only: vanilla 26.3 clients need no mods, packets or resource packs.
@@ -33,6 +35,9 @@ the same dimension; /helper away off is the only MVP away mode.
 Replies are private owner system messages through the shared deterministic demo
 moderator. This hook is mandatory but is not a production classifier. Claims,
 kill state, player data classes and opening policy persist under config/craftmax.
+Restored claims require explicit integer coordinates; malformed snapshots fail closed.
+Dismiss also retires unloaded/missing helpers; later-loaded tagged orphan Allays are
+discarded, so an interrupted spawn cannot permanently occupy the owner's slot.
 An unreadable safety snapshot or failed audit locks/refuses work rather than
 silently unlocking. actions.jsonl records terminal receipts.
 
@@ -65,6 +70,7 @@ transitions. Owner-only `/msg`, `/tell` and `/w` helper whispers are intercepted
 before vanilla player-target resolution and fenced to the originating connection;
 unrelated player commands remain vanilla. Replies to absent owners refuse with
 `no_owner_online` without bypassing kill or opening policy.
+An occluded owner stays online in state, but their position is omitted until visible.
 
 Verification includes native Minecraft item/block/container types on mocked
 server ports (claims, native use/break vetoes, callback snapshot fences, conservation,

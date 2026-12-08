@@ -202,7 +202,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     Map<String,Object> state() {
         Map<String,Object> result = new LinkedHashMap<>(); result.put("pos",TaskRunner.pos(position())); result.put("hp",entity.getHealth()); result.put("inventory",inventory());
-        Map<String,Object> owner = new LinkedHashMap<>(); owner.put("online",owner()!=null); owner.put("away_work","off"); if(owner()!=null) owner.put("pos",TaskRunner.pos(ownerPosition()));
+        Map<String,Object> owner = new LinkedHashMap<>(); owner.put("online",owner()!=null); owner.put("away_work","off");
+        if(owner()!=null && visible(owner().getEyePosition(),null,16)) owner.put("pos",TaskRunner.pos(ownerPosition()));
         result.put("owner",owner); result.put("near",scan(4,128)); result.put("scan",scan(16,256)); result.put("entities",entities()); result.put("task",runner.activeId()); return result;
     }
     private BaseContainerBlockEntity container(BlockPos p) {

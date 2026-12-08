@@ -24,6 +24,10 @@ TAG="jdk-21.0.13.1%2B2"
 if [ "$MAJOR" = 25 ]; then VERSION="25.0.5.1_2"; TAG="jdk-25.0.5.1%2B2"; fi
 
 major() { "$1" -XshowSettings:properties -version 2>&1 | awk -F'= ' '/java.specification.version/ {print $2; exit}'; }
+is_jdk() {
+  local compiler="$(dirname "$1")/javac"
+  [ -x "$compiler" ] && "$compiler" -version 2>&1 | awk -v major="$MAJOR" '$1 == "javac" && ($2 == major || index($2, major ".") == 1) {ok=1} END {exit !ok}'
+}
 emit() {  # $1 = java binary
   if [ "$WHAT" = home ]; then (cd "$(dirname "$1")/.." && pwd); else echo "$1"; fi
 }
@@ -31,7 +35,8 @@ emit() {  # $1 = java binary
 for cand in "${JAVA:-}" "$(command -v java || true)"; do
   [ -n "$cand" ] && [ -x "$cand" ] || continue
   m="$(major "$cand" || true)"
-  [ "$m" = "$MAJOR" ] && { emit "$(readlink -f "$cand" 2>/dev/null || echo "$cand")"; exit 0; }
+  resolved="$(readlink -f "$cand" 2>/dev/null || echo "$cand")"
+  [ "$m" = "$MAJOR" ] && is_jdk "$resolved" && { emit "$resolved"; exit 0; }
 done
 
 case "$(uname -s)-$(uname -m)" in
@@ -65,4 +70,6 @@ if [ -z "$(find_java)" ]; then
   rm -f "$CACHE/$PKG.part"
   rm -rf "$DEST" && mv "$DEST.tmp" "$DEST"
 fi
-emit "$(find_java)"
+java="$(find_java)"
+is_jdk "$java" || { echo "jdk.sh: cached Java $MAJOR has no usable compiler" >&2; exit 1; }
+emit "$java"

@@ -49,11 +49,18 @@ final class FabricState {
                 if (!root.isObject() || !root.path("globalKill").isBoolean()
                     || !root.path("claims").isObject() || !root.path("helpers").isObject()
                     || !root.path("classes").isObject() || !root.path("killed").isArray()) throw new IllegalArgumentException();
+                for (var claim : root.path("claims")) {
+                    if (!claim.isObject() || !claim.path("dimension").isTextual()
+                        || !claim.path("x").isIntegralNumber() || !claim.path("x").canConvertToInt()
+                        || !claim.path("z").isIntegralNumber() || !claim.path("z").canConvertToInt()) throw new IllegalArgumentException();
+                }
                 Snapshot s = JSON.treeToValue(root, Snapshot.class);
                 if (s.claims == null || s.helpers == null || s.classes == null || s.killed == null) throw new IllegalArgumentException();
                 for (var e : s.claims.entrySet()) {
                     Claim c = e.getValue();
-                    if (e.getKey() == null || c == null || c.dimension == null || c.dimension.isBlank()) throw new IllegalArgumentException();
+                    if (e.getKey() == null || c == null || c.dimension == null || c.dimension.isBlank()
+                        || Math.abs((long)c.x) > 30_000_000 || Math.abs((long)c.z) > 30_000_000) throw new IllegalArgumentException();
+                    if (s.claims.entrySet().stream().anyMatch(other -> !other.getKey().equals(e.getKey()) && c.overlaps(other.getValue()))) throw new IllegalArgumentException();
                 }
                 for (var e : s.helpers.entrySet()) {
                     Helper h = e.getValue();

@@ -63,7 +63,7 @@ class NativePortTest {
         runtime.state.claim(owner,new FabricState.Claim("minecraft:overworld",0,0));
         body=spy(new FabricBody(runtime,helper,entity)); doReturn(null).when(body).workRefusal();
         ServerPlayer player=mock(ServerPlayer.class); when(player.gameMode()).thenReturn(net.minecraft.world.level.GameType.SURVIVAL); when(player.getMainHandItem()).thenReturn(ItemStack.EMPTY);
-        when(player.level()).thenReturn(level);
+        when(player.level()).thenReturn(level); when(player.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(3,65,0));
         var players=mock(net.minecraft.server.players.PlayerList.class); when(server.getPlayerList()).thenReturn(players); when(players.getPlayer(owner)).thenReturn(player);
         doReturn(player).when(body).owner();
         barrel=new BarrelBlockEntity(target,Blocks.BARREL.defaultBlockState());
@@ -72,6 +72,26 @@ class NativePortTest {
     @AfterEach void cleanup() throws Exception { runtime.endpoint.shutdown(); }
     Action action(String op) { return new Action("native",op,"h_native",10,Map.of("x",1,"y",64,"z",0,"item","minecraft:dirt","count",8)); }
     void allowed(boolean allowed) { doReturn(allowed).when(body).useAllowed(any(),any()); }
+    @Test void occludedOwnerStaysOnlineWithoutDisclosingPosition() {
+        doReturn(List.of()).when(body).scan(anyInt(),anyInt()); doReturn(List.of()).when(body).entities();
+        when(body.owner().getX()).thenReturn(3.0); when(body.owner().getY()).thenReturn(64.0);
+        var hidden=new BlockHitResult(new net.minecraft.world.phys.Vec3(1,65,0),net.minecraft.core.Direction.WEST,new BlockPos(1,65,0),false);
+        when(level.clip(any())).thenReturn(hidden);
+        Map<?,?> owner=(Map<?,?>)body.state().get("owner");
+        assertEquals(true,owner.get("online")); assertFalse(owner.containsKey("pos"));
+        assertEquals(false,body.query("clear_path").get("clear"));
+        when(level.clip(any())).thenReturn(BlockHitResult.miss(new net.minecraft.world.phys.Vec3(3,65,0),net.minecraft.core.Direction.UP,target));
+        assertEquals(Map.of("x",3,"y",64,"z",0),((Map<?,?>)body.state().get("owner")).get("pos"));
+    }
+    @Test void unloadedDismissalRetiresSlotAndDiscardsLateOrphanButNotWildAllay() throws Exception {
+        runtime.state.helpers.put(body.helper.id(),body.helper); runtime.state.save();
+        runtime.dismiss(body.helper);
+        assertTrue(new FabricState(dir).helpers.isEmpty());
+        when(entity.entityTags()).thenReturn(Set.of("craftmax.helper")); when(entity.getUUID()).thenReturn(body.helper.entity());
+        runtime.adopt(entity); verify(entity).discard(); assertTrue(runtime.bodies.isEmpty());
+        Allay wild=mock(Allay.class); when(wild.entityTags()).thenReturn(Set.of());
+        runtime.adopt(wild); verify(wild,never()).discard();
+    }
     @Test void restrictedGameModesCannotEditEvenAfterCallbackModeChanges() {
         when(level.getBlockState(target)).thenReturn(Blocks.DIRT.defaultBlockState());
         for(var mode:List.of(net.minecraft.world.level.GameType.SPECTATOR,net.minecraft.world.level.GameType.ADVENTURE)) {

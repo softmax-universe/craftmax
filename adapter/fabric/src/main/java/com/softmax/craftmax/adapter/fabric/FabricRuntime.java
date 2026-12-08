@@ -53,7 +53,8 @@ final class FabricRuntime implements ActionHandler {
     void adopt(Entity e) {
         assertThread(); if(!(e instanceof Allay allay)) return;
         FabricState.Helper h=state.helpers.values().stream().filter(v->v.entity().equals(e.getUUID())).findFirst().orElse(null);
-        if(h==null) return;
+        // A persisted dismissal wins even when the entity's chunk was not loaded.
+        if(h==null) { if(e.entityTags().contains("craftmax.helper")) e.discard(); return; }
         FabricBody previous=bodies.get(h.id()); if(previous!=null && previous.entity==e) return;
         if(previous!=null) previous.runner.cancel("body_gone");
         FabricBody b=new FabricBody(this,h,allay); bodies.put(h.id(),b); appeared(b);
@@ -93,10 +94,10 @@ final class FabricRuntime implements ActionHandler {
     }
     void dismiss(FabricState.Helper h) throws IOException {
         assertThread(); FabricBody b=bodies.get(h.id());
-        if(b==null) throw new IllegalArgumentException("helper unloaded; visit its chunk before dismissing");
-        b.runner.cancel("body_gone"); state.helpers.remove(h.id());
+        if(b!=null) b.runner.cancel("body_gone"); state.helpers.remove(h.id());
         try { state.save(); } catch(IOException e) { state.helpers.put(h.id(),h); throw e; }
-        bodies.remove(h.id()); b.entity.discard(); emit("body.gone",b,Map.of("reason","removed"));
+        bodies.remove(h.id());
+        if(b!=null) { b.entity.discard(); emit("body.gone",b,Map.of("reason","removed")); }
     }
     void kill(String id,boolean value) throws IOException {
         assertThread();

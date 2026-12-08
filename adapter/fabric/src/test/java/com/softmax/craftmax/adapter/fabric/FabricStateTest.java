@@ -33,6 +33,14 @@ class FabricStateTest {
     @Test void malformedKeyAndOpeningFailClosed() throws Exception {
         new FabricState(dir); Files.write(dir.resolve("player-key"),new byte[0]); assertThrows(Exception.class,()->new FabricState(dir));
     }
+    @Test void incompleteOrCoercedClaimCoordinatesFailClosed() throws Exception {
+        FabricState state=new FabricState(dir); UUID owner=UUID.randomUUID();
+        state.claim(owner,new FabricState.Claim("minecraft:overworld",0,0));
+        for(String coordinates:List.of("",",\"x\":0",",\"x\":null,\"z\":0",",\"x\":\"0\",\"z\":0",",\"x\":0.5,\"z\":0",",\"x\":2147483648,\"z\":0",",\"x\":0,\"z\":30000001")) {
+            Files.writeString(dir.resolve("state.json"),"{\"globalKill\":false,\"claims\":{\""+owner+"\":{\"dimension\":\"minecraft:overworld\""+coordinates+"}},\"helpers\":{},\"classes\":{},\"killed\":[]}");
+            assertThrows(java.io.IOException.class,()->new FabricState(dir),coordinates);
+        }
+    }
     @Test void opaqueOwnerIdStableAndMinorDefault() throws Exception {
         UUID id=UUID.randomUUID(); FabricState s=new FabricState(dir); String opaque=s.playerId(id);
         assertTrue(opaque.matches("p_[0-9a-f]{32}")); assertFalse(opaque.contains(id.toString()));

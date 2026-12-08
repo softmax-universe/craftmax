@@ -24,6 +24,7 @@ class JdkBootstrapTest {
     }
     @Test void defaultIs21AndExplicit25UsesOnlyMatchingJava() throws Exception {
         Path java=executable("java","printf '    java.specification.version = %s\\n' \"$FIXTURE_MAJOR\" >&2");
+        executable("javac","printf 'javac %s.0.1\\n' \"$FIXTURE_MAJOR\"");
         for(String major:List.of("21","25")) {
             Map<String,String> env=Map.of("JAVA",java.toString(),"FIXTURE_MAJOR",major);
             Run r=major.equals("21")?run(env):run(env,"--major","25");
@@ -35,6 +36,16 @@ class JdkBootstrapTest {
     @Test void invalidOptionsFailBeforeDownload() throws Exception {
         for(String[] args:List.of(new String[]{"--major"},new String[]{"--major","24"},new String[]{"--major","25","home","extra"},new String[]{"unknown"}))
             assertEquals(2,run(Map.of(),args).status());
+    }
+    @Test void runtimeWithoutUsableMatchingCompilerFallsBackToPinnedJdk() throws Exception {
+        executable("java","printf 'java.specification.version = 25\\n' >&2");
+        executable("curl","printf 'PINNED_JDK_FALLBACK\\n'; exit 42");
+        Map<String,String> env=Map.of("JAVA",dir.resolve("java").toString(),"PATH",dir+":/usr/bin:/bin");
+        for(String compiler:List.of("missing","printf 'javac 21.0.1\\n'","printf 'javac 25.0.1\\n'; exit 1")) {
+            if(!compiler.equals("missing")) executable("javac",compiler);
+            Run result=run(env,"--major","25","home");
+            assertEquals(1,result.status(),result.output()); assertTrue(result.output().contains("PINNED_JDK_FALLBACK"),result.output());
+        }
     }
     @Test void allFour25PlatformsChoosePinnedAdoptiumReleaseAndFailClearlyOnDownloadError() throws Exception {
         executable("java","printf 'java.specification.version = 17\\n' >&2");
