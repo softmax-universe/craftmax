@@ -3,6 +3,8 @@
 - `minds/model-port/`
 
 - Tickets: no POST retry; `connector/README.md`.
+- Tickets: no uncertain POST retry (`connector/README.md`).
+- Compose: getting-started.md. Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
 
 
 - Compose: getting-started.md; duplex: `connector/runtime/minecraft-surface.md`; village: `minds/village-director/README.md`.
@@ -16,11 +18,14 @@
 
 - Gate: driver/minds/evals deps; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. PR physical: fresh fixture (known prose-only cheap pass); bad refs/unknown paths fail closed. Workflows: actionlint, no job-env runner context.
 
-- Connector security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; million-frame production-decoder fuzz `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact primitive/serialized credentials, including historical mesh tokens. CVEs: #212.
+- Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; decoder fuzz `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact credentials, including historical mesh tokens. CVEs: #212.
 
 - Wire: update schemas/examples/codes together in `spec/v0.1/` (Node22+); `npm --prefix driver ci && npm --prefix driver test`. README: Java/networknt draft2020-12 subset. `act/request/sendRaw` needs trusted `textSafety` (`docs/demo/driver.md`); raw probes: `driver/test-support/fixture-client.mjs`. Client/import edits: extracted-kit boundary + `driver/test/text-safety.test.mjs`.
 - **Text hosts (#71):** `AgentSession`: shared durable `~/.craftmax-text-safety`, no tool-granted templates. Validated events before `next()`/last-hop; ABA-safe session/body grants, logical≠wire IDs. Click≠silent-revocation lease; `too_late` terminal/no retry. Persist facts not text; recovery needs live producer. Non-demo packs/unreviewed vocabulary fail closed. Review AST deltas before refresh; tests never refresh.
 - **Paper lifecycle:** `demo/run.sh [--hold]` owns isolated `CRAFTMAX_STATE`/ports, tears down on failure/signal. Nonloopback `BIND`=local tailnet IP + valid `WHITELIST` (offline whitelist≠auth). Register cleanup before RCON/join. State: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`, not root; `os.homedir()` can differ from `$HOME`. Never stage state/credentials. `prismarine-viewer`1.33.0 incompatible with Paper1.21.8 (`driver/spike/viewer-support.mjs`).
+- Wire: update `spec/v0.1/` schemas/examples/codes together (Node22+); `npm --prefix driver ci && npm --prefix driver test`. Follow README draft2020-12 Java/networknt subset. `act/request/sendRaw`: trusted `textSafety` (`docs/demo/driver.md`); raw probes: `driver/test-support/fixture-client.mjs`. Client/import edits require extracted-kit boundary + `driver/test/text-safety.test.mjs`.
+- **Text hosts (#71):** `AgentSession` shares `~/.craftmax-text-safety`; tools cannot grant templates. Ingest before `next()`/last-hop. Grants bind session/body epochs; logical≠wire IDs. Click≠revocation lease; `too_late` terminal. Persist facts, not text; recovery needs live producer. Unreviewed packs/vocabulary fail closed. Review AST deltas before refresh; tests never refresh.
+- **Paper lifecycle:** `demo/run.sh [--hold]` owns isolated state/ports and tears down on failure/signal. Nonloopback `BIND` requires local tailnet IP/`WHITELIST`; offline whitelist≠auth. Register cleanup before RCON/join. Plugin state: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; `os.homedir()` may differ from `$HOME`. Never stage state/credentials. Viewer compatibility: `driver/spike/viewer-support.mjs`.
 - **Paper conformance:**
   - Drain initial `mc.state` before result/replay assertions. RCON: await first response before marker; read slots individually (whole-inventory SNBT truncates); compare structurally.
   - Containers: separate protection fixture `./gradlew jar`, never bundled in `craftmax-adapter.jar`. Paper1.21.8: lowercase `lock`, integer summons center `+0.5`. Resolve live inventory after final snapshot/access/deadline gates for no-callback transfers (tile replacement trap).
