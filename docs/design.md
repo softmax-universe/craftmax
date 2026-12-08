@@ -571,6 +571,27 @@ independent Paper exam; [host scope](../minds/core/owner-team.README.md). The fu
 hub envelope/packaging above remains the production design, not a delivered the host server
 component, mesh/restart recovery or live-model measurement.
 
+### Owner storage reservations and capacity (opt-in reference seam)
+
+`minds/core/owner-team.js` additionally exports the separate owner storage
+collective: `initialStorageMemory`, `storageStep`, `storageDispatchable`. Atomic
+per-job item/count reservations cover queued and active jobs; completed, cancelled,
+parked or revoked work releases its outstanding supply. The plot index is keyed
+only by trusted container coordinates and correlated observed `{slot,item,count}`,
+never signs or labels. Host-supplied container size and authoritative stack limits
+bound multi-chest take/store routing. Physical jobs are serialized for attributable
+snapshots; they do not concurrently share container or cargo custody.
+
+Each transfer retains fixed baselines and `intendedCount`, `confirmedTaken`,
+`confirmedStored`. After a timeout/disconnect, a fresh non-reused session and
+successful per-body stop barriers precede full inventory and every chest read.
+Conserved source/destination/cargo deltas, bounded by the pending mutation, recover
+only the exact remainder without summing receipt and observation counts. Unexplained
+changes or changed claim/custody revisions halt with cargo preserved. Releasing
+promises is not permission to reuse physically uncertain work. Exclusive custody
+across disconnects and persistence-before-dispatch remain host prerequisites, not
+delivered production services (#296). See the [host contract and offline proof](../minds/core/storage-network.README.md).
+
 ### Town crowd handoff (opt-in host seam, Part of #90)
 
 `minds/villager/crowd.js` owns one town's identity-free ordinary roster. A valid

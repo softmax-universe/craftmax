@@ -124,7 +124,7 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 | [wayfolk-forestry-and-replant](wayfolk-forestry-and-replant.md) | proposed | high | minds, client_adapter | Whole-tree forestry with build protection, dirt-pillar cleanup & replanting |
 | [wayfolk-craft-chain-and-smelting](wayfolk-craft-chain-and-smelting.md) | proposed | high | minds, client_adapter | Recursive craft-chain planner & stateful furnace batching |
 | [wayfolk-bounded-resource-discovery](wayfolk-bounded-resource-discovery.md) | proposed | high | minds, client_adapter | Bounded resource discovery with walked return graphs & support protection |
-| [wayfolk-storage-reservations-and-capacity](wayfolk-storage-reservations-and-capacity.md) | proposed | high | minds | Multi-chest capacity network, supply reservations & atomic transfer recovery |
+| [wayfolk-storage-reservations-and-capacity](wayfolk-storage-reservations-and-capacity.md) | shipped | high | minds | Owner-wide reservations, coordinate-only multi-chest routing & exact observed transfer recovery (opt-in reference seam) |
 | [wayfolk-site-survey-and-roads](wayfolk-site-survey-and-roads.md) | proposed | medium | minds | Safe site survey, explicit build defaults & grade-aware walkable roads |
 | [wayfolk-job-custody-and-pause-resume](wayfolk-job-custody-and-pause-resume.md) | proposed | high | minds, connector | Durable job custody, interrupted-job reconciliation & explicit pause/resume |
 | [wayfolk-owner-delegation](wayfolk-owner-delegation.md) | proposed | medium | adapter, spec, minds | Host-gated owner delegation with dual-checkpoint rechecks & work parking |
