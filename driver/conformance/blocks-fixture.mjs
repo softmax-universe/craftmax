@@ -90,16 +90,18 @@ export async function selectedHand(f) {
     await handViews(f,held);
     return held;
 }
-export async function query(f,what) {
+export async function query(f,what,predicate=()=>true) {
   drainStates(f);
   const r=await f.c.act('mc.query',f.body,{what});
   assert.equal(r.result?.status,'done'); assert.equal(r.result.code,'queried');
   assert.equal(r.result.evidence.what,what);
-  return {evidence:r.result.evidence,state:await state(f)};
+  return {evidence:r.result.evidence,state:await state(f,predicate)};
 }
 export async function running(f,id) {
-  const observation=await query(f,'inventory');
-  assert.equal(observation.state.task,id,'dig must really be running before injecting a fault');
+  // An idle snapshot can arrive after drainStates while the query is pending.
+  // Fault injection requires witnessing this exact task, not the first snapshot.
+  const observation=await query(f,'inventory',s=>s.task===id);
+  assert.equal(observation.state.task,id,'task must really be running before injecting a fault');
 }
 export async function unchanged(f,p,block,held,at,expected=held ? [held] : []) {
   await blockViews(f,p,block);

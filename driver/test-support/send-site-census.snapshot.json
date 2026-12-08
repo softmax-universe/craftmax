@@ -1934,8 +1934,8 @@
   },
   "connector/runtime/minecraft-village-client.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "6e7498c817d8b96e8ed09e51adcb2b9e699467f6099ccec957c5911885b0b854",
-    "callsSignature": "516fa82510bdadc07af8fc0fd88e87387a5cf2f10fe760268eaca4ddab1974e5",
+    "executableSignature": "d12c79a8727e17dd252d2735ba7bff565e57dbecf56eed0969667c607cae8274",
+    "callsSignature": "dd3307f0bebaad115b5fabf70c060b27ec20af2498ea33fee448403cea689a18",
     "callCount": 32,
     "sendSites": [
       {
@@ -2797,8 +2797,8 @@
   },
   "driver/conformance/blocks-fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f3477a6158fb84fc51ed27abc9ff03e1b43f1342c8b9a941d90ef16ca3d7f770",
-    "callsSignature": "2b36636db36ff27220d39d2f83525c458e5f5440c8cb8c55f63ec20ba29be509",
+    "executableSignature": "79416400130d88ed749535bb5cc38db70ca104df1bd21c282ce095038663b76a",
+    "callsSignature": "e4a41721c7aee28f9a4e65b2d16e18a789094fca15e8ac24f2a747e3a2f884cf",
     "callCount": 84,
     "sendSites": [
       {

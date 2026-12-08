@@ -1,5 +1,6 @@
 # Worker notes
 
+- `coglets/minecraft-villager/README.md`.
 - `minds/model-port/`
 - Forestry: `minds/core/forestry.README.md`; custody/preflight/replay gates.
 
