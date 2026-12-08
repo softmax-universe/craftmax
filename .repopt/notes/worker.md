@@ -1,6 +1,8 @@
 # Worker notes
 
-- Tickets: no uncertain POST retry (`connector/README.md`).
+- `minds/model-port/`
+
+- Tickets: no POST retry; `connector/README.md`.
 
 
 - Compose: getting-started.md; duplex: `connector/runtime/minecraft-surface.md`; village: `minds/village-director/README.md`.

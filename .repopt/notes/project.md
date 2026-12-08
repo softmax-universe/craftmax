@@ -1,6 +1,8 @@
 # craftmax Project Notes (`.repopt/notes/project.md`)
 
-- CM-1: ticket sinks/digest: `connector/README.md`.
+- `docs/knowledge/`
+
+- Tickets: `connector/README.md`.
 
 
 - Duplex helper: `coglets/minecraft-helper/README.md`; isolated WASI guest, command-seat/actuator links; `bash coglets/minecraft-helper/check.sh`.
