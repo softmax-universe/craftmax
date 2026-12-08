@@ -357,13 +357,15 @@ export class Connector extends EventEmitter {
       if (paced()) return Promise.resolve(refuse('paced'));
       const ws = s.ws;
       const admission = s.admission = Symbol();
+      let finalAdmission;
       // Both host hooks can reenter. No callbacks may follow final admission.
       try {
         this.#log(s, 'to_adapter', msg);
         // Restrictive host fence only; it cannot bypass schema, route, text or
         // adapter authorization. Text context must be checked after this hook,
         // since even an approving hook may have revoked text availability.
-        if (admit() !== true) return Promise.resolve(refuse('host_action_superseded'));
+        finalAdmission = admit();
+        if (finalAdmission !== true && typeof finalAdmission !== 'function') return Promise.resolve(refuse('host_action_superseded'));
         if (verify && !verify()) return Promise.resolve(refuse('text_suppressed'));
       } catch {
         this.#disconnect(s, true, ws);
@@ -371,6 +373,9 @@ export class Connector extends EventEmitter {
       }
       if (!this.running || s.ws !== ws || !s.ready || s.draining || this.routes.get(body) !== route) return Promise.resolve(refuse('disconnected'));
       if (s.admission !== admission || paced()) return Promise.resolve(refuse('paced'));
+      // A prepared admission may supply a callback-free custody predicate. Run
+      // it after text lookups and injected clocks, immediately before send custody.
+      if (typeof finalAdmission === 'function' && finalAdmission() !== true) return Promise.resolve(refuse('host_action_superseded'));
       return new Promise((resolve) => {
         const timer = setTimeout(() => this.#disconnect(s, true, ws), deadline_s * 1000 + this.options.resultGraceMs);
         s.pending.set(id, { op, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });

@@ -50,12 +50,21 @@ buttons are installed by this reference API.
 If not draining, drain the committed stop promptly. After its receipt,
 `resume(owner)` waits for the next normalized `mc.state` before reconciling. Drain
 new work only after a fresh observation; the stock API is deliberately NOT a resume
-witness. Local pacing/refusal/transport errors are uncertainty, never receipts or
-permission to retry. Default delivery uses Connector's mandatory text gate; a
-custom delivery callback must enforce its supplied final admission fence and the
+witness. Only Connector's explicitly local `paced` refusal proves nothing was
+sent: default delivery waits boundedly for admission (10 seconds). It never retries
+a network attempt, adapter refusal or uncertain transport result. Default delivery
+uses Connector's mandatory text gate; a custom delivery callback must enforce its
+supplied final admission fence and the
 current owner-bound text provenance contract. It must never queue stops behind
 ordinary work. The Connector reserves at most one pending stop per body in
 addition to ordinary admission slots; schema/capability/route checks still apply.
+
+`Connector.act` admission may return `true` for a one-shot check, or a final
+predicate for retained custody. The preparation hook can reenter controls; the
+returned predicate must be callback-free and restrictive only. Connector evaluates
+it after text-context lookups and pacing clocks, immediately before send custody.
+Custom delivery must prepare the fence and evaluate its returned predicate just
+before effects too. A superseded preparation returns `false`, never a send grant.
 
 ## Evidence boundary
 

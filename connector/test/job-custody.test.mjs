@@ -86,10 +86,11 @@ test('real Connector stock query is separate from durable job admission',async t
   assert.equal((await host.stock('p_owner')).evidence.what,'inventory');
   assert.deepEqual(host.snapshot(),before);assert.equal(ep.applications.length,1);assert.equal(ep.applications[0].method,'mc.query');
 });
-test('final authorization reentrant pause/cancel fences the obsolete wire mutation',async t=>{
-  for(const control of ['pause','cancel']) {
-    let clock=0;
-    const wire=await wireEndpoint(t),connector=new Connector({servers:[wire.config],now:()=>clock+=1000});
+test('default delivery respects real pacing and reentrant pause/cancel fences wire mutations',async t=>{
+  for(const control of [null,'pause','cancel']) {
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),'reentrant-custody-'));
+    const wire=await wireEndpoint(t),connector=new Connector({servers:[wire.config],textSafety:{root:path.join(root,'text'),
+      context:()=>({owner:'p_owner',available:true,policy:{data_class:'minor',reply_chars:{minor:120,adult:300},owner_online:true,reply_allowed:true}})}});
     t.after(()=>connector.stop());connector.start();await until(()=>connector.routes.size===1);
     const id=bodyId(1),config=configuration('move-block'),world=endpoint('move-block');
     connector.routes.get(id).capabilities.ops.push('mc.query','mc.dig','mc.place','mc.goto');
@@ -97,22 +98,40 @@ test('final authorization reentrant pause/cancel fences the obsolete wire mutati
       const result=world.apply({kind:m.method,body,correlation_id:m.id,payload:m.params.args}).payload;
       result.note='';
       if(m.method==='mc.stop')result.evidence={cancelled:null};
+      if(m.method==='mc.reply')result.evidence={shown:m.params.args.text,moderation:'passed'};
       ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result}));
     };
-    const root=fs.mkdtempSync(path.join(os.tmpdir(),'reentrant-custody-'));
     let host,digChecks=0;
     host=new JobCustody({connector,root,body:id,context:()=>({owner:'p_owner',admission:config.admission}),
       authorize:a=>{
         // First call is the runtime's pre-delivery guard; second is the SDK's
         // final send admission. Supersede only at the latter boundary.
-        if(a.kind==='mc.dig' && ++digChecks===2)host[control]('p_owner');
+        if(a.kind==='mc.dig' && ++digChecks===2 && control)host[control]('p_owner');
         return true;
       }});
     t.after(()=>{host.close();fs.rmSync(root,{recursive:true,force:true});});
     host.connect();host.admit('p_owner',config.context,config.event.payload);await host.drain();
     assert.equal(digChecks,2);
-    assert.equal(host.status('p_owner').status,control==='pause'?'paused':'cancelled');
-    assert.equal(wire.applications.filter(m=>m.method==='mc.dig').length,0);
-    assert.equal(world.mutations.length,0);assert.ok(wire.applications.some(m=>m.method==='mc.stop'));
+    assert.equal(host.status('p_owner').status,control===null?'done':control==='pause'?'paused':'cancelled');
+    assert.equal(wire.applications.filter(m=>m.method==='mc.dig').length,control===null?1:0);
+    assert.equal(world.mutations.length,control===null?2:0);
+    if(control)assert.ok(wire.applications.some(m=>m.method==='mc.stop'));
   }
+});
+
+test('same-generation idle rebind fences a model completion from the previous binding',async t=>{
+  const {host,c}=setup(t);let reply;
+  const pending=host.admitGrounded('p_owner',()=>new Promise(r=>{reply=r;}),c.context);
+  host.connect();const before=host.snapshot();reply(c.event.payload);
+  assert.deepEqual(await pending,{disposition:'superseded'});assert.deepEqual(host.snapshot(),before);
+});
+
+test('prepared final custody predicate runs after the injected pacing clock',async t=>{
+  let current=true,armed=false;
+  const wire=await wireEndpoint(t),c=new Connector({servers:[wire.config],now:()=>{
+    if(armed)current=false;return performance.now();
+  }});
+  t.after(()=>c.stop());c.start();await until(()=>c.routes.size===1);
+  const r=await c.act('mc.stop',bodyId(1),{},{admit:()=>{armed=true;return ()=>current;}});
+  assert.equal(r.result.code,'host_action_superseded');assert.equal(wire.applications.length,0);
 });

@@ -1,5 +1,6 @@
 // Host integration for observed jobs. No offline queue and no network retries.
 import {CustodiedJobRuntime} from '../../minds/memory/custody.js';
+import {setTimeout as sleep} from 'node:timers/promises';
 
 /** One supervisor-owned helper writer. `context` returns authenticated current
  * {owner, admission}; `authorize` synchronously rechecks every action. This is a
@@ -14,7 +15,15 @@ export class JobCustody {
     this.#authorize=authorize;
     this.#runtime=new CustodiedJobRuntime(root,body,{authorize:(a,s)=>this.#current() && authorize(a,s)===true});
     this.#dispatch=deliver ?? (async (a,admit)=>{
-      const r=await connector.act(a.kind,body,a.payload,{admit,safetyStop:a.kind==='mc.stop'});
+      const deadline=performance.now()+10_000;
+      let r;
+      do {
+        r=await connector.act(a.kind,body,a.payload,{admit,safetyStop:a.kind==='mc.stop'});
+        // A local pacing refusal certifies NO send. Wait boundedly for admission,
+        // never retry a network send, adapter refusal or uncertain delivery.
+        if(r.source!=='local' || r.result?.code!=='paced' || performance.now()>=deadline)break;
+        await sleep(25);
+      } while(true);
       if(r.source!=='adapter')throw Error(`uncertain job delivery: ${r.result?.code ?? 'protocol'}`);
       return {kind:'mc.result',body,correlation_id:a.correlation_id,payload:r.result};
     });
@@ -60,9 +69,9 @@ export class JobCustody {
    * A delayed completion after pause/cancel/reconnect is a disposition, not work. */
   async admitGrounded(player,ground,contextEvent) {
     this.#owner(player);
-    const epoch=this.#runtime.status().epoch,route=structuredClone(this.#route);
+    const epoch=this.#runtime.status().epoch,route=this.#route;
     const job=await ground();
-    if(!this.#current() || this.#route.server!==route.server || this.#route.generation!==route.generation
+    if(!this.#current() || this.#route!==route
       || this.#runtime.status().epoch!==epoch)return {disposition:'superseded'};
     this.#owner(player);
     this.admit(player,contextEvent,job);return {disposition:'admitted'};
@@ -92,8 +101,9 @@ export class JobCustody {
         if(this.#authorize(structuredClone(a),this.#runtime.snapshot())!==true)return false;
         // Authority hooks may synchronously pause/cancel or replace the route.
         // Their return value cannot authorize work retired during that callback.
-        return this.#current() && this.#route===route && this.#runtime.status().epoch===epoch
+        const valid=()=>this.#current() && this.#route===route && this.#runtime.status().epoch===epoch
           && this.#runtime.snapshot().outbox.some(p=>p.correlation_id===a.correlation_id);
+        return valid() ? valid : false;
       });
     });
   }

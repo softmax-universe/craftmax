@@ -1086,9 +1086,9 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "04ecb2a60534a59d6269c09f71aa4a8805a7fed2f80b6b67d952e26908452ca4",
-    "callsSignature": "9936bd74a91c9cd56f92bb6d8e7add5351b88a416b73d0601e10fa409f9b0ac6",
-    "callCount": 261,
+    "executableSignature": "d0881260676500ac5277ca423b7a719d79721b5a29d9bfdd1188d4ba0bd4f37c",
+    "callsSignature": "00597d1e76100e7375c0cf6398be7e8b213536f884c961740d84848a1b7ea521",
+    "callCount": 264,
     "sendSites": [
       {
         "context": "<module>/Connector/#send",
@@ -1742,12 +1742,12 @@
   },
   "connector/reference/job-custody.mjs": {
     "classification": "legacy-callback",
-    "executableSignature": "a2a15eace45369e56190afb21760256b591c514be10328f4e0de7869e639c3b9",
-    "callsSignature": "302a141b9e53f42ed3d6336870a1e5ef19efa54700ddb224cb1883e2c2c1b06f",
-    "callCount": 72,
+    "executableSignature": "5c069afbc379873177d8b2520552862655a30c6bcc5b8faf5b6877a8b592273a",
+    "callsSignature": "32c2a6a253e154831c98e0230d5749c0095dd8f39c2f2368661264cc36c8f47b",
+    "callCount": 75,
     "sendSites": [
       {
-        "context": "<module>/JobCustody/constructor/r",
+        "context": "<module>/JobCustody/constructor",
         "callee": "connector.act",
         "type": "CallExpression",
         "signature": "f90a355cd31fc040d5184587da66c2bb73b6f965594159012f062dc872a173df"
@@ -1762,7 +1762,7 @@
         "context": "<module>/JobCustody/drain",
         "callee": "this.#dispatch",
         "type": "CallExpression",
-        "signature": "9bfcddc6148b58de96859a2badc142638c72d653688a552f0f63053d16d6a820"
+        "signature": "b7ff34667da6e545925f1a2974c49554d8c3aeff876aa03a9eb3836b895c1f15"
       }
     ],
     "imports": [
@@ -1771,6 +1771,12 @@
         "specifier": "../../minds/memory/custody.js",
         "target": "minds/memory/custody.js",
         "signature": "099153068ae80c0890610d0affee23c03973409c93e41873249ad8146683e2d9"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:timers/promises",
+        "target": null,
+        "signature": "77a0cedff628f6a452c054435365aa890332a885e22ff1bb1206414bfca77703"
       }
     ]
   },
