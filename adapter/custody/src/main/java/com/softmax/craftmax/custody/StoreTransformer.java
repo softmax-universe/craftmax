@@ -30,15 +30,23 @@ final class StoreTransformer {
     byte[] transform(byte[] original) { return transform(original, StoreTransformer.class.getClassLoader()); }
 
     byte[] transform(byte[] original, ClassLoader loader) {
-        try { return transform(original, loader, false); }
+        try { return transform(original, loader, false, Set.of()); }
         catch (MethodTooLargeException tooLarge) {
-            // Retry with semantically identical out-of-line array barriers, not
-            // an uninstrumented method or a silent coverage waiver.
-            return transform(original, loader, true);
+            // Array outlining preserves precise resource barriers when possible.
+            // If that still exceeds 64KiB, fence the ENTIRE failing method:
+            // revoke every lease at entry and forbid admission until unwind.
+            Set<String> opaque = new HashSet<>();
+            while (true) {
+                try { return transform(original, loader, true, opaque); }
+                catch (MethodTooLargeException failure) {
+                    String key = failure.getMethodName() + failure.getDescriptor();
+                    if (failure.getMethodName().equals("<init>") || !opaque.add(key)) throw failure;
+                }
+            }
         }
     }
 
-    private byte[] transform(byte[] original, ClassLoader loader, boolean outlineArrays) {
+    private byte[] transform(byte[] original, ClassLoader loader, boolean outlineArrays, Set<String> opaque) {
         ClassReader reader = new ClassReader(original);
         BytecodeHierarchy hierarchy = new BytecodeHierarchy(loader, original);
         ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_FRAMES) {
@@ -55,6 +63,8 @@ final class StoreTransformer {
             @Override public MethodVisitor visitMethod(int access, String name, String descriptor,
                                                         String signature, String[] exceptions) {
                 MethodVisitor output = super.visitMethod(access, name, descriptor, signature, exceptions);
+                if (opaque.contains(name + descriptor))
+                    return new OpaqueMethod(output, className, access, name, descriptor, signature, exceptions);
                 Set<Label> completions = Collections.newSetFromMap(new IdentityHashMap<>());
                 // Completion handlers must precede the application's handlers.
                 // Otherwise an existing catch can swallow a failing native store

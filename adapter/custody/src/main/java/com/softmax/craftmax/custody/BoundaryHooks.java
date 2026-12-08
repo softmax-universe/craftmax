@@ -12,6 +12,11 @@ public final class BoundaryHooks {
         WriteBoundary current = boundary;
         return current == null ? null : current.before(storage, newReference, site);
     }
+    /** Whole-method conservative fence, not a helper authorization entry point. */
+    public static Object opaque(String site) {
+        WriteBoundary current = boundary;
+        return current == null ? null : current.opaque(site);
+    }
     public static void after(Object token) {
         if (token != null) ((CustodyLedger.Write)token).close();
     }

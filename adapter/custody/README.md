@@ -34,9 +34,17 @@ Bukkit events and a helper-local cooperative lock are not that invariant.
   reflective static setters resolve their Field's declaring class, not null.
 - Exact commit-anchor stack provenance, including hidden/reflection frames, to
   reject synchronous callback and method-reference authority borrowing.
-- Oversized array-method retry uses equivalent out-of-line bootstrap stores,
-  not skipped barriers. Scratch-local reuse avoids quadratic verifier-frame
-  memory growth. This does NOT yet solve all oversized Paper methods.
+- Oversized array-method retry uses equivalent out-of-line bootstrap stores.
+  If instruction expansion still exceeds 64KiB, the failing non-constructor
+  method is enclosed in a conservative whole-body scope. All current leases
+  are revoked before the first original instruction; admission/validation stay
+  fenced through original catches/finally and final return/exception. No final
+  stores are moved out of their JVM initializer. Constructors fail closed.
+- Because a coarse scope cannot propagate each published alias, executing it
+  after native identity binding (or binding DURING it) permanently stops that
+  server epoch. A later acquire must never launder missed aliases. Startup
+  scopes completed before any binding can precede initial graph qualification.
+- Scratch-local reuse avoids quadratic verifier-frame memory growth.
 - Startup-only bootstrap agent with privately relocated ASM. Unsupported coverage
   and transformer failures cannot create production custody authority.
 
@@ -58,7 +66,7 @@ or the public wire schemas. The ordinary adapter build remains unchanged.
 
 ## Executed verification
 
-- Isolated module: 44 tests, zero failures/errors/skips. Includes a real child JVM
+- Isolated module: 57 tests, zero failures/errors/skips. Includes a real child JVM
   using the shaded startup agent, bootstrap identity and unsupported-grant denial.
 - Existing adapter `test jar`: 538 tests, zero failures/errors/skips.
 - Independent generated-bytecode reviews reproduced the original admission,
@@ -66,19 +74,24 @@ or the public wire schemas. The ordinary adapter build remains unchanged.
   review probes found application-handler ordering and late-binding races; both
   are fixed, with executable regressions retained. Hidden method-reference
   callback borrowing was also reproduced red before its correction.
-- Actual pinned Paper build60 starts and enables CraftmaxAdapter under the agent.
-  No VerifyError or plugin byte-resource lookup failure was observed in this
-  run. Material's oversized `$values` array method now transforms via outlining.
-  SEVEN other MethodTooLargeException failures remain (below). This startup is
-  NOT custody qualification or a ProtectionFixture acceptance run.
-- The disposable server was stopped and all three owned ports verified closed.
-  No live deployment, signing or soak was performed.
-- No PR is open and no merge has occurred. Doctor/full gates/exact-final-head cold
-  review and CI remain required before the single PR is eligible to land.
+- Actual pinned Paper build60 starts and enables CraftmaxAdapter under the agent
+  with zero logged transformation failures or VerifyErrors. All SEVEN formerly
+  oversized methods independently pass the pinned-input transform probe below.
+  Whole-method fallback regression execution covers final initialization,
+  category-two/all return values, nested/concurrent scopes, original finally,
+  identical escaping throwable, overload retries and constructor rejection.
+  This is NOT custody qualification or a ProtectionFixture acceptance run.
+- Doctor: `PYTHONPATH=../repoptimizer/src python3 -m repoptimizer doctor . --run-probes --quiz`
+  passes 122 checks (including fast regression tier).
+- No live deployment, signing or soak was performed. Only disposable loopback
+  Paper is used; owned server must be stopped before the worker releases.
+- No PR is open and no merge has occurred. Full gates/exact-final-head production
+  custody review and CI remain required before the single PR is eligible to land.
 
-## Unresolved oversized methods on actual build60
+## Resolved oversized methods on actual build60
 
-All failures stop custody authority; none is an approved coverage exclusion.
+The fallback is conservative global revocation and in-flight exclusion, not an
+approved coverage exclusion or precision/availability guarantee.
 
 Pinned paperclip SHA256 is
 `8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e`.
@@ -101,11 +114,28 @@ Do not outline final-field stores into arbitrary synthetic setters: JVM final
 assignment rules require the declaring class's original initializer. Do not
 silently skip initializers or assume snapshots establish write continuity.
 
+Bukkit API bytes live in a separate library, not the patched server jar. Its
+pinned SHA256 is
+`aab18363ca5a1aaadd4e2716ee0de50bc26f352901af962177d86484baff7478`.
+Run the explicit real-bytecode probe (does not download or start Paper):
+
+```
+adapter/gradlew -p adapter/custody --no-daemon --max-workers=2 paperTransformProbe \
+  -PpaperJar=/absolute/paper/versions/1.21.8/paper-1.21.8.jar \
+  -PpaperLibraries=/absolute/paper/libraries
+```
+
+Both server/API hashes are checked before transforming exactly the seven
+previously failing classes. The probe asserts the whole-method hook is actually
+present on each previously oversized method, not merely a nonthrowing transform.
+It is NOT a full writer census or graph/native acceptance gate.
+
 ## Remaining Paper acceptance work
 
-- Verify pinned build60 source/build equivalence; audit/classify every mandatory native
-  writer and API attempt before no-op/equality shortcuts. Resolve the remaining
-  oversized methods rather than silently claiming they were transformed.
+- Audit/classify every mandatory native writer and API attempt before no-op/
+  equality shortcuts. Existing source association is not reproducible-build proof;
+  byte inputs are pinned by the explicit probe. The known oversize issue is solved,
+  NOT the remaining custody coverage/binding problem.
 - Bind actual palette/section/raw arrays, tile inventory lists/stacks/components,
   entity equipment and PDC backing graphs. Shallow assigned-reference tagging is
   NOT deep graph admission. Handle copyTo, collection-inserted aliases, native

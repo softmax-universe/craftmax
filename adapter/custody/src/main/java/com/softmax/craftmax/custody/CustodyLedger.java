@@ -184,6 +184,29 @@ public final class CustodyLedger {
         return write;
     }
 
+    /**
+     * Conservative boundary for a method that cannot carry individual barriers.
+     * Revoke ALL current leases, even inside a helper permit, before any method
+     * instruction executes. Global in-flight fencing prevents new admission or
+     * validation until the original method has completely returned or unwound.
+     * Deliberate over-revocation is safe; silently skipping stores is not.
+     */
+    synchronized Write beginOpaque(String site) {
+        Write write = new Write(this, Set.of());
+        inFlight = increment(inFlight);
+        try {
+            refreshLiveness();
+            for (Lease lease : List.copyOf(leases.values())) {
+                if (lease.state != State.HELD) continue;
+                lease.foreignAttempts = increment(lease.foreignAttempts);
+                lose(lease, "opaque write scope at " + Objects.requireNonNull(site));
+            }
+        } catch (RuntimeException | Error failure) {
+            stop("opaque write admission failed"); write.close(); throw failure;
+        }
+        return write;
+    }
+
     synchronized void bindingChanged(Collection<Resource> resources) {
         if (inFlight == 0) return;
         // A previously unbound operation may already have passed admission.

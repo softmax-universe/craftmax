@@ -119,4 +119,4 @@
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
 - Voice: `examples/voice-companion/`.
 - OWN15: DirectMindHost/core captures failed routes, Stops and replan before effects; product text rendering mandatory. Never change fixture assertions.
-- Custody WIP: `adapter/custody/README.md`; test-only grants, not Paper qualification.
+- Custody WIP: `adapter/custody/README.md`; coarse scopes stop after binding. Grants OFF.

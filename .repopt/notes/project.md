@@ -83,3 +83,4 @@
 - Follow start observations are not terminal receipts (connector/README.md).
 - Voice: `examples/voice-companion/`.
 - Custody WIP: `adapter/custody/README.md`; grants OFF pending Paper qualification/helper integration.
+- Custody WIP: `adapter/custody/README.md`; seven oversized methods fenced. Production grants OFF.

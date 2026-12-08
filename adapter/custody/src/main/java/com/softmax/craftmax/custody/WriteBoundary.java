@@ -68,5 +68,23 @@ final class WriteBoundary {
         }
     }
 
+    CustodyLedger.Write opaque(String site) {
+        synchronized (ledger) {
+            // A coarse scope cannot propagate references stored by its skipped
+            // individual barriers. After native identities have been bound,
+            // merely losing current leases is insufficient: a later acquire
+            // might otherwise miss aliases published inside this scope. Until
+            // a full graph requalification mechanism exists, stop the epoch.
+            // Startup scopes before ANY bindings remain admission-fenced but do
+            // not prevent a future initial graph qualification.
+            if (!bindings.isEmpty()) ledger.stop("opaque method invalidated native alias coverage at " + site);
+            CustodyLedger.Write write = ledger.beginOpaque(site);
+            write.onCompletion(() -> {
+                if (!bindings.isEmpty()) ledger.stop("native bindings overlapped opaque method at " + site);
+            });
+            return write;
+        }
+    }
+
     int boundObjects() { synchronized (ledger) { return bindings.size(); } }
 }

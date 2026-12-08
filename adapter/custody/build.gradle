@@ -36,3 +36,13 @@ test {
     dependsOn shadowJar
     systemProperty 'custody.agent', tasks.shadowJar.archiveFile.get().asFile.absolutePath
 }
+
+// Opt-in real pinned input; never download/run a server from unit tests.
+tasks.register('paperTransformProbe', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.softmax.craftmax.custody.PinnedPaperTransformProbe'
+    doFirst {
+        args providers.gradleProperty('paperJar').get(), providers.gradleProperty('paperLibraries').get()
+    }
+}
