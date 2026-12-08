@@ -175,9 +175,15 @@ Optional independent upstream-wire check (otherwise explicitly skipped):
 
 This runs the actual unmodified v4 Controller, AIDE interface, Message Router and
 demo relay, with a deterministic registered test coglet (no model or Paper).
-CI runs it in `.github/workflows/aide2.yml`. It checks FL-1 discovery/flat acts,
+It checks FL-1 discovery/flat acts,
 subscribe/sense/unsubscribe, exact error envelopes, backend chat idempotency,
 UUID chat notifications reaching the pinned-owner text gate, and frontend close.
+
+The pinned harness repository is private. Public CI runs the self-contained wire
+regressions on Node22 and Node24; it does not claim backend interop. The actual
+backend test is opt-in with an authorized clean checkout, and reports a skip
+without `AIDE2_HARNESS_V4`. No harness source or cross-repository credentials are
+published here.
 
 The bridge speaks AIDE 2 0.6.0 (`aide-sdk` tag `v0.6.0`, `PROTOCOL.md`):
 `aide.presence`, `chat.message` and `chat.state` dispatch by method even with IDs;
