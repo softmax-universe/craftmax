@@ -265,6 +265,7 @@ spec/v0.1/transport/*
 !driver/src/client.mjs
 !driver/src/close-diagnostic.mjs
 !driver/src/collect.mjs
+!driver/src/basement-host.mjs
 !driver/src/faultproxy.mjs
 !driver/src/guard-host.mjs
 !driver/src/instruction-host.mjs

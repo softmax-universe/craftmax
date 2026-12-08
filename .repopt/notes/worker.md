@@ -126,4 +126,4 @@
 - Voice: `examples/voice-companion/`.
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- Low-eye: surface visibility≠action LOS. Basement cuts nearest-first; walking occlusion uses bounded ground inspection, never blind digs. TLS NDJSON: one line/write + TCP_NODELAY; preserve close/drain tests. Restart rotates delegation epoch; story traces rotate before SDK cap.
+- Low-eye: surface visibility≠action LOS; nearest-first basement cuts, bounded ground inspection. TLS: line/write+TCP_NODELAY; restart rotates delegation epoch. Rotate story traces before SDK cap. D2 diagnostics/commands: `docs/evidence/reply-filter/d2-product-checkpoint.md`.

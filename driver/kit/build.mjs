@@ -58,14 +58,14 @@ try {
     copy(join(root,'minds/core',name),join(kit,'driver/vendor/core',name));
   for(const name of ['index.js','labels.js'])
     copy(join(root,'minds/menu',name),join(kit,'driver/vendor/menu',name));
-  for(const directory of ['programs','instructions','limits','replies'])
+  for(const directory of ['programs','instructions','limits','replies','basement-owner'])
     for(const name of readdirSync(join(root,'minds',directory)).filter(n=>n.endsWith('.js')&&n!=='measure.js'))
       copy(join(root,'minds',directory,name),join(kit,'driver/vendor',directory,name));
   for(const name of ['mind.js','policy.js','validate-pack.mjs','schema'])
     copy(join(root,'minds/villager',name),join(kit,'driver/vendor/villager',name));
   for(const name of ['villagers.json','places.json','quests.json','lore.md'])
     copy(join(root,'packs/demo-town',name),join(kit,'driver/packs/demo-town',name));
-  for(const name of ['client.mjs','agent-session.mjs','mind-hosts.mjs','small-jobs-host.mjs','small-jobs-transition.mjs','owner-storage-transition.mjs','guard-host.mjs','instruction-host.mjs','team-host.mjs','villager-host.mjs','owner-jobs-host.mjs','owner-wall-transition.mjs','away-build-host.mjs','recoverable-build-host.mjs','recoverable-build-transition.mjs']) {
+  for(const name of ['client.mjs','agent-session.mjs','mind-hosts.mjs','small-jobs-host.mjs','small-jobs-transition.mjs','owner-storage-transition.mjs','guard-host.mjs','instruction-host.mjs','team-host.mjs','basement-host.mjs','villager-host.mjs','owner-jobs-host.mjs','owner-wall-transition.mjs','away-build-host.mjs','recoverable-build-host.mjs','recoverable-build-transition.mjs']) {
     const source=join(kit,'driver/src',name);
     writeFileSync(source,readFileSync(source,'utf8').replaceAll('../../minds/','../vendor/'));
   }

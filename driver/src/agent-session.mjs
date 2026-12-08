@@ -210,6 +210,14 @@ export class AgentSession extends WireSession {
     this.#limitsHost=host;
     return Object.freeze({snapshot:body=>host.snapshot(body),metrics:()=>host.metrics(),flush:()=>host.flush(),close:()=>host.close()});
   }
+  async createBasementHost(body,options) {
+    if(!this.#authority)throw Error('real product session required');
+    const {BasementMindHost}=await import('./basement-host.mjs');this.check();body=this.body(body);
+    const host=new BasementMindHost({...options,body,context:b=>this.#authority.context(b),
+      deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)});
+    this.#bindHost(body,host);
+    return Object.freeze({snapshot:()=>host.snapshot(),flush:()=>host.flush(),close:()=>host.close()});
+  }
   async createTeamHost(options) {
     if(!this.#authority)throw Error('real product session required');
     const {TeamMindHost}=await import('./mind-hosts.mjs');this.check();

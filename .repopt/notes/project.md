@@ -34,7 +34,8 @@
 - Client (#35): `client-adapter/README.md`; native/dual-adapter evidence in `docs/evidence/client-adapter/`. Optional `mc.trade`: visible offers, one buy, synchronized inventory delta; `driver/spike/client-trade.sh`. Reference≠production; preserve Paper claims.
 - **Wasm:** offline packaging only; see `minds/wasm/README.md` and `docs/evidence/wasm-spike/`.
 - **Path references (#40):** `driver/bench/README.md`: ten saved voxel worlds, pinned Mineflayer costs; eight actual golem arrivals, ladder/wall misses. Separate player graph from wide-body execution.
-- **Basement executor/owner (Part of #63):** `minds/core/basement.README.md` + `minds/basement-owner/README.md`; bounded underground dirt chamber/access, full-inventory mine/haul reconciliation, actual addressed owner chat with one recorded grounding request, private confirmed progress and bounded completion return-follow. Integrated mesh proof is the separate `--only golem` exam.
+- D2: `docs/evidence/reply-filter/d2-product-checkpoint.md`; basement≠mesh,126policy≠237redteam.
+- **Basement executor/owner (Part of #63):** `minds/core/basement.README.md`, `minds/basement-owner/README.md`; dirt chamber/access, full-inventory haul, recorded owner grounding, private confirmed progress and bounded return-follow. Mesh remains the separate `--only golem` exam.
 - **Basement mesh (#63):** `minds/basement-mesh/README.md`; pure hub pins endpoint epochs and actual crossing/arrival/full cargo. `--only golem` adds actual underground loaded handoffs with opt-in single-use native shadow continuity (`adapter/fixture-terrain.md`), not production replication. Integrated T-JOB-golem reference proof passes; production/production delivery stays separate.
 - **Golem (#37):** `/helper spawn Pip golem`; `--suite golem` proves nine-slot storage/restart and dug pit/ramp escape. Paper-first ground route, bounded supported fallback; terrain changes use ordinary fenced acts. Reference only.
 
