@@ -20,7 +20,7 @@ const same=(a,b)=>['x','y','z'].every(k=>a?.[k]===b[k]);
 export function productInstructionSession(story,{dataClass='minor',replayPath}={}){
  if(story.id==='US-OWN-15')return productStuckSession(story,{dataClass,replayPath});
  if(story.id==='US-OWN-18')return productRecoverySession(story,{dataClass,replayPath});
- if(replayPath!==undefined&&!['US-OWN-02','US-OWN-11','US-OWN-12','US-OWN-23'].includes(story.id))throw Error('limits replay binding unsupported');
+ if(replayPath!==undefined&&!['US-OWN-02','US-OWN-11','US-OWN-12','US-OWN-22','US-OWN-23','US-NBR-04'].includes(story.id))throw Error('limits replay binding unsupported');
  if(story.id==='US-OWN-17')return productAwaySession(story,{dataClass});
  if(['US-OWN-11','US-OWN-22'].includes(story.id))return productOwnerJobsSession(story,{dataClass,replayPath});
  if(story.id==='US-OWN-23')return productSwitchSession(story,{dataClass,replayPath});

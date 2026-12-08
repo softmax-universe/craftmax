@@ -64,7 +64,7 @@ try {
     copy(join(root,'minds/villager',name),join(kit,'driver/vendor/villager',name));
   for(const name of ['villagers.json','places.json','quests.json','lore.md'])
     copy(join(root,'packs/demo-town',name),join(kit,'driver/packs/demo-town',name));
-  for(const name of ['client.mjs','agent-session.mjs','mind-hosts.mjs','small-jobs-host.mjs','small-jobs-transition.mjs','guard-host.mjs','instruction-host.mjs','team-host.mjs','villager-host.mjs','owner-jobs-host.mjs','owner-wall-transition.mjs','away-build-host.mjs','recoverable-build-host.mjs','recoverable-build-transition.mjs']) {
+  for(const name of ['client.mjs','agent-session.mjs','mind-hosts.mjs','small-jobs-host.mjs','small-jobs-transition.mjs','owner-storage-transition.mjs','guard-host.mjs','instruction-host.mjs','team-host.mjs','villager-host.mjs','owner-jobs-host.mjs','owner-wall-transition.mjs','away-build-host.mjs','recoverable-build-host.mjs','recoverable-build-transition.mjs']) {
     const source=join(kit,'driver/src',name);
     writeFileSync(source,readFileSync(source,'utf8').replaceAll('../../minds/','../vendor/'));
   }
