@@ -6,6 +6,18 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {checkStoryExecution} from '../replies/story-map.mjs';
 const root=new URL('../../',import.meta.url);
+test('D1b retains c689628 executions with their original full source identity',()=>{
+ const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-main-c689628-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
+ assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
+ const hashes=new Map();
+ for(const r of rows){
+  assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
+  for(const [p,hash] of Object.entries(r.sourceSha256)){
+   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`c6896285601cbdde9698013dff5139b88a77e649:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
+   assert.equal(hashes.get(p),hash,p);
+  }
+ }
+});
 test('D1b retains exact-source product executions for all three IDs and both authenticated classes',()=>{
  const manifest=execFileSync('git',['ls-files','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
