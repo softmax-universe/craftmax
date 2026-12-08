@@ -64,7 +64,7 @@ for(const op of ['mc.feed','mc.breed','mc.trade'])test(`absent ${op} refuses wit
 function penFrame() {
   const blocks=[];for(let x=0;x<=2;x++)for(let z=0;z<=2;z++) {
     blocks.push({pos:{x,y:63,z},block:'minecraft:stone',solid:true,visible:true});
-    blocks.push({pos:{x,y:64,z},block:x===1&&z===1?'minecraft:air':x===1&&z===0?'minecraft:oak_fence_gate':'minecraft:oak_fence',visible:true,...(x===1&&z===0?{open:true}:{})});
+    blocks.push({pos:{x,y:64,z},block:x===1&&z===1?'minecraft:air':x===1&&z===0?'minecraft:oak_fence_gate':'minecraft:oak_fence',visible:true,...(x===1&&z===0?{open:true,facing:'north'}:{})});
     blocks.push({pos:{x,y:65,z},block:'minecraft:air',visible:true});
   }
   return {blocks,animals:[{id:1,mob:'cow',pos:p,visible:true},{id:2,mob:'cow',pos:p,visible:true}]};
@@ -277,4 +277,30 @@ for(const phase of ['observation','completion-save'])for(const cancel of ['stop'
   }}});
   await assert.rejects(h.skills.visitPortal({entry:p,axis:'x'}),cancel==='stop'?/fenced/:/deadline/);
   assert.equal(triggered,true);assert.deepEqual(h.saves.at(-1).returnTo.portal,p);assert.equal(h.saves.at(-1).returnTo.status,'open');
+});
+test('feeding cannot induce love mode at the population cap',async()=>{
+  const h=harness({effect:async(req,f)=>{if(req.method==='mc.interact')f.blocks.find(b=>Object.hasOwn(b,'open')).open=false;}});
+  Object.assign(h.f,penFrame());await assert.rejects(h.skills.pasture({pen,mob:'cow',cap:2}),/population_cap/);
+  assert.equal(h.calls.some(r=>r.method==='mc.feed'),false);
+});
+for(const restore of [false,true])test(`prospective offspring reservations survive ${restore?'JSON restore':'successive calls'} before births appear`,async()=>{
+  const h=harness({effect:async(req,f)=>{if(req.method==='mc.interact')f.blocks.find(b=>Object.hasOwn(b,'open')).open=false;}});
+  Object.assign(h.f,penFrame());h.f.animals.push({id:3,mob:'sheep',pos:p,visible:true},{id:4,mob:'sheep',pos:p,visible:true});
+  await h.skills.pasture({pen,mob:'cow',breed:true,cap:5});
+  const s=restore?createSurvivalSkills({...h.options,checkpoint:JSON.parse(JSON.stringify(h.saves.at(-1)))}):h.skills;
+  await assert.rejects(s.pasture({pen,mob:'sheep',breed:true,cap:5}),/population_cap/);
+  assert.equal(h.calls.filter(r=>r.method==='mc.breed').length,1);
+  assert.equal(s.checkpoint().careReservations['minecraft:overworld'],1);
+});
+test('sub-second remaining budget never grants a whole extra second of native authority',async()=>{
+  let h;h=harness({options:{persist:async s=>{
+    h.saves.push(structuredClone(s));
+    if(s.pending?.args?.mode==='buy')h.setTime(999);
+  }}});
+  h.f.inventory=offer.give;await assert.rejects(h.skills.trade({...offer,budget:1000}),/deadline/);
+  assert.equal(h.calls.some(r=>r.method==='mc.trade'&&r.params.args.mode==='buy'),false);
+});
+test('native deadline rounds down rather than authorizing effects past the skill budget',async()=>{
+  const h=harness();h.f.inventory=offer.give;await h.skills.trade({...offer,budget:1999});
+  assert.ok(h.calls.filter(r=>r.method==='mc.trade').every(r=>r.params.deadline_s===1));
 });

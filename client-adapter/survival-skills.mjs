@@ -25,7 +25,12 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
     check(ctx);if(!capabilities.includes(method))throw new Error('unsupported');
     const id=`survival:${++state.serial}`;
     state.pending={id,method,args:copy(args)};await save();check(ctx);
-    const r=await session().act({jsonrpc:'2.0',id,method,params:{body:bodyId,args:copy(args),deadline_s:Math.max(1,Math.min(60,Math.ceil((ctx.end-now())/1000)))}});
+    const current=session();check(ctx);
+    // The wire accepts whole seconds only. Never round up into authority beyond
+    // the original skill deadline, including time spent awaiting persistence.
+    const seconds=Math.min(60,Math.floor((ctx.end-now())/1000));
+    if(seconds<1)throw new Error('deadline');
+    const r=await current.act({jsonrpc:'2.0',id,method,params:{body:bodyId,args:copy(args),deadline_s:seconds}});
     // An unknown effect is never replayed, including after process restoration.
     if(!ok(r,code)){fenced=true;throw new Error(`action_unconfirmed:${r?.code??'missing'}`);}
     check(ctx);state.pending=null;await save();return r.evidence;
@@ -121,11 +126,19 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
       // Close before care; do not enter a pen by opening a gate implicitly.
       for(const gate of initial.gates)await act(ctx,'mc.interact',{...gate,open:false},'interacted');
       frame=await fresh(frame,cells);const current=verifyPen(pen,frame,cap);
-      if(breed&&current.animals.length+count>cap)throw new Error('population_cap');
+      // Feed also induces love mode. Reserve conservatively for EVERY feed or
+      // pair operation, across invocations and JSON restoration, before effects.
+      // Dimension-wide reservations cannot be bypassed by resizing a pen. This
+      // narrow observer cannot prove parentage/cooldown, so only the trusted host
+      // may reconcile reservations; elapsed time or no visible baby is no proof.
+      const reserved=state.careReservations?.[frame.dimension]??0;
+      if(!Number.isSafeInteger(reserved)||reserved<0||current.animals.length+reserved+count>cap)throw new Error('population_cap');
+      state.careReservations??={};state.careReservations[frame.dimension]=reserved+count;
+      await save();check(ctx);
       // Native feed consumes one item; native breed feeds exactly one pair.
       for(let n=0;n<count;n++) {
         check(ctx);frame=await read(cells);const checkPen=verifyPen(pen,frame,cap);
-        if(breed&&checkPen.animals.length+1>cap)throw new Error('population_cap');
+        if(checkPen.animals.length+reserved+count>cap)throw new Error('population_cap');
         await act(ctx,breed?'mc.breed':'mc.feed',{animal:mob},breed?'bred':'fed');
         frame=await fresh(frame,cells);verifyPen(pen,frame,cap);
       }

@@ -62,6 +62,8 @@ export function verifyPen(pen,frame,cap,{closed=true}={}) {
     if(wall) {
       if(/^minecraft:(oak|spruce|birch|jungle|acacia|dark_oak|mangrove|cherry|bamboo|crimson|warped)_fence_gate$/.test(foot.block)) {
         if(typeof foot.open!=='boolean'||closed&&foot.open)throw new Error('gate_open');
+        const xEdge=x===pen.min.x||x===pen.max.x,zEdge=z===pen.min.z||z===pen.max.z;
+        if(xEdge&&zEdge||!(xEdge?['east','west']:['north','south']).includes(foot.facing))throw new Error('gate_orientation_unconfirmed');
         gates.push(p);
       } else if(!/^minecraft:(oak|spruce|birch|jungle|acacia|dark_oak|mangrove|cherry|bamboo|crimson|warped)_fence$/.test(foot.block))throw new Error('pen_unconfirmed');
     } else if(foot.block!=='minecraft:air')throw new Error('pen_unconfirmed');

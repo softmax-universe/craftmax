@@ -31,7 +31,7 @@ export function penFrame() {
   const blocks=[];
   for(let x=0;x<=2;x++)for(let z=0;z<=2;z++) {
     blocks.push({pos:{x,y:63,z},block:'minecraft:stone',solid:true,visible:true});
-    blocks.push({pos:{x,y:64,z},block:x===1&&z===1?'minecraft:air':x===1&&z===0?'minecraft:oak_fence_gate':'minecraft:oak_fence',visible:true,...(x===1&&z===0?{open:false}:{})});
+    blocks.push({pos:{x,y:64,z},block:x===1&&z===1?'minecraft:air':x===1&&z===0?'minecraft:oak_fence_gate':'minecraft:oak_fence',visible:true,...(x===1&&z===0?{open:false,facing:'north'}:{})});
     blocks.push({pos:{x,y:65,z},block:'minecraft:air',visible:true});
   }
   return {pos:p,blocks,animals:[{id:1,mob:'cow',pos:p,visible:true},{id:2,mob:'cow',pos:p,visible:true}]};
@@ -44,6 +44,13 @@ test('pasture requires every floor/boundary/gate cell and bounded population',()
   assert.throws(()=>verifyPen(pen,penFrame(),1));
   const outside=penFrame();outside.animals.push({id:3,mob:'cow',pos:{...p,x:3},visible:true});
   assert.throws(()=>verifyPen(pen,outside,4),/population/);
+});
+test('pasture requires gate barrier alignment and refuses corner gates',()=>{
+  const f=penFrame(),gate=f.blocks.find(b=>b.open===false);
+  gate.facing='east';assert.throws(()=>verifyPen(pen,f,3),/orientation/);
+  gate.facing='south';assert.equal(verifyPen(pen,f,3).gates.length,1);
+  Object.assign(f.blocks.find(b=>b.pos.x===0&&b.pos.z===0&&b.pos.y===64),{block:gate.block,open:false,facing:'north'});
+  assert.throws(()=>verifyPen(pen,f,3),/orientation/);
 });
 export const offer={index:0,give:[{item:'minecraft:wheat',count:3}],get:{item:'minecraft:emerald',count:1},remaining:5};
 test('merchant selects exact visible terms with stock, verifies whole inventory delta',()=>{

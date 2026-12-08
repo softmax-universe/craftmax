@@ -736,9 +736,9 @@
   },
   "client-adapter/survival-observer.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "8d87e1bac32fb4a04a16bb5fa2a636876bc287f92e3a0ce484a334e60291eaff",
-    "callsSignature": "063f3ce789879fd44069e5cd3f1e70a09477651005d0b52924b2c354dc3c70cc",
-    "callCount": 51,
+    "executableSignature": "3b5774867fcdd7a6ed31797db88eb159d355f9e90c61d3ac3f49916355ce6b88",
+    "callsSignature": "133a0d163c5118251a10954ff8db52a10f8f693aa0a4c21ce32610407d5843e4",
+    "callCount": 52,
     "sendSites": [],
     "imports": [
       {
@@ -810,15 +810,15 @@
   },
   "client-adapter/survival-skills.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "38e63cfe38c8941a190409488f1247370fdf42fc970f454d0a5a95a1639f2c47",
-    "callsSignature": "b89771afafde4c9462a5f48c1057358474ed66518baa890735b531a88096f5fe",
-    "callCount": 246,
+    "executableSignature": "f5135297bfce7007ca5b0de4e394b05be8a0546c532751b02ab20282d2f48475",
+    "callsSignature": "9a3546329666029e2a44c44f6bb8655a5031221bbbbc7454cff09bc538f14e44",
+    "callCount": 250,
     "sendSites": [
       {
         "context": "<module>/createSurvivalSkills/act/r",
-        "callee": "CallExpression.act",
+        "callee": "current.act",
         "type": "CallExpression",
-        "signature": "848fb3243dffcbc46421c28133710a5e7cf34fd00063f102ecb540e1c7c5f30b"
+        "signature": "007688677690aec3608a8d36618ce3f2b8a513f13ad25bcb84297a7a79abb848"
       },
       {
         "context": "<module>/createSurvivalSkills/run",
@@ -17085,9 +17085,9 @@
   },
   "minds/survival/verify.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "60d433531afeb123f2a43380fcf1d67c69cc5a709d8994c3d54482a9adc39055",
-    "callsSignature": "56cd694395e5241c9f2bdc52dac227988da937959ce6de7a48f51dab91c9f22f",
-    "callCount": 135,
+    "executableSignature": "0d1e23272b7e3024bdccc037a8607d46dc53f94b8fe4425a51d4c1191d8020c9",
+    "callsSignature": "746994f84c627fb0e96135ab97883d99e5780892941a41fadad2c1b87e7b6b28",
+    "callCount": 137,
     "sendSites": [],
     "imports": []
   },

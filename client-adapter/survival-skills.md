@@ -95,8 +95,13 @@ population cap 2–32. Every boundary/headroom cell and interior floor must be
 visible and safe; missing cells are unknown, not air. All observed nearby farm
 animals must belong to the pen, so native nearest-animal selection cannot silently
 care for an outside herd. Gates close before care and after completion. Care
-reserves at most eight feed/pair operations and one possible offspring per pair;
-no immediate offspring claim is made. Native food/cooldown/reach rules still apply.
+requires gate facing aligned with a non-corner boundary. Both feed and pair
+operations induce love mode: every operation reserves one possible offspring
+before dispatch. Reservations persist across calls/restoration, conservatively
+dimension-wide so resizing a pen cannot erase them. The narrow observer cannot
+prove parentage or cooldown; only an operator's trusted checkpoint reconciliation
+may release reservations. No visible birth or elapsed time automatically releases
+capacity, and no immediate offspring claim is made. Native food/cooldown/reach rules still apply.
 There is no automatic gate opening, entry route or pen construction.
 
 `trade({give:[{item,count}],get:{item,count},count,budget})` lists the visible
@@ -132,3 +137,7 @@ These are deterministic unit tests, not a physical Nether/death restart claim.
 The existing native feeding/trading/gate/ignition proofs qualify their individual
 acts, not this composite. No production runner, arbitrary exploration, durable
 SIGKILL claim or Paper helper survival authority is added.
+
+Wire deadlines are integral seconds. The host rounds remaining native authority
+down, refusing dispatch with less than one second left; it never rounds up beyond
+the original total operation budget.

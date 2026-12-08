@@ -20,7 +20,7 @@ export function createSurvivalObserver(bot,getBridge,bodyId) {
       if(!b||!visible(v.offset(.5,.5,.5)))return [];
       return [{pos:{...p},block:`minecraft:${b.name}`,visible:true,solid:b.boundingBox==='block',
         hazard:/lava|fire|magma|cactus|campfire|powder_snow|berry|wither_rose|dripstone/.test(b.name),
-        ...(typeof b.getProperties?.().open==='boolean'?{open:b.getProperties().open}:{})}];
+        ...(typeof b.getProperties?.().open==='boolean'?{open:b.getProperties().open,facing:b.getProperties().facing}:{})}];
     });
     const animals=Object.values(bot.entities??{}).filter(e=>['cow','sheep','chicken'].includes(e.name))
       .filter(e=>feet.distanceTo(e.position)<=24).map(e=>({id:e.id,mob:e.name,pos:pos(e.position),visible:visible(e.position.offset(0,.5,0))}));
