@@ -2,7 +2,8 @@
 
 Current aggregate qualification: [20 supported IDs / both classes, 40 real
 successful captures and guarded replays](../../docs/evidence/replay-aggregate-b6.md).
-Six current product hosts remain unsupported; every-story acceptance is OPEN.
+Five current product hosts remain unsupported; every-story acceptance is OPEN.
+US-OWN-19 is separately qualified below; the linked aggregate is historical.
 
 `node evals/replay/run.mjs mind TAPE --body ID` re-executes the current allowlisted helper
 reducer (core, click-menu, owner-replies, small-job product, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
@@ -118,7 +119,7 @@ queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
 build/core state), not the bare core. The flag is explicit and accepts any one
-of the twenty-one supported executable stories (the four no-mind probes use the
+of the twenty-two supported executable stories (the five no-mind probes use the
 separate script format below). Manual stories, batch and
 coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
@@ -205,9 +206,9 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 27 executable (twenty-one have supported bindings) and
+entries: 27 executable (twenty-two have supported bindings) and
 48 `mode: manual` deferrals. The supported set has seventeen `mode: mind` hosts and
-four `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
+five `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
 before connecting, naming the ID and missing binding. A new executable ID or
@@ -216,8 +217,8 @@ membership is not execution. Remaining capture support is a separate follow-up;
 every-story offline acceptance stays open. Counts reflect the current catalog,
 including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
-The six named unsupported product hosts are US-NBR-04, US-OWN-11,
-US-OWN-17, US-OWN-18, US-OWN-19 and US-OWN-22. Census membership is not execution
+The five named unsupported product hosts are US-NBR-04, US-OWN-11,
+US-OWN-17, US-OWN-18 and US-OWN-22. Census membership is not execution
 evidence; the separate aggregate still owns every-story offline qualification.
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
@@ -570,7 +571,7 @@ Replay remains explicitly `scope: script-observations`, `mind: null` with
 prefix is diagnostic only, never a successful story. No reducer checkpoint,
 action or model reply is fabricated. Private tapes stay 0600 under an owned
 0700 directory outside Git/artifacts. These two IDs do not close every-story
-or world acceptance; the four remaining unsupported IDs above remain open.
+or world acceptance; the five remaining unsupported IDs above remain open.
 
 Owned Paper qualification passed all three views for both IDs under minor and
 adult. After stopping the owned server and verifying all three ports closed,
@@ -580,3 +581,39 @@ US-NBR-03 recorded/replayed 9 per class (6 checkpoints + 3 views). All four
 returned exit 0, zero divergence, `complete: true`, `assertions: passed`,
 `mind: null`. These are real captures, not unit-authored tapes. No private
 observation values or tapes are published.
+
+## Disconnected interaction observation capture (US-OWN-19)
+
+`node evals/stories/run.mjs --id US-OWN-19 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(and `--data-class adult`) uses the same source-bound version-2 script format.
+There is NO reducer or model host: resting responses are adapter behavior, and
+fresh acknowledgement uses the shipped `AgentSession.acknowledgeOwner` API with
+its ordinary mandatory product text gate. No mind events or actions are invented.
+
+The private tape fsyncs 18 actual ordered checkpoints before the next probe:
+initial authenticated body/state, disconnect announcement, foreign input and each
+owner click/address/whisper response, actual reconnect announcement, the bounded
+no-offline-input window, fresh authenticated heard input, semantic acknowledgement
+request/receipt, post-reply inputs, actual sent/received frames, audit result,
+unchanged-world check, body presence, owner/bystander privacy and client health.
+It then records the three actual collector views. Existing inline assertions,
+90-second story deadline and 1500ms reconnect window are unchanged. Complete raw
+checkpoint values stay private; no authenticated hello/RCON envelopes are stored.
+
+Owned disposable Paper qualification passed all three views under minor and adult.
+Each real tape recorded 21 observations (18 checkpoints + three views), not reducer
+steps. After `demo/server.sh down`, status and independent socket checks confirmed
+MC/RCON/adapter ports closed. Each EXACT saved shell-quoted command then executed
+from `/` with the absolute `minds/test-support/no-network.cjs` preload and returned
+exit 0, zero divergence, `status: passed`, `scope: script-observations`, `mind: null`,
+`steps: 21`, `complete: true`, `assertions: passed`. Files were independently checked
+0600 in a 0700 directory outside Git/artifacts; no tapes or private values are public.
+
+Authored unit controls separately exercise both classes, each checkpoint/view's
+first assertion divergence, actual semantic mutations, source/sequence/order fences,
+poisoning before next probe and failed prefixes. Those tests are NOT Paper proof.
+A matching failed assertion or interrupted prefix remains diagnostic, never a
+successful story. Replay rechecks recorded observations, not external delivery,
+world restoration or a second physical execution. Current census: 27 executable =
+17 mind + five script + five unsupported. The aggregate re-QA/every-story and
+world-replay acceptance remain OPEN; the earlier 40-tape report is historical.

@@ -1,0 +1,32 @@
+---
+status: proposed
+priority: high
+created: 2026-12-07
+source: monofuel/wayfolk@0db23d9 (native/tree_skills/)
+---
+
+# Whole-tree forestry skill with player-build protection, dirt-pillar cleanup, and replanting
+
+- **Subsystem:** minds, client_adapter
+- **Depends on:** none (builds on existing `mc.dig`, `mc.place`, `mc.pickup`, `client-adapter/survival-harvest.mjs`)
+
+## Problem / Motivation
+
+Naive log harvesting either chops wooden player structures, leaves floating upper trunks on tall/2×2 trees, abandons temporary dirt pillars when interrupted, or strips a plot bare without replanting. Wayfolk's `native/tree_skills/` solves these edge cases cleanly using only local block observations.
+
+## Proposed Design
+
+Add a pure-step forestry skill in `minds/` (and optional parity helper in `client-adapter/`) with four invariants:
+
+1. **Natural-tree vs. player-build heuristic:** Only select candidate trunks grounded on natural soil (`dirt`, `grass_block`, `podzol`, `moss_block`, `rooted_dirt`) with contiguous vertical logs and adjacent leaf canopy; refuse logs adjacent to player-build markers (planks, slabs, stairs, doors, torches, glass).
+2. **Single & 2×2 trunk completion:** Detect 2×2 trunks (spruce/jungle/dark oak) and cut all columns cleanly before marking the tree complete.
+3. **Bounded dirt-pillar scaffold + cleanup ledger:** Allow placing up to 4 plain `minecraft:dirt` blocks to reach tall crowns, recording every placed scaffold coordinate in durable job memory (`pillar_blocks`). Tear down every recorded block and collect drops before finishing—and retain pending cleanup across pauses, disconnects, or cancellations.
+4. **Matching-sapling replanting:** After clearing the trunk base and collecting drops, replant a matching sapling on the original soil cell when available in inventory.
+
+All block cuts/placements remain strictly inside the owner's claim via existing `mc.dig`/`mc.place` wire acts.
+
+## Acceptance Criteria
+
+- [ ] Pure-step unit tests in `minds/test/` prove natural trees are harvested while wooden cabins/planks adjacent to logs are refused without breaking a block.
+- [ ] Pure-step and physical Paper/client-adapter tests prove a tall tree uses ≤4 temporary dirt blocks, removes 100% of recorded pillar blocks on normal completion and after mid-cut interruption/resume, and replants a matching sapling.
+- [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
