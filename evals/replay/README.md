@@ -782,8 +782,9 @@ The aggregate report is historical; this leaf leaves every-story/world acceptanc
 (and `--data-class adult`) records both actual private AgentSession/RoofHost runs,
 required then optional, through the fixed `product-roof` binding. The shipped
 controller executes `roofTransition`: request decisions emit the bounded next
-actual action, and real correlated receipts update full changed-cell/outcome
-memory. The initial roof plan is wire-equivalent to the unchanged throughput
+actual action, and real correlated receipts update full changed-cell decision
+memory. Reporting history stays outside decision memory; every full receipt is
+already a lossless input. The initial roof plan is wire-equivalent to the unchanged throughput
 executor; integer midpoint calculation avoids JavaScript negative zero without
 changing any wire coordinate. Optional native receipt validation is shared, not
 replaced by a count-only check or refusal fallback.
@@ -809,3 +810,4 @@ exercises both controller modes, full action/memory divergence, observer faults,
 mutation isolation, checkpoint ordering, late success/rejection and saved CLI.
 Current census remains explicit: US-OWN-07/20 unsupported; every-current-story
 and world acceptance are not closed by this leaf.
+See [both-class owned Paper qualification and excluded failed diagnostic](../../docs/evidence/replay-own05.md).
