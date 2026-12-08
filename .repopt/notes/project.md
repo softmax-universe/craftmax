@@ -1,6 +1,7 @@
 # Project notes
 
 - `docs/knowledge/`
+- Learning: `minds/programs/LEARNING.md` (reference only).
 
 - Tickets: `connector/README.md`.
 

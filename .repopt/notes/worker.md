@@ -1,9 +1,12 @@
 # Worker notes
 
 - `minds/model-port/`
+- Learning: `minds/programs/LEARNING.md`; scoped hints; confirm demos before export/replay.
 
 - Tickets: `connector/README.md`; never retry uncertain POSTs.
 - Owner wall: `product-owner-wall`; capture clarification/receipts/nested core before effects; latch receive faults.
+- Tickets: no uncertain POST retry (`connector/README.md`).
+- Compose: getting-started.md. Owner-wall replay: `product-owner-wall` captures clarification/receipts plus nested core, before effects; receive faults latch for flush.
 
 
 - Setup/duplex/village: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
@@ -14,6 +17,8 @@
 - TLS: `OutboxTest` ordered drain <2s; `SecureEndpointTest` blocked encrypted replacement despite pongs. Drain250ms, independent close, force-close250ms; one pending ping. Separate WSS audit: `demo/close-diagnostic.md`.
 
 - Image: `ops/image/PRODUCT.md`: Paper vs synthetic checks, socket-only EPIPE fencing.
+
+- Micro: `evals/micro/README.md`.
 
 - Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA; justify improvement ratchets. Full: isolated Paper/explicit jobs consent; `notRun`≠pass. Physical PR: fresh fixture (known prose-only cheap pass); bad refs/unknown paths fail closed. Workflows: actionlint; no runner context in job-level env.
 
