@@ -188,6 +188,10 @@ Executed verification on final native source:
 - Independent narrow review reproduced startup duplicate-target capacity loss
   and inherited-resource shadow-definition acceptance; both now have passing
   regressions and fixes. That review was not final production qualification.
+- The isolated module has its own lightweight `custody-tests` workflow because
+  the ordinary adapter build does not execute its tests. It checks the exact PR
+  head on Java 21 and uploads JUnit results; this is not a native qualification,
+  deployment or soak workflow. Required existing gates are unchanged.
 - `bash scripts/check.sh fast`: 135 metrics PASS; jobs/stories explicitly NOT RUN.
   Doctor: 124 checks PASS, three pre-existing notes-section budget warnings.
   Initial adapter execution failed three connector tests because this fresh
