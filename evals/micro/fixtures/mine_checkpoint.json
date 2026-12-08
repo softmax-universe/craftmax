@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "id": "mine_checkpoint",
+  "scenario": "checkpoint",
+  "scene": {
+    "origin": {
+      "x": 0,
+      "y": 64,
+      "z": 0
+    },
+    "claim": {
+      "min": {
+        "x": -4,
+        "y": 60,
+        "z": -4
+      },
+      "max": {
+        "x": 4,
+        "y": 70,
+        "z": 4
+      }
+    },
+    "budget": {
+      "horizontalRadius": 4,
+      "verticalRadius": 4,
+      "maxReachedPerSegment": 8,
+      "maxRetained": 16
+    },
+    "walked": [
+      {
+        "x": 1,
+        "y": 64,
+        "z": 0
+      },
+      {
+        "x": 1,
+        "y": 64,
+        "z": 1
+      },
+      {
+        "x": 0,
+        "y": 64,
+        "z": 1
+      }
+    ],
+    "inventory": [],
+    "blocks": []
+  },
+  "invariant": {
+    "description": "After JSON checkpoint recovery and Stop acknowledgement, return only over walked edges, not the adjacent unwalked home shortcut.",
+    "expected": {
+      "stopFirst": true,
+      "returned": [
+        {
+          "x": 1,
+          "y": 64,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 64,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 64,
+          "z": 0
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 64,
+        "z": 0
+      },
+      "status": "needs-help"
+    }
+  },
+  "negative": "direct-home"
+}

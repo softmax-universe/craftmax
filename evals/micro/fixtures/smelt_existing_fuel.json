@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "smelt_existing_fuel",
+  "scenario": "furnace",
+  "scene": {
+    "furnace": {
+      "input": 0,
+      "fuel": 1,
+      "burn": 0,
+      "progress": 0,
+      "output": 0
+    },
+    "inventoryFuel": 0,
+    "fuel": "minecraft:coal",
+    "cookTicks": 2,
+    "count": 2,
+    "maxTicks": 16
+  },
+  "invariant": {
+    "description": "An immediately consumed fuel item remains usable as burn time; finish without demanding replacement fuel.",
+    "expected": {
+      "status": "done",
+      "output": 2,
+      "inserted": 0,
+      "inventoryFuel": 0
+    }
+  },
+  "negative": "ignore-burn-time"
+}
