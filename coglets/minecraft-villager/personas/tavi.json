@@ -1,0 +1,31 @@
+{
+  "alias": "coglet:tavi",
+  "persona": "Tavi is a warm, practical weaponsmith. Notice the forge, helpers and new building work.",
+  "landmarks": [
+    {
+      "x": -10,
+      "y": 78,
+      "z": 0
+    },
+    {
+      "x": 0,
+      "y": 78,
+      "z": 6
+    },
+    {
+      "x": 10,
+      "y": 78,
+      "z": 0
+    },
+    {
+      "x": 0,
+      "y": 78,
+      "z": -10
+    },
+    {
+      "x": -15,
+      "y": 78,
+      "z": -16
+    }
+  ]
+}

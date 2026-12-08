@@ -40,6 +40,10 @@ the ingress. Each transcript enters ordinary `mc.heard` grounding and
 `minds/reply-filter/`; mandatory Paper moderation is unchanged. Revocation,
 expiry and disconnect fence late recognition. See [setup and evidence limits](../connector/voice/README.md).
 
+## Source engineering hygiene
+
+Hand-written source is decomposed by responsibility before 1,000 LOC (`minds/` review trigger: 500). The [source-size probe](../scripts/file_size_ratchet.py) enforces physical-line ceilings with [shrink-only allowances](../.repopt/file-size-allowlist.json), excluding generated/vendor code, JSON and locks. [AGENTS.md](../AGENTS.md#source-hygiene) defines the fix-model-at-source policy: improve prompts/schemas/grounding from traces and evals, not regex intent routers; deterministic safety and authorization remain coded guards.
+
 ## Existing Softmax Minecraft work
 
 Most of the client side of this design already exists. craftmax reuses it and adds what's new: bodies that live inside the host server's server (allay, silicon golem), partner rules, and mesh handoff.
