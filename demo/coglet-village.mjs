@@ -12,10 +12,15 @@ import {buildVillage} from '../packs/demo-town/build-village.mjs';
 import {PaperObservations} from '../coglets/minecraft-villager/runtime/paper-observations.mjs';
 import {VillageSupervisor} from '../coglets/minecraft-villager/runtime/supervisor.mjs';
 import {OwnerHelper} from '../coglets/minecraft-villager/runtime/helper.mjs';
+import {createCompanion} from '../examples/voice-companion/server.mjs';
+import {openAIProvider} from '../examples/voice-companion/provider.mjs';
+import {villageHost} from '../examples/voice-companion/village-host.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const state=resolve(process.env.CRAFTMAX_VILLAGE_RUN??'');
 if(!process.env.CRAFTMAX_VILLAGE_RUN||process.env.MC_HOST!=='127.0.0.1')throw Error('owned loopback run required');
 const recorded=process.argv.includes('--recorded');
+const voice=process.argv.includes('--voice');
+if(voice&&(!process.env.OPENAI_API_KEY||!/^\w{1,16}$/.test(process.env.CRAFTMAX_VOICE_ADULT_PLAYER??'')))throw Error('--voice requires server OPENAI_API_KEY and explicit CRAFTMAX_VOICE_ADULT_PLAYER');
 if(!recorded&&!process.env.CRAFTMAX_MODEL_MODULE)throw Error('Select --recorded explicitly or CRAFTMAX_MODEL_MODULE (trusted local model capability)');
 const models=new Map();
 const model=recorded?async({alias})=>{
@@ -24,7 +29,7 @@ const model=recorded?async({alias})=>{
   return {landmark:n%5,line:null};
 }:(await import(pathToFileURL(resolve(process.env.CRAFTMAX_MODEL_MODULE)).href)).default;
 if(typeof model!=='function')throw Error('model module must export default async function');
-let r,owner,source,supervisor,helper,helperSurface,stopping=false,signalled=false,failure=null;
+let r,owner,source,supervisor,helper,helperSurface,companion,stopping=false,signalled=false,failure=null;
 let reports=Promise.resolve();
 const fence=error=>{
   failure??=error;
@@ -40,9 +45,14 @@ for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{
 try {
   r=await Rcon.connect({host:'127.0.0.1',port:Number(process.env.RCON_PORT),password:process.env.RCON_PASSWORD});
   const roster=await buildVillage(r);
-  owner=await joinOwner({host:'127.0.0.1',port:Number(process.env.MC_PORT)});
-  owner.bot.once('end',()=>{if(!stopping){fence(Error('demo owner disconnected'));stop();}});
-  await r.run('gamemode creative Owner');await r.run('tp Owner 5.0 78.0 10.0');
+  if(voice){
+    const name=process.env.CRAFTMAX_VOICE_ADULT_PLAYER;
+    await r.run(`op ${name}`);
+    await r.run(`helper class ${name} adult`);
+  }
+  if(!voice)owner=await joinOwner({host:'127.0.0.1',port:Number(process.env.MC_PORT)});
+  owner?.bot.once('end',()=>{if(!stopping){fence(Error('demo owner disconnected'));stop();}});
+  if(!voice){await r.run('gamemode creative Owner');await r.run('tp Owner 5.0 78.0 10.0');}
   const command=async(line,word)=>{
     const response=new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>{owner.bot.off('messagestr',hear);reject(Error('owner setup refused'));},5000);
@@ -50,7 +60,7 @@ try {
       owner.bot.on('messagestr',hear);
     });owner.bot.chat(line);await response;
   };
-  await command('/helper claim','claimed');
+  if(!voice)await command('/helper claim','claimed');
   source=await PaperObservations.connect({host:'127.0.0.1',port:Number(process.env.RCON_PORT),password:process.env.RCON_PASSWORD,bodies:roster.villagers.map(v=>v.id)});
   const guest=join(root,'coglets/minecraft-villager');
   if(signalled)throw Error('demo startup interrupted');
@@ -61,17 +71,27 @@ try {
     villagers:roster.villagers.map(v=>({alias:v.name.toLowerCase(),body:v.id,target:'owned-paper',persona:join(guest,`personas/${v.name.toLowerCase()}.json`)})),observations:source,model});
   if(signalled)throw Error('demo startup interrupted');
   // Spawn only after the ONE shared village/action connection is installed.
-  await command('/helper spawn Pip','spawned');
+  if(!voice)await command('/helper spawn Pip','spawned');
+  else console.log('Join 127.0.0.1:'+process.env.MC_PORT+', /helper claim, /helper spawn Pip, then /helper spawn Dot golem. Both are enrolled for this run. Staff must classify this player adult before browser consent.');
   let appeared;
-  for(let i=0;i<100;i++) {
+  for(let i=0;i<(voice?12000:100);i++) {
     appeared=source.helperByName('[AI] Pip');
-    if(appeared)break;
+    if(voice)appeared??=source.helperByName('[AI] Dot');
+    if(appeared&&(!voice||source.helperByName('[AI] Dot')?.owner===appeared.owner&&source.helperByName('[AI] Pip')?.owner===appeared.owner))break;
+    if(voice)appeared=null;
     if(!supervisor.active)throw supervisor.fault??Error('village lost during helper discovery');
     await sleep(50);
   }
   const player=appeared?.owner;
   if(!/^p_[A-Za-z0-9_-]{1,126}$/.test(player??''))throw Error('missing authenticated owner');
-  const helperRoster={player,bodies:[{body:appeared.body,target:'owned-paper',class:appeared.class}]};
+  if(voice) {
+    const people=roster.villagers.flatMap(v=>source.snapshot(v.id)?.players??[]);
+    if(!people.some(p=>p.id===player&&p.name===process.env.CRAFTMAX_VOICE_ADULT_PLAYER))throw Error('helper owner is not the declared voice player; stand near a villager');
+    await r.run(`helper class ${process.env.CRAFTMAX_VOICE_ADULT_PLAYER} adult`);
+  }
+  const enrolled=voice?['[AI] Pip','[AI] Dot'].map(name=>source.helperByName(name)):[appeared];
+  if(enrolled.some(h=>!h||h.owner!==player))throw Error('both helpers must belong to the same current owner');
+  const helperRoster={player,bodies:enrolled.map(h=>({body:h.body,target:'owned-paper',class:h.class}))};
   await writeFile(join(state,'helper-roster.json'),JSON.stringify(helperRoster),{mode:0o600});
   helper=await OwnerHelper.start({binary:join(guest,'host/target/debug/serve-helper'),args:[
     join(root,'coglets/minecraft-helper/target/wasm32-wasip1/release/minecraft_helper.wasm'),
@@ -83,6 +103,10 @@ try {
     void reports.catch(error=>{fence(error);stop();});
   });
   helper.run();supervisor.run();
+  if(voice) {
+    companion=await createCompanion({host:villageHost({supervisor,observations:source,helperSurface,player,helpers:helperRoster.bodies}),provider:openAIProvider({key:process.env.OPENAI_API_KEY})});
+    console.log('Private Voice Companion link (one local browser, ten minutes): '+await companion.listen());
+  }
   const menu=await helperSurface.command('menu',appeared.body);
   if(menu.report.status!=='succeeded')throw Error('native helper menu did not succeed');
   const status=await helperSurface.command('status',appeared.body);
@@ -116,7 +140,7 @@ try {
 } catch(error) {
   failure??=error;throw error;
 } finally {
-  stopping=true;helperSurface?.fence();
+  stopping=true;await companion?.close();helperSurface?.fence();
   await supervisor?.close(); // Shared physical connection fences before native shutdown.
   if(supervisor?.fault)failure??=supervisor.fault;
   source?.close();

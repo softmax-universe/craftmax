@@ -37,6 +37,16 @@ test('browser voice runtime is inventoried as product ingress, Java bridge fixtu
   assert(!census.reachable.has('connector/test-support/voice-java.mjs'));
 });
 
+test('village voice ingress is reviewed and cannot acquire disposable fixture capabilities', () => {
+  for (const name of ['client','duplex','provider','routing','server','spatial','turns','village-host']) {
+    const file=`examples/voice-companion/${name}.mjs`;
+    assert.equal(census.modules.get(file)?.classification,'reviewed-runtime');
+    assert(census.reachable.has(file));
+  }
+  const changed=mutate({'examples/voice-companion/village-host.mjs':'import "../demo-village.mjs";'});
+  assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+});
+
 test('hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable', () => {
   for (const file of ['driver/test-support/fixture-client.mjs', 'driver/conformance/talk.test.mjs',
     'connector/runtime/fixture.mjs', 'connector/runtime/paper_echo.mjs', 'minds/memory/index.js', 'minds/memory/recovery.js',
