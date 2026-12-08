@@ -49,8 +49,8 @@ test('low-eye walker sees exposed floor surfaces but not buried blocks; action L
   await f.r.run(`tp ${f.e.uuid} 0.5 78 0.5`);
   await until(async()=>distance(await serverPos(f),{x:.5,y:78,z:.5})<.05);
   await f.r.run('setblock 0 75 0 diamond_block');
-  t.after(()=>f.r.run('setblock 0 75 0 stone'));
   const observed=(await act(f,'mc.query',{what:'nearest_blocks'})).evidence.blocks;
+  await f.r.run('setblock 0 75 0 stone');
   assert.ok(observed.some(b=>b.pos.x===4&&b.pos.y===77&&b.pos.z===0&&b.block==='minecraft:stone'),
     'exposed top face supplies actual frontier support evidence');
   assert.ok(!observed.some(b=>b.pos.x===0&&b.pos.y===75&&b.pos.z===0),'surface sampling must not reveal buried material');
