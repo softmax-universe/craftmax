@@ -54,7 +54,9 @@ is valid only for an action durably discarded before any native admission.
 Fourteen real public D1 CLI story executions (seven stories, both data classes)
 completed successfully at this source. The two D1 evidence tests passed against
 the current fingerprints. These are real public CLI invocations, not a hash-only
-refresh. The full minds run on the unchanged source remains in progress.
+refresh. `npm --prefix minds test -- --test-concurrency=2` completed on the
+unchanged source: 1,246/1,246 passed, zero failed/cancelled/skipped. The reduced
+file concurrency changes scheduling only; no test was filtered or waived.
 
 Independent source adjudication [APPROVED the exact source](source-review.md).
 It confirmed the mixed-metadata dirt case is safe missing-supply behavior:
@@ -68,5 +70,6 @@ Cold reviews drove fixes for reconnect preflight, uncertain and confirmed pickup
 replay, original-soil checks/custody, idle/active/settled revocation, capacity,
 wide-cell occupancy, uncertainty preservation and interrupted planting approach.
 
-Do not settle this card done until the final-source full minds run, exact final
-PR-head independent approval, green required CI, and the actual merge are verified.
+Do not settle this card done until exact final PR-head independent approval,
+green required CI, and the actual merge are verified. All source qualification
+runs above have completed; no partial/interrupted run is counted as a pass.

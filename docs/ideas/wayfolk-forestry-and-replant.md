@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: shipped
 priority: high
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (native/tree_skills/)
@@ -36,9 +36,9 @@ a production host/lease producer and native-client parity are not part of this s
 
 - [x] Pure-step unit tests in `minds/test/` prove natural trees are harvested while wooden cabins/planks adjacent to logs are refused without breaking a block.
 - [x] Pure-step and physical Paper/client-adapter tests prove a tall tree uses ≤4 live temporary dirt blocks, removes 100% of recorded pillar blocks on normal completion and after mid-cut interruption/resume, and replants a matching sapling.
-- [ ] `npm --prefix minds test` and `bash scripts/check.sh fast` pass.
+- [x] `npm --prefix minds test` (all 1,246 tests, file concurrency 2) and `bash scripts/check.sh fast` (135 metrics) pass.
 
-## Implementation progress (not shipped)
+## Reference implementation and qualification
 
 The opt-in pure reducer is `minds/core/forestry.js`, documented in
 `minds/core/forestry.README.md`. Its simulated-world tests cover natural/build
@@ -47,9 +47,12 @@ confirmed-scaffold cleanup, pause/cancel, JSON restoration/reconnect and sapling
 Uncertain placement entries remain durable obligations, never inferred owned
 from visible dirt. Known scaffold is cleaned even when another effect is unknown.
 
-Physical forestry qualification has passed six real Paper cases, including
+Physical forestry qualification passed six real Paper cases, including
 matching replanting, admitted in-flight pause/disconnect and independent world
-cleanup assertions. Final-source test gates, exact-head approval, PR CI and merge
-remain open; see [qualification evidence](../evidence/forestry/progress.md).
+cleanup assertions. Full minds, fast/hygiene, adapter and fourteen real D1 stories
+passed on the independently approved source; see
+[qualification evidence](../evidence/forestry/progress.md). This PR carries the
+shipped documentation state; exact final-head review, green CI and merge remain
+required before card settlement.
 The native client palette remains unchanged. Simulated tests and the ordinary
 physical regression gate alone are not forestry-world acceptance.

@@ -121,7 +121,7 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 | [coglet-duplex-village](coglet-duplex-village.md) | in-progress | high | adapter, connector, minds, examples | Full-duplex laptop voice + multi-Coglet Living Village |
 | [cogent-skill-synthesis-loop](cogent-skill-synthesis-loop.md) | ready | high | connector, examples | Cogent skill synthesis, capability-gap ticketing & end-to-end demo |
 | [low-latency-fast-loop-aide](low-latency-fast-loop-aide.md) | ready | high | connector, examples | Low-latency fast-loop AIDE 2 execution & keepalive |
-| [wayfolk-forestry-and-replant](wayfolk-forestry-and-replant.md) | in-progress | high | minds, client_adapter | Reviewed source, 6 real forestry cases + 14 D1 stories pass; final tests/CI/merge pending |
+| [wayfolk-forestry-and-replant](wayfolk-forestry-and-replant.md) | shipped | high | minds, client_adapter | Opt-in reference: protected whole-tree cuts, durable ≤4-dirt cleanup and matching saplings; qualified unit/Paper evidence |
 | [fabric-26-3-adapter](fabric-26-3-adapter.md) | ready | high | adapter, driver | Fabric 26.3 / Java 25 server adapter, shared adapter-core & pluggable Host SPI |
 | [wayfolk-craft-chain-and-smelting](wayfolk-craft-chain-and-smelting.md) | proposed | high | minds, client_adapter | Recursive craft-chain planner & stateful furnace batching |
 | [wayfolk-storage-reservations-and-capacity](wayfolk-storage-reservations-and-capacity.md) | shipped | high | minds | Owner-wide reservations, coordinate-only multi-chest routing & exact observed transfer recovery (opt-in reference seam) |
