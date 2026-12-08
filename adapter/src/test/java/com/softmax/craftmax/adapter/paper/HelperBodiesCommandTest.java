@@ -36,11 +36,14 @@ class HelperBodiesCommandTest {
     private Player owner;
     private MockedStatic<Bukkit> bukkit;
     private final List<Mob> spawned = new ArrayList<>();
+    private final List<BlockDisplay> displays = new ArrayList<>();
 
     @BeforeEach @SuppressWarnings({"unchecked", "rawtypes"}) void setup() throws Exception {
+        PaperAttributes.initialize();
         plugin = mock(AdapterPlugin.class);
         config = new YamlConfiguration();
         config.set("names", List.of("Pip", "Dot", "Zip"));
+        config.set("golem.visual", "scaled-iron");
         when(plugin.getConfig()).thenReturn(config);
         when(plugin.getDataFolder()).thenReturn(directory.toFile());
         when(plugin.getName()).thenReturn("CraftmaxAdapter");
@@ -58,9 +61,11 @@ class HelperBodiesCommandTest {
         owner = player("00000000-0000-0000-0000-000000000002");
         // Offline lookup keeps this fixture out of unrelated chunk-ticket/observation work.
         bukkit = mockStatic(Bukkit.class);
+        bukkit.when(() -> Bukkit.createBlockData(any(Material.class))).thenReturn(mock(org.bukkit.block.data.BlockData.class));
         doAnswer(call -> {
-            Class<? extends Mob> type = call.getArgument(1);
-            Mob body = mock(type);
+            Class<? extends Entity> type = call.getArgument(1);
+            Entity body = mock(type);
+            if (body instanceof Mob mob) when(mob.getAttribute(org.bukkit.attribute.Attribute.SCALE)).thenReturn(mock(org.bukkit.attribute.AttributeInstance.class));
             Map<NamespacedKey, Object> values = new HashMap<>();
             PersistentDataContainer data = mock(PersistentDataContainer.class);
             when(data.get(any(NamespacedKey.class), eq(PersistentDataType.STRING)))
@@ -72,9 +77,11 @@ class HelperBodiesCommandTest {
             Location at = call.getArgument(0);
             when(body.getLocation()).thenAnswer(get -> at.clone());
             when(body.isValid()).thenReturn(true);
+            when(data.has(any(NamespacedKey.class), eq(PersistentDataType.STRING))).thenAnswer(get -> values.containsKey(get.getArgument(0)));
             Consumer configure = call.getArgument(2);
             configure.accept(body);
-            spawned.add(body);
+            if (body instanceof Mob mob) spawned.add(mob);
+            else displays.add((BlockDisplay)body);
             return body;
         }).when(world).spawn(any(Location.class), any(Class.class), any(Consumer.class));
     }
@@ -154,6 +161,53 @@ class HelperBodiesCommandTest {
         command(helpers, owner, "spawn", "Dot", "golem");
         assertEquals(4, spawned.size());
         verify(owner).sendMessage("helper: already has a helper (limit 3)");
+    }
+
+    @Test void defaultDisplayLifecycleNeverLeavesPartsBehind() throws Exception {
+        config.set("golem.visual", null); // actual default, not test override
+        HelperBodies helpers = new HelperBodies(plugin);
+        command(helpers, owner, "spawn", "Dot", "golem");
+        Mob mob = spawned.getFirst();
+        verify(mob, atLeastOnce()).setInvisible(true);
+        verify(mob.getAttribute(org.bukkit.attribute.Attribute.SCALE), atLeastOnce()).setBaseValue(.4);
+        assertEquals(10, displays.size());
+        for (BlockDisplay d : displays) {
+            verify(d).setPersistent(false);
+            assertNotNull(d.getPersistentDataContainer().get(new NamespacedKey(plugin, "helper_id"), PersistentDataType.STRING));
+            assertNotNull(d.getPersistentDataContainer().get(new NamespacedKey(plugin, "golem_part"), PersistentDataType.STRING));
+        }
+        helpers.unloaded(new EntitiesUnloadEvent(mock(Chunk.class), List.of(mob)));
+        for (BlockDisplay d : displays) verify(d).remove();
+        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(mock(Chunk.class), List.of(mob)));
+        assertEquals(20, displays.size());
+        helpers.shutdown();
+        for (BlockDisplay d : displays) verify(d).remove();
+        helpers = new HelperBodies(plugin);
+        // Include an old tagged part as a crash/legacy artifact; sweep precedes adoption.
+        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(mock(Chunk.class), List.of(mob, displays.getFirst())));
+        assertEquals(30, displays.size());
+        verify(displays.getFirst(), times(2)).remove();
+        command(helpers, owner, "dismiss");
+        for (BlockDisplay d : displays.subList(20, 30)) verify(d).remove();
+        verify(mob).remove();
+    }
+
+    @Test void deathRemovesTheRigAndDurableIndex() throws Exception {
+        config.set("golem.visual", "display");
+        HelperBodies helpers = new HelperBodies(plugin);
+        command(helpers, owner, "spawn", "Dot", "golem");
+        when(spawned.getFirst().isDead()).thenReturn(true);
+        helpers.tick();
+        for (BlockDisplay d : displays) verify(d).remove();
+        assertTrue(persisted().getConfigurationSection("helpers").getKeys(false).isEmpty());
+    }
+
+    @Test void scaledIronIsVisibleAndCreatesNoDisplays() throws Exception {
+        HelperBodies helpers = new HelperBodies(plugin);
+        command(helpers, owner, "spawn", "Dot", "golem");
+        verify(spawned.getFirst(), atLeastOnce()).setInvisible(false);
+        verify(spawned.getFirst().getAttribute(org.bukkit.attribute.Attribute.SCALE), atLeastOnce()).setBaseValue(.4);
+        assertTrue(displays.isEmpty());
     }
 
     private static void field(Object target, String name, Object value) throws Exception {

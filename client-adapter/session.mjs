@@ -94,6 +94,7 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
   if (bridge.survivalOps?.includes('mc.smelt') && typeof bridge.runSmelt==='function') sessionOps.push('mc.smelt');
   if (bridge.survivalOps?.includes('mc.craft') && typeof bridge.runCraft==='function') sessionOps.push('mc.craft');
   if (bridge.survivalOps?.includes('mc.till_sow') && typeof bridge.runTillSow==='function') sessionOps.push('mc.till_sow');
+  for(const op of ['mc.feed','mc.breed'])if(bridge.survivalOps?.includes(op)&&typeof bridge.runLivestock==='function')sessionOps.push(op);
   const replies = new Map();
   function observe() { return clone(bridge.observe()); }
   function live(o) { return o.connected === true && o.own && !o.own.dead; }
@@ -241,6 +242,21 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
       cancelled = interrupted(op, record); if (cancelled) return cancelled;
       if (allowed !== true) return result(op, 'rejected', allowed);
       if (performance.now() >= record.expiresAt) return result(op, 'timed_out', 'deadline');
+      if(op==='mc.feed'||op==='mc.breed') {
+        const validateEffect=p=>{
+          if(closed||record.reason||performance.now()>=record.expiresAt)return false;
+          const current=observe();
+          if(!live(current)||current.sessionId!==before.sessionId)return false;
+          const allowed=permit(request,current)===true&&permit({...request,method:'mc.goto',params:{...request.params,args:{...pos(p),r:1}}},current)===true;
+          return allowed&&!closed&&!record.reason&&performance.now()<record.expiresAt;
+        };
+        const {receipt,evidence}=await bridge.runLivestock(request.id,op,args,{deadline_s:request.params.deadline_s,expiresAt:record.expiresAt,validateEffect});
+        if(bridge.port.quarantined||receipt?.cleanup!=='released')throw new PortError('cleanup_failed','feeding executor not released');
+        cancelled=interrupted(op,record);if(cancelled)return cancelled;
+        if(performance.now()>=record.expiresAt)return result(op,'timed_out','deadline');
+        if(receipt.status!=='done')return rejected.has(receipt.code)&&receipt.status==='rejected'?result(op,'rejected',receipt.code):result(op,...failure(receipt));
+        return evidence?.animal===args.animal&&evidence.fed===(op==='mc.feed'?1:2)?result(op,'done',op==='mc.feed'?'fed':'bred',evidence):result(op,'failed','interrupted');
+      }
       if (op === 'mc.craft' || op === 'mc.smelt') {
         const validateEffect = p => {
           if(closed || record.reason || performance.now()>=record.expiresAt) return false;
@@ -545,9 +561,9 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
       return result(op, 'failed', 'interrupted');
     } catch (error) {
       if (bridge.port.quarantined) throw new PortError('cleanup_failed', 'port quarantined after task rejection');
-      if(['mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt'].includes(op) && error?.code!=='cleanup_failed') { const stop=interrupted(op,record); if(stop) return stop; }
+      if(['mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt','mc.feed','mc.breed'].includes(op) && error?.code!=='cleanup_failed') { const stop=interrupted(op,record); if(stop) return stop; }
       if (error instanceof PortError && error.code === 'protection_refused') return result(op, 'failed', 'interrupted');
-      if (['mc.eat','mc.torch','mc.sleep','mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt'].includes(op) && error instanceof PortError && rejected.has(error.code)) return interrupted(op, record) ?? result(op, 'rejected', error.code);
+      if (['mc.eat','mc.torch','mc.sleep','mc.explore','mc.attack','mc.harvest','mc.till_sow','mc.craft','mc.smelt','mc.feed','mc.breed'].includes(op) && error instanceof PortError && rejected.has(error.code)) return interrupted(op, record) ?? result(op, 'rejected', error.code);
       if (error instanceof PortError && error.code === 'not_in_claim') return interrupted(op, record) ?? result(op, 'rejected', 'not_in_claim');
       if (error instanceof PortError && error.code === 'not_here') return result(op, 'rejected', 'not_here');
       if (error instanceof PortError && error.code === 'deadline') return result(op, 'timed_out', 'deadline');

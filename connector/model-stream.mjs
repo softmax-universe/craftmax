@@ -1,0 +1,92 @@
+import { completeModel, modelLimits } from '../minds/model-port/stream.js';
+
+// Opt-in host adapter; the endpoint-facing Minecraft Connector is unchanged.
+// OpenAI-compatible chat-completions SSE, with credentials supplied by the host.
+export function streamingModelBackend({ url, model, headers = {}, fetchImpl = globalThis.fetch,
+  inactivityTimeoutMs, maxWallMs, clock } = {}) {
+  const endpoint = new URL(url);
+  if (!['https:', 'http:'].includes(endpoint.protocol) || endpoint.username || endpoint.password || endpoint.search || endpoint.hash ||
+      (endpoint.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname))) throw new TypeError('Invalid model endpoint');
+  if (typeof model !== 'string' || !model || typeof fetchImpl !== 'function') throw new TypeError('Invalid model backend');
+  const limits = modelLimits({ inactivityTimeoutMs, maxWallMs, clock });
+  const suppliedHeaders = new Headers(headers);
+  suppliedHeaders.set('content-type', 'application/json');
+  suppliedHeaders.set('accept', 'text/event-stream');
+
+  async function* stream(request, { signal }) {
+    let reader;
+    let toolIndex;
+    try {
+      const response = await fetchImpl(endpoint.href, {
+        method: 'POST', headers: new Headers(suppliedHeaders), redirect: 'error', signal,
+        body: JSON.stringify({ model, stream: true, messages: [{ role: 'user', content: request.prompt }],
+          response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: request.schema } },
+          ...(request.reasoningEffort === undefined ? {} : { reasoning_effort: request.reasoningEffort }) }),
+      });
+      if (!response.ok || !response.headers.get('content-type')?.toLowerCase().startsWith('text/event-stream')) {
+        await response.body?.cancel();
+        throw new Error('Model streaming response refused');
+      }
+      reader = response.body.getReader();
+      // Abort actively releases a blocked network read, even if iterator.return
+      // queues behind next(). Do not await a non-cooperative cancellation hook.
+      const cancel = () => { try { Promise.resolve(reader.cancel()).catch(() => {}); } catch { /* cleanup */ } };
+      signal.addEventListener('abort', cancel, { once: true });
+      try {
+        if (signal.aborted) { cancel(); throw new Error('Model call cancelled'); }
+        const decoder = new TextDecoder('utf-8', { fatal: true });
+        let buffer = '', total = 0;
+        while (true) {
+          const { value, done } = await reader.read();
+          if (signal.aborted) throw new Error('Model call cancelled');
+          if (done) throw new Error('Truncated model stream');
+          total += value.byteLength;
+          if (total > 8_388_608) throw new Error('Model stream exceeds size limit');
+          buffer += decoder.decode(value, { stream: true });
+          // Match CRLF as a pair even when split across network reads.
+          let boundary;
+          while ((boundary = /\r?\n\r?\n/.exec(buffer))) {
+            const frame = buffer.slice(0, boundary.index);
+            buffer = buffer.slice(boundary.index + boundary[0].length);
+            const data = frame.split(/\r?\n/).filter(line => line.startsWith('data:'))
+              .map(line => line.slice(5).replace(/^ /, '')).join('\n');
+            if (!data) continue; // comments/heartbeats are not model activity
+            if (data === '[DONE]') return;
+            let event;
+            try { event = JSON.parse(data); } catch { throw new Error('Malformed model stream'); }
+            if (event.error) throw new Error('Model stream failed');
+            for (const choice of event.choices ?? []) {
+              if (choice.index !== 0) throw new Error('Multiple model choices unsupported');
+              if (choice.finish_reason != null && !['stop', 'tool_calls'].includes(choice.finish_reason)) throw new Error('Incomplete model output');
+              const delta = choice.delta ?? {};
+              if (typeof delta.content === 'string') yield { type: 'output_text', text: delta.content };
+              for (const field of ['reasoning', 'reasoning_content']) {
+                if (typeof delta[field] === 'string') yield { type: 'reasoning', text: delta[field] };
+              }
+              for (const tool of delta.tool_calls ?? []) {
+                if (!Number.isSafeInteger(tool.index) || tool.index < 0) throw new Error('Invalid tool index');
+                if (toolIndex !== undefined && toolIndex !== tool.index) throw new Error('Multiple tool calls unsupported');
+                toolIndex = tool.index;
+                if (typeof tool.function?.arguments === 'string') yield { type: 'tool_call_arguments', text: tool.function.arguments };
+              }
+            }
+          }
+          if (buffer.length > 1_048_576) throw new Error('Model frame exceeds size limit');
+        }
+      } finally {
+        signal.removeEventListener('abort', cancel);
+      }
+    } finally {
+      if (reader) {
+        try { Promise.resolve(reader.cancel()).catch(() => {}); } catch { /* cleanup */ }
+        try { reader.releaseLock(); } catch { /* a cancelled read may still be pending */ }
+      }
+    }
+  }
+  return {
+    // Model-port owns deadlines when consuming this normalized stream. The
+    // standalone complete wrapper below uses the adapter's own configured limits.
+    stream,
+    complete(request, { signal } = {}) { return completeModel({ stream }, request, { ...limits, signal }); },
+  };
+}

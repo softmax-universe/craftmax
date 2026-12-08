@@ -1,0 +1,17 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "op": "mc.feed",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "feed",
+    "method": "mc.feed",
+    "params": {
+      "body": "h_test",
+      "deadline_s": 5,
+      "args": {
+        "animal": "cow"
+      }
+    }
+  }
+}

@@ -127,6 +127,21 @@
         },
         "mob": {
           "$ref": "defs.json#/$defs/resource_id"
+        },
+        "animal": {
+          "type": "string",
+          "enum": [
+            "cow",
+            "sheep",
+            "pig",
+            "chicken",
+            "rabbit"
+          ]
+        },
+        "fed": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2
         }
       }
     }
@@ -165,7 +180,9 @@
             "explored",
             "attacked",
             "eaten",
-            "slept"
+            "slept",
+            "fed",
+            "bred"
           ]
         }
       }
