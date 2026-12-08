@@ -338,6 +338,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         }
         BlockPos p=at(a); String gate=access(p); if(gate!=null) return gate;
         List<BlockPos> positions=containerPositions(p);
+        // Finish every callback-capable claim before inspecting native inventories.
+        // A later half's policy may lock or add pending loot to an earlier half.
+        for(BlockPos part:positions) if(!claimed(part)) return "not_in_claim";
         for(BlockPos part:positions) {
             gate=containerCheck(part); if(gate!=null) return gate;
             if(positions.size()==2) {
@@ -349,7 +352,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return null;
     }
     String containerCheck(BlockPos p) {
-        if(!claimed(p) || !nativeInteraction(p)) return "not_in_claim";
+        if(!nativeInteraction(p)) return "not_in_claim";
         BaseContainerBlockEntity c = container(p); if(c == null) return "not_a_container";
         // getItem/isEmpty can generate pending loot, even while merely snapshotting.
         // Leave unopened loot containers untouched rather than impersonating a player open.
@@ -509,7 +512,10 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         for(int i=0;i<selected.size();i++) if(!dropUnchanged(selected.get(i),originLevel,positions.get(i),targets.get(i),originals.get(i))) return interrupted("drop changed during validation");
         for(int i=0;i<selected.size();i++) {
             ItemStack rest=originals.get(i).copyWithCount(originals.get(i).getCount()-amounts.get(i));
-            if(rest.isEmpty()) selected.get(i).discard(); else selected.get(i).setItem(rest);
+            // discard synchronously invokes Fabric ENTITY_UNLOAD listeners. Clearing
+            // the native stack defers vanilla removal until the next entity tick,
+            // after all drops and cargo have committed without host callbacks.
+            selected.get(i).setItem(rest);
         }
         cargo.write(next);
         Map<String,Object> evidence=new LinkedHashMap<>(); evidence.put("item",itemId(exemplar)); evidence.put("count",moved); evidence.put("held",held());

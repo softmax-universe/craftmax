@@ -18,6 +18,8 @@
 
 ## Physical and native proof
 
+- Fabric: test unload-safe pickup, cross-half policy lock/loot and snapshot dismissal; no stale state/roster writes. Native max Y is inclusive.
+
 - OWN17 capture: distinguish current `product-away` full volatile checkpoints from historical `reference-away` durable projection. Require both classes, real return summary, then stopped ports and exact guarded commands; matching failed prefixes are not story passes.
 
 - Quickstart: prove fresh Compose/all54 cells/source counts, not mock construction. Owner-wide class/presence revocation stops physical work; explicit Stop survives class changes, not body replacement. Plain build never picks up drops; recheck source type after navigation. Remote HTTP refused. D1 CLIs have deterministic stdout: retain real capture-run output alongside refreshed hashes, never rewrite hashes alone.

@@ -194,7 +194,17 @@ final class FabricRuntime implements ActionHandler {
         if(!visible(b)) return;
         emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",Map.of("moves",b.walks()?"walk":"fly","inventory_stacks",b.cargo.capacity(),"ops",operations,"handoff",false,"data_class",true)));
     }
-    void state(FabricBody b) { if(connection != null && visible(b)) b.cadence.publish(endpoint.statePerSMax(), () -> emit("mc.state",b,b.state())); }
+    boolean current(FabricBody b) {
+        var h=state.helpers.get(b.helper.id());
+        return bodies.get(b.helper.id())==b && !b.entity.isRemoved() && h!=null && h.entity().equals(b.helper.entity());
+    }
+    void state(FabricBody b) {
+        if(connection != null && visible(b) && current(b)) b.cadence.publish(endpoint.statePerSMax(), () -> {
+            Object origin=connection; long generation=b.generation();
+            var snapshot=b.state(); // Host age-class callbacks can retire this body.
+            if(connection==origin && b.generation()==generation && current(b) && visible(b)) emit("mc.state",b,snapshot);
+        });
+    }
     @Override public void opened(Object c) {
         assertThread(); menus.closeAll(); villagers.disconnected(); for(FabricBody b:bodies.values()) {b.clearSelection();b.cancel("disconnected");}
         connection=c; sessionId=UUID.randomUUID().toString(); for(FabricBody b:bodies.values()) { b.cadence.reset(); appeared(b); state(b); }
@@ -266,6 +276,7 @@ final class FabricRuntime implements ActionHandler {
             b.tickBody();
             if(bodies.get(b.helper.id())!=b || b.entity.isRemoved() || !state.helpers.containsKey(b.helper.id())) continue;
             if(ticks%20==0 && connection!=null) state(b);
+            if(!current(b)) continue;
             if(b.owner()==null) b.clearSelection();
             var h=b.helper; var pos=b.entity.chunkPosition();
             state.helpers.put(h.id(),new FabricState.Helper(h.id(),h.owner(),h.name(),h.entity(),h.dimension(),h.kind(),pos.x(),pos.z()));
@@ -331,7 +342,7 @@ final class FabricRuntime implements ActionHandler {
             var c=state.claims.get(player.getUUID()); if(c==null)return false;
             var point=new RegionSelection.Point(pos.getX(),pos.getY(),pos.getZ());
             if(b.corner==null) {b.region=null;b.corner=point;player.sendSystemMessage(Component.literal("helper: first corner selected"));}
-            else {b.region=RegionSelection.clip(b.corner,point,new RegionSelection.Box(new RegionSelection.Point(c.x()-8,b.level().getMinY(),c.z()-8),new RegionSelection.Point(c.x()+7,b.level().getMaxY()-1,c.z()+7)));b.corner=null;
+            else {b.region=RegionSelection.clip(b.corner,point,new RegionSelection.Box(new RegionSelection.Point(c.x()-8,b.level().getMinY(),c.z()-8),new RegionSelection.Point(c.x()+7,b.level().getMaxY(),c.z()+7)));b.corner=null;
                 player.sendSystemMessage(Component.literal(b.region==null?"helper: region empty or exceeds 96 blocks":"helper: region selected"));}
             return true;
         }

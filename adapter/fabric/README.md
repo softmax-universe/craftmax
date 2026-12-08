@@ -67,6 +67,8 @@ with stable vanilla slot ordering and post-callback topology/content fencing.
 Spectator/adventure owners cannot authorize native block or container work;
 this MVP conservatively requires Survival or Creative mode.
 Unresolved loot tables are refused before slot reads (which would generate loot).
+All half-claim callbacks finish before the callback-free native lock/loot pass;
+later-half policy changes cannot bypass an earlier half's final native checks.
 Containers with stacks above the wire's 64-item cap are refused without disclosure;
 stores never grow a slot above 64. Native chest obstruction includes sitting cats.
 Other protection mods must subscribe to these standard Fabric events or the
@@ -94,6 +96,8 @@ and revalidation. Vanilla collection stays disabled. Tagged Allays use exact
 equipment equality so count-only changes reach ordinary tracking clients.
 Drop position, world, target, delay and components are rechecked after all host
 callbacks; one candidate's callback cannot authorize a moved earlier candidate.
+Fully consumed drops receive an empty native stack; vanilla discards them on its
+next tick, so synchronous unload listeners cannot interrupt the multi-drop commit.
 The fixture's replacement-position receipt is asserted with
 `fixtures.container_protection.replacement_position=true` in the Fabric config.
 Callback order is addressed-half first, independently of vanilla inventory order.
@@ -109,8 +113,9 @@ Player world changes clear synchronously through AFTER_PLAYER_CHANGE_LEVEL, so
 leaving and returning within one tick cannot retain a region. Spawn publishes
 one authoritative body before native insertion; synchronous ENTITY_LOAD adoption
 must not replace its runner or announce it twice.
-After synchronous task/protection callbacks, chunk persistence rechecks current
-body and roster custody so a dismissed/replaced helper cannot be resurrected.
+After task/protection and state-snapshot age-policy callbacks, publication and
+chunk persistence recheck current body/roster custody; dismissed helpers cannot
+emit stale state or resurrect. Region clipping includes the native maximum Y.
 
 The FB-4 owner bridge opts into `minecraft.end_client_ticks`: primary and secondary
 owners use the same configured factory with normal Mineflayer physics. It frames

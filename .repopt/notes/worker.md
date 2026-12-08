@@ -6,7 +6,7 @@
 - `coglets/minecraft-villager/README.md`.
 
 - Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
-- Fabric: `adapter/fabric/README.md`.
+- Fabric callback fences: `adapter/fabric/README.md`.
 
 - Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
