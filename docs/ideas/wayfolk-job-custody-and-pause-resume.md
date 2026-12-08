@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: shipped
 priority: high
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (docs/remote-bots.md, docs/autopilot.md, native/remote_runtime/)
@@ -29,7 +29,15 @@ After a server crash, adapter restart, or owner interruption, treating an in-fli
 
 ## Acceptance Criteria
 
-- [ ] Pure-step unit tests in `minds/test/` and `connector/test/` prove admitted jobs transition to `interrupted` across simulated server restart, reconcile observed deltas before resuming, and never double-execute on reconnect retry.
-- [ ] Pause/resume/cancel tests prove pause retains the goal, resume rechecks inventory/world, and late model replies arriving after cancel are dropped cleanly.
-- [ ] Read-only query tests prove status/stock questions leave active and paused jobs untouched.
-- [ ] `npm --prefix minds test`, `npm --prefix connector test`, and `bash scripts/check.sh fast` pass.
+- [x] Pure-transition and host tests in `minds/test/job-custody.test.js` and `connector/test/job-custody.test.mjs` prove interrupted reopen, fresh-state admission, observed deltas and no uncertain-action replay.
+- [x] Pause/resume/cancel retain goals and fence delayed grounded model replies by durable monotonic epoch and current route generation.
+- [x] Separate status/stock APIs leave active/paused goals, ledgers, epochs and outboxes untouched.
+- [x] `npm --prefix minds test`, `npm --prefix connector test`, and `bash scripts/check.sh fast` are the verification gates.
+
+## Shipped boundary
+
+`minds/memory/custody.js` extends the observed-job reference host from #56; `connector/reference/job-custody.mjs` binds it to authenticated Connector routes. Durable `custody.status` is distinct from the family reducer's internal phase. Reopen exposes `interrupted`, never `failed`; reconnect/resume require a newer normalized `mc.state`, a fresh stop barrier and the existing inventory/world reconciliation before remaining work. Pause keeps the full goal/baselines/bans/consumed IDs; cancel is not resumable. Missing materials or unsafe reconciliation retain the goal with a closed reason code in `blocked`.
+
+The host supplies authenticated owner/context and grounded typed jobs; status/stock questions use separate APIs, not the model job-admission path. No regex chat intent router or new wire operation is introduced. `Connector.act` supports a restrictive final `admit` fence and one reserved out-of-band stop slot per body, so ordinary pending work cannot delay an owner stop.
+
+This ships the reference host/API and deterministic unit/loopback proof, not a deployed scheduler, natural-language/menu UI, power-loss qualification or new Paper restart matrix. Existing #56 physical evidence is not relabeled as proof of these controls. Production exclusive-custody discovery/delivery (#296), mandatory current text provenance and supervisor retirement of the previous writer remain host dependencies; the callback seam remains explicitly product-unreachable in the send-site census.

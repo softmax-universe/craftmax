@@ -1,0 +1,68 @@
+# Retained-goal custody controls (reference host)
+
+`CustodiedJobRuntime` extends `ObservedJobRuntime`; it does not change the legacy
+`HelperRuntime` replay contract. `connector/reference/job-custody.mjs` supplies a
+route-bound owner API. These callback seams remain product-unreachable until a
+host supplies the exclusive custody/text/dispatcher prerequisites from #296.
+
+## Required invariants
+
+- One exclusive writer/dispatcher per helper directory. Reap/fence the previous
+  process and transport before reopening. The store is not a distributed lease.
+- Persist admission, fixed goal/baselines, reducer state and outbox before effects.
+  Persistence errors poison the host. Never replay an uncertain outbox.
+- `snapshot().custody.status` is the public lifecycle: `active`, `interrupted`,
+  `reconciling`, `paused`, `blocked`, `cancelled`, `done`, `unsupported` (or `idle`
+  without a goal). The family reducer's internal status is not this lifecycle.
+- Restart/route loss is `interrupted`, not `failed`. Reconnect and explicit resume
+  wait for a newer authenticated normalized state with helper position and owner
+  online status. Saved observations and obsolete receipts cannot satisfy it.
+  Existing family reconcilers then stop, query current inventory/world/container
+  state and compare against immutable baselines before remaining work. A receipt
+  is not a progress counter; uncertain committed effects are observed, not retried.
+- Pause persists and independently sends `mc.stop`, retaining goal, baseline,
+  holdings ledger, bans and consumed IDs. No dependency on an unresolved task's
+  receipt. Stop failure never permits resume. Paused state survives reopen.
+- Cancel retains the ledger but is not resumable. Epoch advances before controls
+  dispatch; grounded model completions captured in an earlier epoch are dropped.
+  Body removal remains terminal. Never resurrect work from a delayed reply.
+- Status and stock questions use dedicated read paths, never job admission,
+  `accept()` or `drain()`. Returned facts are detached; stock receipts do not feed
+  the active/paused job reducer. Blocked work retains its original goal and a
+  closed reason code (`missing_material` or `reconciliation_required`).
+
+## Suggested host mechanism
+
+Construct `JobCustody({connector, root, body, context, authorize})` after supervisor
+retirement. `context(body)` supplies current authenticated `{owner, admission}`;
+`authorize(action, snapshot)` synchronously approves every send. Admission uses
+the existing per-family age/claim/exclusive-custody revision contracts, not wire
+or model-selected authority. Call `connect()` only after actual route appearance.
+
+Use `admit(owner, contextEvent, typedJob)` for trusted typed goals, or
+`admitGrounded(owner, asyncGrounder, contextEvent)` to capture the epoch before a
+host-validated grounding request. The grounder returns a typed job, not acts.
+Route read-only questions to `status(owner)` / `stock(owner)` instead. These APIs
+return facts, not privileged owner text. No new natural-language parser or menu
+buttons are installed by this reference API.
+
+`pause(owner)` / `cancel(owner)` may run during `drain()`: the stop is independent.
+If not draining, drain the committed stop promptly. After its receipt,
+`resume(owner)` waits for the next normalized `mc.state` before reconciling. Drain
+new work only after a fresh observation; the stock API is deliberately NOT a resume
+witness. Local pacing/refusal/transport errors are uncertainty, never receipts or
+permission to retry. Default delivery uses Connector's mandatory text gate; a
+custom delivery callback must enforce its supplied final admission fence and the
+current owner-bound text provenance contract. It must never queue stops behind
+ordinary work. The Connector reserves at most one pending stop per body in
+addition to ordinary admission slots; schema/capability/route checks still apply.
+
+## Evidence boundary
+
+`node --test minds/test/job-custody.test.js connector/test/job-custody.test.mjs`
+proves pure control transitions, disk reopen, real deterministic endpoint effects
+with lost receipts, retained goals across six families, late model fencing,
+read isolation and loopback Connector stock/stop/final-admission behavior. This is
+not a new Paper restart matrix, native kill, deployed UI, production custody,
+power-loss or fleet-scale qualification. See `recovery.README.md` for the separate
+existing #56 evidence and host contract.

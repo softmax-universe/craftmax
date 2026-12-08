@@ -1,0 +1,108 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {CustodiedJobRuntime} from '../memory/custody.js';
+import {configuration,endpoint,body} from '../test-support/recovery-endpoint.js';
+function setup(t,kind='move-block') {
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'custody-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const options={authorize:()=>true},rt=new CustodiedJobRuntime(root,body,options),c=configuration(kind),ep=endpoint(kind);
+  rt.connect(c.admission);rt.accept({body,...c.context});rt.accept({body,...c.event});
+  return {rt,c,ep,root,options};
+}
+async function settle(rt,c,ep) {
+  for(let n=0;n<30;n++) {
+    rt.observe(ep.state());await rt.drain(a=>ep.apply(a));
+    if(['done','unsupported','blocked'].includes(rt.status().status))return;
+  }
+  assert.fail('did not settle');
+}
+test('durable admission, interrupted reopen, fresh-state gate and observed delta prevent duplicate effects',async t=>{
+  const {rt,c,ep,root,options}=setup(t);
+  let landed;
+  await assert.rejects(rt.drain(a=>{
+    assert.equal(rt.snapshot().core.job.id,c.event.payload.id,'intent committed before every effect');
+    const receipt=ep.apply(a);
+    if(a.kind==='mc.dig'){landed=a;throw Error('lost receipt');}
+    return receipt;
+  }),/lost receipt/);
+  assert.ok(landed);assert.equal(rt.status().status,'interrupted');
+  const next=new CustodiedJobRuntime(root,body,options);
+  assert.equal(next.status().status,'interrupted');next.connect(c.admission);
+  await next.drain(()=>assert.fail('no work before fresh state'));
+  next.observe({});await next.drain(()=>assert.fail('invalid state is not a witness'));
+  await settle(next,c,ep);
+  assert.equal(next.status().status,'done');
+  assert.equal(ep.mutations.filter(a=>a.kind==='mc.dig').length,1);
+  assert.equal(ep.mutations.filter(a=>a.kind==='mc.place').length,1);
+  assert.equal(ep.sent.filter(a=>a.correlation_id===landed.correlation_id).length,1);
+});
+test('pause is independent of unresolved task, retains ledger, survives reopen; resume rechecks inventory/world',async t=>{
+  const {rt,c,ep,root,options}=setup(t);let late;
+  const draining=rt.drain(a=>{
+    if(a.kind==='mc.dig')return new Promise(resolve=>{late=()=>resolve(ep.apply(a));});
+    return ep.apply(a);
+  });
+  for(let n=0;n<100&&!late;n++)await new Promise(r=>setTimeout(r,1));assert.ok(late);
+  const ledger=structuredClone(rt.snapshot().core.job.baseline),epoch=rt.status().epoch;
+  rt.pause();await draining;
+  assert.equal(rt.status().status,'paused');assert.ok(rt.status().epoch>epoch);
+  assert.deepEqual(rt.snapshot().core.job.baseline,ledger);
+  const before=rt.snapshot();rt.observe(ep.state());assert.deepEqual(rt.snapshot(),before);
+  // Delivering an obsolete success may reflect a real effect, but cannot revive
+  // scheduling. The next observation, not this callback, accounts for that effect.
+  late();await new Promise(r=>setImmediate(r));assert.deepEqual(rt.snapshot(),before);
+  rt.interrupt();const next=new CustodiedJobRuntime(root,body,options);next.connect(c.admission);
+  assert.equal(next.status().status,'paused');next.resume(c.admission);
+  const start=ep.sent.length;await next.drain(()=>assert.fail('resume needs a newer state'));
+  await settle(next,c,ep);
+  const actions=ep.sent.slice(start);assert.equal(actions[0].kind,'mc.stop');
+  assert.deepEqual(actions.filter(a=>a.kind==='mc.query').slice(0,2).map(a=>a.payload.what),['inventory','nearest_blocks']);
+  assert.equal(next.status().status,'done');assert.equal(ep.mutations.filter(a=>a.kind==='mc.dig').length,1);
+});
+test('cancel is durable, monotonic and terminal for resume; late replies cannot revive goal',async t=>{
+  const {rt,c,ep,root,options}=setup(t);const epoch=rt.status().epoch;
+  rt.cancel();await rt.drain(a=>ep.apply(a));const saved=rt.snapshot();
+  assert.equal(saved.custody.status,'cancelled');assert.ok(saved.custody.epoch>epoch);
+  assert.deepEqual(rt.resume(c.admission),saved);
+  assert.throws(()=>rt.accept({kind:'llm.reply',body,correlation_id:'late',payload:{reply:{plan:[]}}}),/suspended/);
+  const reopened=new CustodiedJobRuntime(root,body,options);
+  assert.deepEqual(reopened.snapshot(),saved);
+});
+test('status reads are byte-for-byte job/outbox isolated for active and paused goals',async t=>{
+  const {rt,ep}=setup(t);
+  for(const pause of [false,true]) {
+    if(pause){rt.pause();await rt.drain(a=>ep.apply(a));}
+    const before=rt.snapshot(),current=fs.readFileSync(path.join(rt.store.directory,'CURRENT'),'utf8');
+    const view=rt.status();view.goal.params.block='minecraft:gold_block';
+    assert.deepEqual(rt.snapshot(),before);
+    assert.equal(fs.readFileSync(path.join(rt.store.directory,'CURRENT'),'utf8'),current);
+  }
+});
+test('unaccounted inventory blocks without replacing or dropping the admitted goal',async t=>{
+  const {rt,c,ep}=setup(t);rt.pause();await rt.drain(a=>ep.apply(a));rt.resume(c.admission);
+  ep.world.held={item:'minecraft:glass',count:1};await settle(rt,c,ep);
+  assert.equal(rt.status().status,'blocked');assert.equal(rt.status().reason.code,'reconciliation_required');
+  assert.deepEqual(rt.status().goal,{id:c.event.payload.id,kind:c.event.payload.kind,params:c.event.payload.params});
+  assert.equal(ep.mutations.length,0);
+});
+
+for(const kind of ['build','haul','mine','collect','come'])test(`${kind}: pause retains admitted parameters and explicit resume reconciles`,async t=>{
+  const {rt,c,ep}=setup(t,kind),goal=rt.status().goal;
+  rt.pause();await rt.drain(a=>ep.apply(a));assert.deepEqual(rt.status().goal,goal);
+  rt.resume(c.admission);await settle(rt,c,ep);assert.equal(rt.status().status,'done');
+  assert.deepEqual(rt.status().goal,goal);
+});
+
+test('pure custody control transition fences a pending model correlation without discarding ledger',t=>{
+  const {rt}=setup(t),before=rt.snapshot();
+  before.core.model={correlation_id:'delayed-model'};
+  const paused=rt.reduce(before,{kind:'custody.control',body,payload:{status:'paused'}});
+  assert.equal(paused.core.model,null);assert.deepEqual(paused.core.job.params,before.core.job.params);
+  const after=rt.reduce(paused,{kind:'llm.reply',body,correlation_id:'delayed-model',payload:{reply:{plan:[]}}});
+  assert.equal(after.custody.status,'paused');assert.equal(after.outbox.length,0);
+  assert.deepEqual(after.core.job,paused.core.job);
+  assert.equal(before.core.model.correlation_id,'delayed-model','pure transition leaves input untouched');
+});

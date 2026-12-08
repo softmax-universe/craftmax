@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {EventEmitter} from 'node:events';
+import {Connector} from '../index.mjs';
+import {JobCustody} from '../reference/job-custody.mjs';
+import {endpoint as wireEndpoint,until,bodyId} from './endpoint.mjs';
+import {configuration,endpoint,body} from '../../minds/test-support/recovery-endpoint.js';
+function setup(t) {
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'connector-custody-'));
+
+  const c=configuration('move-block'),ep=endpoint('move-block'),connector=new EventEmitter();
+  connector.routes=new Map([[body,{server:'fixture',generation:1}]]);
+  let reads=0;
+  connector.act=async(op,id,args)=>{reads++;return {source:'adapter',result:{status:'done',code:'queried',evidence:{what:'inventory',inventory:[]}}};};
+  const options={connector,root,body,context:()=>({owner:'p_owner',admission:c.admission}),authorize:()=>true,deliver:a=>ep.apply(a)};
+  const host=new JobCustody(options);t.after(()=>{host.close();fs.rmSync(root,{recursive:true,force:true});});host.connect();
+  return {root,host,connector,c,ep,options,reads:()=>reads};
+}
+test('owner pause/cancel fence an unresolved grounded model reply, even before any job exists',async t=>{
+  for(const control of ['pause','cancel']) {
+    const {host,c,ep}=setup(t);let reply;
+    const pending=host.admitGrounded('p_owner',()=>new Promise(r=>{reply=r;}),c.context);
+    host[control]('p_owner');await host.drain();const before=host.snapshot();
+    reply(c.event.payload);assert.deepEqual(await pending,{disposition:'superseded'});
+    assert.deepEqual(host.snapshot(),before);assert.equal(ep.mutations.length,0);
+  }
+});
+test('status and stock queries neither admit nor mutate active/paused goal, ledger, epoch, or outbox',async t=>{
+  const {host,c,reads}=setup(t);host.admit('p_owner',c.context,c.event.payload);
+  for(const control of [null,'pause']) {
+    if(control) {host.pause('p_owner');await host.drain();}
+    const before=host.snapshot();host.status('p_owner');await host.stock('p_owner');
+    assert.deepEqual(host.snapshot(),before);
+  }
+  assert.equal(reads(),2);assert.throws(()=>host.status('p_stranger'),/owner/);
+  await assert.rejects(host.stock('p_stranger'),/owner/);
+});
+test('route loss is interrupted, a new generation requires fresh state, old model replies never enqueue',async t=>{
+  const {host,c,connector,ep}=setup(t);host.admit('p_owner',c.context,c.event.payload);
+  let reply;const pending=host.admitGrounded('p_owner',()=>new Promise(r=>{reply=r;}),c.context);
+  connector.routes.delete(body);connector.emit('status',{server:'fixture',state:'backoff'});
+  assert.equal(host.snapshot().custody.status,'interrupted');
+  connector.routes.set(body,{server:'fixture',generation:2});host.connect();
+  const count=ep.sent.length;await host.drain();assert.equal(ep.sent.length,count);
+  reply({...c.event.payload,id:'late-job'});assert.deepEqual(await pending,{disposition:'superseded'});
+  connector.emit('notification',{message:{method:'mc.state',params:{body,data:ep.state()}}});
+  await host.drain();assert.equal(host.snapshot().custody.status,'done');
+  assert.equal(ep.mutations.filter(a=>a.kind==='mc.dig').length,1);
+});
+test('cancelled job remains cancelled after reconnect and cannot emit a hidden recovery mutation',async t=>{
+  const {host,c,connector,ep}=setup(t);host.admit('p_owner',c.context,c.event.payload);
+  host.cancel('p_owner');await host.drain();
+  connector.routes.delete(body);connector.emit('status',{});
+  connector.routes.set(body,{server:'fixture',generation:2});host.connect();
+  connector.emit('notification',{message:{method:'mc.state',params:{body,data:ep.state()}}});
+  await host.drain();assert.equal(host.status('p_owner').status,'cancelled');assert.equal(ep.mutations.length,0);
+});
+test('Connector final admission blocks superseded sends after a reentrant logger',async t=>{
+  const ep=await wireEndpoint(t);let current=true;
+  const c=new Connector({servers:[ep.config],log:e=>{if(e.direction==='to_adapter'&&e.message.method==='mc.stop')current=false;}});
+  t.after(()=>c.stop());c.start();await until(()=>c.routes.size===1);
+  const r=await c.act('mc.stop',bodyId(1),{},{admit:()=>current});
+  assert.equal(r.result.code,'host_action_superseded');assert.equal(ep.applications.length,0);
+});
+test('Connector sends an out-of-band stop despite a full ordinary pending slot',async t=>{
+  const ep=await wireEndpoint(t,{hold:true}),c=new Connector({servers:[ep.config],maxPending:1});
+  t.after(()=>c.stop());c.start();await until(()=>c.routes.size===1);
+  c.routes.get(bodyId(1)).capabilities.ops.push('mc.query');
+  const task=c.act('mc.query',bodyId(1),{what:'inventory'});await until(()=>ep.applications.length===1);
+  const stop=c.act('mc.stop',bodyId(1));await until(()=>ep.applications.length===2);
+  ep.respond(ep.latest,ep.applications[1]);assert.equal((await stop).source,'adapter');
+  c.stop();assert.equal((await task).source,'local');
+});
+test('real Connector stock query is separate from durable job admission',async t=>{
+  const ep=await wireEndpoint(t),c=new Connector({servers:[ep.config]});
+  ep.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'queried',note:'',evidence:{what:'inventory',inventory:[]}}}));
+  t.after(()=>c.stop());c.start();await until(()=>c.routes.size===1);
+  c.routes.get(bodyId(1)).capabilities.ops.push('mc.query');
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'wire-custody-'));
+  const config=configuration('move-block'),host=new JobCustody({connector:c,root,body:bodyId(1),context:()=>({owner:'p_owner',admission:config.admission}),authorize:()=>true});
+  t.after(()=>{host.close();fs.rmSync(root,{recursive:true,force:true});});host.connect();const before=host.snapshot();
+  assert.equal((await host.stock('p_owner')).evidence.what,'inventory');
+  assert.deepEqual(host.snapshot(),before);assert.equal(ep.applications.length,1);assert.equal(ep.applications[0].method,'mc.query');
+});

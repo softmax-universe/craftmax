@@ -306,11 +306,12 @@ export class Connector extends EventEmitter {
   /** No hidden queue or replay. Pacing rejection means nothing was sent.
    * Each call receives a fresh transport ID; caller correlations belong to the host.
    */
-  async act(op, body, args = {}, { deadline_s = 10, trace } = {}) {
+  async act(op, body, args = {}, { deadline_s = 10, trace, admit = () => true } = {}) {
     const route = this.routes.get(body);
     const s = this.servers.get(route?.server);
     const id = `action-${randomUUID()}`;
     const refuse = (code) => ({ id, source: 'local', result: local(code) });
+    if (typeof admit !== 'function') return refuse('bad_args');
     if (!this.running || !s?.ready || route.generation !== s.generation) return refuse('disconnected');
     if (s.draining) return refuse('draining');
     if (trace) {
@@ -345,6 +346,8 @@ export class Connector extends EventEmitter {
       // Expire absent helpers too; admission memory is bounded by recent sends,
       // not every helper ever seen during a long-lived connection.
       for (const [key, next] of s.bodyNext) if (at >= next) s.bodyNext.delete(key);
+      // One reserved stop slot per routed body, not an unbounded pacing bypass.
+      if (op === 'mc.stop') return [...s.pending.values()].some(p=>p.op==='mc.stop' && p.observation?.body===body);
       return s.pending.size >= this.options.maxPending ||
         at - s.lastSend < s.connectionGap || at < (s.bodyNext.get(body) ?? -Infinity);
     };
@@ -358,6 +361,9 @@ export class Connector extends EventEmitter {
       try {
         this.#log(s, 'to_adapter', msg);
         if (verify && !verify()) return Promise.resolve(refuse('text_suppressed'));
+        // Restrictive host fence only; it cannot bypass schema, route, text or
+        // adapter authorization. Run after reentrant hooks, before send custody.
+        if (admit() !== true) return Promise.resolve(refuse('host_action_superseded'));
       } catch {
         this.#disconnect(s, true, ws);
         return Promise.resolve(refuse('disconnected'));

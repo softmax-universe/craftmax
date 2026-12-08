@@ -1,0 +1,99 @@
+// Host integration for observed jobs. No offline queue and no network retries.
+import {CustodiedJobRuntime} from '../../minds/memory/custody.js';
+
+/** One supervisor-owned helper writer. `context` returns authenticated current
+ * {owner, admission}; `authorize` synchronously rechecks every action. This is a
+ * reference host seam, not an owner/custody discovery or distributed lease service.
+ * The caller must retire the previous dispatcher before constructing a successor. */
+export class JobCustody {
+  #connector; #runtime; #context; #body; #route; #closed=false; #fault;
+  #notification; #status; #dispatch; #authorize;
+  constructor({connector,root,body,context,authorize,deliver}) {
+    if(typeof context!=='function' || typeof authorize!=='function')throw TypeError('trusted context and authority required');
+    this.#connector=connector;this.#body=body;this.#context=context;
+    this.#authorize=authorize;
+    this.#runtime=new CustodiedJobRuntime(root,body,{authorize:(a,s)=>this.#current() && authorize(a,s)===true});
+    this.#dispatch=deliver ?? (async (a,admit)=>{
+      const r=await connector.act(a.kind,body,a.payload,{admit});
+      if(r.source!=='adapter')throw Error(`uncertain job delivery: ${r.result?.code ?? 'protocol'}`);
+      return {kind:'mc.result',body,correlation_id:a.correlation_id,payload:r.result};
+    });
+    this.#notification=({message})=>{
+      if(message.params?.body!==body || this.#closed)return;
+      try {
+        if(message.method==='body.gone')this.#interrupt('body.gone');
+        else if(message.method==='body.appeared')this.#interrupt();
+        else if(message.method==='mc.state' && this.#runtime.connected)this.#runtime.observe(message.params.data);
+      } catch(error){this.#fault=error;}
+    };
+    this.#status=()=>{if(this.#route && !this.#current())this.#interrupt();};
+    connector.on('notification',this.#notification);connector.on('status',this.#status);
+  }
+  #current() {
+    const route=this.#connector.routes.get(this.#body);
+    return !this.#closed && route && this.#route && route.server===this.#route.server
+      && route.generation===this.#route.generation;
+  }
+  #interrupt(kind='transport.disconnected') {
+    this.#route=null;
+    if(this.#runtime.connected)this.#runtime.interrupt(kind);
+  }
+  #owner(player) {
+    if(!this.#current() || this.#context(this.#body)?.owner!==player)throw Error('current owner authority required');
+    return this.#context(this.#body);
+  }
+  connect() {
+    if(this.#closed)throw Error('job host closed');
+    const route=this.#connector.routes.get(this.#body),c=this.#context(this.#body);
+    if(!route || !c?.owner || !c.admission)throw Error('fresh authenticated route and custody required');
+    if(this.#route)this.#interrupt();
+    this.#route=structuredClone(route);
+    return this.#runtime.connect(c.admission);
+  }
+  admit(player,contextEvent,job) {
+    this.#owner(player);
+    this.#runtime.accept({...structuredClone(contextEvent),body:this.#body});
+    return this.#runtime.accept({kind:'job.start',body:this.#body,payload:structuredClone(job)});
+  }
+  /** The host grounds/validates model output, never grants model-selected acts.
+   * Capture epoch before inference, then recheck both epoch and owner at admission.
+   * A delayed completion after pause/cancel/reconnect is a disposition, not work. */
+  async admitGrounded(player,ground,contextEvent) {
+    this.#owner(player);
+    const epoch=this.#runtime.status().epoch,route=structuredClone(this.#route);
+    const job=await ground();
+    if(!this.#current() || this.#route.server!==route.server || this.#route.generation!==route.generation
+      || this.#runtime.status().epoch!==epoch)return {disposition:'superseded'};
+    this.#owner(player);
+    this.admit(player,contextEvent,job);return {disposition:'admitted'};
+  }
+  pause(player) {this.#owner(player);return this.#runtime.pause();}
+  resume(player) {const c=this.#owner(player);return this.#runtime.resume(c.admission);}
+  cancel(player) {this.#owner(player);return this.#runtime.cancel();}
+  status(player) {this.#owner(player);return this.#runtime.status();}
+  /** Inventory/stock questions go straight to a read, never accept() or drain().
+   * Their receipt cannot advance a paused/active controller or replace its goal. */
+  async stock(player) {
+    this.#owner(player);const route=this.#route;
+    const r=await this.#connector.act('mc.query',this.#body,{what:'inventory'},
+      {admit:()=>this.#current() && this.#route===route && this.#context(this.#body)?.owner===player});
+    this.#owner(player);
+    if(this.#route!==route || r.source!=='adapter')throw Error('stock observation unavailable');
+    return structuredClone(r.result);
+  }
+  snapshot() {return this.#runtime.snapshot();}
+  async drain() {
+    if(this.#fault)throw this.#fault;
+    if(!this.#current())throw Error('fresh route required');
+    return this.#runtime.drain(a=>{
+      const epoch=this.#runtime.status().epoch;
+      return this.#dispatch(a,()=>this.#current() && this.#runtime.status().epoch===epoch
+        && this.#authorize(structuredClone(a),this.#runtime.snapshot())===true);
+    });
+  }
+  close() {
+    if(this.#closed)return;
+    this.#interrupt();this.#closed=true;
+    this.#connector.off('notification',this.#notification);this.#connector.off('status',this.#status);
+  }
+}
