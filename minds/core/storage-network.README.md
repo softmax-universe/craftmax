@@ -31,7 +31,10 @@ Required invariants
   raw sign/label/name/evidence strings never enter memory or any model prompt.
   Duplicate slots, bad counts and out-of-capacity slots fail closed. Routing uses
   observed source totals and free/partially filled destination stacks, in configured
-  order, and always approaches a chest before access. Walking route/reach refusals
+  order, and always approaches a chest before access. Material-only partial-stack
+  room is provisional: on `container_full`, fresh inventory and all chest views
+  must confirm zero effect before excluding that item/destination for the job and
+  trying another chest. Component identities never enter the index. Walking route/reach refusals
   park safely; no new walking planner is supplied.
 - Concurrent/queued jobs reserve independently, but physical transfers are
   deliberately serialized across the network. All chests and the assigned body's
@@ -56,7 +59,8 @@ Required invariants
   of active work, revocation, failed stop, changed custody, impossible observations,
   shortage or exhausted capacity halts the whole executor and releases outstanding
   promises. Cargo is preserved; halted instances cannot be restarted or assigned new
-  work. Do not interpret released promises as safe physical access while stop is
+  work. Disconnect also retires all halted-session Stop dispatch authority without
+  reopening terminal work or erasing its custody journal. Do not interpret released promises as safe physical access while stop is
   outstanding. A human/host must reconcile cargo and establish new exclusive
   custody before creating another instance.
 - Persist the entire JSON memory before dispatch and serialize event ingestion;

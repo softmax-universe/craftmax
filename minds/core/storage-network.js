@@ -25,10 +25,10 @@ export function initialStorageMemory({owner, session, claimRevision, custodyRevi
     || Object.keys(stackLimits).length > 128 || !Object.entries(stackLimits).every(([i,n]) => itemId(i) && [1,16,64].includes(n))) throw TypeError('trusted owner storage context required');
   return {version:1, owner, session, sessions:[session], claimRevision, custodyRevision, claim:copy(claim), members:copy(members),
     sources:copy(sources), destinations:copy(destinations), stackLimits:copy(stackLimits), index:{}, reservations:{}, jobs:[],
-    active:null, sequence:0, status:'idle', pending:null, scan:null, stops:[]};
+    active:null, sequence:0, status:'idle', connected:true, pending:null, scan:null, stops:[]};
 }
 export function storageDispatchable(action, m) {
-  if (!action) return false;
+  if (!action || !m.connected) return false;
   if (m.stops.some(s => same(s, action))) return true;
   return ['refreshing','running'].includes(m.status) && same(m.pending, action);
 }
@@ -44,7 +44,7 @@ export function storageStep(event, memory) {
   const halt = reason => {
     m.reason = reason; m.status = 'halted'; m.pending = null; m.scan = null;
     for (const j of m.jobs) { if (['queued','running'].includes(j.status)) { j.status = 'parked'; release(j); } }
-    if (!m.stops.length) for (const h of m.members) m.stops.push(emit('mc.stop', h.body, {}));
+    if (m.connected && !m.stops.length) for (const h of m.members) m.stops.push(emit('mc.stop', h.body, {}));
   };
   const approach = (body, pos, phase) => send('mc.goto', body, {...pos, y:pos.y + 1, r:1}, phase);
   const scanNext = () => {
@@ -60,6 +60,9 @@ export function storageStep(event, memory) {
       }
       const ledger = reconcile(m, j, j.cargo);
       if (!ledger) { halt('unaccounted-items'); return; }
+      // Material-only observations cannot prove component compatibility. A refused
+      // destination is excluded only after fresh holdings prove zero movement.
+      if (j.mutation?.refused) j.blockedStores.push({item:j.mutation.item, pos:copy(j.mutation.pos)});
       j.ledger = ledger; j.observed = copy(m.index); j.mutation = null;
       m.reservations[j.id] = ledger.map(l => ({item:l.item, count:l.intendedCount - l.confirmedTaken}));
       for (const item of Object.keys(m.stackLimits)) {
@@ -80,7 +83,7 @@ export function storageStep(event, memory) {
     const row = j.ledger.find(l => l.confirmedTaken < l.intendedCount);
     const kind = held ? 'mc.store' : 'mc.take', item = held?.item ?? row.item;
     const count = held ? total(j.cargo, item) : row.intendedCount - row.confirmedTaken;
-    const target = route(m, kind, item, count);
+    const target = route(m, kind, item, count, j.blockedStores);
     if (!target) { halt(kind === 'mc.take' ? 'source-shortfall' : 'capacity-exhausted'); return; }
     // Persist the intended mutation BEFORE emitting even its navigation action.
     j.mutation = {kind, item, count:target.count, pos:target.pos, actual:null};
@@ -95,7 +98,7 @@ export function storageStep(event, memory) {
     const p = event.payload;
     if (m.status !== 'disconnected' || !keys(p, ['session','claimRevision','custodyRevision']) || !token(p.session)
       || m.sessions.includes(p.session) || m.sessions.length >= 128) return {actions, memory:m};
-    m.session = p.session; m.sessions.push(p.session);
+    m.session = p.session; m.sessions.push(p.session); m.connected = true;
     if (p.claimRevision !== m.claimRevision || p.custodyRevision !== m.custodyRevision) halt('changed-custody');
     else {
       m.status = 'recovering'; m.stops = [];
@@ -108,8 +111,10 @@ export function storageStep(event, memory) {
     halt(event.kind); return {actions, memory:m};
   }
   if (event.kind === 'transport.disconnected') {
+    // Retire dispatch authority even when revocation already made work terminal.
+    m.connected = false; m.pending = null; m.scan = null; m.stops = [];
     if (['idle','ready','running','refreshing','recovering'].includes(m.status)) {
-      m.status = 'disconnected'; m.pending = null; m.scan = null; m.stops = [];
+      m.status = 'disconnected';
     }
     return {actions, memory:m};
   }
@@ -128,7 +133,7 @@ export function storageStep(event, memory) {
     if (keys(p, ['id','body','supplies']) && token(p.id) && m.members.some(h => h.body === p.body)
       && m.jobs.length < 128 && !m.jobs.some(j => j.id === p.id) && reserve(m, p.id, p.supplies)) {
       m.jobs.push({id:p.id, body:p.body, supplies:copy(p.supplies), status:'queued', baseline:null, observed:null,
-        ledger:p.supplies.map(s => ({item:s.item, intendedCount:s.count, confirmedTaken:0, confirmedStored:0})), cargo:[], mutation:null});
+        ledger:p.supplies.map(s => ({item:s.item, intendedCount:s.count, confirmedTaken:0, confirmedStored:0})), cargo:[], blockedStores:[], mutation:null});
     }
   } else if (event.kind === 'storage.run' && m.status === 'ready' && !m.active && !m.pending) {
     const j = m.jobs.find(j => j.status === 'queued'); if (j) start(j);
@@ -148,7 +153,12 @@ export function storageStep(event, memory) {
     m.pending = null;
     if (['disconnected','timed_out'].includes(r?.code)) {
       // Timed-out requests are uncertain; never blindly resend, even with new IDs.
-      m.status = 'disconnected'; m.scan = null; return {actions, memory:m};
+      m.status = 'disconnected'; m.connected = false; m.scan = null; m.stops = []; return {actions, memory:m};
+    }
+    if (a.kind === 'mc.store' && r?.status === 'rejected' && r.code === 'container_full') {
+      const j = active(); j.mutation.refused = true; j.mutation.actual = 0;
+      send('mc.query', j.body, {what:'inventory'}, 'inventory');
+      return {actions, memory:m};
     }
     if (r?.status !== 'done' || r.code !== codes[a.kind]) { halt('failed-receipt'); return {actions, memory:m}; }
     const e = r.evidence, j = active();

@@ -85,6 +85,5 @@
 - Walking haul: `minds/core/walk-haul.README.md`; reconcile every transfer with FULL inventory, not selected hand. `--only walk-haul` proves nine-slot level-ground cargo, not basement/mesh.
 - Connector hour: `connector/README.md`, `paper:hour`3600s vs smoke≠hour. Shared production text gate/approved corpus, private world-wide ledger; no bypass/retry. `verify-hour.mjs`: wire/audit/owner. Detached durable host, every-exit raw evidence commit/push; not worker lease.
 - Guard: move real visitor; observe exit before re-entry. `helper-guard` captures pre-effect state/receipts; close fences late replies. `--run-ready`≠full readiness.
-- NBR02/03: no reducer. Private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
+- NBR02/03/OWN19: no reducer. Source-pinned private script checkpoints retain receipts/reconnect, current-source assertions and mind:null; failed/prefix≠story pass.
 - OWN15: DirectMindHost/core captures both failed routes, Stops and actual replan reply before effects; product text rendering remains mandatory. No fixture assertion changes.
-- NBR02/03/OWN19: no reducer; source-pinned script checkpoints, mind:null. Failed/prefix≠story pass.

@@ -13717,7 +13717,7 @@
   },
   "minds/core/owner-team.js": {
     "classification": "pure-reducer",
-    "executableSignature": "e75af67cd3d98b96c1e5c9580fcbc4b424b0c0e0a985e35a4a6ea2bd485a0fef",
+    "executableSignature": "9c77c320ff3a5a1e7012d319e7c847f5cf9ce4db35400760c836931d4adb3eaf",
     "callsSignature": "4f1aa8c147a8f985683e61e08f5f5f20d0756f3e1b4f7f6c573bdf55607030ca",
     "callCount": 112,
     "sendSites": [
@@ -13729,6 +13729,12 @@
       }
     ],
     "imports": [
+      {
+        "kind": "ExportNamedDeclaration",
+        "specifier": "./storage-network.js",
+        "target": "minds/core/storage-network.js",
+        "signature": "ea67ab7ce90214bac56ff057df16921d2fb2d7d1af7cdd8d617ef9eafb0d5e15"
+      },
       {
         "kind": "ImportDeclaration",
         "specifier": "./index.js",
@@ -13873,6 +13879,66 @@
         "specifier": "./remaining-resume.js",
         "target": "minds/core/remaining-resume.js",
         "signature": "0adb3d3a5e285729f788d9c8ce98502d2b7b518f2cdadc422c369dbf023c93f3"
+      }
+    ]
+  },
+  "minds/core/storage-accounting.js": {
+    "classification": "pure-reducer",
+    "executableSignature": "5a6d0a5e4a19f062d734c5de890032677ed15dd42a76b8d0b14467400d3be0dd",
+    "callsSignature": "5acdd0b7c79161aeaf3ca854de26dcd24829fabfa4c8316e89719db7027ca6dd",
+    "callCount": 96,
+    "sendSites": [],
+    "imports": []
+  },
+  "minds/core/storage-network.js": {
+    "classification": "pure-reducer",
+    "executableSignature": "7da3f6bd7836f164bc35ae410f4b825c995b782553eefdaefa5fa652c46362cd",
+    "callsSignature": "48f22f11829dc8a01a96781400f275f3756c1f3f59c007b941595adb93c0ab3b",
+    "callCount": 148,
+    "sendSites": [
+      {
+        "context": "<module>/storageStep/approach",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "79da7a8c51cb5e6fd50a3dd8123301b982a1fc4764f34242faa1299a8d865612"
+      },
+      {
+        "context": "<module>/storageStep/start",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "a6de73354eb89518fb4a1cfdc492627943519336b79c44fda6639006bbb9ac82"
+      },
+      {
+        "context": "<module>/storageStep",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "a6de73354eb89518fb4a1cfdc492627943519336b79c44fda6639006bbb9ac82"
+      },
+      {
+        "context": "<module>/storageStep",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "12cfc0a963c0ad8f4eec2c4c795ff3dce06caebfffad2471c3881e32716ebc4e"
+      },
+      {
+        "context": "<module>/storageStep",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "e8fbbf44c18edf8820d84a4a11bee91fe4579bf6a04c5a83bc61b0a75f69653e"
+      },
+      {
+        "context": "<module>/storageStep",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "a6de73354eb89518fb4a1cfdc492627943519336b79c44fda6639006bbb9ac82"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./storage-accounting.js",
+        "target": "minds/core/storage-accounting.js",
+        "signature": "7a1d4866d54c2e15be50c3cc5e4e2d8159bada85cd305f484e20fec13d058090"
       }
     ]
   },
@@ -14094,6 +14160,21 @@
         "specifier": "../core/index.js",
         "target": "minds/core/index.js",
         "signature": "e7f8bb98e87ffa7d67fd62235fb24020b08b204a23ad330cddab3ad313e7455e"
+      }
+    ]
+  },
+  "minds/memory/storage-network.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "ac6bfd553cfbce5cd7d72c15a5982d5bcf6aed55a2b44e46888d3028f7fbf61c",
+    "callsSignature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "callCount": 0,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ExportAllDeclaration",
+        "specifier": "../core/storage-accounting.js",
+        "target": "minds/core/storage-accounting.js",
+        "signature": "30bbfba18a27b37d343cccffa817655f7f4c08c2162d33660c8c1ef0fa6b2727"
       }
     ]
   },

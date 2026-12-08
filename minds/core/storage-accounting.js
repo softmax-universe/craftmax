@@ -39,9 +39,10 @@ export function reserve(memory, id, supplies) {
   memory.reservations[id] = copy(supplies);
   return true;
 }
-export function route(memory, kind, item, count) {
+export function route(memory, kind, item, count, blockedStores = []) {
   const containers = kind === 'mc.take' ? memory.sources : memory.destinations;
   for (const c of containers) {
+    if (kind === 'mc.store' && blockedStores.some(s => s.item === item && coordinateKey(s.pos) === coordinateKey(c.pos))) continue;
     const view = memory.index[coordinateKey(c.pos)];
     if (!view) continue;
     const room = kind === 'mc.take' ? total(view.items, item)

@@ -10,7 +10,7 @@ const options = () => ({owner:'owner', session:'s1', claimRevision:'claim1', cus
   members:['allay','golem'].map(body => ({body, owner:'owner', inventoryStacks:body === 'allay' ? 1 : 9,
     ops:['mc.stop','mc.query','mc.goto','mc.view_container','mc.take','mc.store']})),
   sources:[container(0),container(1)], destinations:[container(2),container(3)], stackLimits:{[dirt]:64,[stone]:64}});
-function fixture(opts = options()) {
+function fixture(opts = options(), incompatible = new Set()) {
   let memory = initialStorageMemory(opts);
   const world = {[key(pos(0))]:[{slot:0,item:dirt,count:10}], [key(pos(1))]:[{slot:0,item:dirt,count:20}],
     [key(pos(2))]:[...Array.from({length:26}, (_,slot) => ({slot,item:stone,count:64})), {slot:26,item:dirt,count:60}], [key(pos(3))]:[]};
@@ -36,11 +36,18 @@ function fixture(opts = options()) {
         const held = cargo[body].find(s => s.item === p.item);
         if (held) held.count += n; else cargo[body].push({item:p.item,count:n});
       } else {
-        for (const s of slots.filter(s => s.item === p.item)) { const add = Math.min(left,cap-s.count); s.count += add; left -= add; }
+        // Independent world model: matching material need not mean matching
+        // components. Components are deliberately absent from view evidence.
+        for (const s of slots.filter(s => s.item === p.item && !incompatible.has(`${key(p)}:${s.slot}`))) {
+          const add = Math.min(left,cap-s.count); s.count += add; left -= add;
+        }
         while (left) {
           const slot = Array.from({length:27}, (_,i) => i).find(i => !slots.some(s => s.slot === i));
-          assert.notEqual(slot,undefined); const count = Math.min(left,cap); slots.push({slot,item:p.item,count}); left -= count;
+          if (slot === undefined) break;
+          const count = Math.min(left,cap); slots.push({slot,item:p.item,count}); left -= count;
         }
+        n -= left;
+        if (!n) return {status:'rejected',code:'container_full'};
         const held = cargo[body].find(s => s.item === p.item); assert.ok(held.count >= n); held.count -= n; cargo[body] = cargo[body].filter(s => s.count);
       }
       mutations.push({kind:a.kind,body,...copy(p),count:n}); evidence = {item:p.item,count:n,held:cargo[body][0] ?? null};
@@ -61,6 +68,60 @@ function fixture(opts = options()) {
   };
   return {get m(){return memory;}, set m(v){memory=v;}, world,cargo,mutations,emitted,feed,execute,receipt,drain,admit,ready,reconnect};
 }
+for (const reason of ['owner.context','storage.cancel','storage.park']) test(`halted ${reason} disconnect retires old Stop authority without reopening custody`, () => {
+  const f = fixture(); f.ready(); f.admit(); f.feed('storage.run');
+  f.drain(a => a.kind === 'mc.take'); f.execute(f.m.pending,3);
+  f.feed(reason,{id:'A'});
+  const stops = copy(f.m.stops), jobs = copy(f.m.jobs), active = f.m.active;
+  assert.ok(stops.length); assert.ok(stops.every(a => storageDispatchable(a,f.m)));
+  f.feed('transport.disconnected'); f.m = copy(f.m);
+  assert.equal(f.m.status,'halted'); assert.equal(f.m.connected,false);
+  assert.deepEqual(f.m.jobs,jobs); assert.equal(f.m.active,active);
+  assert.equal(total(f.cargo.allay,dirt),3); assert.deepEqual(f.m.reservations,{});
+  assert.ok(stops.every(a => !storageDispatchable(a,f.m)));
+  f.reconnect(); f.feed('storage.run'); f.feed('storage.refresh'); f.feed('owner.context');
+  assert.equal(f.m.status,'halted'); assert.equal(f.m.session,'s1');
+  assert.ok(stops.every(a => !storageDispatchable(a,f.m)));
+  assert.deepEqual(f.m.stops,[]); assert.equal(f.m.pending,null);
+});
+
+for (const disconnect of [false,true]) test(`incompatible partial stack reroutes only after fresh zero-effect reconciliation, disconnect=${disconnect}`, () => {
+  const f = fixture(options(),new Set([`${key(pos(2))}:26`]));
+  f.ready(); f.admit(); f.feed('storage.run'); f.drain(a => a.kind === 'mc.store');
+  const a = f.m.pending, result = f.execute(a);
+  assert.deepEqual(result,{status:'rejected',code:'container_full'});
+  f.receipt(a,result); assert.equal(f.m.pending.kind,'mc.query');
+  assert.deepEqual(f.m.jobs[0].blockedStores,[]);
+  if (disconnect) { f.feed('transport.disconnected'); f.m = copy(f.m); f.reconnect(); }
+  f.drain();
+  assert.equal(f.m.jobs[0].status,'done',f.m.reason);
+  assert.deepEqual(f.m.jobs[0].blockedStores,[{item:dirt,pos:pos(2)}]);
+  assert.equal(total(f.world[key(pos(2))],dirt),60);
+  assert.equal(total(f.world[key(pos(3))],dirt),25);
+  assert.deepEqual(f.m.jobs[0].ledger,[{item:dirt,intendedCount:25,confirmedTaken:25,confirmedStored:25}]);
+  assert.ok(f.mutations.filter(a => a.kind === 'mc.store').every(a => a.x === 3));
+  assert.deepEqual(f.cargo,{allay:[],golem:[]});
+});
+
+test('container_full with an actual effect fails closed instead of routing unaccounted cargo', () => {
+  const f = fixture(); f.ready(); f.admit(); f.feed('storage.run'); f.drain(a => a.kind === 'mc.store');
+  const a = f.m.pending; f.execute(a,1);
+  f.receipt(a,{status:'rejected',code:'container_full'}); f.drain();
+  assert.equal(f.m.status,'halted'); assert.equal(f.m.reason,'unaccounted-items');
+  assert.deepEqual(f.m.jobs[0].blockedStores,[]);
+  assert.equal(f.mutations.filter(a => a.kind === 'mc.store').length,1);
+  assert.equal(total(f.cargo.allay,dirt),9);
+});
+
+test('all incompatible destinations halt boundedly with exact cargo retained', () => {
+  const f = fixture(options(),new Set([`${key(pos(2))}:26`,`${key(pos(3))}:26`]));
+  f.world[key(pos(3))] = copy(f.world[key(pos(2))]);
+  f.ready(); f.admit(); f.feed('storage.run'); f.drain();
+  assert.equal(f.m.status,'halted'); assert.equal(f.m.reason,'capacity-exhausted');
+  assert.equal(f.m.jobs[0].blockedStores.length,2); assert.equal(total(f.cargo.allay,dirt),10);
+  assert.equal(f.mutations.filter(a => a.kind === 'mc.store').length,0);
+});
+
 test('owner-wide atomic admission isolates concurrent and queued supplies; no partial reservation', () => {
   const f = fixture(); f.ready(); f.admit('A',20); f.admit('B',11,'golem');
   assert.equal(f.m.jobs.length,1); assert.equal(available(f.m,dirt),10);

@@ -40,7 +40,8 @@ with coordinate-only accounting in `minds/core/storage-accounting.js` and a
 `minds/memory/storage-network.js` facade. The focused
 `minds/test/storage-network.test.js` suite covers atomic multi-supply admission,
 queued helpers, release, multi-chest stack capacity, partial/lost receipts,
-fresh-session stop fences and exact remainder reconciliation. Physical mutations
+fresh-session stop fences, halted-session dispatch retirement, incompatible-stack
+fallback after zero-effect reconciliation, and exact remainder reconciliation. Physical mutations
 are deliberately serialized across the network; active/queued reservations remain
 owner-wide. No signs, labels or world prose enter memory or prompts.
 
