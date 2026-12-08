@@ -13,6 +13,45 @@ final class WriteBoundary {
     private final int maxObjects;
     private final IdentityHashMap<Object, Set<Resource>> bindings = new IdentityHashMap<>();
     private final IdentityHashMap<Object, Integer> pending = new IdentityHashMap<>();
+    private final Map<Resource, NativeGraph> graphs = new HashMap<>();
+
+    /** Initial closure admission is atomic with respect to all hooked writes.
+     * Retained identities are never unbound by replacement or lease release. */
+    void bindGraph(Object root, Collection<Resource> resources, NativeGraph graph) {
+        synchronized (ledger) {
+            ledger.requireQuiescent();
+            Set<Resource> exact = Set.copyOf(resources);
+            if (exact.isEmpty()) throw new IllegalArgumentException("graph needs a resource");
+            for (Resource resource : exact) {
+                NativeGraph prior = graphs.get(resource);
+                if (prior != null && prior != graph) throw new IllegalStateException("resource graph policy changed");
+            }
+            List<Object> closure = graph.closure(root);
+            preflight(closure);
+            for (Resource resource : exact) graphs.put(resource, graph);
+            for (Object value : closure) bind(value, exact, true);
+        }
+    }
+
+    private void preflight(List<Object> closure) {
+        long additional = closure.stream().filter(value -> !bindings.containsKey(value)).count();
+        if ((long) bindings.size() + additional > maxObjects)
+            throw new IllegalStateException("native identity binding capacity exhausted");
+    }
+
+    private void propagate(Object root, Set<Resource> resources) {
+        for (Resource resource : resources) {
+            NativeGraph graph = graphs.get(resource);
+            if (graph == null) continue;
+            List<Object> closure = graph.closure(root);
+            preflight(closure);
+            // Check every descendant, not only the immediately published root.
+            for (Object value : closure) if (pending.containsKey(value)
+                && !bindings.getOrDefault(value, Set.of()).contains(resource))
+                ledger.bindingChanged(Set.of(resource));
+            for (Object value : closure) bind(value, Set.of(resource), true);
+        }
+    }
 
     WriteBoundary(CustodyLedger ledger, int maxObjects) {
         this.ledger = Objects.requireNonNull(ledger);
@@ -54,16 +93,29 @@ final class WriteBoundary {
             CustodyLedger.Write write = ledger.beginWrite(exact, site);
             pending.merge(storage, 1, Math::addExact);
             write.onCompletion(() -> {
-                int remaining = pending.get(storage) - 1;
-                if (remaining == 0) pending.remove(storage); else pending.put(storage, remaining);
+                try {
+                    // JDK collection mutations and bulk array copies may publish
+                    // multiple prebuilt graphs without any instrumented field store.
+                    // Rescan before the operation releases its admission barrier.
+                    Set<Resource> current = Set.copyOf(bindings.getOrDefault(storage, Set.of()));
+                    if (!current.isEmpty()) propagate(storage, current);
+                } catch (RuntimeException | Error failure) {
+                    ledger.stop("native publication closure failed at " + site);
+                    throw failure;
+                } finally {
+                    int remaining = pending.get(storage) - 1;
+                    if (remaining == 0) pending.remove(storage); else pending.put(storage, remaining);
+                }
             });
-            // Keep newly assigned references watched even if a future writer holds
-            // them after a world/inventory lookup has moved on. This edge inherits
-            // the already admitted operation, NOT arbitrary late binder authority.
-            // Deep graph admission remains a separate binder responsibility.
             try {
-                if (newReference != null && !exact.isEmpty()) bind(newReference, exact, true);
-            } catch (RuntimeException | Error failure) { write.failed(); throw failure; }
+                if (newReference != null && !exact.isEmpty()) {
+                    propagate(newReference, exact);
+                    bind(newReference, exact, true);
+                }
+            } catch (RuntimeException | Error failure) {
+                ledger.stop("native publication preflight failed at " + site);
+                write.failed(); throw failure;
+            }
             return write;
         }
     }

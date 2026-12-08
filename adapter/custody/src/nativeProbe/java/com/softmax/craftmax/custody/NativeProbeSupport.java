@@ -15,9 +15,22 @@ public final class NativeProbeSupport {
     private static CustodyLedger.Receipt old;
     private static final Set<String> transformed = new TreeSet<>();
     private static volatile Throwable failure;
+    private static final WriteBoundary BOUNDARY = new WriteBoundary(LEDGER, 262_144);
+    private static NativeGraph pdcGraph;
+    public static void bindPdc(Object pdc) throws Exception {
+        if (pdcGraph == null) pdcGraph = new NativeGraph(new PaperPdcGraph(pdc.getClass(), 8192), 16384, 32768);
+        long deadline = System.nanoTime() + 2_000_000_000L;
+        while (true) {
+            try { BOUNDARY.bindGraph(pdc, List.of(RESOURCE), pdcGraph); return; }
+            catch (IllegalStateException e) {
+                if (!"native mutations are still in flight".equals(e.getMessage()) || System.nanoTime() >= deadline) throw e;
+                Thread.yield();
+            }
+        }
+    }
     public static void start(Instrumentation instrumentation) {
         if (NativeProbeSupport.class.getClassLoader() != null) throw new IllegalStateException("not bootstrap");
-        BoundaryHooks.install(new WriteBoundary(LEDGER, 262_144));
+        BoundaryHooks.install(BOUNDARY);
         PaperSemanticTransformer semantic = new PaperSemanticTransformer();
         StoreTransformer stores = new StoreTransformer();
         instrumentation.addTransformer(new ClassFileTransformer() {
@@ -39,7 +52,14 @@ public final class NativeProbeSupport {
     public static void arm() {
         if (failure != null) throw new IllegalStateException("native probe transformer failed", failure);
         if (lease != null) LEDGER.release(lease);
-        lease = LEDGER.acquire("test-helper", List.of(RESOURCE));
+        long deadline = System.nanoTime() + 2_000_000_000L;
+        while (true) {
+            try { lease = LEDGER.acquire("test-helper", List.of(RESOURCE)); break; }
+            catch (IllegalStateException e) {
+                if (!"native mutations are still in flight".equals(e.getMessage()) || System.nanoTime() >= deadline) throw e;
+                Thread.yield();
+            }
+        }
         old = LEDGER.receipt(lease);
         if (!LEDGER.validate(old)) throw new AssertionError("positive test grant invalid");
     }
@@ -62,8 +82,8 @@ public final class NativeProbeSupport {
         var prior = LEDGER.receipt(lease);
         LEDGER.helperWrite(lease, List.of(RESOURCE), provenance, commit::run);
         var current = LEDGER.receipt(lease);
-        if (current.state() != CustodyLedger.State.HELD || current.helperWrites() != 1
-            || LEDGER.validate(prior) || !LEDGER.validate(current))
+        if (current.state() != CustodyLedger.State.HELD || current.helperWrites() <= prior.helperWrites()
+            || current.sequence() <= prior.sequence() || LEDGER.validate(prior) || !LEDGER.validate(current))
             throw new AssertionError("exact native helper commit failed: " + result());
         old = current;
     }

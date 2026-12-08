@@ -214,6 +214,11 @@ public final class CustodyLedger {
         return beginWrite(Set.copyOf(held.keySet()), site);
     }
 
+    synchronized void requireQuiescent() {
+        requireLive();
+        if (inFlight != 0) throw new IllegalStateException("native mutations are still in flight");
+    }
+
     synchronized void bindingChanged(Collection<Resource> resources) {
         if (inFlight == 0) return;
         // A previously unbound operation may already have passed admission.

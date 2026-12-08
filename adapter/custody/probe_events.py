@@ -96,17 +96,37 @@ def main():
                 raise AssertionError("incomplete native grant/loss evidence")
             if not any("native-helper=exact-pdc-commit state=HELD oldValid=true" in line for line in lines):
                 raise AssertionError("missing exact native helper-commit positive control")
-            if not any("native-gap=retained-pdc-byte-array-ABA state=HELD oldValid=true" in line for line in lines):
-                raise AssertionError("missing executed retained-alias coverage counterexample")
-        result = {"result": "partial-native-fences-with-alias-gap" if args.native else "event-only-custody-disproved", "productionGrants": False,
+            for alias_case in ("nested-int-array-identical", "nested-long-array-identical", "removed-old-nested-byte-array"):
+                if not any(f"native-alias-fenced={alias_case} state=LOST oldValid=false" in line for line in lines):
+                    raise AssertionError("missing nested/retained alias fence: " + alias_case)
+            if not any("native-alias-fenced=retained-pdc-byte-array-ABA state=LOST oldValid=false" in line for line in lines):
+                raise AssertionError("missing executed retained-alias synchronous fence")
+        result = {"result": "partial-native-fences-with-pdc-graph" if args.native else "event-only-custody-disproved", "productionGrants": False,
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(state)}
+        source_paths = [ROOT / "adapter/custody/probe_events.py",
+                        ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEventProbe.java",
+                        ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/ProtectionFixture.java"]
+        if args.native:
+            source_paths += sorted((ROOT / "adapter/custody/src/main/java").rglob("*.java"))
+            source_paths += sorted((ROOT / "adapter/custody/src/nativeProbe/java").rglob("*.java"))
+        result["sourceSha256"] = {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+                                  for path in source_paths}
     finally:
         subprocess.run([str(ROOT / "demo/server.sh"), "down"], cwd=ROOT, env=env, check=True, timeout=60)
-        for port in ports:
-            with socket.socket() as sock:
-                if sock.connect_ex(("127.0.0.1", port)) == 0:
-                    raise AssertionError(f"owned probe port {port} remains open")
+        cleanup_deadline = time.monotonic() + 15
+        while True:
+            open_ports = []
+            for port in ports:
+                with socket.socket() as sock:
+                    sock.settimeout(0.2)
+                    if sock.connect_ex(("127.0.0.1", port)) == 0:
+                        open_ports.append(port)
+            if not open_ports:
+                break
+            if time.monotonic() >= cleanup_deadline:
+                raise AssertionError(f"owned probe ports remain open: {open_ports}")
+            time.sleep(0.1)
     result["cleanupVerified"] = True
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")

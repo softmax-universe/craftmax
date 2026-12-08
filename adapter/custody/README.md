@@ -130,7 +130,66 @@ previously failing classes. The probe asserts the whole-method hook is actually
 present on each previously oversized method, not merely a nonthrowing transform.
 It is NOT a full writer census or graph/native acceptance gate.
 
-## Partial native attempt fences — latest executed checkpoint
+## Bounded PDC graph binding — current implementation checkpoint
+
+Required invariant is still synchronous native write fencing across the complete
+leased world/inventory/equipment/PDC scope, useful helper commits, no overlapping
+admission and exact generation/sequence receipt validation. This branch remains
+INCOMPLETE and production grants remain OFF. There is no PR or merge yet.
+
+Suggested mechanism now implemented:
+
+- `NativeGraph` performs bounded, cycle-safe identity closure. `bindGraph` requires
+  quiescence, preflights the entire closure/capacity and publishes bindings under
+  the ledger lock. Unknown nodes and policy replacement are refused.
+- `PaperPdcGraph` reads explicit pinned PDC/NBT layouts and exact bootstrap
+  HashMap/ArrayList representations, including nested compound/list tags and
+  byte/int/long backing arrays. It does not invoke plugin node getters. The
+  resource-byte hashes and field checks are input checks, NOT an exhaustive
+  writer-coverage or classloader qualification certificate.
+- Pre-publication closure binds assigned descendants; post-write closure covers
+  supported collection and bulk-array publication. Old identities stay watched.
+  Unknown publication or exhausted capacity stops the epoch, not merely a lease.
+- Completion uses CURRENT resource bindings: an initially unbound pending map can
+  become a published descendant before inserting a new graph. Invalidating only
+  the first lease and rescanning entry-time resources would allow a later acquire
+  to miss that graph. Independent review executed that counterexample; the fix
+  has a two-thread regression through insertion, completion and reacquisition.
+- The separate test agent binds an actual PDC graph; no granting probe classes or
+  qualification flag are added to production jars. Exact helper writes may have
+  multiple intercepted steps; tests require strictly advancing sequence and
+  exact fresh-receipt validity instead of a hardcoded helper-write count of one.
+
+Executed final-source verification: 78 isolated custody tests and 538 ordinary
+adapter tests pass with zero failures/errors/skips. The adapter run first failed
+three connector tests because fresh-checkout Node dependencies were absent;
+locked driver/connector installs corrected that environmental failure before
+rerunning the complete adapter suite.
+
+Actual pinned Paper observed the six prior semantic loss cases, exact native
+helper sequence advancement (sequence2), and synchronous retained-byte-array ABA
+loss BEFORE restoration. However, the expanded nested-tag test FAILED CLOSED:
+`CompoundTag` uses `it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap`, which
+the explicit reader currently refuses. This is an INCOMPLETE native acceptance
+run, not a passing qualification. Raw log, observations and source hashes are in
+`evidence/native-pdc-graph-partial.{json,log}`. The owned server was stopped and
+all three loopback ports verified closed. An earlier byte-only acceptance reached
+its PASS marker but the runner initially raced shutdown-port closure; it is not
+relabeled as a fully passing command. The runner now has bounded port-drain
+verification. Doctor was not rerun in this checkpoint.
+
+Immediate next implementation: support the exact pinned fastutil storage layout
+without opening arbitrary collection callbacks, then rerun the SAME nested PDC
+acceptance. Preserve unknown-type denial and the pending-map publication test.
+
+Remaining before production qualification: world/palette and chest ownership,
+equipment/inventory stack/component closure, resource-local semantic targets
+(the existing global hook still over-revokes detached snapshots), unsupported
+JDK views/iterators, method-handle/Unsafe/native writer qualification, atomic
+qualified acquire plus real adapter helper/resume integration. Do not treat this
+PDC graph slice as completion or enable MonitorRuntime's hard-disabled gate.
+
+## Historical partial native attempt fences
 
 Required invariant remains the synchronous write/reacquisition/receipt fence above.
 This remains INCOMPLETE; production grants are OFF, no PR/merge/deployment/signing.

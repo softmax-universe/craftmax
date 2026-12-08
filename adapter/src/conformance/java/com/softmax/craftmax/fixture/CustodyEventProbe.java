@@ -117,6 +117,8 @@ final class CustodyEventProbe {
             attempt("pdc-copyTo", () -> source.copyTo(pdc, true));
             require(Arrays.equals(pdc.get(key, PersistentDataType.BYTE_ARRAY), new byte[]{4, 5}), "PDC copy was denied");
             if (nativeProbe) {
+                Class.forName("com.softmax.craftmax.custody.NativeProbeSupport", true, null)
+                    .getMethod("bindPdc", Object.class).invoke(null, pdc);
                 nativeCall("arm");
                 Class.forName("com.softmax.craftmax.custody.NativeProbeSupport", true, null)
                     .getMethod("helper", Class.class, Class.class, Runnable.class)
@@ -125,18 +127,20 @@ final class CustodyEventProbe {
                 nativeCall("requireHeld");
                 plugin.getLogger().info("CUSTODY_EVENT_PROBE native-helper=exact-pdc-commit " + nativeCall("result"));
                 nativeCall("disarm");
-                // An executed coverage counterexample, not authority to enable
-                // production grants. The test agent has semantic entries ONLY.
+                // The test-only native PDC graph binder now watches retained
+                // backing aliases; production custody still remains unqualified.
                 nativeCall("arm");
                 Object tag = tags.get(key.toString());
                 byte[] alias = (byte[]) tag.getClass().getMethod("getAsByteArray").invoke(tag);
                 byte original = alias[0];
                 alias[0] = (byte) (original + 1);
-                alias[0] = original; // ABA is invisible to snapshot/tick equality.
+                nativeCall("requireLost"); // synchronous, before ABA restoration
+                alias[0] = original;
                 require(Arrays.equals(pdc.get(key, PersistentDataType.BYTE_ARRAY), new byte[]{4, 5}), "ABA did not restore values");
-                nativeCall("requireHeld");
-                plugin.getLogger().info("CUSTODY_EVENT_PROBE native-gap=retained-pdc-byte-array-ABA " + nativeCall("result"));
+                nativeCall("requireLost");
+                plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alias-fenced=retained-pdc-byte-array-ABA " + nativeCall("result"));
                 nativeCall("disarm");
+                nativeGraphChecks(pdc, key);
                 plugin.getLogger().info("CUSTODY_EVENT_PROBE native-transformed=" + nativeCall("transformed"));
             }
             complete = true;
@@ -195,6 +199,44 @@ final class CustodyEventProbe {
         }
         plugin.getLogger().info("CUSTODY_EVENT_PROBE operation=" + name + " events=" + observed);
         require(observed.isEmpty(), "expected the direct setter to bypass API events: " + name);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void nativeGraphChecks(org.bukkit.persistence.PersistentDataContainer pdc, NamespacedKey key) throws Exception {
+        ClassLoader loader = pdc.getClass().getClassLoader();
+        Class<?> tagType = Class.forName("net.minecraft.nbt.Tag", true, loader);
+        Class<?> compoundType = Class.forName("net.minecraft.nbt.CompoundTag", true, loader);
+        Class<?> listType = Class.forName("net.minecraft.nbt.ListTag", true, loader);
+        Map<String,Object> raw = (Map<String,Object>)pdc.getClass().getMethod("getRaw").invoke(pdc);
+        Object compound = compoundType.getConstructor().newInstance();
+        int[] ints = {7,8}; long[] longs = {9,10}; byte[] bytes = {11,12};
+        Object intTag = Class.forName("net.minecraft.nbt.IntArrayTag", true, loader).getConstructor(int[].class).newInstance((Object)ints);
+        Object longTag = Class.forName("net.minecraft.nbt.LongArrayTag", true, loader).getConstructor(long[].class).newInstance((Object)longs);
+        Object byteTag = Class.forName("net.minecraft.nbt.ByteArrayTag", true, loader).getConstructor(byte[].class).newInstance((Object)bytes);
+        compoundType.getMethod("put", String.class, tagType).invoke(compound, "ints", intTag);
+        compoundType.getMethod("put", String.class, tagType).invoke(compound, "longs", longTag);
+        compoundType.getMethod("put", String.class, tagType).invoke(compound, "bytes", byteTag);
+        Object list = listType.getConstructor(List.class).newInstance(new ArrayList<>(List.of(compound)));
+        // Publish a fully prebuilt nested tag graph via an actual JDK map call.
+        // No rebinding call follows: post-write closure must find all descendants.
+        raw.put(key + "_nested", list);
+        nativeCall("arm");
+        ints[0] = ints[0];
+        nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alias-fenced=nested-int-array-identical " + nativeCall("result"));
+        nativeCall("disarm");
+        nativeCall("arm");
+        longs[0] = longs[0];
+        nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alias-fenced=nested-long-array-identical " + nativeCall("result"));
+        nativeCall("disarm");
+        // Replacement must not discard the old graph's identity bindings.
+        raw.remove(key + "_nested");
+        nativeCall("arm");
+        bytes[0] = bytes[0];
+        nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alias-fenced=removed-old-nested-byte-array " + nativeCall("result"));
+        nativeCall("disarm");
     }
 
     private static void nativePdcCommit(org.bukkit.persistence.PersistentDataContainer pdc,
