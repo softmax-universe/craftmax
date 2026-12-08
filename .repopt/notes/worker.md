@@ -138,5 +138,5 @@
 
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- Custody: `adapter/custody/README.md`; grants OFF pending full producer/resume. Fixed maps need alias-owner resolution (views/decorators/iterators), not value recursion. Test failed-publication effects; `boundObjects()` excludes fixed bindings.
+- Custody: `adapter/custody/README.md`; grants OFF pending full producer/resume. Fixed maps need view/iterator owner resolution, not value recursion. Fixed bindings aren't in `boundObjects()`. Hosted tests lack TMPDIR: use owned Gradle fallback.
 - Low-eye: surface visibility≠action LOS. Basement cuts nearest-first; walking occlusion uses bounded ground inspection, never blind digs. TLS NDJSON: one line/write + TCP_NODELAY; preserve close/drain tests. Restart rotates delegation epoch; story traces rotate before SDK cap.

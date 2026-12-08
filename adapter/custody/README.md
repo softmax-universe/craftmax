@@ -39,15 +39,19 @@ stores, real removals, nested checked/synchronized decorators, sequenced methods
 and a writer method reference captured before acquisition. These reviews are
 narrow technical checks, NOT blind-first full-producer approval.
 
-Verification of this slice: pinned custody suite 260 tests, zero failures/errors/
-skips; fast gate 135 metrics PASS (jobs/stories NOT RUN), file-size ratchet PASS
-and doctor 125 checks PASS. The expanded native run reached actual reader/equal
-map/node/lifecycle/retained-view controls successfully, then FAILED its replacement
-identity assertion: fixture left/right order was incorrectly equated with physical
-block order. The assertion now resolves the fixture's selected DoubleChest side;
-this final fixture-only correction has NOT been rerun. Raw failed native output is
-`evidence/native-block-entity-fixture-failure.log`; do not claim final native pass.
-The chained full ordinary adapter test run did not execute after that failure.
+Verification of this slice: the corrected DoubleChest-side fixture now passes
+on actual pinned Paper in `evidence/native-block-entity-paper.json`, including
+both ProtectionFixture identical-content replacements and all 15 membership
+controls. All 96 captured source/build/fixture hashes remain unchanged during
+the run, and owned-port cleanup is verified. This remains a separate TEST ledger,
+not production authority. The prior failed fixture output is retained in
+`evidence/native-block-entity-fixture-failure.log`.
+
+Hosted CI exposed three child-JVM tests assuming TMPDIR exists. The Gradle test
+task now supplies an owned build/tmp/test fallback when the caller provides no
+scratch root. Running the suite with TMPDIR explicitly unset passes; no test was
+skipped or weakened to conceal the startup regressions. Pinned layout inputs
+remain separately opt-in; ordinary no-input runs still report those skips.
 
 Remaining: full server/world and lookup alternatives (including Imposter section
 storage), helper registration/equipment/PDC lifecycle, terminal containers/items

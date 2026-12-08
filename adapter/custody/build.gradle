@@ -37,6 +37,11 @@ shadowJar {
 test {
     dependsOn shadowJar
     systemProperty 'custody.agent', tasks.shadowJar.archiveFile.get().asFile.absolutePath
+    // TMPDIR is not guaranteed on hosted runners. Keep child-JVM logs in an
+    // owned test directory when the caller has not supplied a scratch root.
+    def scratch = System.getenv('TMPDIR') ?: layout.buildDirectory.dir('tmp/test').get().asFile.absolutePath
+    environment 'TMPDIR', scratch
+    doFirst { file(scratch).mkdirs() }
 }
 
 // Separate opt-in partial-native qualification harness. No test-support class
