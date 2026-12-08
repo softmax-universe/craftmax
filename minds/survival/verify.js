@@ -106,7 +106,7 @@ export function supportedExit(frame) {
   if(!point(frame?.pos)||!Array.isArray(frame.blocks))return false;
   const at=p=>frame.blocks.find(b=>same(b.pos,p));
   const floor=at({...frame.pos,y:frame.pos.y-1});
-  const free=p=>['minecraft:air','minecraft:cave_air','minecraft:nether_portal'].includes(at(p)?.block);
+  const free=p=>at(p)?.visible===true&&!at(p).hazard&&['minecraft:air','minecraft:cave_air','minecraft:nether_portal'].includes(at(p)?.block);
   return frame.grounded===true && floor?.visible===true && floor.solid===true && !floor.hazard
     && free(frame.pos) && free({...frame.pos,y:frame.pos.y+1});
 }

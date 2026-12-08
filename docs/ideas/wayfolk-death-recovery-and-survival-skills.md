@@ -33,7 +33,7 @@ No Paper helper survival authority, arbitrary exploration, inventory-based owner
 ## Acceptance Criteria
 
 - [x] Unit tests in `driver/test/client-survival-skills.test.mjs` and `minds/test/survival.test.js` verify all four invariants, schema-valid dispatch and checkpoint restoration.
-- [ ] Recovery refuses same-type/count foreign drops without an exclusive lease, mixed/merged entities and manifest uncertainty; only reconciled holdings reach the unfinished-job resume callback. Cold review requires equipment/cursor refusal or reconciliation, repeated-death support and durable capture even without a lease before closeout.
+- [x] Recovery refuses same-type/count foreign drops without an exclusive lease, mixed/merged entities and manifest uncertainty; only reconciled holdings reach the unfinished-job resume callback. Unsupported equipment/cursor custody persists unresolved, successive completed recoveries use distinct keys, and capture persists independently of lease authorization. Stop survives restoration and is rechecked before job resume.
 - [x] Prerequisite acts are shipped; absent feeding/breeding/trading capabilities refuse with zero effects. No private native bypass or new low-level act is added.
 - [x] Existing `client_adapter` fast checks and `bash scripts/check.sh fast` pass.
 

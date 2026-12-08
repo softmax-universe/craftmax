@@ -26,9 +26,15 @@ export function createSurvivalObserver(bot,getBridge,bodyId) {
       .filter(e=>feet.distanceTo(e.position)<=24).map(e=>({id:e.id,mob:e.name,pos:pos(e.position),visible:visible(e.position.offset(0,.5,0))}));
     if(animals.length>64)throw new Error('population_unconfirmed');
     const drops=bridge.inspectDrops?.();if(!Array.isArray(drops))throw new Error('drops_unconfirmed');
+    // Player storage alone is not the complete death custody. Preserve occupied
+    // armor/offhand/grid and cursor holdings, even though this profile cannot
+    // recover them. Never silently turn an unsupported capture into dirt-only.
+    const stack=s=>({item:itemName(s),count:s.count,complex:s.complex===true||!!s.nbt||!!s.components?.length});
+    const unsupported=(bot.inventory?.slots??[]).flatMap((s,slot)=>s&&(slot<9||slot>44)?[{slot,...stack(s)}]:[]);
+    const cursor=bot.currentWindow?.selectedItem??bot.inventory?.selectedItem;
     return {body:typeof bodyId==='function'?bodyId():bodyId,sequence:++sequence,live:o.connected===true&&!o.own.dead&&bot.health>0,
       pos:pos(feet),dimension:dimension(bot),grounded:bot.entity.onGround===true,
-      inventory:ownSlots(o).map(s=>({item:itemName(s),count:s.count,complex:s.complex===true||!!s.nbt||!!s.components?.length})),
+      inventory:ownSlots(o).map(stack),custody:{confirmed:Array.isArray(bot.inventory?.slots),unsupported,cursor:cursor?stack(cursor):null},
       blocks,animals,drops:drops.map(d=>({id:d.id,pos:pos(d.pos),item:d.name.includes(':')?d.name:`minecraft:${d.name}`,count:d.count,visible:d.visible===true}))};
   };
 }

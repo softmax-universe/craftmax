@@ -11,11 +11,12 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
   if(state.version!==1||state.body!==bodyId||!Number.isSafeInteger(state.serial)||state.serial<0
     ||!Object.hasOwn(state,'pending')||!Object.hasOwn(state,'death')||!Object.hasOwn(state,'returnTo'))throw new Error('invalid_checkpoint');
   capabilities=[...capabilities];
-  let busy=false,fenced=!!state.pending||state.blocked===true,stopped=false;
+  let busy=false,fenced=!!state.pending||state.blocked===true,stopped=state.stopped===true;
   const save=async()=>{try{await persist(copy(state));}catch(e){fenced=true;throw e;}};
   const read=async cells=>{
     const f=await observe(cells??[]);
     if(!f||f.body!==bodyId||!f.live||!point(f.pos)||!kinds.includes(f.dimension)||!Number.isSafeInteger(f.sequence))throw new Error('observation_unconfirmed');
+    if(f.custody?.confirmed===false||f.custody?.unsupported?.length||f.custody?.cursor)throw new Error('inventory_custody_unsupported');
     manifest(f.inventory);return copy(f);
   };
   const check=ctx=>{if(stopped||fenced)throw new Error('survival_fenced');if(now()>=ctx.end)throw new Error('deadline');};
@@ -51,13 +52,30 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
   };
   return Object.freeze({
     checkpoint:()=>copy(state),
-    async stop(){stopped=true;await session().act({jsonrpc:'2.0',id:`survival-stop:${++state.serial}`,method:'mc.stop',params:{body:bodyId,args:{},deadline_s:5}});await save();},
-    async recordDeath({pos,dimension,inventory,job,fence}) {
+    async stop(){
+      stopped=true;state.stopped=true;
+      const id=`survival-stop:${++state.serial}`;
+      // Persist the terminal latch, not just the native Stop receipt. A failed
+      // disk write must not suppress immediate native cancellation.
+      const results=await Promise.allSettled([save(),Promise.resolve().then(()=>session().act({jsonrpc:'2.0',id,method:'mc.stop',params:{body:bodyId,args:{},deadline_s:5}}))]);
+      const failed=results.find(r=>r.status==='rejected');if(failed)throw failed.reason;
+    },
+    async recordDeath({pos,dimension,inventory,custody=null,job,fence=null}) {
       // Must be called by the lifecycle's last-live capture, not an owner message.
-      if(busy||state.death||!point(pos)||!kinds.includes(dimension)||typeof fence!=='string'||!fence
+      if(!point(pos)||!kinds.includes(dimension)||(fence!==null&&(typeof fence!=='string'||!fence))
         ||!job||typeof job.id!=='string')throw new Error('death_capture_unconfirmed');
-      state.death={pos:copy(pos),dimension,manifest:manifest(inventory),job:copy(job),fence,status:'open'};
-      await lease(state.death);await save();
+      const d={id:`death:${bodyId}:${++state.serial}`,pos:copy(pos),dimension,inventory:copy(inventory),custody:copy(custody),job:copy(job),fence,status:'open'};
+      try {
+        d.manifest=manifest(inventory);
+        if(custody?.confirmed===false||custody?.unsupported?.length||custody?.cursor)throw new Error('inventory_custody_unsupported');
+      } catch(e){d.status='unresolved';d.error=String(e.message);}
+      if(state.death&&state.death.status!=='resumed') {
+        (state.additionalDeaths??=[]).push(d);state.blocked=true;fenced=true;
+      } else state.death=d;
+      if(busy){state.blocked=true;fenced=true;}
+      // Capturing a death has no pickup authority. Missing/revoked leases must
+      // never prevent durable recording of the unresolved obligation.
+      await save();
     },
     recover({route=[],budget=30000}={}) {return run(['mc.goto','mc.pickup','mc.query','mc.stop'],async ctx=>{
       const d=state.death;if(!d||d.status!=='open'||!Array.isArray(route)||route.length>32||!route.every(point))throw new Error('recovery_unconfirmed');
@@ -67,8 +85,13 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
         // Lease covers the entire swept route, not merely the matching drops.
         if(!['x','y','z'].every(k=>p[k]>=scope.bounds.min[k]&&p[k]<=scope.bounds.max[k])
           ||Math.hypot(p.x-before.pos.x,p.z-before.pos.z)>1||Math.abs(p.y-before.pos.y)>1)throw new Error('unsafe_route');
-        recoveryDrops(d,before,scope,false);
-        await act(ctx,'mc.goto',{...p,r:1},'arrived');before=await fresh(before);recoveryDrops(d,before,await lease(d),false);
+        const cells=[p,{...p,y:p.y-1},{...p,y:p.y+1}];
+        before=await fresh(before,cells);
+        if(!supportedExit({...before,pos:p}))throw new Error('unsafe_route');
+        recoveryDrops(d,before,await lease(d),false);
+        await act(ctx,'mc.goto',{...p,r:1},'arrived');before=await fresh(before,cells);
+        if(!same(before.pos,p)||!supportedExit(before))throw new Error('route_arrival_unconfirmed');
+        recoveryDrops(d,before,await lease(d),false);
       }
       if(!same(before.pos,d.pos))throw new Error('death_site_unreached');
       // mc.pickup is an all-nearby sweep; do not silently select one entity.
@@ -81,7 +104,12 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
       if(!equalManifest(manifest(before.inventory),d.manifest))throw new Error('recovery_unreconciled');
       d.status='reconciled';await save();
       if(typeof resumeJob!=='function')throw new Error('resume_host_required');
-      await resumeJob(copy(d.job),{key:`death:${bodyId}:${d.job.id}`,inventory:copy(before.inventory),pos:copy(before.pos)});
+      check(ctx);await lease(d);check(ctx);
+      before=await fresh(before);check(ctx);recoveryDrops(d,before,await lease(d));check(ctx);
+      if(!equalManifest(manifest(before.inventory),d.manifest)||!same(before.pos,d.pos))throw new Error('recovery_unreconciled');
+      // Persist callback uncertainty too; restoration must not duplicate resume.
+      d.status='resuming';await save();check(ctx);await lease(d);check(ctx);
+      await resumeJob(copy(d.job),{key:d.id,inventory:copy(before.inventory),pos:copy(before.pos)});
       d.status='resumed';await save();return copy(d);
     },budget);},
     pasture({pen,mob,count=1,breed=false,cap=8,budget=30000}) {return run(['mc.interact',breed?'mc.breed':'mc.feed'],async ctx=>{

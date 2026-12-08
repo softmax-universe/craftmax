@@ -59,9 +59,11 @@ for(const axis of ['x','z'])test(`portal ${axis} has bounded supported frontier 
   const placed=[];for(const q of c.frame){assert.ok(q.y===63||placed.some(a=>Math.abs(a.x-q.x)+Math.abs(a.y-q.y)+Math.abs(a.z-q.z)===1));placed.push(q);}
 });
 test('supported exit rejects missing floor, hazards, ungrounded actor and occluded floor',()=>{
-  const f={pos:p,grounded:true,blocks:[{pos:{...p,y:63},block:'minecraft:stone',solid:true,visible:true},{pos:p,block:'minecraft:nether_portal'},{pos:{...p,y:65},block:'minecraft:air'}]};
+  const f={pos:p,grounded:true,blocks:[{pos:{...p,y:63},block:'minecraft:stone',solid:true,visible:true},{pos:p,block:'minecraft:nether_portal',visible:true},{pos:{...p,y:65},block:'minecraft:air',visible:true}]};
   assert.equal(supportedExit(f),true);
   assert.equal(supportedExit({...f,grounded:false}),false);
   f.blocks[0].hazard=true;assert.equal(supportedExit(f),false);
   f.blocks[0].hazard=false;f.blocks[0].visible=false;assert.equal(supportedExit(f),false);
+  f.blocks[0].visible=true;f.blocks[2].visible=false;assert.equal(supportedExit(f),false);
+  f.blocks[2].visible=true;f.blocks[1].hazard=true;assert.equal(supportedExit(f),false);
 });

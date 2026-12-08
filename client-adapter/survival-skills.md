@@ -34,7 +34,9 @@ Suggested mechanism:
 
 `persist` must atomically durably replace the supplied checkpoint before resolving.
 The host must persist it outside public logs/model memory and reload it without
-alteration. `pending` effects and `blocked` states fence restored hosts; no old
+alteration. The writer must preserve invocation order even across concurrent Stop
+and effect completion saves (atomic rename alone is not an ordering guarantee).
+`pending` effects, terminal `stopped` latches and `blocked` states fence restored hosts; no old
 outbox is replayed. Failed/uncertain effects issue Stop and retain obligations.
 An operator must reconcile those states, not delete flags to retry. A successful
 resume callback receives an idempotency key and fresh inventory/pose; it must
@@ -57,6 +59,18 @@ This does not reconnect Minecraft or provide process-persistent account identity
 pre-death manifest before resuming the interrupted job. `mc.goto` has radius 1;
 its receipt does not prove the exact destination cell. Failure to reach the death
 cell refuses recovery rather than inventing a walked edge or progress.
+
+Captures persist before any lease check. Equipment, offhand, crafting-grid/cursor,
+complex-stack or unknown native inventory custody is retained as an unresolved
+capture, never omitted to declare plain-storage recovery complete. Unsupported
+holdings require operator reconciliation; no pickup or unfinished-job resume is
+allowed. A later distinct death after successful recovery gets a fresh durable
+resume key, even for the same job. Additional deaths while an obligation remains
+unresolved are retained without overwriting it and fence automatic continuation.
+The resume boundary rechecks cancellation and the exclusive lease after awaited
+writes; a persisted `resuming` status records callback uncertainty, not replayable
+work. Route targets require observed safe support/headroom before dispatch and
+actual foot-cell arrival afterward, not merely an `arrived` receipt.
 
 No native per-drop ownership proof exists in this profile. Therefore recovery
 requires a continuously host-enforced exclusive area lease, established before

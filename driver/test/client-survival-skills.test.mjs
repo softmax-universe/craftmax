@@ -5,6 +5,7 @@ import {Vec3} from 'vec3';
 import {validateMessage} from '../src/schema.mjs';
 import {createSurvivalSkills} from '../../client-adapter/survival-skills.mjs';
 import {createPlayerLifecycle} from '../../client-adapter/player.mjs';
+import {createSurvivalObserver} from '../../client-adapter/survival-observer.mjs';
 import {portalCells} from '../../minds/survival/verify.js';
 const p={x:1,y:64,z:1},bodyId='h_survival';
 const dirt={item:'minecraft:dirt',count:3};
@@ -118,7 +119,7 @@ test('persistence failure precedes dispatch and permanently fences the host',asy
   assert.equal(h.calls.filter(r=>r.method!=='mc.stop').length,0);
 });
 test('opt-in native death lifecycle captures last live manifest, awaits respawn and never sends respawn controls',async()=>{
-  const bot=Object.assign(new EventEmitter(),{player:{uuid:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},health:20,entity:{position:new Vec3(1,64,1),onGround:true},game:{dimension:'overworld'},entities:{},world:{raycast:()=>null},blockAt:()=>({name:'air'})});
+  const bot=Object.assign(new EventEmitter(),{inventory:{slots:[]},player:{uuid:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},health:20,entity:{position:new Vec3(1,64,1),onGround:true},game:{dimension:'overworld'},entities:{},world:{raycast:()=>null},blockAt:()=>({name:'air'})});
   let inventory=[{slot:9,name:'dirt',count:3}],captured,quits=0,closed=0;
   const dependencies={joinOwner:async()=>({bot,quit:()=>{quits++;}}),createBridge:async()=>({observe:()=>({connected:true,own:{dead:false},inventory}),inspectDrops:()=>[],close:async()=>{closed++;}}),
     createSession:({bridge})=>({close:()=>bridge.close()})};
@@ -152,4 +153,82 @@ test('blocked Nether return keeps obligation without attempting an unobserved es
   h.f.blocks=portalCells(p,'x').interior.map(pos=>({pos,block:'minecraft:nether_portal',visible:true}));
   await assert.rejects(h.skills.visitPortal({entry:p,axis:'x'}),/return_blocked/);
   assert.equal(h.calls.filter(r=>r.method==='mc.goto').length,1);assert.ok(h.skills.checkpoint().returnTo);
+});
+
+test('native equipment/offhand/cursor custody is retained and cannot resume dirt-only recovery',async()=>{
+  const slots=[];slots[5]={name:'iron_helmet',count:1};slots[45]={name:'shield',count:1};
+  const bot={inventory:{slots,selectedItem:{name:'stone',count:2}},health:20,entity:{position:new Vec3(1,64,1),onGround:true},game:{dimension:'overworld'},entities:{},world:{raycast:()=>null},blockAt:()=>({name:'air'})};
+  const observe=createSurvivalObserver(bot,()=>({observe:()=>({connected:true,own:{dead:false},inventory:[{slot:9,name:'dirt',count:3}]}),inspectDrops:()=>[]}),bodyId);
+  const snapshot=observe();assert.equal(snapshot.custody.unsupported.length,2);assert.equal(snapshot.custody.cursor.item,'minecraft:stone');
+  const h=harness();await h.skills.recordDeath({...snapshot,job:{id:'equipped'},fence:'fence'});
+  assert.equal(h.saves.at(-1).death.status,'unresolved');assert.deepEqual(h.saves.at(-1).death.custody,snapshot.custody);
+  await assert.rejects(h.skills.recover());assert.equal(h.calls.some(r=>r.method==='mc.pickup'),false);
+});
+test('complex inventory capture is durable even though native recovery is unsupported',async()=>{
+  const h=harness();await h.skills.recordDeath({pos:p,dimension:'minecraft:overworld',inventory:[{...dirt,complex:true}],job:{id:'complex'}});
+  assert.equal(h.saves.at(-1).death.status,'unresolved');assert.equal(h.saves.at(-1).death.inventory[0].complex,true);
+});
+for(const exclusiveRecovery of [undefined,()=>null,()=>({...lease,id:'revoked'})])test('death capture persists without pickup authorization',async()=>{
+  const h=harness({options:{exclusiveRecovery}});await capture(h);
+  assert.deepEqual(h.saves.at(-1).death.manifest,{'minecraft:dirt':3});
+  await assert.rejects(h.skills.recover(),/ownership/);assert.equal(h.calls.some(r=>r.method==='mc.pickup'),false);
+});
+test('successive deaths of the same unfinished job have distinct resume keys',async()=>{
+  const keys=[],h=harness({options:{resumeJob:async(_,e)=>keys.push(e.key)}});
+  for(let i=0;i<2;i++) {await capture(h);h.f.inventory=[];h.f.drops=[{id:i+1,pos:p,...dirt,visible:true}];await h.skills.recover();}
+  assert.equal(keys.length,2);assert.notEqual(keys[0],keys[1]);
+});
+test('a second unresolved death never overwrites the first obligation',async()=>{
+  const h=harness();await capture(h);const first=h.skills.checkpoint().death;await capture(h);
+  const s=h.saves.at(-1);assert.deepEqual(s.death,first);assert.equal(s.additionalDeaths.length,1);assert.equal(s.blocked,true);
+  await assert.rejects(h.skills.recover(),/fenced/);
+});
+test('explicit Stop is terminal through JSON restore with zero subsequent effects',async()=>{
+  const h=harness();await h.skills.stop();assert.equal(h.saves.at(-1).stopped,true);
+  const s=createSurvivalSkills({...h.options,checkpoint:JSON.parse(JSON.stringify(h.saves.at(-1)))});
+  await assert.rejects(s.trade(offer),/fenced/);assert.deepEqual(h.calls.map(r=>r.method),['mc.stop']);
+});
+for(const phase of ['reconciled','resuming','lease'])test(`reentrant Stop at ${phase} cannot resume unfinished work`,async()=>{
+  let resumed=0,stopping=false,h;
+  h=harness({options:{resumeJob:async()=>{resumed++;},persist:async s=>{
+    h.saves.push(structuredClone(s));
+    if(phase!=='lease'&&s.death?.status===phase&&!stopping){stopping=true;await h.skills.stop();}
+  },exclusiveRecovery:async()=>{
+    if(phase==='lease'&&h.skills.checkpoint().death?.status==='resuming'&&!stopping){stopping=true;await h.skills.stop();}
+    return lease;
+  }}});
+  await capture(h);h.f.inventory=[dirt];await assert.rejects(h.skills.recover(),/fenced/);
+  assert.equal(resumed,0);assert.equal(h.saves.at(-1).stopped,true);
+});
+for(const unsafe of ['missing','hazard','headroom','radius-only'])test(`recovery route refuses ${unsafe} rather than treating radius receipt as a walked edge`,async()=>{
+  const target={...p,x:2};
+  const h=harness({effect:async(req)=>{if(unsafe==='radius-only'&&req.method==='mc.goto')return {status:'done',code:'arrived'};}});
+  await h.skills.recordDeath({pos:target,dimension:'minecraft:overworld',inventory:[dirt],job:{id:'route'},fence:'fence'});
+  h.f.drops=[{id:1,pos:target,...dirt,visible:true}];
+  h.f.blocks=[{pos:target,block:'minecraft:air',visible:true},{pos:{...target,y:65},block:unsafe==='headroom'?'minecraft:stone':'minecraft:air',visible:true}];
+  if(unsafe!=='missing')h.f.blocks.push({pos:{...target,y:63},block:'minecraft:stone',solid:true,visible:true,hazard:unsafe==='hazard'});
+  await assert.rejects(h.skills.recover({route:[target]}),/unsafe_route|route_arrival_unconfirmed/);
+  assert.equal(h.calls.some(r=>r.method==='mc.pickup'),false);
+  assert.equal(h.calls.some(r=>r.method==='mc.goto'),unsafe==='radius-only');
+});
+test('observed safe neighboring route reconciles incidental pickups before job resume',async()=>{
+  const target={...p,x:2},h=harness({effect:async(req,f)=>{
+    if(req.method==='mc.goto'){f.inventory=[dirt];f.drops=[];}
+  }});
+  await h.skills.recordDeath({pos:target,dimension:'minecraft:overworld',inventory:[dirt],job:{id:'walked'},fence:'fence'});
+  h.f.drops=[{id:1,pos:target,...dirt,visible:true}];
+  h.f.blocks=[{pos:target,block:'minecraft:air',visible:true},{pos:{...target,y:65},block:'minecraft:air',visible:true},{pos:{...target,y:63},block:'minecraft:stone',solid:true,visible:true}];
+  assert.equal((await h.skills.recover({route:[target]})).status,'resumed');
+  assert.deepEqual(h.calls.map(r=>r.method),['mc.goto']);
+});
+test('Stop reaches native cancellation even while durable writer is delayed',async()=>{
+  let release;const pending=new Promise(resolve=>{release=resolve;});
+  const h=harness({options:{persist:async()=>pending}});
+  const stopping=h.skills.stop();await new Promise(r=>setImmediate(r));
+  assert.deepEqual(h.calls.map(r=>r.method),['mc.stop']);
+  release();await stopping;
+});
+test('missing native equipment view is captured unresolved, not inferred empty',async()=>{
+  const h=harness();await h.skills.recordDeath({pos:p,dimension:'minecraft:overworld',inventory:[dirt],custody:{confirmed:false,unsupported:[],cursor:null},job:{id:'unknown'}});
+  assert.equal(h.saves.at(-1).death.status,'unresolved');await assert.rejects(h.skills.recover());
 });
