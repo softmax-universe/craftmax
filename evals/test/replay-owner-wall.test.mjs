@@ -39,9 +39,9 @@ function fixture(t,dataClass='minor',custom={}){
   heard(text='Pip, build a wall',extra={}){host.receive(message(text,extra),c.custody);},
   finish(){host.close();capture.finish();return readTape(file);}};
 }
-test('US-OWN-11 is one fixed wall binding; storage remains unsupported',()=>{
+test('US-OWN-11 fixed wall binding preserves sibling storage binding',()=>{
  assert.equal(storyBinding({id:'US-OWN-11',fixture:'paper-product-instruction'}).mind,'product-owner-wall');
- assert.equal(storyBinding({id:'US-OWN-22',fixture:'paper-product-instruction'}).mode,'unsupported');
+ assert.equal(storyBinding({id:'US-OWN-22',fixture:'paper-product-instruction'}).mind,'product-owner-storage');
  assert.throws(()=>storyBinding({id:'US-OWN-11',fixture:'paper-away'}),/not inventoried/);
 });
 for(const dataClass of ['minor','adult'])test(`actual wall + nested DirectMindHost full checkpoint/action parity ${dataClass}`,async t=>{
@@ -114,7 +114,7 @@ test('capture parity mismatch invalidates tape and poisons host before physical 
  assert.doesNotThrow(()=>f.heard());await assert.rejects(f.host.flush(),/capture failed/);assert.throws(()=>f.host.snapshot(),/capture failed/);assert.equal(f.sent.length,0);assert.equal(f.capture.info().status,'invalid');
 });
 test('storage cannot acquire the wall observer binding',t=>{
- const f=fixture(t);assert.throws(()=>new OwnerJobsHost({...f.options,mode:'storage'}),/wall only/);
+ const f=fixture(t);assert.throws(()=>new OwnerJobsHost({...f.options,mode:'storage'}),/capture failed/);
 });
 test('actual mc.state while core receipt is pending is captured in order',async t=>{
  let release,held;const f=fixture(t);f.host.close();
