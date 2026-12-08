@@ -3,6 +3,9 @@
 - Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
 - `minds/model-port/README.md`: token refresh; no partial recordings.
+- `coglets/minecraft-villager/README.md`.
+- Forestry: `minds/core/forestry.README.md`.
+
 - Villager: `coglets/minecraft-villager/README.md`; model: `minds/model-port/`.
 - Learning: `minds/programs/LEARNING.md`; full privacy tags, durable typed expiry; confirm export/replay.
 - Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix prompts/schema/grounding + eval, not regex routers; retain safety/auth.
