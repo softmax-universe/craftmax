@@ -1,0 +1,54 @@
+name: D1 product requalification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['qualify/d1-*']
+
+permissions:
+  contents: read
+
+jobs:
+  d1-product-stories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CRAFTMAX_STATE: ${{ runner.temp }}/d1-paper
+      MC_PORT: 26665
+      RCON_PORT: 26675
+      ADAPTER_PORT: 26680
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned dependencies
+        run: |
+          for package in driver connector minds evals; do
+            npm --prefix "$package" ci --no-audit --no-fund
+          done
+      - name: Build and test reference adapter
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          (cd adapter && ./gradlew --no-daemon test jar)
+      - name: Run all fourteen real public product-story commands
+        run: |
+          trap 'demo/server.sh down' EXIT
+          demo/server.sh up
+          eval "$(demo/server.sh env)"
+          node evals/stories/d1-evidence.mjs
+          node --test evals/test/d1-product-evidence.test.mjs
+      - name: Stop owned Paper
+        if: always()
+        run: demo/server.sh down
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d1-product-requalification
+          path: |
+            docs/evidence/reply-filter/d1-product-stories.jsonl
+            ${{ runner.temp }}/d1-paper/paper.log
+            adapter/build/test-results/test/
+          if-no-files-found: error
