@@ -100,6 +100,8 @@ Player world changes clear synchronously through AFTER_PLAYER_CHANGE_LEVEL, so
 leaving and returning within one tick cannot retain a region. Spawn publishes
 one authoritative body before native insertion; synchronous ENTITY_LOAD adoption
 must not replace its runner or announce it twice.
+After synchronous task/protection callbacks, chunk persistence rechecks current
+body and roster custody so a dismissed/replaced helper cannot be resurrected.
 
 The FB-4 owner bridge opts into `minecraft.end_client_ticks`: primary and secondary
 owners use the same configured factory with normal Mineflayer physics. It frames
@@ -121,6 +123,9 @@ not establish that acceptance. Suggested mechanism: use FB-4's pinned
 `demo/fabric-server.sh` and config, installing both built Fabric jars and setting
 `demo-overlapping-claims=true` only in that disposable fixture. Do not skip suites
 or advertise capabilities that are absent.
+The deadline test compares the exact floor cell of independently read native
+XYZ with wire XYZ, then checks client agreement, stationarity and task-slot reuse;
+a floored unit cube is not contained by a radius-1.5 sphere.
 
 All endpoint work marshals through MinecraftServer.execute. A small shared
 Endpoint.connected(session) query exposes transport custody without duplicating

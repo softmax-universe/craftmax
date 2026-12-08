@@ -189,7 +189,12 @@ final class FabricRuntime implements ActionHandler {
         }
         for(FabricBody b:List.copyOf(bodies.values())) {
             if(b.entity.isRemoved()) { unloaded(b.entity); continue; }
-            b.configure(); b.runner.tick(); if(ticks%20==0 && connection!=null) state(b);
+            b.configure(); b.runner.tick();
+            // Native protection callbacks may synchronously dismiss/replace this body.
+            // Never resurrect its durable roster after the callback retired custody.
+            var current=state.helpers.get(b.helper.id());
+            if(bodies.get(b.helper.id())!=b || b.entity.isRemoved() || current==null || !current.entity().equals(b.helper.entity())) continue;
+            if(ticks%20==0 && connection!=null) state(b);
             if(b.owner()==null) b.clearSelection();
             var h=b.helper; var pos=b.entity.chunkPosition();
             state.helpers.put(h.id(),new FabricState.Helper(h.id(),h.owner(),h.name(),h.entity(),h.dimension(),pos.x(),pos.z()));

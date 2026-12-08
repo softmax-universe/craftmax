@@ -114,6 +114,30 @@ class NativePortTest {
             assertFalse(runtime.moderator.moderate("Private reply.",dataClass).dropped());
         }
     }
+    @Test void protectionCallbackDismissalCannotBeResurrectedBySameTick() throws Exception {
+        // Runner owns the original native port (not the spy); provide mock transport custody.
+        var endpoint=mock(com.softmax.craftmax.adapter.wire.Endpoint.class);
+        when(endpoint.connected(any())).thenReturn(true);
+        var field=FabricRuntime.class.getDeclaredField("endpoint"); field.setAccessible(true); field.set(runtime,endpoint);
+        runtime.connection=new Object();
+        when(entity.chunkPosition()).thenReturn(new net.minecraft.world.level.ChunkPos(0,0));
+        allowed(true); barrel.setItem(0,new ItemStack(Blocks.DIRT,12));
+        runtime.bodies.put(body.helper.id(),body); runtime.state.helpers.put(body.helper.id(),body.helper);
+        FabricContainerEvents.OPEN.register((player,pos)-> {
+            if(player==body.owner() && pos.equals(target)) {
+                try { runtime.dismiss(body.helper); } catch(java.io.IOException e) { throw new RuntimeException(e); }
+            }
+            return true;
+        });
+        List<Result> results=new ArrayList<>(); body.runner.submit(action("mc.take"),results::add);
+        assertEquals("native",body.runner.activeId()); assertTrue(results.isEmpty());
+        runtime.tick();
+        assertFalse(runtime.bodies.containsKey(body.helper.id()));
+        assertFalse(runtime.state.helpers.containsKey(body.helper.id()));
+        runtime.state.save(); assertFalse(new FabricState(dir).helpers.containsKey(body.helper.id()));
+        assertEquals(1,results.size()); assertEquals("body_gone",results.getFirst().code());
+        assertEquals(12,barrel.getItem(0).getCount()); assertTrue(hand.get().isEmpty());
+    }
     @Test void ownerSelectionClearingDoesNotAffectOtherOwners() {
         runtime.bodies.put(body.helper.id(),body);
         body.corner=new RegionSelection.Point(1,64,1);
