@@ -386,8 +386,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         // still-open old Stop button must not cancel one step of a newer job
         // while leaving its external multi-step continuation alive.
         if (a.op().equals("mc.stop")) menus.closeBody(b.id);
-        if (!Set.of("mc.reply","menu.open").contains(a.op())
-            && (!a.op().equals("mc.query") || b.runner.activeId()==null)) b.delegatedAction=a.delegation();
+        // Never relabel an executing task with a rejected incoming action.
+        if (a.op().equals("mc.stop") || b.runner.activeId()==null) b.delegatedAction=a.delegation();
         b.runner.submit(a, audited);
         if (a.id().equals(b.runner.activeId())) b.visualAction = a.op();
     }

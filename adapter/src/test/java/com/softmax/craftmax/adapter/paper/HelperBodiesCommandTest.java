@@ -321,7 +321,30 @@ class HelperBodiesCommandTest {
         helpers.handle(new Action("delegate-stop","mc.stop",body,5,Map.of(),grant),result::set);
         assertEquals("busy",result.get().code(),"delegate must never stop an owner's active movement");
         verify(runner,never()).submit(any(),any());
+        // Real runner: rejected owner submissions and synchronous queries must
+        // not replace the authority of the accepted delegated movement.
+        var port=mock(com.softmax.craftmax.adapter.core.BodyPort.class);
+        when(port.canRoam(any())).thenReturn(true);
+        when(port.position()).thenReturn(new com.softmax.craftmax.adapter.core.Vec3(0,77,0));
+        var active=new com.softmax.craftmax.adapter.core.TaskRunner(port,()->0L,(taskId,pos)->{});
+        field(b,"runner",active);
+        var away=b.getClass().getDeclaredField("away");away.setAccessible(true);
+        ((com.softmax.craftmax.adapter.core.AwayWork)away.get(b)).returned();
+        when(owner.isOnline()).thenReturn(true);
+        bukkit.when(()->Bukkit.getPlayer(id)).thenReturn(owner);
+        var movement=new AtomicReference<Result>();
+        helpers.handle(new Action("delegate-move","mc.goto",body,5,Map.of("x",0,"y",77,"z",0),grant),movement::set);
+        assertEquals("delegate-move",active.activeId(),String.valueOf(movement.get()));
+        helpers.handle(new Action("owner-busy","mc.goto",body,5,Map.of("x",1,"y",77,"z",0)),result::set);
+        assertEquals("busy",result.get().code());
+        helpers.handle(new Action("owner-query","mc.query",body,5,Map.of("what","inventory")),result::set);
+        assertEquals("delegate-move",active.activeId());
+        var binding=b.getClass().getDeclaredField("delegatedAction");binding.setAccessible(true);
+        assertEquals(grant,binding.get(b));
         command(helpers,owner,"delegate","remove","Friend");
+        pump(tasks,()->movement.get()!=null);
+        assertEquals("authority_revoked",movement.get().code());
+        assertNull(active.activeId());
         assertFalse(delegation.allowed(id,friend.getUniqueId()),"revocation is synchronous");
         pump(tasks,()->{try {return Files.exists(directory.resolve("delegates.txt"))
             && !Files.readString(directory.resolve("delegates.txt")).contains(friend.getUniqueId().toString())
