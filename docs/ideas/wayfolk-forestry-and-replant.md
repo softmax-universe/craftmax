@@ -46,9 +46,9 @@ confirmed-scaffold cleanup, pause/cancel, JSON restoration/reconnect and sapling
 Uncertain placement entries remain durable obligations, never inferred owned
 from visible dirt. Known scaffold is cleaned even when another effect is unknown.
 
-Physical forestry acceptance, final exact-head test gates/review and PR merge
-remain open. See [candidate evidence and unresolved review findings](../evidence/forestry/progress.md).
-The Paper candidate has now cut five real logs and recovered four dirt scaffold
-blocks, but complete replant/interruption acceptance is still unverified. The
-native client palette remains unchanged. Do not treat simulated tests or the
-ordinary physical regression gate as forestry-world acceptance.
+Physical forestry qualification has passed six real Paper cases, including
+matching replanting, admitted in-flight pause/disconnect and independent world
+cleanup assertions. Final-source test gates, exact-head approval, PR CI and merge
+remain open; see [qualification evidence](../evidence/forestry/progress.md).
+The native client palette remains unchanged. Simulated tests and the ordinary
+physical regression gate alone are not forestry-world acceptance.
