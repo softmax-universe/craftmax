@@ -1,0 +1,47 @@
+name: coglet-village
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  five-villager-wasm:
+    runs-on: ubuntu-latest
+    # Cold builds compile the pinned SDK twice (git guest host + checkout R3
+    # qualifier), followed by the real five-process suite. This is the job
+    # budget only; native request deadlines and Surface leases stay unchanged.
+    timeout-minutes: 35
+    env:
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: softmax-universe/coglet
+          ref: abeac8bf5bf3289170d76f4d5ff3d33e44a7046e
+          path: .coglet-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip1
+      - name: Install pinned source dependencies (no inference credentials)
+        run: |
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          cargo fetch --locked --manifest-path coglets/minecraft-helper/Cargo.toml
+          cargo fetch --locked --manifest-path coglets/minecraft-villager/Cargo.toml
+          cargo fetch --locked --manifest-path coglets/minecraft-villager/host/Cargo.toml
+          cargo fetch --locked --manifest-path coglets/minecraft-villager/local-runtime/Cargo.toml
+          cargo fetch --locked --manifest-path .coglet-source/Cargo.toml
+      - name: Actual ABI 1 WASM, five isolated memories, native work and moderated fan-out
+        run: |
+          NODE_OPTIONS="--require=$PWD/minds/test-support/no-network.cjs" \
+            python3 coglets/minecraft-villager/check.py --coglet .coglet-source --out "$RUNNER_TEMP/villager-proof"
+      - name: Five native processes through one loopback Surface (no model network)
+        run: |
+          CRAFTMAX_NATIVE_BODY="$PWD/coglets/minecraft-villager/host/target/debug/serve-body" \
+            node --test --test-concurrency=1 coglets/minecraft-villager/runtime/shutdown.test.mjs coglets/minecraft-villager/runtime/supervisor.test.mjs
