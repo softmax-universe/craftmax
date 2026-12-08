@@ -16,13 +16,26 @@ Paper 1.21.8-60 world used ports 28665/28675/28680; an EXIT trap stopped it.
 The unchanged `node evals/stories/d1-evidence.mjs` serially ran each exact
 `node evals/stories/run.mjs --id <ID> --data-class <minor|adult>` command.
 
-All 14 invocations exited zero with null error and empty stderr. The retained
-`d1-product-stories.jsonl` contains their actual stdout and 236 source hashes
-per invocation. `checkStoryExecution` accepted every row. A separate explicit
+All 14 invocations exited zero with null error and empty stderr. The initial
+PR74 capture of `d1-product-stories.jsonl` contained their actual stdout and
+236 source hashes per invocation. `checkStoryExecution` accepted every row. A separate explicit
 SHA-256 comparison against the working tree verified all 3,304 source bindings.
 This includes `driver/src/protocol.d.ts` after PR60 and the four adapter source
 files changed by PR42. Stdout is deterministic and matches the preceding
 capture; it was obtained again from real executions, not copied forward.
+
+## Concurrent main integration
+
+While PR74 CI ran, PR70 landed at main commit
+`748b7828a8eaf3df4ed049af9414578a9d8afee3`. Its independently reviewed
+public-CLI D1 capture covers the same 14 pairs on newer surveyed-build source.
+PR74 preserves that newer capture byte-for-byte rather than overwriting it with
+its older source tree. All 14 rows have zero exits, null errors and empty stderr;
+independent validation accepted all product-story views and verified all 3,332
+source bindings (238 per row) against the integrated main tree, including
+`driver/src/protocol.d.ts`. No hashes were edited to resolve the conflict.
+The initial PR74 capture remains available at commit
+`99977ad195c884970788a8da664fdabe5fd969b0` for historical comparison.
 
 ## Gate-policy distinction and scope
 
