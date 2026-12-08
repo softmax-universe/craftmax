@@ -38,7 +38,14 @@ test('opening list, none, all: persistent identity, no excluded observations or 
   await assert.rejects(f.c.next(m=>m.method==='body.appeared' && m.params.body===f.body,{timeoutMs:350}), /no matching message/);
   await refused(f);
   await open(f,'list Owner');
-  const shown=await appeared(f); assert.deepEqual(shown.params.data.owner,f.data.owner);
+  const shown=await appeared(f);
+  const {delegation_epoch:beforeEpoch,...beforeOwner}=f.data.owner;
+  const {delegation_epoch:afterEpoch,...afterOwner}=shown.params.data.owner;
+  assert.deepEqual(afterOwner,beforeOwner,'restart preserves identity and effective policy');
+  if(beforeEpoch!==undefined || afterEpoch!==undefined) {
+    assert.equal(typeof afterEpoch,'string');assert.ok(afterEpoch.length>0 && afterEpoch.length<=128);
+    assert.notEqual(afterEpoch,beforeEpoch,'restart rotates delegation authority, not identity');
+  }
   await until(()=>f.o.entityByUuid(f.e.uuid)); await agree(f,at,0.15);
   for(const bad of ['share -1','share 101','share potato','all extra','list','list Owner missing-player'])
     assert.match(await f.r.run(`helper open ${bad}`),/invalid opening/);

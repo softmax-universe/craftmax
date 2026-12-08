@@ -3,13 +3,11 @@
 - Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
 - `minds/model-port/README.md`: token refresh; no partial recordings.
-- `coglets/minecraft-villager/README.md`.
 - Forestry: `minds/core/forestry.README.md`.
 
 - Villager: `coglets/minecraft-villager/README.md`; model: `minds/model-port/`.
 - Learning: `minds/programs/LEARNING.md`; full privacy tags, durable typed expiry; confirm export/replay.
 - Hygiene: `AGENTS.md`; `python3 scripts/file_size_ratchet.py`. Fix prompts/schema/grounding + eval, not regex routers; retain safety/auth.
-- Villager: `coglets/minecraft-villager/README.md`.
 - Golem: `docs/demo/adapter.md`.
 - Fabric: `adapter/fabric/README.md`.
 
@@ -115,4 +113,4 @@
 - Voice: `examples/voice-companion/`.
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- Voice: `examples/voice-companion/`.
+- Low-eye: surface visibility≠action LOS; restart rotates delegation epoch. Long story traces rotate before SDK cap.
