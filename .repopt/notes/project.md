@@ -1,7 +1,5 @@
 # Project notes
 
-- Browser voice: `connector/voice/README.md`; offline mocks, not physical Paper.
-
 - Tickets/CM-1: sinks/digest: `connector/README.md`.
 - `docs/knowledge/`
 
