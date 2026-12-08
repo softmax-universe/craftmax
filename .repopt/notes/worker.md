@@ -62,8 +62,6 @@
 - **AIDE/MCP reference checks:**
   - Scale: `ops/aide-scale/README.md`, `node --test ops/aide-scale/*.test.mjs`; event acks start≠completion; cgroup CPU includes bwrap descendants; retain failures/stops. Pre-pointing wire rev `a9a1f31bda61bcf9602aeae132365c38727b76b2`.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
-  - Saved jobs: disposable loopback only, no endpoint overrides/retries. ONE connector,1..4 claimed owner/body slots/all families. Force-load; scoped reset/drop/comparison, body-ID kill/release (never name). Follow views: leased plot. Drain before close; serialize JSON. `CRAFTMAX_ISOLATION_PAPER=1`: foreign isolation; legacy fixtures serial. Give deferred#180.
-- Operator: README≠delivery; dry-run release default; tags/private assets≠certification. Java tests: driver+connector deps. Setup/landing: `session-gotchas.md`.
 - **AIDE & MCP:**
   - Scale: `ops/aide-scale/README.md`, `node --test ops/aide-scale/*.test.mjs`; `surface.event` ack=start≠completion. Dedicated-cgroup CPU includes bwrap descendants; retain failures/stops. Pre-pointing audit wire rev:`a9a1f31bda61bcf9602aeae132365c38727b76b2`.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
