@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { HelperRuntime } from '../memory/index.js';
 const [root, killAt = '0'] = process.argv.slice(2);
-const runtime = new HelperRuntime(root, 'commit-helper');
+const runtime = new HelperRuntime(root, 'commit-helper', {authorId:'p_owner'});
 let operations = 0;
 for (const name of ['mkdirSync', 'writeFileSync', 'fsyncSync', 'renameSync', 'rmSync']) {
   const original = fs[name];

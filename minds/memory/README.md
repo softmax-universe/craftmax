@@ -64,10 +64,10 @@ outgoing action, never arbitrary receipt evidence. Closed codes `no_path`,
 uses the route-clearance hint without retaining its explanation.
 
 `job.json.reflections` is optional for backward compatibility. Each entry is
-`{pos:{x,y,z},code,constraint,occurrences}`. At most 16 most-recent target/code
+`{pos:{x,y,z},code,constraint,occurrences,authorId,visibility}`. At most 16 most-recent target/code/scope
 entries and 4096 serialized bytes; counts saturate at 255. New target/code
 entries evict oldest hints only, never controller bans or consumed IDs. The first
-occurrence is a counter; `failureLessons(snapshot)` returns only counts >=2 for
+occurrence is a counter; `failureLessons(snapshot, {readerId})` returns only readable counts >=2 for
 explicit host planning projection. No routine reply prompt gains these facts.
 The default reducer still refuses banned actions: reflections do not reset bans
 or create automatic retries. Duplicate/stale receipts do not count again.
@@ -84,12 +84,52 @@ counts/eviction, malformed evidence, correlation/duplicate rejection, disk reope
 helper isolation and scanning committed generations for injected world text.
 This is offline memory proof, not new physical navigation acceptance.
 
+## Scoped fact privacy
+
+Required invariant: `owner_private` facts are readable only by their `authorId`,
+never by delegates, co-owners or anonymous/ambient turns. Places, typed preferences
+and failure reflections carry explicit `authorId` (`p_*`) and `visibility` tags.
+Missing/malformed visibility defaults to `owner_private`. Legacy missing/malformed
+authors normalize to `null` and are unreadable to everyone; never infer an author
+from the current owner on reopen. New explicit writes require a valid author.
+
+Suggested mechanism: use `runtime.readMemory({readerId})` or
+`memoryForReader(snapshot, {readerId, plotIds, villageIds})` for model grounding,
+status replies and listings. These return only positively projected facts, never
+controller state or outboxes. `snapshot()`/`HelperMemory.load()` remain trusted
+host checkpoint APIs, NOT reader-facing APIs. Do not pass checkpoints to prompts.
+`promptInput.named_places` without tags remains trusted turn-local host grounding;
+read all persisted/legacy facts through `memoryForReader` first. Tagged entries
+also check `readerId` before prompt projection strips their metadata.
+
+`rememberPlace`, `rememberInstruction` and `rememberPreference` accept an optional
+last metadata argument overriding the constructor's `authorId`. Explicit sharing
+requires `visibility:'plot_shared', plotId` or `visibility:'village_public', villageId`;
+scope IDs are bounded opaque identifiers. All shared readers, including the
+author, must have that exact scope in host-authenticated `plotIds` or
+`villageIds`. Incomplete shared metadata becomes private. No model reply, chat
+claim or delegate flag supplies identity/membership/sharing authority.
+
+`StorageSession` binds authors/readers to its authenticated `p_*` owner and filters
+before model dispatch. `storageRequest(event, snapshot, reader)` also filters at
+its prompt boundary. Named-place runtime job grounding requires an explicit
+`accept(event, {readerId})`; it never falls back to the author configured for writes.
+Failure hints bind to the admitted job's reader, surviving reopen without accepting
+receipt-supplied identities. Consolidation keeps author/visibility/scope distinct,
+and byte eviction cannot promote a private hint. Controller recovery state stays
+host-private and is not itself a shareable fact store.
+
+Verification: `node --test minds/test/scoped-memory-privacy.test.js` covers private,
+shared, delegate, anonymous and malformed metadata reads, actual prompt projection,
+disk sanitization and storage dispatch refusal. This introduces no delegation
+authority, production membership service or general text memories.
+
 ## Host use and crash recovery
 
-    const runtime = new HelperRuntime(dataRoot, helperId);
+    const runtime = new HelperRuntime(dataRoot, helperId, {authorId: owner});
     runtime.rememberPlace('storage', pointedPosition);
     runtime.rememberPreference('reply-style', 'brief');
-    runtime.accept(groundedJobStart);
+    runtime.accept(groundedJobStart, {readerId: owner});
     await runtime.drain(deliver);
 
 Import from `minds/memory/index.js`. A grounded move-block job may use
@@ -180,8 +220,9 @@ never added to the PR smoke budget.
 
 `consolidation.js` and `HelperRuntime.consolidate` maintain hints only, through
 the existing atomic checkpoint and single-writer guard. Legacy reflections are
-private; explicit `owner_private` and `plot_shared` scope labels survive save/load
-and never merge across scopes. No controller bans or consumed IDs are evicted.
+private and unreadable without an author; explicit author/visibility/scope tags
+survive save/load and never merge across authors or scopes. Old `scope` labels
+alone grant no sharing authority. No controller bans or consumed IDs are evicted.
 Only explicitly expiring low-value notes are pruned. See
 [`programs/LEARNING.md`](../programs/LEARNING.md) for the shared owner budget,
 idle/away gates, bounds and host-owned authentication/scheduling contract.
