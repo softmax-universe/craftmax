@@ -1,6 +1,7 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
 
 - Cogent E2E: distinguish deterministic provider + real sandbox/publication/live actions from live inference; require shown-text receipts and real registration refresh, not invented trade support.
+- Learning: test scope-preserving reflection reopen, shared owner scan caps, busy/away refusal and exact demo confirmation revocation; synthetic attestations are not native owner-edit proof.
 
 - Prompt hygiene: test schema/action/shared-def/catalog drift, hint routing plus legacy/new recording separation, and reflection disk reopen/world-prose projection. Reflection hints may evict; never clear controller bans/dedupe to manufacture repeated-failure tests. Mechanics sources must exclude later-version copper tools.
 

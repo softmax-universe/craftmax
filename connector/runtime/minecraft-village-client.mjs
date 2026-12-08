@@ -25,7 +25,10 @@ export class MinecraftVillageClient {
   // model prose still fails closed; catalog validation is NOT text authority.
   speak = async ({ op, body, args, request, deadline_s }) => {
     if (this.#contexts.has(body)) throw Error('speech already in flight');
-    const live = () => this.#current(body) && this.#now() < request.deadline;
+    // Each independent native process may have its own monotonic epoch. The
+    // trusted parent selects the calibrated clock by this original body-bound
+    // request; older zero-argument clocks remain valid on a shared epoch.
+    const live = () => this.#current(body) && this.#now(request) < request.deadline;
     if (!live()) throw Error('speech authority expired');
     const context = structuredClone(this.#contextFor(body, request));
     // Host must derive presence/class/click from authenticated observations.

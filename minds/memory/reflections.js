@@ -8,7 +8,8 @@ const constraints = Object.freeze({
 });
 const xyz = p => p && ['x', 'y', 'z'].every(k => Number.isSafeInteger(p[k]))
   && Math.abs(p.x) <= 30000000 && Math.abs(p.z) <= 30000000 && p.y >= -2048 && p.y <= 2047;
-const same = (a, b) => a.code === b.code && ['x', 'y', 'z'].every(k => a.pos[k] === b.pos[k]);
+const same = (a, b) => (a.scope ?? 'owner_private') === (b.scope ?? 'owner_private')
+  && a.code === b.code && ['x', 'y', 'z'].every(k => a.pos[k] === b.pos[k]);
 
 // Positive projection also sanitizes older/host-provided snapshots at save/load.
 export function projectReflections(rows = []) {
@@ -16,9 +17,11 @@ export function projectReflections(rows = []) {
   const out = [];
   for (const row of rows.slice(-REFLECTION_LIMIT)) {
     if (!xyz(row?.pos) || !Object.hasOwn(constraints, row?.code)
-      || !Number.isSafeInteger(row.occurrences) || row.occurrences < 1) continue;
+      || !Number.isSafeInteger(row.occurrences) || row.occurrences < 1
+      || (row.scope !== undefined && !['owner_private','plot_shared'].includes(row.scope))) continue;
     const pos = { x: row.pos.x, y: row.pos.y, z: row.pos.z };
-    out.push({ pos, code: row.code, constraint: constraints[row.code], occurrences: Math.min(255, row.occurrences) });
+    out.push({ pos, code: row.code, constraint: constraints[row.code], occurrences: Math.min(255, row.occurrences),
+      ...(row.scope === undefined ? {} : {scope:row.scope}) });
   }
   return out;
 }

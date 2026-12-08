@@ -3,6 +3,7 @@
 - Cogent E2E: `examples/cogent-e2e/README.md`; shared real AIDE loopback/Paper policy, deterministic provider, CM-1 ticket projection and no-refresh replay.
 
 - `docs/knowledge/`
+- Learning: `minds/programs/LEARNING.md` (reference only).
 
 - Tickets: `connector/README.md`.
 
