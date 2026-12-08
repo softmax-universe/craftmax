@@ -4,6 +4,8 @@ import io
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -69,6 +71,62 @@ class FixtureTests(unittest.TestCase):
             (Path(tmp) / 'fabric.pid').write_text(json.dumps({'pid': 123, 'identity': 'old'}))
             with patch.object(fixture, 'alive', return_value=False):
                 self.assertIsNone(fixture.process('fabric'))
+
+    def test_owned_child_is_stopped_before_record_removal(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
+            child = fixture.launch('fabric', [sys.executable, '-c', 'import time; time.sleep(60)'], tmp)
+            kill = os.kill
+            unlink = Path.unlink
+            signals = []
+
+            def signalled(pid, sig):
+                if sig != 0:
+                    self.assertEqual(pid, child.pid)
+                    self.assertTrue((Path(tmp) / 'fabric.pid').exists(), 'custody must survive until exit')
+                    signals.append(sig)
+                return kill(pid, sig)
+
+            def removed(path, *args, **kwargs):
+                if path.name == 'fabric.pid':
+                    self.assertFalse(fixture.alive(child.pid), 'record removal must follow confirmed exit')
+                return unlink(path, *args, **kwargs)
+
+            try:
+                self.assertEqual(fixture.process('fabric'), child.pid)
+                with patch.object(fixture.os, 'kill', side_effect=signalled), patch.object(Path, 'unlink', removed):
+                    fixture.stop()
+                self.assertEqual(signals, [fixture.signal.SIGTERM])
+                child.wait(timeout=5)
+                self.assertFalse(fixture.alive(child.pid))
+                self.assertFalse((Path(tmp) / 'fabric.pid').exists())
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                child.wait(timeout=5)
+
+    def test_pid_record_failure_reaps_new_child(self):
+        children = []
+        popen = subprocess.Popen
+
+        def started(*args, **kwargs):
+            child = popen(*args, **kwargs)
+            if args[0][0] == sys.executable:
+                children.append(child)
+            return child
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
+            try:
+                with patch.object(fixture.subprocess, 'Popen', side_effect=started), patch.object(Path, 'write_text', side_effect=OSError('record unavailable')):
+                    with self.assertRaisesRegex(OSError, 'record unavailable'):
+                        fixture.launch('fabric', [sys.executable, '-c', 'import time; time.sleep(60)'], tmp)
+                self.assertEqual(len(children), 1)
+                self.assertIsNotNone(children[0].returncode, 'launch must reap the orphan before raising')
+                self.assertFalse((Path(tmp) / 'fabric.pid').exists())
+            finally:
+                for child in children:
+                    if child.poll() is None:
+                        child.kill()
+                    child.wait(timeout=5)
 
 
 if __name__ == '__main__':

@@ -17,6 +17,9 @@ an existing world. Python 3, curl (JDK bootstrap), and Java 25 are required.
 before deleting only marked fixture server/proxy directories. Downloads/secrets
 are retained. The default state is `$XDG_CACHE_HOME/craftmax/fabric-server`
 (or `~/.cache/craftmax/fabric-server`). Set `CRAFTMAX_STATE` for isolation.
+Keep state outside the checkout: it contains disposable credentials and world
+data, which must not enter source checkpoints. CI uses `$RUNNER_TEMP` and uploads
+only explicitly named logs, not the state directory or generated properties.
 Override the four distinct loopback ports with `MC_PORT` (25865, proxy),
 `FABRIC_MC_PORT` (25866, direct vanilla 26.3), `RCON_PORT` (25875),
 `ADAPTER_PORT` (25880). Use `FABRIC_XMX` to bound heap (default 2G).
@@ -54,13 +57,45 @@ Current evidence / remaining work:
 - Fabric FB-2 does not implement `mc.pickup` or install a `cmprotect` fixture.
   The unchanged containers suite requires both; the config does not claim they
   exist. Implement genuine native fixture callbacks, never fake their replies.
+- A fresh rerun reproduced 105 tests / 10 pass / 95 fail / no skips. A separate
+  authenticated native probe confirmed `mc.pickup` returns `unsupported`,
+  `cmprotect status` is unknown, and repeated claim replies `claim already exists`.
+  In the same probe, normal owner controls moved 3.449990690142749 blocks with
+  identical client and RCON coordinates, without a kick. Shutdown then verified
+  both owned processes stopped and all four ports closed.
 - Integer vanilla teleport coordinates are centered (e.g. `0` becomes `0.5`);
   use explicit decimals when a probe requires exact integer coordinates.
 - The CI job deliberately runs all thirteen suites and is expected to fail
   until these gaps are resolved. Do not merge this work-in-progress as green.
 
 Offline fixture safety tests: `python3 demo/test_fabric_server.py` (including
-isolated concurrent cache writers). Owner framing regression:
+isolated concurrent cache writers and real owned child shutdown/record-write
+failure cleanup; nine tests). Owner framing regression:
 `node --test driver/test/owner-physics.test.mjs`. These are not physical
 conformance evidence. Native prerequisite remediation belongs in the adapter
 slice; no native implementation or assertion waivers are included here.
+
+## Native prerequisite handoff
+
+Required invariant: preserve every behavioral assertion in all thirteen suites,
+including actual native protection callbacks, inventory conservation, out-of-claim
+refusal and staged opening. Mock callbacks or advertised-but-unimplemented pickup
+do not satisfy the gate.
+
+Suggested mechanism: route native remediation to the adapter slice, then consume
+its merged jar and rerun the command above. In particular:
+
+- `FabricRuntime.java` advertises ten ops without pickup; `containers.test.mjs`
+  requires pickup as well as view/take/store, including randomized conservation.
+- The specification assigns the disposable protection-fixture mod to FB-3;
+  FB-4's containers acceptance already requires that mod. FB-2 alone is therefore
+  insufficient for this acceptance target.
+- `FabricState.claim` rejects repeats and creates 32x32 claims, while shared
+  fixtures expect repeatable setup and a boundary at x=8. Merely accepting the
+  error text would hide, not resolve, the claim-boundary mismatch.
+- Named dismissal, UUID-only class/opening commands and asynchronous RCON
+  command responses need explicit adapter/fixture compatibility work, preserving
+  the underlying lifecycle, permission, validation and persistence assertions.
+
+The blocker is native capability/fixture compatibility, not owner protocol login.
+The CI gate remains intentionally failing until these prerequisites are met.
