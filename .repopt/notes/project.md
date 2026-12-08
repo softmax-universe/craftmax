@@ -8,11 +8,8 @@
 
 - Survival: `docs/survival-body-ops.md`; kit/CI partitions: `demo/kit-selftest.md` (required gates unchanged).
 
-- Away: `minds/away/README.md`; reference tapes ≠ product OWN17; Stop/summary, no stale outbox, durable continuity. Product custody #296/#71.
+- Away: `minds/away/README.md`; current OWN17 uses full `product-away` replay, historical `reference-away` keeps durable projection. Stop/summary, no stale outbox. Product custody #296/#71.
 - Village: `minds/village-director/README.md`; one-use moderated ledger, no raw player memory/production host.
-- Living Village: `minds/village-director/README.md`; five-persona disposable `demo/village.sh up`, external model selects finite reviewed lines through one-use village provenance + ordinary text ledger/minor moderation. Raw player data never enters model memory; no production host.
-- Away: `minds/away/README.md`; reference-away tapes do not capture current product OWN17.
-- Away (#57): `minds/away/README.md`; stuck Stop/return summary, no stale outbox. Current US-OWN-17 uses product-away replay; reference-away retains historical durable-checkpoint proof only. See evals/replay/README.md.
 
 - Helper UX: permission-aware `/helper help`/Tab; spawn uses configured spelling (empty allowlist rejects). `HelperBodies` retains authorization/staff-only status. Adapter: `./gradlew test --tests '*HelperCommandTest'`.
 
