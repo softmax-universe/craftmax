@@ -123,7 +123,7 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 | [low-latency-fast-loop-aide](low-latency-fast-loop-aide.md) | ready | high | connector, examples | Low-latency fast-loop AIDE 2 execution & keepalive |
 | [fabric-26-3-adapter](fabric-26-3-adapter.md) | ready | high | adapter, driver | Fabric 26.3 / Java 25 server adapter, shared adapter-core & pluggable Host SPI |
 | [wayfolk-forestry-and-replant](wayfolk-forestry-and-replant.md) | proposed | high | minds, client_adapter | Whole-tree forestry with build protection, dirt-pillar cleanup & replanting |
-| [wayfolk-craft-chain-and-smelting](wayfolk-craft-chain-and-smelting.md) | proposed | high | minds, client_adapter | Recursive craft-chain planner & stateful furnace batching |
+| [wayfolk-craft-chain-and-smelting](wayfolk-craft-chain-and-smelting.md) | shipped | high | minds, client_adapter | Recursive craft-chain planner & stateful furnace batching |
 | [wayfolk-storage-reservations-and-capacity](wayfolk-storage-reservations-and-capacity.md) | shipped | high | minds | Owner-wide reservations, coordinate-only multi-chest routing & exact observed transfer recovery (opt-in reference seam) |
 | [wayfolk-bounded-resource-discovery](wayfolk-bounded-resource-discovery.md) | shipped | high | minds | Pure bounded discovery, walked-only return edges, protected supports; [host contract](../../minds/core/discovery.README.md) |
 | [wayfolk-site-survey-and-roads](wayfolk-site-survey-and-roads.md) | shipped | medium | minds | Job-bound empty-site surveys, confirmed safe defaults and additive ≤1-step roads; [typed host contract](../../minds/core/build-survey.README.md) |

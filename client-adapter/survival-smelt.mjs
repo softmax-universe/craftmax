@@ -4,6 +4,9 @@ import { performance } from 'node:perf_hooks';
 import { isDeepStrictEqual } from 'node:util';
 import { PortError } from './task-port.mjs';
 import { smeltOutput } from './survival-profiles.mjs';
+// Resumable, slot-aware host path shares the portable journal; the legacy
+// monolithic native path below retains its permanent interruption fence.
+export { runSmeltBatch, initialFurnaceBatch, furnaceBatchStep } from './smelt-batch.mjs';
 const movement=new Set(['position','position_look','look','flying']);
 const forbidden=new Set(['block_dig','use_item','use_entity','held_item_slot','set_creative_slot','craft_recipe_request']);
 const same=(a,b)=>a&&b&&['x','y','z'].every(k=>a[k]===b[k]);
