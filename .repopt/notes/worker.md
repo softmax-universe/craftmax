@@ -1,5 +1,7 @@
 # Worker notes
 
+- Fabric: `demo/jdk.sh --major 25 home`; `(cd adapter/fabric && ./gradlew --no-daemon check test jar)`, retain Java21 Paper gate. Loom1.19.7 needs Gradle>=9.8. Native unit item stacks require VanillaRegistries world lookup + DATA_COMPONENT_INITIALIZERS apply after Bootstrap. Install evals/driver/connector/minds deps before doctor.
+
 - `minds/model-port/`
 
 - Tickets: no POST retry; `connector/README.md`.

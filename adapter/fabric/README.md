@@ -1,4 +1,4 @@
-# Fabric adapter (FB-2 work in progress)
+# Fabric server adapter (Allay v1 / FB-2)
 
 Build independently from Paper:
 
@@ -7,43 +7,57 @@ Build independently from Paper:
 
 Pinned toolchain: Minecraft 26.3, Fabric Loader 0.20.1, Fabric API
 0.169.0+26.3, non-remapping Loom 1.19.7, Gradle 9.8.0, Java 25.
-The included core-lib build emits Java 21 bytecode from the existing core/wire
-sources. The distributable is build/libs/craftmax-fabric-adapter.jar, with
-private relocated WebSocket, schema-validator, Jackson and SnakeYAML classes.
+Loom 1.19.7 requires Gradle >=9.8. The included core-lib build emits Java 21
+bytecode from the existing core/wire sources. The distributable is
+build/libs/craftmax-fabric-adapter.jar, with private relocated WebSocket,
+schema-validator, Jackson, SnakeYAML and their additional private dependencies.
 Fabric API and Loader are host dependencies, not bundled copies.
 
+Install that jar and Fabric API on a dedicated Fabric 26.3 server. The mod is
+server-only: vanilla 26.3 clients need no mods, packets or resource packs.
 Configuration is config/craftmax/adapter.properties. Before starting, provision
 a private token file (mode 0600), with token-file pointing to it. Defaults bind
 only 127.0.0.1:25680. Transport/auth values match the shared endpoint: ws/wss/tls,
 token/mtls. TLS paths use tls.key-store, tls.password-file and tls.trust-store.
-Never expose an offline-mode disposable development server on a public interface.
+Never expose an offline-mode disposable development server publicly.
 
-The mod is server-only; no client installation or custom packets are required.
 /helper claim creates a non-overlapping 32x32 full-height reference plot centered
-on the player. /helper spawn <name> creates one Allay per owner. Administrative
-open/class/kill/release require native gamemaster permission. Minor is the
-persisted default data class. Allay vanilla AI, interaction/duplication and
-pickup are fenced only for tagged CraftMax helpers; wild Allays remain vanilla.
-Replies go privately to the owner through the shared deterministic demo moderator.
-The deterministic moderator is not a production classifier.
+on the player. /helper spawn <name> creates one Allay per owner; dismiss removes
+it. /helper status and help describe availability. Administrative open/class/
+kill/release require native gamemaster permission. Minor is the persisted default
+data class. Allay vanilla AI, interaction/duplication and pickup are fenced only
+for tagged CraftMax helpers; wild Allays remain vanilla. Tagged bodies enforce
+[AI] names and hold one stack. Helpers only work while the owner is online in
+the same dimension; /helper away off is the only MVP away mode.
 
-Current limitations / required follow-up before claiming FB-2 finished:
+Replies are private owner system messages through the shared deterministic demo
+moderator. This hook is mandatory but is not a production classifier. Claims,
+kill state, player data classes and opening policy persist under config/craftmax.
+An unreadable safety snapshot or failed audit locks/refuses work rather than
+silently unlocking. actions.jsonl records terminal receipts.
 
-- Final native behavior tests and exact-head cold review are still required.
-- Existing Paper check/test/jar passed during implementation, and the first
-  Fabric check/test/jar passed eight tests. After adding two further tests,
-  command registration exposed a missing native registry bootstrap in its test;
-  the bootstrap fix has been written but not yet rerun.
-- Native Loom runServer boot was exercised on 26.3/Java25: the first attempt
-  correctly refused a token with unsafe permissions; the corrected private
-  token boot reached an authenticated-endpoint listener on loopback. This is
-  a development-classpath boot, not packaged-jar behavior/conformance proof.
-- Double chests are conservatively refused, offline work stays off, and the
-  full Host SPI, walking bodies, villagers, menus and optional acts are FB-3.
-- Strengthen native port/permission/cancellation/schema tests; verify placement
-  and container protection hooks, state cadence, equipment count publication,
-  helper adoption/unload/death persistence, and packaged mod boot before landing.
+Native break operations invoke Fabric's owner-attributed BEFORE break veto;
+placement invokes the block-use veto at the supporting face; container view and
+transfers invoke block-use before disclosure or mutation. A non-PASS use result
+fails closed. Native locks and canOpen also apply. Callback custody, block/hand
+and container snapshots are rechecked before effects. Double chests are
+conservatively refused in this MVP rather than exposing an unchecked other half.
+The richer pluggable host SPI, walking bodies, villagers, menus and offline/optional
+acts belong to FB-3. Other protection mods must subscribe to these standard Fabric
+events; the MVP does not emulate every possible mod's custom mixin policy.
 
-Required invariant: no out-of-claim mutation or inventory disclosure, no replay
-on disconnect, persisted kill state, owner-only moderated replies, exact shared
-wire schemas and no client mods. Suggested mechanisms above are not waivers.
+All endpoint work marshals through MinecraftServer.execute. A small shared
+Endpoint.connected(session) query exposes transport custody without duplicating
+wire logic: replacing/closing a socket invalidates old native work even before
+the queued lifecycle callback cancels it. Reconnect never resubmits work. Per-body
+state publication reuses core StateCadence and the endpoint's advertised limit.
+
+Verification includes native Minecraft item/block/container types on mocked
+server ports (claims, native use/break vetoes, callback snapshot fences, conservation,
+thread guard, pending-work disconnect, persisted kill), commands, persisted state,
+JDK selection/platform URLs, and shaded-jar-only schema loading/packaging checks.
+A disposable real dedicated server was also booted with the packaged jar, completed
+an authenticated hello and audited an unknown-body refusal; console kill persisted
+and clean shutdown exited zero. This is startup/transport proof, not physical
+Allay/client conformance. The full disposable fixture and 26.3 owner connectivity
+are FB-4; do not label unit/mock or startup evidence as that conformance gate.

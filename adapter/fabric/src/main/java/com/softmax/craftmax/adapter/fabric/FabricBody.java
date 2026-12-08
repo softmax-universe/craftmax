@@ -32,9 +32,10 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     final FabricState.Helper helper;
     final Allay entity;
     final TaskRunner runner;
+    final StateCadence cadence = new StateCadence(System::nanoTime);
     FabricBody(FabricRuntime runtime, FabricState.Helper helper, Allay entity) {
         this.runtime = runtime; this.helper = helper; this.entity = entity;
-        runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000, (task, pos) -> runtime.emit("mc.stuck", this, Map.of("task", task, "pos", pos)));
+        runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000, (task, pos) -> runtime.emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
         configure();
     }
     void configure() {
@@ -54,7 +55,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public Vec3 ownerPosition() { ServerPlayer p = owner(); return p == null ? null : new Vec3(p.getX(), p.getY(), p.getZ()); }
     @Override public String workRefusal() {
         if (entity.isRemoved() || !entity.isAlive()) return "body_gone";
-        if (runtime.connection == null || !runtime.endpoint.connected()) return "disconnected";
+        if (runtime.connection == null || !runtime.endpoint.connected(runtime.connection)) return "disconnected";
         if (runtime.state.kills.killed(helper.id()) || !runtime.audit.healthy() || !runtime.healthy) return "killed";
         if (!runtime.state.opening.allows(helper.owner())) return "switched_off";
         if (owner() == null) return "owner_away";
@@ -138,6 +139,11 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     @Override public long breakMillis(Action a) { return Math.max(1, (long)(level().getBlockState(at(a)).getDestroySpeed(level(),at(a))*7500)); }
     @Override public void progress(Action a, float fraction) { if (claimed(at(a))) level().destroyBlockProgress(entity.getId(), at(a), fraction <= 0 ? -1 : Math.min(9,(int)(fraction*10))); }
+    boolean useAllowed(BlockPos p, Direction face) {
+        return net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(
+            owner(), level(), net.minecraft.world.InteractionHand.MAIN_HAND,
+            new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(p), face, p, false)) == net.minecraft.world.InteractionResult.PASS;
+    }
     @Override public Result commit(Action a, String original, BooleanSupplier active) {
         runtime.assertThread(); String gate = check(a, original); if (gate != null) return interrupted(gate);
         if (!active.getAsBoolean()) return interrupted("cancelled");
@@ -145,7 +151,12 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         boolean dig = a.op().equals("mc.dig");
         // Fabric's player break hook attributes the native protection veto to the owner.
         if (dig && !net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level(), owner(), p, before, level().getBlockEntity(p))) return interrupted("protected");
-        if (!active.getAsBoolean() || check(a, original) != null || !ItemStack.matches(oldHand,hand())) return interrupted("world changed during callback");
+        BlockPos supporting = dig ? null : support(a);
+        BlockState supportBefore = supporting == null ? null : level().getBlockState(supporting);
+        if (!dig && (supporting == null || !useAllowed(supporting, Direction.getApproximateNearest(p.getX()-supporting.getX(), p.getY()-supporting.getY(), p.getZ()-supporting.getZ())))) return interrupted("protected");
+        if (!active.getAsBoolean() || check(a, original) != null || !ItemStack.matches(oldHand,hand())
+            || !level().getBlockState(p).equals(before)
+            || supporting != null && !level().getBlockState(supporting).equals(supportBefore)) return interrupted("world changed during callback");
         BlockState after = dig ? Blocks.AIR.defaultBlockState() : requested(a).defaultBlockState();
         if (!level().setBlock(p, after, Block.UPDATE_CLIENTS)) return interrupted("world refused change");
         ItemStack next = dig ? oldHand.isEmpty() ? new ItemStack(before.getBlock()) : oldHand.copyWithCount(oldHand.getCount()+1) : oldHand.copyWithCount(oldHand.getCount()-1);
@@ -202,10 +213,21 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if(c instanceof ShulkerBoxBlockEntity && !level().getBlockState(p.relative(s.getValue(net.minecraft.world.level.block.ShulkerBoxBlock.FACING))).isAir()) return "out_of_reach";
         return null;
     }
+    static boolean sameContents(Container c, ItemStack[] expected) {
+        if(c.getContainerSize()!=expected.length) return false;
+        for(int i=0;i<expected.length;i++) if(!ItemStack.matches(c.getItem(i),expected[i])) return false;
+        return true;
+    }
     @Override public Result commit(Action a, BooleanSupplier active) {
         runtime.assertThread(); String gate = check(a); if(gate != null) return Result.rejected(gate,"container refused");
         if(!active.getAsBoolean()) return interrupted("cancelled");
         BlockPos p=at(a); BaseContainerBlockEntity c=container(p);
+        BlockState originalBlock=level().getBlockState(p); ItemStack originalHand=hand().copy();
+        ItemStack[] originalItems=new ItemStack[c.getContainerSize()];
+        for(int i=0;i<originalItems.length;i++) originalItems[i]=c.getItem(i).copy();
+        if(!useAllowed(p, Direction.UP)) return Result.rejected("not_in_claim", "protected container");
+        if(!active.getAsBoolean() || check(a)!=null || container(p)!=c || !level().getBlockState(p).equals(originalBlock)
+            || !ItemStack.matches(originalHand,hand()) || !sameContents(c,originalItems)) return interrupted("container changed during callback");
         if(a.op().equals("mc.view_container")) {
             List<Map<String,Object>> items=new ArrayList<>();
             for(int i=0;i<c.getContainerSize();i++) { ItemStack s=c.getItem(i); if(!s.isEmpty()) items.add(Map.of("slot",i,"item",itemId(s),"count",s.getCount())); }
@@ -239,7 +261,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             if(moved==0) return Result.rejected("container_full","nothing transferable");
             nextHand.shrink(moved);
         }
-        if(!active.getAsBoolean() || check(a)!=null || container(p)!=c) return interrupted("container changed");
+        if(!active.getAsBoolean() || check(a)!=null || container(p)!=c || !ItemStack.matches(originalHand,hand())
+            || !sameContents(c,originalItems) || !level().getBlockState(p).equals(originalBlock)) return interrupted("container changed");
         for(int i=0;i<next.length;i++) c.setItem(i,next[i]); c.setChanged(); hand(nextHand);
         Map<String,Object> evidence=new LinkedHashMap<>(); evidence.put("item",itemId(exemplar)); evidence.put("count",moved); evidence.put("held",held());
         return new Result("done",take?"taken":"stored","",evidence);

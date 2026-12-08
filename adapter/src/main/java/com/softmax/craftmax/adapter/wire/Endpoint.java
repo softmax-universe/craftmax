@@ -132,6 +132,12 @@ public final class Endpoint extends WebSocketServer {
 		return c != null && c.ws.isOpen();
 	}
 
+    /** Transport-thread custody check for an already admitted server-thread task. */
+    public boolean connected(Object session) {
+        Conn c = active.get();
+        return c != null && c.session == session && c.ready && c.ws.isOpen();
+    }
+
 	@Override public void onStart() {
 		log.info("endpoint listening on " + cfg.bind() + ":" + getPort());
 		// A bound socket is visible before this callback. Shutdown may already have begun.

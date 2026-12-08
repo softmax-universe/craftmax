@@ -109,10 +109,10 @@ final class FabricRuntime implements ActionHandler {
         if(!visible(b)) return;
         emit("body.appeared",b,Map.of("kind","allay","name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",state.dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work","off"),"pos",TaskRunner.pos(b.position()),"capabilities",Map.of("moves","fly","inventory_stacks",1,"ops",OPS,"handoff",false,"data_class",true)));
     }
-    void state(FabricBody b) { if(visible(b)) emit("mc.state",b,b.state()); }
+    void state(FabricBody b) { if(connection != null && visible(b)) b.cadence.publish(endpoint.statePerSMax(), () -> emit("mc.state",b,b.state())); }
     @Override public void opened(Object c) {
         assertThread(); for(FabricBody b:bodies.values()) b.runner.cancel("disconnected");
-        connection=c; sessionId=UUID.randomUUID().toString(); for(FabricBody b:bodies.values()) { appeared(b); state(b); }
+        connection=c; sessionId=UUID.randomUUID().toString(); for(FabricBody b:bodies.values()) { b.cadence.reset(); appeared(b); state(b); }
     }
     @Override public void closed(Object c) {
         assertThread(); if(connection!=c) return; connection=null;
@@ -167,8 +167,11 @@ final class FabricRuntime implements ActionHandler {
     }
     void stop() {
         assertThread(); stopping=true; connection=null; bodies.values().forEach(b->b.runner.cancel("disconnected"));
-        try { state.save(); endpoint.shutdown(); }
+        try { state.save(); }
         catch(IOException e) { throw new IllegalStateException("cannot save Fabric state",e); }
-        catch(InterruptedException e) { Thread.currentThread().interrupt(); }
+        finally {
+            try { endpoint.shutdown(); }
+            catch(InterruptedException e) { Thread.currentThread().interrupt(); }
+        }
     }
 }
