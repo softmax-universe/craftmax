@@ -265,6 +265,7 @@ export function forestryStep(event,memory) {
     // scaffold cell. Material equality is not a block-identity/ownership proof.
     if(m.context){m.context.scaffoldCustody=false;m.context.treeCustody=false;}
     if(!j||['done','cancelled'].includes(j.status))return {actions,memory:m};
+    j.custodyLost=true;
     for(const b of j.pillar_blocks)b.state='custody-lost';
     j.cleanupOnly=true;j.cleanupReason='scaffold-custody-lost';halt('scaffold-custody-lost');
   } else if(event.kind==='transport.lost'&&(!j||['done','cancelled'].includes(j.status))){
@@ -279,7 +280,7 @@ export function forestryStep(event,memory) {
     j.status='interrupted';j.pos=null;j.proof=null;m.inFlight=null;
     if(event.kind==='transport.lost'){m.available=false;m.stop=null;}
     else if(!m.stop&&m.available)m.stop=emit('mc.stop',{});
-  } else if(event.kind==='job.resume'&&j&&!m.retired&&['interrupted','paused','needs-help'].includes(j.status)&&!m.stop) {
+  } else if(event.kind==='job.resume'&&j&&!m.retired&&!j.custodyLost&&['interrupted','paused','needs-help'].includes(j.status)&&!m.stop) {
     // A trusted fresh-session host reattaches the SAME body only after its
     // former dispatch queue is discarded. No old action is ever re-emitted.
     if(event.payload?.pos!==undefined&&(!point(event.payload.pos)||!inside(event.payload.pos,m.context.claim)))return {actions,memory:m};

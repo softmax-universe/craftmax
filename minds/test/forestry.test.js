@@ -187,6 +187,16 @@ test('tree custody loss after a plant scan fences the queued sapling before soil
  assert.equal(r.mutations.filter(a=>a.kind==='mc.place').length,0);
  assert.equal(r.memory.job.status,'needs-help');
 });
+test('custody revocation is terminal for a scaffold-free job across Stop and reconnect',()=>{
+ const r=rig();r.start();r.until(()=>r.memory.job.phase==='cut-scan');
+ r.queue.length=0;r.send('forestry.custody_lost');r.run();
+ assert.equal(r.memory.job.custodyLost,true);assert.equal(r.memory.job.status,'needs-help');
+ assert.equal(r.mutations.length,0);
+ for(let i=0;i<2;i++){
+  assert.deepEqual(r.send('job.resume',{pos:r.pos}).actions,[]);
+  r.disconnect();r.run();assert.equal(r.mutations.length,0);
+ }
+});
 for(const cmd of ['job.pause','job.cancel','transport.lost'])test(`trusted unsent cleanup disposition permits cleanup after ${cmd}`,()=>{
  const r=rig({height:6});r.start();r.until(()=>r.memory.job.phase==='cleanup-dig');
  const a=r.queue.shift();r.send(cmd,{undispatched:a.correlation_id});

@@ -44,6 +44,8 @@ Host protocol:
    disposable single-writer fixture establishes this; no production producer is
    provided. `forestry.custody_lost` revokes BOTH custody assertions; the host
    fences/discards queued work before any competing edit, then retains memory.
+   Revocation permanently retires that job's mutation authority, even without
+   scaffold entries; Stop, checkpoint restore or same-body resume cannot renew it.
 2. Submit `job.start` with `{id,kind:'forestry',params:{base:{x,y,z}}}`. Every
    new job after completion/cancellation requires a fresh trusted context with
    current position, claim and custody assertions. Revocation applies even
