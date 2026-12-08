@@ -127,7 +127,9 @@ export function upkeepStep(event,memory) {
     actions.push(a);return a;
   };
   const park=reason=>{
-    discard=true;m.blocked=reason;
+    // First park replaces the chore outbox with Stop. Further controls must
+    // preserve that same Stop, whether still queued or already dispatched.
+    discard=!m.stop;m.blocked=reason;
     if(m.inFlight && !m.stop) m.stop=emit('mc.stop',{});
     m.inFlight=null;
     // Retain last observed inventory, but never replay an uncertain chore.
@@ -136,7 +138,7 @@ export function upkeepStep(event,memory) {
   if(['upkeep.preempt','upkeep.timeout','transport.closed','body.gone'].includes(event.kind)) {
     park(event.kind);
     if(event.kind==='transport.closed')m.routeLost=true;
-    if(event.kind==='body.gone'){m.available=false;m.stop=null;actions.length=0;}
+    if(event.kind==='body.gone'){discard=true;m.available=false;m.stop=null;actions.length=0;}
     return out();
   }
   if(event.kind==='upkeep.resume') {

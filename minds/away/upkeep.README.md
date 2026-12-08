@@ -112,10 +112,13 @@ parks without model escalation or retry. Preserve uncertain world/item state and
 reinspect on explicit owner resolution, never replay the original action.
 
 Forward `owner.command`, `owner.pause`, `owner.stop` or `job.start` before trying
-to run the owner's foreground job. These synchronously return `discard:true` and,
-if needed, one `mc.stop`. Replace the ENTIRE old upkeep outbox; deliver Stop
+to run the owner's foreground job. The first preemption returns `discard:true`
+and, if needed, one `mc.stop`. Replace the ENTIRE old upkeep outbox; deliver Stop
 out-of-band even if an older task promise is unresolved, and ignore obsolete
-receipts. A failed/missing Stop acknowledgement never releases the slot. The
+receipts. Further controls while Stop is pending return `discard:false` without
+another Stop: retain the queued Stop, or await its receipt if already dispatched;
+never delete or retry it. Terminal `body.gone` always discards the outbox.
+A failed/missing Stop acknowledgement never releases the slot. The
 host retains the owner command separately and starts it only when `ownerReady`
 is true. This module neither executes nor stores owner command text.
 

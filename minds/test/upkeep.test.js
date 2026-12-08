@@ -150,9 +150,39 @@ for(const kind of ['owner.command','owner.pause','owner.stop','job.start'])test(
   assert.equal(out.discard,true);assert.equal(out.ownerReady,false);assert.deepEqual(r.queue.map(a=>a.kind),['mc.stop']);
   assert.deepEqual(r.result(a,done(a)).actions,[],'late task receipt cannot advance');
   const stop=out.actions[0];assert.equal(r.feed({kind,payload:{}}).actions.length,0,'no duplicate stop');
+  assert.deepEqual(r.queue,[stop],'second owner event must not discard undelivered Stop');
   assert.deepEqual(r.cycle(harvest()).actions,[]);
   assert.equal(r.result(stop,done(stop)).ownerReady,true);
   assert.deepEqual(r.cycle(wood()).actions,[],'preempted chore never automatically resumes');
+});
+
+test('repeated controls preserve the queued Stop before dispatch instead of stranding the barrier',()=>{
+  for(const second of [
+    r=>r.feed({kind:'owner.command'}),r=>r.feed({kind:'owner.stop'}),
+    r=>r.policy({owner_away:'off'}),r=>r.policy({enabled:false}),
+    r=>r.cycle(observe({complete:false})),r=>r.feed({kind:'upkeep.timeout'})
+  ]) {
+    const r=rig();r.policy();const chore=r.cycle(wood()).actions[0];
+    assert.deepEqual(r.queue.shift(),chore,'host dispatched the chore');
+    const first=r.feed({kind:'upkeep.timeout'}),stop=first.actions[0];
+    assert.equal(first.discard,true);assert.deepEqual(r.queue,[stop]);
+    const again=second(r);
+    assert.equal(again.discard,false,'outstanding Stop must survive entire-outbox replacement');
+    assert.deepEqual(again.actions,[],'do not resend an already dispatched Stop');
+    assert.deepEqual(r.queue,[stop]);assert.equal(again.ownerReady,false);
+    assert.deepEqual(r.queue.shift(),stop,'host can still dispatch the queued Stop');
+    second(r);assert.deepEqual(r.queue,[],'no uncertain Stop retry after dispatch');
+    assert.equal(r.result(stop,done(stop)).ownerReady,true);
+    assert.equal(r.memory.core.inFlight,null);assert.equal(r.memory.core.chore,null);
+  }
+});
+
+test('terminal body removal discards even a pending undelivered Stop',()=>{
+  const r=rig();r.policy();r.cycle(wood());r.feed({kind:'owner.stop'});
+  assert.equal(r.queue[0].kind,'mc.stop');
+  const out=r.feed({kind:'body.gone'});
+  assert.equal(out.discard,true);assert.deepEqual(r.queue,[]);
+  assert.equal(out.ownerReady,false);assert.equal(r.memory.core.stop,null);
 });
 
 for(const policy of [{owner_away:'off'},{enabled:false},{busy:true}])test(`policy ${JSON.stringify(policy)} preempts on standard stop barrier`,()=>{
