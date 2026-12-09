@@ -108,14 +108,15 @@ test('new input discards late STT UI updates; failed STT/TTS preserve text contr
 test('selecting PTT blurs the selector and window blur stops recording without flipping PTT back to Off',async()=>{
   const h=harness();let blurred=false;
   const sel={tagName:'SELECT',value:'off',events:new Map(),addEventListener(t,fn){this.events.set(t,fn);},blur(){blurred=true;if(h.document.activeElement===this)h.document.activeElement=null;}};
-  h.nodes.set('voice-mode',sel);
+  const origGet=h.document.getElementById;
+  h.document.getElementById=id=>id==='voice-mode'?sel:origGet(id);
   const voice=mountVoice({window:h.window,document:h.document,fetch:h.fetch,onError:()=>{}});
   h.document.activeElement=sel;sel.value='ptt';sel.events.get('change')();
   assert.equal(blurred,true,'selecting PTT should blur selector so V hotkey works immediately');
   assert.equal(h.document.activeElement,null);
   h.window.fire('blur');
   assert.equal(sel.value,'ptt','window blur must not flip PTT mode back to Off');
-  assert.equal(h.nodes.get('voice-record').disabled,false);
+  assert.equal(h.$('voice-record').disabled,false);
   assert.equal(h.document.fire('keydown',{key:'v'}),true,'V hotkey starts PTT right after selecting PTT');
   await flush();h.window.fire('blur');await flush();
   assert.equal(sel.value,'ptt');assert.ok(h.tracks.every(t=>t.stopped));
