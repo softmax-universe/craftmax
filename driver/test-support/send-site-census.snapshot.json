@@ -1,4 +1,43 @@
 {
+  "connector/paper/deck-recorded-pi.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "4a09bfbfa587f5db4eab000d5d0dafd8dad09caff2b3314d5b91c55e7c5dbdee",
+    "callsSignature": "a3950330634fb12dd36e17c6a12c5b67830eda9e8eff25a4ea97d6df82bb9bdc",
+    "callCount": 28,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "4bc07da7cb96b6331b2fe8910e7bff2df891c4d8b60bb5b9d146c1ba5bab4852"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:module",
+        "target": null,
+        "signature": "f4ac9980aa10070369aead1e95f25e928a6d8d96f063e08ccfe9073dd2ae69ca"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:readline",
+        "target": null,
+        "signature": "bac872c0205d0633000a6b51ec5c380e3c0b19e8ee5aab9d3c2f126937cd0809"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "abdadd045a48a6b317ebb7a43378fd2d860b053587b0adfb33d0d3440953b9e2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      }
+    ]
+  },
   "client-adapter/body-bridge.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "b33223c10546eef8fc33dbbdba79fc32b4a2f6710688d41fc7fab3466a6ee0a0",
@@ -1123,9 +1162,9 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "330c9820f3383c6d1e13c60e69862190e8cdba593bfba5cb5cfc053391f39b3d",
-    "callsSignature": "16857cd04464fb9e0d09f9f3eac50303eec660ac5db667831b9eb549c030a569",
-    "callCount": 373,
+    "executableSignature": "fbf81b783b14d7ba38ae7059dc9ec78fe0f6e0320e1aea10dd16a3f3b13464fd",
+    "callsSignature": "dff6c3b7a8f7826553d55ca30f3446efed4e198a970322d49d6a8062efc9a91a",
+    "callCount": 374,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",

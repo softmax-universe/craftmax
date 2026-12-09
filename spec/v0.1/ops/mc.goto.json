@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.goto.json",
   "title": "mc.goto params",
-  "description": "Move within r blocks of integer coordinates or the visible owner (player), however the body moves.",
+  "description": "Move within r blocks of integer coordinates or the visible owner (player), however the body moves. Omit both coordinates and player to target the body owner; partial coordinates are invalid.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -68,9 +68,6 @@
           }
         },
         {
-          "required": [
-            "player"
-          ],
           "not": {
             "anyOf": [
               {

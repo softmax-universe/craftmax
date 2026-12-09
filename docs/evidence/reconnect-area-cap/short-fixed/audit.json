@@ -1,0 +1,102 @@
+[
+  {
+    "at": 1796811678033,
+    "id": "action-20294e6d-b8fe-4fbb-a0b6-8d03a8043405",
+    "op": "mc.clear_area",
+    "args": {
+      "x": -3,
+      "y": 79,
+      "z": -3,
+      "x2": 3,
+      "y2": 83,
+      "z2": 3
+    },
+    "result": {
+      "status": "rejected",
+      "code": "invalid_region",
+      "note": "invalid 96-cell envelope",
+      "evidence": {}
+    }
+  },
+  {
+    "at": 1796811688280,
+    "id": "action-a9fa8e93-748c-49cf-bedc-bada6ad62562",
+    "op": "mc.follow",
+    "args": {
+      "player": "p_38ddf92e8671c77032703279b76f3fc1e699e5c4bec96232c6797f0d963c5a67",
+      "dist": 2,
+      "seconds": 10
+    },
+    "result": {
+      "status": "done",
+      "code": "deadline_reached",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 2,
+          "y": 78,
+          "z": 0
+        }
+      }
+    }
+  },
+  {
+    "at": 1796811688291,
+    "id": "action-ea8d4742-9e3a-4285-8e45-8848d8757956",
+    "op": "mc.clear_area",
+    "args": {
+      "x": -3,
+      "y": 79,
+      "z": -3,
+      "x2": 3,
+      "y2": 83,
+      "z2": 3
+    },
+    "result": {
+      "status": "rejected",
+      "code": "invalid_region",
+      "note": "invalid 96-cell envelope",
+      "evidence": {}
+    }
+  },
+  {
+    "at": 1796811688532,
+    "id": "action-ba2a6ee3-7496-470f-8cc3-97ab68433633",
+    "op": "mc.clear_area",
+    "args": {
+      "x": 2,
+      "y": 79,
+      "z": 0,
+      "x2": 2,
+      "y2": 79,
+      "z2": 1
+    },
+    "result": {
+      "status": "done",
+      "code": "area_cleared",
+      "note": "",
+      "evidence": {
+        "changed": [],
+        "skipped": [
+          {
+            "pos": {
+              "x": 2,
+              "y": 79,
+              "z": 0
+            },
+            "code": "already_air"
+          },
+          {
+            "pos": {
+              "x": 2,
+              "y": 79,
+              "z": 1
+            },
+            "code": "already_air"
+          }
+        ],
+        "completed": 0
+      }
+    }
+  }
+]

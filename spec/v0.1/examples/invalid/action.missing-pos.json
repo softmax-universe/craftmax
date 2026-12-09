@@ -1,7 +1,7 @@
 {
   "direction": "to_adapter",
   "kind": "action",
-  "why": "Missing required arg pos",
+  "why": "Partial coordinates do not select the owner",
   "expect_code": "bad_args",
   "message": {
     "jsonrpc": "2.0",
@@ -11,7 +11,8 @@
       "body": "h_7f3a9c2e",
       "deadline_s": 20,
       "args": {
-        "r": 2
+        "r": 2,
+        "x": 1
       }
     }
   }
