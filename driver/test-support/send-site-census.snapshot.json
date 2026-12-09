@@ -4285,9 +4285,9 @@
   },
   "driver/kit/build.mjs": {
     "classification": "reviewed-tooling",
-    "executableSignature": "4305d2b9e5dc751c39cbbb1670b9524c92b22a8bbea48da36b19604ae8cdc1f6",
-    "callsSignature": "e1a565462f36a4d0c2f1577cb9614ab851223cd44b6ddc87a7f7d519d2440606",
-    "callCount": 140,
+    "executableSignature": "fddb886485fc055f9b00a9c2e0be6cefd8c5cc0ea0f4e5a4e0f22f864b2a82e2",
+    "callsSignature": "e480ece132966752b1e54b27836b5fee8c5dff8f339eb451523602e13c0deb5d",
+    "callCount": 143,
     "sendSites": [],
     "imports": [
       {
@@ -16224,11 +16224,24 @@
   },
   "minds/core/build-shapes.js": {
     "classification": "pure-reducer",
-    "executableSignature": "fd951860248c1d97b165b7c71d0b83872c9814da5988b4015b2390a2f8c4d88b",
-    "callsSignature": "ffe589ef6d481cb198989bc0c3c83ec3f425e8bd76ee15a73f8f565ee892a6eb",
-    "callCount": 46,
+    "executableSignature": "636d6ca818b1adbff51d5469889c6b3e6fa668bc71df5ebb5f1dfb9202d90d13",
+    "callsSignature": "0cb57ea59f32693e6997bff7b14408d8ba8cfe0b332bf7fe8b61a5fae60ee167",
+    "callCount": 45,
     "sendSites": [],
-    "imports": []
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./build-palette.js",
+        "target": "minds/core/build-palette.js",
+        "signature": "cae18684feb8f5f3dda99ed9a85be247a6b0a96e5bb02f6ac3115bbf0aebd7c0"
+      },
+      {
+        "kind": "ExportNamedDeclaration",
+        "specifier": "./build-palette.js",
+        "target": "minds/core/build-palette.js",
+        "signature": "36a6bc2f1ff208be0db3d3fef306e4b74d97abdf41673b3cdd49afc62fba6afc"
+      }
+    ]
   },
   "minds/core/build-survey.js": {
     "classification": "pure-reducer",
@@ -20088,6 +20101,21 @@
         "specifier": "node:crypto",
         "target": null,
         "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      }
+    ]
+  },
+  "minds/core/build-palette.js": {
+    "classification": "pure-reducer",
+    "executableSignature": "5c9b29125fe539de47604ae914fee725a5a2c8efd42bed2fe95a859183e74ec4",
+    "callsSignature": "2ddcdf382cc7a7f56f76aac1577177fc519029cd12371dfbc75fd18814a41400",
+    "callCount": 8,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./build-palette.json",
+        "target": null,
+        "signature": "fe78aac40fd79d5912410f91bef8408f9d7c5c1c1fc294df269dc8269554259c"
       }
     ]
   }

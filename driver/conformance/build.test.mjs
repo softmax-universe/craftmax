@@ -175,6 +175,7 @@ if(!selected) test('CB-2: every full-cube palette block from chest stock, no fre
   const items=count=>blocks.map((item,slot)=>`{Slot:${slot}b,id:"${item}",count:${count}}`).join(',');
   await f.r.run(`setblock ${xyz(source)} chest`);
   await f.r.run(`data merge block ${xyz(source)} {Items:[${items(2)}]}`);
+  await blockViews(f,source,'minecraft:chest');
   const budget=Object.fromEntries(blocks.map(item=>[item,2]));
   await conserved(f,budget);
   const placements=blocks.map((block,i)=>({x:i%7,y:78,z:Math.floor(i/7),block}));

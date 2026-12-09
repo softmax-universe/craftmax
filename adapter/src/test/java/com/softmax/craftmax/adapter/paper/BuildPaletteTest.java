@@ -55,8 +55,9 @@ class BuildPaletteTest {
         when(world.getMinHeight()).thenReturn(-64);
         when(world.getMaxHeight()).thenReturn(320);
         when(world.getBlockAt(0,78,0)).thenReturn(target);
-        when(target.getLocation()).thenReturn(new Location(world,0,78,0));
-        when(target.getType()).thenReturn(Material.STONE); // next guard, reached only after policy + stock
+        when(target.getLocation()).thenAnswer(call -> new Location(world,0,78,0));
+        Material occupied = mock(Material.class);
+        when(target.getType()).thenReturn(occupied); // next guard after policy + stock
         when(target.getY()).thenReturn(78);
         when(target.getRelative(any(org.bukkit.block.BlockFace.class))).thenReturn(support);
         when(support.getType()).thenReturn(Material.STONE);
@@ -65,6 +66,13 @@ class BuildPaletteTest {
         var inventory = mock(HelperInventory.class);
         var port = new BlockWorld(plugin,mob,inventory,()->mock(org.bukkit.entity.Player.class),p->true,
             Object::toString,id->"adult",null,null,null);
+        // Material.isAir needs a running Paper registry. Isolate only that
+        // platform detail; find still checks real enum identity and plain metadata.
+        try (var helpers = mockStatic(HelperInventory.class, CALLS_REAL_METHODS)) {
+        helpers.when(() -> HelperInventory.empty(any())).thenAnswer(call -> {
+            ItemStack stack = call.getArgument(0);
+            return stack == null || stack.getAmount() <= 0;
+        });
         for (Material material : BuildPalette.BLOCKS) {
             var action = new Action("test", "mc.place", "body", 10, Map.of("x",0,"y",78,"z",0,"block",material.getKey().toString()));
             when(inventory.snapshot()).thenReturn(new ItemStack[]{null});
@@ -75,6 +83,7 @@ class BuildPaletteTest {
             assertEquals("occupied", port.check(action,null), material.name());
             when(item.hasItemMeta()).thenReturn(true);
             assertEquals("no_item",port.check(action,null),"custom components stay refused: " + material);
+        }
         }
     }
 }
