@@ -1,4 +1,5 @@
 # Worker notes
+- Usage: `minds/model-port/USAGE.md`; meter provider boundaries, preserve replies/replay. Run documented usage/Village/HTTP + `driver/test/quickstart-usage-package.test.mjs`; keep Docker allowlist and writable `/usage` volume aligned.
 
 ## Required invariants
 

@@ -1,4 +1,5 @@
 # CraftMax project notes
+- Usage: `minds/model-port/USAGE.md`; JSONL/metrics, null unknowns, no replay changes. Village zero/unknown/stale presence pauses.
 
 ## Required invariants
 
