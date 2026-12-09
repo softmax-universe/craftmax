@@ -1162,9 +1162,9 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "5dcc8bb52a77349fc80c41197a47af2e7294a632d594a4675286208e81dcacff",
-    "callsSignature": "7020e21ed239593ec5702f7ea9dbe47c86db4450219c9b7d2c60e5bae0c096d8",
-    "callCount": 373,
+    "executableSignature": "044d155c1e07f5ddbb1a85a91c750f64315b8e0fcb7c0ecd1ccd82a9d6f3750d",
+    "callsSignature": "693962dfade7f66b764ab3c0c1ad38a0b0640e028d9e55dc408450c8fed4b580",
+    "callCount": 374,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -14812,15 +14812,21 @@
   },
   "examples/aide-command-deck/controls.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "65f8f1833ed5707cab40f678cb309ae3e6a8d2db582204ee8cd289bb313330a6",
-    "callsSignature": "022df606603d5861cd24ccc6bcd0fc930c1c39de58878441b255c67bcda252f8",
-    "callCount": 58,
+    "executableSignature": "bd1bfbb2486825c37d160311eb3ff6a358bebe22b9d0034ea9aa634443a3d147",
+    "callsSignature": "7609a94b397358b24262519fddedc456518702d2b94a481d502907ea710c4622",
+    "callCount": 69,
     "sendSites": [
       {
         "context": "<module>/deckControls/admit",
         "callee": "relay.request",
         "type": "CallExpression",
         "signature": "bd8493117363d935862caab1597ace108ae67234e4e3872b1d1e2aefdf4544fe"
+      },
+      {
+        "context": "<module>/deckControls/receipt",
+        "callee": "connector.act",
+        "type": "CallExpression",
+        "signature": "c40dc824f2ef92fa9541c5d7944b2602dc34e0a320477b0b19ca952f3f4d63a6"
       },
       {
         "context": "<module>/deckControls",
@@ -14847,6 +14853,12 @@
         "specifier": "./outcome.mjs",
         "target": "examples/aide-command-deck/outcome.mjs",
         "signature": "09920493a7787d747a95a35b94d45a16262bcf0640f533d88bb69032ac0ec756"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/schema.mjs",
+        "target": "driver/src/schema.mjs",
+        "signature": "336d05bc7172d12301cc3a1ef811dfd1f56e2dfd99d624f7a7f2c8be047c6a99"
       }
     ]
   },

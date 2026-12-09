@@ -85,6 +85,36 @@ async function setup(t, options = {}) {
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
 
+test('recorded deictic decisions receive exact command snapshots through game and Deck', async t => {
+  const {createModelPort,recordedBackend}=await import('../../minds/model-port/index.js');
+  const {cases,groundingRequest}=await import('./owner-grounding-recording.mjs');
+  const {deckControls}=await import('../../examples/aide-command-deck/controls.mjs');
+  const owner=example('body.appeared').params.data.owner.player;
+  const {e,r,c,b}=await setup(t,{bridge:{chatBody:bodyId(1),chatOwner:owner}});
+  const port=createModelPort({backend:recordedBackend({directory:new URL('./recordings/owner-grounding/',import.meta.url)})});
+  for(const source of ['game','deck'])for(const sample of cases) {
+    const snapshot=structuredClone(sample.snapshot);
+    let command;
+    if(source==='game') {
+      const before=r.messages.length;
+      event(e,'mc.heard',p=>{p.data.player=owner;p.data.text=sample.line;p.data.owner_snapshot=snapshot;});
+      await until(()=>r.messages.slice(before).some(m=>m.method==='chat.send'));
+      command=r.messages.slice(before).find(m=>m.method==='chat.send').params;
+    } else {
+      e.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:snapshot}}}));
+      const deck=deckControls({sidecar:{error:assert.fail},connector:c,bridge:b,body:bodyId(1),owner,
+        relay:{ready:true,thread:'fixture-thread',request:async(method,params)=>{assert.equal(method,'chat.send');command=params;}}});
+      await new Promise(resolve=>setTimeout(resolve,250));
+      assert.equal((await deck.chat(sample.line)).accepted,true);
+      assert.equal(e.applications.at(-1).params.args.what,'owner');
+    }
+    assert.equal(command.text,sample.line);assert.deepEqual(command.context.owner_snapshot,snapshot);
+    const answer=await port.dispatch({kind:'llm.complete',correlation_id:source+sample.name,payload:groundingRequest(source,command.text,command.context)});
+    assert.deepEqual(answer.payload.reply,sample.reply);
+    if(sample.name==='nothing')assert.equal(answer.payload.reply.op,null);
+  }
+});
+
 test('recorded pip come here needs only mc_state; wrong target retries without owner denial', async t => {
   const { createModelPort, recordedBackend } = await import('../../minds/model-port/index.js');
   const { followRequest } = await import('./owner-follow-recording.mjs');
