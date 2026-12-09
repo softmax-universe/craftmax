@@ -11,7 +11,8 @@ Suggested mechanism: `usage.js` shares a process/session logger. Each JSONL row
 contains timestamp, session, component, provider, actual reported model,
 prompt_tokens, completion_tokens, reasoning_tokens, estimated_usd, billing_mode,
 status and cumulative totals. OpenAI prompt/completion and Anthropic input/output
-counts are parsed. Reasoning tokens are a subset of completion, not charged twice.
+counts are parsed; Anthropic prompt totals include cache creation/read tokens.
+Reasoning tokens are a subset of completion, not charged twice.
 Unknown fields/costs are null; cumulative known subtotals have explicit
 unknown_usage_calls / unknown_cost_calls and complete=false. Totals reset on
 process restart, not on summary output. Recorded/scripted non-streaming replay

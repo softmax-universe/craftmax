@@ -79,6 +79,26 @@ test('cached input requires a cache-aware price instead of claiming uncached cos
   const meter=logger();const row=meter.record({...metadata,usage:{...usage,prompt_tokens_details:{cached_tokens:500}}});
   assert.equal(row.estimated_usd,null);assert.equal(row.cumulative.unknown_cost_calls,1);
 });
+test('Anthropic cached input is included in per-call and cumulative prompt tokens',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'anthropic-usage-'));t.after(()=>rmSync(dir,{force:true,recursive:true}));
+  const path=join(dir,'usage.jsonl'),meter=logger({path});
+  const cached={input_tokens:100,cache_creation_input_tokens:200,cache_read_input_tokens:700,output_tokens:20};
+  const meta={component:'test',provider:'anthropic',model:'my-model',billing_mode:'api'};
+  const row=meter.record({...meta,usage:cached});
+  assert.equal(row.prompt_tokens,1000);assert.equal(row.completion_tokens,20);
+  assert.equal(row.estimated_usd,null);assert.equal(row.cumulative.unknown_usage_calls,0);
+  meter.record({...meta,usage:{input_tokens:10,cache_read_input_tokens:90,output_tokens:2}});
+  const rows=readFileSync(path,'utf8').trim().split('\n').map(JSON.parse);
+  assert.equal(rows[0].prompt_tokens,1000);assert.equal(rows[1].prompt_tokens,100);
+  assert.equal(rows[1].cumulative.prompt_tokens,1100);
+  assert.equal(JSON.parse(readFileSync(`${path}.metrics.json`)).prompt_tokens,1100);
+  for(const invalid of [-1,'200',null,NaN,Number.MAX_SAFE_INTEGER]){
+    assert.equal(parseUsage({...cached,cache_creation_input_tokens:invalid}).prompt_tokens,null);
+  }
+  assert.equal(parseUsage({cache_read_input_tokens:700,output_tokens:20}).prompt_tokens,null);
+  // OpenAI prompt_tokens already includes cache usage; never add it twice.
+  assert.equal(parseUsage({...usage,prompt_tokens_details:{cached_tokens:700}}).prompt_tokens,1000);
+});
 test('count summary resets the wall timer for the next unreported call',async()=>{
   const lines=[],meter=createUsageLogger({summaryMs:80,summaryCalls:2,log:s=>lines.push(s)});
   try {

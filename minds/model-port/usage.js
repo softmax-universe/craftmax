@@ -6,8 +6,12 @@ import {randomUUID} from 'node:crypto';
 const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
 export function parseUsage(response) {
   const u = response?.usage ?? response ?? {};
+  // Anthropic input_tokens excludes cache writes/reads; OpenAI's prompt total includes them.
+  const input = [count(u.input_tokens), ...['cache_creation_input_tokens','cache_read_input_tokens']
+    .map(key => u[key] === undefined ? 0 : count(u[key]))];
+  const anthropicInput = input.includes(null) ? null : count(input.reduce((sum,n) => sum+n,0));
   return {
-    prompt_tokens: count(u.prompt_tokens ?? u.input_tokens),
+    prompt_tokens: u.prompt_tokens === undefined ? anthropicInput : count(u.prompt_tokens),
     completion_tokens: count(u.completion_tokens ?? u.output_tokens),
     // OpenAI reasoning is INCLUDED in completion_tokens; never charge twice.
     reasoning_tokens: count(u.completion_tokens_details?.reasoning_tokens ?? u.output_tokens_details?.reasoning_tokens ?? u.reasoning_tokens),
