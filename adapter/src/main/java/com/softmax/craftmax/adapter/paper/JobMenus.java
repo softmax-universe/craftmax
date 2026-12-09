@@ -40,21 +40,25 @@ final class JobMenus implements Listener {
     private final Map<String,Object> custody = new HashMap<>();
     private final Map<UUID,Object> views = new HashMap<>();
     private final Map<UUID,Integer> opening = new HashMap<>();
+    private final Map<UUID,Long> revisions = new HashMap<>();
     JobMenus(AdapterPlugin plugin, DemoModerator moderator, Port port) {
         this.plugin = plugin; this.moderator = moderator; this.port = port;
     }
     void open(Action a, Player owner, Consumer<Result> done) {
-        if(owner==null){openInner(a,null,done);return;}
+        if(owner==null){openInner(a,null,done,0);return;}
         UUID id=owner.getUniqueId();opening.merge(id,1,Integer::sum);
-        try {openInner(a,owner,done);} finally {
+        long revision=revisions.merge(id,1L,Long::sum);
+        try {openInner(a,owner,done,revision);} finally {
             int remaining=opening.get(id)-1;
             if(remaining>0)opening.put(id,remaining);
-            else {opening.remove(id);if(!menus.containsKey(id))views.remove(id);}
+            else {opening.remove(id);if(!menus.containsKey(id)){views.remove(id);revisions.remove(id);}}
         }
     }
-    private void releaseView(UUID owner,Object view) {if(!opening.containsKey(owner))views.remove(owner,view);}
+    private void releaseView(UUID owner,Object view) {
+        if(views.remove(owner,view)) {if(opening.containsKey(owner))revisions.merge(owner,1L,Long::sum);else revisions.remove(owner);}
+    }
     @SuppressWarnings("unchecked")
-    private void openInner(Action a, Player owner, Consumer<Result> done) {
+    private void openInner(Action a, Player owner, Consumer<Result> done,long revision) {
         if (owner == null || !port.valid(a.body(), owner.getUniqueId())) {
             done.accept(Result.rejected("no_owner_online", "owner unavailable in helper world")); return;
         }
@@ -88,7 +92,7 @@ final class JobMenus implements Listener {
         var meta = stop.getItemMeta(); meta.displayName(Component.text("Stop")); stop.setItemMeta(meta);
         inventory.setItem(26, stop);
         Menu menu = new Menu(a.body(), owner.getUniqueId(), inventory, choices, live, view);
-        if(views.get(menu.owner)!=previous) {done.accept(Result.rejected("unsupported","menu replaced during moderation"));return;}
+        if(!Objects.equals(revisions.get(menu.owner),revision) || views.get(menu.owner)!=previous) {done.accept(Result.rejected("unsupported","menu replaced during moderation"));return;}
         views.put(menu.owner,view);
         // An inventory-open listener can cancel, replace, kill or disconnect reentrantly.
         Menu old = menus.remove(owner.getUniqueId());
@@ -109,10 +113,13 @@ final class JobMenus implements Listener {
     }
     // On loss of runtime keep Stop usable, but never queue/replay a job to a later session.
     void disconnected() { custody.clear(); for (Menu menu : menus.values()) menu.enabled = false; }
-    void close(UUID owner) { close(owner,false); }
-    private void close(UUID owner, boolean retainView) {
+    void close(UUID owner) {
+        views.remove(owner);
+        if(opening.containsKey(owner))revisions.merge(owner,1L,Long::sum);else revisions.remove(owner);
+        detach(owner);
+    }
+    private void detach(UUID owner) {
         Menu menu = menus.remove(owner);
-        if(menu!=null && !retainView)releaseView(owner,menu.view);
         Player p = Bukkit.getPlayer(owner);
         if (menu != null && p != null && p.getOpenInventory().getTopInventory() == menu.inventory) p.closeInventory();
     }
@@ -143,7 +150,7 @@ final class JobMenus implements Listener {
                 if (!menu.live.getAsBoolean() || menus.get(menu.owner) != menu || !menu.enabled || !port.valid(menu.body, menu.owner)
                     || p.getOpenInventory().getTopInventory() != menu.inventory) return;
                 try {
-                    close(menu.owner,true);
+                    detach(menu.owner);
                     if (menu.live.getAsBoolean() && port.valid(menu.body,menu.owner)) port.chosen(menu.body, choice.job(), choice.params());
                 } finally { releaseView(menu.owner,menu.view); }
             });

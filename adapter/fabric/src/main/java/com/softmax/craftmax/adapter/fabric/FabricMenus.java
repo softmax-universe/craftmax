@@ -21,6 +21,7 @@ final class FabricMenus {
     final Map<UUID,JobMenu> menus=new HashMap<>();
     final Map<UUID,Object> views=new HashMap<>();
     final Map<UUID,Integer> opening=new HashMap<>();
+    final Map<UUID,Long> revisions=new HashMap<>();
     FabricMenus(FabricRuntime runtime) {this.runtime=runtime;}
     boolean valid(FabricBody body,ServerPlayer player,Object session) {
         return session!=null && runtime.connection==session && runtime.endpoint.connected(session)
@@ -28,15 +29,18 @@ final class FabricMenus {
     }
     Result open(Action action,FabricBody body) {
         UUID id=body.helper.owner();opening.merge(id,1,Integer::sum);
-        try {return openInner(action,body);} finally {
+        long revision=revisions.merge(id,1L,Long::sum);
+        try {return openInner(action,body,revision);} finally {
             int remaining=opening.get(id)-1;
             if(remaining>0)opening.put(id,remaining);
-            else {opening.remove(id);if(!menus.containsKey(id))views.remove(id);}
+            else {opening.remove(id);if(!menus.containsKey(id)){views.remove(id);revisions.remove(id);}}
         }
     }
-    private void releaseView(UUID owner,Object view) {if(!opening.containsKey(owner))views.remove(owner,view);}
+    private void releaseView(UUID owner,Object view) {
+        if(views.remove(owner,view)) {if(opening.containsKey(owner))revisions.merge(owner,1L,Long::sum);else revisions.remove(owner);}
+    }
     @SuppressWarnings("unchecked")
-    private Result openInner(Action action,FabricBody body) {
+    private Result openInner(Action action,FabricBody body,long revision) {
         ServerPlayer player=body.owner(); Object session=runtime.connection;
         if(player==null || !valid(body,player,session)) return Result.rejected("no_owner_online","owner unavailable");
         long generation=body.generation();Object previous=views.get(player.getUUID());
@@ -54,9 +58,9 @@ final class FabricMenus {
             choices.put(slot,new Choice((String)item.get("job"),Collections.unmodifiableMap(new LinkedHashMap<>((Map<String,Object>)item.get("params")))));
         }
         ItemStack stop=new ItemStack(Items.BARRIER);stop.set(DataComponents.CUSTOM_NAME,Component.literal("Stop"));contents.setItem(26,stop);
-        if(views.get(player.getUUID())!=previous || body.generation()!=generation || !valid(body,player,session)) return Result.rejected("unsupported","menu custody lost during moderation");
+        if(!Objects.equals(revisions.get(player.getUUID()),revision) || views.get(player.getUUID())!=previous || body.generation()!=generation || !valid(body,player,session)) return Result.rejected("unsupported","menu custody lost during moderation");
         Object view=new Object();views.put(player.getUUID(),view);
-        close(player.getUUID());
+        detach(player.getUUID());
         if(views.get(player.getUUID())!=view || body.generation()!=generation || !valid(body,player,session)) {releaseView(player.getUUID(),view);return Result.rejected("unsupported","menu custody lost during close");}
         var opened=player.openMenu(new SimpleMenuProvider((id,inventory,owner)->{
             if(views.get(player.getUUID())!=view || body.generation()!=generation || !valid(body,player,session))return null;
@@ -69,10 +73,13 @@ final class FabricMenus {
         }
         return new Result("done","menu_opened","",Map.of("slots",choices.size()));
     }
-    void close(UUID owner) {close(owner,false);}
-    private void close(UUID owner,boolean retainView) {
+    void close(UUID owner) {
+        views.remove(owner);
+        if(opening.containsKey(owner))revisions.merge(owner,1L,Long::sum);else revisions.remove(owner);
+        detach(owner);
+    }
+    private void detach(UUID owner) {
         JobMenu menu=menus.remove(owner);
-        if(menu!=null && !retainView)releaseView(owner,menu.view);
         if(menu!=null) { menu.enabled=false; if(menu.player.containerMenu==menu) menu.player.closeContainer(); }
     }
     void disconnected() {menus.values().forEach(menu->menu.enabled=false);}
@@ -107,7 +114,7 @@ final class FabricMenus {
             long generation=body.generation();
             consumed=true;
             try {
-            close(this.player.getUUID(),true);
+            detach(this.player.getUUID());
             var data=new LinkedHashMap<String,Object>();data.put("job",choice.job());data.put("params",choice.params());
             data.put("player",body.ownerId());data.put("data_class",runtime.dataClass(body.helper.owner()));
             // The class provider may revoke session/body custody synchronously.

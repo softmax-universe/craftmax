@@ -744,11 +744,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private static RegionSelection.Point point(Location l) { return new RegionSelection.Point(l.getBlockX(), l.getBlockY(), l.getBlockZ()); }
     private Map<String, Object> grounding(Body b) { return OwnerSnapshot.command(b.player(),b.ownerId(),dataClass(b.owner),b.ownerSnapshot()); }
     @EventHandler public void quit(org.bukkit.event.player.PlayerQuitEvent event) {
+        for(Body b:bodies.values())if(b.owner.equals(event.getPlayer().getUniqueId())) {b.actor=event.getPlayer();b.presenceEpoch=UUID.randomUUID().toString();b.away.left(b.runner.activeId()!=null);}
         if (voice != null) voice.unpair(event.getPlayer().getUniqueId());
         clearSelection(event.getPlayer());
         for (Body b : bodies.values()) if (b.owner.equals(event.getPlayer().getUniqueId())) {
-            b.actor = event.getPlayer(); b.presenceEpoch = UUID.randomUUID().toString();
-            b.away.left(b.runner.activeId() != null);
             String refusal = b.workRefusal();
             if (refusal != null) b.runner.cancel(refusal);
             b.trackChunk(); state(b);
