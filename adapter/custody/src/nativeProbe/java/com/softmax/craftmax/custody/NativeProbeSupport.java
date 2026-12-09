@@ -250,10 +250,25 @@ public final class NativeProbeSupport {
         }
     }
     public static String result() {
-        var receipt = LEDGER.receipt(lease);
-        return "state=" + receipt.state() + " oldValid=" + LEDGER.validate(old)
-            + " generation=" + receipt.leaseGeneration() + " sequence=" + receipt.sequence()
-            + " attempts=" + receipt.foreignAttempts() + " reason=" + receipt.reason();
+        long deadline = System.nanoTime() + 2_000_000_000L;
+        while (true) {
+            synchronized (LEDGER) {
+                var receipt = LEDGER.receipt(lease);
+                boolean valid = LEDGER.validate(old);
+                // requireHeld and this logger are separate calls. Another
+                // unrelated writer can begin between them. Sample the SAME
+                // unchanged observation at quiescence, without reacquisition
+                // or refreshing old. Changed/lost receipts report immediately;
+                // persistent contention still reports invalid at the deadline.
+                boolean contention = receipt.state() == CustodyLedger.State.HELD
+                    && receipt.equals(old) && !valid;
+                if (!contention || System.nanoTime() >= deadline)
+                    return "state=" + receipt.state() + " oldValid=" + valid
+                        + " generation=" + receipt.leaseGeneration() + " sequence=" + receipt.sequence()
+                        + " attempts=" + receipt.foreignAttempts() + " reason=" + receipt.reason();
+            }
+            Thread.yield();
+        }
     }
     public static void requireLost() {
         if (LEDGER.receipt(lease).state() != CustodyLedger.State.LOST || LEDGER.validate(old))

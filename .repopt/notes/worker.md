@@ -1,11 +1,8 @@
 # Worker notes
 
-- Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Story status: latest completed main only.
-
-- `minds/model-port/README.md`: token refresh; no partial recordings.
 
 - Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Stories: completed main only.
-- Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
+
 - `minds/model-port/README.md`: token refresh; no partial recordings.
 - Native shutdown: `coglets/minecraft-villager/README.md` (ACK after teardown; retain OS-exit proof).
 
@@ -30,13 +27,12 @@
 - Compose: `getting-started.md`, `connector/runtime/minecraft-surface.md`, `minds/village-director/README.md`.
 - Away: `minds/away/README.md`; product-away full pre-effect capture; reference-away inputs/checkpoints/actions/controls span durable projection. Admission≠route appearance; reference≠product.
 
-- TLS: `OutboxTest`/`SecureEndpointTest`: ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. WSS: `demo/close-diagnostic.md`.
+- TLS: `OutboxTest`/`SecureEndpointTest`: drain<2s; pongs cannot unblock encrypted replacement. Force-close250ms, independent close, one ping. `demo/close-diagnostic.md`.
 
 - Image: `ops/image/PRODUCT.md`; synthetic≠Paper; socket-only EPIPE.
 
-- Gate: `scripts/check.sh fast|full`, driver/minds/evals deps, `CRAFTMAX_GATE_BASE`=base SHA. Preserve ratchets. Full: owned Paper/explicit jobs consent; `notRun`≠pass. Prose-only cheap pass; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
 
-- Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA. Preserve ratchets. Full: fresh owned Paper/jobs consent; `notRun`≠pass. Prose-only physical skip; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
+- Gate: driver/minds/evals deps; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA. Keep ratchets; full owns Paper/jobs consent; `notRun`≠pass. Prose-only physical skip; bad refs/unknown paths deny. actionlint; no runner context in job-env.
 
 - Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; fuzz: `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact all credentials. CVEs: #212.
 
@@ -91,7 +87,7 @@
 
 ## Operators and replay
 
-- Operator: README/tags/assets≠delivery/certification; dry-run release default. Java tests need driver+connector deps. Setup: `session-gotchas.md`.
+- Operator: README/tags/assets≠delivery; dry-run release. Java needs driver+connector deps (`session-gotchas.md`).
 - **AIDE & MCP:**
   - AIDE0.6/FL-1: method-first UUID notices/sense; catalog hello retains subscriptions, presence resets. Strict flat schemas. V4/idle: `connector/README.md`.
   - Scale: `ops/aide-scale/README.md`; `surface.event` ack=start≠completion. Cgroup CPU includes bwrap descendants; retain failures/stops.
@@ -106,7 +102,6 @@
 
 
 
-- Reports: `ops/report/README.md`; private in-window joins/escaping/full36k gate.
 
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
@@ -122,10 +117,9 @@
 
 - Shim: `connector/runtime/aide-shim.md`; Paper test: AIDE or `AIDE_SHIM_BACKEND=coglet-runtime` real WAMR (pinned sibling/guest-fixture). Kill test requires actual adapter-origin group reap, not local signals; independent of subscriptions.
 
-- Guard/team/mine/recovery: `minds/core/{guard,team,mine,build-resume}.README.md`; fresh walking reconnect confirmation, whole-cell reach. `--only walk-mine` proves quarry only.
+- Guard/team/mine/recovery: `minds/core/{guard,team,mine,build-resume}.README.md`; fresh walking reconnect/whole-cell reach; `--only walk-mine`≠beyond quarry.
 
-- Roof200: `driver/test/roof-host.test.mjs`, `evals/stories/product-roof.test.mjs`; OWN05/both classes needs Paper/CRAFTMAX_FILL_AREA=true; rate includes shown receipt, not grading.
-- Roof200: OWN05/both classes needs Paper/CRAFTMAX_FILL_AREA=true; rate includes shown receipt, not grading. `product-roof` captures both hosts before effects (`evals/test/replay-roof.test.mjs`). Private prefix≠world/story pass.
+- Roof200: `driver/test/roof-host.test.mjs`, `evals/stories/product-roof.test.mjs`; OWN05/both classes needs Paper/CRAFTMAX_FILL_AREA=true; rate includes shown receipt, not grading. `product-roof` captures both hosts before effects (`evals/test/replay-roof.test.mjs`); private prefix≠world/story pass.
 
 - Stories: `evals/stories/product-*.mjs`; private receipt/audit/client/world proof, intact corpus. Reviewed ask/decline else redirect. `until` timeout numeric; request→envelope, act→result.
 - Follow: `small-jobs-product` records checkpoints/event/ack IDs. Recovery: real init+parent fsync/ACK before child effects; fence late receipts.
@@ -145,5 +139,5 @@
 
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- Custody: `adapter/custody/README.md`; grants OFF pending native binder/qualification. Group final world/container+inventory setters under one original receipt; preview/restore advance separately. Capture before till/terrain callbacks; never refresh between subacts. Stage API addresses with terminal graphs atomically; refused stages publish neither. Semantic receivers discover ancestry; actual fixed stores revoke. Modeled≠native proof. Bootstrap-only/weak identity; owned TMPDIR.
+- Custody: `adapter/custody/README.md` owns native admission/commit commands. Grants OFF. Capture before callbacks; original-receipt grouped final setters, separate preview/restore, no refresh. Atomic address+graph admission; fixed stores revoke. Modeled≠native; bootstrap/weak identity; owned TMPDIR.
 - Low-eye: surface visibility≠action LOS. Basement cuts nearest-first; walking occlusion uses bounded ground inspection, never blind digs. TLS NDJSON: one line/write + TCP_NODELAY; preserve close/drain tests. Restart rotates delegation epoch; story traces rotate before SDK cap.

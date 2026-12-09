@@ -132,7 +132,7 @@
     "native-transformed=[net/minecraft/core/NonNullList, net/minecraft/util/SimpleBitStorage, net/minecraft/util/ZeroBitStorage, net/minecraft/world/entity/EntityEquipment, net/minecraft/world/level/block/entity/BaseContainerBlockEntity, net/minecraft/world/level/block/entity/ChestBlockEntity, net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity, net/minecraft/world/level/chunk/LevelChunk, net/minecraft/world/level/chunk/LevelChunkSection, net/minecraft/world/level/chunk/PalettedContainer, org/bukkit/craftbukkit/block/CraftBlock, org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer]",
     "PASS negative-qualification eventClasses=421 handlerLists=363 server=1.21.8-60-29c8822 (MC: 1.21.8) productionGrants=false"
   ],
-  "ownedState": "/tmp/hermes-work/c96d5e26-5889-4e0d-a551-09ed03c60788/tmp/custody-event-probe-ss2gi3t_",
+  "ownedState": "/tmp/hermes-work/c96d5e26-5889-4e0d-a551-09ed03c60788/tmp/custody-event-probe-khxj99hk",
   "sourceSha256": {
     "adapter/custody/probe_events.py": "c8cd55147a13c9e622a39615e367c8321bea80dd5c86a36c080110eb2390bfb2",
     "demo/server.sh": "751e5dd879827c5bf19705b2afaa24b671f38a3bae887d28ea766545a84e8fee",
@@ -181,7 +181,7 @@
     "adapter/src/main/java/com/softmax/craftmax/adapter/paper/DelegationCommands.java": "da08f1ab29149696e8001633155f05ee95781e428d97d047e49f6de549f7c61d",
     "adapter/src/main/java/com/softmax/craftmax/adapter/paper/GolemVisual.java": "7eae647a0fdd86bd44618414dace95183e6d9df53eca11d11d62f0a826929293",
     "adapter/src/main/java/com/softmax/craftmax/adapter/paper/GroundNavigation.java": "9e517e53773fe4e4d1186776956c1a708f1b8d523a08f46766946c7e8117617e",
-    "adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperBodies.java": "86a9f95b1fbaf055fb5eaa6d6b3378a7dbff17df6dfffbb900ff31128efd56ed",
+    "adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperBodies.java": "228d56d74a0ee4d61828fc3853c9675190f20ec39d688fd069e710368e56dba3",
     "adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperCommand.java": "4c98f15ad80c87e8e47e0f86682fe18bd0acc0a961477851e50a8cd47921ea7d",
     "adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperInventory.java": "3d2f66420ffc1f8f1e1004cb032afca5a229da3322db27998f6daf6d35d328ae",
     "adapter/src/main/java/com/softmax/craftmax/adapter/paper/JobMenus.java": "b623f39a6e1945c9f92f5e1e9a497f016721516ffd48a18814d2fffbbe6b64d9",
@@ -232,7 +232,7 @@
     "adapter/custody/src/main/java/com/softmax/craftmax/custody/WriteBoundary.java": "60e3f096855cdce6aacc590f578a40ff7d2602e4e4080f0e7e74e366b2a4c1c9",
     "adapter/custody/src/main/java/com/softmax/craftmax/custody/WriterProvenance.java": "6126b2baafaf5aa22741639e2c5414523192eb678217d25c097c774829d7f92e",
     "adapter/custody/src/main/java/com/softmax/craftmax/custody/agent/CustodyAgent.java": "1e3f9ce5ec9fd8faab96f38011e3e4ffe56bf018af716c756c27f06f049dd492",
-    "adapter/custody/src/nativeProbe/java/com/softmax/craftmax/custody/NativeProbeSupport.java": "b2644ee11b612cc2dc4931c9c20b970ba6b0ec8ed04e1ce47121d138bac22af7",
+    "adapter/custody/src/nativeProbe/java/com/softmax/craftmax/custody/NativeProbeSupport.java": "34af9a3c23f10a5c6344aca341a514735c42ba4db2fe4f6a55e686e147210657",
     "adapter/custody/src/nativeProbe/java/com/softmax/craftmax/custody/probe/NativeProbeAgent.java": "a95e142d56723f9e54fb2932c8a022645689c46cfee0d2abdb70b30bf7d4f62e"
   },
   "cleanupVerified": true

@@ -140,7 +140,16 @@ export JAVA_HOME="$(demo/jdk.sh home)"
 export JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2
 adapter/gradlew -p adapter/custody --no-daemon --max-workers=2 test
 adapter/gradlew -p adapter --no-daemon --max-workers=2 :test :custody:test
+python3 adapter/custody/probe_observation.py
 ```
+
+The last command tests the TEST-only native probe's reporter without Paper:
+an unrelated in-flight write delays sampling of the same original receipt,
+whereas loss and stale sequences report invalid immediately. Persistent
+contention remains invalid at a bounded deadline. No receipt is refreshed or
+reacquired. This prevents a reporting race between `requireHeld()` and a separate
+log call from being mistaken for foreign custody loss; it changes no production
+validation rules.
 
 The ordinary adapter test build includes the custody subproject ONLY as a test
 runtime dependency. Neither custody nor ASM is shaded into the adapter artifact.
