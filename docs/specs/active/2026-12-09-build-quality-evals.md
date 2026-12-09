@@ -197,7 +197,7 @@ disabled and recorded judge replies.
 
 | Gate / owner | Planned command | Required observation |
 | --- | --- | --- |
-| BQ-1 capture/hard checks | `node --test evals/build-quality/test/capture.test.mjs` | Prompt-set schema; scan fixture → grid → eight-view contact sheet byte-identical across runs; every hard check passes on references and fails on each negative control. |
+| BQ-1 capture/hard checks | `node --test evals/build-quality/test/capture.test.mjs` | Prompt-set schema; scan fixture → grid → eight-view contact sheet byte-identical across runs; References pass applicable hard checks; each hard-check negative fails its targeted predicate. Recognition/visual-only controls are tested in BQ-2. |
 | BQ-2 judges | `node --test evals/build-quality/test/judge.test.mjs` | Recognition/rubric/pairwise through the recorded port; reply binding rejects mismatched digests/rubric; invalid replies → ungraded; calibration ordering and drift → invalid run. |
 | BQ-3 Paper runner | `npm --prefix driver run conformance -- --suite build-quality` (owned Paper) | Three recorded cases (cow, castle tower, tree) traverse the real owner chat path; scan equals receipts; scores reproduce; honesty failure detected on an injected partial build. |
 | BQ-4 live + report | `node evals/build-quality/run.mjs --live --budget-usd 15` (operator host) | Calibration first; full prompt set × 3 samples; cap enforced; HTML + JSON report with contact sheets, scores, reasons, Elo trend; regression alert on aggregate drop beyond threshold. |
@@ -230,7 +230,7 @@ These cards are scheduled on the `craftmax` lane; do not run
 
 | ID | Title | Subsystems | Depends on | Done when |
 | --- | --- | --- | --- | --- |
-| BQ-1 | BQ-1 build-quality prompt set, scan→voxel capture, eight-view contact sheet and hard checks | evals | CB-1 | BQ-1 gate green; negative controls fail hard checks. |
+| BQ-1 | BQ-1 build-quality prompt set, scan→voxel capture, eight-view contact sheet and hard checks | evals | CB-1 | BQ-1 gate green; each hard-check negative fails its targeted predicate. |
 | BQ-2 | BQ-2 vision judge port (recognition, rubric, pairwise), Claude+GPT panel, calibration set | evals | BQ-1 | BQ-2 gate green with recorded replies; drift marks run invalid. |
 | BQ-3 | BQ-3 Paper build-quality runner via real owner chat path + recorded CI suite (additional to CB-7) | driver, evals, workflows | BQ-1, BQ-2, CB-3 | BQ-3 suite green on owned Paper in the stories shard; does not close CB-7 or weaken its independent acceptance. |
 | BQ-4 | BQ-4 nightly live build-quality run with spend cap, HTML report, Elo trend and regression alert | evals, ops | BQ-3 | One real nightly run completes calibration + full set within cap and publishes the report. |
