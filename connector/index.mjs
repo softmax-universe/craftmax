@@ -392,8 +392,9 @@ export class Connector extends EventEmitter {
       // Expire absent helpers too; admission memory is bounded by recent sends,
       // not every helper ever seen during a long-lived connection.
       for (const [key, next] of s.bodyNext) if (at >= next) s.bodyNext.delete(key);
-      // One reserved stop slot per routed body, not an unbounded pacing bypass.
-      if (safetyStop && op === 'mc.stop') return [...s.pending.values()].some(p=>p.op==='mc.stop' && p.observation?.body===body);
+      // At most one scoped barrier plus one bare emergency Stop per body.
+      // A held scoped receipt must not consume the bare emergency reserve.
+      if (safetyStop && op === 'mc.stop') return [...s.pending.values()].some(p=>p.op==='mc.stop' && p.observation?.body===body && (msg.params.preview_lease!==undefined || p.previewLease===undefined));
       return s.pending.size >= this.options.maxPending ||
         at - s.lastSend < s.connectionGap || at < (s.bodyNext.get(body) ?? -Infinity);
     };
@@ -425,7 +426,7 @@ export class Connector extends EventEmitter {
       return new Promise((resolve) => {
         const deadlineMs = deadline_s * 1000;
         const timer = setTimeout(() => this.#disconnect(s, true, ws, { cause: 'result-timeout', actionId: id }), deadlineMs + this.options.resultGraceMs);
-        s.pending.set(id, { op, safetyStop, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
+        s.pending.set(id, { op, safetyStop, previewLease:msg.params.preview_lease, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
         try {
           // No host callback follows final admission. This is a send attempt, not
           // proof of delivery; only a received adapter result confirms it.

@@ -144,6 +144,31 @@ test('internal material barrier carries exact preview lease while explicit Stop 
   const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});assert.equal(stopped.result.result.result.code,'stopped');
   const explicit=e.applications.filter(a=>a.method==='mc.stop').at(-1);assert.equal(explicit.params.preview_lease,undefined);
 });
+test('real connector reserves bare emergency Stop even while automatic scoped receipt is held',async t=>{
+ const lease='12345678-1234-1234-1234-123456789012';let refresh=true;
+ const {start,b,e,relay,c}=await setup(t,{approve:()=>({previewLease:lease,context:contextFor(placements),valid:()=>true,refresh:async()=>{const was=refresh;refresh=false;return was;}})});
+ const respond=e.respond;let release,releaseBare;const received=[];
+ e.respond=async(ws,m)=>{
+  received.push(m);
+  if(m.method==='mc.stop') {
+   if(m.params.preview_lease){await new Promise(r=>release=r);}
+   else {await new Promise(r=>releaseBare=r);}
+  }
+  return respond(ws,m);
+ };
+ const job=(await start()).result.result;await until(()=>release);
+ const stopping=relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+ await until(()=>releaseBare);
+ const stops=received.filter(m=>m.method==='mc.stop');assert.equal(stops.length,2);
+ assert.equal(stops[0].params.preview_lease,lease);assert.equal(stops[1].params.preview_lease,undefined);
+ const duplicate=await c.act('mc.stop',body,{}, {safetyStop:true});assert.equal(duplicate.source,'local');assert.equal(duplicate.result.code,'paced');
+ const extraScope=await c.act('mc.stop',body,{}, {safetyStop:true,previewLease:lease});assert.equal(extraScope.result.code,'paced');
+ assert.equal(received.filter(m=>m.method==='mc.stop').length,2,'reserve is bounded, not unlimited bypass');
+ releaseBare();assert.equal((await stopping).result.result.result.code,'stopped');
+ assert.equal(b.builds.active(body),false);assert.equal(b.builds.status({body,job_id:job.job_id}).done,false);
+ release();
+});
+
 test('settling cleanup never swallows or delays the native explicit Stop receipt',async t=>{
   let finish;const cleanup=new Promise(r=>finish=r);
   const {start,b,e,relay}=await setup(t,{approve:()=>({context:contextFor(placements),valid:()=>true,release:()=>cleanup})});
