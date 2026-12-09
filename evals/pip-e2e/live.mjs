@@ -34,6 +34,10 @@ async function closed(port) {
     socket.once('connect',()=>done(false)); socket.once('error',e=>done(e.code==='ECONNREFUSED')); socket.setTimeout(2000,()=>done(false));
   });
 }
+export async function stopLiveWriter({cancel,stop,settle}) {
+  try { await cancel(); }
+  finally { stop(); await settle(); }
+}
 export async function openLiveSession(definition,arena,signal,{host}) {
   if(process.env.EULA!=='TRUE') throw Error('Set EULA=TRUE for the owned disposable Paper server');
   const state=mkdtempSync(join(tmpdir(),'pip-e2e-'));
@@ -142,11 +146,9 @@ export async function openLiveSession(definition,arena,signal,{host}) {
         if(trace.some(e=>e.type==='hud'&&e.error))throw Error('AIDE reported task error');
       },
       async quiesce(){
-        await request('chat.cancel',{});
-        monitoring=false; // intentional teardown is not a measured disconnect
-        bridge.stop(); // invalidates all pending work and stops the exclusive Connector
-        quiesced=true;
-        await sleep(500);
+        await stopLiveWriter({cancel:()=>request('chat.cancel',{}),
+          stop:()=>{monitoring=false;bridge.stop();}, // always fence writes, even on cancel failure
+          settle:async()=>{await sleep(500);quiesced=true;}});
       },
       async verify(diff){
         if(!quiesced)throw Error('Snapshot writer still active');

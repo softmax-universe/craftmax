@@ -122,9 +122,10 @@ export function bindEvidence(card,evidence) {
           if(!value||typeof value!=='object'||!Object.hasOwn(value,key))throw Error('Dangling evidence citation');
           value=value[key];
         }
-        return {pointer,value};
+        const location=pointer.replace(/^\/scenarios\/\d+/,`/scenario/${scenario.id}`).replace(/(\/trace)\/\d+(?=\/|$)/g,'$1/event');
+        return {location,value};
       });
-      scenario.evidenceDigests[failureClass]=digest(observations);
+      scenario.evidenceDigests[failureClass]=digest(observations.sort((a,b)=>stable(a).localeCompare(stable(b))));
     }
   }
   return card;
