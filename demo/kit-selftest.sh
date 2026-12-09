@@ -22,7 +22,7 @@ cleanup() {
 }
 trap cleanup EXIT
 # Avoid testing an adapter/spec revision different from the current checkout.
-git -C "$ROOT" diff --exit-code HEAD -- adapter spec demo/jdk.sh demo/server.sh demo/mesh.sh demo/validate-bind.py >/dev/null || {
+git -C "$ROOT" diff --exit-code HEAD -- adapter spec minds/core/build-palette.json demo/jdk.sh demo/server.sh demo/mesh.sh demo/validate-bind.py >/dev/null || {
   echo 'selftest: commit adapter/spec/launcher changes first' >&2; exit 2;
 }
 [ -z "$(git -C "$ROOT" ls-files --others --exclude-standard -- adapter spec)" ] || {
@@ -31,7 +31,7 @@ git -C "$ROOT" diff --exit-code HEAD -- adapter spec demo/jdk.sh demo/server.sh 
 # Explicit build context excludes .git, local state, credentials and dependencies.
 mkdir -p "$STAGE/dist" "$STAGE/demo"
 bash "$ROOT/demo/kit.sh" "$STAGE/dist"
-git -C "$ROOT" archive HEAD adapter spec | tar -xf - -C "$STAGE"
+git -C "$ROOT" archive HEAD adapter spec minds/core/build-palette.json | tar -xf - -C "$STAGE"
 for file in jdk.sh server.sh mesh.sh validate-bind.py kit-selftest.Dockerfile kit-selftest-run.sh kit-selftest-verify.mjs kit-shards.mjs; do
   cp "$ROOT/demo/$file" "$STAGE/demo/$file"
 done
