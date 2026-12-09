@@ -8,9 +8,10 @@ source: David's request for vision-graded build-quality evals; creative-build sp
 # Build-quality evals: ask, build, scan, render, judge
 
 This is an active implementation contract, not evidence that the suite exists.
-It extends [creative-build](2026-12-09-creative-build.md): CB-7's three fixed
-cases become the first cases of this standing benchmark rather than a separate
-one-off test. §5 lists the scheduled BQ cards.
+It extends [creative-build](2026-12-09-creative-build.md): its standing benchmark
+adds quality scoring alongside CB-7's fixed acceptance, without replacing or
+closing CB-7. A castle tower is an additional case, not CB-7's multi-tower castle.
+§5 lists the scheduled BQ cards.
 
 ## 1. Problem & Measurable Target
 
@@ -105,6 +106,26 @@ current baseline build for the same case and prompt-set version (“which better
 matches the request?”, order randomized, both orders asked). Results feed an Elo
 per case and an aggregate.
 
+### Versioned scoring policy
+
+Before scores count, BQ-1/BQ-2 must freeze and test a machine-readable policy
+alongside the prompt set and rubric. It defines per-dimension rubric cutoffs,
+aggregation across judges/samples, recognition disagreement/ties, and final case
+pass/fail: all hard checks, the closed-label recognition rule (except open-ended
+cases), and the visual rubric cutoffs must pass. Open-ended cases still require
+visual cutoffs; structurally valid 1/5-rated builds cannot pass. Boundary fixtures
+must prove both sides of every cutoff and panel disagreement behavior.
+
+The same policy fixes Elo initialization, update parameters, ties, both-order
+aggregation, baseline identity/selection and aggregate weighting, plus the
+regression-alert threshold before BQ-4 runs. Invalid calibration yields no quality
+score. Errored/ungraded cases are not passes: report their counts and coverage
+against all scheduled samples, never silently shrink the denominator. Partial
+runs are diagnostic only, not baseline candidates or promotion evidence; compare
+regression/promotion only at complete coverage with identical prompt, rubric,
+panel/model and scoring-policy versions. Changes to any of these start a new
+comparison cohort; never tune thresholds after observing candidate scores.
+
 ### Judges
 
 - Default panel: **Claude Sonnet (primary) and GPT (second)**; the reported score
@@ -128,9 +149,15 @@ correctly before a run's judge scores count:
   half-built model, a model correct from the front but hollow/missing from the
   back, and a correct model rotated so only the top is meaningful.
 
-If any negative control is recognized as its target or out-scores its positive,
-the run is marked **invalid** (judge drift) and reported as such, not as a
-quality result. Calibration runs first in every live run.
+Each control freezes expected outcomes per layer, not a blanket recognition
+failure. Recognition-negative controls (e.g. pig labelled cow) must fail target
+recognition. Recognizable but incomplete/front-only models may be recognized;
+they must fail their specified hard/completeness checks or visual cutoffs and
+lose their frozen quality comparison to the matching positive. Recorded fixtures
+exercise both kinds, including correct recognition of an incomplete model.
+Only a violation of a control's expected judge outcome invalidates the run as
+**judge drift**; hard-check failures remain deterministic control assertions.
+Calibration runs first in every live run; invalid runs yield no quality result.
 
 ### Edge cases
 
@@ -205,7 +232,7 @@ These cards are scheduled on the `craftmax` lane; do not run
 | --- | --- | --- | --- | --- |
 | BQ-1 | BQ-1 build-quality prompt set, scan→voxel capture, eight-view contact sheet and hard checks | evals | CB-1 | BQ-1 gate green; negative controls fail hard checks. |
 | BQ-2 | BQ-2 vision judge port (recognition, rubric, pairwise), Claude+GPT panel, calibration set | evals | BQ-1 | BQ-2 gate green with recorded replies; drift marks run invalid. |
-| BQ-3 | BQ-3 Paper build-quality runner via real owner chat path + recorded CI suite (absorbs CB-7 cases) | driver, evals, workflows | BQ-1, BQ-2, CB-3 | BQ-3 suite green on owned Paper in the stories shard. |
+| BQ-3 | BQ-3 Paper build-quality runner via real owner chat path + recorded CI suite (additional to CB-7) | driver, evals, workflows | BQ-1, BQ-2, CB-3 | BQ-3 suite green on owned Paper in the stories shard; does not close CB-7 or weaken its independent acceptance. |
 | BQ-4 | BQ-4 nightly live build-quality run with spend cap, HTML report, Elo trend and regression alert | evals, ops | BQ-3 | One real nightly run completes calibration + full set within cap and publishes the report. |
 
 Each row is one focused PR with its tests, independent exact-head review and
