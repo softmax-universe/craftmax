@@ -143,8 +143,13 @@ Driver typecheck passed; doctor --run-probes --quiz passed123checks.
 The first concurrent full evals run correctly FAILED its artifact test because
 only four of the required eight physical records had been written at test time:
 681 total /679 passed /1 failed /1existing skip. It is NOT a pass. The final
-artifact test now passes on the complete eight-record artifact; a clean full
-suite rerun is required after the capture. Later settlement records its outcome.
+artifact test now passes on the complete eight-record artifact. The clean full
+evals rerun was explicitly interrupted at wrap-up, so it is NOT a full-suite
+pass and must be rerun. Full driver completed1812total/1811pass/zero failures/
+one existing skip before the guarded minds run started. Guarded minds was also
+explicitly interrupted at wrap-up and must be cleanly rerun; no final minds pass
+is claimed by this follow-up. Both running test process groups were killed at
+settlement; the Paper batch was already stopped independently.
 
 Fresh main `3e9dbad` was fetched but not integrated. Existing historical captures
 retain their original source identity. No required-CI-green or current-main
