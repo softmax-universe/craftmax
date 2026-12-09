@@ -148,8 +148,34 @@ async function fixture(t, onFinalReply = () => {}) {
     assert.equal(connector.routes.get(body), route);
     assert.equal(bridge.epoch, epoch);
   };
-  return { controls, bridge, relay, commands, shown, submitDeck, heard, reply, replies, order, turnover };
+  const native=async (method,data)=>{
+    const peer=adapter.latest,before=bridge.admittedCommand;
+    peer.send(JSON.stringify({jsonrpc:'2.0',method,params:{seq:++peer.seq,at:Date.now(),body,data}}));
+    if(method==='body.stopped' || data.owner?.online===false)await until(()=>bridge.admittedCommand!==before);
+    else await until(()=>bridge.states.get(body)?.data.owner.online===true);
+  };
+  return { controls, bridge, relay, commands, shown, submitDeck, heard, reply, replies, order, turnover, native };
 }
+
+for(const mode of ['stop','owner-return'])test(`native ${mode} fences game token and held Deck query; fresh same target is shown`,timeout,async t=>{
+  const f=await fixture(t);
+  f.heard('Pip, look at this');await until(()=>f.commands.length===1);
+  const oldId=f.commands[0].params.context.command_id,held=await f.submitDeck('held');
+  if(mode==='stop')await f.native('body.stopped',{reason:'owner_stop',stop_epoch:'new-native-stop'});
+  else {
+    const state=JSON.parse(readFileSync(new URL('../../../spec/v0.1/examples/valid/event.mc.state.json',import.meta.url))).message.params.data;
+    state.owner.player=owner;state.owner.online=false;
+    await f.native('mc.state',state);
+    state.owner.online=true;await f.native('mc.state',state);
+  }
+  held.release();await assert.rejects(held.pending,/changed|superseded/);
+  assert.ok((await f.reply(oldId)).error);assert.equal(f.replies().length,0);
+  const fresh=await f.submitDeck('same target after native barrier');fresh.release();await fresh.pending;
+  await until(()=>f.commands.filter(m=>m.method==='chat.send').length===2);
+  const nextId=f.commands.filter(m=>m.method==='chat.send')[1].params.context.command_id;
+  assert.equal((await f.reply(nextId)).result.result.result.evidence.shown,shownText);
+  assert.deepEqual(f.replies().map(r=>r.params.args.text),[shownText]);
+});
 
 test('newer game ingress supersedes a held Deck owner query on the shared socket', timeout, async t => {
   const f = await fixture(t);
