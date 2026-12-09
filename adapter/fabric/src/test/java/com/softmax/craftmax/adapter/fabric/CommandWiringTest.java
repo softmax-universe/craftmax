@@ -16,6 +16,6 @@ class CommandWiringTest {
         Set<String> expected=Set.of("claim","spawn","dismiss","status","away","open","class","kill","release","help");
         assertEquals(expected,node.getChildren().stream().map(n->n.getName()).collect(java.util.stream.Collectors.toSet()));
         assertEquals(Set.of("open","class","kill","release"),FabricCommands.STAFF);
-        assertEquals(Set.of("mc.goto","mc.follow","mc.stop","mc.dig","mc.place","mc.take","mc.store","mc.view_container","mc.query","mc.reply"),Set.copyOf(FabricRuntime.OPS));
+        assertEquals(Set.of("mc.goto","mc.follow","mc.stop","mc.dig","mc.place","mc.take","mc.store","mc.view_container","mc.pickup","mc.query","mc.reply"),Set.copyOf(FabricRuntime.OPS));
     }
 }

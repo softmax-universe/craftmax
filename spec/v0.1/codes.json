@@ -32,7 +32,9 @@
       "fed",
       "bred",
       "given",
-      "traded"
+      "traded",
+      "interacted",
+      "ignited"
     ],
     "rejected": [
       "unknown_body",
@@ -121,7 +123,9 @@
     "mc.feed": "fed",
     "mc.breed": "bred",
     "mc.give": "given",
-    "mc.trade": "traded"
+    "mc.trade": "traded",
+    "mc.interact": "interacted",
+    "mc.ignite": "ignited"
   },
   "jsonrpc_errors": [
     {

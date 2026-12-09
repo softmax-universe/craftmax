@@ -354,6 +354,36 @@ class HelperBodiesCommandTest {
         delegation.close();
     }
 
+    @Test @SuppressWarnings("unchecked")
+    void acceptedTaskSchedulesPromptCadenceBoundedStateButBusyRefusalDoesNot() throws Exception {
+        HelperBodies helpers = new HelperBodies(plugin);
+        command(helpers, owner, "spawn", "Pip");
+        String body = persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        var bodiesField = HelperBodies.class.getDeclaredField("bodies"); bodiesField.setAccessible(true);
+        Object b = ((Map<String,Object>)bodiesField.get(helpers)).get(body);
+        var pending = b.getClass().getDeclaredField("statePending"); pending.setAccessible(true);
+        var away = b.getClass().getDeclaredField("away"); away.setAccessible(true);
+        ((com.softmax.craftmax.adapter.core.AwayWork)away.get(b)).returned();
+        when(owner.isOnline()).thenReturn(true);
+        bukkit.when(() -> Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        var active = new AtomicReference<String>();
+        var runner = mock(com.softmax.craftmax.adapter.core.TaskRunner.class);
+        when(runner.activeId()).thenAnswer(call -> active.get());
+        doAnswer(call -> { active.set(((Action)call.getArgument(0)).id()); return null; })
+            .when(runner).submit(any(), any());
+        field(b, "runner", runner); pending.setBoolean(b, false);
+        helpers.handle(new Action("follow-start", "mc.follow", body, 30,
+            Map.of("player", "p_owner", "dist", 3, "seconds", 30)), result -> fail("accepted task is still active"));
+        assertTrue(pending.getBoolean(b), "do not wait for the one-second background state diff");
+        pending.setBoolean(b, false);
+        var refused = new AtomicReference<Result>();
+        helpers.handle(new Action("busy-follow", "mc.follow", body, 30,
+            Map.of("player", "p_owner", "dist", 3, "seconds", 30)), refused::set);
+        assertEquals("busy", refused.get().code());
+        assertFalse(pending.getBoolean(b), "a rejected request must not publish an invented task start");
+        verify(runner, times(1)).submit(any(), any());
+    }
+
     @Test void invalidNonPositiveCapsFailBeforeSpawning() {
         for (int cap : List.of(0, -1)) {
             config.set("max-helpers-per-owner", cap);

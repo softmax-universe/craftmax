@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: softmax-universe/coglet
-          ref: 5e2a4a6f1fddfcfdeccfe89b4dc9fbf93bcf57bc
+          ref: 5bd57a9d4ac5b315f18dc849ce1aa91e6c87b00d
           path: coglet
       - uses: actions/setup-node@v4
         with:

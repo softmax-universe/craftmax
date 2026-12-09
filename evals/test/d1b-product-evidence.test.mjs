@@ -54,10 +54,13 @@ test('D1b preserves pre-merchant executions at their original exact source ident
   }
  }
 });
-test('D1b retains historical exact-source executions without relabeling them current',()=>{
- const original='08aad7d71c5b2f94092dbac9c4cc5611c6a3a4f4',hashes=new Map();
+for(const [original,artifact] of [
+ ['08aad7d71c5b2f94092dbac9c4cc5611c6a3a4f4','d1b-08aad7d-product-stories.jsonl'],
+ ['08662454a24e6510c84ec3933986405cbd6a52d8','d1b-product-stories.jsonl']
+])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
+ const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
- const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
+ const rows=fs.readFileSync(new URL(`docs/evidence/reply-filter/${artifact}`,root),'utf8').trim().split('\n').map(JSON.parse);
  assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
  for(const id of ['US-OWN-05','US-OWN-07','US-OWN-20'])for(const dataClass of ['minor','adult']){
   const r=rows.find(r=>r.id===id&&r.dataClass===dataClass);assert.ok(r,`${id}/${dataClass}`);

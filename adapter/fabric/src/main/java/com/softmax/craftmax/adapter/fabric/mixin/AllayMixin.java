@@ -13,6 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Allay.class)
 abstract class AllayMixin {
     private boolean craftmaxBody() { return ((Allay)(Object)this).entityTags().contains("craftmax.helper"); }
+    @Inject(method = "equipmentHasChanged", at = @At("HEAD"), cancellable = true)
+    private void syncCounts(net.minecraft.world.item.ItemStack before, net.minecraft.world.item.ItemStack after, CallbackInfoReturnable<Boolean> result) {
+        // Vanilla Allays compare only the offered item type; helper inventory counts
+        // are real equipment and must be observable by unmodified tracking clients.
+        if (craftmaxBody()) result.setReturnValue(!net.minecraft.world.item.ItemStack.matches(before,after));
+    }
     @Inject(method = "canPickUpLoot", at = @At("HEAD"), cancellable = true)
     private void noPickup(CallbackInfoReturnable<Boolean> result) {
         if (craftmaxBody()) result.setReturnValue(false);
