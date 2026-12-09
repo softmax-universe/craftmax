@@ -301,8 +301,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private void state(Body b, boolean observeOwner) {
         if (!terrainReady()) return;
         if (kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy() || connection == null || !endpoint.connected(connection)) return;
-        // Retain the cause across cadence retries, without upgrading a delegated
-        // task-only publication into a private owner observation.
+        // Retain owner-observation cause across cadence retries.
         b.ownerStatePending |= observeOwner;
         b.statePending = !b.stateCadence.publish(endpoint.statePerSMax(), () -> {
             Map<String, Object> state = b.state(b.ownerStatePending);
@@ -446,8 +445,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 b.lastHud = HelperHud.renderStatus(b.player(), b.name, b.runner.activeId() != null,
                     b.statusText, b.externalStatus, b.lastHud, ticks);
             }
-            // Background refresh is independent of who admitted the task. Pending
-            // delegated task identity alone must not sample owner pose or eyes.
+            // Only independent periodic refresh samples owner pose.
             if (connection != null && endpoint.connected(connection) && ticks % 20 == 0 && !OwnerSnapshot.sameState(b.state(),b.lastState)) state(b);
             else if (b.statePending) state(b, false);
         }
@@ -813,13 +811,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             data.put("player", playerId(owner));
             data.put("owner_pos", point(speaker.getLocation()).wire());
             // Delegates retain legacy speaker grounding, never receive the owner's gaze.
-            if (!b.owner.equals(owner)) {
-                var ray = OwnerSnapshot.legacyRay(speaker);
-                var hit = ray == null ? null : ray.getHitBlock();
-                Map<String,Object> looking = hit == null ? null : new LinkedHashMap<>(point(hit.getLocation()).wire());
-                if (looking != null) looking.put("block",hit.getType().getKey().toString());
-                data.put("looking_at",looking);
-            }
+            if (!b.owner.equals(owner)) data.put("looking_at",OwnerSnapshot.legacyLookingAt(speaker));
             if (b.owner.equals(owner) && b.region != null) { data.put("region", b.region.wire()); b.region = null; }
             emit("mc.heard", b, data);
         }
