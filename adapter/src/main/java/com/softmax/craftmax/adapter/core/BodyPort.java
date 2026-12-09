@@ -22,4 +22,5 @@ public interface BodyPort {
     default BlockWork.Port blocks() { return null; }
     default ContainerWork.Port containers() { return null; }
     default SurvivalWork.Port survival() { return null; }
+    default RecipeWork.Port recipes() { return null; }
 }

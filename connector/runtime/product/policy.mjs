@@ -8,19 +8,17 @@ import {recordedReply,dispatchDeadline} from './recorded.mjs';
 // Static recorded-only port: no dynamically configured adapter or inference import.
 const canonicalJSON=value=>value&&typeof value==='object'?(Array.isArray(value)?'['+value.map(canonicalJSON).join(',')+']':'{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+canonicalJSON(value[k])).join(',')+'}'):JSON.stringify(value);
 const hash=x=>createHash('sha256').update(canonicalJSON(x)).digest('hex');
-const input=JSON.parse(await (async()=>{let s='';for await(const b of process.stdin){s+=b;if(s.length>1048576)throw Error('input bound');}return s;})());
-const data=input.params.data;
-if(data.kind!=='coglet.event'||data.message.body.kind!=='body.appeared')process.exit(0);
-const config=JSON.parse(readFileSync('product-config.json','utf8'));
-let journal=JSON.parse(readFileSync('job.json','utf8'));
+export async function runPolicy(event, config, directory, dispatch){
+if(event.kind!=='body.appeared')throw Error('initial route required');
+const path=name=>directory+'/'+name;
+let journal=JSON.parse(readFileSync(path('job.json'),'utf8'));
 if(journal.status!=='admitted'||journal.actions.length||hash(journal.job)!==journal.goalHash)throw Error('new instruction required');
-const event=data.message.body;
 if(event.source!==config.surface||event.payload.owner.player!==config.binding.owner||event.payload.owner.online!==true)throw Error('owner authority unavailable');
 function save(){
  const raw=Buffer.from(JSON.stringify(journal));if(raw.length>1048576)throw Error('journal bound');
- const fd=openSync('job.next',constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600);
+ const fd=openSync(path('job.next'),constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600);
  try{let n=0;while(n<raw.length)n+=writeSync(fd,raw,n,raw.length-n);fsyncSync(fd);}finally{closeSync(fd);}
- renameSync('job.next','job.json');const dir=openSync('.',constants.O_RDONLY|constants.O_DIRECTORY);try{fsyncSync(dir);}finally{closeSync(dir);}
+ renameSync(path('job.next'),path('job.json'));const dir=openSync(directory,constants.O_RDONLY|constants.O_DIRECTORY);try{fsyncSync(dir);}finally{closeSync(dir);}
 }
 async function send(a){
  if(journal.actions.length>=256)throw Error('action bound');
@@ -30,8 +28,7 @@ async function send(a){
  journal.actions.push(entry);journal.status='running';save(); // memory + mapping + full ORIGINAL envelope before dispatch
  let reply;
  try{
-  const response=await fetch(process.env.AIDE_URL,{method:'POST',headers:{'content-type':'application/json','x-aide-token':process.env.AIDE_TOKEN},body:JSON.stringify({command:'act',action:wire}),signal:AbortSignal.timeout(15000)});
-  reply=await response.json();if(!response.ok||reply.error||!reply.result)throw Error('action unavailable');
+  reply=await dispatch(wire);if(reply.error||!reply.result)throw Error('action unavailable');
  }catch{entry.status='uncertain';journal.status='uncertain';save();throw Error('uncertain effect; new instruction required');}
  entry.outcome=reply.result;entry.status=reply.result.status==='succeeded'?'succeeded':'failed';save();
  if(entry.status!=='succeeded'){journal.status='failed';save();throw Error('adapter did not confirm success');}
@@ -61,3 +58,4 @@ for(let turn=0;turn<64;turn++){
 journal.memory=next.memory;
 journal.status=journal.memory.job?.status==='done'&&journal.actions.every(a=>a.status==='succeeded')?'done':'failed';save();
 if(journal.status!=='done')throw Error('job not complete');
+}

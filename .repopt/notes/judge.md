@@ -1,4 +1,5 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
+- Product AIDE2 proof: distinguish admission ACK from frontend.answered terminal receipt; compare original journal SDK envelope and exercise kill/EOF. Public relay/session tests are not private-backend/Paper acceptance.
 
 - Session failures are not product verdicts: unreconciled creation, save failure, vetter timeout or cleared hold proves neither reconciliation nor code failure/success. Require authoritative request/session outcome and read back WIP/PR/CI before resuming; new request IDs are not reconciliation. Generic save warnings do not prove disk-full or a lock holder; process exclusion needs writer-path/handle/lock evidence (`session-gotchas.md`).
 - Forestry: require real in-flight pause/disconnect, server/client scaffold air, dirt conservation, matching sapling and non-cancelled marker callback. Test capacity reservation, unsent cleanup and idle/active/settled custody revocation; material equality alone cannot prove block identity.

@@ -23,8 +23,7 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(ROOT / 'ops/image'))
 from service import read_private
-from aide_session import Session
-from aide_shim import Binding
+from session import Session
 from surface import read_bearer
 from contract import parse_json, validate_config, validate_job, ContractError, require_resume
 
@@ -136,7 +135,7 @@ class Product:
                     or journal['actions'][index]['logicalId'] != original['logicalId']
                     or journal['actions'][index]['wire'] != original['wire']):
                 raise ContractError('DISPATCH_HISTORY_CHANGED')
-        wire = message['params']['data']
+        wire = message['wire']
         action = wire['action']
         matches = [a for a in journal['actions'] if a['wire'] == wire and a['status'] == 'prepared']
         if len(matches) != 1 or action['id'] in self.sent:
@@ -201,9 +200,8 @@ class Product:
             if self.peer.returncode is not None:
                 raise ContractError('BINDING_UNAVAILABLE')
             await asyncio.sleep(.01)
-        self.session = Session(Binding(config['binding']['coglet'], 'helper',
-            {'scope':'workspace','coworld':None,'league':None}), config['surface'],
-            aide_writer=self.backend.stdin, peer_uid=os.getuid(), peer_pid=self.peer.pid)
+        self.session = Session(config['binding']['coglet'], config['surface'],
+            writer=self.backend.stdin, peer_uid=os.getuid(), peer_pid=self.peer.pid)
         await self.session.start(str(state/'transport/runtime.sock'))
         if self.session.epoch != self.initial['authorization']['grantEpoch']:
             raise ContractError('NEW_INSTRUCTION_REQUIRED')
@@ -218,11 +216,11 @@ class Product:
             if not raw:
                 raise ContractError('BACKEND_UNAVAILABLE')
             message = json.loads(raw)
-            if message.get('method') != 'surface.act':
+            if type(message) is not dict or set(message) != {'id', 'wire'}:
                 raise ContractError('BACKEND_PROTOCOL_ERROR')
             self.authorize(message)  # no await before the actual session per-send fence
-            reply = await self.session.act(message, authenticated_agent='helper')
-            await self.session.write_aide(reply)
+            reply = await self.session.act(message)
+            await self.session.write_backend(reply)
 
 
 async def main(path):
