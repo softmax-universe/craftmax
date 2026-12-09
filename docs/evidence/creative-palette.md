@@ -46,7 +46,34 @@ integrated run above passed without changing the budget, controller or fixture.
 An earlier palette fixture failed before its conservation/owner-position fixes;
 it was not counted as successful qualification.
 
-## Source-bound product recordings
+## Packaging review and latest integration (not final qualification)
+
+Independent cold review of `aeeaa7ef` found that adapter image stages omitted the
+new mandatory palette resource. The fix adds the exact JSON COPY to both image
+stages, admits palette Java/JS/data in the quickstart deny-all context, and carries
+the JSON in the qualification archive. Exercising that exact quickstart layout
+also exposed existing excluded adapter dependencies; the allowlist now includes
+those tracked source/schema inputs without opening wildcard credential access.
+
+`JAVA_HOME="$(demo/jdk.sh home)" python3 scripts/test-palette-packaging.py` built a
+real shaded jar from the allowlisted layout and initialized its palette: 111
+blocks, exact canonical JSON bytes. This is an offline source-layout/jar proof,
+not a Docker daemon or Paper execution claim. Four packaging/usage tests passed.
+The driver packaging tests keep both image COPYs and the explicit contexts tied
+to these dependencies. Required invariant: every adapter distribution contains
+the canonical palette; the standalone script is one suggested proof mechanism.
+
+Main CB-3 (`2bd076ac`) was then integrated in `a48afa76`, preserving both CB-2 and
+CB-3 build conformance cases. Only the merged kit tooling census entry was
+refreshed. Doctor passed. Final qualification is still outstanding: adding
+`driver/src/creative-build-job.mjs` changed the D1b complete-source manifest, so
+the retained 640-path recordings below are historical, not current-head proof.
+The unchanged evidence test correctly fails until six real CLI captures are
+rerun. The latest bounded assembled driver retry timed out without a final TAP
+summary and is not claimed green. Exact-head independent approval and all six
+required CI checks remain mandatory; this PR has not been merged.
+
+## Source-bound product recordings (historical before CB-3 integration)
 
 Main integration changes adapter/spec source identities, so D1b was actually
 rerun again, not rehashed. Suggested mechanism: build the current adapter, launch
