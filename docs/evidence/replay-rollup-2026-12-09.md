@@ -190,3 +190,20 @@ findings: all are the existing, unchanged source SHA-256 fields for
 verified against tracked bytes and main, not credentials. No scanner allowlist
 or guard was changed. Required hosted checks and the independent verdict bind
 the exact closeout head; local success alone does not authorize landing.
+
+## Final integration custody
+
+Main subsequently advanced to `3e9dbad`; the only conflict was the current D1b
+artifact. Both sides' complete 637-path source maps are byte-identical and match
+the assembled tree. Retained this campaign's six authentic rows verbatim; the
+other genuine qualification and its report remain in main's history. No story,
+replay reducer/host, adapter or pinned world implementation changed in this
+integration. Main's independent usage/connector work is not credited as replay
+implementation, and the earlier full-suite counts remain bound to their actual
+pre-integration execution. Final exact-head CI and integration reruns must pass.
+
+The supplementary full owned world exam on `1abdb280` also passed 3/3 tests,
+zero failures/skips, 376294.714481ms, exercising both scenes and all committed
+negative controls without changing assertions or timeouts. Its Paper PID was
+stopped and all three 36765/36775/36780 ports closed. This supplements, rather
+than relabels, the original source-bound world proof above.
