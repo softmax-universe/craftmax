@@ -19,7 +19,7 @@
 
 - Golem: `docs/demo/adapter.md`.
 
-- Tickets: no uncertain POST retry (`connector/README.md`).
+- Hello tests: hints, flat/nested schemas, digest; wire unchanged.
 - Owner-wall: `product-owner-wall` captures clarification/receipts/nested core before effects; receive faults latch flush.
 
 - TLS: `OutboxTest`/`SecureEndpointTest`: ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. WSS: `demo/close-diagnostic.md`.
