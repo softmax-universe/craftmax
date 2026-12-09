@@ -1283,9 +1283,9 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "63394df2693420905f5de398e43d30a742bfc6ea281120e83cdfa6d5b04f54e4",
-    "callsSignature": "d9f23f50d4c3b6ca5d04ec2ecdfa5c502c9af21326ccb54d3fa9b7d9e70ab3b3",
-    "callCount": 262,
+    "executableSignature": "722fff759e2ec9e8e50d902bdaa2b440332b55aa42ed30e024b6f3d8d86f5668",
+    "callsSignature": "7c5b6a78f917215f4133ebb0d3c8cd373f3b3e2330b8565b5c0f9aeed7a23017",
+    "callCount": 269,
     "sendSites": [
       {
         "context": "<module>/Connector/#send",
@@ -7943,9 +7943,9 @@
   },
   "driver/src/small-jobs-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "59c210ba035d39a62576c4f499c55087aa0e18a3df337065e65610ff2d603432",
-    "callsSignature": "24063c9fbff02292ac152cc5d0e546937ad83eb7db26d9bd96ceee73cf616f1c",
-    "callCount": 78,
+    "executableSignature": "4d8e2606c28bcfb223d594d019107c076daa860ab58cefc7728a51e47f870037",
+    "callsSignature": "9ea9d521323203432ba37420549409932d733f11b90111c1b20d3fa2a816161f",
+    "callCount": 80,
     "sendSites": [
       {
         "context": "<module>/SmallJobsHost/start/task",
@@ -11635,8 +11635,8 @@
   },
   "evals/replay/story-census.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "63c6fc1d0f57c13a74a9cfb8fa774cc5f6def87a6e6e77b997ad5e61dd1bd74b",
-    "callsSignature": "33151c9477da433091042ca37b5e4a2df3249a8652bed5025fc20287f088f11e",
+    "executableSignature": "da26f6812a871ada71b15eb19ac1fa99eaa21039537dc518fb22f4ba11fbb3f6",
+    "callsSignature": "7f1132a85eaa6d1108cba94d9ce719a4722ed32dbeb58e6643dd38c20299d450",
     "callCount": 13,
     "sendSites": [],
     "imports": []
@@ -13957,9 +13957,9 @@
   },
   "evals/stories/product-transfer.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "3618cd811287d1fd6a78288f553ac34c077b25db292aaf4c992637f2088829b3",
-    "callsSignature": "37e049085e8ef7f0ba1d906035d2357ca51388f472037bafe780b657fb27dbd4",
-    "callCount": 108,
+    "executableSignature": "9dab58a1eb14344c4cf68ae9a67c27bc142c3a9f6ec7324c9335876e44eda14c",
+    "callsSignature": "c8e758698cd99dd0630e8c245768c602a6e36a9d4b1d0fd59c86d507b73fbe20",
+    "callCount": 117,
     "sendSites": [
       {
         "context": "<module>/productTransferSession/run",
@@ -14016,6 +14016,18 @@
         "specifier": "./product-transfer-contract.mjs",
         "target": "evals/stories/product-transfer-contract.mjs",
         "signature": "cd5a72b0e928df8a6d5f889764730e2fa76b98518c1d2c7aac939446e2758e25"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../replay/story-capture.mjs",
+        "target": "evals/replay/story-capture.mjs",
+        "signature": "e3f997e4a38040748c1ffbac439b7f452b02eeec5fdbe47edf62905cd843dfd7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "618967bd51776941557f799363d84149b9a45ba29872e3608473c19243092333"
       }
     ]
   },
@@ -20021,6 +20033,61 @@
         "specifier": "./schema.mjs",
         "target": "sdk/js/src/schema.mjs",
         "signature": "439e8b38f0d552794e03f83dbfccfd93f43f9ab8c7b71a26e0a9637a65186784"
+      }
+    ]
+  },
+  "connector/reference/job-custody.mjs": {
+    "classification": "legacy-callback",
+    "executableSignature": "8548132b0d2207a5961dc0b5adfaf1754bbe87ba6930fd08b10804ba4335f7ec",
+    "callsSignature": "c3aa50b6f3f9b28a5907291d0c6a467a26f1e296435d91b40ce8b4a417556c8d",
+    "callCount": 81,
+    "sendSites": [
+      {
+        "context": "<module>/JobCustody/constructor",
+        "callee": "connector.act",
+        "type": "CallExpression",
+        "signature": "f90a355cd31fc040d5184587da66c2bb73b6f965594159012f062dc872a173df"
+      },
+      {
+        "context": "<module>/JobCustody/drain",
+        "callee": "this.#dispatch",
+        "type": "CallExpression",
+        "signature": "b7ff34667da6e545925f1a2974c49554d8c3aeff876aa03a9eb3836b895c1f15"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/memory/custody.js",
+        "target": "minds/memory/custody.js",
+        "signature": "099153068ae80c0890610d0affee23c03973409c93e41873249ad8146683e2d9"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:timers/promises",
+        "target": null,
+        "signature": "77a0cedff628f6a452c054435365aa890332a885e22ff1bb1206414bfca77703"
+      }
+    ]
+  },
+  "minds/memory/custody.js": {
+    "classification": "legacy-callback",
+    "executableSignature": "cffbfe6eae7f2f840f7cb45e889f358ece8b07d744811f3bcaaaa31f12940fc5",
+    "callsSignature": "29ba4675a0e7e2a5594a206dbea2fb91b36fbb03d5a88a95356c9df8e722e545",
+    "callCount": 73,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./recovery.js",
+        "target": "minds/memory/recovery.js",
+        "signature": "5cd07f9fc203df608f143b22ee148071124ef621bf5886627af71a5a05447237"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
       }
     ]
   }
