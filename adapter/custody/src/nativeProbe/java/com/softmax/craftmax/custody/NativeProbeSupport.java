@@ -207,6 +207,36 @@ public final class NativeProbeSupport {
         return result;
     }
     private static NativeGraph itemGraph;
+    /** Original empty native chest list, with complete supported EMPTY stack
+     * closure. Partial TEST ledger: no world/lifecycle/ordinary-item grant. */
+    public static Object acquireContainerList(Object container) throws Exception {
+        disarm();
+        ClassLoader loader=container.getClass().getClassLoader();
+        var items=container.getClass().getDeclaredField("items");items.setAccessible(true);
+        if(itemGraph==null) itemGraph=new NativeGraph(new PaperItemGraph(loader,8192),16384,32768);
+        retryBinding(()->lease=BOUNDARY.bindAndAcquire("test-container-list",()->new BindingPlan(List.of(),List.of(
+            new BindingPlan.Edge(container,items,Set.of(ITEM_RESOURCE),itemGraph)))));
+        old=LEDGER.receipt(lease);requireHeld();return items.get(container);
+    }
+    public static Object[] containerBacking(Object list) throws Exception {
+        var delegateField=list.getClass().getDeclaredField("list");delegateField.setAccessible(true);
+        Object delegate=delegateField.get(list);
+        var array=delegate.getClass().getDeclaredField(delegate.getClass()==ArrayList.class?"elementData":"a");array.setAccessible(true);
+        return (Object[])array.get(delegate);
+    }
+    public static void containerListHelper(Class<?> anchor,Object list,Runnable commit) throws Exception {
+        var prior=old;
+        var provenance=new WriterProvenance(anchor,"nativeContainerListCommit",
+            "(Ljava/util/List;Ljava/lang/Object;)V",List.of(list.getClass()));
+        commitAtQuiescence(prior,List.of(ITEM_RESOURCE),provenance,commit::run);
+        var current=LEDGER.receipt(lease);requireValid(current);
+        if(current.sequence()<=prior.sequence() || LEDGER.validate(prior)) throw new AssertionError("container list receipt not consumed");
+        try {
+            LEDGER.helperWrite(lease,prior,List.of(ITEM_RESOURCE),provenance,()->{throw new AssertionError("stale container setter executed");});
+            throw new AssertionError("stale container receipt refreshed");
+        } catch(IllegalStateException expected) { }
+        old=current;
+    }
     /** Deliberately narrow actual-NMS fixture: ordinary rich prototypes are NOT
      * qualified. Use the real empty prototype/patch implementation to execute
      * the supported storage closure, not stripped field-layout test doubles. */

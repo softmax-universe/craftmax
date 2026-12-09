@@ -23,6 +23,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
     private final PaperPdcGraph nbt;
     private final PaperEmptyComponentPlan emptyComponents;
     private final PaperResourceLocationPlan resourceLocations;
+    private final PaperContainerGraph containers;
     private final JdkStorageGraph jdk;
     private final Class<?> stack, patched, simple, empty, custom, slot, emptyPatch;
     private final Field emptyDefault;
@@ -46,6 +47,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
         nbt = new PaperPdcGraph(Class.forName("org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer", false, loader), maxChildren);
         emptyComponents = new PaperEmptyComponentPlan(loader,maxChildren);
         resourceLocations = new PaperResourceLocationPlan(loader,maxChildren,maxChildren);
+        containers = new PaperContainerGraph(loader,maxChildren);
         Class<?> equipment = pin(loader, "net.minecraft.world.entity.EntityEquipment", "f1df75423be0246cfc58da34f54aaaf0263bb86a5be50f0f6f6a14c58deba01d");
         slot = pin(loader, "net.minecraft.world.entity.EquipmentSlot", "f71a05c5a8348fc0c069411687fcc4a10fc172ad8f70da50d9e13db002b6bb87");
         stack = pin(loader, "net.minecraft.world.item.ItemStack", "95a46c259489e6f827a969401ab19e3d77e729826c1597d9683720469fb75468");
@@ -136,7 +138,10 @@ final class PaperItemGraph implements NativeGraph.Reader {
             if (value.getClass() != expected) throw new IllegalArgumentException("unsupported component value");
         }
     }
-    @Override public Object owner(Object value) { return jdk.owner(value); }
+    @Override public Object owner(Object value) {
+        Object owner=containers.owner(value);
+        return owner==null?jdk.owner(value):owner;
+    }
     @Override public NativeGraph.Dependencies dependencies(List<Object> closure, Set<CustodyLedger.Resource> resources) {
         NativeGraph.Dependencies strings=nbt.dependencies(closure,resources);
         List<Object> defaults=closure.stream().filter(emptyComponents::accepts).toList();
@@ -152,6 +157,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
     }
     @Override public List<Object> children(Object value) {
         Class<?> type = value.getClass();
+        if(containers.accepts(value)) return containers.children(value);
         if(resourceLocations.accepts(value)) return List.of(); // validated/projected as fixed dependencies
         if(emptyComponents.accepts(value)) {
             emptyComponents.nodes(value); // validate here; fixed storage composes in dependencies

@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PaperItemGraphTest {
     static final String N = "net.minecraft.";
     static final Map<String, Set<String>> KEEP = Map.ofEntries(
+        Map.entry(N+"core.NonNullList", Set.of("list","defaultValue")),
         Map.entry(N+"world.entity.EntityEquipment", Set.of("items")),
         Map.entry(N+"world.item.ItemStack", Set.of("count","popTime","item","components","entityRepresentation","bukkitStack")),
         Map.entry(N+"core.component.PatchedDataComponentMap", Set.of("prototype","patch","copyOnWrite")),
@@ -48,6 +49,10 @@ class PaperItemGraphTest {
                 if (entry == null) throw new ClassNotFoundException(name);
                 byte[] bytes;
                 try (InputStream in = jar.getInputStream(entry)) { bytes = in.readAllBytes(); }
+                if(name.equals(N+"core.NonNullList")) {
+                    if(record) NativeInputs.record(this,name.replace('.','/'),bytes);
+                    return defineClass(name,bytes,0,bytes.length); // real list methods, not generated execution
+                }
                 ClassReader cr = new ClassReader(bytes);
                 boolean iface = name.equals(N+"core.component.DataComponentMap");
                 ClassWriter cw = new ClassWriter(0);

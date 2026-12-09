@@ -32,6 +32,7 @@ def main():
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyResourceLocationProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEntityRegistrationProbe.java",
+                    ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyContainerListProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/ProtectionFixture.java"]
     source_paths += sorted((ROOT / "adapter/src/main/java").rglob("*.java"))
     source_paths += [ROOT / "adapter/build.gradle", ROOT / "adapter/custody/build.gradle"]
@@ -217,6 +218,10 @@ def main():
                 "alternative": ("actual-section-readers-false", "actual-section-readers-true", "identical-own-sections-edge", "identical-own-section-slot",
                                 "identical-own-count", "actual-own-storage-set", "helper-own-count-and-stale-denial"),
                 "address": ("atomic-reader-and-palette", "identical-fresh-wrapper-set"),
+                "container-list": ("original-empty-list-readers-unrelated-held", "original-list-equal", "sublist-equal",
+                                   "reverse-list-equal", "checked-synchronized-sublist-equal", "retained-iterator-equal",
+                                   "retained-subiterator-equal", "retained-reverseiterator-equal", "retained-checkediterator-equal",
+                                   "original-backing-equal", "original-items-edge-equal", "exact-helper-original-receipt-stale-denial"),
             }.items():
                 for case in cases:
                     if category == "instruction":
@@ -226,6 +231,8 @@ def main():
                         continue
                     held = (category == "resource-location" and case.endswith(("-original-readers-and-unrelated-held", "-original-prototype-and-storage-retained"))) or case in {"original-id-uuid-readers-held", "original-helper-and-lookup-retained", "original-readers-and-unrelated-held", "original-prototype-and-storage-retained", "readers-and-unrelated-held", "helper-publication-and-stale-denial-held", "actual-language-reader-held", "actual-lookup-and-unrelated-held", "actual-section-readers-false", "actual-section-readers-true", "helper-own-count-and-stale-denial", "atomic-reader-and-palette"}
                     expected = "state=HELD oldValid=true" if held else "state=LOST oldValid=false"
+                    if category == "container-list" and case in {"original-empty-list-readers-unrelated-held", "exact-helper-original-receipt-stale-denial"}:
+                        expected = "state=HELD oldValid=true"
                     matches = [line for line in lines if line.startswith(f"native-{category}={case} {expected}")]
                     if len(matches) != 1:
                         raise AssertionError(f"missing/duplicate native {category} proof: {case}")
