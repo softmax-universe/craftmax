@@ -1,11 +1,11 @@
 # Worker notes
-- SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
+- Hello: bad_args retries once/plain/same-socket; pose opt-in.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
-- Grounding: commit tokens only after send admission; pin late shown receipts to epoch/route/owner/thread. Only host `Sidecar.shown` reserves the receipt label.
-- Pose: own-owner fresh query/command only; guarded native OUTLINE reads. Entity index never loads chunks; off-ray missing AABB corners cannot truncate visible targets.
+- Grounding: admission commits tokens; pin receipt epoch/route/owner/thread; only host shown labels receipts.
+- Pose: private fresh owner capture; guarded native OUTLINE/loaded entity index.
 
 
 
