@@ -3759,6 +3759,33 @@
       }
     ]
   },
+  "driver/conformance/claim-fixture.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "1a35c8ee3ff55ef9b61b108193ab1fdfa4842483b53262172bc8c743989baab3",
+    "callsSignature": "48341cb4529882e1d3b892c5d27be052c74fe571ec4674083809619cc469cca3",
+    "callCount": 11,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "a45c2c77da293298517a4f1b217ca838205dd03d1286347f4066ac5828ce3265"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "d8d7599739025cce7c268d174f2fcdc42a190f1391b3b883a64ecff7f787f6a8"
+      }
+    ]
+  },
   "driver/conformance/client-bootstrap.mjs": {
     "classification": "fixture-only",
     "executableSignature": "15a5189d794f090d1efc5d12a16d5696a7aabc5e30af8d875e7f8b38b727712d",
@@ -4112,9 +4139,9 @@
   },
   "driver/conformance/mine-fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "579bf1bbc06e768599c1ebbcd1ac55c7429eebefcbcb5a709b05a9b7f98df4e4",
-    "callsSignature": "08526cc9d581aaaee09e2188c9e93a90dd72cc1b7eb4bf7668ea4b765ae4dfab",
-    "callCount": 210,
+    "executableSignature": "879050d04de850569591ef23eceeb500a4e12c2ac761b45492e37682b3dd6f25",
+    "callsSignature": "95fb6f32cbe8cf64342d50a0dd030e617bc2755952f7ec4d66d91fc2a84df857",
+    "callCount": 206,
     "sendSites": [
       {
         "context": "<module>/awaitMineAction/pump",
@@ -4138,9 +4165,9 @@
       },
       {
         "kind": "ImportDeclaration",
-        "specifier": "node:fs/promises",
-        "target": null,
-        "signature": "a45c2c77da293298517a4f1b217ca838205dd03d1286347f4066ac5828ce3265"
+        "specifier": "./claim-fixture.mjs",
+        "target": "driver/conformance/claim-fixture.mjs",
+        "signature": "d60989d3d58c9694396a45013c3bdaa04fd157592a3abf8f0ae6114df8ba18b1"
       },
       {
         "kind": "ImportDeclaration",
@@ -13152,9 +13179,9 @@
   },
   "evals/stories/claims-mutation.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "6d5134566359eee1ce033d45f1313d0f51f45215ff966e416b4986d21853b9f2",
-    "callsSignature": "c8a977e711579405fbea0691b055f0bbc4e06bc114589cff70779d4bd55dc411",
-    "callCount": 114,
+    "executableSignature": "4db06c8e0c7cc501f6873de5f715f8c9754e405ff4358b92c1db2b914200790c",
+    "callsSignature": "1da09bcd5dd6a517f1bda0486fb54a21f3d9dcae7d6efb3e232b832b8994314a",
+    "callCount": 115,
     "sendSites": [],
     "imports": [
       {
