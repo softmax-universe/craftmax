@@ -3815,6 +3815,21 @@
       }
     ]
   },
+  "driver/conformance/opening-cleanup.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "ce82c6db459b7f9f45d07e4dba840e7562ce3733a39468c041aaee4e7a6ea921",
+    "callsSignature": "0de13e25bec33291a9a32d6d0daad4dc9bcf29fd1a8f8c1c19708fd974a2ffb2",
+    "callCount": 4,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      }
+    ]
+  },
   "driver/conformance/paced-endpoint.mjs": {
     "classification": "fixture-only",
     "executableSignature": "c8f147698dab8379d960ef047196a01ec730c2c123c257baa8df0f2bdb0abdf7",
@@ -3840,21 +3855,6 @@
         "specifier": "../src/client.mjs",
         "target": "driver/src/client.mjs",
         "signature": "ad194f3ffc815b0f6aa4ee959359e78d23fbb746863866e122aca4717a0d64a8"
-      }
-    ]
-  },
-  "driver/conformance/opening-cleanup.mjs": {
-    "classification": "fixture-only",
-    "executableSignature": "ce82c6db459b7f9f45d07e4dba840e7562ce3733a39468c041aaee4e7a6ea921",
-    "callsSignature": "0de13e25bec33291a9a32d6d0daad4dc9bcf29fd1a8f8c1c19708fd974a2ffb2",
-    "callCount": 4,
-    "sendSites": [],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:assert/strict",
-        "target": null,
-        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
       }
     ]
   },
@@ -10763,6 +10763,338 @@
     "callCount": 3,
     "sendSites": [],
     "imports": []
+  },
+  "evals/pip-e2e/deck.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "c9b9d8b8593a3ca470ce9df9dcca30f650ef3d3cf7c5c121e37059ef38e39ada",
+    "callsSignature": "50e2bd7b4f6f92db088a91da95ef74591687d43ad837bf5fb6fab05f2cd721fe",
+    "callCount": 22,
+    "sendSites": [
+      {
+        "context": "<module>/commandDeck",
+        "callee": "ws.send",
+        "type": "CallExpression",
+        "signature": "b257b72836b8c305c1b04d34dfb421ea24a0c6d9b65cf53fe033be458d70bd5b"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./evidence.mjs",
+        "target": "evals/pip-e2e/evidence.mjs",
+        "signature": "2425256efc991823ccd35a7e4f28eda13f5375553778d3884b324206864ac89e"
+      }
+    ]
+  },
+  "evals/pip-e2e/evidence.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "3627a331f44e32abd3a8d711f8e022f9e487f1f8cdb987df30955dbe75c3539a",
+    "callsSignature": "009fb98a83ed63bc7ec24b8993643e3d127f278aeaeaa83df11f5bf831b31a6c",
+    "callCount": 80,
+    "sendSites": [
+      {
+        "context": "<module>/runScenarios",
+        "callee": "session.send",
+        "type": "CallExpression",
+        "signature": "ad5a1fabe53b555d2e4bbbecbe7e00cacf3e1ee89dc571dcd339f1ffe8611ec4"
+      }
+    ],
+    "imports": []
+  },
+  "evals/pip-e2e/fixture.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "c3e72a390ecb941ad23db45167c3058797cba72007e71f9951ef9fd2b380486a",
+    "callsSignature": "672e59b5194a1212d0683a49c6ccda798190e9f5a7596cc630ab70d560a81716",
+    "callCount": 16,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./evidence.mjs",
+        "target": "evals/pip-e2e/evidence.mjs",
+        "signature": "f30834847d59e9048fc51b11eb14cfccb09cd2574bc21f3ab8217704ea5049c2"
+      }
+    ]
+  },
+  "evals/pip-e2e/judge.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "88948485f8a847eda3ce7550f04de938fe0b44a24a0176c7c4eb844f84020971",
+    "callsSignature": "817e7a9cbfd5a7816a75931a61a5ce01e3c067f8cd0fcc1dce4c36e36ac46dbd",
+    "callCount": 289,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "0f6428e3233a4d688832c4aff3dc860dbf395b92435b063054bd9d28c657da2b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "0cd0592dfe08943f3e2bf84fddbaabf19c9cb66513d7f1e9bff58ba3d91f2073"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "137f799666ba30b16f583e3bde8ab04624ba2e00baf5bb0a1d0cc965a74aba6e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./layout.mjs",
+        "target": "evals/pip-e2e/layout.mjs",
+        "signature": "fe562f2c21d024b1069d355f79243ff466f8ed7ed58c5ad0656d140be7072640"
+      }
+    ]
+  },
+  "evals/pip-e2e/layout.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "470ca62dd08b1570ed099c2d0cdf1722683173d4e89f03535c6917f7de815b06",
+    "callsSignature": "65ff846c1f98776d8238163a0415daaa8dba43d1ac6a63433ec18eff00be5067",
+    "callCount": 23,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./evidence.mjs",
+        "target": "evals/pip-e2e/evidence.mjs",
+        "signature": "7fbb67e938a4ce3fb93f8a952a4d18782d2898d8f720f589f9828d9d8a8e0923"
+      }
+    ]
+  },
+  "evals/pip-e2e/live.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "693bbeb548e9a479ea6a13f1879e1702425895408197ff6eeee9b7186402a92f",
+    "callsSignature": "3728ca384986f0f077f043a27c946235797ffa4e444c8deda762eb073fb68b85",
+    "callCount": 153,
+    "sendSites": [
+      {
+        "context": "<module>/openLiveSession",
+        "callee": "owner.bot.chat",
+        "type": "CallExpression",
+        "signature": "0cee3ce09482face3e57e13e46bd55a2efd5c9b762dd9605a3adab1a3a9b9c1b"
+      },
+      {
+        "context": "<module>/openLiveSession",
+        "callee": "owner.bot.chat",
+        "type": "CallExpression",
+        "signature": "fbc6d64c4ae4916c1e4157e1489eeb1aaf0dfc715358c51ddfd9e75082e69649"
+      },
+      {
+        "context": "<module>/openLiveSession/request",
+        "callee": "deck.request",
+        "type": "CallExpression",
+        "signature": "eb68c56800b6d279ebdc78423c4b48a1aaa5e62bdbf2a9cfd35460f734f2b079"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "c6465ae29289bb1871ec9e4e2a0f3f100813e9ed82d4192ed73c1940c130689c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:os",
+        "target": null,
+        "signature": "7feec8828b72129b01f3acc6902a89b084d0594cda59c6e36d59c1c2e2704329"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "143f6319539455d88195eb59edb10ddfb191f44b6a9e50174069a276de372374"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "543c7d66dfa95707db56897afdbc054110d72d6609255d1e5c91ed1784e49f09"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:net",
+        "target": null,
+        "signature": "bfad2bae5e4338567addd924d2fe9f551be814161ffaf00f79fe5565f66c6c0a"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:events",
+        "target": null,
+        "signature": "8d1832447b17918c4f32bd61a84d217e82ffe3686f4b750c6ae0f79944f60aba"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "aaca3e4026a49647ab20117732d6c39be5269e72d2735bab46fc6360a210cccb"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../examples/aide-fast-loop/processes.mjs",
+        "target": "examples/aide-fast-loop/processes.mjs",
+        "signature": "f020d2088aa8ee2146c8a88b01d741dc5b48d9928068c9a506c122eec2a96a86"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./evidence.mjs",
+        "target": "evals/pip-e2e/evidence.mjs",
+        "signature": "be4d3533a4b626e1691403a1331b5457ad1df25064a94876de8380b7df730697"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./deck.mjs",
+        "target": "evals/pip-e2e/deck.mjs",
+        "signature": "ef5e5a6d826a68c32e91871004e1e2d79759976eb6ee0d0e08625c6a7bca1f83"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "<unresolved-dynamic>",
+        "target": null,
+        "signature": "7a9c0239f248fb2f03f5872dedba83f5f47d6ce8a50053f32b3568fadf3a548a"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "../../connector/index.mjs",
+        "target": "connector/index.mjs",
+        "signature": "51625222baf1d16f36e0b00cb4ad6d3212e83c4fda810e39d9c11e9857d7e7f2"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "../../connector/aide2.mjs",
+        "target": "connector/aide2.mjs",
+        "signature": "4e5540a46a06714bb2a58f14a7b00776feee61e59b30a0c527572d1cd12302fd"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "../../driver/src/owner.mjs",
+        "target": "driver/src/owner.mjs",
+        "signature": "2257e5e26864388afe547ae5f03273b1fef45e79c5baf3bbecc9f7bdaead6241"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "../../driver/src/rcon.mjs",
+        "target": "driver/src/rcon.mjs",
+        "signature": "bcdf2ce03dbd508d4f645b5d879791926f4a91374b38b6a7df659d5671ac3ddf"
+      }
+    ]
+  },
+  "evals/pip-e2e/loop.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "562571dcea09f7d85c8c69c14a127b01f6e0fbeb32170ef185ea10a422bfb520",
+    "callsSignature": "97158d1dcf7fdeb09e8ab3dace277a4e6f27b63f9ed4cc95646efc51c665f243",
+    "callCount": 218,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "66f0d078ec422f0860d903b7edf3cba76539a33e8d66dc66b9e834e9299a626c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "2c3f3b3168adec90d8414ef86144e6e6af2cc99d2aa76648dbcc14b37dd91871"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "7b2286a646d0655730d4ddfef704a4487a4499f518860c574fc32e8350373e27"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "d66474c9484c078e47c3f326a477520e3601bab87180be431fd39d54a1a3624b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "6b34864ceac3c76e8aaeb16b457726c0c391dea0823a3b20f4cff8c46306a61a"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:os",
+        "target": null,
+        "signature": "7feec8828b72129b01f3acc6902a89b084d0594cda59c6e36d59c1c2e2704329"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "7fdb752aaba6fadad5aa8fc9c416896fdf8a4fd35f7efb2cdfc6ab54c2c7d31e"
+      }
+    ]
+  },
+  "evals/pip-e2e/run.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "864af39348f2cc8136beac0cfcd3cf91c42d0d5b47c79aa10d47a591ab3adee2",
+    "callsSignature": "feb5c21232f379d7ef245f2ae8e75241582899ec1187f807e27c778f719a9856",
+    "callCount": 48,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "12ccb8a6aab46a5a78a1e6a24f7c7c18663c076a8cfc3cf4b7454e4e5fee8b63"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "5e104610b8972ad2eb835d88a3a91c5ca6ca024ae494a5dfd43979818c085061"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "543c7d66dfa95707db56897afdbc054110d72d6609255d1e5c91ed1784e49f09"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "aaca3e4026a49647ab20117732d6c39be5269e72d2735bab46fc6360a210cccb"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./evidence.mjs",
+        "target": "evals/pip-e2e/evidence.mjs",
+        "signature": "b7a9b6578a5e9eec72d9ef65aa14e9e82c699a6177010dd85e0eb8851c720d89"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "./fixture.mjs",
+        "target": "evals/pip-e2e/fixture.mjs",
+        "signature": "f53b02774d6b405673dc973428fec81681b501955b207b64531757f01797cc04"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "./live.mjs",
+        "target": "evals/pip-e2e/live.mjs",
+        "signature": "66c40538f8f1c7157ede4fd3a1dbdc20407ed9d00c29ad6404addae4b2a5fcc0"
+      }
+    ]
   },
   "evals/programs/author-owner-recordings.mjs": {
     "classification": "fixture-only",

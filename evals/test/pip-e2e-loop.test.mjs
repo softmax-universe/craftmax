@@ -12,7 +12,7 @@ import {
 const exec = promisify(execFile);
 const scores = value => Object.fromEntries(SCORE_KEYS.map(key => [key, value]));
 function card({ id = 'PIP-01', failureClass = 'spatial_planning', score = 1,
-  evidence = ['private trace'], reason = 'failed roof', mode = 'live', passed = false } = {}) {
+  evidence = ['/source'], reason = 'failed roof', mode = 'live', passed = false } = {}) {
   return {
     version: 1, mode, commit: 'a'.repeat(40), judge: { provider: 'test', model: 'test' },
     scenarios: [{ id, passed, scores: scores(score),
@@ -228,7 +228,7 @@ test('live runs fetched main in isolated worktree, leaves dirty caller untouched
   const previous = JSON.parse(await readFile(join(outputDir, 'live-previous.json')));
   assert.ok(!JSON.stringify(previous).includes('private trace'));
   assert.equal(previous.judge.provider, 'withheld');
-  assert.equal(compareScorecards(card(), { ...previous, commit: 'a'.repeat(40) })[0].newEvidence, false);
+  assert.ok(previous.scenarios[0].evidenceDigests.spatial_planning);
   const second = await runLoop({ repoDir: repo, outputDir, exec: realExec });
   assert.equal(second.changes[0].newEvidence, false);
 });

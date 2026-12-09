@@ -42,6 +42,7 @@ async function main(args){
     const evidence=await run({fixture,signal:controller.signal});
     mkdirSync(dirname(output),{recursive:true,mode:0o700});
     writeFileSync(output,JSON.stringify(evidence)+'\n',{flag:'wx',mode:0o600});
+    if(evidence.interrupted)process.exitCode=2;
     console.log(JSON.stringify({output,mode:evidence.mode,scenarios:evidence.scenarios.map(s=>({id:s.id,status:s.status}))}));
   } finally {process.off('SIGINT',abort);process.off('SIGTERM',abort);}
 }

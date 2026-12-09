@@ -116,7 +116,12 @@ baseline and reject --file-issues. A provider/process/feedback failure preserves
 the previous baseline for reconciliation.
 
 Root classes: spatial_planning, creative_support, ws_disconnect, hud_latency,
-goal_reconciliation, missing_skill. Public tickets contain scores and evidence
+goal_reconciliation, missing_skill. Citation pointers are resolved against the
+actual captured observations before hashing; model paraphrases and timestamps
+alone are not new evidence. A goal pivot is qualified only after a matching
+clear/dig task is observed in flight, not after a fixed sleep. Interruptions
+preserve completed/interrupted traces and mark unstarted scenarios explicitly.
+Public tickets contain scores and evidence
 digests only: private model reasons/transcripts stay in owner-readable local
 files. Engineering can reproduce using the scenario/commit and retrieve private
 evidence from the operator. No automatic fixing of source or provider settings.

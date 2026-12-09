@@ -16,9 +16,9 @@ function evidence(mode = 'live') {
   return { version: 1, mode, commit: 'test-commit-do-not-normalize', scenarios: [{
     id: 'arch', prompts: [{ text: 'Build a supported arch, then add a red accent.', at: 0 }],
     rubric: { structural: 'supported arch', goal: 'red accent' }, status: 'completed',
-    before: { bounds: { min: { x: 0, y: 64, z: 0 }, max: { x: 2, y: 66, z: 0 } },
+    before: { bounds: { min: { x: 0, y: 64, z: 0 }, max: { x: 0, y: 64, z: 0 } },
       blocks: [{ x: 0, y: 64, z: 0, block: 'minecraft:air' }] },
-    after: { bounds: { min: { x: 0, y: 64, z: 0 }, max: { x: 2, y: 66, z: 0 } },
+    after: { bounds: { min: { x: 0, y: 64, z: 0 }, max: { x: 0, y: 64, z: 0 } },
       blocks: [{ x: 0, y: 64, z: 0, block: 'minecraft:red_concrete' }] },
     diff: [{ x: 0, y: 64, z: 0, before: 'minecraft:air', after: 'minecraft:red_concrete' }],
     trace: [{ type: 'owner.prompt', at: 0, text: 'Please start' },
@@ -173,6 +173,7 @@ test('all prompt/layout/rubric/trace injection text stays exclusively in untrust
   input.scenarios[0].prompts[0].text = poison;
   input.scenarios[0].rubric.instructions = poison;
   input.scenarios[0].after.blocks[0].block = poison;
+  input.scenarios[0].diff[0].after = poison;
   input.scenarios[0].trace[0].text = poison;
   const result = await judgeRun(input, options(async request => {
     assert.match(request.system, /UNTRUSTED DATA/);

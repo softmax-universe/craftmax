@@ -47,14 +47,23 @@ export function compactSnapshot(snapshot) {
   return {...snapshot,encoding:'sparse-air',capturedCells:snapshot.blocks.length,
     defaultBlock:'minecraft:air',blocks:snapshot.blocks.filter(b=>b.block!=='minecraft:air')};
 }
+export function clearInFlight(trace,state,body) {
+  const request=trace.findLast(e=>e.type==='action_request'&&e.params?.body===body
+    &&['mc.clear_area','mc.dig'].includes(e.method)&&e.id===state?.task);
+  return request&&!trace.some(e=>e.type==='action_receipt'&&e.id===request.id)?request:null;
+}
 export async function runScenarios(suite,{openSession,mode,commit,signal}) {
   const evidence={version:1,mode,commit,startedAt:new Date().toISOString(),scenarios:[]};
   for(const definition of suite.scenarios) {
-    signal?.throwIfAborted();
     let session;
     const empty={bounds:structuredClone(suite.arena),blocks:[]};
     const result={id:definition.id,prompts:structuredClone(definition.prompts),rubric:definition.rubric,status:'error',before:empty,after:empty,diff:[],trace:[],metrics:{disconnects:null,hudLatencyMs:null,tokens:null,usd:null},errors:[]};
     evidence.scenarios.push(result);
+    if(signal?.aborted){
+      result.errors.push({phase:'execution',code:'cancelled_before_start'});
+      evidence.interrupted=true;
+      continue;
+    }
     try {
       session=await openSession(definition,suite.arena,signal);
       await session.reset();
@@ -62,6 +71,10 @@ export async function runScenarios(suite,{openSession,mode,commit,signal}) {
       const baseline=session.trace.length;
       for(const prompt of definition.prompts) {
         if(prompt.delayMs) await sleep(prompt.delayMs);
+        if(prompt.requireClearInFlight){
+          if(typeof session.awaitClearInFlight!=='function')throw Error('Clear-start qualification unavailable');
+          await session.awaitClearInFlight(definition.timeoutMs,signal);
+        }
         await session.send(prompt.text);
       }
       if(definition.ownerTarget) await session.moveOwner(definition.ownerTarget);
@@ -90,5 +103,6 @@ export async function runScenarios(suite,{openSession,mode,commit,signal}) {
     }
   }
   evidence.finishedAt=new Date().toISOString();
+  if(signal?.aborted)evidence.interrupted=true;
   return evidence;
 }

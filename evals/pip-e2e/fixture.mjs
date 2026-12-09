@@ -11,6 +11,7 @@ export async function openFixtureSession(definition,arena) {
     async snapshot(){return {bounds:structuredClone(arena),blocks:structuredClone([...world.values()])};},
     async send(text){add('prompt_sent',{text}); add('hud',{busy:true}); add('fixture_only',{note:'No model, bridge or Paper server is running'});},
     async moveOwner(position){add('owner_moved',{position});},
+    async awaitClearInFlight(){add('fixture_only',{note:'Synthetic mid-clear barrier, not live qualification'});},
     async wait(){
       // Exercise a real diff and deliberate ground-damage negative control.
       if(definition.seedBuildings)world.get('1,78,1').block='minecraft:air';

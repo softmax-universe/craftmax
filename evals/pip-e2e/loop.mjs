@@ -79,6 +79,7 @@ export function validateScorecard(card) {
 }
 
 function classEvidence(scenario, failureClass) {
+  if(scenario.evidenceDigests?.[failureClass])return scenario.evidenceDigests[failureClass];
   const failures = scenario.failures.filter(f => f.class === failureClass);
   if (failures.length === 1 && failures[0].reason === DIGEST_REASON
     && /^sha256:[0-9a-f]{64}$/.test(failures[0].evidence)) return failures[0].evidence.slice(7);
@@ -86,6 +87,29 @@ function classEvidence(scenario, failureClass) {
     .sort((a, b) => stable(a).localeCompare(stable(b))));
 }
 
+// Resolve citations before digesting: pointer text/model paraphrases are not observations.
+export function bindEvidence(card,evidence) {
+  for(const scenario of card.scenarios){
+    scenario.evidenceDigests={};
+    for(const failureClass of new Set(scenario.failures.map(f=>f.class))){
+      const pointers=[...new Set(scenario.failures.filter(f=>f.class===failureClass).flatMap(f=>f.evidence))].sort();
+      const observations=pointers.map(pointer=>{
+        if(typeof pointer!=='string'||!pointer.startsWith('/'))throw Error('Invalid evidence citation');
+        let value=evidence;
+        for(const segment of pointer.slice(1).split('/')){
+          const key=segment.replaceAll('~1','/').replaceAll('~0','~');
+          if(!value||typeof value!=='object'||!Object.hasOwn(value,key))throw Error('Dangling evidence citation');
+          value=value[key];
+        }
+        const strip=item=>Array.isArray(item)?item.map(strip):item&&typeof item==='object'
+          ?Object.fromEntries(Object.entries(item).filter(([key])=>!['at','startedAt','finishedAt'].includes(key)).map(([key,v])=>[key,strip(v)])):item;
+        return {pointer,value:strip(value)};
+      });
+      scenario.evidenceDigests[failureClass]=digest(observations);
+    }
+  }
+  return card;
+}
 export function compareScorecards(current, prior = null) {
   validateScorecard(current);
   if (prior) {
@@ -214,6 +238,7 @@ function baselineProjection(card) {
   return { version: 1, mode: card.mode, commit: card.commit, passed: card.passed,
     judge: { provider: 'withheld', model: 'withheld' }, scenarios: card.scenarios.map(s => ({
     id: s.id, passed: s.passed, scores: Object.fromEntries(SCORE_KEYS.map(key => [key, s.scores[key]])),
+    evidenceDigests: s.evidenceDigests,
     failures: [...new Set(s.failures.map(f => f.class))].sort().map(failureClass => ({
       class: failureClass, reason: DIGEST_REASON, evidence: `sha256:${classEvidence(s, failureClass)}`,
     })),
@@ -273,7 +298,7 @@ export async function runLoop({ fixture = false, outputDir, fileIssues = false,
       if ((error.exitCode ?? error.code) !== 1) throw error;
       judgeVerdictFailure = true;
     }
-    const card = validateScorecard(JSON.parse(await readFile(scorecardPath, 'utf8')));
+    const card = bindEvidence(validateScorecard(JSON.parse(await readFile(scorecardPath, 'utf8'))),JSON.parse(await readFile(evidencePath,'utf8')));
     if (judgeVerdictFailure && card.passed) throw new Error('Judge exit 1 contradicts passing scorecard');
     if (card.mode !== (fixture ? 'fixture' : 'live') || card.commit !== commit) throw new Error('Scorecard mode/commit does not match executed source');
     const changes = compareScorecards(card, prior);

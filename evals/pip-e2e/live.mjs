@@ -7,7 +7,7 @@ import { createServer, createConnection } from 'node:net';
 import { once } from 'node:events';
 import { execFileSync } from 'node:child_process';
 import { commandRunner } from '../../examples/aide-fast-loop/processes.mjs';
-import { cells, sleep, until } from './evidence.mjs';
+import { cells, sleep, until, clearInFlight } from './evidence.mjs';
 import { commandDeck } from './deck.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 
@@ -125,6 +125,14 @@ export async function openLiveSession(definition,arena,signal,{host}) {
         lastPrompt=performance.now();add('prompt_sent',{text});await request('chat.send',{text});
       },
       async moveOwner(p){await rcon.run(`tp Owner ${p.x} ${p.y} ${p.z}`); await until(()=>owner.bot.entity.position.distanceTo(p)<0.2,10000,signal);add('owner_moved',{position:p});},
+      async awaitClearInFlight(timeoutMs,waitSignal){
+        let witness;
+        await until(()=>{
+          witness=clearInFlight(trace,bridge.states.get(body.body)?.data,body.body);
+          return witness&&cells(arena).some(p=>p.y>arena.groundY&&owner.blockAt(p.x,p.y,p.z)!=='air');
+        },timeoutMs,waitSignal);
+        add('pivot_clear_in_flight',{requestId:witness.id,method:witness.method,body:body.body});
+      },
       async wait(timeoutMs,waitSignal){
         await until(()=>{
           if(!deck.healthy())throw Error('AIDE disconnected');

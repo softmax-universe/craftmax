@@ -17,6 +17,7 @@ import { spawn } from 'node:child_process';
 import { lstat, open, readFile, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { validateLayout } from './layout.mjs';
 
 export const SCORE_KEYS = Object.freeze([
   'structural_coherence', 'groundedness', 'responsiveness', 'zero_disconnects', 'goal_adherence',
@@ -123,6 +124,7 @@ export function validateEvidence(evidence) {
       requireThat(!cells.has(key), `${path}.diff has duplicate coordinates`);
       cells.add(key);
     }
+    if (scenario.status === 'completed') validateLayout(scenario);
     array(scenario.trace, `${path}.trace`);
     for (const event of scenario.trace) {
       requireThat(object(event) && text(event.type)
