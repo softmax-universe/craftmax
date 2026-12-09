@@ -14,7 +14,10 @@ status and cumulative totals. OpenAI prompt/completion and Anthropic input/outpu
 counts are parsed; Anthropic prompt totals include cache creation/read tokens.
 Reasoning tokens are a subset of completion, not charged twice.
 Unknown fields/costs are null; cumulative known subtotals have explicit
-unknown_usage_calls / unknown_cost_calls and complete=false. Totals reset on
+unknown_usage_calls / unknown_reasoning_calls / unknown_cost_calls and complete=false.
+unknown_usage_calls tracks missing prompt/completion counts; unknown_reasoning_calls
+distinguishes missing reasoning from explicit zero, without invalidating known USD.
+Totals reset on
 process restart, not on summary output. Recorded/scripted non-streaming replay
 never contacts inference or writes usage logs.
 

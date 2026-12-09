@@ -37,6 +37,24 @@ test('JSONL includes cumulative counts and atomic metrics; unknown is not free',
   assert.equal(totals.unknown_cost_calls,2);assert.equal(totals.complete,false);
   assert.doesNotMatch(JSON.stringify(rows),/prompt"|reply"|authorization/);
 });
+test('missing reasoning stays distinguishable from explicit zero in JSONL and metrics',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'reasoning-usage-'));t.after(()=>rmSync(dir,{force:true,recursive:true}));
+  const path=join(dir,'usage.jsonl'),meter=logger({path});
+  const counts={prompt_tokens:1000,completion_tokens:200};
+  const missing=meter.record({...metadata,usage:counts});
+  assert.equal(missing.reasoning_tokens,null);
+  assert.equal(missing.cumulative.reasoning_tokens,0); // Known subtotal only.
+  assert.equal(missing.cumulative.unknown_reasoning_calls,1);
+  assert.equal(missing.cumulative.unknown_usage_calls,0);
+  assert.equal(missing.cumulative.complete,false);
+  assert.equal(JSON.parse(readFileSync(`${path}.metrics.json`)).unknown_reasoning_calls,1);
+  meter.record({...metadata,usage:{...counts,completion_tokens_details:{reasoning_tokens:0}}});
+  const rows=readFileSync(path,'utf8').trim().split('\n').map(JSON.parse);
+  assert.equal(rows[1].reasoning_tokens,0);assert.equal(rows[1].cumulative.unknown_reasoning_calls,1);
+  const known=logger().record({...metadata,usage:{...counts,completion_tokens_details:{reasoning_tokens:0}}});
+  assert.equal(known.cumulative.reasoning_tokens,0);
+  assert.equal(known.cumulative.unknown_reasoning_calls,0);assert.equal(known.cumulative.complete,true);
+});
 test('summary at 50 calls or 10 minutes, without resetting session totals',()=>{
   let time=0;const lines=[],meter=logger({now:()=>time,log:s=>lines.push(s)});
   for(let n=0;n<49;n++)meter.record({...metadata,usage});

@@ -37,9 +37,9 @@ export function createUsageLogger({path, metricsPath = path && `${path}.metrics.
   prices = DEFAULT_PRICES, now = Date.now, log = line => console.error(line),
   summaryCalls = 50, summaryMs = 600_000, timers = true, session = randomUUID()} = {}) {
   const totals = {calls:0, prompt_tokens:0, completion_tokens:0, reasoning_tokens:0,
-    estimated_usd:0, unknown_usage_calls:0, unknown_cost_calls:0};
+    estimated_usd:0, unknown_usage_calls:0, unknown_reasoning_calls:0, unknown_cost_calls:0};
   let lastSummary = now(), sinceSummary = 0, timer;
-  const snapshot = () => ({session, ...totals, complete:totals.unknown_usage_calls === 0 && totals.unknown_cost_calls === 0});
+  const snapshot = () => ({session, ...totals, complete:totals.unknown_usage_calls === 0 && totals.unknown_reasoning_calls === 0 && totals.unknown_cost_calls === 0});
   const summary = () => {
     clearTimeout(timer);timer=null;
     if (!sinceSummary) return;
@@ -60,6 +60,7 @@ export function createUsageLogger({path, metricsPath = path && `${path}.metrics.
       if(timers && !timer){timer=setTimeout(summary,summaryMs);timer.unref();}
       for (const field of ['prompt_tokens','completion_tokens','reasoning_tokens']) totals[field] += tokens[field] ?? 0;
       if (tokens.prompt_tokens === null || tokens.completion_tokens === null) totals.unknown_usage_calls++;
+      if (tokens.reasoning_tokens === null) totals.unknown_reasoning_calls++;
       if (estimated_usd === null) totals.unknown_cost_calls++;
       else totals.estimated_usd += estimated_usd;
       const record = {timestamp:new Date(now()).toISOString(), session, component, provider, model,
