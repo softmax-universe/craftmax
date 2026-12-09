@@ -9,8 +9,8 @@ It does not import `ObservedJobRuntime` or admit any legacy-callback module.
 ## Build and start
 
 Install driver/connector/minds dependencies and the locked Python runtime
-requirements. Supply a clean private AIDE checkout at
-`c0e0b2830e883209122df6639c81f1424459fea2` as `AIDE_SOURCE`. No inference key is
+requirements. Supply a clean authorized aide-harness-v4 checkout at
+`a95c88151e4b7ad1cbe33f611f37be59cb43a2a1` as `AIDE_SOURCE`. No inference key is
 used. Stage new tracked inputs, then:
 
     AIDE_SOURCE=/absolute/pinned/backend bash ops/image/test.sh
@@ -18,9 +18,11 @@ used. Stage new tracked inputs, then:
 `test.sh` builds the product target, saves a real image archive, verifies the
 content-addressed manifest before loading it, then owns a disposable Paper server.
 Its parent harness provisions the owner/helper/claim/world and the external
-recorded-only model endpoint. All helper execution happens in the image: actual
-backend policy scheduling and bubblewrap run `product/policy.mjs`, which calls the
-landed core reducer and sends through Session/SDK/Connector. The harness never
+recorded-only model endpoint. All helper execution happens in the image: the product host runs the fixed `product/policy.mjs` reducer; every act crosses the
+actual Controller, registered product-port coglet, AIDE interface, first-frame-auth
+loopback relay and `connector/aide2.mjs` before the original SDK envelope reaches
+Session/SDK/Connector. The backend registers only the interface, message router and
+volatile product port: no speaker, Factory, inference provider or replaying outbox. The harness never
 substitutes a game endpoint, computes helper actions, or manufactures receipts.
 
 The recorded endpoint accepts the existing purpose/prompt/schema request shape
@@ -44,15 +46,13 @@ argv, durable snapshots, image layers or inherited inference environments. State
 is UID-owned 0700; config and bearers are UID-owned 0600 non-symlink regular files.
 Both `/run/helper` and `/tmp` tmpfs mounts are required with read-only roots.
 
-The actual unchanged backend uses bubblewrap mount/PID namespaces. Docker's
-ordinary seccomp/AppArmor profiles deny those syscalls; the qualification uses
-`seccomp=unconfined`, `apparmor=unconfined` and `systempaths=unconfined` (the
-last removes Docker's masked proc paths so the private PID namespace can mount
-its own proc), while retaining non-root UID10001,
-all capabilities dropped and `no-new-privileges`. This is an explicit placement
-requirement, not a claim that the default Docker profile works. Do not grant
-privileged mode or SYS_ADMIN. Operators must approve this sandbox profile (or
-supply an equivalently tested narrow namespace policy) before deployment.
+The v4 backend runs its fixed registered coglets as ordinary child processes;
+there is no legacy bubblewrap policy runner. The product owns only trusted,
+shipped reducer code, never model-provided programs. Required invariant: run
+non-root, read-only with capabilities dropped and `no-new-privileges`; standard
+Docker syscall/process-path profiles suffice. The original SDK peer UID/PID,
+per-send grant/route fences and endpoint owner-text moderation remain mandatory.
+No capability or namespace-profile relaxation is needed for this product.
 
 ## Authority and durability
 
@@ -101,3 +101,21 @@ Story alias provenance is real source history: merged commit
 in both `docs/stories.md` and `docs/ideas/runtime-image.md`, retaining config-only
 startup AND no-lost-job mid-job replacement. This leaf's startup smoke must never
 be reported as the whole story, nor stop-only checks as full US-OPS-05 rollback.
+## AIDE 2 migration checks
+
+Required invariant: product startup imports neither historical shim module and
+all recorded job acts traverse AIDE 2 (SDK 0.6.0), without changing the journal's
+original SDK action ID, epoch, arguments, correlation or absolute deadline.
+Only the exact backend pin changes in the existing config/journal shapes; old
+backend pins fail validation. Existing state remains resume-refused, not migrated.
+Historical shim files stay in source and the verification target only; neither
+runtime nor product layers copy them.
+
+Suggested mechanism: run the Python product suite and public AIDE2/relay tests.
+With a clean authorized v4 checkout, build the tracked-source context and set
+`PRODUCT_TEST_SOURCE` to its extracted `product-backend` directory (install the
+controller's locked dependencies there) for `node --test
+connector/test/product-backend.test.mjs`. These tests boot the actual backend,
+observe a persisted AIDE act request, match the exact prepared envelope, return a
+terminal receipt through AIDE, and test kill/EOF without replay. They are not
+Paper acceptance; `ops/image/test.sh` remains the physical placement smoke.

@@ -4027,6 +4027,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "owner_away",
       "away_cap",
       "missing_materials",
+      "no_workstation",
       "none_found",
       "protected",
       "blocked",
@@ -4375,6 +4376,10 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
               ],
               "type": "string"
             },
+            "creative": {
+              "description": "True when the host enables opt-in creative-helper mode (infinite block palette without inventory consumption).",
+              "type": "boolean"
+            },
             "data_class": {
               "type": "boolean"
             },
@@ -4599,6 +4604,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "owner_away",
             "away_cap",
             "missing_materials",
+            "no_workstation",
             "none_found",
             "protected",
             "blocked",

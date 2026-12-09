@@ -13,8 +13,9 @@ final class PaperAttributes {
         try (var access = mockStatic(RegistryAccess.class)) {
             RegistryAccess provider = mock(RegistryAccess.class, call -> {
                 if (!call.getMethod().getName().equals("getRegistry")) return null;
+                boolean attributes = call.getArgument(0) == io.papermc.paper.registry.RegistryKey.ATTRIBUTE;
                 return mock(Registry.class, lookup -> {
-                    if (lookup.getMethod().getName().equals("get") || lookup.getMethod().getName().equals("getOrThrow")) return mock(Attribute.class);
+                    if (attributes && (lookup.getMethod().getName().equals("get") || lookup.getMethod().getName().equals("getOrThrow"))) return mock(Attribute.class);
                     return org.mockito.Answers.RETURNS_DEFAULTS.answer(lookup);
                 });
             });
