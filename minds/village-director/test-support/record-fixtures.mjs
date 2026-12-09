@@ -13,6 +13,6 @@ const port=createModelPort({backend:scriptedBackend(async request=>{
 const director=new VillageDirector({villagers:[{id:'h_tavi',name:'Tavi',x:5,y:78,z:0},{id:'h_mira',name:'Mira',x:0,y:78,z:5}],
   port,now:()=>time,act:async()=>({result:{status:'done',code:'looked',evidence:{}}}),
   speak:async(_body,text)=>({result:{status:'done',code:'shown',evidence:{shown:text,moderation:'passed'}}})});
-for(let i=0;i<4;i++){director.tick();await director.idle();time+=6_000;}
+for(let i=0;i<4;i++){director.setOnlinePlayers(1);director.tick();await director.idle();time+=6_000;}
 if(n!==4)throw Error('Expected exactly four authored recordings');
 console.log('Wrote four authored village recordings (not provider outputs).');
