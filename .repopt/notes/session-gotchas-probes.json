@@ -1,0 +1,10 @@
+{
+  "probes": [
+    {
+      "id": "d1b_current_source_preflight",
+      "description": "Read-only current-source D1b guard before expensive qualification; does not prove capture provenance or replace the full historical suite",
+      "command": "node --test --test-name-pattern='D1b retains exact-source product executions' evals/test/d1b-product-evidence.test.mjs",
+      "direction": "pass_required"
+    }
+  ]
+}
