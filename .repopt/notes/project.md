@@ -47,6 +47,8 @@
 
 ## Suggested mechanisms
 
+- Pip E2E: `evals/pip-e2e/README.md` owns six NL scenarios, live AIDE2/Paper capture, independent Claude scorecards and deduplicated repair issues. Fresh host-provisioned AIDE workspace per scenario; fixture provenance never qualifies live behavior or files tickets. Missing HUD/spend remains unknown.
+
 - Landing/CI/DAG: `OPTIMIZE.md` §§1,3–4, `.repopt/repo-loop.yaml`. After loop/idea/spec edits: `repopt doctor . --run-probes --quiz`. Friction/accounting/holds/fix-main ownership/exact-worker skills: `session-gotchas.md`; repo-manager never `raise_caps`.
 - Regression #70 `evals/gate/README.md`: `bash scripts/check.sh fast` offline always; full384 fresh owned Paper on non-prose/unknown diffs; known prose-only cheap success, main protection/demo require physical gate. `demo/kit.sh --selftest`: fixture outside archive; border external `CRAFTMAX_MESH_MANIFEST`, warm Velocity assets at image build/fresh mesh worlds from asset-only caches per variant/retain logs; never package launchers or excuse extra failing suite.
 - `bash coglets/minecraft-helper/check.sh` (`coglets/minecraft-helper/README.md`, isolated WASI/command-seat+actuator); `bash ops/image/check.sh`; `node --test ops/report/report.test.mjs`; owned Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs` (driver/Connector/minds deps).
