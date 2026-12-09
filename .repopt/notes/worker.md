@@ -33,7 +33,6 @@
 - Recovery: `project.md`, `minds/memory/recovery.README.md`, `minds/core/storage-network.README.md`; fixed goals/custody/hazard/invalidation/source-vantage fences, JSON≠SIGKILL. Discovery/survey: `minds/core/{discovery,build-survey}.README.md`; upkeep: `minds/away/upkeep.README.md`.
 - Craft/furnace slots/intents/conservation/writer fencing: `minds/crafting/{README,furnace.README}.md`; empty fuel may burn. AIDE `mc_recipe`: `connector/data/README.md`, offline version-pinned graph; plans use hypothetical stock/stations, never world authority. Refresh only changed AST census modules. Low-eye visibility≠action LOS: basement nearest-first cuts, bounded ground inspection for walking occlusion, never blind digs.
 - Paper craft/smelt opt-ins: `adapter/recipes.md` owns carried plain-material recipes, 2x2/table/stonecutter gates, detached timed cooking, coal/charcoal capacity and atomic no-partial-output semantics. Do not equate this workstation-assisted inventory transaction with native furnace-slot parity. Run `driver/smoke/recipes-paper.test.mjs` in enabled and disabled modes; new `no_workstation` receipts require schema + generated declaration refresh.
-- Craft/furnace slots/intents/conservation/writer fencing: `minds/crafting/{README,furnace.README}.md`; empty fuel may burn. Low-eye visibility≠action LOS: basement nearest-first cuts, bounded ground inspection for walking occlusion, never blind digs.
 
 ## Physical and replay acceptance
 

@@ -17,7 +17,11 @@ export async function replayPreemption(steps, { bindings, body, ask, act, confir
       const receipt = await act(tool, { body }); results.push(receipt);
       assert.equal(receipt.source, 'adapter'); assert.equal(receipt.result?.status, 'done');
       assert.equal(receipt.result.code, 'stopped'); await afterStop();
-    } else if (tool === 'mc_goto') results.push(await act(tool, { body, deadline_s: 20 }));
+    } else if (tool === 'mc_goto') {
+      const receipt = await act(tool, { body, deadline_s: 20 }); results.push(receipt);
+      assert.equal(receipt.source, 'adapter'); assert.equal(receipt.result?.status, 'done');
+      assert.equal(receipt.result.code, 'arrived');
+    }
     else if (tool === 'send_message') results.push(await confirm(args.content));
     else if (tool === 'status') results.push(await ask('task.list', {}));
     else assert.fail(`unknown recorded tool ${tool}`);

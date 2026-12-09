@@ -70,6 +70,15 @@ export async function preemptionRig(t, connector, bridgeOptions = {}) {
     assert.ok(!reply.error, JSON.stringify(reply)); return reply.result.orchestrator ?? reply.result;
   };
   const act = async (actuator, args) => {
+    // Await negotiated spacing before an explicitly unsent action. Never retry
+    // an admitted/uncertain effect; the Connector remains the final authority.
+    if (actuator !== 'mc_stop') {
+      const route = connector.routes.get(args.body), s = connector.servers.get(route?.server);
+      assert.ok(s?.ready, 'live route required after cancellation');
+      const wait = Math.max(0, s.lastSend + s.connectionGap - connector.options.now(),
+        (s.bodyNext.get(args.body) ?? 0) - connector.options.now());
+      if (wait) await new Promise(resolve => setTimeout(resolve, Math.ceil(wait)));
+    }
     const before = (await deliver('test.heard', {})).result.heard.length;
     await ask('act', { actuator, args }, {frontend_id:frontend});
     const answer = await until(async () => (await deliver('test.heard', {})).result.heard.slice(before).find(e => e.type === 'answered'));

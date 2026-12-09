@@ -1123,8 +1123,8 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "425bfb2632e5ecfa23a0935c843dcda628f9e5df9f1d59677862ada094347326",
-    "callsSignature": "9d4a1c1c9b20cd050874f2eb38516563e85db6f237785195030b73d1094e7ce5",
+    "executableSignature": "5f92d21bd9d526d9fb98461786c015335aa55f63b9c9e6275af330e8a64e4fa5",
+    "callsSignature": "8d4c301a4f68ba3d8e383707289d5f71589756804096aa51c2b12ab0fa952917",
     "callCount": 370,
     "sendSites": [
       {
@@ -1224,6 +1224,12 @@
         "specifier": "./recipes.mjs",
         "target": "connector/recipes.mjs",
         "signature": "ed70bef13cf111a2b5d86b2230b37ccb63f3f8d228188e3007d56e59c678edc1"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./owner-preemption.mjs",
+        "target": "connector/owner-preemption.mjs",
+        "signature": "994a74f547183893a0d51052f31fa0c67d4481ca033a9c18d406e7e1b3fd422f"
       }
     ]
   },
@@ -1992,6 +1998,14 @@
         "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
       }
     ]
+  },
+  "connector/owner-preemption.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "556ecddc3df728a51cfb3d00de82aa9cc895e1ec5b93ce98e12274e112ec7716",
+    "callsSignature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "callCount": 0,
+    "sendSites": [],
+    "imports": []
   },
   "connector/recipes.mjs": {
     "classification": "reviewed-runtime",

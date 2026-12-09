@@ -47,6 +47,16 @@ for (const boundary of ['cancellation', 'stop']) {
     assert.deepEqual(calls,boundary==='cancellation'?[]:['mc_stop']);
   });
 }
+test('recorded replacement requires terminal arrived, never retries a local refusal', async () => {
+  const calls=[];
+  await assert.rejects(replayPreemption(await recordedPreemption('come here'), {
+    bindings:{current_goal:'g_real',standalone_clear:'t_real'},body:'h_live',
+    ask:async()=>({}), confirm:async()=>{},
+    act:async op=>{calls.push(op);return op==='mc_stop'
+      ?{source:'adapter',result:{status:'done',code:'stopped'}}
+      :{source:'local',result:{status:'cancelled',code:'paced'}};} }));
+  assert.deepEqual(calls,['mc_stop','mc_goto']);
+});
 for (const scenario of ['come here','stop']) {
   test(`actual v4 ${scenario}: retired builder cannot retake body after Stop`, {skip:!process.env.AIDE2_HARNESS_V4,timeout:30000},async t=>{
     const e=await endpoint(t,{ops:['mc.clear_area','mc.stop','mc.goto']});
