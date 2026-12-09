@@ -1,0 +1,25 @@
+TAP version 13
+# AREA_CAP {
+#   durationMs: 606153.907554,
+#   jobs: 58,
+#   oversizedRefusals: 59,
+#   generation: 1,
+#   finalGeneration: 1,
+#   closes: [],
+#   backoffs: []
+# }
+# Subtest: configured oversized composites refuse without disconnect; 10 minute active job custody
+ok 1 - configured oversized composites refuse without disconnect; 10 minute active job custody
+  ---
+  duration_ms: 608555.590574
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 609182.429719
