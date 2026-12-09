@@ -343,7 +343,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     @Override public void handle(Action a, Consumer<Result> done) {
         Body b = bodies.get(a.body());
         String auditSession = sessionId;
-        Consumer<Result> audited = r -> audit.finish(a, b == null ? null : b.ownerId(), auditSession, r, done);
+        Consumer<Result> audited = r -> { if(previews!=null)previews.settled(a,r); audit.finish(a, b == null ? null : b.ownerId(), auditSession, r, done); };
         if (!terrainReady() && !a.op().equals("mc.stop")) { audited.accept(Result.rejected("killed", "disposable fixture unavailable")); return; }
         if (terrain != null && (a.op().equals("mc.place") || AreaWork.supports(a.op()) || SurvivalWork.OPS.contains(a.op()) || RecipeWork.OPS.contains(a.op()))) {
             audited.accept(Result.rejected("unsupported", "terrain fixture supports ordinary dirt digs only")); return;
@@ -393,6 +393,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
         if (a.op().equals("mc.preview")) { previews.track(b.id); audited.accept(previews.act(a)); return; }
         if (previews!=null&&!previews.permits(a)) { audited.accept(Result.rejected("authority_revoked","preview lease revoked or different cells")); return; }
+        if (a.op().equals("mc.stop")&&!a.previewLease().isEmpty()&&b.runner.activeId()!=null&&!a.previewLease().equals(b.previewLease)) { audited.accept(Result.rejected("authority_revoked","Stop belongs to a different task lease")); return; }
         if (a.op().equals("menu.open")) { menus.open(a, b.player(), audited); return; }
         if (a.op().equals("mc.reply")) {
             Player owner = b.player();

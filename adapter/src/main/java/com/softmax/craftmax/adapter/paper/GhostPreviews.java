@@ -21,6 +21,7 @@ final class GhostPreviews {
     private final Map<String,List<BlockDisplay>> displays = new HashMap<>();
     private final Map<String,Approval> approvals = new HashMap<>();
     private final Map<String,Lease> leases = new HashMap<>();
+    private final Map<String,Map<String,Integer>> withdrawn = new HashMap<>();
     private final BuildPreview core;
     private final long lifetime;
     private final int maxCells;
@@ -96,7 +97,7 @@ final class GhostPreviews {
     private Preview show(Host h,Pos source,List<Cell> cells,String revision) {
         validate(h,source,cells);cells=order(source,cells);bodies.add(h.binding().body());
         Preview p=core.show(h.binding(),source,cells,revision,digest(source,cells,revision),lifetime);
-        approvals.remove(h.binding().body());leases.remove(h.binding().body());return p;
+        approvals.remove(h.binding().body());leases.remove(h.binding().body());withdrawn.remove(h.binding().body());return p;
     }
     private static List<Cell> placements(Action a) {
         return ((List<?>)a.args().get("placements")).stream().map(v->{var p=(Map<?,?>)v;Pos at=pos(p);
@@ -132,7 +133,7 @@ final class GhostPreviews {
                 if(count>maxCells)throw new IllegalArgumentException("preview cap");
                 validate(h,source,List.of());
                 Upload u=core.begin(h.binding(),source,(String)a.args().get("revision"),count,lifetime);
-                bodies.add(a.body());approvals.remove(a.body());leases.remove(a.body());
+                bodies.add(a.body());approvals.remove(a.body());leases.remove(a.body());withdrawn.remove(a.body());
                 return uploading(u);
             }
             if(op.equals("append")||op.equals("commit")) {
@@ -165,6 +166,7 @@ final class GhostPreviews {
                 Lease l=core.consume(token,h.binding(),hash,3600000).orElse(null);
                 if(l==null)return Result.rejected("authority_revoked","exact owner approval required");
                 leases.put(a.body(),l);
+                withdrawn.put(a.body(),new HashMap<>());
             }
             if(op.equals("check")) {
                 Lease l=leases.get(a.body());
@@ -221,8 +223,26 @@ final class GhostPreviews {
         if(a.previewLease().isEmpty())return true;
         Preview p=core.current(a.body()).orElse(null);if(p==null)return false;
         if(a.op().equals("mc.place"))return p.cells().stream().anyMatch(c->cell(c).equals(a.args()));
-        if(Set.of("mc.take","mc.store","mc.view_container").contains(a.op()))return p.source().equals(pos(a.args()));
+        if(Set.of("mc.take","mc.store","mc.view_container").contains(a.op())) {
+            if(!p.source().equals(pos(a.args())))return false;
+            if(a.op().equals("mc.take")) {
+                String item=(String)a.args().get("item");
+                long bill=p.cells().stream().filter(c->c.block().equals(item)).count();
+                int used=withdrawn.getOrDefault(a.body(),Map.of()).getOrDefault(item,0);
+                return ((Number)a.args().get("count")).intValue()<=bill-used;
+            }
+        }
         return true;
+    }
+    // Commit accounting only from native successful transfers, never requested
+    // counts or caller receipts. Returning stock can restore this lease's budget;
+    // unloading unrelated pre-existing inventory must not mint withdrawal credit.
+    void settled(Action a,Result r) {
+        if(a.previewLease().isEmpty()||!valid(a.body(),a.previewLease())||!r.status().equals("done"))return;
+        if(!(a.op().equals("mc.take")&&r.code().equals("taken"))&&!(a.op().equals("mc.store")&&r.code().equals("stored")))return;
+        var counts=withdrawn.get(a.body());if(counts==null)return;
+        String item=(String)r.evidence().get("item");int count=((Number)r.evidence().get("count")).intValue();
+        counts.compute(item,(k,n)->Math.max(0,(n==null?0:n)+(a.op().equals("mc.take")?count:-count)));
     }
     void cancelOwner(UUID owner){for(String body:new ArrayList<>(bodies)){
         Preview p=core.current(body).orElse(null);Upload u=core.upload(body).orElse(null);
@@ -230,11 +250,11 @@ final class GhostPreviews {
     }}
     void stopDraft(String body){cancel(body);}
     void stop(Action a){if(a.previewLease().isEmpty())cancel(a.body());}
-    void cancel(String body){core.cancel(body);approvals.remove(body);leases.remove(body);bodies.remove(body);}
+    void cancel(String body){core.cancel(body);approvals.remove(body);leases.remove(body);withdrawn.remove(body);bodies.remove(body);}
     void tick(){core.tick();for(String body:new ArrayList<>(bodies)){
         Host h=hosts.apply(body);Preview p=core.current(body).orElse(null);Upload u=core.upload(body).orElse(null);
         Binding binding=p!=null?p.binding():u!=null?u.binding():null;
         if(h==null||binding==null||!binding.equals(h.binding()))cancel(body);
     }}
-    void clear(){core.clear();approvals.clear();leases.clear();bodies.clear();}
+    void clear(){core.clear();approvals.clear();leases.clear();withdrawn.clear();bodies.clear();}
 }

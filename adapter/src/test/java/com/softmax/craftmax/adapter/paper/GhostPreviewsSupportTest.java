@@ -141,6 +141,28 @@ class GhostPreviewsSupportTest {
         for (BlockDisplay display : displays.subList(2,4)) verify(display,never()).remove();
     }
 
+    @Test void leasedWithdrawalsStayWithinMaterialBillAndOnlyActualReturnsRestoreBudget() {
+        var p=show();command(p,"confirm");var grant=status();
+        var lease=preview(Map.of("op","consume","approval",grant.get("approval"),"digest",grant.get("digest")));
+        String id=(String)lease.get("lease");
+        java.util.function.BiFunction<String,Integer,Action> take=(item,n)->new Action(UUID.randomUUID().toString(),"mc.take","body",10,
+                Map.of("x",source.x(),"y",source.y(),"z",source.z(),"item",item,"count",n),Map.of(),id);
+        clearInvocations(world);var before=new HashMap<>(terrain);
+        assertFalse(previews.permits(take.apply("minecraft:diamond",1)));
+        assertFalse(previews.permits(take.apply("minecraft:oak_planks",3)));
+        assertEquals(before,terrain);verify(world,never()).getBlockAt(anyInt(),anyInt(),anyInt());
+        var allowed=take.apply("minecraft:oak_planks",2);assertTrue(previews.permits(allowed));
+        previews.settled(allowed,Result.rejected("no_item","empty"));assertTrue(previews.permits(allowed));
+        previews.settled(allowed,new Result("done","taken","",Map.of("item","minecraft:oak_planks","count",1)));
+        assertFalse(previews.permits(allowed));assertTrue(previews.permits(take.apply("minecraft:oak_planks",1)));
+        var store=new Action("unload","mc.store","body",10,allowed.args(),Map.of(),id);
+        assertTrue(previews.permits(store),"unload is available even at the withdrawal cap");
+        previews.settled(store,new Result("done","stored","",Map.of("item","minecraft:oak_planks","count",64)));
+        assertTrue(previews.permits(allowed));assertFalse(previews.permits(take.apply("minecraft:oak_planks",3)),"pre-existing unload cannot mint extra credit");
+        previews.settled(allowed,new Result("done","taken","",Map.of("item","minecraft:oak_planks","count",2)));
+        assertFalse(previews.permits(take.apply("minecraft:oak_planks",1)),"split/repeated takes cannot exceed total bill");
+    }
+
     @Test void plainStopRevokesLeaseButExactInternalBarrierPreservesIt() {
         var p=show();command(p,"confirm");var grant=status();
         var lease=preview(Map.of("op","consume","approval",grant.get("approval"),"digest",grant.get("digest")));

@@ -213,6 +213,33 @@ class HelperBodiesCommandTest {
     private static void field(Object target, String name, Object value) throws Exception {
         var f=target.getClass().getDeclaredField(name);f.setAccessible(true);f.set(target,value);
     }
+    @Test @SuppressWarnings("unchecked")
+    void scopedPreviewStopCannotCancelAnUnrelatedOrdinaryFollow() throws Exception {
+        HelperBodies helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        var bf=HelperBodies.class.getDeclaredField("bodies");bf.setAccessible(true);
+        Object b=((Map<String,Object>)bf.get(helpers)).get(body);
+        var away=b.getClass().getDeclaredField("away");away.setAccessible(true);
+        ((com.softmax.craftmax.adapter.core.AwayWork)away.get(b)).returned();
+        when(owner.isOnline()).thenReturn(true);bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        var port=mock(com.softmax.craftmax.adapter.core.BodyPort.class);
+        when(port.canRoam(any())).thenReturn(true);
+        when(port.position()).thenReturn(new com.softmax.craftmax.adapter.core.Vec3(0,77,0));
+        when(port.ownerPosition()).thenReturn(new com.softmax.craftmax.adapter.core.Vec3(2,77,0));
+        var runner=new com.softmax.craftmax.adapter.core.TaskRunner(port,()->0L,(id,pos)->{});field(b,"runner",runner);
+        GhostPreviews previews=mock(GhostPreviews.class);when(previews.permits(any())).thenReturn(true);field(helpers,"previews",previews);
+        var movement=new AtomicReference<Result>();
+        helpers.handle(new Action("ordinary-follow","mc.follow",body,30,Map.of("dist",3,"seconds",30)),movement::set);
+        assertEquals("ordinary-follow",runner.activeId());
+        var result=new AtomicReference<Result>();
+        helpers.handle(new Action("scoped-stop","mc.stop",body,10,Map.of(),Map.of(),"new-preview-lease"),result::set);
+        assertEquals("authority_revoked",result.get().code());assertNull(movement.get());
+        assertEquals("ordinary-follow",runner.activeId());verify(previews,never()).stop(any());
+        var lease=b.getClass().getDeclaredField("previewLease");lease.setAccessible(true);assertEquals("",lease.get(b));
+        helpers.handle(new Action("explicit-stop","mc.stop",body,10,Map.of()),result::set);
+        assertEquals("stopped",result.get().code());assertNull(runner.activeId());assertEquals("stopped",movement.get().code());
+    }
+
     @Test void killAndOpeningRevokePreviewSynchronouslyBeforeAccessCanReturn() throws Exception {
         HelperBodies helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
         String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();

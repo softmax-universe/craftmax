@@ -47,6 +47,11 @@ The consumed build lease has an independent maximum one-hour deadline.
 Lease-bearing ordinary build acts carry `preview_lease` outside `args`. Native
 admission and every running task tick recheck live server custody. Placement
 must match an approved cell/material, and chest operations must match the source.
+Leased withdrawals are limited to approved materials and the net per-material
+bill across successful takes/returns; refused transfers do not spend budget and
+unloading pre-existing inventory cannot mint credit above the bill. Scoped Stop
+also matches the active task's original lease before altering menus/task custody;
+a valid preview lease cannot cancel an unrelated ordinary task.
 Cancel after a check cannot slip through as a later native write. Stop does not
 need a lease. A bare wire Stop revokes preview and lease synchronously. Only an
 internal barrier carrying the exact still-valid `preview_lease` retains it for
