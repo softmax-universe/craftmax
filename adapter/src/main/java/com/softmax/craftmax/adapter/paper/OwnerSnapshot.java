@@ -91,6 +91,11 @@ final class OwnerSnapshot {
         }
         return 6;
     }
+    static org.bukkit.util.RayTraceResult legacyRay(Player player) {
+        var eye=player.getEyeLocation(); var look=eye.getDirection();
+        double distance=loadedRayDistance(player.getWorld(),eye,look);
+        return distance<=0?null:player.getWorld().rayTraceBlocks(eye,look,distance,FluidCollisionMode.NEVER,false);
+    }
     private static boolean loadedRectangle(World world, int startX, int startZ, int x, int z) {
         for (int cx = (Math.min(startX,x)-1) >> 4; cx <= (Math.max(startX,x)+1) >> 4; cx++)
             for (int cz = (Math.min(startZ,z)-1) >> 4; cz <= (Math.max(startZ,z)+1) >> 4; cz++)

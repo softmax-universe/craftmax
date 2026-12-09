@@ -362,6 +362,23 @@ class HelperBodiesCommandTest {
         bukkit.when(()->Bukkit.getPlayer(id)).thenReturn(owner);
         helpers.handle(new Action("delegate-private-pose","mc.query",body,5,Map.of("what","owner"),grant),result::set);
         assertEquals("authority_revoked",result.get().code());assertFalse(result.get().evidence().containsKey("owner_snapshot"));
+        // Delegated chat must not compute the owner's private snapshot first, and
+        // must not enter a native ray when the speaker's chunk prefix is unknown.
+        bukkit.when(()->Bukkit.getPlayer(friend.getUniqueId())).thenReturn(friend);
+        when(owner.getWorld()).thenReturn(world);when(friend.getWorld()).thenReturn(world);
+        when(friend.getEyeLocation()).thenReturn(new Location(world,15.5,78.62,8.5,-90,0));
+        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(false);
+        var endpoint=mock(Endpoint.class); var heard=new AtomicReference<Map<String,Object>>();
+        doAnswer(c->{heard.set(c.getArgument(2));return null;}).when(endpoint).event(eq("mc.heard"),eq(body),anyMap());
+        field(helpers,"endpoint",endpoint);field(helpers,"connection",new Object());
+        clearInvocations(owner,world);
+        var receive=HelperBodies.class.getDeclaredMethod("heard",UUID.class,String.class,String.class);receive.setAccessible(true);
+        receive.invoke(helpers,friend.getUniqueId(),null,"Pip, break that");
+        assertNotNull(heard.get()); assertEquals(principal,heard.get().get("player"));
+        assertFalse(heard.get().containsKey("owner_snapshot"));assertNull(heard.get().get("looking_at"));
+        verify(owner,never()).getEyeLocation();verify(friend,never()).rayTraceBlocks(anyDouble(),any());
+        verify(world,never()).rayTraceBlocks(any(),any(),anyDouble(),any(),anyBoolean());
+        field(helpers,"connection",null); // Restore the disconnected command fixture.
         var movement=new AtomicReference<Result>();
         helpers.handle(new Action("delegate-move","mc.goto",body,5,Map.of("x",0,"y",77,"z",0),grant),movement::set);
         assertEquals("delegate-move",active.activeId(),String.valueOf(movement.get()));
