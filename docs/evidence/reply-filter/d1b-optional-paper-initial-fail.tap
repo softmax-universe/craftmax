@@ -1,0 +1,226 @@
+TAP version 13
+# Subtest: T-CONF-survival: absent gates, real torch/farm/explore and no hostile capability on Paper
+    # Subtest: none advertised returns ordinary unsupported for every optional method
+    ok 1 - none advertised returns ordinary unsupported for every optional method
+      ---
+      duration_ms: 1972.838244
+      type: 'test'
+      ...
+    # Subtest: actual torch placement and no-op preserve inventory and replay
+    ok 2 - actual torch placement and no-op preserve inventory and replay
+      ---
+      duration_ms: 3757.549197
+      type: 'test'
+      ...
+    # Subtest: golem tills with carried hoe/seeds and harvests ripe crops only
+    ok 3 - golem tills with carried hoe/seeds and harvests ripe crops only
+      ---
+      duration_ms: 1450.009289
+      type: 'test'
+      ...
+    # Subtest: bounded outing actually moves and failed search never asserts found
+    ok 4 - bounded outing actually moves and failed search never asserts found
+      ---
+      duration_ms: 2795.636776
+      type: 'test'
+      ...
+    1..4
+ok 1 - T-CONF-survival: absent gates, real torch/farm/explore and no hostile capability on Paper
+  ---
+  duration_ms: 56514.225881
+  type: 'test'
+  ...
+# Subtest: T-CONF-optional: none, each executable operation, all; T-JOB-equivalence exact world diff
+    # Subtest: capabilities none
+    not ok 1 - capabilities none
+      ---
+      duration_ms: 20283.63143
+      type: 'test'
+      location: '/tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:77:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        The input did not match the regular expression /Test passed/. Input:
+        
+        'Test failed'
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+      actual: 'Test failed'
+      operator: 'match'
+      stack: |-
+        TestContext.<anonymous> (file:///tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:118:14)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async TestContext.<anonymous> (file:///tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:77:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: capabilities mc.clear_area
+    not ok 2 - capabilities mc.clear_area
+      ---
+      duration_ms: 19816.427516
+      type: 'test'
+      location: '/tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:77:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        The input did not match the regular expression /Test passed/. Input:
+        
+        'Test failed'
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+      actual: 'Test failed'
+      operator: 'match'
+      stack: |-
+        TestContext.<anonymous> (file:///tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:118:14)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async TestContext.<anonymous> (file:///tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:77:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: capabilities mc.fill_area
+    not ok 3 - capabilities mc.fill_area
+      ---
+      duration_ms: 20022.765255
+      type: 'test'
+      location: '/tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:77:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        The input did not match the regular expression /Test passed/. Input:
+        
+        'Test failed'
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+      actual: 'Test failed'
+      operator: 'match'
+      stack: |-
+        TestContext.<anonymous> (file:///tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:118:14)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async TestContext.<anonymous> (file:///tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:77:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: capabilities mc.blueprint
+    not ok 4 - capabilities mc.blueprint
+      ---
+      duration_ms: 20953.355562
+      type: 'test'
+      location: '/tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:77:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        The input did not match the regular expression /Test passed/. Input:
+        
+        'Test failed'
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+      actual: 'Test failed'
+      operator: 'match'
+      stack: |-
+        TestContext.<anonymous> (file:///tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:118:14)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async TestContext.<anonymous> (file:///tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:77:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: capabilities mc.collect
+    not ok 5 - capabilities mc.collect
+      ---
+      duration_ms: 19933.927118
+      type: 'test'
+      location: '/tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:77:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        The input did not match the regular expression /Test passed/. Input:
+        
+        'Test failed'
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+      actual: 'Test failed'
+      operator: 'match'
+      stack: |-
+        TestContext.<anonymous> (file:///tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:118:14)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async TestContext.<anonymous> (file:///tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:77:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: capabilities mc.clear_area,mc.fill_area,mc.blueprint,mc.collect
+    not ok 6 - capabilities mc.clear_area,mc.fill_area,mc.blueprint,mc.collect
+      ---
+      duration_ms: 19945.901297
+      type: 'test'
+      location: '/tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:77:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        The input did not match the regular expression /Test passed/. Input:
+        
+        'Test failed'
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+      actual: 'Test failed'
+      operator: 'match'
+      stack: |-
+        TestContext.<anonymous> (file:///tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:118:14)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async TestContext.<anonymous> (file:///tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:77:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: claim-straddling boxes and shapes touch inside only
+    ok 7 - claim-straddling boxes and shapes touch inside only
+      ---
+      duration_ms: 2650.810659
+      type: 'test'
+      ...
+    # Subtest: deadline progress, new-ID resumption, idempotent replay and stop/busy
+    ok 8 - deadline progress, new-ID resumption, idempotent replay and stop/busy
+      ---
+      duration_ms: 3137.348678
+      type: 'test'
+      ...
+    # Subtest: collect claim exclusions, deadline/resume/replay and shared Stop/busy slot
+    ok 9 - collect claim exclusions, deadline/resume/replay and shared Stop/busy slot
+      ---
+      duration_ms: 15194.166925
+      type: 'test'
+      ...
+    # Subtest: shape dimensions/volume rejected atomically; all four named shapes run
+    ok 10 - shape dimensions/volume rejected atomically; all four named shapes run
+      ---
+      duration_ms: 5220.275595
+      type: 'test'
+      ...
+    1..10
+not ok 2 - T-CONF-optional: none, each executable operation, all; T-JOB-equivalence exact world diff
+  ---
+  duration_ms: 246249.00815
+  type: 'test'
+  location: '/tmp/hermes-work/649b2f7d-6dfd-4644-8ef1-a0cd210dc1aa/work/craftmax/driver/conformance/optional.test.mjs:72:1'
+  failureType: 'subtestsFailed'
+  error: '6 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..2
+# tests 16
+# suites 0
+# pass 9
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 303584.739031

@@ -37,8 +37,13 @@ fn send(v: &Value) -> Result<()> {
     out.flush()?;
     Ok(())
 }
-#[tokio::main]
-async fn main() -> Result<()> {
+fn main() -> Result<()> {
+    if let Some(terminal) = craftmax_village_local_runtime::process::finish(serve())? {
+        send(&terminal)?;
+    }
+    Ok(())
+}
+async fn serve() -> Result<Option<Value>> {
     let a: Vec<String> = std::env::args().skip(1).collect();
     if a.len() != 9 {
         bail!(
@@ -59,10 +64,11 @@ async fn main() -> Result<()> {
     // parent must independently fence its endpoint on EOF/timeout/process death.
     router.fence();
     let close = router.close().await;
-    result?;
-    close
+    let terminal = result?;
+    close?;
+    Ok(terminal)
 }
-async fn run(a: &[String], directory: &Path, router: &mut LocalRouter) -> Result<()> {
+async fn run(a: &[String], directory: &Path, router: &mut LocalRouter) -> Result<Option<Value>> {
     let mut config: Value = serde_json::from_slice(&coglet_cli::read(Path::new(&a[1]), 8192)?)?;
     config["coglet"] = json!(router.owner());
     config["executor"] = json!(router.executor());
@@ -92,7 +98,7 @@ async fn run(a: &[String], directory: &Path, router: &mut LocalRouter) -> Result
         if size == 0 {
             router.fence();
             guest.shutdown(router.logical_time() + 1)?;
-            return Ok(());
+            return Ok(None);
         }
         ensure!(
             size <= 32768 && line.last() == Some(&b'\n'),
@@ -104,8 +110,7 @@ async fn run(a: &[String], directory: &Path, router: &mut LocalRouter) -> Result
                 router.fence();
                 let stopped = guest.shutdown(router.logical_time() + 1)?;
                 router.close().await?;
-                send(&stopped)?;
-                return Ok(());
+                return Ok(Some(stopped));
             }
             Input::Complete { report } => {
                 router.complete(&report).await?;
@@ -140,8 +145,7 @@ async fn run(a: &[String], directory: &Path, router: &mut LocalRouter) -> Result
                 if inactive {
                     router.fence();
                     router.close().await?;
-                    send(&output)?;
-                    return Ok(());
+                    return Ok(Some(output));
                 }
                 send(&output)?;
             }

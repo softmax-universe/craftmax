@@ -1,5 +1,5 @@
 // AIDE 2 app boundary. Adapter transport and all text authority stay in Connector.
-// Contract: aide-harness aed968bd6d28cd81dd81c54accaff313a32beb89.
+// Contract: aide-sdk v0.6.0 PROTOCOL.md; aide-harness-v4 a95c881.
 import { EventEmitter } from 'node:events';
 import { createHash, randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
@@ -29,15 +29,17 @@ function inline(value, base) {
   return Object.fromEntries(Object.entries(value).filter(([k]) => !['$id', '$schema', '$defs'].includes(k)).map(([k, v]) => [k, inline(v, base)]));
 }
 // Adapt only at the AIDE boundary; the wire validator remains unchanged.
-function actArgs(schema) {
+function actArgs(schema, startConfirmation = false) {
   const nested = inline(schema, schema.$id);
   nested.required = nested.required.filter(k => k !== 'deadline_s');
   nested.properties.deadline_s.default = 30;
+  if (startConfirmation) nested.properties.wait_for = { type: 'string', enum: ['started', 'completed'], default: 'completed' };
   const fields = nested.properties.args;
   // An action whose own fields collide with the envelope cannot be flattened.
-  if (['body', 'deadline_s', 'args'].some(k => k in (fields.properties ?? {}))) return nested;
+  if (['body', 'deadline_s', 'args', 'wait_for'].some(k => k in (fields.properties ?? {}))) return nested;
   return { anyOf: [nested, { ...fields,
-    properties: { ...fields.properties, body: nested.properties.body, deadline_s: nested.properties.deadline_s },
+    properties: { ...fields.properties, body: nested.properties.body, deadline_s: nested.properties.deadline_s,
+      ...(startConfirmation ? { wait_for: nested.properties.wait_for } : {}) },
     required: ['body', ...(fields.required ?? [])] }] };
 }
 function normalizeAct(p) {
@@ -71,7 +73,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
     guide: 'Names replace wire dots with underscores (mc_goto = mc.goto). Pull mc_bodies first to discover live helper body IDs (h_...) and names; pull or subscribe to mc_state for live positions/inventory. Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull still requires {body, deadline_s, args}. Normalized acts must pass the strict CraftMax spec. Only live advertised actuators exist. Inspect source/status/code: local dispositions are not adapter receipts, and uncertain actions must not be replayed. Chat is pinned by the host to one body and owner, never inferred from model text.',
     sensors, actuators: opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = actionSchema(op);
-      return { name: aideName(op), description: `${op}: ${s.description}`, args: actArgs(s) };
+      return { name: aideName(op), description: `${op}: ${s.description}` + (op === 'mc.follow' ? ' Set wait_for: started for prompt confirmation from the matching mc.state task; not completion.' : ''), args: actArgs(s, op === 'mc.follow') };
     }) };
 }
 // Sort object keys, preserving schema array order. Route/ops insertion order never
@@ -155,7 +157,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #request(method, params) {
     if (this.pending.size >= this.maxRequests) return Promise.reject(refusal('busy'));
-    const id = `craftmax-${randomUUID()}`;
+    const id = randomUUID();
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => { this.pending.delete(id); reject(refusal('timeout')); }, this.timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
@@ -205,12 +207,14 @@ export class Aide2Bridge extends EventEmitter {
       }
       return;
     }
+    // 0.6.0 notifications also have IDs. Method, not ID, owns dispatch.
+    if (m.method === 'chat.message') { this.#chat(m.params); return; }
+    if (m.method === 'chat.state') return; // Status carries no action authority.
     if (m.method && m.id !== undefined) {
       if (!(typeof m.id === 'string' || Number.isSafeInteger(m.id))) throw Error('id');
       this.#answer(m); return;
     }
-    if (m.method === 'chat.message') { this.#chat(m.params); return; }
-    if (m.method) return; // chat.state and unknown notifications carry no authority
+    if (m.method) return; // Tolerate legacy id-less frames without granting authority.
     const p = this.pending.get(m.id);
     if (!p) return;
     clearTimeout(p.timer); this.pending.delete(m.id);
@@ -220,7 +224,13 @@ export class Aide2Bridge extends EventEmitter {
     if (!this.bound || this.present === false || this.registering) return;
     const params = registration(this.connector, this.app), encoded = registrationDigest(params);
     if (encoded === this.registered) return;
-    this.ready = false; this.#clearSubscriptions();
+    // Catalog-only hello retains subscriptions to sensors still registered.
+    // Presence/connection changes clear them in #reset, without offline replay.
+    const sensors = new Set(params.sensors.filter(s => s.subscribe).map(s => s.name));
+    for (const [sensor, held] of this.subscriptions) if (!sensors.has(sensor)) {
+      clearTimeout(held.timer); this.subscriptions.delete(sensor);
+    }
+    this.ready = false;
     this.registering = true;
     const epoch = this.epoch;
     this.#request('hello', params).then(result => {
@@ -230,6 +240,7 @@ export class Aide2Bridge extends EventEmitter {
       this.thread = result.chat.thread;
       if (Number.isSafeInteger(result.chat.last_seq)) this.chatSeq = Math.max(this.chatSeq, result.chat.last_seq);
       this.ready = true; this.registered = encoded;
+      for (const sensor of this.subscriptions.keys()) this.#push(sensor);
       this.emit('status', { state: 'ready' });
     }).catch(e => {
       if (this.epoch !== epoch) return;
@@ -293,10 +304,20 @@ export class Aide2Bridge extends EventEmitter {
     }
     const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);
     if (!op) throw refusal('not_found');
-    const p = method === 'act' ? normalizeAct(params.args) : params.args;
+    const envelope = params.args;
+    if (!object(envelope)) throw refusal('invalid');
+    const { wait_for = 'completed', ...action } = envelope;
+    if (!['started', 'completed'].includes(wait_for) || (op !== 'mc.follow' && envelope.wait_for !== undefined)) throw refusal('invalid');
+    const p = method === 'act' ? normalizeAct(action) : action;
     if (!validateParams(op, p).ok) throw refusal('invalid');
+    if (wait_for === 'started' && p.deadline_s < p.args.seconds) throw refusal('invalid');
     if (!this.connector.routes.get(p.body)?.capabilities.ops.includes(op)) throw refusal('not_found');
-    const result = await this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s });
+    let started;
+    const confirmation = new Promise(resolve => { started = resolve; });
+    const terminal = this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s,
+      ...(wait_for === 'started' ? { onStarted: started } : {}) });
+    // Connector retains the terminal waiter/deadline and never replays the action.
+    const result = await (wait_for === 'started' ? Promise.race([confirmation, terminal]) : terminal);
     return method === 'pull' ? { value: result } : { result };
   }
   #prune() {
@@ -350,7 +371,7 @@ export class Aide2Bridge extends EventEmitter {
     const params = { sensor, seq: ++held.seq };
     if (sensor === 'mc_state') { params.value = { bodies: [...this.states.values()] }; held.changed = false; }
     else { params.events = held.events; params.dropped = held.dropped; held.events = []; held.dropped = 0; }
-    try { this.#send({ jsonrpc: '2.0', method: 'sense', params }); }
+    try { this.#send({ jsonrpc: '2.0', id: randomUUID(), method: 'sense', params }); }
     catch { this.#disconnect(); }
   }
   #chat(params) {

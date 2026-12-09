@@ -78,6 +78,9 @@ Kind: task. Done code: `attacked`. Source: `spec/v0.1/ops/mc.attack.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -215,6 +218,9 @@ Kind: task. Done code: `blueprint_built`. Source: `spec/v0.1/ops/mc.blueprint.js
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -420,6 +426,9 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -509,6 +518,9 @@ Kind: task. Done code: `collected`. Source: `spec/v0.1/ops/mc.collect.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -593,6 +605,9 @@ Kind: task. Done code: `crafted`. Source: `spec/v0.1/ops/mc.craft.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -687,6 +702,9 @@ Kind: task. Done code: `broken`. Source: `spec/v0.1/ops/mc.dig.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -762,6 +780,9 @@ Kind: task. Done code: `eaten`. Source: `spec/v0.1/ops/mc.eat.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -859,6 +880,9 @@ Kind: task. Done code: `explored`. Source: `spec/v0.1/ops/mc.explore.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1072,6 +1096,9 @@ Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1158,6 +1185,9 @@ Kind: task. Done code: `deadline_reached`. Source: `spec/v0.1/ops/mc.follow.json
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1166,6 +1196,91 @@ Kind: task. Done code: `deadline_reached`. Source: `spec/v0.1/ops/mc.follow.json
     "args"
   ],
   "title": "mc.follow params",
+  "type": "object"
+}
+```
+
+### mc.give
+
+Required owner-only transfer within four blocks in the same world. No recipient argument. Give up to count (1..64), preserving components without drops; full owner storage refuses without effects. Positive partial progress is done/given.
+
+Kind: task. Done code: `given`. Source: `spec/v0.1/ops/mc.give.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "description": "The result when status is done.",
+      "properties": {
+        "code": {
+          "const": "given"
+        },
+        "evidence": {
+          "additionalProperties": true,
+          "properties": {
+            "given": {
+              "maximum": 64,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "item": {
+              "$ref": "../defs.json#/$defs/resource_id"
+            }
+          },
+          "required": [
+            "item",
+            "given"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.give.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Required owner-only transfer within four blocks in the same world. No recipient argument. Give up to count (1..64), preserving components without drops; full owner storage refuses without effects. Positive partial progress is done/given.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "maximum": 64,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "item": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        }
+      },
+      "required": [
+        "item",
+        "count"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.give params",
   "type": "object"
 }
 ```
@@ -1307,6 +1422,9 @@ Kind: task. Done code: `arrived`. Source: `spec/v0.1/ops/mc.goto.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1402,6 +1520,9 @@ Kind: task. Done code: `harvested`. Source: `spec/v0.1/ops/mc.harvest.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1410,6 +1531,212 @@ Kind: task. Done code: `harvested`. Source: `spec/v0.1/ops/mc.harvest.json`.
     "args"
   ],
   "title": "mc.harvest params",
+  "type": "object"
+}
+```
+
+### mc.ignite
+
+Optional stationary player portal lighting, overworld only. x,y,z selects the bottom minimum-coordinate interior cell of a 2-wide, 3-high portal along axis x or z. Ten non-corner frame cells must be obsidian and all six interior cells air. Safe hotbar flint_and_steel, full-frame policy and inbound six-cell portal plus tool damage confirmation required. No generic fire, traversal or navigation.
+
+Kind: task. Done code: `ignited`. Source: `spec/v0.1/ops/mc.ignite.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "ignited"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "axis": {
+              "enum": [
+                "x",
+                "z"
+              ],
+              "type": "string"
+            },
+            "lit": {
+              "const": true
+            },
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
+            }
+          },
+          "required": [
+            "pos",
+            "axis",
+            "lit"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.ignite.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional stationary player portal lighting, overworld only. x,y,z selects the bottom minimum-coordinate interior cell of a 2-wide, 3-high portal along axis x or z. Ten non-corner frame cells must be obsidian and all six interior cells air. Safe hotbar flint_and_steel, full-frame policy and inbound six-cell portal plus tool damage confirmation required. No generic fire, traversal or navigation.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "axis": {
+          "enum": [
+            "x",
+            "z"
+          ],
+          "type": "string"
+        },
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 2047,
+          "minimum": -2048,
+          "type": "integer"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z",
+        "axis"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.ignite params",
+  "type": "object"
+}
+```
+
+### mc.interact
+
+Optional stationary player interaction with an ordinary fence gate only. Empty hand, no navigation. Set open idempotently; changed is 0 for an already matching state, otherwise 1 after inbound native confirmation.
+
+Kind: task. Done code: `interacted`. Source: `spec/v0.1/ops/mc.interact.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "interacted"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "changed": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "open": {
+              "type": "boolean"
+            },
+            "pos": {
+              "$ref": "../defs.json#/$defs/pos"
+            }
+          },
+          "required": [
+            "pos",
+            "open",
+            "changed"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.interact.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional stationary player interaction with an ordinary fence gate only. Empty hand, no navigation. Set open idempotently; changed is 0 for an already matching state, otherwise 1 after inbound native confirmation.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "properties": {
+        "open": {
+          "type": "boolean"
+        },
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 2047,
+          "minimum": -2048,
+          "type": "integer"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z",
+        "open"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.interact params",
   "type": "object"
 }
 ```
@@ -1478,6 +1805,9 @@ Kind: task. Done code: `picked_up`. Source: `spec/v0.1/ops/mc.pickup.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1585,6 +1915,9 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1883,6 +2216,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -1967,6 +2303,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/mc.reply.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2092,6 +2431,9 @@ Kind: task. Done code: `slept`. Source: `spec/v0.1/ops/mc.sleep.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2176,6 +2518,9 @@ Kind: task. Done code: `smelted`. Source: `spec/v0.1/ops/mc.smelt.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2242,6 +2587,9 @@ Kind: instant. Done code: `stopped`. Source: `spec/v0.1/ops/mc.stop.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2348,6 +2696,9 @@ Kind: task. Done code: `stored`. Source: `spec/v0.1/ops/mc.store.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2454,6 +2805,9 @@ Kind: task. Done code: `taken`. Source: `spec/v0.1/ops/mc.take.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2548,6 +2902,9 @@ Kind: task. Done code: `sown`. Source: `spec/v0.1/ops/mc.till_sow.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2640,6 +2997,9 @@ Kind: task. Done code: `lit`. Source: `spec/v0.1/ops/mc.torch.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2648,6 +3008,271 @@ Kind: task. Done code: `lit`. Source: `spec/v0.1/ops/mc.torch.json`.
     "args"
   ],
   "title": "mc.torch params",
+  "type": "object"
+}
+```
+
+### mc.trade
+
+Optional stationary plain-stack merchant capability. List visible native offers; buy exactly once using exact previously observed offer terms. Whole inventory delta is authoritative, never predicted. No Paper capability implied.
+
+Kind: task. Done code: `traded`. Source: `spec/v0.1/ops/mc.trade.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "traded"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "delta": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "count": {
+                    "oneOf": [
+                      {
+                        "maximum": -1,
+                        "minimum": -4096,
+                        "type": "integer"
+                      },
+                      {
+                        "maximum": 4096,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    ]
+                  },
+                  "item": {
+                    "$ref": "../defs.json#/$defs/resource_id"
+                  }
+                },
+                "required": [
+                  "item",
+                  "count"
+                ],
+                "type": "object"
+              },
+              "maxItems": 128,
+              "type": "array"
+            },
+            "mode": {
+              "enum": [
+                "list",
+                "buy"
+              ]
+            },
+            "offers": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "get": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "count": {
+                        "maximum": 64,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "item": {
+                        "$ref": "../defs.json#/$defs/resource_id"
+                      }
+                    },
+                    "required": [
+                      "item",
+                      "count"
+                    ],
+                    "type": "object"
+                  },
+                  "give": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "count": {
+                          "maximum": 64,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "item": {
+                          "$ref": "../defs.json#/$defs/resource_id"
+                        }
+                      },
+                      "required": [
+                        "item",
+                        "count"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 2,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "index": {
+                    "maximum": 63,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "remaining": {
+                    "maximum": 2147483647,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "index",
+                  "give",
+                  "get",
+                  "remaining"
+                ],
+                "type": "object"
+              },
+              "maxItems": 64,
+              "type": "array"
+            }
+          },
+          "required": [
+            "mode",
+            "offers",
+            "delta"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.trade.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional stationary plain-stack merchant capability. List visible native offers; buy exactly once using exact previously observed offer terms. Whole inventory delta is authoritative, never predicted. No Paper capability implied.",
+  "properties": {
+    "args": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "const": "list"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "expected": {
+              "additionalProperties": false,
+              "properties": {
+                "get": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "count": {
+                      "maximum": 64,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "item": {
+                      "$ref": "../defs.json#/$defs/resource_id"
+                    }
+                  },
+                  "required": [
+                    "item",
+                    "count"
+                  ],
+                  "type": "object"
+                },
+                "give": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "count": {
+                        "maximum": 64,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "item": {
+                        "$ref": "../defs.json#/$defs/resource_id"
+                      }
+                    },
+                    "required": [
+                      "item",
+                      "count"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 2,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "index": {
+                  "maximum": 63,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "remaining": {
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "index",
+                "give",
+                "get",
+                "remaining"
+              ],
+              "type": "object"
+            },
+            "index": {
+              "maximum": 63,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mode": {
+              "const": "buy"
+            },
+            "times": {
+              "const": 1
+            }
+          },
+          "required": [
+            "mode",
+            "index",
+            "times",
+            "expected"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "mc.trade params",
   "type": "object"
 }
 ```
@@ -2753,6 +3378,9 @@ Kind: task. Done code: `container_viewed`. Source: `spec/v0.1/ops/mc.view_contai
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2871,6 +3499,9 @@ Kind: instant. Done code: `menu_opened`. Source: `spec/v0.1/ops/menu.open.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -2942,6 +3573,9 @@ Kind: instant. Done code: `looked`. Source: `spec/v0.1/ops/villager.look.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -3028,6 +3662,9 @@ Kind: task. Done code: `arrived`. Source: `spec/v0.1/ops/villager.move.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -3124,6 +3761,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say.json`.
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -3208,6 +3848,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     },
     "deadline_s": {
       "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "required": [
@@ -3245,8 +3888,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.feed": "fed",
     "mc.fill_area": "area_filled",
     "mc.follow": "deadline_reached",
+    "mc.give": "given",
     "mc.goto": "arrived",
     "mc.harvest": "harvested",
+    "mc.ignite": "ignited",
+    "mc.interact": "interacted",
     "mc.pickup": "picked_up",
     "mc.place": "placed",
     "mc.query": "queried",
@@ -3258,6 +3904,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.take": "taken",
     "mc.till_sow": "sown",
     "mc.torch": "lit",
+    "mc.trade": "traded",
     "mc.view_container": "container_viewed",
     "menu.open": "menu_opened",
     "villager.look": "looked",
@@ -3312,7 +3959,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "body_gone",
       "switched_off",
       "owner_away",
-      "away_cap"
+      "away_cap",
+      "authority_revoked"
     ],
     "done": [
       "looked",
@@ -3342,7 +3990,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "eaten",
       "slept",
       "fed",
-      "bred"
+      "bred",
+      "given",
+      "traded",
+      "interacted",
+      "ignited"
     ],
     "failed": [
       "no_path",
@@ -3380,7 +4032,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "blocked",
       "not_night",
       "hostile_near",
-      "already_satisfied"
+      "already_satisfied",
+      "authority_revoked"
     ],
     "timed_out": [
       "deadline"
@@ -3465,6 +4118,25 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "maximum": 60,
       "minimum": 1,
       "type": "integer"
+    },
+    "delegation": {
+      "additionalProperties": false,
+      "description": "Trusted runtime attribution for delegated work. Bound to the current adapter-issued owner delegation epoch; omission retains owner authority. Never model-selected.",
+      "properties": {
+        "epoch": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "player": {
+          "$ref": "#/$defs/player_id"
+        }
+      },
+      "required": [
+        "player",
+        "epoch"
+      ],
+      "type": "object"
     },
     "held": {
       "additionalProperties": false,
@@ -3765,6 +4437,20 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "data_class": {
               "$ref": "../defs.json#/$defs/data_class"
             },
+            "delegates": {
+              "description": "Currently effective host-gated delegates. Omission means no delegation authority. Grants appear only after durable persistence.",
+              "items": {
+                "$ref": "../defs.json#/$defs/player_id"
+              },
+              "maxItems": 32,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "delegation_epoch": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
             "online": {
               "type": "boolean"
             },
@@ -3872,7 +4558,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "eaten",
             "slept",
             "fed",
-            "bred"
+            "bred",
+            "given",
+            "traded",
+            "interacted",
+            "ignited"
           ]
         },
         "status": {
@@ -3914,7 +4604,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "blocked",
             "not_night",
             "hostile_near",
-            "already_satisfied"
+            "already_satisfied",
+            "authority_revoked"
           ]
         },
         "status": {
@@ -3950,7 +4641,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "body_gone",
             "switched_off",
             "owner_away",
-            "away_cap"
+            "away_cap",
+            "authority_revoked"
           ]
         },
         "status": {
@@ -3991,6 +4683,13 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           ],
           "type": "string"
         },
+        "axis": {
+          "enum": [
+            "x",
+            "z"
+          ],
+          "type": "string"
+        },
         "blocks": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/blocks"
         },
@@ -4020,6 +4719,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "minimum": 1,
           "type": "integer"
         },
+        "delta": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/delta"
+        },
         "entities": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/entities"
         },
@@ -4030,6 +4732,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "found": {
           "type": "boolean"
+        },
+        "given": {
+          "maximum": 64,
+          "minimum": 1,
+          "type": "integer"
         },
         "held": {
           "$ref": "defs.json#/$defs/held_or_null"
@@ -4046,8 +4753,14 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         "killed": {
           "type": "boolean"
         },
+        "lit": {
+          "const": true
+        },
         "mob": {
           "$ref": "defs.json#/$defs/resource_id"
+        },
+        "mode": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/mode"
         },
         "moderation": {
           "enum": [
@@ -4055,6 +4768,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "rewritten"
           ],
           "type": "string"
+        },
+        "offers": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/offers"
+        },
+        "open": {
+          "type": "boolean"
         },
         "placed": {
           "type": "boolean"

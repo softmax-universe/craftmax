@@ -35,8 +35,8 @@ class HelperCommandTest {
     }
 
     @Test void playerAndStaffSubcommands() {
-        assertEquals(List.of("spawn", "dismiss", "claim", "away", "status", "help", "pair", "unpair"), complete(false, ""));
-        assertEquals(List.of("spawn", "dismiss", "claim", "away", "status", "help", "pair", "unpair", "class", "kill", "release", "open"), complete(true, ""));
+        assertEquals(List.of("spawn", "dismiss", "claim", "away", "status", "help", "pair", "unpair", "delegate"), complete(false, ""));
+        assertEquals(List.of("spawn", "dismiss", "claim", "away", "status", "help", "pair", "unpair", "delegate", "class", "kill", "release", "open"), complete(true, ""));
         assertEquals(List.of("spawn", "status"), complete(false, "S"));
         assertEquals(List.of(), complete(false, "k"));
         assertEquals(List.of("kill"), complete(true, "K"));
@@ -49,6 +49,11 @@ class HelperCommandTest {
         assertEquals(List.of("Moss"), complete(false, "spawn", "m"));
         assertEquals(List.of("allay", "golem"), complete(false, "spawn", "Dot", ""));
         assertEquals(List.of("golem"), complete(false, "spawn", "dot", "G"));
+    }
+
+    @Test void delegationArguments() {
+        assertEquals(List.of("add","remove"),complete(false,"delegate",""));
+        assertEquals(List.of("Alice","Bob"),complete(false,"delegate","remove",""));
     }
 
     @Test void awayAndStaffClassArguments() {
@@ -78,7 +83,7 @@ class HelperCommandTest {
         assertTrue(command.onCommand(sender(false, bare), null, "helper", new String[0]));
         assertTrue(command.onCommand(sender(false, help), null, "helper", new String[]{"help"}));
         assertEquals(bare, help);
-        assertEquals(7, help.size());
+        assertEquals(8, help.size());
         String text = String.join("\n", help);
         for (String part : List.of("claim", "spawn [name] [allay|golem]", "dismiss", "away <on|off>", "help"))
             assertTrue(text.contains("/helper " + part));

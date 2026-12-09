@@ -176,7 +176,7 @@ and container slots, and fails closed if no own inventory is observed. Supply
 view; that is a client inventory-screen state, not fabricated items. The current
 fullness/drop and container profile is documented under leaf C below.
 
-Placement is deliberately limited to dirt, stone and cobblestone; other items
+Placement is deliberately limited to dirt, stone, cobblestone and obsidian; other items
 return unsupported rather than guessing orientation, gravity or item/block aliases.
 A fresh visible air target must be within both wire feet reach and upstream eye
 reach, the body grounded and nonoverlapping, with a solid support. The bridge
@@ -518,3 +518,62 @@ consumption and physiology, not local prediction or a settled receipt. Policy is
 rechecked at native boundaries and throughout the bite; Stop releases use and
 waits for actual unwind. See `docs/survival-body-ops.md` for bounds and owned
 physical proof. This is not completion of the full survival profile.
+
+### Optional merchant trading
+
+`survivalOps: ['mc.trade']` advertises schema-validated `mc.trade` only when the
+native bridge is enabled. `{mode:'list'}` returns the nearest reached visible
+villager's actual offers (`index`, effective `give`, `get`, `remaining`). To buy,
+send `{mode:'buy',index,times:1,expected:offer}` with the entire observed offer.
+Changed terms/sold-out offers refuse; there is no best-price search or navigation.
+Success includes an exact synchronized whole-inventory `delta`, not just the
+native receipt. Plain bounded stacks, empty hand/cursor/offhand/armor/crafting
+slots, ground support and five spare inventory slots are required. Components,
+wandering traders, repeated purchases and hidden world/equipment work are unsupported.
+Policy, reach, LOS and actor/merchant identity are checked again at every native
+effect. Interrupted native trades retire the actor permanently (including motion
+and late clicks); an endpoint disconnect is not permission to reuse it. Paper
+capabilities and claim rules are unchanged.
+
+Owned disposable proof (clean pinned upstream checkout and Node22+ required):
+`COWORLD_DIR=/absolute/upstream bash driver/spike/client-trade.sh`.
+Repeat with `--fault=policy`, `--fault=stop`, `--fault=deadline` and `--fault=offer`
+for real post-input-autofill interruption tests. Unit/schema/MCP tests run through
+`npm --prefix driver test`. See `docs/evidence/client-adapter/merchant-proof.md`.
+
+### Optional gate and portal input
+
+`survivalOps: ['mc.interact','mc.ignite']` independently enables two strict,
+stationary native player capabilities (neither is a generic use-item operation):
+
+- `mc.interact {x,y,z,open}` sets an ordinary wooden/nether fence gate. Require an
+  empty selected hand and crafting/offhand slots, visible four-block reach and
+  native line of sight. Already-matching state returns `changed:0` without input;
+  otherwise `changed:1` requires an actual inbound gate state. Opening may reverse
+  vanilla gate facing along the same axis. No door, trapdoor, chest or navigation.
+- `mc.place` admits carried obsidian alongside dirt/stone/cobblestone using the
+  existing support, reach, policy and exact one-item consumption checks.
+- `mc.ignite {x,y,z,axis:'x'|'z'}` lights only an overworld 2-wide, 3-high interior
+  portal. Coordinates select its bottom minimum-coordinate interior cell. All ten
+  non-corner frame cells must be obsidian, all six interior cells air. Use a plain
+  hotbar flint-and-steel with at least two durability remaining; no main-inventory
+  clicks, arbitrary fire, navigation or portal traversal. Success requires six
+  inbound portal cells of the requested axis and exactly one native tool damage.
+
+Required invariant: policy covers the actor, gate or entire frame/interior through
+native send; Stop/deadline/disconnect and synchronous callback changes revoke
+input. No additional effect is admitted after the one packet. Sent uncertainty or
+an interrupted pending native continuation permanently retires the actor, including
+late packets and physics, rather than making it reusable after a timeout race.
+Normal release preserves resting gravity (zeroing vertical velocity creates an
+artificial airborne tick). Paper claim rules and advertised operations are unchanged.
+The injected policy and pinned anti-grief guard are not production plot claims.
+
+Suggested mechanism / disposable proof:
+`COWORLD_DIR=/absolute/upstream bash driver/spike/client-interact.sh` owns ports
+45665/45675/45680, preserves raw logs and cleans up its Paper server. RCON only
+arranges/reads fixtures; gate input, frame placement and ignition are native wire
+acts. `driver/test/client-survival-interact.test.mjs` covers packet/physics/policy,
+metadata and pending-continuation faults; `client-session.test.mjs` covers obsidian
+admission and unchanged placement semantics. This leaf is not six-suite player
+qualification, generic portal sizes, or production safety acceptance.

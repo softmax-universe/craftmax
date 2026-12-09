@@ -7,6 +7,22 @@ const params = (args) => ({ body: 'h_pip', deadline_s: 20, args });
 const accepts = (op, args) => assert.equal(validateParams(op, params(args)).ok, true, JSON.stringify(args));
 const refuses = (op, args) => assert.equal(validateParams(op, params(args)).ok, false, JSON.stringify(args));
 
+test('give has implicit owner, bounded required count, and positive actual evidence', () => {
+  const args={item:'minecraft:dirt',count:64};
+  accepts('mc.give',args);
+  for(const bad of [{count:0},{count:65},{count:1.5},{count:'1'},{item:'dirt'},
+      {recipient:'p_other'},{player:'p_owner'},{x:1}]) refuses('mc.give',{...args,...bad});
+  refuses('mc.give',{item:'minecraft:dirt'}); refuses('mc.give',{count:1});
+  const done=evidence=>({status:'done',code:'given',note:'',evidence});
+  const evidence={item:'minecraft:dirt',given:1};
+  assert.equal(validateResult('mc.give',done(evidence)).ok,true);
+  assert.equal(validateResult('mc.give',done({...evidence,held:null})).ok,true);
+  for(const bad of [{given:0},{given:65},{given:1.5},{item:'dirt'}])
+    assert.equal(validateResult('mc.give',done({...evidence,...bad})).ok,false);
+  assert.equal(validateResult('mc.give',done({item:'minecraft:dirt'})).ok,false);
+  assert.equal(validateResult('mc.give',{...done(evidence),code:'stored'}).ok,false);
+});
+
 test('goto accepts exactly one complete coordinate or player target', () => {
   accepts('mc.goto', point);
   accepts('mc.goto', { player: 'p_owner', r: 2 });

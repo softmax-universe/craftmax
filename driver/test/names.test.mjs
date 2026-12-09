@@ -8,9 +8,7 @@ const read = (path) => readFileSync(new URL(path, root), 'utf8');
 // CraftMax-only owner-only chat, not an upstream act (align-wire-names, #23).
 const CK_ONLY_NON_ACTS = Object.freeze(['reply']);
 // Every omitted action has a concrete owner, not a namespace-wide exemption.
-const LATER_IDEAS = Object.freeze({
-  'mc.give': 'owner-transfer-primitive',
-});
+const LATER_IDEAS = Object.freeze({});
 const sorted = (values) => [...new Set(values)].sort();
 const names = (cell) => [...cell.matchAll(/`([a-z_]+\.[a-z_]+)`/g)].map((m) => m[1]);
 
@@ -144,7 +142,7 @@ test('names checker catches missing, added, deferred and unowned operation drift
   checkSpecNames(expected, documented.actions);
   assert.throws(() => checkSpecNames(expected.filter((name) => name !== 'mc.goto'), documented.actions));
   assert.throws(() => checkSpecNames([...expected, 'mc.teleport'], documented.actions));
-  assert.throws(() => checkSpecNames([...expected, 'mc.give'], documented.actions), /remove its later-idea exception/);
+  assert.throws(() => checkSpecNames(expected, documented.actions, {'mc.give':'owner-transfer-primitive'}), /remove its later-idea exception/);
   assert.throws(() => checkSpecNames(expected, new Set([...documented.actions, 'menu.close'])));
   assert.throws(() => checkSpecNames(expected, documented.actions, { ...LATER_IDEAS, 'mc.teleport': 'optional-acts' }), /stale later-idea/);
   assert.throws(() => checkSpecNames(expected, documented.actions, { ...LATER_IDEAS, 'mc.give': 'missing-owner-idea' }), /missing owning idea/);

@@ -66,7 +66,7 @@ test('Connector final admission blocks superseded sends after a reentrant logger
   const c=new Connector({servers:[ep.config],log:e=>{if(e.direction==='to_adapter'&&e.message.method==='mc.stop')current=false;}});
   t.after(()=>c.stop());c.start();await until(()=>c.routes.size===1);
   const r=await c.act('mc.stop',bodyId(1),{},{admit:()=>current});
-  assert.equal(r.result.code,'host_action_superseded');assert.equal(ep.applications.length,0);
+  assert.equal(r.result.code,'authority_revoked');assert.equal(ep.applications.length,0);
 });
 test('Connector sends an out-of-band stop despite a full ordinary pending slot',async t=>{
   const ep=await wireEndpoint(t,{hold:true}),c=new Connector({servers:[ep.config],maxPending:1});

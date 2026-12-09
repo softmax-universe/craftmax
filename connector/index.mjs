@@ -227,6 +227,15 @@ export class Connector extends EventEmitter {
           // Commit sequence/route fences before any reentrant host log callback.
           const trace = this.#log(s, 'to_runtime', msg);
           if (!current()) return;
+          if (ownsRoute && msg.method === 'mc.state') {
+            const action = s.pending.get(msg.params.data.task);
+            if (action?.body === body && action.route === this.routes.get(body) && typeof action.onStarted === 'function') {
+              const notify = action.onStarted; action.onStarted = undefined;
+              // Observation is proof of this exact task starting, NOT a terminal result.
+              notify({ id: msg.params.data.task, source: 'observation', status: 'started',
+                body, state: structuredClone(msg.params) });
+            }
+          }
           if (ownsRoute) this.emit('notification', { server: s.id, message: msg, ...(trace ? { trace } : {}) });
         } else {
           const trace = this.#log(s, 'to_runtime', msg, p?.trace);
@@ -315,7 +324,7 @@ export class Connector extends EventEmitter {
   /** No hidden queue or replay. Pacing rejection means nothing was sent.
    * Each call receives a fresh transport ID; caller correlations belong to the host.
    */
-  async act(op, body, args = {}, { deadline_s = 10, trace, admit = () => true, safetyStop = false } = {}) {
+  async act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, admit = () => true, safetyStop = false } = {}) {
     const route = this.routes.get(body);
     const s = this.servers.get(route?.server);
     const id = `action-${randomUUID()}`;
@@ -334,7 +343,7 @@ export class Connector extends EventEmitter {
     let msg;
     // Snapshot JSON before validation: caller getters/toJSON and the synchronous
     // logger must not change the payload after its schema/limit checks.
-    try { msg = JSON.parse(JSON.stringify({ jsonrpc: '2.0', id, method: op, params: { body, deadline_s, args } })); }
+    try { msg = JSON.parse(JSON.stringify({ jsonrpc: '2.0', id, method: op, params: { body, deadline_s, args, ...(delegation === undefined ? {} : {delegation}) } })); }
     catch { return refuse('bad_args'); }
     if (s.ws !== transport || !s.ready || s.draining || this.routes.get(body) !== route) return refuse('disconnected');
     op = msg.method;
@@ -374,8 +383,9 @@ export class Connector extends EventEmitter {
         // adapter authorization. Text context must be checked after this hook,
         // since even an approving hook may have revoked text availability.
         finalAdmission = admit();
-        if (finalAdmission !== true && typeof finalAdmission !== 'function') return Promise.resolve(refuse('host_action_superseded'));
+        if (finalAdmission !== true && typeof finalAdmission !== 'function') return Promise.resolve(refuse('authority_revoked'));
         if (verify && !verify()) return Promise.resolve(refuse('text_suppressed'));
+        if (finalAdmission === true && admit() !== true) return Promise.resolve(refuse('authority_revoked'));
       } catch {
         this.#disconnect(s, true, ws);
         return Promise.resolve(refuse('disconnected'));
@@ -387,7 +397,7 @@ export class Connector extends EventEmitter {
       if (typeof finalAdmission === 'function' && finalAdmission() !== true) return Promise.resolve(refuse('host_action_superseded'));
       return new Promise((resolve) => {
         const timer = setTimeout(() => this.#disconnect(s, true, ws), deadline_s * 1000 + this.options.resultGraceMs);
-        s.pending.set(id, { op, safetyStop, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
+        s.pending.set(id, { op, safetyStop, body, route, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
         try {
           // No host callback follows final admission. This is a send attempt, not
           // proof of delivery; only a received adapter result confirms it.

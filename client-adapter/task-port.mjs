@@ -13,7 +13,7 @@ export class PortError extends Error {
 }
 
 export function createTaskPort({ body, frame, sessionId = randomUUID(), now = () => performance.now(), pollMs = 20, cleanupMs = 2000, validateAct = () => true, subscribeRefusal, cancelPending = () => {}, optionalTasks = [] }) {
-  if (!Array.isArray(optionalTasks) || optionalTasks.some(k => !['eat', 'bed', 'attack', 'till_sow', 'craft', 'smelt'].includes(k))) throw new Error('unknown optional task');
+  if (!Array.isArray(optionalTasks) || optionalTasks.some(k => !['eat', 'bed', 'attack', 'till_sow', 'craft', 'smelt', 'trade'].includes(k))) throw new Error('unknown optional task');
   const tasks = new Set([...TASKS, ...optionalTasks]);
   if (!(pollMs > 0 && cleanupMs > 0)) throw new Error('positive polling and cleanup budgets required');
   const receipts = new Map();

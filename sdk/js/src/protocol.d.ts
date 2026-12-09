@@ -43,8 +43,11 @@ export interface OpArgsMap {
   "mc.feed": { "animal": "cow" | "sheep" | "pig" | "chicken" | "rabbit"; };
   "mc.fill_area": { "block": string; "hollow"?: boolean; "x": number; "x2": number; "y": number; "y2": number; "z": number; "z2": number; };
   "mc.follow": { "dist": number; "player": string; "seconds": number; };
+  "mc.give": { "count": number; "item": string; };
   "mc.goto": ({ "player"?: never; "r"?: number; "x": number; "y": number; "z": number; } | { "player": string; "r"?: number; "x"?: never; "y"?: never; "z"?: never; });
   "mc.harvest": { "count": number; "crop": "wheat" | "carrots" | "potatoes" | "beetroots"; "replant"?: boolean; };
+  "mc.ignite": { "axis": "x" | "z"; "x": number; "y": number; "z": number; };
+  "mc.interact": { "open": boolean; "x": number; "y": number; "z": number; };
   "mc.pickup": Record<string, never>;
   "mc.place": { "block": string; "face"?: "top" | "bottom" | "north" | "south" | "east" | "west" | "side"; "x": number; "y": number; "z": number; };
   "mc.query": { "what": "nearest_blocks" | "inventory" | "entities" | "clear_path"; };
@@ -56,6 +59,7 @@ export interface OpArgsMap {
   "mc.take": { "count": number; "item": string; "x": number; "y": number; "z": number; };
   "mc.till_sow": { "seed": string; "x": number; "y": number; "z": number; };
   "mc.torch": { "force"?: boolean; };
+  "mc.trade": ({ "mode": "list"; } | { "expected": { "get": { "count": number; "item": string; }; "give": Array<{ "count": number; "item": string; }>; "index": number; "remaining": number; }; "index": number; "mode": "buy"; "times": 1; });
   "mc.view_container": { "x": number; "y": number; "z": number; };
   "menu.open": Omit<WireMenuArgs, "title" | "items"> & { title: ApprovedMenuTitle; items: ApprovedMenuItem[] };
   "villager.look": { "target": (string | string); };
@@ -77,8 +81,11 @@ export interface OpDoneEvidenceMap {
   "mc.feed": { "animal": "cow" | "sheep" | "pig" | "chicken" | "rabbit"; "fed": 1; };
   "mc.fill_area": { "changed": Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }>; "completed": number; "held"?: ({ "count": number; "item": string; } | null); "skipped": Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; };
   "mc.follow": { "pos": { "x": number; "y": number; "z": number; }; };
+  "mc.give": { "given": number; "item": string; [key: string]: unknown; };
   "mc.goto": { "pos": { "x": number; "y": number; "z": number; }; };
   "mc.harvest": { "changed": number; "replanted": number; };
+  "mc.ignite": { "axis": "x" | "z"; "lit": true; "pos": { "x": number; "y": number; "z": number; }; };
+  "mc.interact": { "changed": number; "open": boolean; "pos": { "x": number; "y": number; "z": number; }; };
   "mc.pickup": { "count": number; "held": ({ "count": number; "item": string; } | null); "item": string; };
   "mc.place": { "changed": Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }>; "held": ({ "count": number; "item": string; } | null); };
   "mc.query": ({ "blocks": Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "clear"?: never; "entities"?: never; "inventory"?: never; "what": "nearest_blocks"; } | { "blocks"?: never; "clear"?: never; "entities"?: never; "inventory": Array<{ "count": number; "item": string; }>; "what": "inventory"; } | { "blocks"?: never; "clear"?: never; "entities": Array<{ "data_class"?: "minor" | "adult"; "kind": string; "player"?: string; "pos": { "x": number; "y": number; "z": number; }; }>; "inventory"?: never; "what": "entities"; } | { "blocks"?: never; "clear": boolean; "entities"?: never; "inventory"?: never; "what": "clear_path"; });
@@ -90,6 +97,7 @@ export interface OpDoneEvidenceMap {
   "mc.take": { "count": number; "held": ({ "count": number; "item": string; } | null); "item": string; };
   "mc.till_sow": { "pos": { "x": number; "y": number; "z": number; }; "seed": string; };
   "mc.torch": ({ "placed": true; "pos": { "x": number; "y": number; "z": number; }; } | { "placed": false; "pos"?: { "x": number; "y": number; "z": number; }; });
+  "mc.trade": { "delta": Array<{ "count": (number | number); "item": string; }>; "mode": "list" | "buy"; "offers": Array<{ "get": { "count": number; "item": string; }; "give": Array<{ "count": number; "item": string; }>; "index": number; "remaining": number; }>; };
   "mc.view_container": { "items": Array<{ "count": number; "item": string; "slot": number; }>; };
   "menu.open": { "slots": number; };
   "villager.look": Record<string, never>;
@@ -111,8 +119,11 @@ export interface OpDoneCodeMap {
   "mc.feed": "fed";
   "mc.fill_area": "area_filled";
   "mc.follow": "deadline_reached";
+  "mc.give": "given";
   "mc.goto": "arrived";
   "mc.harvest": "harvested";
+  "mc.ignite": "ignited";
+  "mc.interact": "interacted";
   "mc.pickup": "picked_up";
   "mc.place": "placed";
   "mc.query": "queried";
@@ -124,6 +135,7 @@ export interface OpDoneCodeMap {
   "mc.take": "taken";
   "mc.till_sow": "sown";
   "mc.torch": "lit";
+  "mc.trade": "traded";
   "mc.view_container": "container_viewed";
   "menu.open": "menu_opened";
   "villager.look": "looked";
@@ -132,38 +144,38 @@ export interface OpDoneCodeMap {
   "villager.say_local": "shown";
 }
 
-type ResultEvidence = { "animal"?: "cow" | "sheep" | "pig" | "chicken" | "rabbit"; "blocks"?: Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "cancelled"?: (string | null); "changed"?: (Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }> | number); "clear"?: boolean; "completed"?: number; "count"?: number; "entities"?: Array<{ "data_class"?: "minor" | "adult"; "kind": string; "player"?: string; "pos": { "x": number; "y": number; "z": number; }; }>; "fed"?: number; "found"?: boolean; "held"?: ({ "count": number; "item": string; } | null); "inventory"?: Array<{ "count": number; "item": string; }>; "item"?: string; "items"?: Array<{ "count": number; "item": string; "slot": number; }>; "killed"?: boolean; "mob"?: string; "moderation"?: "passed" | "rewritten"; "placed"?: boolean; "pos"?: { "x": number; "y": number; "z": number; }; "replanted"?: number; "retry_after_ms"?: number; "seed"?: string; "shown"?: string; "skipped"?: Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; "slept"?: true; "slots"?: number; "what"?: "nearest_blocks" | "inventory" | "entities" | "clear_path"; };
+type ResultEvidence = { "animal"?: "cow" | "sheep" | "pig" | "chicken" | "rabbit"; "axis"?: "x" | "z"; "blocks"?: Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "cancelled"?: (string | null); "changed"?: (Array<{ "from": string; "pos": { "x": number; "y": number; "z": number; }; "to": string; }> | number); "clear"?: boolean; "completed"?: number; "count"?: number; "delta"?: Array<{ "count": (number | number); "item": string; }>; "entities"?: Array<{ "data_class"?: "minor" | "adult"; "kind": string; "player"?: string; "pos": { "x": number; "y": number; "z": number; }; }>; "fed"?: number; "found"?: boolean; "given"?: number; "held"?: ({ "count": number; "item": string; } | null); "inventory"?: Array<{ "count": number; "item": string; }>; "item"?: string; "items"?: Array<{ "count": number; "item": string; "slot": number; }>; "killed"?: boolean; "lit"?: true; "mob"?: string; "mode"?: "list" | "buy"; "moderation"?: "passed" | "rewritten"; "offers"?: Array<{ "get": { "count": number; "item": string; }; "give": Array<{ "count": number; "item": string; }>; "index": number; "remaining": number; }>; "open"?: boolean; "placed"?: boolean; "pos"?: { "x": number; "y": number; "z": number; }; "replanted"?: number; "retry_after_ms"?: number; "seed"?: string; "shown"?: string; "skipped"?: Array<{ "code": "not_in_claim" | "occupied" | "already_air"; "pos": { "x": number; "y": number; "z": number; }; }>; "slept"?: true; "slots"?: number; "what"?: "nearest_blocks" | "inventory" | "entities" | "clear_path"; };
 export type OpResult<K extends keyof OpArgsMap> = K extends keyof OpArgsMap ?
   | { status: "done"; code: OpDoneCodeMap[K]; note: string; evidence: OpDoneEvidenceMap[K] }
-  | { status: "rejected"; code: "unknown_body" | "not_here" | "killed" | "unsupported" | "busy" | "not_in_claim" | "out_of_reach" | "inventory_full" | "no_item" | "occupied" | "no_support" | "unbreakable" | "target_changed" | "moderation_dropped" | "no_owner_online" | "rate_limited" | "not_a_container" | "container_full" | "too_late" | "invalid_region" | "switched_off" | "owner_away" | "away_cap" | "missing_materials" | "none_found" | "protected" | "blocked" | "not_night" | "hostile_near" | "already_satisfied"; note: string; evidence: ResultEvidence }
+  | { status: "rejected"; code: "unknown_body" | "not_here" | "killed" | "unsupported" | "busy" | "not_in_claim" | "out_of_reach" | "inventory_full" | "no_item" | "occupied" | "no_support" | "unbreakable" | "target_changed" | "moderation_dropped" | "no_owner_online" | "rate_limited" | "not_a_container" | "container_full" | "too_late" | "invalid_region" | "switched_off" | "owner_away" | "away_cap" | "missing_materials" | "none_found" | "protected" | "blocked" | "not_night" | "hostile_near" | "already_satisfied" | "authority_revoked"; note: string; evidence: ResultEvidence }
   | { status: "failed"; code: "no_path" | "interrupted" | "stuck" | "none_found"; note: string; evidence: ResultEvidence }
-  | { status: "cancelled"; code: "stopped" | "killed" | "disconnected" | "crossing" | "body_gone" | "switched_off" | "owner_away" | "away_cap"; note: string; evidence: ResultEvidence }
+  | { status: "cancelled"; code: "stopped" | "killed" | "disconnected" | "crossing" | "body_gone" | "switched_off" | "owner_away" | "away_cap" | "authority_revoked"; note: string; evidence: ResultEvidence }
   | { status: "timed_out"; code: "deadline"; note: string; evidence: ResultEvidence }
   : never;
 
 export type HelloParams = { "token"?: string; "version": string; };
 export type HelloResult = { "limits": { "actions_per_s_body": number; "actions_per_s_connection": number; "deadline_s_max": number; "reply_chars": { "adult": number; "minor": number; }; "scan_radius_max": number; "state_bytes_max": number; "state_per_s_max": number; }; "server": string; "session"?: string; "version": "0.1"; };
 export interface EventDataMap {
-  "body.appeared": { "capabilities": { "bare_hand_drops"?: "block" | "vanilla"; "data_class": boolean; "handoff": boolean; "inventory_stacks": number; "moves": "fly" | "walk"; "ops": Array<string>; }; "kind": "allay" | "golem" | "player"; "name": string; "owner": { "away_work"?: "on" | "off"; "data_class": "minor" | "adult"; "online"?: boolean; "player": string; }; "pos": { "x": number; "y": number; "z": number; }; };
+  "body.appeared": { "capabilities": { "bare_hand_drops"?: "block" | "vanilla"; "data_class": boolean; "handoff": boolean; "inventory_stacks": number; "moves": "fly" | "walk"; "ops": Array<string>; }; "kind": "allay" | "golem" | "player"; "name": string; "owner": { "away_work"?: "on" | "off"; "data_class": "minor" | "adult"; "delegates"?: Array<string>; "delegation_epoch"?: string; "online"?: boolean; "player": string; }; "pos": { "x": number; "y": number; "z": number; }; };
   "body.arrived": { "server": string; };
   "body.departed": { "server": string; };
   "body.gone": { "reason": "killed" | "removed" | "died" | "switched_off"; };
   "mc.clicked": { "data_class": "minor" | "adult"; "looking_at": (null | { "block": string; "x": number; "y": number; "z": number; }); "owner_pos": { "x": number; "y": number; "z": number; }; "player": string; };
   "mc.heard": { "data_class": "minor" | "adult"; "looking_at": (null | { "block": string; "x": number; "y": number; "z": number; }); "owner_pos": { "x": number; "y": number; "z": number; }; "player": string; "region"?: { "max": { "x": number; "y": number; "z": number; }; "min": { "x": number; "y": number; "z": number; }; }; "text": string; };
-  "mc.state": { "entities": Array<{ "data_class"?: "minor" | "adult"; "kind": string; "player"?: string; "pos": { "x": number; "y": number; "z": number; }; }>; "hp": number; "inventory": Array<{ "count": number; "item": string; }>; "near": Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "owner": { "away_work"?: "on" | "off"; "online": boolean; "pos"?: { "x": number; "y": number; "z": number; }; }; "pos": { "x": number; "y": number; "z": number; }; "scan": Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "task": (string | null); "truncated"?: boolean; };
+  "mc.state": { "entities": Array<{ "data_class"?: "minor" | "adult"; "kind": string; "player"?: string; "pos": { "x": number; "y": number; "z": number; }; }>; "hp": number; "inventory": Array<{ "count": number; "item": string; }>; "near": Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "owner": { "away_work"?: "on" | "off"; "delegates"?: Array<string>; "delegation_epoch"?: string; "online": boolean; "pos"?: { "x": number; "y": number; "z": number; }; }; "pos": { "x": number; "y": number; "z": number; }; "scan": Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "task": (string | null); "truncated"?: boolean; };
   "mc.stuck": { "pos": { "x": number; "y": number; "z": number; }; "reason": "blocked" | "no_progress"; "task": string; };
   "menu.chosen": { "data_class": "minor" | "adult"; "job": string; "looking_at": (null | { "block": string; "x": number; "y": number; "z": number; }); "owner_pos": { "x": number; "y": number; "z": number; }; "params": { [key: string]: (string | boolean | number | null); }; "player": string; "region"?: { "max": { "x": number; "y": number; "z": number; }; "min": { "x": number; "y": number; "z": number; }; }; };
   "villager.clicked": { "click": string; "data_class": "minor" | "adult"; "player": string; "quest_state": { [key: string]: unknown; }; "text"?: string; "villager": string; };
 }
 
 export interface EventParamsMap {
-  "body.appeared": { "at": number; "body": string; "data": { "capabilities": { "bare_hand_drops"?: "block" | "vanilla"; "data_class": boolean; "handoff": boolean; "inventory_stacks": number; "moves": "fly" | "walk"; "ops": Array<string>; }; "kind": "allay" | "golem" | "player"; "name": string; "owner": { "away_work"?: "on" | "off"; "data_class": "minor" | "adult"; "online"?: boolean; "player": string; }; "pos": { "x": number; "y": number; "z": number; }; }; "seq": number; };
+  "body.appeared": { "at": number; "body": string; "data": { "capabilities": { "bare_hand_drops"?: "block" | "vanilla"; "data_class": boolean; "handoff": boolean; "inventory_stacks": number; "moves": "fly" | "walk"; "ops": Array<string>; }; "kind": "allay" | "golem" | "player"; "name": string; "owner": { "away_work"?: "on" | "off"; "data_class": "minor" | "adult"; "delegates"?: Array<string>; "delegation_epoch"?: string; "online"?: boolean; "player": string; }; "pos": { "x": number; "y": number; "z": number; }; }; "seq": number; };
   "body.arrived": { "at": number; "body": string; "data": { "server": string; }; "seq": number; };
   "body.departed": { "at": number; "body": string; "data": { "server": string; }; "seq": number; };
   "body.gone": { "at": number; "body": string; "data": { "reason": "killed" | "removed" | "died" | "switched_off"; }; "seq": number; };
   "mc.clicked": { "at": number; "body": string; "data": { "data_class": "minor" | "adult"; "looking_at": (null | { "block": string; "x": number; "y": number; "z": number; }); "owner_pos": { "x": number; "y": number; "z": number; }; "player": string; }; "seq": number; };
   "mc.heard": { "at": number; "body": string; "data": { "data_class": "minor" | "adult"; "looking_at": (null | { "block": string; "x": number; "y": number; "z": number; }); "owner_pos": { "x": number; "y": number; "z": number; }; "player": string; "region"?: { "max": { "x": number; "y": number; "z": number; }; "min": { "x": number; "y": number; "z": number; }; }; "text": string; }; "seq": number; };
-  "mc.state": { "at": number; "body": string; "data": { "entities": Array<{ "data_class"?: "minor" | "adult"; "kind": string; "player"?: string; "pos": { "x": number; "y": number; "z": number; }; }>; "hp": number; "inventory": Array<{ "count": number; "item": string; }>; "near": Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "owner": { "away_work"?: "on" | "off"; "online": boolean; "pos"?: { "x": number; "y": number; "z": number; }; }; "pos": { "x": number; "y": number; "z": number; }; "scan": Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "task": (string | null); "truncated"?: boolean; }; "seq": number; };
+  "mc.state": { "at": number; "body": string; "data": { "entities": Array<{ "data_class"?: "minor" | "adult"; "kind": string; "player"?: string; "pos": { "x": number; "y": number; "z": number; }; }>; "hp": number; "inventory": Array<{ "count": number; "item": string; }>; "near": Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "owner": { "away_work"?: "on" | "off"; "delegates"?: Array<string>; "delegation_epoch"?: string; "online": boolean; "pos"?: { "x": number; "y": number; "z": number; }; }; "pos": { "x": number; "y": number; "z": number; }; "scan": Array<{ "block": string; "pos": { "x": number; "y": number; "z": number; }; }>; "task": (string | null); "truncated"?: boolean; }; "seq": number; };
   "mc.stuck": { "at": number; "body": string; "data": { "pos": { "x": number; "y": number; "z": number; }; "reason": "blocked" | "no_progress"; "task": string; }; "seq": number; };
   "menu.chosen": { "at": number; "body": string; "data": { "data_class": "minor" | "adult"; "job": string; "looking_at": (null | { "block": string; "x": number; "y": number; "z": number; }); "owner_pos": { "x": number; "y": number; "z": number; }; "params": { [key: string]: (string | boolean | number | null); }; "player": string; "region"?: { "max": { "x": number; "y": number; "z": number; }; "min": { "x": number; "y": number; "z": number; }; }; }; "seq": number; };
   "villager.clicked": { "at": number; "body": string; "data": { "click": string; "data_class": "minor" | "adult"; "player": string; "quest_state": { [key: string]: unknown; }; "text"?: string; "villager": string; }; "seq": number; };

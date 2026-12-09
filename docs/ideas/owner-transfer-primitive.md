@@ -1,47 +1,57 @@
 ---
-status: idea
+status: in-progress
 priority: medium
 issue: 180
-source: optional-acts (#26); US-OWN-20; Repo Manager engineering ruling
+source: David authorization; optional-acts (#26); US-OWN-20
 created: 2026-12-05
 ---
 
-# Freeze a required owner-transfer primitive before enabling give
+# Required owner transfer: mc.give
 
-## Problem / Motivation
+## Authority and contract
 
-US-OWN-20 and `T-JOB-give` require the owner's inventory to gain exactly the
-count lost by the helper. The frozen required actions cannot express this:
-`mc.store` targets coordinate-addressed containers, `mc.query` is read-only,
-and there is no required owner-transfer or drop action. Chest delivery is not
-owner delivery. Optional `mc.give` therefore cannot have an equivalent required
-fallback today. This is the explicit give deferral from [#26](optional-acts.md),
-not a claim that the owner-inventory story has passed.
+David authorized adding required `mc.give` directly to public `spec/v0.1/`
+and the reference Paper adapter. Softmax owns this contract; no partner approval
+or separately negotiated prerequisite is required. This supersedes the previous
+unsupported-only deferral, not any production-server permission policy.
 
-## Proposed Design
+Arguments are exactly `{item: resource_id, count: integer 1..64}`. The recipient
+is implicitly the authenticated helper owner; no recipient/player argument exists.
+Successful result is `status: done`, `code: given`, evidence `{item, given}`;
+`given` is the positive actual count and may be less than requested. An empty
+source is `no_item`; full owner storage is `inventory_full` with no transfer.
 
-Have the contract owner agree a separately frozen required owner-transfer
-primitive with the server operator before implementation. Settle its name, arguments, owner-only
-authorization, reach, inventory-full/partial semantics, item-component handling,
-protection callbacks, receipt evidence and retry/idempotency behavior together.
-Then implement it as the common protected commit path for optional `mc.give`
-and its required-step fallback. Until then, preserve #53's `unsupported` result
-with no mutation; do not advertise an executable give capability.
+The owner must be online, in the same world, within four blocks. Both helper and
+recipient must be claimed. Helper interaction and recipient inventory protection
+callbacks precede cancellation/deadline/live identity, claims, reach and complete
+snapshot rechecks. A veto or changed snapshot is `failed/interrupted`; no adapter
+write follows. A detached pure core plan preserves components and total counts,
+then commits both inventories on the main thread with no intervening callback.
+No drops or armor/offhand/cursor writes. Existing TaskRunner single-slot admission,
+Stop/disconnect fencing and Session idempotent receipts apply.
 
-Reuse review: coworld-minecraft's `docs/OSS-SKILLS.md` and
-`docs/CAPABILITIES.md` catalog gathering and container transfer but do not
-supply the server operator's required owner-transfer contract or authority.
+## Non-goals
 
-## What Not to Take / Non-Goals
+No foreign recipients, chest-as-owner delivery, new drop action, RCON fallback,
+production custody or crash-safe cross-server inventory replication. Upstream
+client act reuse does not replace server-side ownership and protection checks.
 
-- No changes to the frozen partner interface/integration docs in this idea PR.
-- No expansion of `mc.store`, invented drop action, RCON fallback or chest-as-give.
-- No operator server deliverable or production permission decisions in this fixture.
+## Acceptance criteria and evidence boundary
 
-## Acceptance Criteria
+- [x] Required schema, codes, discovery, examples and generated protocol types.
+- [x] Pure component-preserving bounded transfer planning and unit tests.
+- [x] Paper wiring and callback/snapshot/cancellation unit controls.
+- [ ] US-OWN-20 / T-JOB-give real owner-client and authoritative inventory proof.
+- [ ] Real Paper protection, Stop/disconnect/deadline and duplicate-ID controls.
 
-- [ ] The server operator and the contract owner freeze a required owner-transfer primitive and its refusal/partial-progress semantics before implementation.
-- [ ] US-OWN-20 / `T-JOB-give`: real owner inventory gains exactly the count the helper loses, preserving item components and total counts.
-- [ ] Native give and the required fallback have equivalent observed owner/helper inventories after the primitive is frozen; before that, give returns unsupported without mutation.
-- [ ] Foreign recipients, full inventory, out-of-reach, protection denial, deadline, Stop, disconnect and duplicate IDs cannot duplicate, lose or misdeliver items.
-- [ ] Schemas/examples, server-agnostic protection tests and disposable-server wire/owner-client/RCON checks pass, with exact command outputs recorded.
+Adapter and spec unit verification is separate from the parent-owned disposable
+Paper run; this slice does not claim physical or production qualification.
+
+Unit verification: `./gradlew --max-workers=2 --no-daemon --no-build-cache
+--rerun-tasks test jar` passed 551 tests, zero failures/errors/skips and built the
+shaded adapter and protection fixture jars. Sandbox required
+`JAVA_TOOL_OPTIONS="-XX:ActiveProcessorCount=2 -javaagent:<cached byte-buddy-agent jar>"`
+(native thread limits and prohibited self-attach), plus installed driver/connector
+Node dependencies. `node --test driver/test/{schema,interface-shapes,names}.test.mjs`
+passed 400 tests; `node driver/bin/gen-types.mjs --check` passed.
+`repopt doctor . --run-probes` could not run: repoptimizer is not installed.

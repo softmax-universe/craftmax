@@ -37,6 +37,15 @@ const fixtureTools = new Set([
   // Explicit opt-in disposable village host/provider, not a product mind host.
   'examples/demo-village.mjs', 'examples/village-model.mjs',
   'examples/quickstart-sidecar.mjs',
+  // Owned FL-3 Paper/transport benchmark; never a product policy or inference backend.
+  'examples/aide-fast-loop/launch.mjs', 'examples/aide-fast-loop/benchmark.mjs',
+  'examples/aide-fast-loop/relay.mjs',
+  'examples/aide-fast-loop/processes.mjs',
+  // Opt-in disposable Coglet integration; dynamic sibling imports, local peer,
+  // RCON setup/observation. Exact files only; product closure may not reach them.
+  'examples/cogent-e2e/run.mjs', 'examples/cogent-e2e/live.mjs',
+  'examples/cogent-e2e/offline.mjs', 'examples/cogent-e2e/aide-loopback.mjs',
+  'examples/cogent-e2e/demo-scenarios.mjs', 'examples/cogent-e2e/support.mjs',
   'connector/runtime/paper_echo.mjs', 'connector/runtime/kill_echo.mjs',
 ]);
 const legacy = new Set(['minds/memory/index.js', 'minds/memory/recovery.js', 'minds/memory/custody.js', 'connector/reference/job-custody.mjs', 'minds/away/runtime.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']);

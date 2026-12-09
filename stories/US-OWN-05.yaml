@@ -1,2 +1,11 @@
 id: US-OWN-05
-manual: "Not implemented end-to-end; tracked by [throughput-budget](ideas/throughput-budget.md), [skill-build](ideas/skill-build.md). Existing unit/fake tests are not three-view story evidence."
+needs: paper
+fixture: paper-product-roof
+timeoutMs: 360000
+steps:
+  - view: wire
+    expect: {product: true, modes: 2, placed: 400, addedRttMs: 150, requiredGate: true, optionalGate: true, shown: 2, violations: 0}
+  - view: owner
+    expect: {exactCells: 400, sourceEmpty: true, inventoryEmpty: true, displays: 2}
+  - view: server
+    expect: {exactCells: 400, sourceEmpty: true, inventoryEmpty: true, noDrops: true, identicalWorld: true}

@@ -30,6 +30,9 @@
           "maxLength": 1000
         }
       }
+    },
+    "delegation": {
+      "$ref": "../defs.json#/$defs/delegation"
     }
   },
   "$defs": {

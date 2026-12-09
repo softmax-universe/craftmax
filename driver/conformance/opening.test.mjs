@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { fixture, command, until, sleep, serverPos, agree, distance, restart } from './fixture.mjs';
-import { joinOwner } from '../src/owner.mjs';
+import { owner } from './fixture.mjs';
 
 const bucket = uuid => createHash('sha256').update(uuid).digest().readUInt32BE(0) % 10000;
 async function open(f, setting) {
@@ -38,7 +38,14 @@ test('opening list, none, all: persistent identity, no excluded observations or 
   await assert.rejects(f.c.next(m=>m.method==='body.appeared' && m.params.body===f.body,{timeoutMs:350}), /no matching message/);
   await refused(f);
   await open(f,'list Owner');
-  const shown=await appeared(f); assert.deepEqual(shown.params.data.owner,f.data.owner);
+  const shown=await appeared(f);
+  const {delegation_epoch:beforeEpoch,...beforeOwner}=f.data.owner;
+  const {delegation_epoch:afterEpoch,...afterOwner}=shown.params.data.owner;
+  assert.deepEqual(afterOwner,beforeOwner,'restart preserves identity and effective policy');
+  if(beforeEpoch!==undefined || afterEpoch!==undefined) {
+    assert.equal(typeof afterEpoch,'string');assert.ok(afterEpoch.length>0 && afterEpoch.length<=128);
+    assert.notEqual(afterEpoch,beforeEpoch,'restart rotates delegation authority, not identity');
+  }
   await until(()=>f.o.entityByUuid(f.e.uuid)); await agree(f,at,0.15);
   for(const bad of ['share -1','share 101','share potato','all extra','list','list Owner missing-player'])
     assert.match(await f.r.run(`helper open ${bad}`),/invalid opening/);
@@ -61,7 +68,7 @@ test('share up/down mid-task cancels only dropped owner within one second, retai
   let f,second;
   t.after(async()=>{if(f) await open(f,'all'); if(second) {second.bot.chat('/helper dismiss');await sleep(250);second.quit();}});
   f=await fixture(t);
-  second=await joinOwner({host:process.env.MC_HOST??'127.0.0.1',port:Number(process.env.MC_PORT??25665),username:'OpeningPeer'});
+  second=await owner({username:'OpeningPeer'});
   await f.r.run('gamemode creative OpeningPeer'); await f.r.run('tp OpeningPeer 5 78 0');
   second.bot.chat('/helper dismiss');await sleep(300);
   await command(second,'/helper claim','claimed'); await command(second,'/helper spawn Pip','spawned');
@@ -104,5 +111,5 @@ test('share up/down mid-task cancels only dropped owner within one second, retai
   await open(f,'all'); await appeared(f,dropped);
   console.log(`opening: cancellation=${elapsed}ms; retained task=arrived; restart cohort unchanged`);
   assert.deepEqual(f.c.violations,[]);
-  second=await joinOwner({host:process.env.MC_HOST??'127.0.0.1',port:Number(process.env.MC_PORT??25665),username:'OpeningPeer'});
+  second=await owner({username:'OpeningPeer'});
 });

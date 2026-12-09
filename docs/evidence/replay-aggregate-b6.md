@@ -1,4 +1,117 @@
-# Aggregate offline replay qualification — bounded result, Part of #74
+# Aggregate offline replay qualification — Part of #74
+
+## Successor re-QA, 2026-12-08: current executable set PASS
+
+Qualification source: public `softmax-universe/craftmax` main
+`a21177478f0992fefd4190a4a5ddfa311c92527e`. Frozen prerequisite
+`db9c8d37ecaaca8723448f0f588d7b36b9af7114` and all remediation merge
+commits (PR29/30/31/32/33/34/65) are ancestors. No executable source,
+capture binding, assertion, deadline or expected world was edited for this QA.
+
+`node evals/stories/run.mjs --replay-census` returned 75 catalog entries:
+27 executable = 22 mind + 5 script, zero unsupported; 48 manual deferrals
+remain non-execution. The denominator grew from frozen-base 21 to 27 as
+PR23 made NBR04/OWN11/OWN15/OWN18/OWN19/OWN22 executable. OWN17 now uses
+`product-away`, not historical `reference-away`. The first aggregate below
+was honestly negative; its seven missing bindings have since landed.
+
+All 27 current supported IDs ran under BOTH minor and adult with fresh real
+lossless private captures on owned disposable Paper 1.21.8: 54 successful
+story executions, all recorded wire/owner/server assertions passed, no skips.
+Counts below are actual, not synthesized or adjusted to match older reports.
+No live model/provider was selected. Scripted model-port replies remain
+recorded host inputs, not replay-time model requests.
+
+Owned state and tapes were outside Git; tape files were independently checked
+0600 under a 0700 parent. Paper used loopback ports 29765/29775/29780.
+After the last capture, `demo/server.sh down; demo/server.sh status` printed:
+
+```
+stopped paper (2646689)
+paper: stopped
+port 29765: closed
+port 29775: closed
+port 29780: closed
+```
+
+Independent socket `connect_ex` checks required all three ports closed BEFORE
+replay. Each exact individually shell-quoted `result.replay.command` then ran
+from `/` with `NODE_OPTIONS=--require=ABSOLUTE_CHECKOUT/minds/test-support/no-network.cjs`.
+All 54 successful-story tapes returned exit 0, status passed, zero divergence:
+44 mind tapes compare every action/full-memory hash; 10 script tapes returned
+`scope: script-observations`, `mind: null`, `complete: true`, `assertions: passed`.
+Script observation parity is not reducer execution or another physical run.
+
+| Story | Minor inputs/observations | Adult inputs/observations | Format |
+| --- | ---: | ---: | --- |
+| US-GOL-03 | 18 | 18 | mind |
+| US-NBR-01 | 6 | 6 | script |
+| US-NBR-02 | 14 | 14 | script |
+| US-NBR-03 | 9 | 9 | script |
+| US-NBR-04 | 16 | 16 | mind |
+| US-OWN-02 | 16 | 15 | mind |
+| US-OWN-03 | 41 | 38 | mind |
+| US-OWN-04 | 133 | 134 | mind |
+| US-OWN-06 | 209 | 207 | mind |
+| US-OWN-08 | 94 | 94 | mind |
+| US-OWN-09 | 25 | 25 | mind |
+| US-OWN-11 | 56 | 57 | mind |
+| US-OWN-12 | 5 | 5 | mind |
+| US-OWN-13 | 144 | 147 | mind |
+| US-OWN-14 | 36 | 36 | mind |
+| US-OWN-15 | 12 | 12 | mind |
+| US-OWN-17 | 39 | 38 | mind |
+| US-OWN-18 | 170 | 170 | mind |
+| US-OWN-19 | 21 | 21 | script |
+| US-OWN-22 | 26 | 24 | mind |
+| US-OWN-23 | 24 | 25 | mind |
+| US-SRV-07 | 4 | 4 | script |
+| US-VIL-01 | 3 | 3 | mind |
+| US-VIL-02 | 3 | 3 | mind |
+| US-VIL-03 | 3 | 3 | mind |
+| US-VIL-04 | 4 | 4 | mind |
+| US-VIL-05 | 3 | 3 | mind |
+
+### Preserved unsuccessful invocation (excluded from 54)
+
+The first OWN23/adult attempt failed the unchanged grounding-port assertion:
+actual `move-block-replan`, expected `instruction-grounding`. No transcript
+assertion passed. Its genuine sealed 20-input diagnostic and original stdout/
+stderr remain private and unmodified. After an owned Paper restart, the exact
+unchanged story passed at a NEW tape path (25 inputs). The failed attempt's
+exact saved command also replayed after final shutdown with exit 0, zero
+divergence, 20 steps. Thus 55 commands replayed, but ONLY 54 successful-story
+replays qualify acceptance. This retry is not a code fix or proof of flake absence.
+
+### Scope and reproduction
+
+Required invariant: cover every current executable ID and both classes with
+real successful captures, then execute their exact saved commands with all
+owned ports closed and networking prohibited. Suggested mechanism:
+
+```
+node evals/stories/run.mjs --replay-census
+# Every mind/script ID above, each class, unique new private paths:
+node evals/stories/run.mjs --id ID --data-class minor --replay-tape NEW_PRIVATE_PATH
+node evals/stories/run.mjs --id ID --data-class adult --replay-tape ANOTHER_NEW_PRIVATE_PATH
+demo/server.sh down
+demo/server.sh status
+# Independently verify MC/RCON/adapter ports closed, then from /:
+NODE_OPTIONS=--require=ABSOLUTE_CHECKOUT/minds/test-support/no-network.cjs SAVED_COMMAND
+```
+
+T-REPLAY-offline and US-OPS-04's recorded-session/mind acceptance are qualified
+for the current 27 executable IDs. All 48 manual deferrals remain named
+non-execution; US-OPS-04 itself remains a manual catalog entry, not a new
+Paper fixture. This report does not grant executable status to manual stories.
+No world-restoration/result/final-world acceptance is claimed or changed.
+Private tapes, body IDs, collector values and machine-specific exact commands
+are not uploaded. Never reconstruct lost tapes from public counts or hashes.
+
+---
+
+# Historical first aggregate — bounded negative result, 2026-12-06
+
 
 Qualification source: public `softmax-universe/craftmax` main
 `6264a0dc86372cb9e4e8ad35001dfe5a57930988` (2026-12-06).
@@ -6,7 +119,7 @@ Frozen prerequisite `db9c8d37ecaaca8723448f0f588d7b36b9af7114` is an ancestor.
 All five prerequisite leaves landed (PR17/18/19/20/21; additional limits PR22).
 This report changes no executable source or capture binding.
 
-## Verdict: every-story acceptance remains OPEN
+## Historical verdict at 6264a0d: every-story acceptance remained OPEN
 
 `node evals/stories/run.mjs --replay-census` returned 75 catalog entries:
 27 executable = 16 supported mind hosts + 4 supported script probes + 7
