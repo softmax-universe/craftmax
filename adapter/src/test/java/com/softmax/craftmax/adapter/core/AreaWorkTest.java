@@ -67,6 +67,32 @@ class AreaWorkTest {
         assertEquals("area_cleared",w.results.getFirst().code());assertEquals(0,w.count);
         assertEquals("filtered",((Map<?,?>)((List<?>)w.results.getFirst().evidence().get("skipped")).getFirst()).get("code"));
     }
+    @Test void occludedAirRetriesOtherBoundedPosesBeforeCreditingObservation(){
+        World w=new World(){
+            Vec3 at=new Vec3(.5,2.1,.5);
+            public Vec3 position(){return at;} public void move(Vec3 p){at=p;}
+            public String observeCheck(Action a){
+                // First above and positive-x poses are clear but occluded.
+                return at.x()< -1 ? null : "out_of_reach";
+            }
+            public String block(Action a){assertNull(observeCheck(a));return super.block(a);}
+        };
+        w.submit(new Action("occluded-air","mc.clear_area","h_one",10,box(0,1,0,0,1,0)));
+        w.tick(150);
+        assertEquals("area_cleared",w.results.getFirst().code());assertEquals(0,w.count);
+        assertEquals(List.of(Map.of("pos",Map.of("x",0,"y",1,"z",0),"code","already_air")),w.results.getFirst().evidence().get("skipped"));
+    }
+    @Test void inaccessibleObservationExhaustsBoundedPosesWithoutProgress(){
+        World w=new World(){
+            Vec3 at=new Vec3(0,2,0);
+            public Vec3 position(){return at;} public void move(Vec3 p){at=p;}
+            public String observeCheck(Action a){return "out_of_reach";}
+            public String block(Action a){fail("occluded target must not be read");return null;}
+        };
+        w.submit(new Action("inaccessible","mc.clear_area","h_one",60,box(0,1,0,0,1,0)));w.tick(1000);
+        assertEquals("interrupted",w.results.getFirst().code());assertEquals(0,w.count);
+        assertEquals(List.of(),w.results.getFirst().evidence().get("skipped"));
+    }
     @Test void plannerBoundsBeforeAllocationAndOrdersTopDown(){
         var p=AreaWork.plan(action("mc.clear_area",box(1,2,1,0,1,0)));
         assertEquals(new AreaWork.Cell(0,2,0),p.getFirst());assertEquals(new AreaWork.Cell(1,1,1),p.getLast());

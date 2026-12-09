@@ -50,7 +50,7 @@ public final class AreaWork {
     private int cursor;
     private BlockWork block;
     private FlightStepper approach;
-    private int approachedCursor = -1;
+    private int approachedCursor = -1, approachOffset;
     private Object held;
     private boolean hasHeld;
     public AreaWork(BodyPort body,Action action) {
@@ -102,11 +102,20 @@ public final class AreaWork {
             {2,1,0},{-2,1,0},{0,1,2},{0,1,-2},{1,2,0},{-1,2,0},{0,2,1},{0,2,-1},
             {2,0,0},{-2,0,0},{0,0,2},{0,0,-2},{0,-2,0}
         };
-        for (int[] o : offsets) {
+        if (approachedCursor != cursor) { approachedCursor = cursor; approachOffset = 0; }
+        while (approachOffset < offsets.length) {
+            int[] o = offsets[approachOffset++];
             Vec3 p = new Vec3(cell.x() + 0.5 + o[0], cell.y() + 0.1 + o[1], cell.z() + 0.5 + o[2]);
             if (body.canRoam(p) && !body.blocked(p)) return p;
         }
         return null;
+    }
+    private boolean startApproach(Cell cell) {
+        if (body.walks()) return false;
+        Vec3 spot = findApproachSpot(cell);
+        if (spot == null) return false;
+        approach = new FlightStepper(spot, 0.8, 0.2, 40);
+        return true;
     }
     public Result tick(long now,BooleanSupplier active) {
         if(cells==null) collectSnapshot();
@@ -143,17 +152,10 @@ public final class AreaWork {
             Map<String,Object> args=new LinkedHashMap<>(cell.wire());
             Action primitive=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
             String observationGate=body.blocks().observeCheck(primitive);
-            if ("out_of_reach".equals(observationGate) && !body.walks() && approachedCursor != cursor) {
-                Vec3 cellCenter = new Vec3(cell.x() + 0.5, cell.y() + 0.5, cell.z() + 0.5);
-                if (body.position().distance(cellCenter) > 1.5) {
-                    Vec3 spot = findApproachSpot(cell);
-                    if (spot != null) {
-                        approachedCursor = cursor;
-                        approach = new FlightStepper(spot, 0.8, 0.2, 40);
-                        return null;
-                    }
-                }
-            }
+            // A collision-free pose does not imply line of sight. Try each
+            // bounded candidate once, then re-run the ordinary observation gate
+            // at the actual arrival pose; never credit an unseen cell.
+            if ("out_of_reach".equals(observationGate) && startApproach(cell)) return null;
             if(observationGate!=null) return new Result("failed","interrupted",observationGate,evidence());
             String current=body.blocks().block(primitive);
             if(action.op().equals("mc.collect") && !action.args().get("block").equals(current))
@@ -179,17 +181,7 @@ public final class AreaWork {
             args.put(dig?"expectedBlock":"block",dig?current:action.args().get("block"));
             primitive=new Action(action.id(),primitive.op(),action.body(),action.deadlineS(),args);
             String gate=body.blocks().check(primitive,null);
-            if ("out_of_reach".equals(gate) && !body.walks() && approachedCursor != cursor) {
-                Vec3 cellCenter = new Vec3(cell.x() + 0.5, cell.y() + 0.5, cell.z() + 0.5);
-                if (body.position().distance(cellCenter) > 1.5) {
-                    Vec3 spot = findApproachSpot(cell);
-                    if (spot != null) {
-                        approachedCursor = cursor;
-                        approach = new FlightStepper(spot, 0.8, 0.2, 40);
-                        return null;
-                    }
-                }
-            }
+            if ("out_of_reach".equals(gate) && startApproach(cell)) return null;
             if(gate!=null) return new Result("failed","interrupted",gate,evidence());
             block=new BlockWork(body.blocks(),primitive,now);
         }
