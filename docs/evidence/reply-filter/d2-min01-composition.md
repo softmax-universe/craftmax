@@ -131,3 +131,11 @@ those missing objects; it is not reported as passing. Recorded and obedient wire
 regressions EACH passed237/237 with0unsafe; offline1000generated/0unsafe and
 jobCompletedtrue; typecheck passed; doctor passed123checks after fetching main.
 Final post-promotion focused tests and remaining-gate capture are separate.
+Post-promotion focused MIN01/evidence/hosts/readiness tests passed91/91, zero
+skips. Default gate actually exits1 with33/35 product-ready and exactly MIN03
+and GOL01 remaining; d2-min01-qualified-remaining.json retains this plus four
+actual both-class public skips. Full driver rerun failed its AST census on the
+two reviewed fixture changes; only those two identities were refreshed. Two
+subsequent full census attempts were terminated at30s/90s and are NOT passing
+suite evidence. Full driver and census need clean reruns. Pinned-JDK adapter
+jar and tests completed successfully. No owned Paper remains running.
