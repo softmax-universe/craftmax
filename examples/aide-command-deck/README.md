@@ -79,6 +79,55 @@ benchmark and its physical-proof boundaries, and [Connector](../../connector/REA
 for transport/owner-text custody. Do not attach two Connectors to one adapter:
 a second adapter connection replaces the first.
 
+## Optional push-to-talk and spoken replies
+
+Required invariants: provider credentials stay on this Node server, never in the
+page, SSE, or voice response JSON. Speech transcripts use the same host-pinned
+`chat.send` admission as the text composer, not a second app or synthetic
+`mc.heard`. HTTP acceptance is not model completion or world success. Audio and
+helper reply text are sent to the configured audio provider; obtain consent and
+configure its retention before enabling voice. Nothing records until a hold.
+
+Suggested mechanism: set `OPENAI_API_KEY` in the launcher's server environment
+(do not put it in argv, browser storage, or a committed file). The deck reuses
+`connector/voice/sidecar.mjs`'s OpenAI-compatible multipart STT transport. Without
+the key, text controls still work and voice endpoints report unconfigured.
+Optional server-only settings:
+
+| Variable | Default |
+| --- | --- |
+| `VOICE_STT_ENDPOINT` | `https://api.openai.com/v1/audio/transcriptions` |
+| `VOICE_STT_MODEL` | `whisper-1` |
+| `VOICE_TTS_ENDPOINT` | `https://api.openai.com/v1/audio/speech` |
+| `VOICE_TTS_MODEL` | `gpt-4o-mini-tts` |
+| `VOICE_TTS_VOICE` | `alloy` |
+
+Endpoints must be HTTPS and redirects are refused. `POST /api/voice/stt` takes
+raw `audio/webm;codecs=opus` (maximum 1 MB), transcribes server-side, and admits a
+nonempty transcript of at most 4096 characters through the live chat control.
+Its JSON includes `text` and the chat admission receipt. `POST /api/voice/tts`
+takes JSON `{ "id": "retained-helper-message-id" }` and returns `audio/mpeg`;
+it only speaks retained `cogent`/`assistant` replies in the pinned conversation,
+never arbitrary browser-supplied text. Each route allows one in-flight request;
+uploads have a five-second deadline and provider calls a 15-second deadline.
+MP3 output is bounded to 2 MB. All voice responses are `no-store`.
+
+Hold the mic button (mouse/touch), or hold V while outside any editable field.
+Release sends one turn; auto-release is ten seconds. V does not steal composer,
+search, editable, or modified/repeated key input. WebM/Opus MediaRecorder and
+microphone permission on the localhost secure context are required. Unsupported
+browsers can keep using text. Blur, hidden page, pointer cancellation, and page
+exit discard recordings and stop tracks; release before permission resolves
+cannot leave a microphone running. A failed/uncertain admission is never retried
+automatically.
+
+TTS starts muted. Click `TTS muted` to opt into new streamed helper replies.
+History/snapshots and duplicate messages are silent. Replies play serially
+(at most five waiting); mute, new PTT, typed input submission, or Cancel stops
+playback and discards late synthesis. Speech received during a voice turn is
+not queued over the microphone. Playback failures, including browser autoplay
+restrictions, leave the text reply available and show diagnostics.
+
 ## Verification and proof boundary
 
     node --test examples/aide-command-deck/test/*.test.mjs
@@ -88,6 +137,10 @@ a second adapter connection replaces the first.
 
 The default suite runs offline real HTTP/WS + real Connector/Aide2Bridge fixtures,
 safe-DOM execution tests and redaction/thread/escaping/buffer/cache regressions.
+Voice tests use mocked STT/TTS HTTP transports and browser media/audio APIs,
+including release-before-permission, abort/late-result, bounds, mute and replay
+controls. They do not prove live provider recognition quality or physical mic/
+speaker acoustics, and require no inference credentials or network provider.
 Timing assertions measure local chat admission (<15ms) and warmed loopback direct
 admission (<50ms), not Speaker inference or Paper completion; host load affects
 latency. The opt-in v4 test exercises the actual Controller and message-router
