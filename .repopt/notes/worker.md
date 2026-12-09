@@ -139,5 +139,5 @@
 
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- Custody: `adapter/custody/README.md`; grants OFF/issuance sealed. Capture pre-callback; group final setters, fence preview/restore, never refresh. Close old/CAS fresh same-helper/server instruction; old work invalid/no legacy gap. Atomic address+graph/fixed-store loss. Model≠native; owned inputs/TMPDIR.
+- Custody: `adapter/custody/README.md`; grants OFF/sealed. Capture pre-callback; group setters, fence preview/restore, never refresh. Close old/CAS fresh; no legacy gap. Atomic address/graph/static fields; fixed metadata cannot borrow permits. Defaults need interpretation closure; owned inputs/TMPDIR.
 - Low-eye: surface visibility≠action LOS. Basement cuts nearest-first; walking occlusion uses bounded ground inspection, never blind digs. TLS NDJSON: one line/write + TCP_NODELAY; preserve close/drain tests. Restart rotates delegation epoch; story traces rotate before SDK cap.

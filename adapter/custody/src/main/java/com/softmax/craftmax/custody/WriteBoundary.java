@@ -66,9 +66,7 @@ final class WriteBoundary {
                 stagedFixedBindings.computeIfAbsent(root.root(), ignored -> new HashSet<>()).addAll(root.resources());
             for (BindingPlan.Edge edge : allEdges) {
                 var field = edge.field();
-                if (java.lang.reflect.Modifier.isStatic(field.getModifiers())
-                        || !field.getDeclaringClass().isInstance(edge.owner()) || !field.trySetAccessible())
-                    throw new IllegalArgumentException("unsupported native owner field");
+                requireFieldOwner(edge.owner(), field);
                 var target = edge.graph() == null ? stagedFixed : stagedFields;
                 target.computeIfAbsent(edge.owner(), ignored -> new HashMap<>())
                     .computeIfAbsent(FieldKey.of(field), ignored -> new HashSet<>()).addAll(edge.resources());
@@ -164,9 +162,7 @@ final class WriteBoundary {
         synchronized (ledger) {
             ledger.requireQuiescent();
             Objects.requireNonNull(owner); Objects.requireNonNull(field); Objects.requireNonNull(graph);
-            if (java.lang.reflect.Modifier.isStatic(field.getModifiers())
-                    || !field.getDeclaringClass().isInstance(owner) || !field.trySetAccessible())
-                throw new IllegalArgumentException("unsupported native owner field");
+            requireFieldOwner(owner, field);
             Set<Resource> exact = Set.copyOf(resources);
             if (exact.isEmpty()) throw new IllegalArgumentException("field needs a resource");
             for (Resource resource : exact) {
@@ -191,6 +187,15 @@ final class WriteBoundary {
             bindingVersion = Math.incrementExact(bindingVersion);
             for (Object value : closure) bind(value, exact, true);
         }
+    }
+
+    private static void requireFieldOwner(Object owner, java.lang.reflect.Field field) {
+        // A static coordinate is the exact declaring Class identity, never a
+        // receiver, subclass, class name, or the implementation's Class.class.
+        boolean matches = java.lang.reflect.Modifier.isStatic(field.getModifiers())
+            ? owner == field.getDeclaringClass() : field.getDeclaringClass().isInstance(owner);
+        if (!matches || !field.trySetAccessible())
+            throw new IllegalArgumentException("unsupported native owner field");
     }
 
     CustodyLedger.Write beforeField(Object storage, Class<?> owner, String name, String descriptor,

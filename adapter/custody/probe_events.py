@@ -174,6 +174,8 @@ def main():
                 if len(matches) != 1:
                     raise AssertionError("missing/duplicate native membership proof: " + membership_case)
             for category, cases in {
+                "static": ("actual-language-reader-held", "actual-language-identical-inject-lost",
+                           "actual-language-identical-reflection-lost", "actual-language-helper-cannot-borrow-lost"),
                 "instruction": ("original-held", "terminal-gap-denied", "fresh-generation-held",
                                 "old-commit-denied", "actual-pdc-commit-held", "foreign-identical-lost"),
                 "alternative": ("actual-section-readers-false", "actual-section-readers-true", "identical-own-sections-edge", "identical-own-section-slot",
@@ -186,7 +188,7 @@ def main():
                         if len(matches) != 1:
                             raise AssertionError(f"missing/duplicate native instruction proof: {case}")
                         continue
-                    held = case in {"actual-section-readers-false", "actual-section-readers-true", "helper-own-count-and-stale-denial", "atomic-reader-and-palette"}
+                    held = case in {"actual-language-reader-held", "actual-section-readers-false", "actual-section-readers-true", "helper-own-count-and-stale-denial", "atomic-reader-and-palette"}
                     expected = "state=HELD oldValid=true" if held else "state=LOST oldValid=false"
                     matches = [line for line in lines if line.startswith(f"native-{category}={case} {expected}")]
                     if len(matches) != 1:

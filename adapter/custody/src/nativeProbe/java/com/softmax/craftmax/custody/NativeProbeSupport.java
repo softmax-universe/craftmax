@@ -13,6 +13,7 @@ public final class NativeProbeSupport {
     private static final CustodyLedger.Resource RESOURCE = new CustodyLedger.Resource("probe", "pdc-storage");
     private static final CustodyLedger.Resource API_RESOURCE = new CustodyLedger.Resource("probe", "native-api-targets");
     private static final CustodyLedger.Resource ITEM_RESOURCE = new CustodyLedger.Resource("probe", "native-item-storage");
+    private static final CustodyLedger.Resource STATIC_RESOURCE = new CustodyLedger.Resource("probe", "native-static-interpretation-edge");
     private static final CustodyLedger.Resource PALETTE_RESOURCE = new CustodyLedger.Resource("probe", "native-palette-storage");
     private static final CustodyLedger.Resource CHUNK_RESOURCE = new CustodyLedger.Resource("probe", "native-chunk-section-ownership");
     private static PaperChunkSectionPlan chunkPlan;
@@ -137,6 +138,26 @@ public final class NativeProbeSupport {
             throw new AssertionError("stale palette receipt refreshed");
         } catch (IllegalStateException expected) { }
         requireHeld();
+    }
+    /** TEST-only projection: watches the active language edge, NOT its complete
+     * translation graph or normal item admission. No production ledger used. */
+    public static void acquireLanguage(Class<?> language) throws Exception {
+        if (!language.getName().equals("net.minecraft.locale.Language")) throw new IllegalArgumentException("not pinned Language");
+        NativeInputs.verify(language,"1183c3611eb61c6530447c0696cea1fe7d2071c11ebf4435ac6945aa6fb33c2c");
+        var field = language.getDeclaredField("instance");
+        if (field.getType()!=language || !java.lang.reflect.Modifier.isStatic(field.getModifiers()))
+            throw new IllegalArgumentException("unexpected language instance layout");
+        if (lease!=null) { LEDGER.release(lease); lease=null; }
+        retryBinding(() -> lease=BOUNDARY.bindAndAcquire("test-static-dependency",new BindingPlan(List.of(),
+            List.of(new BindingPlan.Edge(language,field,Set.of(STATIC_RESOURCE),null)))));
+        old=LEDGER.receipt(lease); requireHeld();
+    }
+    public static void languageHelper(Class<?> anchor, Class<?> language, Runnable commit) throws Exception {
+        var prior=old;
+        var provenance=new WriterProvenance(anchor,"nativeLanguageCommit","(Ljava/lang/Class;Ljava/lang/Object;)V",List.of(language));
+        LEDGER.helperWrite(lease,prior,List.of(STATIC_RESOURCE),provenance,commit::run);
+        requireLost();
+        if(LEDGER.validate(prior)) throw new AssertionError("fixed static metadata borrowed helper authority");
     }
     private static NativeGraph itemGraph;
     /** Deliberately narrow actual-NMS fixture: ordinary rich prototypes are NOT

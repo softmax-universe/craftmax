@@ -7,6 +7,9 @@ import com.softmax.craftmax.custody.CustodyLedger.Resource;
 /** Immutable server-binder input, NOT a coverage certificate or public grant.
  * Storage roots have a complete bounded reader. Fixed edges only watch the
  * exact owning field; they deliberately do NOT lease a moving entity/chunk.
+ * Static fields use their exact declaring Class identity as owner; this does
+ * not grant whole-class custody or protection of the referenced interpretation
+ * graph. Include supported referents separately in the same atomic plan.
  * Any attempted fixed-edge write loses custody, even under a helper permit.
  * Build the full ancestry separately and acquire once, never root-by-root. */
 final class BindingPlan {

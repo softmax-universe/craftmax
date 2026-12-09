@@ -172,6 +172,7 @@ final class CustodyEventProbe {
                 nativeCall("disarm");
                 nativeGraphChecks(pdc, key);
                 nativeItemStorageChecks(handle.getClass().getMethod("getMainHandItem").invoke(handle));
+                nativeStaticInterpretationChecks(handle.getClass().getClassLoader());
                 nativePaletteStorageChecks(left);
                 nativePdcOwnerChecks(body);
                 nativeBlockEntityChecks(left,right);
@@ -365,6 +366,38 @@ final class CustodyEventProbe {
     private static void nativeItemCommit(Object item, int count) {
         try { item.getClass().getMethod("setCount", int.class).invoke(item, count); }
         catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+
+    private void nativeStaticInterpretationChecks(ClassLoader loader) throws Exception {
+        Class<?> language=Class.forName("net.minecraft.locale.Language",true,loader);
+        Class<?> support=Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null);
+        var acquire=support.getMethod("acquireLanguage",Class.class);
+        var current=language.getMethod("getInstance");
+        Object original=current.invoke(null);
+        require(original!=null,"language instance absent");
+        var active=language.getDeclaredField("instance"); active.setAccessible(true);
+        acquire.invoke(null,language);
+        require(current.invoke(null)==original,"language reader changed identity"); nativeCall("requireHeld");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-static=actual-language-reader-held " + nativeCall("result"));
+        nativeLanguageCommit(language,original); nativeCall("requireLost");
+        require(current.invoke(null)==original,"equal language injection changed identity");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-static=actual-language-identical-inject-lost " + nativeCall("result"));
+        nativeCall("disarm");
+        acquire.invoke(null,language);
+        active.set(null,original); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-static=actual-language-identical-reflection-lost " + nativeCall("result"));
+        nativeCall("disarm");
+        acquire.invoke(null,language);
+        support.getMethod("languageHelper",Class.class,Class.class,Runnable.class).invoke(null,
+            CustodyEventProbe.class,language,(Runnable) () -> nativeLanguageCommit(language,original));
+        nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-static=actual-language-helper-cannot-borrow-lost " + nativeCall("result"));
+        require(current.invoke(null)==original,"helper changed language identity");
+        nativeCall("disarm");
+    }
+    private static void nativeLanguageCommit(Class<?> language,Object value) {
+        try { language.getMethod("inject",language).invoke(null,value); }
+        catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
     }
 
     private void nativePaletteStorageChecks(org.bukkit.block.Block block) throws Exception {

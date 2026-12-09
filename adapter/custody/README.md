@@ -64,6 +64,13 @@ The original unfinished production acceptance remains unfinished.
   confuse delegated readers with physical inherited-field alias identity.
 - `WriterProvenance`: exact class/method/descriptor anchors and native frame
   identities; a thread-local permit alone cannot authorize plugin callbacks.
+- Exact static-field projections use the defining `Class` identity plus declaring
+  field name/descriptor, not whole-class custody. Atomic plans can join a fixed
+  static interpretation edge with independently admitted referents. Ordinary and
+  reflected equal assignments revoke it even under helper authority; inherited
+  symbolic owners resolve to the declaring class, while shadow fields and other
+  defining loaders remain separate. Static handles without an exact coordinate
+  retain the existing opaque refusal. This is not a normal-item binder.
 
 ## Exact receipt consumer
 
@@ -154,6 +161,27 @@ complete native admission, or actual adapter world/inventory commit qualificatio
    identical replacements, aliases, stale/missing receipts and unrelated activity.
 6. Run full gates and exact-final-head independent review, keep the same PR draft
    until complete, then merge to main. Green narrow tests do not waive acceptance.
+
+### Normal item interpretation dependencies
+
+The pinned ordinary construction-block prototype has ten components: max stack
+size, lore, enchantments, repair cost, attribute modifiers, rarity, break sound,
+tooltip display, item name and item model. A useful complete binder must retain
+these real defaults, not replace the prototype with `DataComponentMap.EMPTY`.
+Besides their small scalar values, the native empty defaults include a Guava
+transforming lore view, an AVL enchantment map with comparator slots, a fastutil
+empty reference-sorted tooltip set and a sound `Holder.Reference`. Empty content
+does not make their storage/interpretation dependencies immutable.
+
+The initial name also has mutable component/style/translation-cache edges.
+`Language.instance` is a mutable static interpretation dependency. The new static
+projection can fence its replacement, but does NOT bind the current language's
+translation data or make a rendered cache supported. Opaque callbacks, holder
+registry owners and comparator graphs cannot be silently treated as leaves.
+Those complete bounded profiles and their atomic composition remain unimplemented.
+The native static fixture watches ONLY the original active-language field and
+checks real reader/equal-inject/reflection/helper attempts without changing the
+language identity. It uses the separate TEST ledger, not production admission.
 
 ## Run isolated checks (Java 21)
 

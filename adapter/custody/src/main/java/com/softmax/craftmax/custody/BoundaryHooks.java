@@ -100,14 +100,14 @@ public final class BoundaryHooks {
     }
     public static Object beforeStatic(Class<?> owner, String name, String descriptor,
                                       Object reference, String site) {
-        return before(declaring(owner, name, descriptor), reference, site);
+        Class<?> declared = declaring(owner, name, descriptor);
+        return beforeField(declared, declared, name, descriptor, reference, site);
     }
     public static Object beforeReflective(java.lang.reflect.Field field, Object receiver,
                                           Object reference, String site) {
         if (field.getType().isPrimitive()) reference = null; // boxed Field.set is not reference publication
         Object storage = java.lang.reflect.Modifier.isStatic(field.getModifiers())
             ? field.getDeclaringClass() : receiver;
-        if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) return before(storage, reference, site);
         return beforeField(storage, field.getDeclaringClass(), field.getName(), field.getType().descriptorString(), reference, site);
     }
     /** Instance/array VarHandles have an exact storage coordinate. They do not
