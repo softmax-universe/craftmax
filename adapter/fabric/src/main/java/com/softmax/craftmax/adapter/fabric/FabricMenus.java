@@ -47,7 +47,7 @@ final class FabricMenus {
         if(views.get(player.getUUID())!=previous || body.generation()!=generation || !valid(body,player,session)) return Result.rejected("unsupported","menu custody lost during moderation");
         Object view=new Object();views.put(player.getUUID(),view);
         close(player.getUUID());
-        if(views.get(player.getUUID())!=view || body.generation()!=generation || !valid(body,player,session)) return Result.rejected("unsupported","menu custody lost during close");
+        if(views.get(player.getUUID())!=view || body.generation()!=generation || !valid(body,player,session)) {views.remove(player.getUUID(),view);return Result.rejected("unsupported","menu custody lost during close");}
         var opened=player.openMenu(new SimpleMenuProvider((id,inventory,owner)->{
             if(views.get(player.getUUID())!=view || body.generation()!=generation || !valid(body,player,session))return null;
             JobMenu menu=new JobMenu(id,inventory,contents,body,player,session,Map.copyOf(choices),view);
@@ -55,12 +55,14 @@ final class FabricMenus {
         },Component.literal(title.text())));
         JobMenu menu=menus.get(player.getUUID());
         if(opened.isEmpty() || menu==null || menu.view!=view || player.containerMenu!=menu || body.generation()!=generation || !valid(body,player,session)) {
-            if(menu!=null && menu.view==view)close(player.getUUID());return Result.rejected("unsupported","menu open refused");
+            if(menu!=null && menu.view==view)close(player.getUUID());views.remove(player.getUUID(),view);return Result.rejected("unsupported","menu open refused");
         }
         return new Result("done","menu_opened","",Map.of("slots",choices.size()));
     }
-    void close(UUID owner) {
+    void close(UUID owner) {close(owner,false);}
+    private void close(UUID owner,boolean retainView) {
         JobMenu menu=menus.remove(owner);
+        if(menu!=null && !retainView)views.remove(owner,menu.view);
         if(menu!=null) { menu.enabled=false; if(menu.player.containerMenu==menu) menu.player.closeContainer(); }
     }
     void disconnected() {menus.values().forEach(menu->menu.enabled=false);}
@@ -93,7 +95,9 @@ final class FabricMenus {
             Choice choice=choices.get(slot);
             if(!enabled || choice==null || views.get(this.player.getUUID())!=view || !valid(body,this.player,session)) return;
             long generation=body.generation();
-            consumed=true;close(this.player.getUUID());
+            consumed=true;
+            try {
+            close(this.player.getUUID(),true);
             var data=new LinkedHashMap<String,Object>();data.put("job",choice.job());data.put("params",choice.params());
             data.put("player",body.ownerId());data.put("data_class",runtime.dataClass(body.helper.owner()));
             // The class provider may revoke session/body custody synchronously.
@@ -104,10 +108,11 @@ final class FabricMenus {
             // custody. No callback-derived field may follow this final fence.
             if(views.get(this.player.getUUID())==view && body.generation()==generation && valid(body,this.player,session))
                 runtime.emit("menu.chosen",body,data);
+            } finally {views.remove(this.player.getUUID(),view);}
         }
         @Override public void removed(Player player) {
             // Contents are UI-only; no vanilla extraction or drop on close.
-            menus.remove(this.player.getUUID(),this);
+            if(menus.remove(this.player.getUUID(),this))views.remove(this.player.getUUID(),view);
         }
     }
 }

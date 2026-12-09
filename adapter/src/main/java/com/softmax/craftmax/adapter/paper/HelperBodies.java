@@ -391,7 +391,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (owner == null) { audited.accept(Result.rejected("no_owner_online", "owner offline")); return; }
             Moderator.Decision decision = moderator.moderate((String) a.args().get("text"), dataClass(b.owner));
             if (decision.dropped()) { audited.accept(Result.rejected("moderation_dropped", "line refused")); return; }
-            if(connection!=replySession || replySession==null || !endpoint.connected(replySession) || bodies.get(b.id)!=b || b.player()!=owner || a.args().containsKey("owner_presence_epoch") && !b.presenceEpoch.equals(a.args().get("owner_presence_epoch"))) {audited.accept(Result.rejected("no_owner_online","owner custody changed"));return;} owner.sendMessage(Component.text("[AI] " + b.name + ": " + decision.text()));
+            if(connection!=replySession || replySession==null || !endpoint.connected(replySession) || bodies.get(b.id)!=b || b.player()!=owner || a.args().containsKey("owner_presence_epoch") && !b.presenceEpoch.equals(a.args().get("owner_presence_epoch")) || a.args().containsKey("owner_stop_epoch") && !b.stopEpoch.equals(a.args().get("owner_stop_epoch"))) {audited.accept(Result.rejected("no_owner_online","owner custody changed"));return;} owner.sendMessage(Component.text("[AI] " + b.name + ": " + decision.text()));
             audited.accept(new Result("done", "shown", "", Map.of("shown", decision.text(), "moderation", decision.status())));
             return;
         }
@@ -782,9 +782,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void heard(AsyncPlayerChatEvent event) {
-        UUID owner = event.getPlayer().getUniqueId(); String text = event.getMessage(); Object origin = connection;
-        // Pin ingress session; a later connection must never inherit queued speech.
-        plugin.getServer().getScheduler().runTask(plugin, () -> { if (connection == origin) heard(owner, null, text); });
+        Player speaker=event.getPlayer(); UUID owner = speaker.getUniqueId(); String text = event.getMessage(); Object origin = connection;
+        // Pin both ingress sessions; neither replacement may inherit queued speech.
+        plugin.getServer().getScheduler().runTask(plugin, () -> { if (connection == origin && Bukkit.getPlayer(owner)==speaker && speaker.isOnline()) heard(owner, null, text); });
     }
     @EventHandler(ignoreCancelled = true) public void whisper(PlayerCommandPreprocessEvent event) {
         String[] words = event.getMessage().split("\\s+", 3);
@@ -903,7 +903,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             Player p = player();
             if (p == null || !p.isOnline() || !p.getWorld().equals(entity.getWorld())) return null;
             var snapshot=new LinkedHashMap<>(OwnerSnapshot.capture(p,e -> e instanceof Player target ? playerId(target.getUniqueId())
-                : bodies.values().stream().filter(b -> b.entity.equals(e)).map(b -> b.id).findFirst().orElse("e_"+e.getUniqueId()))); snapshot.put("presence_epoch",presenceEpoch);return snapshot;
+                : bodies.values().stream().filter(b -> b.entity.equals(e)).map(b -> b.id).findFirst().orElse("e_"+e.getUniqueId()))); snapshot.put("presence_epoch",presenceEpoch);snapshot.put("stop_epoch",stopEpoch);return snapshot;
         }
         Player player() { return away.online() ? Bukkit.getPlayer(owner) : null; }
         Player protectionActor() { return workRefusal() == null ? (player() != null ? player() : actor) : null; }

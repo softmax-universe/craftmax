@@ -152,6 +152,7 @@ class ParityModulesTest {
         var m=menu();m.clicked(0,0,ContainerInput.QUICK_MOVE,p);assertFalse(m.consumed);assertTrue(m.quickMoveStack(p,0).isEmpty());
         m.clicked(0,0,ContainerInput.PICKUP,p);assertTrue(m.consumed);m.clicked(0,0,ContainerInput.PICKUP,p);
         verify(r.endpoint,times(1)).event(eq("menu.chosen"),eq(b.helper.id()),anyMap());
+        assertTrue(r.menus.views.isEmpty(),"completed choice releases view custody");
         m=menu();r.connection=new Object();m.clicked(0,0,ContainerInput.PICKUP,p);assertFalse(m.consumed);
     }
     @Test void ownerLossEpochSurvivesImmediateReturnWithoutStoppingTheBody() {
@@ -167,6 +168,15 @@ class ParityModulesTest {
         assertEquals(b.presenceEpoch,((Map<?,?>)state.get("owner")).get("presence_epoch"));
         verify(r.endpoint,never()).event(eq("body.stopped"),anyString(),anyMap());
     }
+    @Test void nativeStopRefusesAlreadyQueuedReplyWithOldCancellationEpoch() {
+        String presence=b.presenceEpoch,epoch=Long.toString(b.generation());
+        var m=menu();m.clicked(26,0,ContainerInput.PICKUP,p);clearInvocations(p);
+        assertEquals(presence,b.presenceEpoch);
+        assertEquals("no_owner_online",act("mc.reply",Map.of("text","Hello","owner_presence_epoch",presence,"owner_stop_epoch",epoch)).code());
+        verify(p,never()).sendSystemMessage(any());
+        assertEquals("shown",act("mc.reply",Map.of("text","Hello","owner_presence_epoch",presence,"owner_stop_epoch",Long.toString(b.generation()))).code());
+        verify(p).sendSystemMessage(any());assertTrue(r.menus.views.isEmpty());
+    }
     @Test void reentrantCloseReplacementRetiresOldChoiceBeforeEyeReads() {
         var old=menu();
         when(p.openMenu(any())).thenAnswer(call->{
@@ -181,7 +191,9 @@ class ParityModulesTest {
         clearInvocations(p,r.endpoint);
         old.clicked(0,0,ContainerInput.PICKUP,p);
         assertTrue(old.consumed);assertNotSame(old,r.menus.menus.get(p.getUUID()));
+        assertEquals(1,r.menus.views.size());assertSame(r.menus.menus.get(p.getUUID()).view,r.menus.views.get(p.getUUID()));
         verify(p,never()).getEyePosition();verify(r.endpoint,never()).event(eq("menu.chosen"),anyString(),anyMap());
+        doNothing().when(p).closeContainer();r.menus.close(p.getUUID());assertTrue(r.menus.views.isEmpty());
     }
     @Test void staleMenuStopStillCancelsWithoutEmittingAJob(){
         var done=new ArrayList<Result>();b.runner.submit(new Action("moving","mc.goto",b.helper.id(),30,Map.of("x",2,"y",64,"z",0)),done::add);
