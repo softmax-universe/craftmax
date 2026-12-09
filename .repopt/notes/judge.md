@@ -68,3 +68,4 @@
 ## Required owner delivery
 
 - Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring is not real Paper proof; no partner approval prerequisite (David authorization).
+- Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone. D1b source drift requires six fresh CLI runs, never hash refresh.

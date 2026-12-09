@@ -13,6 +13,7 @@ const bindings = new Map([
   ...['US-NBR-02','US-NBR-03','US-OWN-19'].map(id=>[id,{fixture:'paper-product-observations',mode:'script',mind:null}]),
   ['US-NBR-01',{fixture:'paper-claims',mode:'script',mind:null}],
   ['US-OWN-14',{fixture:'paper-product-follow',mode:'mind',mind:'small-jobs-product'}],
+  ...['US-OWN-07','US-OWN-20'].map(id=>[id,{fixture:'paper-product-transfer',mode:'mind',mind:'small-jobs-product'}]),
   ['US-OWN-08',{fixture:'paper-menu',mode:'mind',mind:'helper-menu'}],
   ['US-OWN-17',{fixture:'paper-product-instruction',mode:'mind',mind:'product-away'}],
   ...['US-OWN-03','US-OWN-04','US-OWN-06','US-OWN-13'].map(id=>
@@ -20,10 +21,7 @@ const bindings = new Map([
   ...['US-VIL-01','US-VIL-02','US-VIL-03','US-VIL-04','US-VIL-05'].map(id=>
     [id,{fixture:'paper-villager',mode:'mind',mind:'demo-villager-product'}])
 ]);
-const unsupported = new Map([
-
-  ...['US-OWN-07','US-OWN-20'].map(id=>[id,'paper-product-transfer'])
-]);
+const unsupported = new Map();
 const reason='no lossless normalized pre-effect capture binding yet';
 export function storyBinding(story) {
   if(Object.hasOwn(story,'manual'))return {mode:'manual',mind:null};

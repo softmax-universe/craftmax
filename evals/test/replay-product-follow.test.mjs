@@ -62,7 +62,7 @@ test('receipt capture failure latches fault and fences follow effect',async()=>{
 });
 test('capture refuses unbound small-job admission before effects',()=>{
  const h=new SmallJobsHost({body,context,observeTransition(){},deliver(){assert.fail('dispatch');}});
- assert.throws(()=>h.start({kind:'wait',params:{}}),/supports follow only/);h.close();
+ assert.throws(()=>h.start({kind:'wait',params:{}}),/supports follow, collect and give only/);h.close();
 });
 for(const reject of [false,true])test(`async observer ${reject?'reject':'resolve'} cannot dispatch`,async()=>{
  let settle,sent=0;const h=new SmallJobsHost({body,context,observeTransition(){return new Promise((res,rej)=>{settle=()=>reject?rej(Error('late')):res();});},deliver(){sent++;return new Promise(()=>{});}});
