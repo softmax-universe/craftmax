@@ -53,6 +53,14 @@ test('pasture requires gate barrier alignment and refuses corner gates',()=>{
   assert.throws(()=>verifyPen(pen,f,3),/orientation/);
 });
 export const offer={index:0,give:[{item:'minecraft:wheat',count:3}],get:{item:'minecraft:emerald',count:1},remaining:5};
+test('merchant matches stack values independently of JSON property order',()=>{
+  const reorder=({item,count})=>({count,item});
+  const request={give:offer.give.map(reorder),get:reorder(offer.get)};
+  assert.deepEqual(selectOffer([offer],request,offer.give),offer);
+  const listed={...offer,...request};
+  assert.deepEqual(selectOffer([listed],offer,offer.give),listed);
+  assert.throws(()=>selectOffer([offer],{...request,get:{...request.get,complex:true}},offer.give),/inventory_unconfirmed/);
+});
 test('merchant selects exact visible terms with stock, verifies whole inventory delta',()=>{
   assert.deepEqual(selectOffer([offer],offer,offer.give),offer);
   assert.throws(()=>selectOffer([offer],{...offer,get:{...offer.get,count:2}},offer.give),/offer_missing/);

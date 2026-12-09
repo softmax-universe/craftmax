@@ -76,7 +76,9 @@ export function verifyPen(pen,frame,cap,{closed=true}={}) {
 export function selectOffer(offers,request,inventory) {
   if(!Array.isArray(offers)||offers.length>64 || !request || !Array.isArray(request.give)
     || request.give.length<1||request.give.length>2 || !request.get)throw new Error('offer_unconfirmed');
-  const stock=manifest(inventory),terms=o=>JSON.stringify({give:o.give,get:o.get});
+  manifest(request.give);manifest([request.get]);
+  const stack=s=>({item:s.item,count:s.count});
+  const stock=manifest(inventory),terms=o=>JSON.stringify({give:o.give.map(stack),get:stack(o.get)});
   const found=offers.find(o=>Number.isSafeInteger(o.index)&&o.index>=0&&o.index<64
     &&Number.isSafeInteger(o.remaining)&&o.remaining>0&&terms(o)===terms(request));
   if(!found)throw new Error('offer_missing');

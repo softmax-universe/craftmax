@@ -88,6 +88,12 @@ test('trade uses visible offers, bounded purchases and verified whole inventory 
   const h=harness();h.f.inventory=offer.give;assert.deepEqual(await h.skills.trade(offer),{traded:1});
   assert.equal(h.calls.at(-1).params.args.times,1);
 });
+test('trade accepts semantically identical reordered stack keys without fencing',async()=>{
+  const h=harness();h.f.inventory=offer.give;
+  assert.deepEqual(await h.skills.trade({give:[{count:3,item:'minecraft:wheat'}],get:{count:1,item:'minecraft:emerald'}}),{traded:1});
+  assert.deepEqual(h.calls.map(r=>r.method),['mc.trade','mc.trade']);
+  assert.equal(h.skills.checkpoint().blocked,undefined);
+});
 test('trade mismatch fences future effects and does not count success',async()=>{
   const h=harness({effect:async(req,f)=>{if(req.method==='mc.trade'&&req.params.args.mode==='buy'){f.inventory=[offer.get,dirt];return {status:'done',code:'traded',evidence:{delta:[]}};}}});
   h.f.inventory=offer.give;await assert.rejects(h.skills.trade(offer),/unreconciled/);
