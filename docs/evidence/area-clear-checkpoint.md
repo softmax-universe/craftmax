@@ -1,4 +1,8 @@
-# Whole-area clear qualification checkpoint (incomplete)
+# Historical whole-area clear checkpoint (incomplete at capture)
+
+Superseded by [completed local qualification](area-clear/README.md). The failed
+commands and unfinished notes below are retained as historical evidence, not the
+current acceptance verdict.
 
 ## Second-run findings (not acceptance)
 
