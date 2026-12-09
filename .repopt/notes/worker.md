@@ -1,4 +1,5 @@
 # Worker notes
+- Deck boundary/Paper commands: `connector/paper/command-deck.md`. Close setup driver before deck launch; recorded Pi transport replaces inference only, never dispatch/receipts/world observations.
 - Usage: `minds/model-port/USAGE.md`; meter provider boundaries, preserve replies/replay. Run documented usage/Village/HTTP + `driver/test/quickstart-usage-package.test.mjs`; keep Docker allowlist and writable `/usage` volume aligned.
 
 ## Required invariants
@@ -19,6 +20,7 @@
 - TLS (`OutboxTest`/`SecureEndpointTest`): ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. NDJSON one line/write + TCP_NODELAY; preserve drain/close tests. WSS: `demo/close-diagnostic.md`; image socket-only EPIPE: `ops/image/PRODUCT.md`.
 - Connector/mesh: `connector/{README.md,runtime/README.md}`. `test_host_turn.py`: checkpoints, no timer/SDK/watchdog changes. SIGUSR1 stops/reaps; persist durable kill/cancellation. `poll_child` masks polls only, restores in `finally`, checks detachment; never mask DB/fsync/queues/waits or swallow `TimeoutExpired`; test locked `_poll`/`send`, EOF stderr. String hold IDs; revoke after fresh-generation health, no drain cancellation; ready lease≤grant + post-fsync fence. Expiry test: admit early, fsync entered<expiry≤released.
 - Faults arm at `mc.state.task`; separate dedup/replay tests, live proxy controls/close tracking. Restart: force-load plots, jitter1–2s→2–4s (hello reset), recovery10s/no replay; rotate delegation epoch and story traces before SDK cap.
+- Oversized `area-max-cells` can produce illegal >96-cell v0.1 receipts and immediate 1006 retries. Clamp plan and collect snapshots before effects; never relax receipt validation or truncate evidence. Repro/10m scripted AIDE+Paper: `connector/paper/area-cap.sh`; original causal audit: `docs/evidence/reconnect-area-cap/`.
 - A ~35s 1006 is not proof of heartbeat failure: AIDE's 30s action deadline + Connector's 5s result grace also terminates despite pongs. Inspect backoff `cause`/`receiveAgeMs`/`pendingAction` before changing watchdogs. `npm --prefix connector run paper:build-liveness` is an opt-in owned-Paper 95s scripted relay baseline, not proof of a repaired live recurrence (`docs/evidence/ws-build-investigation/`).
 - Client transport/lifecycle/native profiles: `client-adapter/README.md`; enforce replay/permanent-quarantine/ownership/native-evidence fences. Scalar RCON: `inventory[0]`≠selected hand. Survival `client-adapter/survival-skills.md`.
 
@@ -46,10 +48,14 @@
 
 - Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`; reports in `project.md`. Trusted journals/digests, refusals≠job failures; withhold prose, roof capture≠operator/world replay. Fleet roster/route/generation fences, watchdog<=10s/1s;1,000 simulated≠Paper/model. Fixed load stops≠jobs/halt, short≠24h. On-call reference/staging owner-descoped/proposal unagreed; never auto-release incidents. README/tags/assets≠certification; release dry-run default; Java tests need driver+connector deps.
 
+- Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
+
 ## Suggested mechanisms
 
 - Pip capture counts only outgoing ID-bearing `mc.*` frames as action requests; notifications stay observations. Feedback ignores envelope seq, retaining domain state and causal IDs. Capture retains local `action-outcome` dispositions through writer-idle; they are not adapter receipts. Count `transport-closed` once per authenticated generation including disabled close codes, excluding deliberate stop/drain. AIDE teardown suppresses only its still-open owned socket.
 - Pip E2E: `node --test evals/test/pip-e2e*.test.mjs`; explicit `run.mjs --fixture --output PATH` for synthetic plumbing only. Live needs EULA=TRUE and absolute PIP_AIDE_HOST_MODULE with fresh workspace/cleanup/usage ownership. Writer barrier requires server-thread `helper status` disconnected/idle after bridge stop; RCON corroborates block properties too. Owned-Paper negative controls: `PIP_E2E_PAPER=1 node --test evals/test/pip-e2e-voxel.test.mjs` with owned fixture env. Loop runs latest main in a detached worktree, publishes only evidence digests; never upload raw traces or copy inference credentials into Actions.
+- Coglet village CI runs only for `coglets/`, `driver/`, `connector/`, `minds/`, `spec/` or its workflow; use manual dispatch for other changes. Keep Rust cache targets aligned with `check.py` (local-runtime and the SDK qualifier share `host/target`).
+- CB-3 local `mc_build`: `connector/creative-build.README.md` owns approval/digest/lease and paginated receipt semantics. Configure trusted `buildApproval`; never admit model-minted approvals. Reserve saturated-cache Stop per body; retain failed IDs but permit bounded fresh recovery. Serialize ordinary endpoint deliveries across bodies; Stop bypasses held work. Run connector/driver creative-build tests and owned Paper `--suite build`; fixture queries also respect Connector pacing.
 
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).
 - `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`; `node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/`; `node evals/villager/run.mjs` (minds deps/offline guard), coordinate-backed directions/citations required.

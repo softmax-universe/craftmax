@@ -1,0 +1,58 @@
+// Read-only, bounded projection of builder transcripts; never inspect provider configuration.
+import {openSync,closeSync,fstatSync,readSync,readdirSync,readFileSync,statSync} from 'node:fs';
+import {join} from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+const terminal = new Set(['done','completed','failed','cancelled','canceled','rejected']);
+// Cache only terminal immutable projections, bounded per workspace/task.
+const cache = new Map();
+export function cachedBuilderDetail(root,task) {
+  const key = root+'\0'+task.id;
+  const stamp = JSON.stringify(task);
+  const held = cache.get(key);
+  if(terminal.has(task.status) && held?.stamp === stamp)return structuredClone(held.detail);
+  const detail = builderDetail(root,task);
+  if(terminal.has(task.status)) {
+    cache.set(key,{stamp,detail});
+    if(cache.size>200)cache.delete(cache.keys().next().value);
+  }else cache.delete(key);
+  return structuredClone(detail);
+}
+export async function factorySnapshot(root) {
+  const db = new DatabaseSync(join(root,'data/factory/orchestrator/orchestrator.sqlite'),{readOnly:true});
+  try {return {
+    tasks:db.prepare('SELECT * FROM tasks ORDER BY rowid DESC LIMIT 200').all().map(t=>cachedBuilderDetail(root,t)),
+    goals:db.prepare('SELECT * FROM goals ORDER BY rowid DESC LIMIT 200').all(),
+  };}finally{db.close();}
+}
+export function tail(path, bytes=32768) {
+  const fd=openSync(path,'r');
+  try {const size=fstatSync(fd).size, start=Math.max(0,size-bytes), buffer=Buffer.alloc(Math.min(size,bytes));
+    readSync(fd,buffer,0,buffer.length,start);
+    const text=buffer.toString('utf8');return start?text.slice(text.indexOf('\n')+1):text;
+  } finally {closeSync(fd);}
+}
+export function builderDetail(root,task) {
+  if(!/^[\w-]+$/.test(task.id))return task;
+  const data=join(root,'data/factory/builder',task.id);
+  try {task={...task,loop:JSON.parse(readFileSync(join(data,'state.json'),'utf8')).loop};} catch {return task;}
+  const files=[];
+  const scan=(path,depth=0)=>{if(depth>3)return;try {for(const f of readdirSync(path,{withFileTypes:true}).slice(-100)) {
+    if(f.isSymbolicLink())continue;
+    const name=join(path,f.name);
+    if(f.isDirectory())scan(name,depth+1);
+    else if(f.name.endsWith('.jsonl'))files.push({name,time:statSync(name).mtimeMs});
+  }}catch { /* not started */ }};
+  scan(join(data,'sessions'));
+  const logs=[];let verification;
+  for(const file of files.sort((a,b)=>a.time-b.time).slice(-2)) {
+    for(const line of tail(file.name).split('\n')) {try {
+      const record=JSON.parse(line), message=record.message;
+      for(const part of message?.content ?? []) {
+        if(part.type==='text' && typeof part.text==='string')logs.push(part.text.slice(-2000));
+        if(part.type==='toolCall' && part.name==='verdict')verification={session_record:record.id,at:record.timestamp,args:part.arguments};
+      }
+    }catch { /* partial live line */ }}
+  }
+  return {...task,log_tail:logs.slice(-12),verification:verification ?? null,
+    links:(String(task.description ?? '')+' '+String(task.summary ?? '')).match(/https?:\/\/[^\s<>"']+/g) ?? []};
+}

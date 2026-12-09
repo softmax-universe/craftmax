@@ -1,8 +1,23 @@
 name: coglet-village
 on:
   pull_request:
+    paths:
+      - 'coglets/**'
+      - 'driver/**'
+      - 'connector/**'
+      - 'minds/**'
+      - 'spec/**'
+      - '.github/workflows/coglet-village.yml'
   push:
     branches: [main]
+    paths:
+      - 'coglets/**'
+      - 'driver/**'
+      - 'connector/**'
+      - 'minds/**'
+      - 'spec/**'
+      - '.github/workflows/coglet-village.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -27,6 +42,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-wasip1
+      - name: Cache Cargo dependencies and build artifacts
+        uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+        with:
+          # check.py shares host/target with local-runtime and the SDK qualifier.
+          workspaces: |
+            coglets/minecraft-helper -> target
+            coglets/minecraft-villager -> target
+            coglets/minecraft-villager/host -> target
+            coglets/minecraft-villager/local-runtime -> ../host/target
+            .coglet-source -> ../coglets/minecraft-villager/host/target
       - name: Install pinned source dependencies (no inference credentials)
         run: |
           npm --prefix driver ci --no-audit --no-fund
