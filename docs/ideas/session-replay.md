@@ -1,14 +1,14 @@
 ---
 status: in-progress
 priority: high
-issue: 74
+issue: 153
 source: docs/roadmap.md (M6); docs/launch.md
 created: 2026-12-04
 ---
 
 # Replay a recorded session: into a mind offline, and against the reference adapter
 
-- **Tracking issue:** [#74](https://github.com/softmax-universe/craftmax/issues/74)
+- **Tracking issue:** [#153](https://github.com/softmax-universe/craftmax/issues/153), the replacement for historical #74 after public migration. Public [PR74](https://github.com/softmax-universe/craftmax/pull/74) is unrelated; do not auto-close it.
 - **Milestone:** M6, Safety, debugging, views and operations ([roadmap](../roadmap.md))
 - **Subsystem:** evals, connector
 - **Depends on:** [wire-log-trace-id](wire-log-trace-id.md), [mind-pure-step-loop](mind-pure-step-loop.md)
@@ -31,11 +31,26 @@ AIDE gives no deterministic replay. Because the mind is a pure step and the wire
 
 ## Acceptance Criteria
 
-- [x] `T-REPLAY-offline`: all 27 current executable IDs under both classes: 54 real successful captures and exact guarded offline replays with zero divergence after owned Paper shutdown/closed ports. Current census: 22 mind + five script, zero unsupported; 48 manual deferrals remain non-execution. Script probes recheck actual observations, not fabricated reducer steps. [Successor aggregate commands/counts and excluded failed diagnostic](../evidence/replay-aggregate-b6.md).
+- [x] `T-REPLAY-offline`: all 30 executable IDs at qualification source `73433c2`, both classes: 60 real successful captures and exact guarded offline replays with zero divergence after owned Paper shutdown/independently closed ports. Census: 25 mind + five script, zero unsupported; 45 manual deferrals remain non-execution. Script probes recheck actual observations, not fabricated reducer steps. [Current source, exact commands and counts](../evidence/replay-rollup-2026-12-09.md).
 - [x] `T-REPLAY-adapter`: replayed actions give the same results and the same final world.
 - [x] A mind change that alters a decision shows up as a divergence at the right step.
 
-## Evidence & Outcome (partial)
+## Current rollup and delivery state
+
+The [2026-12-09 rollup](../evidence/replay-rollup-2026-12-09.md) supersedes
+historical census counts below. All 30 current executable IDs have genuine
+both-class capture/offline proof; the old 27-ID aggregate remains
+[source-bound historical evidence](../evidence/replay-aggregate-b6.md).
+The original bounded reference-world acceptance below is retained; the fresh
+full world exam and delivery gates are reported separately, without counting
+an interrupted run as a pass. Status stays `in-progress` until final review,
+required exact-head CI and merge settle. No production-world claim is added.
+
+## Historical implementation evidence (source/counts not relabeled)
+
+The following slices describe their original qualification denominators, not
+the current executable set.
+
 
 First slice: [private mind tape and offline CLI](../../evals/replay/README.md).
 `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test evals/test/replay.test.mjs`: 20 tests, 20 passed, 0 failed/skipped.
@@ -137,6 +152,7 @@ and false/false final-clone comparisons fail closed. No live model/provider or
 runtime deployment is required; reference adapter remains a fixture.
 
 
-Bounded reference-world acceptance is retained. Every-story offline acceptance
-remains open for the nine named unsupported executable product/away hosts.
-Manual/deferred stories remain non-execution; no production replay is claimed.
+At the reference-world slice's original qualification, every-story offline
+acceptance remained open for nine named product/away hosts. That historical
+remaining set is superseded by the current rollup above. Manual/deferred stories
+remain non-execution; no production replay is claimed.

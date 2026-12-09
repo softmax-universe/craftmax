@@ -1,11 +1,14 @@
-# Private mind replay — partial #74
+# Private session replay — historical #74, delivery pending
 
-Historical aggregate qualification: [the then-current 27 executable IDs / both classes, 54 real
-successful captures and guarded replays](../../docs/evidence/replay-aggregate-b6.md).
-Current census: 30 executable = 25 mind + five script + zero unsupported;
-45 manual deferrals remain non-execution. Roof and OWN07/20 transfer captures
-are qualified separately below. The aggregate qualifies only its original set;
-every-current-story and world acceptance remain open.
+[Current source-bound rollup](../../docs/evidence/replay-rollup-2026-12-09.md):
+30 executable IDs at `73433c2` = 25 mind + five script, zero unsupported;
+both classes passed all 60 real captures and exact guarded offline replays
+after owned Paper shutdown/independently closed ports. The 45 manual deferrals
+remain non-execution. Bounded reference-world proof is separate from mind/script
+parity; final review/CI/merge remain pending. Public PR74 is unrelated after
+migration and must not be auto-closed. The prior [27-ID aggregate](../../docs/evidence/replay-aggregate-b6.md)
+and per-host qualifications below retain their historical sources/counts;
+their older remaining-host statements are not the current census.
 
 `node evals/replay/run.mjs mind TAPE --body ID` re-executes the current allowlisted helper
 reducer (core, click-menu, owner-replies, owner-wall, owner-storage, small-job product, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every

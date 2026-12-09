@@ -1,0 +1,124 @@
+# Session replay rollup qualification — 2026-12-09
+
+## Current executable-set offline result: PASS
+
+Qualification source: public `softmax-universe/craftmax` main `73433c2bfc7d9cfdb46db436fde04ff40e515d9d`.
+Both roof PR92 (`d941a154b84e76cad424bf173db558ee243196d4`) and transfer
+PR91 (`56515e148631ce8616c5ed05b1bdebe98150a1b0`) are landed inputs.
+No executable source, binding, assertion, deadline, model recording or expected
+world was changed for this qualification.
+
+`node evals/stories/run.mjs --replay-census` returned 75 entries:
+30 executable = 25 mind + five script bindings, zero unsupported; 45 manual
+deferrals remain non-execution. All 30 IDs ran under BOTH minor and adult with
+new real private tapes: 60 successful captures, all actual wire/owner/server
+assertions passed, zero skips and empty stderr for every CLI invocation.
+
+After `demo/server.sh down`, server status and independent `connect_ex` probes
+required MC/RCON/adapter ports 33765/33775/33780 CLOSED. Every result's EXACT
+saved shell-quoted command ran from `/` with the absolute no-network preload:
+60/60 exit 0, passed, zero divergence and empty stderr. All 50 mind tapes compare
+full actions and memory; the ten script tapes explicitly returned `mind: null`,
+`scope: script-observations`, `complete: true`, `assertions: passed`. Script
+observation parity is not reducer execution or a second physical run.
+
+| Story | Minor inputs/observations | Adult inputs/observations | Format |
+| --- | ---: | ---: | --- |
+| US-GOL-03 | 18 | 18 | mind |
+| US-NBR-01 | 6 | 6 | script |
+| US-NBR-02 | 14 | 14 | script |
+| US-NBR-03 | 9 | 9 | script |
+| US-NBR-04 | 18 | 16 | mind |
+| US-OWN-02 | 16 | 17 | mind |
+| US-OWN-03 | 44 | 41 | mind |
+| US-OWN-04 | 179 | 180 | mind |
+| US-OWN-05 | 740 | 740 | mind |
+| US-OWN-06 | 218 | 220 | mind |
+| US-OWN-07 | 35 | 35 | mind |
+| US-OWN-08 | 107 | 112 | mind |
+| US-OWN-09 | 27 | 27 | mind |
+| US-OWN-11 | 67 | 72 | mind |
+| US-OWN-12 | 5 | 5 | mind |
+| US-OWN-13 | 173 | 173 | mind |
+| US-OWN-14 | 43 | 41 | mind |
+| US-OWN-15 | 12 | 12 | mind |
+| US-OWN-17 | 40 | 39 | mind |
+| US-OWN-18 | 170 | 170 | mind |
+| US-OWN-19 | 21 | 21 | script |
+| US-OWN-20 | 6 | 6 | mind |
+| US-OWN-22 | 28 | 27 | mind |
+| US-OWN-23 | 28 | 25 | mind |
+| US-SRV-07 | 4 | 4 | script |
+| US-VIL-01 | 3 | 3 | mind |
+| US-VIL-02 | 3 | 3 | mind |
+| US-VIL-03 | 3 | 3 | mind |
+| US-VIL-04 | 4 | 4 | mind |
+| US-VIL-05 | 3 | 3 | mind |
+
+Counts describe real timing, not target fixtures. The exact Cartesian product of
+30 executable IDs × two classes was compared programmatically with collected
+results; duplicate, missing, failed, skipped or incomplete rows cannot count.
+All tape files were independently checked 0600 under their owned 0700 parent,
+outside Git/artifacts. Private tapes/collector values/body IDs/exact local paths
+are not published and must never be reconstructed from this table.
+
+## Reproduction and scope
+
+Required invariant: genuinely capture each executable ID/class through its actual
+pre-effect host or ordered script observer; stop the owned fixture and prove all
+ports closed before exact saved-command replay with networking prohibited.
+Suggested mechanism (each tape path must be new/private/outside checkout):
+
+```sh
+node evals/stories/run.mjs --replay-census
+node evals/stories/run.mjs --id ID --data-class minor --replay-tape PRIVATE_NEW_PATH
+node evals/stories/run.mjs --id ID --data-class adult --replay-tape ANOTHER_PRIVATE_NEW_PATH
+demo/server.sh down
+demo/server.sh status
+# Independently require MC/RCON/adapter sockets closed; then from /:
+NODE_OPTIONS=--require=ABSOLUTE_CHECKOUT/minds/test-support/no-network.cjs SAVED_COMMAND
+```
+
+No failed story attempts occurred in this fresh 60-capture campaign. OWN23 was
+run after an owned-server restart for each class; no source/assertion was changed.
+Earlier failed prefixes and the 27-ID aggregate remain authentic historical
+reports at their original source, not relabeled as this 30-ID qualification.
+Recorded replies are inputs; offline replay invokes neither models nor adapters.
+The 45 manual deferrals are not newly executable. This is reference-fixture
+qualification, not production hosting, whole-server backup or model evaluation.
+
+## Reference-world and regression gates
+
+Guarded `node --test evals/test/replay*.test.mjs`: 257 tests, 257 passed,
+zero failed/skipped. This includes the intentional decision/memory mutations and
+first-divergence assertions; synthetic negatives do not replace real captures.
+`(cd adapter && ./gradlew --no-daemon test jar)`: BUILD SUCCESSFUL;
+613 JUnit tests, zero failures/errors/skips.
+
+Fresh `node --test evals/replay/world-paper.test.mjs` passed 3/3 tests,
+zero failures/skips, 370553.420516ms total. Both real `build-floor` and
+`haul-single` scenes restore their owned starting world, match all 12/6 complete
+results, and independently compare all 31,213 plot blocks, inventories/helper
+state and TRUE authored final NBT clones. Valid-checksum action/result/start/
+final mutants and actual off-target block, chest-NBT-only and helper-health
+mutations fail at the asserted step/field, even with identical receipts;
+concurrent destructive acquisition is refused. Each case ends with a pristine
+successful replay. This is the bounded successful reference profile, not
+arbitrary failed-world or production backup/restore.
+
+The first local harness imposed an incorrect 360s outer limit on the unchanged
+committed 600s exam: build-floor passed, then the harness timed out during
+haul-single. That interrupted run is excluded, not counted as a full pass.
+The complete rerun used the committed bound on a fresh separately owned fixture.
+Both fixtures were stopped; independent socket checks required all six owned
+MC/RCON/adapter ports closed. No repository assertion/deadline was changed.
+
+The first full driver run failed two unchanged 700ms addressed-Stop receiver
+assertions (`product-hosts.test.mjs:191`, minor limits/program) while the real
+world exam was active: 1778 passed, two failed, one skipped. Its log is retained;
+no timing budget/assertion was changed and a complete quiet rerun is required.
+Full driver/evals/minds gates and delivery review/CI/merge remain pending.
+Public #74 is an unrelated merged PR after migration, not this feature's current
+issue. [Replacement tracking #153](https://github.com/softmax-universe/craftmax/issues/153)
+was created and read back OPEN; it tracks the same feature, not a new scope.
+Do not auto-close public PR74. Keep the proposal in-progress until delivery settles.
