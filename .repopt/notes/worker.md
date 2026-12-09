@@ -56,7 +56,7 @@
 - Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`; reports `project.md`. Trusted journals/digests, refusals≠failures; withhold prose. Fleet generation fences/watchdog<=10s/1s; simulation≠Paper, fixed stops≠jobs, short≠24h. On-call reference only/no auto-release. Release dry-run; Java needs driver+connector deps.
 
 - Preemption: `connector/owner-preemption.README.md`; cancel goal/tasks → producer fence → terminal Stop → replacement.
-- CB-1 commands/goldens: `judge.md`.
+
 
 
 ## Suggested mechanisms
