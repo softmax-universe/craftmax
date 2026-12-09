@@ -164,11 +164,11 @@ export class AgentSession extends WireSession {
     this.#bindHost(body,host);
     return Object.freeze({start:job=>host.start(job),snapshot:()=>host.snapshot(),flush:()=>host.flush(),close:()=>host.close()});
   }
-  async createRoofHost(body,{mode='required'}={}) {
+  async createRoofHost(body,{mode='required',observeTransition=undefined}={}) {
     if(!this.#authority)throw Error('real product session required');
     const {RoofHost}=await import('./roof-host.mjs');
     this.check();body=this.body(body);
-    const host=new RoofHost({body,mode,context:b=>this.#authority.context(b),
+    const host=new RoofHost({body,mode,observeTransition,context:b=>this.#authority.context(b),
       deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)});
     this.#bindHost(body,host);
     return Object.freeze({start:()=>host.start(),close:()=>host.close()});

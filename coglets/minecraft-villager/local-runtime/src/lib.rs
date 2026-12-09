@@ -1,6 +1,7 @@
 //! Trusted-local disposable demo runtime, NOT network enrollment or deployment.
 //! The parent owns the Paper connection, clock, model gateway and WorkRouter.
 //! No fixture provenance, fixture interpreter or fabricated build pins are used.
+pub mod process;
 pub mod router;
 
 use anyhow::{Context, Result, ensure};

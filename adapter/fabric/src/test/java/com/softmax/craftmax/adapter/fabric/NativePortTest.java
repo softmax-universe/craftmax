@@ -55,6 +55,7 @@ class NativePortTest {
         when(level.getEntities(any(net.minecraft.world.entity.Entity.class),any(AABB.class))).thenReturn(List.of());
         when(level.setBlock(any(),any(),anyInt())).thenReturn(true);
         entity=mock(Allay.class); when(entity.level()).thenReturn(level); when(entity.isAlive()).thenReturn(true);
+        when(entity.blockPosition()).thenReturn(new BlockPos(0,64,0));
         when(entity.getNavigation()).thenReturn(mock(PathNavigation.class)); when(entity.position()).thenReturn(new net.minecraft.world.phys.Vec3(0,64,0));
         when(entity.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(0,65,0)); when(entity.getBoundingBox()).thenReturn(new AABB(0,64,0,0.5,64.6,0.5));
         hand=new AtomicReference<>(ItemStack.EMPTY); when(entity.getItemBySlot(EquipmentSlot.MAINHAND)).thenAnswer(i->hand.get());
@@ -73,6 +74,104 @@ class NativePortTest {
     @AfterEach void cleanup() throws Exception { runtime.endpoint.shutdown(); }
     Action action(String op) { return new Action("native",op,"h_native",10,Map.of("x",1,"y",64,"z",0,"item","minecraft:dirt","count",8)); }
     void allowed(boolean allowed) { doReturn(allowed).when(body).useAllowed(any(),any()); }
+    net.minecraft.world.entity.item.ItemEntity drop(int count) {
+        var item=mock(net.minecraft.world.entity.item.ItemEntity.class,withSettings().extraInterfaces(com.softmax.craftmax.adapter.fabric.mixin.ItemEntityAccessor.class));
+        when(item.isAlive()).thenReturn(true);when(item.getUUID()).thenReturn(UUID.randomUUID());
+        when(item.level()).thenReturn(level);
+        when(item.position()).thenReturn(new net.minecraft.world.phys.Vec3(3,64,0));when(item.blockPosition()).thenReturn(new BlockPos(3,64,0));
+        when(item.getItem()).thenReturn(new ItemStack(Blocks.DIRT,count));
+        when(level.getEntitiesOfClass(eq(net.minecraft.world.entity.item.ItemEntity.class),any(AABB.class))).thenReturn(List.of(item));
+        return item;
+    }
+    @Test void entityLoadOfAlreadyPublishedBodyPreservesItsRunnerAndSelection() {
+        when(entity.getUUID()).thenReturn(body.helper.entity());
+        runtime.state.helpers.put(body.helper.id(),body.helper);
+        runtime.bodies.put(body.helper.id(),body);
+        body.corner=new RegionSelection.Point(1,64,1);
+        var runner=body.runner;
+        runtime.adopt(entity);
+        assertSame(body,runtime.bodies.get(body.helper.id()));
+        assertSame(runner,runtime.bodies.get(body.helper.id()).runner);
+        assertNotNull(body.corner);
+    }
+    @Test void disconnectNotifiesOnlyVisibleOwnerAndIgnoresStaleConnection() throws Exception {
+        runtime.bodies.put(body.helper.id(),body);
+        Object active=new Object(); runtime.connection=active;
+        body.corner=new RegionSelection.Point(1,64,1);
+        runtime.closed(new Object());
+        assertSame(active,runtime.connection); assertNotNull(body.corner);
+        verify(body.owner(),never()).sendSystemMessage(any());
+        runtime.closed(active);
+        assertNull(runtime.connection); assertNull(body.corner);
+        verify(body.owner()).sendSystemMessage(argThat(c->c.getString().contains("resting")));
+        clearInvocations(body.owner());
+        runtime.state.kill(body.helper.id(),true); runtime.connection=active;
+        runtime.closed(active);
+        verify(body.owner(),never()).sendSystemMessage(any());
+    }
+    @Test void nativeDemoModerationRejectsReferenceBlockedWordAndLinksForBothClasses() {
+        for(String dataClass:List.of("minor","adult")) {
+            for(String text:List.of("badword blocked-probe","https://example.com/private-probe","fuck","shit"))
+                assertTrue(runtime.moderator.moderate(text,dataClass).dropped(),text);
+            assertFalse(runtime.moderator.moderate("Private reply.",dataClass).dropped());
+        }
+    }
+    @Test void protectionCallbackDismissalCannotBeResurrectedBySameTick() throws Exception {
+        // Runner owns the original native port (not the spy); provide mock transport custody.
+        var endpoint=mock(com.softmax.craftmax.adapter.wire.Endpoint.class);
+        when(endpoint.connected(any())).thenReturn(true);
+        var field=FabricRuntime.class.getDeclaredField("endpoint"); field.setAccessible(true); field.set(runtime,endpoint);
+        runtime.connection=new Object();
+        when(entity.chunkPosition()).thenReturn(new net.minecraft.world.level.ChunkPos(0,0));
+        allowed(true); barrel.setItem(0,new ItemStack(Blocks.DIRT,12));
+        runtime.bodies.put(body.helper.id(),body); runtime.state.helpers.put(body.helper.id(),body.helper);
+        FabricContainerEvents.OPEN.register((player,pos)-> {
+            if(player==body.owner() && pos.equals(target)) {
+                try { runtime.dismiss(body.helper); } catch(java.io.IOException e) { throw new RuntimeException(e); }
+            }
+            return true;
+        });
+        List<Result> results=new ArrayList<>(); body.runner.submit(action("mc.take"),results::add);
+        assertEquals("native",body.runner.activeId()); assertTrue(results.isEmpty());
+        runtime.tick();
+        assertFalse(runtime.bodies.containsKey(body.helper.id()));
+        assertFalse(runtime.state.helpers.containsKey(body.helper.id()));
+        runtime.state.save(); assertFalse(new FabricState(dir).helpers.containsKey(body.helper.id()));
+        assertEquals(1,results.size()); assertEquals("body_gone",results.getFirst().code());
+        assertEquals(12,barrel.getItem(0).getCount()); assertTrue(hand.get().isEmpty());
+    }
+    @Test void ownerSelectionClearingDoesNotAffectOtherOwners() {
+        runtime.bodies.put(body.helper.id(),body);
+        body.corner=new RegionSelection.Point(1,64,1);
+        runtime.clearSelection(UUID.randomUUID()); assertNotNull(body.corner);
+        runtime.clearSelection(body.helper.owner()); assertNull(body.corner); assertNull(body.region);
+    }
+    @Test void pickupConservesPartialNativeStackAndRespectsCapacity() {
+        var item=drop(3);hand.set(new ItemStack(Blocks.DIRT,63));
+        assertEquals("picked_up",body.commit(action("mc.pickup"),()->true).code());
+        verify(item).setItem(argThat(s->s.getCount()==2));assertEquals(64,hand.get().getCount());
+        assertEquals("inventory_full",body.check(action("mc.pickup")));
+    }
+    @Test void pickupDelayClaimAndCustodyAreRevalidated() {
+        var item=drop(3);when(item.hasPickUpDelay()).thenReturn(true);
+        assertEquals("no_item",body.commit(action("mc.pickup"),()->true).code());
+        when(item.hasPickUpDelay()).thenReturn(false);when(item.blockPosition()).thenReturn(new BlockPos(9,64,0));
+        assertEquals("no_item",body.commit(action("mc.pickup"),()->true).code());
+        verify(item,never()).setItem(any());verify(item,never()).discard();assertTrue(hand.get().isEmpty());
+    }
+    @Test void pickupProtectionMutationAndVetoLeaveTransferUncommitted() {
+        var item=drop(3);
+        FabricContainerEvents.PICKUP.register((p,e)->e!=item);
+        assertEquals("interrupted",body.commit(action("mc.pickup"),()->true).code());
+        verify(item,never()).setItem(any());verify(item,never()).discard();assertTrue(hand.get().isEmpty());
+    }
+    @Test void transferRebindsEqualReplacementButRejectsChangedContents() {
+        allowed(true);barrel.setItem(0,new ItemStack(Blocks.DIRT,12));
+        var replacement=new BarrelBlockEntity(target,Blocks.BARREL.defaultBlockState());replacement.setItem(0,new ItemStack(Blocks.DIRT,12));
+        FabricContainerEvents.TRANSFER.register((p,pos)->{if(p==body.owner())when(level.getBlockEntity(target)).thenReturn(replacement);return true;});
+        assertEquals("taken",body.commit(action("mc.take"),()->true).code());
+        assertEquals(4,replacement.getItem(0).getCount());assertEquals(12,barrel.getItem(0).getCount());assertEquals(8,hand.get().getCount());
+    }
     @Test void occludedOwnerStaysOnlineWithoutDisclosingPosition() {
         doReturn(List.of()).when(body).scan(anyInt(),anyInt()); doReturn(List.of()).when(body).entities();
         when(body.owner().getX()).thenReturn(3.0); when(body.owner().getY()).thenReturn(64.0);
@@ -365,6 +464,29 @@ class NativePortTest {
         when(level.getBlockState(target)).thenReturn(Blocks.AIR.defaultBlockState()); hand.set(new ItemStack(Blocks.DIRT,3));
         assertEquals("interrupted",body.commit(place(),Blocks.AIR.defaultBlockState().toString(),()->true).code());
         verify(level,never()).setBlock(any(),any(),anyInt()); assertEquals(3,hand.get().getCount());
+    }
+    @Test void syntheticProtectionCallbacksCannotSelectStickCornersAndDepthUnwinds() {
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((p,w,h,hit)-> {
+            if(w==level) {assertEquals(1,runtime.protectionCallbackDepth);assertFalse(runtime.select((ServerPlayer)p,hit.getBlockPos()));}
+            return net.minecraft.world.InteractionResult.PASS;
+        });
+        doCallRealMethod().when(body).useAllowed(any(),any());
+        assertTrue(body.useAllowed(target,net.minecraft.core.Direction.UP));
+        assertEquals(0,runtime.protectionCallbackDepth);assertNull(body.corner);
+    }
+    @Test void positionalProtectionHooksAuthorizeOtherDoubleHalfBeforeReadOrTransfer() {
+        allowed(true);BlockPos other=target.east();
+        var left=Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.TYPE,net.minecraft.world.level.block.state.properties.ChestType.LEFT);
+        var right=left.setValue(net.minecraft.world.level.block.ChestBlock.TYPE,net.minecraft.world.level.block.state.properties.ChestType.RIGHT);
+        var a=new net.minecraft.world.level.block.entity.ChestBlockEntity(target,left);var b=new net.minecraft.world.level.block.entity.ChestBlockEntity(other,right);
+        a.setItem(0,new ItemStack(Blocks.DIRT,12));
+        when(level.getBlockEntity(target)).thenReturn(a);when(level.getBlockEntity(other)).thenReturn(b);
+        when(level.getBlockState(target)).thenReturn(left);when(level.getBlockState(other)).thenReturn(right);
+        FabricContainerEvents.OPEN.register((p,pos)->p!=body.owner() || !pos.equals(other));
+        for(String op:List.of("mc.view_container","mc.take","mc.store")) {
+            assertEquals("interrupted",body.commit(action(op),()->true).code());
+            assertEquals(12,a.getItem(0).getCount());assertTrue(hand.get().isEmpty());
+        }
     }
     @Test void actualFabricBreakVetoDoesNotDig() {
         net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((world,player,p,s,be)->world!=level);

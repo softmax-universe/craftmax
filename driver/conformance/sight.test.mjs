@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture, serverPos, agree, until, distance } from './fixture.mjs';
-import { joinOwner } from '../src/owner.mjs';
+import { fixture, serverPos, agree, until, distance, owner } from './fixture.mjs';
 import { blockViews, setBlock, setHand, inventory, query, hasBlock, drainStates, state, result, running } from './blocks-fixture.mjs';
 
 const visible={x:3,y:80,z:-2},hidden={x:7,y:80,z:0};
@@ -67,8 +66,7 @@ function privateEntities(entities,f,stranger) {
 
 test('visible players carry stable pseudonyms and classes, mobs have no player fields, and inventories never leak',async t=>{
   const f=await fixture(t);
-  const socket=f.o.bot._client.socket;
-  const stranger=await joinOwner({host:process.env.MC_HOST??socket.remoteAddress,port:Number(process.env.MC_PORT??socket.remotePort),username:'Stranger'});
+  const stranger=await owner({username:'Stranger'});
   try {
     await f.r.run('gamemode creative Stranger');
     await f.r.run('tp Stranger 6 78 2');

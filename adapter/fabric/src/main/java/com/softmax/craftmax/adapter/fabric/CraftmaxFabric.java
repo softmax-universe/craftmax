@@ -22,11 +22,25 @@ public final class CraftmaxFabric implements DedicatedServerModInitializer {
     @Override public void onInitializeServer() {
         FabricCargo.register();
         FabricChunkRetention.register();
-        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player,world,hand,entity,hit)->{
-            if(entity.entityTags().contains("craftmax.helper"))return net.minecraft.world.InteractionResult.FAIL;
-            if(entity.entityTags().contains(FabricVillagers.TAG))return runtime!=null && player instanceof net.minecraft.server.level.ServerPlayer p?runtime.villagers.click(p,hand,entity):net.minecraft.world.InteractionResult.FAIL;
+        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.TICKET_TYPE,
+            net.minecraft.resources.Identifier.parse("craftmax:helper"),FabricChunks.TYPE);
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player,world,hand,entity,hit)-> {
+            if(entity.entityTags().contains("craftmax.helper")) {
+                if(runtime!=null && player instanceof net.minecraft.server.level.ServerPlayer p && hand==net.minecraft.world.InteractionHand.MAIN_HAND) runtime.clicked(p,entity);
+                return net.minecraft.world.InteractionResult.FAIL;
+            }
+            if(entity.entityTags().contains(FabricVillagers.TAG)) return runtime!=null && player instanceof net.minecraft.server.level.ServerPlayer p?runtime.villagers.click(p,hand,entity):net.minecraft.world.InteractionResult.FAIL;
             return net.minecraft.world.InteractionResult.PASS;
         });
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player,world,hand,hit)-> {
+            if(runtime!=null && player instanceof net.minecraft.server.level.ServerPlayer p && hand==net.minecraft.world.InteractionHand.MAIN_HAND
+                && p.getItemInHand(hand).is(net.minecraft.world.item.Items.STICK) && runtime.select(p,hit.getBlockPos())) return net.minecraft.world.InteractionResult.FAIL;
+            return net.minecraft.world.InteractionResult.PASS;
+        });
+        net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player,origin,destination)-> {
+            if(runtime!=null) runtime.clearSelection(player.getUUID());
+        });
+
         CommandRegistrationCallback.EVENT.register((dispatcher,registries,environment)->FabricCommands.register(dispatcher,()->runtime));
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{if(runtime!=null)runtime.villagers.quit(handler.player);});
         ServerLifecycleEvents.SERVER_STARTED.register(server -> server.execute(() -> {

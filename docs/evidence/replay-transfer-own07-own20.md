@@ -57,7 +57,9 @@ late success/rejection and private-file/guarded CLI behavior. Existing follow
 controls retain synchronous/reentrant observer and custody-revocation fences.
 These controls are not physical Paper evidence; the four captures above are.
 
-Current catalog: 75 entries, 30 executable = 24 mind + five script + one explicitly
-unsupported (OWN05), and 45 manual non-executions. Historical aggregate results
-retain their original set. Every-current-story and world replay acceptance stay
-open; no global launch or physical-score gate is weakened.
+At the original transfer qualification, the catalog had 75 entries: 30 executable
+(24 mind + five script + unsupported OWN05), and 45 manual non-executions.
+Integrating the landed roof leaf brings the current census to 25 mind + five
+script + zero unsupported, with the same 45 manual non-executions. Historical
+aggregate results retain their original set. Every-current-story and world
+replay acceptance stay open; no global launch or physical-score gate is weakened.

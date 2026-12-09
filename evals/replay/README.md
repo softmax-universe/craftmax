@@ -2,10 +2,10 @@
 
 Historical aggregate qualification: [the then-current 27 executable IDs / both classes, 54 real
 successful captures and guarded replays](../../docs/evidence/replay-aggregate-b6.md).
-Current census: 30 executable = 24 mind + five script + one unsupported
-(US-OWN-05); 45 manual deferrals remain non-execution. The aggregate qualifies
-only its original executable set, not new hosts. OWN07/20 transfer capture is
-qualified separately below. Every-current-story and world acceptance remain open.
+Current census: 30 executable = 25 mind + five script + zero unsupported;
+45 manual deferrals remain non-execution. Roof and OWN07/20 transfer captures
+are qualified separately below. The aggregate qualifies only its original set;
+every-current-story and world acceptance remain open.
 
 `node evals/replay/run.mjs mind TAPE --body ID` re-executes the current allowlisted helper
 reducer (core, click-menu, owner-replies, owner-wall, owner-storage, small-job product, or fixed demo-town villager host) on the exact recorded host events (including `llm.reply`), comparing every
@@ -209,8 +209,8 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 30 executable (29 supported, one named unsupported) and
-45 `mode: manual` deferrals. The supported set has twenty-four `mode: mind` hosts and
+entries: 30 executable (all have supported bindings) and
+45 `mode: manual` deferrals. The supported set has twenty-five `mode: mind` hosts and
 five `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -220,8 +220,8 @@ membership is not execution. The linked historical aggregate supplies actual bot
 execution and offline parity only for its original set. Counts reflect the current catalog,
 including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
-US-OWN-05 (`paper-product-roof`) remains explicitly unsupported. Census membership
-alone is not execution evidence; this leaf does not claim current all-ID qualification.
+Census membership alone is not execution evidence; the historical aggregate
+predates the additional product hosts. Every-current-story acceptance stays open.
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
 model inputs. Do not fabricate empty reducer steps for them. The same opt-in flag
@@ -793,3 +793,38 @@ The exact saved commands ran from `/` under the absolute no-network preload only
 after the owned server was stopped and all ports independently checked closed.
 Tapes stay 0600 under 0700 outside Git/artifacts. A sealed failed prefix is only
 diagnostic. Current all-story and world acceptance are not closed by this leaf.
+
+## Paired product roof capture (US-OWN-05, Part of #74)
+
+`node evals/stories/run.mjs --id US-OWN-05 --data-class minor --replay-tape NEW_PRIVATE_PATH`
+(and `--data-class adult`) records both actual private AgentSession/RoofHost runs,
+required then optional, through the fixed `product-roof` binding. The shipped
+controller executes `roofTransition`: request decisions emit the bounded next
+actual action, and real correlated receipts update full changed-cell decision
+memory. Reporting history stays outside decision memory; every full receipt is
+already a lossless input. The initial roof plan is wire-equivalent to the unchanged throughput
+executor; integer midpoint calculation avoids JavaScript negative zero without
+changing any wire coordinate. Optional native receipt validation is shared, not
+replaced by a count-only check or refusal fallback.
+
+Required invariant: observe/fsync complete detached actions and memory BEFORE
+commit or dispatch; every actual correlated receipt and host close is ordered.
+Observer throw/Promise/reentrancy permanently fences effects. Late receipts after
+close cannot extend a sealed prefix. The paired binding permits the second fresh
+host only after the first fully completed and closed; no arbitrary per-step
+checkpoint resets. Model ports are never invoked. Mandatory product text custody,
+200 distinct committed cells, full inventories, independent world views and
+shown/audit equality remain unchanged, as do required >=120 / optional >=150
+blocks/min at 150ms injected RTT. Capture I/O is included in those timings.
+
+Suggested mechanism: use an owned disposable Paper with CRAFTMAX_FILL_AREA=true,
+new private 0600 tape paths under a 0700 directory outside Git/artifacts; stop it,
+independently verify its three ports closed, then execute each result's exact
+shell-quoted command from `/` under the absolute no-network preload. The single
+tape contains both real helper IDs under logical body `roof-pair`. A sealed
+failed/timeout prefix is diagnostic, not a story pass or world restoration proof.
+`NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test evals/test/replay-roof.test.mjs`
+exercises both controller modes, full action/memory divergence, observer faults,
+mutation isolation, checkpoint ordering, late success/rejection and saved CLI.
+Every-current-story and world acceptance are not closed by this leaf.
+See [both-class owned Paper qualification and excluded failed diagnostic](../../docs/evidence/replay-own05.md).

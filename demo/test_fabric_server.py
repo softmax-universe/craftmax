@@ -1,0 +1,215 @@
+"""Offline safety regressions; these are not physical conformance evidence."""
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location('fabric_fixture', Path(__file__).with_name('fabric-server.py'))
+assert spec is not None and spec.loader is not None
+fixture = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fixture)
+
+
+class FixtureTests(unittest.TestCase):
+    def test_default_ports_are_distinct(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(len(set(fixture.ports().values())), 4)
+
+    def test_duplicate_ports_refused(self):
+        with patch.dict(os.environ, {'MC_PORT': '25866', 'FABRIC_MC_PORT': '25866'}):
+            with self.assertRaisesRegex(RuntimeError, 'distinct'):
+                fixture.ports()
+
+    def test_non_loopback_refused_before_download(self):
+        with patch.dict(os.environ, {'BIND': '0.0.0.0'}), patch.object(fixture, 'download') as download:
+            with self.assertRaisesRegex(RuntimeError, 'loopback-only'):
+                fixture.up()
+            download.assert_not_called()
+
+    def test_cached_checksum_is_rechecked(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'CACHE', Path(tmp)):
+            target = Path(tmp) / 'fabric-downloads' / (fixture.PINS['api'][1] + '.jar')
+            target.parent.mkdir()
+            target.write_bytes(b'corrupt')
+            with self.assertRaisesRegex(RuntimeError, 'checksum mismatch in cache'):
+                fixture.download('api')
+
+    def test_recycled_pid_refuses_signalling(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
+            (Path(tmp) / 'fabric.pid').write_text(json.dumps({'pid': os.getpid(), 'identity': 'wrong process'}))
+            with self.assertRaisesRegex(RuntimeError, 'custody lost'):
+                fixture.process('fabric')
+
+    def test_concurrent_cache_writers_own_separate_temporary_files(self):
+        payload = b'verified fixture artifact'
+        expected = fixture.hashlib.sha256(payload).hexdigest()
+        pins = {'api': ('https://fixture.invalid/api.jar', expected)}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'CACHE', Path(tmp)), patch.object(fixture, 'PINS', pins):
+            seen = []
+            def response(*args, **kwargs):
+                partials = set((Path(tmp) / 'fabric-downloads').glob('*.part'))
+                seen.append(partials)
+                if len(seen) == 1:
+                    fixture.download('api')
+                return io.BytesIO(payload)
+            with patch.object(fixture.urllib.request, 'urlopen', side_effect=response):
+                target = fixture.download('api')
+            self.assertEqual(target.read_bytes(), payload)
+            self.assertEqual(len(seen[0]), 1)
+            self.assertEqual(len(seen[1]), 2)
+            self.assertTrue(seen[0] < seen[1])
+            self.assertEqual(list(target.parent.glob('*.part')), [])
+
+    def test_up_installs_separate_protection_jar_and_disposable_claim_policy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            adapter = state / 'craftmax-fabric-adapter.jar'
+            protection = state / 'craftmax-fabric-protection-fixture.jar'
+            api = state / 'api.jar'
+            adapter.write_bytes(b'adapter')
+            protection.write_bytes(b'fixture')
+            api.write_bytes(b'api')
+            with patch.object(fixture, 'STATE', state), patch.object(fixture, 'SERVER', state / 'fabric'), \
+                 patch.object(fixture, 'PROXY', state / 'proxy'), \
+                 patch.dict(os.environ, {'ADAPTER_JAR': str(adapter), 'JAVA': '/fixture/java', 'BIND': '127.0.0.1'}), \
+                 patch.object(fixture, 'process', return_value=None), \
+                 patch.object(fixture, 'listening', side_effect=[False]*4 + [True]*4), \
+                 patch.object(fixture, 'download', return_value=api), \
+                 patch.object(fixture, 'digest', return_value=fixture.PINS['loader'][1]), \
+                 patch.object(fixture.subprocess, 'run'), patch.object(fixture, 'launch') as launch, \
+                 patch('sys.stdout', new_callable=io.StringIO) as output:
+                launch.return_value.poll.return_value = None
+                fixture.up()
+            mods = state / 'fabric/mods'
+            self.assertEqual((mods / adapter.name).read_bytes(), b'adapter')
+            self.assertEqual((mods / protection.name).read_bytes(), b'fixture')
+            self.assertEqual((mods / 'fabric-api.jar').read_bytes(), b'api')
+            properties = (state / 'fabric/config/craftmax/adapter.properties').read_text()
+            self.assertIn('demo-overlapping-claims=true\n', properties)
+            self.assertIn('bind=127.0.0.1\n', properties)
+            for name in ['adapter.token', 'rcon.secret']:
+                self.assertEqual((state / name).stat().st_mode & 0o777, 0o600)
+                self.assertNotIn((state / name).read_text(), output.getvalue())
+
+    def test_unmarked_server_is_never_adopted_or_wiped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            server = state / 'fabric'
+            server.mkdir()
+            sentinel = server / 'existing-world'
+            sentinel.write_bytes(b'preserve')
+            with patch.object(fixture, 'STATE', state), patch.object(fixture, 'SERVER', server), \
+                 patch.object(fixture, 'PROXY', state / 'proxy'), patch.object(sys, 'argv', ['fixture', 'wipe']):
+                with self.assertRaisesRegex(RuntimeError, 'unmarked'):
+                    fixture.main()
+            self.assertEqual(sentinel.read_bytes(), b'preserve')
+
+    def test_stopped_process_record_is_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
+            (Path(tmp) / 'fabric.pid').write_text(json.dumps({'pid': 123, 'identity': 'old'}))
+            with patch.object(fixture, 'alive', return_value=False):
+                self.assertIsNone(fixture.process('fabric'))
+
+    def test_owned_child_is_stopped_before_record_removal(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
+            child = fixture.launch('fabric', [sys.executable, '-c', 'import time; time.sleep(60)'], tmp)
+            send_signal = fixture.signal.pidfd_send_signal
+            unlink = Path.unlink
+            signals = []
+
+            def signalled(fd, sig):
+                self.assertTrue((Path(tmp) / 'fabric.pid').exists(), 'custody must survive until exit')
+                signals.append(sig)
+                return send_signal(fd, sig)
+
+            def removed(path, *args, **kwargs):
+                if path.name == 'fabric.pid':
+                    self.assertFalse(fixture.alive(child.pid), 'record removal must follow confirmed exit')
+                return unlink(path, *args, **kwargs)
+
+            try:
+                self.assertEqual(fixture.process('fabric'), child.pid)
+                with patch.object(fixture.signal, 'pidfd_send_signal', side_effect=signalled), patch.object(Path, 'unlink', removed):
+                    fixture.stop()
+                self.assertEqual(signals, [fixture.signal.SIGTERM])
+                child.wait(timeout=5)
+                self.assertFalse(fixture.alive(child.pid))
+                self.assertFalse((Path(tmp) / 'fabric.pid').exists())
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                child.wait(timeout=5)
+
+    def test_pid_reuse_after_term_never_signals_replacement(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
+            record = Path(tmp) / 'fabric.pid'
+            record.write_text(json.dumps({'pid': 1234, 'identity': 'owned'}))
+            with patch.object(fixture, 'process', side_effect=[None, 1234]), \
+                 patch.object(fixture.os, 'pidfd_open', return_value=99), \
+                 patch.object(fixture, 'identity', return_value='owned') as identity, \
+                 patch.object(fixture, 'alive', return_value=True), \
+                 patch.object(fixture.os, 'kill') as numeric_signal, \
+                 patch.object(fixture.os, 'close') as close, \
+                 patch.object(fixture.select, 'select', side_effect=[([], [], []), ([99], [], [])]), \
+                 patch.object(fixture.signal, 'pidfd_send_signal') as send:
+                # The stable owned handle exits after TERM; numeric PID now refers
+                # to a different, live process. Escalation must not use that PID.
+                def terminated(fd, sig):
+                    self.assertTrue(record.exists())
+                    identity.return_value = 'replacement'
+                send.side_effect = terminated
+                fixture.stop()
+                send.assert_called_once_with(99, fixture.signal.SIGTERM)
+                numeric_signal.assert_not_called()
+                close.assert_called_once_with(99)
+            self.assertFalse(record.exists())
+
+    def test_reuse_before_handle_validation_retains_custody_and_refuses_signal(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
+            record = Path(tmp) / 'fabric.pid'
+            record.write_text(json.dumps({'pid': 1234, 'identity': 'owned'}))
+            with patch.object(fixture, 'process', side_effect=[None, 1234]), \
+                 patch.object(fixture.os, 'pidfd_open', return_value=99), \
+                 patch.object(fixture, 'identity', return_value='replacement'), \
+                 patch.object(fixture.os, 'close') as close, \
+                 patch.object(fixture.select, 'select', return_value=([], [], [])), \
+                 patch.object(fixture.signal, 'pidfd_send_signal') as send:
+                with self.assertRaisesRegex(RuntimeError, 'custody lost'):
+                    fixture.stop()
+                send.assert_not_called()
+                close.assert_called_once_with(99)
+            self.assertTrue(record.exists())
+
+    def test_pid_record_failure_reaps_new_child(self):
+        children = []
+        popen = subprocess.Popen
+
+        def started(*args, **kwargs):
+            child = popen(*args, **kwargs)
+            if args[0][0] == sys.executable:
+                children.append(child)
+            return child
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
+            try:
+                with patch.object(fixture.subprocess, 'Popen', side_effect=started), patch.object(Path, 'write_text', side_effect=OSError('record unavailable')):
+                    with self.assertRaisesRegex(OSError, 'record unavailable'):
+                        fixture.launch('fabric', [sys.executable, '-c', 'import time; time.sleep(60)'], tmp)
+                self.assertEqual(len(children), 1)
+                self.assertIsNotNone(children[0].returncode, 'launch must reap the orphan before raising')
+                self.assertFalse((Path(tmp) / 'fabric.pid').exists())
+            finally:
+                for child in children:
+                    if child.poll() is None:
+                        child.kill()
+                    child.wait(timeout=5)
+
+
+if __name__ == '__main__':
+    unittest.main()
