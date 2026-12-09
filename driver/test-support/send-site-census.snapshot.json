@@ -3882,8 +3882,8 @@
   },
   "driver/conformance/fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "11c3203113a71e81020e0bef51475f3f2cdbada30fa978d60392e95534fbad98",
-    "callsSignature": "afbf1c533e3e55e750e1dc1bee4a3f00cc5de4a5df8c70672e73ccad3ee49c71",
+    "executableSignature": "95493eea02df2386b2cbed7cb8a1179f13ff5308def7c01d6efa6d2cb6206380",
+    "callsSignature": "e3ddcec70e0265e9c5de09c4e11dbfa7aefb7d4dc56f56b4cb1490c35eca84fd",
     "callCount": 96,
     "sendSites": [
       {
@@ -8549,15 +8549,15 @@
   },
   "driver/test-support/fixture-client.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "9be36422b154f6f5f86ff87536c6dd630385bf0c6f0029396acb0b147f32c641",
-    "callsSignature": "cec8c44de0dcfcc6c651cd282beff03af70a2be5ba6f0c16cd0b6bc373c346f2",
+    "executableSignature": "a4add7f1cc1c90cd0400395a17c6434cc36a1ea5cf08e5b912cb66ee91452755",
+    "callsSignature": "94c57465c27707113a1d73d8f3922ce2fba1fd6f7f24a1dc83a9884a94744452",
     "callCount": 79,
     "sendSites": [
       {
         "context": "<module>/Connector/connect/r",
         "callee": "this.request",
         "type": "CallExpression",
-        "signature": "62d3a1c97b078f3c56331b5cc9cd06af1c7cbd4b203e019560f271f71e87e8ad"
+        "signature": "40e47ed84bf8bf88200c999874b9d253794f32aba5fb1c2dae3521132d15fa2b"
       },
       {
         "context": "<module>/Connector/sendRaw",
@@ -21478,9 +21478,9 @@
   },
   "sdk/js/src/client.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a331fbd8c39901dcdf5315e9a1e41efd10ea39c565a47a31dbbc88bb14b2155c",
-    "callsSignature": "78b48feaff4d7896ea6db05e5eba51129792eb8a8d1b88f3b70dfcd1de6ce9c7",
-    "callCount": 212,
+    "executableSignature": "02bb60af4f5dc5a49857762f8d6390de1b84dafb62c42b3022c8acbaef0af246",
+    "callsSignature": "c912bce602a8614bd540edb3f9c3213cee56d73497e7b3409bf27e79b7c2be96",
+    "callCount": 214,
     "sendSites": [
       {
         "context": "<module>/ActionPacer/#pump",
@@ -21498,7 +21498,13 @@
         "context": "<module>/Connector/connect/r",
         "callee": "this.request",
         "type": "CallExpression",
-        "signature": "62d3a1c97b078f3c56331b5cc9cd06af1c7cbd4b203e019560f271f71e87e8ad"
+        "signature": "10ba32581c84f9d4943fb94372d2bfe7a5f4c3c3bc5bda0057c29c2cd42462b0"
+      },
+      {
+        "context": "<module>/Connector/connect",
+        "callee": "this.request",
+        "type": "CallExpression",
+        "signature": "e2541ac5b0728845e8d7cd90f4128f06ba8391a859f63743e9a8eaafb531acaa"
       },
       {
         "context": "<module>/Connector/#write",
