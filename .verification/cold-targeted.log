@@ -1,0 +1,172 @@
+TAP version 13
+# Subtest: drive rejects missing body before connecting
+ok 1 - drive rejects missing body before connecting
+  ---
+  duration_ms: 1.140489
+  type: 'test'
+  ...
+# Subtest: drive rejects old wire name before connecting
+ok 2 - drive rejects old wire name before connecting
+  ---
+  duration_ms: 0.292131
+  type: 'test'
+  ...
+# Subtest: drive rejects unknown field before connecting
+ok 3 - drive rejects unknown field before connecting
+  ---
+  duration_ms: 0.478317
+  type: 'test'
+  ...
+# Subtest: drive rejects deadline before connecting
+ok 4 - drive rejects deadline before connecting
+  ---
+  duration_ms: 0.15494
+  type: 'test'
+  ...
+# Subtest: drive rejects bad JSON before connecting
+ok 5 - drive rejects bad JSON before connecting
+  ---
+  duration_ms: 0.12641
+  type: 'test'
+  ...
+# Subtest: drive validates current names and preserves exact body/args
+ok 6 - drive validates current names and preserves exact body/args
+  ---
+  duration_ms: 1.051762
+  type: 'test'
+  ...
+# Subtest: tailnet validation rejects public, wildcard, unassigned and injected whitelist
+ok 7 - tailnet validation rejects public, wildcard, unassigned and injected whitelist
+  ---
+  duration_ms: 35.093118
+  type: 'test'
+  ...
+# Subtest: run success stops the server it owns
+ok 8 - run success stops the server it owns
+  ---
+  duration_ms: 50.301155
+  type: 'test'
+  ...
+# Subtest: run installs Connector before tests/build and the default conformance catalog
+ok 9 - run installs Connector before tests/build and the default conformance catalog
+  ---
+  duration_ms: 46.907492
+  type: 'test'
+  ...
+# Subtest: hold success retains server only after story passed
+ok 10 - hold success retains server only after story passed
+  ---
+  duration_ms: 45.202625
+  type: 'test'
+  ...
+# Subtest: hold failure (suites) stops and preserves nonzero exit
+ok 11 - hold failure (suites) stops and preserves nonzero exit
+  ---
+  duration_ms: 42.38906
+  type: 'test'
+  ...
+# Subtest: hold failure (story) stops and preserves nonzero exit
+ok 12 - hold failure (story) stops and preserves nonzero exit
+  ---
+  duration_ms: 45.429588
+  type: 'test'
+  ...
+# Subtest: hold failure (watchdog) stops and preserves nonzero exit
+ok 13 - hold failure (watchdog) stops and preserves nonzero exit
+  ---
+  duration_ms: 42.732046
+  type: 'test'
+  ...
+# Subtest: hold failure (story-watchdog) stops and preserves nonzero exit
+ok 14 - hold failure (story-watchdog) stops and preserves nonzero exit
+  ---
+  duration_ms: 47.995372
+  type: 'test'
+  ...
+# Subtest: shell-only SIGTERM reaps blocked story and tears down held server
+ok 15 - shell-only SIGTERM reaps blocked story and tears down held server
+  ---
+  duration_ms: 48.421315
+  type: 'test'
+  ...
+# Subtest: shell-only SIGINT reaps blocked story and tears down held server
+ok 16 - shell-only SIGINT reaps blocked story and tears down held server
+  ---
+  duration_ms: 47.911557
+  type: 'test'
+  ...
+# Subtest: run fails before installs or startup on download of pinned JDK failed
+ok 17 - run fails before installs or startup on download of pinned JDK failed
+  ---
+  duration_ms: 11.988347
+  type: 'test'
+  ...
+# Subtest: run fails before installs or startup on checksum mismatch for pinned JDK
+ok 18 - run fails before installs or startup on checksum mismatch for pinned JDK
+  ---
+  duration_ms: 11.390611
+  type: 'test'
+  ...
+# Subtest: run refuses existing server and never stops it
+ok 19 - run refuses existing server and never stops it
+  ---
+  duration_ms: 10.680328
+  type: 'test'
+  ...
+# Subtest: run refuses unknown flags before launching anything
+ok 20 - run refuses unknown flags before launching anything
+  ---
+  duration_ms: 5.069488
+  type: 'test'
+  ...
+# Subtest: opening cleanup acquires fresh operator custody after restart closed the fixture
+ok 21 - opening cleanup acquires fresh operator custody after restart closed the fixture
+  ---
+  duration_ms: 1.279727
+  type: 'test'
+  ...
+# Subtest: opening cleanup releases fresh custody on command failure
+ok 22 - opening cleanup releases fresh custody on command failure
+  ---
+  duration_ms: 0.32332
+  type: 'test'
+  ...
+# Subtest: opening cleanup releases fresh custody on response failure
+ok 23 - opening cleanup releases fresh custody on response failure
+  ---
+  duration_ms: 0.513951
+  type: 'test'
+  ...
+# Subtest: opening cleanup propagates connection failure, never reports restored policy
+ok 24 - opening cleanup propagates connection failure, never reports restored policy
+  ---
+  duration_ms: 0.251913
+  type: 'test'
+  ...
+# Subtest: restart reports stop phase and child failure diagnostics
+ok 25 - restart reports stop phase and child failure diagnostics
+  ---
+  duration_ms: 477.87226
+  type: 'test'
+  ...
+# Subtest: restart reports start phase and child failure diagnostics
+ok 26 - restart reports start phase and child failure diagnostics
+  ---
+  duration_ms: 486.949046
+  type: 'test'
+  ...
+# Subtest: restart reports start phase and child failure diagnostics
+ok 27 - restart reports start phase and child failure diagnostics
+  ---
+  duration_ms: 453.076522
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1471.727003

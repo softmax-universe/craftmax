@@ -1,0 +1,57 @@
+03:08:24.727 owner joined
+03:08:24.778 spawned 9887c286-2381-4e70-b878-aef6434d24b2
+03:08:25.028 client sees [AI] Spike-A
+03:08:35.052 hold 10s: server drift 0.000, client drift 0.000
+03:08:45.076 hold 20s: server drift 0.000, client drift 0.000
+03:08:55.097 hold 30s: server drift 0.000, client drift 0.000
+03:09:05.122 hold 40s: server drift 0.000, client drift 0.000
+03:09:15.147 hold 50s: server drift 0.000, client drift 0.000
+03:09:25.167 hold 60s: server drift 0.000, client drift 0.000
+03:09:25.170 hold {"samples":60,"max_drift_server":0,"max_drift_client":0,"dropped_item_still_there":true,"items_check":"Test passed, count: 1","adapter_status":"status idle corrections 0","pass":true}
+03:09:25.175 started moving
+03:09:28.838 fly {"target":{"x":20.5,"y":78,"z":0.5},"status":"status arrived corrections 0","seconds":3.16,"max_y":82.386,"wall_top_y":82,"clearance_over_wall":0.076,"end_server":{"x":19.876,"y":78.288,"z":0.5},"end_client":{"x":19.875732421875,"y":78.287841796875,"z":0.5},"server_to_target":0.687,"client_to_target":0.687,"pass":true}
+{
+  "method": "A",
+  "hold_s": 60,
+  "started": "2026-12-09T03:08:24.060Z",
+  "uuid": "9887c286-2381-4e70-b878-aef6434d24b2",
+  "client_sees_allay": true,
+  "client_name_tag": "[AI] Spike-A",
+  "hold": {
+    "samples": 60,
+    "max_drift_server": 0,
+    "max_drift_client": 0,
+    "dropped_item_still_there": true,
+    "items_check": "Test passed, count: 1",
+    "adapter_status": "status idle corrections 0",
+    "pass": true
+  },
+  "fly": {
+    "target": {
+      "x": 20.5,
+      "y": 78,
+      "z": 0.5
+    },
+    "status": "status arrived corrections 0",
+    "seconds": 3.16,
+    "max_y": 82.386,
+    "wall_top_y": 82,
+    "clearance_over_wall": 0.076,
+    "end_server": {
+      "x": 19.876,
+      "y": 78.288,
+      "z": 0.5
+    },
+    "end_client": {
+      "x": 19.875732421875,
+      "y": 78.287841796875,
+      "z": 0.5
+    },
+    "server_to_target": 0.687,
+    "client_to_target": 0.687,
+    "pass": true
+  },
+  "pass": true,
+  "finished": "2026-12-09T03:09:28.845Z"
+}
+PASS: method A

@@ -1,0 +1,631 @@
+paper-smoke	Set up job	﻿2026-12-09T02:21:41.9799021Z Current runner version: '2.338.2'
+paper-smoke	Set up job	2026-12-09T02:21:41.9823889Z ##[group]Runner Image Provisioner
+paper-smoke	Set up job	2026-12-09T02:21:41.9824787Z Hosted Compute Agent
+paper-smoke	Set up job	2026-12-09T02:21:41.9825424Z Version: 20261111.635
+paper-smoke	Set up job	2026-12-09T02:21:41.9826064Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+paper-smoke	Set up job	2026-12-09T02:21:41.9826841Z Build Date: 2026-11-11T01:49:01Z
+paper-smoke	Set up job	2026-12-09T02:21:41.9827548Z Worker ID: {1d733561-5047-4ebe-a73c-267c6b15af27}
+paper-smoke	Set up job	2026-12-09T02:21:41.9828230Z Region: southcentralus
+paper-smoke	Set up job	2026-12-09T02:21:41.9828794Z Cloud: Azure
+paper-smoke	Set up job	2026-12-09T02:21:41.9829600Z ##[endgroup]
+paper-smoke	Set up job	2026-12-09T02:21:41.9831321Z ##[group]Operating System
+paper-smoke	Set up job	2026-12-09T02:21:41.9831980Z Ubuntu
+paper-smoke	Set up job	2026-12-09T02:21:41.9832481Z 26.04.1
+paper-smoke	Set up job	2026-12-09T02:21:41.9832973Z LTS
+paper-smoke	Set up job	2026-12-09T02:21:41.9833508Z ##[endgroup]
+paper-smoke	Set up job	2026-12-09T02:21:41.9834044Z ##[group]Runner Image
+paper-smoke	Set up job	2026-12-09T02:21:41.9834637Z Image: ubuntu-26.04
+paper-smoke	Set up job	2026-12-09T02:21:41.9835184Z Version: 20261129.15.1
+paper-smoke	Set up job	2026-12-09T02:21:41.9836180Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+paper-smoke	Set up job	2026-12-09T02:21:41.9837932Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+paper-smoke	Set up job	2026-12-09T02:21:41.9838870Z ##[endgroup]
+paper-smoke	Set up job	2026-12-09T02:21:41.9840090Z ##[group]GITHUB_TOKEN Permissions
+paper-smoke	Set up job	2026-12-09T02:21:41.9842109Z Contents: read
+paper-smoke	Set up job	2026-12-09T02:21:41.9842661Z Metadata: read
+paper-smoke	Set up job	2026-12-09T02:21:41.9843176Z ##[endgroup]
+paper-smoke	Set up job	2026-12-09T02:21:41.9845249Z Secret source: Actions
+paper-smoke	Set up job	2026-12-09T02:21:41.9846098Z Cache mode: write
+paper-smoke	Set up job	2026-12-09T02:21:41.9846816Z Prepare workflow directory
+paper-smoke	Set up job	2026-12-09T02:21:42.0164205Z Prepare all required actions
+paper-smoke	Set up job	2026-12-09T02:21:42.0233925Z Getting action download info
+paper-smoke	Set up job	2026-12-09T02:21:42.3510986Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+paper-smoke	Set up job	2026-12-09T02:21:42.4672957Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+paper-smoke	Set up job	2026-12-09T02:21:42.5305855Z Download action repository 'actions/cache@v4' (SHA:0057852bfaa89a56745cba8c7296529d2fc39830)
+paper-smoke	Set up job	2026-12-09T02:21:42.6302550Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+paper-smoke	Set up job	2026-12-09T02:21:42.8167085Z Complete job name: paper-smoke
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	﻿2026-12-09T02:21:42.9007856Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9008887Z with:
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9009705Z   repository: softmax-universe/craftmax
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9014028Z   token: ***
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9014551Z   ssh-strict: true
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9015082Z   ssh-user: git
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9015589Z   persist-credentials: true
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9016160Z   clean: true
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9016704Z   sparse-checkout-cone-mode: true
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9017275Z   fetch-depth: 1
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9017825Z   fetch-tags: false
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9018334Z   show-progress: true
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9018886Z   lfs: false
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9019584Z   submodules: false
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9020111Z   set-safe-directory: true
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9020748Z   allow-unsafe-pr-checkout: false
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:42.9021526Z ##[endgroup]
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1684696Z Syncing repository: softmax-universe/craftmax
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1686740Z ##[group]Getting Git version info
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1687689Z Working directory is '/home/runner/work/craftmax/craftmax'
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1689678Z [command]/usr/bin/git version
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1695929Z git version 2.56.1
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1712015Z ##[endgroup]
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1724627Z Temporarily overriding HOME='/home/runner/work/_temp/54284b8b-94ab-4f5d-95d0-ef83f4572d3d' before making global git config changes
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1726513Z Adding repository directory to the temporary git global config as a safe directory
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1728835Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/craftmax/craftmax
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1785412Z Deleting the contents of '/home/runner/work/craftmax/craftmax'
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1789138Z ##[group]Initializing the repository
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1793426Z [command]/usr/bin/git init /home/runner/work/craftmax/craftmax
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1878927Z hint: Using 'master' as the name for the initial branch. This default branch name
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1880832Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1882035Z hint: to use in all of your new repositories, which will suppress this warning,
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1882874Z hint: call:
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1883366Z hint:
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1884020Z hint: 	git config --global init.defaultBranch <name>
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1884686Z hint:
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1885332Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1886308Z hint: 'development'. The just-created branch can be renamed via this command:
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1887126Z hint:
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1887666Z hint: 	git branch -m <name>
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1888257Z hint:
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1889718Z hint: Disable this message with "git config set advice.defaultBranchName false"
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1891391Z Initialized empty Git repository in /home/runner/work/craftmax/craftmax/.git/
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1900832Z [command]/usr/bin/git remote add origin https://github.com/softmax-universe/craftmax
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1954076Z ##[endgroup]
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1955147Z ##[group]Disabling automatic garbage collection
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1956492Z [command]/usr/bin/git config --local gc.auto 0
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1987299Z ##[endgroup]
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1988213Z ##[group]Setting up auth
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.1993659Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.2021728Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.2383890Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.2417548Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.2648820Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.2676955Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.2900263Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.2938638Z ##[endgroup]
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.2940264Z ##[group]Fetching the repository
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:43.2951370Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +a3ea68ce6170ae0a5cfa25978dd3edee8e29c445:refs/remotes/pull/89/merge
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:44.7421296Z From https://github.com/softmax-universe/craftmax
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:44.7424761Z  * [new ref]         a3ea68ce6170ae0a5cfa25978dd3edee8e29c445 -> pull/89/merge
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:44.7430364Z ##[endgroup]
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:44.7432090Z ##[group]Determining the checkout info
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:44.7434026Z ##[endgroup]
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:44.7435158Z [command]/usr/bin/git sparse-checkout disable
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:44.7483391Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:44.7522654Z ##[group]Checking out the ref
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:44.7526409Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/89/merge
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0311603Z Note: switching to 'refs/remotes/pull/89/merge'.
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0312842Z 
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0313492Z You are in 'detached HEAD' state. You can look around, make experimental
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0314855Z changes and commit them, and you can discard any commits you make in this
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0316044Z state without impacting any branches by switching back to a branch.
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0317023Z 
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0317675Z If you want to create a new branch to retain commits you create, you may
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0318796Z do so (now or later) by using -c with the switch command. Example:
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0319720Z 
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0320159Z   git switch -c <new-branch-name>
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0320821Z 
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0321382Z Or undo this operation with:
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0322018Z 
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0322524Z   git switch -
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0323121Z 
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0323867Z Turn off this advice by setting config variable advice.detachedHead to false
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0324647Z 
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0325513Z HEAD is now at a3ea68c Merge daa41bb8c51ff046cbf35ac41608946684ce2fd2 into 6795100527bccd4ba219d1340e32817e735a9ae2
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0482364Z ##[endgroup]
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0526316Z [command]/usr/bin/git log -1 --format=%H
+paper-smoke	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:21:45.0549615Z a3ea68ce6170ae0a5cfa25978dd3edee8e29c445
+paper-smoke	Run actions/setup-node@v4	﻿2026-12-09T02:21:45.0905354Z ##[group]Run actions/setup-node@v4
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:45.0906373Z with:
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:45.0907307Z   node-version: 22
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:45.0908194Z   cache: npm
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:45.0909127Z   cache-dependency-path: driver/package-lock.json
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:45.0910234Z   always-auth: false
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:45.0911142Z   check-latest: false
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:45.0914930Z   token: ***
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:45.0915764Z ##[endgroup]
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:45.2389712Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:45.2394027Z (node:2396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:45.2395717Z (Use `node --trace-deprecation ...` to show where the warning was created)
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:45.2397577Z ##[group]Environment details
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:47.9788484Z node: v22.23.5
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:47.9789754Z npm: 10.9.9
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:47.9790219Z yarn: 1.22.22
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:47.9791370Z ##[endgroup]
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:47.9811128Z [command]/opt/hostedtoolcache/node/22.23.5/x64/bin/npm config get cache
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:48.7050192Z /home/runner/.npm
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:48.9332128Z Cache hit for: node-cache-Linux-x64-npm-7e57040c66c7e44132fce098872dd4319d0f1c914015b22ea2539480e717363c
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:48.9453222Z (node:2396) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:50.0860478Z Received 42985152 of 42985152 (100.0%), 44.0 MBs/sec
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:50.0861409Z Cache Size: ~41 MB (42985152 B)
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:50.0995311Z [command]/usr/bin/tar -xf /home/runner/work/_temp/0dbcaf61-380d-480b-9d4e-e9304beba319/cache.tzst -P -C /home/runner/work/craftmax/craftmax --use-compress-program unzstd
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:50.1649345Z Cache restored successfully
+paper-smoke	Run actions/setup-node@v4	2026-12-09T02:21:50.1668653Z Cache restored from key: node-cache-Linux-x64-npm-7e57040c66c7e44132fce098872dd4319d0f1c914015b22ea2539480e717363c
+paper-smoke	Run actions/cache@v4	﻿2026-12-09T02:21:50.2513639Z ##[group]Run actions/cache@v4
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:50.2514042Z with:
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:50.2514529Z   path: ~/.cache/craftmax/jdk
+paper-smoke	Run actions/cache@v4	~/.cache/craftmax/cache
+paper-smoke	Run actions/cache@v4	~/.gradle/caches
+paper-smoke	Run actions/cache@v4	~/.gradle/wrapper
+paper-smoke	Run actions/cache@v4	
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:50.2515207Z   key: craftmax-Linux-3532067497f9b06edf61786cfd902b66055abdd9e7b2a23ffb7be26e3e4a76b2
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:50.2515760Z   restore-keys: craftmax-Linux-
+paper-smoke	Run actions/cache@v4	
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:50.2516156Z   enableCrossOsArchive: false
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:50.2516571Z   fail-on-cache-miss: false
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:50.2516905Z   lookup-only: false
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:50.2517221Z   save-always: false
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:50.2517566Z ##[endgroup]
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:50.3540726Z (node:2459) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:50.3542209Z (Use `node --trace-deprecation ...` to show where the warning was created)
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:50.5394363Z Cache hit for: craftmax-Linux-3532067497f9b06edf61786cfd902b66055abdd9e7b2a23ffb7be26e3e4a76b2
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:50.5503909Z (node:2459) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:51.7612212Z Received 71303168 of 473357067 (15.1%), 68.0 MBs/sec
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:52.7621035Z Received 255852544 of 473357067 (54.1%), 121.9 MBs/sec
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:53.7618455Z Received 427819008 of 473357067 (90.4%), 136.0 MBs/sec
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:53.9660566Z Received 473357067 of 473357067 (100.0%), 140.9 MBs/sec
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:53.9664660Z Cache Size: ~451 MB (473357067 B)
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:53.9756790Z [command]/usr/bin/tar -xf /home/runner/work/_temp/6fbe5176-bc7d-4010-bf98-e307096960c1/cache.tzst -P -C /home/runner/work/craftmax/craftmax --use-compress-program unzstd
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:54.8623747Z Cache restored successfully
+paper-smoke	Run actions/cache@v4	2026-12-09T02:21:54.8953171Z Cache restored from key: craftmax-Linux-3532067497f9b06edf61786cfd902b66055abdd9e7b2a23ffb7be26e3e4a76b2
+paper-smoke	Install driver dependencies	﻿2026-12-09T02:21:54.9181763Z ##[group]Run npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+paper-smoke	Install driver dependencies	2026-12-09T02:21:54.9182760Z ^[[36;1mnpm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund^[[0m
+paper-smoke	Install driver dependencies	2026-12-09T02:21:54.9372053Z shell: /usr/bin/bash -e {0}
+paper-smoke	Install driver dependencies	2026-12-09T02:21:54.9372672Z ##[endgroup]
+paper-smoke	Install driver dependencies	2026-12-09T02:21:58.3906494Z npm warn deprecated uuid@8.3.2: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+paper-smoke	Install driver dependencies	2026-12-09T02:21:58.4852219Z npm warn deprecated uuid@10.0.0: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+paper-smoke	Install driver dependencies	2026-12-09T02:22:00.8403378Z 
+paper-smoke	Install driver dependencies	2026-12-09T02:22:00.8404276Z added 189 packages in 6s
+paper-smoke	Install driver dependencies	2026-12-09T02:22:01.3903841Z 
+paper-smoke	Install driver dependencies	2026-12-09T02:22:01.3904723Z added 5 packages in 451ms
+paper-smoke	Build adapter jar	﻿2026-12-09T02:22:01.4363769Z ##[group]Run export JAVA_HOME="$(demo/jdk.sh home)"
+paper-smoke	Build adapter jar	2026-12-09T02:22:01.4364289Z ^[[36;1mexport JAVA_HOME="$(demo/jdk.sh home)"^[[0m
+paper-smoke	Build adapter jar	2026-12-09T02:22:01.4364798Z ^[[36;1mcd adapter && ./gradlew --no-daemon jar -x test^[[0m
+paper-smoke	Build adapter jar	2026-12-09T02:22:01.4387758Z shell: /usr/bin/bash -e {0}
+paper-smoke	Build adapter jar	2026-12-09T02:22:01.4388179Z ##[endgroup]
+paper-smoke	Build adapter jar	2026-12-09T02:22:03.9330423Z 
+paper-smoke	Build adapter jar	2026-12-09T02:22:03.9331352Z Welcome to Gradle 8.14.3!
+paper-smoke	Build adapter jar	2026-12-09T02:22:03.9331755Z 
+paper-smoke	Build adapter jar	2026-12-09T02:22:03.9332243Z Here are the highlights of this release:
+paper-smoke	Build adapter jar	2026-12-09T02:22:03.9332892Z  - Java 24 support
+paper-smoke	Build adapter jar	2026-12-09T02:22:03.9333481Z  - GraalVM Native Image toolchain selection
+paper-smoke	Build adapter jar	2026-12-09T02:22:03.9334173Z  - Enhancements to test reporting
+paper-smoke	Build adapter jar	2026-12-09T02:22:03.9334729Z  - Build Authoring improvements
+paper-smoke	Build adapter jar	2026-12-09T02:22:03.9335143Z 
+paper-smoke	Build adapter jar	2026-12-09T02:22:03.9335632Z For more details see https://docs.gradle.org/8.14.3/release-notes.html
+paper-smoke	Build adapter jar	2026-12-09T02:22:03.9336151Z 
+paper-smoke	Build adapter jar	2026-12-09T02:22:04.1312401Z To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+paper-smoke	Build adapter jar	2026-12-09T02:22:05.1287190Z Daemon will be stopped at the end of the build 
+paper-smoke	Build adapter jar	2026-12-09T02:22:15.7299802Z /home/runner/work/craftmax/craftmax/adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerView.java:37: warning: [removal] Property in InventoryView has been deprecated and marked for removal
+paper-smoke	Build adapter jar	2026-12-09T02:22:15.7301334Z 
+paper-smoke	Build adapter jar	2026-12-09T02:22:15.7302668Z     public boolean setProperty(Property property, int value) { return false; }
+paper-smoke	Build adapter jar	2026-12-09T02:22:15.7303916Z                                ^
+paper-smoke	Build adapter jar	2026-12-09T02:22:15.7304534Z > Task :compileJava
+paper-smoke	Build adapter jar	2026-12-09T02:22:15.9290549Z /home/runner/work/craftmax/craftmax/adapter/src/main/java/com/softmax/craftmax/adapter/paper/AiVillagers.java:248: warning: [removal] valueOf(String) in Profession has been deprecated and marked for removal
+paper-smoke	Build adapter jar	2026-12-09T02:22:15.9296234Z                     Villager.Profession profession=args.length==6?Villager.Profession.valueOf(args[5].toUpperCase(Locale.ROOT)):Villager.Profession.NONE;
+paper-smoke	Build adapter jar	2026-12-09T02:22:15.9322329Z                                                                                      ^
+paper-smoke	Build adapter jar	2026-12-09T02:22:16.3286408Z Note: Some input files use or override a deprecated API.
+paper-smoke	Build adapter jar	2026-12-09T02:22:16.3297680Z Note: Recompile with -Xlint:deprecation for details.
+paper-smoke	Build adapter jar	2026-12-09T02:22:16.3298714Z 2 warnings
+paper-smoke	Build adapter jar	2026-12-09T02:22:16.8325941Z 
+paper-smoke	Build adapter jar	2026-12-09T02:22:16.8330749Z > Task :specManifest
+paper-smoke	Build adapter jar	2026-12-09T02:22:17.2301095Z > Task :processResources
+paper-smoke	Build adapter jar	2026-12-09T02:22:17.2305895Z > Task :classes
+paper-smoke	Build adapter jar	2026-12-09T02:22:17.3291036Z > Task :jar
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.2298798Z > Task :shadowJar
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.5295464Z > Task :compileConformanceJava
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.6310992Z > Task :processConformanceResources
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.6312191Z > Task :conformanceClasses
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.6322946Z > Task :protectionFixtureJar
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.6329791Z 
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.6330701Z [Incubating] Problems report is available at: file:///home/runner/work/craftmax/craftmax/adapter/build/reports/problems/problems-report.html
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.7394351Z 
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.7394956Z Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.7395376Z 
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.7396138Z You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.7396645Z 
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.7397277Z For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.7397825Z 
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.7397998Z BUILD SUCCESSFUL in 22s
+paper-smoke	Build adapter jar	2026-12-09T02:22:25.7398464Z 8 actionable tasks: 8 executed
+paper-smoke	Start Paper with the adapter	﻿2026-12-09T02:22:25.7438797Z ##[group]Run demo/server.sh up
+paper-smoke	Start Paper with the adapter	2026-12-09T02:22:25.7439621Z ^[[36;1mdemo/server.sh up^[[0m
+paper-smoke	Start Paper with the adapter	2026-12-09T02:22:25.7460954Z shell: /usr/bin/bash -e {0}
+paper-smoke	Start Paper with the adapter	2026-12-09T02:22:25.7461411Z ##[endgroup]
+paper-smoke	Start Paper with the adapter	2026-12-09T02:22:54.2788389Z up: paper 25665, rcon 25675, adapter 25680 on 127.0.0.1 (whitelist false); state in /home/runner/.cache/craftmax/server
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	﻿2026-12-09T02:22:54.2843460Z ##[group]Run npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:54.2844053Z ^[[36;1mnpm --prefix minds ci --ignore-scripts --no-audit --no-fund^[[0m
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:54.2844605Z ^[[36;1meval "$(demo/server.sh env)"^[[0m
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:54.2845062Z ^[[36;1mCRAFTMAX_REPLY_PAPER=1 node --test evals/replies/paper.test.mjs^[[0m
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:54.2866617Z shell: /usr/bin/bash -e {0}
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:54.2867086Z ##[endgroup]
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:54.7319511Z 
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:54.7320529Z added 5 packages in 389ms
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:54.7943405Z TAP version 13
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:59.7147382Z # T-EVAL-replies Paper {"progressChecks":4,"sent":15,"rewrites":0,"drops":0,"moderationFollowups":1,"jobCompleted":true}
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:59.9736931Z # Subtest: T-EVAL-replies Paper: confirmed counts, owner-visible replies and job survives an injected moderation drop
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:59.9739117Z ok 1 - T-EVAL-replies Paper: confirmed counts, owner-visible replies and job survives an injected moderation drop
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:59.9741078Z   ---
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:59.9741743Z   duration_ms: 4579.464417
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:59.9742544Z   type: 'test'
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:22:59.9743242Z   ...
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:01.6725046Z # T-EVAL-replies Paper surfaces [{"data_class":"minor","menuActions":1,"menuFields":2,"withheldMenus":1,"villagerActions":1,"drops":0,"rewrites":0},{"data_class":"adult","menuActions":1,"menuFields":2,"withheldMenus":1,"villagerActions":1,"drops":0,"rewrites":0}]
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:01.9449641Z # Subtest: T-EVAL-replies Paper surfaces: atomic menu and click-bound villager through durable gate, both classes
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:01.9451970Z ok 2 - T-EVAL-replies Paper surfaces: atomic menu and click-bound villager through durable gate, both classes
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:01.9478342Z   ---
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:01.9479490Z   duration_ms: 1973.435663
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:01.9480468Z   type: 'test'
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:01.9481049Z   ...
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:03.6897923Z # Subtest: T-EVAL-replies Paper adult blocklist: free prose and custom menu survive; server moderator still rejects
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:03.6899510Z ok 3 - T-EVAL-replies Paper adult blocklist: free prose and custom menu survive; server moderator still rejects
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:03.6900489Z   ---
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:03.6901554Z   duration_ms: 1745.103404
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:03.6902342Z   type: 'test'
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:03.6902765Z   ...
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:05.1884775Z # T-EVAL product pack {"data_class":"minor","villagerActions":2,"cacheModelCalls":1,"primaryHints":2,"optionalRoleLines":1,"drops":0,"rewrites":0}
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:05.9045167Z # T-EVAL product pack {"data_class":"adult","villagerActions":2,"cacheModelCalls":1,"primaryHints":2,"optionalRoleLines":1,"drops":0,"rewrites":0}
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1674438Z # Subtest: T-EVAL-replies Paper product pack: current hint, role and cache variants survive unchanged
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1675942Z ok 4 - T-EVAL-replies Paper product pack: current hint, role and cache variants survive unchanged
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1676582Z   ---
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1677269Z   duration_ms: 2476.763167
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1677873Z   type: 'test'
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1679044Z   ...
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1970049Z 1..4
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1970737Z # tests 4
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1971129Z # suites 0
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1971495Z # pass 4
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1971825Z # fail 0
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1972169Z # cancelled 0
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1980118Z # skipped 0
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1980555Z # todo 0
+paper-smoke	Owner replies against Paper (fixed model-port replies, no live model)	2026-12-09T02:23:06.1981049Z # duration_ms 11413.356229
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	﻿2026-12-09T02:23:06.2053357Z ##[group]Run eval "$(demo/server.sh env)"
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.2053850Z ^[[36;1meval "$(demo/server.sh env)"^[[0m
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.2054430Z ^[[36;1mnpm --prefix driver run conformance -- --config conformance/config.demo.json \^[[0m
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.2055078Z ^[[36;1m  --suite connection --suite bodies --suite kill --suite menu --suite villager^[[0m
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.2077063Z shell: /usr/bin/bash -e {0}
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.2077594Z ##[endgroup]
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.3301720Z 
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.3302996Z > craftmax-driver@0.0.0 conformance
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.3304853Z > node conformance/run.mjs --config conformance/config.demo.json --suite connection --suite bodies --suite kill --suite menu --suite villager
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.3305927Z 
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.7006584Z CONFORMANCE SUITE PLAN - execution follows; this is not a test result
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.7008265Z suite policy: none (all shipped suites enabled)
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.7009694Z selected suites (5): connection, bodies, kill, menu, villager
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.7010877Z policy skips (0):
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.7012704Z not selected by --suite (21): results, movement, blocks, sight, talk, reconnect, containers, pointing, optional, haul, build, mine, limits, opening, away, border, golem, faults, mcp, examples, wire-log
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.7014465Z SUBSET RUN - does not establish full configured conformance
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:06.7505180Z TAP version 13
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:09.2028616Z # Subtest: spawn announces a schema-valid body and the owner and server see its AI tag
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:09.2039938Z ok 1 - spawn announces a schema-valid body and the owner and server see its AI tag
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:09.2041460Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:09.2042071Z   duration_ms: 1867.12376
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:09.2042962Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:09.2046637Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:09.9828751Z # Subtest: every hello re-announces the same body, without spawning another entity
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:09.9855624Z ok 2 - every hello re-announces the same body, without spawning another entity
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:09.9862971Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:09.9890163Z   duration_ms: 779.381997
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:09.9920172Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:09.9950011Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:11.2262623Z # Subtest: owner cannot spawn a duplicate or an unapproved name; dismiss removes all three views
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:11.2265587Z ok 3 - owner cannot spawn a duplicate or an unapproved name; dismiss removes all three views
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:11.2266482Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:11.2266819Z   duration_ms: 1244.347936
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:11.2267227Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:11.2267586Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:34.8258414Z # Subtest: real Paper restart preserves helper ID, player pseudonym, entity UUID and name
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:34.8263003Z ok 4 - real Paper restart preserves helper ID, player pseudonym, entity UUID and name
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:34.8264269Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:34.8264900Z   duration_ms: 23600.148816
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:34.8272635Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:34.8278638Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2745777Z # Subtest: hello answers the version, the server name and the limits
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2747068Z ok 5 - hello answers the version, the server name and the limits
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2748136Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2748799Z   duration_ms: 21.223921
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2749423Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2749963Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2853215Z # Subtest: a wrong credential is refused before application access
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2855119Z ok 6 - a wrong credential is refused before application access
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2855944Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2856648Z   duration_ms: 11.447788
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2857244Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2857806Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2910201Z # Subtest: an unsupported version is refused and the adapter closes 4002
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2911669Z ok 7 - an unsupported version is refused and the adapter closes 4002
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2912710Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2913457Z   duration_ms: 5.121728
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2914231Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2915360Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2973087Z # Subtest: a request before hello is bad_message and the connection stays open
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2974454Z ok 8 - a request before hello is bad_message and the connection stays open
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2975403Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2975978Z   duration_ms: 6.376585
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2976554Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.2977137Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.3331468Z # Subtest: malformed messages get protocol errors and the connection stays open
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.3333357Z ok 9 - malformed messages get protocol errors and the connection stays open
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.3334308Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.3334894Z   duration_ms: 32.926289
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.3335666Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.3336233Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.9646262Z # Subtest: every action gets one result and a resent id gets the same result
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.9648246Z ok 10 - every action gets one result and a resent id gets the same result
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.9648794Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.9649499Z   duration_ms: 634.154598
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.9650007Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:35.9650394Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:36.0147605Z # Subtest: a second hello replaces the first connection with 4003
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:36.0148946Z ok 11 - a second hello replaces the first connection with 4003
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:36.0152045Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:36.0152505Z   duration_ms: 48.542361
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:36.0153193Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:36.0153649Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:36.0233498Z # Subtest: a frame over 64 KB closes the connection
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:36.0234899Z ok 12 - a frame over 64 KB closes the connection
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:36.0235776Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:36.0236327Z   duration_ms: 9.8947
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:36.0237547Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:23:36.0237973Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:11.5046055Z # Subtest: a runtime that stops answering pings is dropped within 30 s plus a ping
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:11.5047397Z ok 13 - a runtime that stops answering pings is dropped within 30 s plus a ping
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:11.5048264Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:11.5048786Z   duration_ms: 35481.454703
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:11.5049412Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:11.5049849Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:14.7431733Z # Subtest: kill Pip cancels mid-flight exactly once, latches actions off, then releases
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:14.7434636Z ok 14 - kill Pip cancels mid-flight exactly once, latches actions off, then releases
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:14.7435571Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:14.7436093Z   duration_ms: 2696.768324
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:14.7436649Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:14.7437067Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:17.1365133Z # Subtest: kill all cancels mid-flight exactly once, latches actions off, then releases
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:17.1366773Z ok 15 - kill all cancels mid-flight exactly once, latches actions off, then releases
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:17.1367737Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:17.1368424Z   duration_ms: 2392.011888
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:17.1369021Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:17.1369767Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:34.3837668Z # Subtest: global and per-helper latches and data class survive restart without phantom appearance
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:34.3839783Z ok 16 - global and per-helper latches and data class survive restart without phantom appearance
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:34.3840726Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:34.3841347Z   duration_ms: 17249.042435
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:34.3841986Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:34.3842400Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:38.2201752Z # Subtest: menu opens only for owner; choosing uses server-owned job/params exactly once and no items escape
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:38.2231184Z ok 17 - menu opens only for owner; choosing uses server-owned job/params exactly once and no items escape
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:38.2259341Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:38.2260170Z   duration_ms: 3256.985526
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:38.2272849Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:38.2273666Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:40.9575961Z # Subtest: close sends nothing; second open replaces first; cached open never reopens a consumed menu
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:40.9577481Z ok 18 - close sends nothing; second open replaces first; cached open never reopens a consumed menu
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:40.9578545Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:40.9579388Z   duration_ms: 2740.186313
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:40.9580038Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:40.9580403Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:42.6710094Z # Subtest: title and labels are moderated atomically; refused replacement preserves previous safe menu
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:42.6712276Z ok 19 - title and labels are moderated atomically; refused replacement preserves previous safe menu
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:42.6713352Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:42.6714086Z   duration_ms: 1712.556951
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:42.6714836Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:42.6715442Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:44.4077348Z # Subtest: duplicate slots and unavailable icons refuse before UI; slots and Stop are bounded
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:44.4078799Z ok 20 - duplicate slots and unavailable icons refuse before UI; slots and Stop are bounded
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:44.4079630Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:44.4079994Z   duration_ms: 1737.813094
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:44.4080391Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:44.4080804Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:46.2153291Z # Subtest: shift/hotbar/drop clicks and drags cannot move GUI items or choose a job
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:46.2154396Z ok 21 - shift/hotbar/drop clicks and drags cannot move GUI items or choose a job
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:46.2155277Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:46.2155746Z   duration_ms: 1807.47766
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:46.2156364Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:46.2156896Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:47.7587916Z # Subtest: foreign player cannot select owner window even with its numeric window id
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:47.7589643Z ok 22 - foreign player cannot select owner window even with its numeric window id
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:47.7590793Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:47.7591331Z   duration_ms: 1543.096582
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:47.7592052Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:47.7592567Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:50.2232489Z # Subtest: Stop cancels running task locally once, without menu.chosen or item transfer
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:50.2261050Z ok 23 - Stop cancels running task locally once, without menu.chosen or item transfer
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:50.2270864Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:50.2271728Z   duration_ms: 2464.159988
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:50.2272565Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:50.2273090Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:52.8655350Z # Subtest: Stop remains usable with runtime disconnected; jobs never replay and helper remains halted
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:52.8661391Z ok 24 - Stop remains usable with runtime disconnected; jobs never replay and helper remains halted
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:52.8664301Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:52.8665094Z   duration_ms: 2642.482629
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:52.8666562Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:52.8667120Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:55.1200546Z # Subtest: kill, claim change and runtime replacement close menus and invalidate old choices
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:55.1202684Z ok 25 - kill, claim change and runtime replacement close menus and invalidate old choices
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:55.1203682Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:55.1204384Z   duration_ms: 2254.387418
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:55.1204962Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:55.1205564Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:56.5610712Z # Subtest: owner unavailable or in another world cannot receive a menu
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:56.5611567Z ok 26 - owner unavailable or in another world cannot receive a menu
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:56.5612714Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:56.5613310Z   duration_ms: 1440.854719
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:56.5613893Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:56.5614209Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:57.4070643Z # Subtest: numeric params reject exponent overflow and preserve finite boundary numbers on choice
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:57.4075467Z ok 27 - numeric params reject exponent overflow and preserve finite boundary numbers on choice
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:57.4076843Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:57.4077482Z   duration_ms: 845.71075
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:57.4078312Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:57.4078939Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:59.4090882Z # Subtest: menu choice consumes selected region once, while open/close leave it for the next instruction
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:59.4091857Z ok 28 - menu choice consumes selected region once, while open/close leave it for the next instruction
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:59.4092889Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:59.4093288Z   duration_ms: 2002.639272
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:59.4093651Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:24:59.4094009Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:05.3646209Z # Subtest: living village walks with physical arrival, bounds, replay and unchanged ground
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:05.3647607Z ok 29 - living village walks with physical arrival, bounds, replay and unchanged ground
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:05.3648409Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:05.3648923Z   duration_ms: 2108.799452
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:05.3649675Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:05.3650105Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:08.6296548Z # Subtest: living village obstacles timeout without grief and kill/replacement stop movement
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:08.6298378Z ok 30 - living village obstacles timeout without grief and kill/replacement stop movement
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:08.6299761Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:08.6300415Z   duration_ms: 3265.588386
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:08.6301200Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:08.6301886Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:09.7134312Z # Subtest: living village looks at villager, helper and player but refuses remote/unknown targets
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:09.7135965Z ok 31 - living village looks at villager, helper and player but refuses remote/unknown targets
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:09.7137165Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:09.7137792Z   duration_ms: 1084.388079
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:09.7138456Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:09.7139987Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:13.9156433Z # Subtest: living village ambient speech needs no click, is minor-moderated, nearby and rate bounded
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:13.9157985Z ok 32 - living village ambient speech needs no click, is minor-moderated, nearby and rate bounded
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:13.9158899Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:13.9159559Z   duration_ms: 4202.164324
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:13.9160211Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:13.9160712Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:18.9733790Z # Subtest: villager click carries class and opaque quest; moderated answer is clicker-only (minor)
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:18.9737557Z ok 33 - villager click carries class and opaque quest; moderated answer is clicker-only (minor)
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:18.9738507Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:18.9739151Z   duration_ms: 5057.587921
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:18.9740069Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:18.9740983Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:24.0256232Z # Subtest: villager click carries class and opaque quest; moderated answer is clicker-only (adult)
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:24.0258003Z ok 34 - villager click carries class and opaque quest; moderated answer is clicker-only (adult)
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:24.0259456Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:24.0260151Z   duration_ms: 5049.614649
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:24.0260956Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:24.0261516Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:29.1247485Z # Subtest: unanswered click falls back at the window; late answer never adds a second line
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:29.1249595Z ok 35 - unanswered click falls back at the window; late answer never adds a second line
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:29.1250602Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:29.1255219Z   duration_ms: 5101.003299
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:29.1260099Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:29.1261096Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:34.3220068Z # Subtest: two clickers and repeated clicks have independent one-shot windows
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:34.3248852Z ok 36 - two clickers and repeated clicks have independent one-shot windows
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:34.3250245Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:34.3251051Z   duration_ms: 5197.42891
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:34.3252269Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:34.3253005Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:42.3194879Z # Subtest: blocked replies preserve fallback; rewritten minor reply consumes its click
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:42.3221228Z ok 37 - blocked replies preserve fallback; rewritten minor reply consumes its click
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:42.3230070Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:42.3230548Z   duration_ms: 7997.15051
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:42.3230999Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:42.3231359Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:46.9711915Z # Subtest: without a click or after session replacement no runtime speech; old fallback survives replacement
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:46.9713712Z ok 38 - without a click or after session replacement no runtime speech; old fallback survives replacement
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:46.9715296Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:46.9715846Z   duration_ms: 4651.030989
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:46.9716529Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:46.9717170Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:58.7735695Z # Subtest: runtime disconnected: every actual click gets exactly one scripted line, none replay on reconnect
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:58.7737317Z ok 39 - runtime disconnected: every actual click gets exactly one scripted line, none replay on reconnect
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:58.7740273Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:58.7741009Z   duration_ms: 11803.322103
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:58.7741788Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:25:58.7742351Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7210624Z # Subtest: off-hand, operator controls, foreign body and global kill cannot bypass the click gate
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7212293Z ok 40 - off-hand, operator controls, foreign body and global kill cannot bypass the click gate
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7213309Z   ---
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7213889Z   duration_ms: 4947.598681
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7214535Z   type: 'test'
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7215122Z   ...
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7860528Z 1..40
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7861166Z # tests 40
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7861620Z # suites 0
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7862102Z # pass 40
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7862590Z # fail 0
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7871006Z # cancelled 0
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7871457Z # skipped 0
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7871812Z # todo 0
+paper-smoke	Core wire and menu smoke suites (connection, bodies, kill, menu)	2026-12-09T02:26:03.7872157Z # duration_ms 177051.177986
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	﻿2026-12-09T02:26:03.8073462Z ##[group]Run demo/kit.sh
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:03.8073990Z ^[[36;1mdemo/kit.sh^[[0m
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:03.8074370Z ^[[36;1mmkdir "$RUNNER_TEMP/conformance-kit"^[[0m
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:03.8074948Z ^[[36;1mtar -xzf dist/craftmax-conformance-0.1.0.tar.gz -C "$RUNNER_TEMP/conformance-kit"^[[0m
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:03.8075594Z ^[[36;1mKIT="$RUNNER_TEMP/conformance-kit/craftmax-conformance-0.1.0"^[[0m
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:03.8076184Z ^[[36;1mnpm --prefix "$KIT/driver" ci --ignore-scripts --no-audit --no-fund^[[0m
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:03.8076822Z ^[[36;1mnode "$KIT/driver/kit/run.mjs" --list > "$RUNNER_TEMP/kit-checks.jsonl"^[[0m
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:03.8077319Z ^[[36;1meval "$(demo/server.sh env)"^[[0m
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:03.8078002Z ^[[36;1mnode "$KIT/driver/kit/run.mjs" --config "$PWD/driver/conformance/config.demo.json" --suite connection --out "$RUNNER_TEMP/kit-report"^[[0m
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:03.8099923Z shell: /usr/bin/bash -e {0}
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:03.8100392Z ##[endgroup]
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:04.0554992Z partner-boundary PASS 1064 files (including manifest)
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:04.0556336Z /home/runner/work/craftmax/craftmax/dist/craftmax-conformance-0.1.0.tar.gz
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:06.6032235Z npm warn deprecated uuid@8.3.2: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:06.6744993Z npm warn deprecated uuid@10.0.0: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:08.9478644Z 
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:26:08.9479923Z added 189 packages in 5s
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:27:02.2695156Z connection: pass; 9 passed, 0 failed, 0 skipped
+paper-smoke	Extracted conformance kit preview (not isolated self-test)	2026-12-09T02:27:02.2714108Z Reports: /home/runner/work/_temp/kit-report
+paper-smoke	Stop Paper	﻿2026-12-09T02:27:02.2801179Z ##[group]Run demo/server.sh down
+paper-smoke	Stop Paper	2026-12-09T02:27:02.2801704Z ^[[36;1mdemo/server.sh down^[[0m
+paper-smoke	Stop Paper	2026-12-09T02:27:02.2823103Z shell: /usr/bin/bash -e {0}
+paper-smoke	Stop Paper	2026-12-09T02:27:02.2823500Z ##[endgroup]
+paper-smoke	Stop Paper	2026-12-09T02:27:03.8139998Z stopped paper (3596)
+paper-smoke	Run actions/upload-artifact@v4	﻿2026-12-09T02:27:03.8220626Z ##[group]Run actions/upload-artifact@v4
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.8221089Z with:
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.8221466Z   name: paper-smoke-logs
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.8222216Z   path: ~/.cache/craftmax/server/paper.log
+paper-smoke	Run actions/upload-artifact@v4	dist/craftmax-conformance-0.1.0.tar.gz
+paper-smoke	Run actions/upload-artifact@v4	/home/runner/work/_temp/kit-report/
+paper-smoke	Run actions/upload-artifact@v4	/home/runner/work/_temp/kit-checks.jsonl
+paper-smoke	Run actions/upload-artifact@v4	
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.8223005Z   if-no-files-found: ignore
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.8223400Z   compression-level: 6
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.8223752Z   overwrite: false
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.8224106Z   include-hidden-files: false
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.8224506Z ##[endgroup]
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.9915556Z (node:4216) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.9916474Z (Use `node --trace-deprecation ...` to show where the warning was created)
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.9979723Z Multiple search paths detected. Calculating the least common ancestor of all paths
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.9983176Z The least common ancestor is /home/runner. This will be the root directory of the artifact
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.9984464Z With the provided path, there will be 6 files uploaded
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.9988404Z Artifact name is valid!
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:03.9989138Z Root directory input is valid!
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:04.3329998Z Beginning upload of artifact content to blob storage
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:04.3883939Z (node:4216) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:04.8171951Z Uploaded bytes 459775
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:04.8741230Z Finished uploading artifact content to blob storage!
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:04.8742920Z SHA256 digest of uploaded artifact zip is 7c64b9981d08832271e58dc614d074eb56199feb14d9e36008fe3a17267f7d0c
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:04.8743896Z Finalizing artifact upload
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:05.2448499Z Artifact paper-smoke-logs.zip successfully finalized. Artifact ID 16242043162
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:05.2450180Z Artifact paper-smoke-logs has been successfully uploaded! Final size is 459775 bytes. Artifact ID is 16242043162
+paper-smoke	Run actions/upload-artifact@v4	2026-12-09T02:27:05.2456168Z Artifact download URL: https://github.com/softmax-universe/craftmax/actions/runs/48212339286/artifacts/16242043162
+paper-smoke	Post Run actions/cache@v4	﻿2026-12-09T02:27:05.3426581Z Post job cleanup.
+paper-smoke	Post Run actions/cache@v4	2026-12-09T02:27:05.4532748Z Cache hit occurred on the primary key craftmax-Linux-3532067497f9b06edf61786cfd902b66055abdd9e7b2a23ffb7be26e3e4a76b2, not saving cache.
+paper-smoke	Post Run actions/cache@v4	2026-12-09T02:27:05.4534062Z (node:4244) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+paper-smoke	Post Run actions/cache@v4	2026-12-09T02:27:05.4534773Z (Use `node --trace-deprecation ...` to show where the warning was created)
+paper-smoke	Post Run actions/setup-node@v4	﻿2026-12-09T02:27:05.4638615Z Post job cleanup.
+paper-smoke	Post Run actions/setup-node@v4	2026-12-09T02:27:05.5861311Z (node:4252) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+paper-smoke	Post Run actions/setup-node@v4	2026-12-09T02:27:05.5862110Z (Use `node --trace-deprecation ...` to show where the warning was created)
+paper-smoke	Post Run actions/setup-node@v4	2026-12-09T02:27:05.5865234Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-7e57040c66c7e44132fce098872dd4319d0f1c914015b22ea2539480e717363c, not saving cache.
+paper-smoke	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	﻿2026-12-09T02:27:05.5978794Z Post job cleanup.
+paper-smoke	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:27:05.6867667Z [command]/usr/bin/git version
+paper-smoke	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:27:05.6913768Z git version 2.56.1
+paper-smoke	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:27:05.6980251Z Temporarily overriding HOME='/home/runner/work/_temp/d82ce60d-bdb0-4681-9b2a-1b295b521af0' before making global git config changes
+paper-smoke	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:27:05.6981610Z Adding repository directory to the temporary git global config as a safe directory
+paper-smoke	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:27:05.6985569Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/craftmax/craftmax
+paper-smoke	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:27:05.7024211Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+paper-smoke	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:27:05.7055546Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+paper-smoke	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:27:05.7292444Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+paper-smoke	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:27:05.7313847Z http.https://github.com/.extraheader
+paper-smoke	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:27:05.7322338Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+paper-smoke	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:27:05.7356426Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+paper-smoke	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:27:05.7584377Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+paper-smoke	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-12-09T02:27:05.7613944Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+paper-smoke	Complete job	﻿2026-12-09T02:27:05.7985693Z Cleaning up orphan processes
+paper-smoke	Complete job	2026-12-09T02:27:05.8270295Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4, actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
