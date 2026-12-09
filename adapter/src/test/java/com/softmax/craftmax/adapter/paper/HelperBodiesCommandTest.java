@@ -104,7 +104,7 @@ class HelperBodiesCommandTest {
         var chunk=mock(Chunk.class);when(chunk.getWorld()).thenReturn(world);when(world.getChunkAt(any(Location.class))).thenReturn(chunk);
         var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
         String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
-        var endpoint=mock(Endpoint.class);var heard=new AtomicReference<Map<String,Object>>();
+        var endpoint=mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true);var heard=new AtomicReference<Map<String,Object>>();
         doAnswer(c->{heard.set(c.getArgument(2));return null;}).when(endpoint).event(eq("mc.heard"),eq(body),anyMap());
         field(helpers,"endpoint",endpoint);field(helpers,"connection",new Object());
         var receive=HelperBodies.class.getDeclaredMethod("heard",UUID.class,String.class,String.class);receive.setAccessible(true);
@@ -154,7 +154,7 @@ class HelperBodiesCommandTest {
         when(owner.isOnline()).thenReturn(true);when(owner.getWorld()).thenReturn(world);
         bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
         when(spawned.getFirst().getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
-        var endpoint=mock(Endpoint.class);when(endpoint.statePerSMax()).thenReturn(20);
+        var endpoint=mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true);when(endpoint.statePerSMax()).thenReturn(20);
         field(helpers,"endpoint",endpoint);field(helpers,"connection",new Object());
         var session=new com.softmax.craftmax.adapter.core.Session(helpers);
         var action=new Action("private-query","mc.query",body,5,Map.of("what","owner"),Map.of("player","p_delegate","epoch","fixture-epoch"));
@@ -189,7 +189,7 @@ class HelperBodiesCommandTest {
         Mob entity = spawned.getFirst();
         when(entity.getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
         when(entity.getEyeLocation()).thenReturn(new Location(world, 0, 78, 0));
-        var endpoint = mock(Endpoint.class); when(endpoint.statePerSMax()).thenReturn(20); when(endpoint.connected(any())).thenReturn(true);
+        var endpoint = mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true); when(endpoint.statePerSMax()).thenReturn(20); when(endpoint.connected(any())).thenReturn(true);
         field(helpers, "endpoint", endpoint); field(helpers, "connection", new Object());
         var now = new java.util.concurrent.atomic.AtomicLong();
         var cadence = new com.softmax.craftmax.adapter.core.StateCadence(now::get);
@@ -236,6 +236,34 @@ class HelperBodiesCommandTest {
                 verify(endpoint, never()).event(eq("mc.state"), anyString(), anyMap());
             }
         } finally { delegation.close(); }
+    }
+
+    @Test void menuChoiceRetainsOriginCustodyThroughReentrantInventoryClose() throws Exception {
+        for (boolean revoke : List.of(false,true)) {
+            var live=new java.util.concurrent.atomic.AtomicBoolean(true);
+            var port=mock(JobMenus.Port.class);when(port.valid(anyString(),any())).thenReturn(true);
+            var menus=new JobMenus(plugin,mock(com.softmax.craftmax.adapter.core.DemoModerator.class),port);
+            var inventory=mock(org.bukkit.inventory.Inventory.class);var view=mock(org.bukkit.inventory.InventoryView.class);
+            when(owner.getOpenInventory()).thenReturn(view);when(view.getTopInventory()).thenReturn(inventory);
+            bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+            var choiceType=Class.forName(JobMenus.class.getName()+"$Choice");
+            var choiceCtor=choiceType.getDeclaredConstructors()[0];choiceCtor.setAccessible(true);
+            Object choice=choiceCtor.newInstance("dig",Map.of());
+            var menuType=Class.forName(JobMenus.class.getName()+"$Menu");
+            var ctor=menuType.getDeclaredConstructors()[0];ctor.setAccessible(true);
+            Object menu=ctor.newInstance("h_fixture",owner.getUniqueId(),inventory,Map.of(0,choice),(java.util.function.BooleanSupplier)live::get);
+            ((Map<UUID,Object>)field(menus,"menus")).put(owner.getUniqueId(),menu);
+            var scheduler=mock(org.bukkit.scheduler.BukkitScheduler.class);var server=mock(org.bukkit.Server.class);
+            when(plugin.getServer()).thenReturn(server);when(server.getScheduler()).thenReturn(scheduler);
+            var work=new ArrayList<Runnable>();
+            doAnswer(c->{work.add(c.getArgument(1));return null;}).when(scheduler).runTask(eq(plugin),any(Runnable.class));
+            doAnswer(c->{if(revoke)live.set(false);return null;}).when(owner).closeInventory();
+            var click=mock(org.bukkit.event.inventory.InventoryClickEvent.class);
+            when(click.getWhoClicked()).thenReturn(owner);when(click.getView()).thenReturn(view);
+            when(click.getClick()).thenReturn(org.bukkit.event.inventory.ClickType.LEFT);when(click.getRawSlot()).thenReturn(0);
+            menus.click(click);assertEquals(1,work.size());work.getFirst().run();
+            verify(port,times(revoke?0:1)).chosen(eq("h_fixture"),eq("dig"),eq(Map.of()));
+        }
     }
 
     private YamlConfiguration persisted() {
@@ -383,7 +411,7 @@ class HelperBodiesCommandTest {
         doAnswer(c->{tasks.add(c.getArgument(1));scheduled.countDown();return null;}).when(scheduler).runTask(eq(plugin),any(Runnable.class));
         var async=Executors.newSingleThreadExecutor();
         doAnswer(c->{async.submit((Runnable)c.getArgument(1));return null;}).when(scheduler).runTaskAsynchronously(eq(plugin),any(Runnable.class));
-        var endpoint=mock(Endpoint.class);var event=new AtomicReference<Map<String,Object>>();
+        var endpoint=mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true);var event=new AtomicReference<Map<String,Object>>();
         doAnswer(c->{event.set(Map.of("method",c.getArgument(0),"params",Map.of("body",c.getArgument(1),"data",c.getArgument(2))));return null;})
             .when(endpoint).event(eq("mc.heard"),eq(body),anyMap());
         field(helpers,"endpoint",endpoint);field(helpers,"connection",new Object());field(helpers,"sessionId","voice-fixture");
@@ -484,7 +512,7 @@ class HelperBodiesCommandTest {
         when(owner.getWorld()).thenReturn(world);when(friend.getWorld()).thenReturn(world);
         when(friend.getEyeLocation()).thenReturn(new Location(world,15.5,78.62,8.5,-90,0));
         when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(false);
-        var endpoint=mock(Endpoint.class); var heard=new AtomicReference<Map<String,Object>>();
+        var endpoint=mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true); var heard=new AtomicReference<Map<String,Object>>();
         doAnswer(c->{heard.set(c.getArgument(2));return null;}).when(endpoint).event(eq("mc.heard"),eq(body),anyMap());
         field(helpers,"endpoint",endpoint);field(helpers,"connection",new Object());
         clearInvocations(owner,world);
@@ -598,7 +626,7 @@ class HelperBodiesCommandTest {
         String id = (String)field(body, "id"), initial = (String)field(body, "stopEpoch");
         assertEquals(initial, UUID.fromString(initial).toString());
         when(spawned.getFirst().getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
-        var endpoint = mock(Endpoint.class); when(endpoint.statePerSMax()).thenReturn(10);
+        var endpoint = mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true); when(endpoint.statePerSMax()).thenReturn(10);
         field(helpers, "endpoint", endpoint); field(helpers, "connection", new Object());
         var order = new ArrayList<String>(); var stopped = new AtomicReference<Map<String,Object>>();
         doAnswer(call -> { order.add("event"); stopped.set(call.getArgument(2)); return null; })
@@ -629,7 +657,7 @@ class HelperBodiesCommandTest {
         Object body = ((Map<String,Object>)field(helpers, "bodies")).values().iterator().next();
         String id = (String)field(body, "id"), initial = (String)field(body, "stopEpoch");
         when(spawned.getFirst().getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
-        var endpoint = mock(Endpoint.class); when(endpoint.statePerSMax()).thenReturn(10);
+        var endpoint = mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true); when(endpoint.statePerSMax()).thenReturn(10);
         field(helpers, "endpoint", endpoint);
         var appeared = new AtomicReference<Map<String,Object>>();
         doAnswer(call -> { appeared.set(call.getArgument(2)); return null; })

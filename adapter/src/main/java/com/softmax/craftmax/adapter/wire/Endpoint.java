@@ -235,7 +235,7 @@ public final class Endpoint extends WebSocketServer {
 				}
 				var action = codec.action(call);
 				serverThread.execute(() -> {
-                    if (active.get() == c && publishing == c && c.ready)
+                    if (active.get() == c && publishing == c && c.ready && c.ws.isOpen())
                         c.session.submit(action, result -> send(c, codec.result(action.id(), result)));
                 });
 			}

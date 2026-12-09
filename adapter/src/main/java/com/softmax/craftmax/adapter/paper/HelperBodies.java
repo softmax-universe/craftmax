@@ -119,10 +119,13 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         moderator = new DemoModerator(moderation.getInt("reply-chars.minor", 120),
             moderation.getInt("reply-chars.adult", 300), moderation.getStringList("blocked-words"));
         menus = new JobMenus(plugin, moderator, new JobMenus.Port() {
+            public java.util.function.BooleanSupplier custody(String id) {
+                Object c=connection; Body b=bodies.get(id); return () -> c!=null && connection==c && endpoint.connected(c) && bodies.get(id)==b;
+            }
             public boolean valid(String id, UUID owner) {
                 Body b = bodies.get(id);
                 return b != null && b.owner.equals(owner) && b.entity.isValid() && !kills.killed(id)
-                    && opening.allows(b.owner) && auditHealthy() && connection != null && b.player() != null
+                    && opening.allows(b.owner) && auditHealthy() && connection != null && endpoint.connected(connection) && b.player() != null
                     && b.player().getWorld().equals(b.entity.getWorld());
             }
             public String dataClass(UUID owner) { return HelperBodies.this.dataClass(owner); }
@@ -816,11 +819,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             emit("mc.heard", b, data);
         }
     }
-    private void resting(Body b) {
-        Player player = b.player();
-        if (player != null && player.getWorld().equals(b.entity.getWorld()))
-            player.sendMessage(Component.text("[AI] " + b.name + ": resting while disconnected."));
-    }
+    private void resting(Body b) { HelperHud.resting(b.player(),b.entity.getWorld(),b.name); }
     private final class Body implements BodyPort {
         final String id, name;
         final UUID owner;

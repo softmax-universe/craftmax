@@ -304,6 +304,26 @@ class EndpointTest {
 		assertTrue(endpoint.connected());
 	}
 
+    @Test void closingPeerCannotDispatchQueuedOwnerQueryBeforeCloseCallback() throws Exception {
+        var queue=new java.util.concurrent.LinkedBlockingQueue<Runnable>();
+        var calls=new java.util.concurrent.atomic.AtomicInteger();
+        endpoint=new Endpoint(EndpointConfig.of("127.0.0.1",port,TOKEN,"test-a"),SpecExamplesTest.SCHEMAS,queue::add,
+            (a,done)->calls.incrementAndGet(),Logger.getLogger("test"));
+        var ws=org.mockito.Mockito.mock(org.java_websocket.WebSocket.class);
+        var attachment=new java.util.concurrent.atomic.AtomicReference<Object>();
+        org.mockito.Mockito.doAnswer(c->{attachment.set(c.getArgument(0));return null;}).when(ws).setAttachment(org.mockito.ArgumentMatchers.any());
+        org.mockito.Mockito.when(ws.getAttachment()).thenAnswer(c->attachment.get());
+        org.mockito.Mockito.when(ws.isOpen()).thenReturn(true);
+        endpoint.onOpen(ws,null);endpoint.onMessage(ws,poseHello("owner-hello"));
+        Runnable activate=queue.poll(5,TimeUnit.SECONDS);assertNotNull(activate);activate.run();
+        String query="{\"jsonrpc\":\"2.0\",\"id\":\"pose-1\",\"method\":\"mc.query\",\"params\":{\"body\":\"h_test\",\"deadline_s\":5,\"args\":{\"what\":\"owner\"}}}";
+        endpoint.onMessage(ws,query);Runnable dispatch=queue.poll(5,TimeUnit.SECONDS);assertNotNull(dispatch);
+        // Deliberately do not invoke onClose: active/publishing still hold this peer.
+        org.mockito.Mockito.when(ws.isOpen()).thenReturn(false);dispatch.run();assertEquals(0,calls.get());
+        org.mockito.Mockito.when(ws.isOpen()).thenReturn(true);endpoint.onMessage(ws,query);
+        dispatch=queue.poll(5,TimeUnit.SECONDS);assertNotNull(dispatch);dispatch.run();assertEquals(1,calls.get());
+    }
+
     @Test void replacementFencesOldEventsUntilServerThreadActivationAndLateClose() throws Exception {
         // This test owns its controlled-executor endpoint from the start (no unused default server).
         var queue = new java.util.concurrent.LinkedBlockingQueue<Runnable>();
