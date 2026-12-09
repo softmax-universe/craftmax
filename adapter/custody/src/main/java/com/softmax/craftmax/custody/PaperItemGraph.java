@@ -126,6 +126,9 @@ final class PaperItemGraph implements NativeGraph.Reader {
         }
     }
     @Override public Object owner(Object value) { return jdk.owner(value); }
+    @Override public NativeGraph.Dependencies dependencies(List<Object> closure, Set<CustodyLedger.Resource> resources) {
+        return nbt.dependencies(closure,resources);
+    }
     @Override public List<Object> children(Object value) {
         Class<?> type = value.getClass();
         if (items.contains(value) || componentValues.containsKey(value) || type == Integer.class) return List.of();

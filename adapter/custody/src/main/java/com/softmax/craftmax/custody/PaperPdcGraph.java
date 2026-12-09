@@ -27,16 +27,20 @@ final class PaperPdcGraph implements NativeGraph.Reader {
 
     private final PinnedFastutilGraph fastutil;
     private final JdkStorageGraph jdk;
+    private final JdkStringPlan strings;
+    private final Class<?> stringTag;
 
     PaperPdcGraph(Class<?> pdcType, int maxChildren) throws ReflectiveOperationException, IOException, NoSuchAlgorithmException {
         if (maxChildren <= 0) throw new IllegalArgumentException("positive child bound required");
 
         jdk = new JdkStorageGraph(maxChildren);
+        strings = new JdkStringPlan(maxChildren,16_777_216);
         if (!pdcType.getName().equals("org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer"))
             throw new IllegalArgumentException("unsupported PDC implementation");
         verify(pdcType, "1c91b36e795e59cc7607af2bb3e46595f7f2311573385aba7b38c1398ce91987");
         fields.put(pdcType, List.of(field(pdcType, "customDataTags", Map.class)));
         ClassLoader loader = pdcType.getClassLoader();
+        stringTag = Class.forName("net.minecraft.nbt.StringTag",true,loader);
         fastutil = new PinnedFastutilGraph(loader, maxChildren);
         for (var entry : HASHES.entrySet()) {
             Class<?> type = Class.forName("net.minecraft.nbt." + entry.getKey(), true, loader);
@@ -47,6 +51,7 @@ final class PaperPdcGraph implements NativeGraph.Reader {
                 case "LongArrayTag" -> List.of(field(type, "data", long[].class));
                 case "CompoundTag" -> List.of(field(type, "tags", Map.class));
                 case "ListTag" -> List.of(field(type, "list", List.class));
+                case "StringTag" -> List.of(field(type, "value", String.class));
                 default -> List.of(); // pinned scalar tag: no mutable reference descendants
             };
             fields.put(type, storage);
@@ -62,6 +67,12 @@ final class PaperPdcGraph implements NativeGraph.Reader {
         NativeInputs.verify(type, expected);
     }
     @Override public Object owner(Object value) { return jdk.owner(value); }
+    @Override public NativeGraph.Dependencies dependencies(List<Object> closure, Set<CustodyLedger.Resource> resources) {
+        String[] text = closure.stream().filter(value -> value.getClass() == String.class).toArray(String[]::new);
+        if (text.length == 0) return NativeGraph.Dependencies.EMPTY;
+        BindingPlan fixed = strings.read(text,resources);
+        return new NativeGraph.Dependencies(fixed.edges(),fixed.fixedStorage());
+    }
     @Override public List<Object> children(Object value) {
         Class<?> type = value.getClass();
         if (jdk.accepts(value)) return jdk.children(value);
@@ -74,6 +85,8 @@ final class PaperPdcGraph implements NativeGraph.Reader {
         List<Object> result = new ArrayList<>();
         try { for (Field field : storage) result.add(field.get(value)); }
         catch (IllegalAccessException e) { throw new IllegalStateException("native graph field inaccessible", e); }
+        if (type == stringTag && result.getFirst() == null)
+            throw new IllegalArgumentException("null NBT StringTag storage");
         return result;
     }
 }

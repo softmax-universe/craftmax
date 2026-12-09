@@ -86,7 +86,42 @@ The original unfinished production acceptance remains unfinished.
   field or byte stores revoke, including helper attempts. This is NOT rendered
   text/cache/visual-order qualification or ordinary item admission. Production
   grants remain OFF. Other native graph readers' scalar-String conventions have
-  not been upgraded by this language-only composition.
+  not been upgraded automatically by this language composition; the PDC/item
+  custom-data projection below explicitly composes its own String dependencies.
+
+### Fixed interpretation discovered by a mutable graph
+
+`NativeGraph.project` couples bounded terminal closure with fixed dependencies
+derived from that SAME closure. `WriteBoundary` stages both on atomic admission,
+direct graph/owner-field binding and before/after native publication. Readers
+must explicitly supply dependencies; calling `closure` alone is not complete
+interpretation custody. A composite reader must delegate this policy as well as
+its child/owner readers. Dependencies may contain only fixed edges/storage with
+the exact consuming resource set, never another mutable graph policy.
+
+`PaperPdcGraph` now follows the pinned `StringTag.value` reference instead of
+treating the tag as a scalar. All reached String values AND map keys compose
+`JdkStringPlan`: object/cache/coder fields, full retained backing arrays and
+runtime interpretation edges are fixed even under helper authority. The item
+reader delegates this policy for supported custom-data graphs. New map keys,
+StringTag replacements, bulk publication and collection completion must compose
+the same interpretation before the write scope finishes; removed old String
+and byte aliases stay bound. Null StringTag data and malformed/capacity-exceeded
+interpretation refuse, without partial admission bindings. This does not qualify
+PDC registration, full native key lookup structure or rich normal item defaults.
+
+Graph-dependency tests use transformed Java writer sites, plus explicit pending
+hook interleavings for previously unbound backing/static/map-view attempts.
+When a fixed map's owner resolver is first installed during publication, it must
+resolve EVERY already-pending view/iterator with the staged resolver before any
+fixed roots publish. Tests prove loss before completion for each view and for
+two independently held consumers; direct-root pending checks alone miss this.
+Pinned item/PDC layout tests compose real input-field descriptors but strip
+server initialization; they are not native grant qualification. The native PDC
+String fixture uses the real StringTag/key identities, equal retained field/byte
+attempts, exact-helper denial, legitimate native String publication consuming its
+original receipt, stale denial and removed/new backing aliases. Like the other
+fixtures it uses a partial TEST ledger, not MonitorRuntime's production ledger.
 
 ## Exact receipt consumer
 

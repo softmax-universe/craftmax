@@ -9,7 +9,21 @@ final class NativeGraph {
     @FunctionalInterface interface Reader {
         List<Object> children(Object value);
         default Object owner(Object value) { return null; }
+        /** Fixed interpretation, read from this SAME closure at admission and
+         * each publication. Not mutable terminals and never helper-writable. */
+        default Dependencies dependencies(List<Object> closure, Set<CustodyLedger.Resource> resources) {
+            return Dependencies.EMPTY;
+        }
     }
+    record Dependencies(List<BindingPlan.Edge> edges, List<BindingPlan.FixedStorage> storage) {
+        static final Dependencies EMPTY = new Dependencies(List.of(), List.of());
+        Dependencies {
+            edges = List.copyOf(edges); storage = List.copyOf(storage);
+            if (edges.stream().anyMatch(edge -> edge.graph() != null))
+                throw new IllegalArgumentException("graph dependencies must be fixed");
+        }
+    }
+    record Projection(List<Object> nodes, Dependencies dependencies) { }
     private final Reader reader;
     private final int maxNodes, maxEdges;
 
@@ -41,4 +55,13 @@ final class NativeGraph {
         return List.copyOf(result);
     }
     Object owner(Object value) { return reader.owner(value); }
+    Projection project(Object root, Set<CustodyLedger.Resource> resources) {
+        List<Object> nodes = closure(root);
+        Dependencies dependencies = Objects.requireNonNull(reader.dependencies(nodes, resources));
+        for (var edge : dependencies.edges())
+            if (!edge.resources().equals(resources)) throw new IllegalArgumentException("dependency consumer mismatch");
+        for (var storage : dependencies.storage())
+            if (!storage.resources().equals(resources)) throw new IllegalArgumentException("dependency consumer mismatch");
+        return new Projection(nodes, dependencies);
+    }
 }

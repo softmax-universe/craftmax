@@ -30,6 +30,74 @@ final class WriteBoundary {
     private BlockAddressIndex blockAddresses;
     private JdkMapOwners fixedMapOwners;
 
+    /** Stage fixed graph interpretation together with mutable closure. Used on
+     * initial admission AND before/after publication; never publish one root
+     * before all of that projection's reflection/layout/capacity checks pass. */
+    private final class FixedStage {
+        final IdentityHashMap<Object, Set<Resource>> storage = new IdentityHashMap<>();
+        final IdentityHashMap<Object, Map<FieldKey, Set<Resource>>> edges = new IdentityHashMap<>();
+        JdkMapOwners owners;
+        long additional;
+        void add(NativeGraph.Dependencies dependencies) {
+            for (var root : dependencies.storage())
+                storage.computeIfAbsent(root.root(), ignored -> new HashSet<>()).addAll(root.resources());
+            for (var edge : dependencies.edges()) {
+                requireFieldOwner(edge.owner(),edge.field());
+                edges.computeIfAbsent(edge.owner(),ignored -> new HashMap<>())
+                    .computeIfAbsent(FieldKey.of(edge.field()),ignored -> new HashSet<>()).addAll(edge.resources());
+            }
+        }
+        void preflight(long additionalMutableFields) {
+            long objects = storage.keySet().stream().filter(value -> !fixedBindings.containsKey(value)).count();
+            if ((long)fixedBindings.size()+objects > maxObjects)
+                throw new IllegalStateException("native fixed binding capacity exhausted");
+            additional = additionalFields(fixedFields,edges);
+            if ((long)fieldCount+additional+additionalMutableFields > maxObjects)
+                throw new IllegalStateException("native field binding capacity exhausted");
+            owners = fixedMapOwners;
+            if (owners == null && storage.keySet().stream().anyMatch(value ->
+                    value.getClass()==HashMap.class || value.getClass()==LinkedHashMap.class)) {
+                try { owners = new JdkMapOwners(); }
+                catch (ReflectiveOperationException e) { throw new IllegalArgumentException("unsupported fixed map alias layout",e); }
+            }
+        }
+        void publish(boolean publication) {
+            if (publication) {
+                // This resolver may be installed for the FIRST time by this
+                // projection. Earlier view/iterator writes then recorded only
+                // their alias, not the map owner. Resolve all pending aliases
+                // with the staged resolver BEFORE any fixed roots publish.
+                if (owners != null) for (Object alias : pending.keySet()) {
+                    Object owner = owners.owner(alias);
+                    if (owner == null || !storage.containsKey(owner)) continue;
+                    Set<Resource> newlyBound = new HashSet<>(storage.get(owner));
+                    newlyBound.removeAll(fixedBindings.getOrDefault(owner,Set.of()));
+                    if (!newlyBound.isEmpty()) ledger.bindingChanged(newlyBound);
+                }
+                for (var entry : storage.entrySet()) {
+                    if (!pending.containsKey(entry.getKey())) continue;
+                    Set<Resource> newlyBound = new HashSet<>(entry.getValue());
+                    newlyBound.removeAll(fixedBindings.getOrDefault(entry.getKey(),Set.of()));
+                    if (!newlyBound.isEmpty()) ledger.bindingChanged(newlyBound);
+                }
+                for (var entry : edges.entrySet()) {
+                    if (!pending.containsKey(entry.getKey())) continue;
+                    for (var edge : entry.getValue().entrySet()) {
+                        Set<Resource> newlyBound = new HashSet<>(edge.getValue());
+                        newlyBound.removeAll(fixedFields.getOrDefault(entry.getKey(),Map.of()).getOrDefault(edge.getKey(),Set.of()));
+                        if (!newlyBound.isEmpty()) ledger.bindingChanged(newlyBound);
+                    }
+                }
+            }
+            fixedMapOwners = owners;
+            for (var entry : storage.entrySet())
+                fixedBindings.computeIfAbsent(entry.getKey(),ignored -> new HashSet<>()).addAll(entry.getValue());
+            publishFields(fixedFields,edges);
+            fieldCount += (int)additional;
+            if (!storage.isEmpty() || !edges.isEmpty()) bindingVersion = Math.incrementExact(bindingVersion);
+        }
+    }
+
     /** Preflight every terminal closure and fixed ancestry edge, then publish
      * bindings + the lease under one ledger lock. No partial plan may survive
      * reader failure, capacity denial, unsupported admission or overlap denial. */
@@ -45,29 +113,22 @@ final class WriteBoundary {
             long version = bindingVersion;
             BindingPlan plan = Objects.requireNonNull(reader.get(), "native binding plan");
             var stagedBindings = new IdentityHashMap<Object, Set<Resource>>();
-            var stagedFixedBindings = new IdentityHashMap<Object, Set<Resource>>();
+            var dependencies = new FixedStage();
             var stagedFields = new IdentityHashMap<Object, Map<FieldKey, Set<Resource>>>();
-            var stagedFixed = new IdentityHashMap<Object, Map<FieldKey, Set<Resource>>>();
+
             Map<Resource, NativeGraph> stagedGraphs = new HashMap<>();
             BlockAddressIndex stagedAddresses = stageAddresses(plan);
             List<BindingPlan.Edge> allEdges = new ArrayList<>(plan.edges());
             for (BindingPlan.Block block : plan.blocks())
                 allEdges.addAll(stagedAddresses.stage(block.wrapper(), block.resources()));
-            JdkMapOwners stagedMapOwners = fixedMapOwners;
-            if (stagedMapOwners == null && plan.fixedStorage().stream().anyMatch(root ->
-                    root.root().getClass() == HashMap.class || root.root().getClass() == LinkedHashMap.class)) {
-                try { stagedMapOwners = new JdkMapOwners(); }
-                catch (ReflectiveOperationException e) { throw new IllegalArgumentException("unsupported fixed map alias layout", e); }
-            }
-            final JdkMapOwners admittedMapOwners = stagedMapOwners;
             for (BindingPlan.Storage root : plan.storage())
-                stageGraph(root.root(), root.resources(), root.graph(), stagedBindings, stagedGraphs);
+                stageGraph(root.root(), root.resources(), root.graph(), stagedBindings, stagedGraphs, dependencies);
             for (BindingPlan.FixedStorage root : plan.fixedStorage())
-                stagedFixedBindings.computeIfAbsent(root.root(), ignored -> new HashSet<>()).addAll(root.resources());
+                dependencies.storage.computeIfAbsent(root.root(), ignored -> new HashSet<>()).addAll(root.resources());
             for (BindingPlan.Edge edge : allEdges) {
                 var field = edge.field();
                 requireFieldOwner(edge.owner(), field);
-                var target = edge.graph() == null ? stagedFixed : stagedFields;
+                var target = edge.graph() == null ? dependencies.edges : stagedFields;
                 target.computeIfAbsent(edge.owner(), ignored -> new HashMap<>())
                     .computeIfAbsent(FieldKey.of(field), ignored -> new HashSet<>()).addAll(edge.resources());
                 if (edge.graph() != null) {
@@ -75,16 +136,12 @@ final class WriteBoundary {
                     Object child;
                     try { child = field.getType().isPrimitive() ? null : field.get(edge.owner()); }
                     catch (IllegalAccessException e) { throw new IllegalArgumentException("native owner field inaccessible", e); }
-                    if (child != null) stageGraph(child, edge.resources(), edge.graph(), stagedBindings, stagedGraphs);
+                    if (child != null) stageGraph(child, edge.resources(), edge.graph(), stagedBindings, stagedGraphs, dependencies);
                 }
             }
             preflight(new ArrayList<>(stagedBindings.keySet()));
-            long additionalFixed = stagedFixedBindings.keySet().stream().filter(value -> !fixedBindings.containsKey(value)).count();
-            if ((long)fixedBindings.size() + additionalFixed > maxObjects)
-                throw new IllegalStateException("native fixed binding capacity exhausted");
-            long additionalFields = additionalFields(fields, stagedFields) + additionalFields(fixedFields, stagedFixed);
-            if ((long)fieldCount + additionalFields > maxObjects)
-                throw new IllegalStateException("native field binding capacity exhausted");
+            long additionalFields = additionalFields(fields, stagedFields);
+            dependencies.preflight(additionalFields);
             ledger.requireBindingStamp(stamp);
             requireBindingVersion(version);
             return ledger.acquireBound(owner, plan.resources(), () -> {
@@ -93,12 +150,10 @@ final class WriteBoundary {
                 requireBindingVersion(version);
                 try {
                     graphs.putAll(stagedGraphs);
-                    fixedMapOwners = admittedMapOwners;
                     blockAddresses = stagedAddresses;
                     for (var entry : stagedBindings.entrySet()) bind(entry.getKey(), entry.getValue(), true);
-                    for (var entry : stagedFixedBindings.entrySet())
-                        fixedBindings.computeIfAbsent(entry.getKey(), ignored -> new HashSet<>()).addAll(entry.getValue());
-                    publishFields(fields, stagedFields); publishFields(fixedFields, stagedFixed);
+                    dependencies.publish(false);
+                    publishFields(fields, stagedFields);
                     fieldCount += (int)additionalFields;
                     bindingVersion = Math.incrementExact(bindingVersion);
                 } catch (RuntimeException | Error failure) {
@@ -128,9 +183,12 @@ final class WriteBoundary {
         }
     }
     private void stageGraph(Object root, Set<Resource> resources, NativeGraph graph,
-                            IdentityHashMap<Object, Set<Resource>> staged, Map<Resource, NativeGraph> policies) {
+                            IdentityHashMap<Object, Set<Resource>> staged, Map<Resource, NativeGraph> policies,
+                            FixedStage dependencies) {
         stagePolicy(resources, graph, policies);
-        for (Object value : graph.closure(root))
+        NativeGraph.Projection projection = graph.project(root,resources);
+        dependencies.add(projection.dependencies());
+        for (Object value : projection.nodes())
             staged.computeIfAbsent(value, ignored -> new HashSet<>()).addAll(resources);
         preflight(new ArrayList<>(staged.keySet()));
     }
@@ -161,6 +219,7 @@ final class WriteBoundary {
     void bindField(Object owner, java.lang.reflect.Field field, Collection<Resource> resources, NativeGraph graph) {
         synchronized (ledger) {
             ledger.requireQuiescent();
+            long stamp = ledger.bindingStamp(), version = bindingVersion;
             Objects.requireNonNull(owner); Objects.requireNonNull(field); Objects.requireNonNull(graph);
             requireFieldOwner(owner, field);
             Set<Resource> exact = Set.copyOf(resources);
@@ -177,13 +236,19 @@ final class WriteBoundary {
             Object child;
             try { child = field.getType().isPrimitive() ? null : field.get(owner); }
             catch (IllegalAccessException e) { throw new IllegalArgumentException("native owner field inaccessible", e); }
-            List<Object> closure = child == null ? List.of() : graph.closure(child);
+            var dependencies = new FixedStage();
+            NativeGraph.Projection projection = child == null ? null : graph.project(child,exact);
+            List<Object> closure = projection == null ? List.of() : projection.nodes();
+            if (projection != null) dependencies.add(projection.dependencies());
             preflight(closure);
+            dependencies.preflight(additional ? 1 : 0);
+            ledger.requireBindingStamp(stamp); requireBindingVersion(version);
             // Publish only after ALL reflection/layout/closure/capacity checks.
             for (Resource resource : exact) graphs.put(resource, graph);
             fields.computeIfAbsent(owner, ignored -> new HashMap<>())
                 .computeIfAbsent(key, ignored -> new HashSet<>()).addAll(exact);
             if (additional) fieldCount++;
+            dependencies.publish(false);
             bindingVersion = Math.incrementExact(bindingVersion);
             for (Object value : closure) bind(value, exact, true);
         }
@@ -240,9 +305,15 @@ final class WriteBoundary {
                 NativeGraph prior = graphs.get(resource);
                 if (prior != null && prior != graph) throw new IllegalStateException("resource graph policy changed");
             }
-            List<Object> closure = graph.closure(root);
+            long stamp = ledger.bindingStamp(), version = bindingVersion;
+            NativeGraph.Projection projection = graph.project(root,exact);
+            List<Object> closure = projection.nodes();
+            var dependencies = new FixedStage(); dependencies.add(projection.dependencies());
             preflight(closure);
+            dependencies.preflight(0);
+            ledger.requireBindingStamp(stamp); requireBindingVersion(version);
             for (Resource resource : exact) graphs.put(resource, graph);
+            dependencies.publish(false);
             for (Object value : closure) bind(value, exact, true);
         }
     }
@@ -257,12 +328,16 @@ final class WriteBoundary {
         for (Resource resource : resources) {
             NativeGraph graph = graphs.get(resource);
             if (graph == null) continue;
-            List<Object> closure = graph.closure(root);
+            NativeGraph.Projection projection = graph.project(root,Set.of(resource));
+            List<Object> closure = projection.nodes();
+            var dependencies = new FixedStage(); dependencies.add(projection.dependencies());
             preflight(closure);
+            dependencies.preflight(0);
             // Check every descendant, not only the immediately published root.
             for (Object value : closure) if (pending.containsKey(value)
                 && !bindings.getOrDefault(value, Set.of()).contains(resource))
                 ledger.bindingChanged(Set.of(resource));
+            dependencies.publish(true);
             for (Object value : closure) bind(value, Set.of(resource), true);
         }
     }

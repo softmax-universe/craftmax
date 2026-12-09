@@ -27,7 +27,7 @@ class PaperItemGraphTest {
         Map.entry("org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer", Set.of("customDataTags")),
         Map.entry(N+"nbt.CompoundTag", Set.of("tags")), Map.entry(N+"nbt.ListTag", Set.of("list")),
         Map.entry(N+"nbt.ByteArrayTag", Set.of("data")), Map.entry(N+"nbt.IntArrayTag", Set.of("data")),
-        Map.entry(N+"nbt.LongArrayTag", Set.of("data")));
+        Map.entry(N+"nbt.LongArrayTag", Set.of("data")), Map.entry(N+"nbt.StringTag", Set.of("value")));
     static FixtureLoader loader;
     static Object unsafe;
     static Method allocate;
@@ -148,6 +148,48 @@ class PaperItemGraphTest {
         map.clear(); map.put(constant("core.component.DataComponents","CUSTOM_DATA"),Optional.of(1));
         assertThrows(IllegalArgumentException.class,() -> graph.closure(stack));
         map.clear(); map.put(constant("core.component.DataComponents","DAMAGE"),Optional.empty()); assertDoesNotThrow(() -> graph.closure(stack));
+    }
+    @SuppressWarnings("unchecked")
+    private Object stringCustomData(String key,String text) throws Exception {
+        Object stringTag=node("nbt.StringTag"); set(stringTag,"value",text);
+        Object tag=node("nbt.CompoundTag"); HashMap<String,Object> tags=new HashMap<>(); tags.put(key,stringTag); set(tag,"tags",tags);
+        Object data=node("world.item.component.CustomData"); set(data,"tag",tag);
+        ((Reference2ObjectMap<Object,Object>)patch).put(constant("core.component.DataComponents","CUSTOM_DATA"),Optional.of(data));
+        return stringTag;
+    }
+    @Test void stringTagKeysValuesAndBackingComposeInItemGraph() throws Exception {
+        String key=new String("nested-key".toCharArray()), text=new String("nested-\u4e16".toCharArray());
+        Object tag=stringCustomData(key,text);
+        var resource=new CustodyLedger.Resource("item","strings");
+        NativeGraph.Projection p=graph.project(stack,Set.of(resource));
+        assertTrue(has(p.nodes(),key)); assertTrue(has(p.nodes(),text)); assertTrue(has(p.nodes(),tag));
+        Field bytes=String.class.getDeclaredField("value"); bytes.setAccessible(true);
+        for(Object expected:List.of(key,text,bytes.get(key),bytes.get(text)))
+            assertTrue(p.dependencies().storage().stream().anyMatch(root->root.root()==expected));
+        assertEquals(3,p.dependencies().edges().size());
+        var ledger=new CustodyLedger(()->true,16); var boundary=new WriteBoundary(ledger,2048);
+        var lease=boundary.bindAndAcquire("helper",()->new BindingPlan(List.of(new BindingPlan.Storage(stack,Set.of(resource),graph)),List.of()));
+        var old=ledger.receipt(lease); assertTrue(ledger.validate(old));
+        try(var attempt=boundary.before(bytes.get(text),null,"equal NBT backing write")) {
+            assertEquals(CustodyLedger.State.LOST,ledger.receipt(lease).state());
+        }
+        assertFalse(ledger.validate(old));
+    }
+    @Test void rawPdcAndNestedTagShareTheSameFixedInterpretationPolicy() throws Exception {
+        String key=new String("pdc-key".toCharArray()), text=new String("pdc-value".toCharArray());
+        Object tag=stringCustomData(key,text);
+        Object pdc=Class.forName("org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer",true,loader).getConstructor().newInstance();
+        HashMap<String,Object> tags=new HashMap<>(); tags.put(key,tag); set(pdc,"customDataTags",tags);
+        var reader=new PaperPdcGraph(pdc.getClass(),128); var graph=new NativeGraph(reader,512,4096);
+        var resource=new CustodyLedger.Resource("pdc","strings");
+        var p=graph.project(pdc,Set.of(resource));
+        assertTrue(has(p.nodes(),key)); assertTrue(has(p.nodes(),text));
+        assertEquals(4,p.dependencies().storage().size());
+        set(tag,"value",null); assertThrows(IllegalArgumentException.class,()->graph.project(pdc,Set.of(resource)));
+        set(tag,"value",text);
+        Field hash=String.class.getDeclaredField("hash"); hash.setAccessible(true); hash.setInt(text,123);
+        assertThrows(IllegalArgumentException.class,()->graph.project(pdc,Set.of(resource)));
+        hash.setInt(text,0); assertDoesNotThrow(()->graph.project(pdc,Set.of(resource)));
     }
     @Test void realEmptyReferencePatchIncludesInheritedStorageAndRejectsChangedDefault() throws Exception {
         var constructor = Class.forName("it.unimi.dsi.fastutil.objects.Reference2ObjectMaps$EmptyMap").getDeclaredConstructor();

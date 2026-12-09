@@ -167,6 +167,27 @@ public final class NativeProbeSupport {
         requireLost();
         if(LEDGER.validate(prior)) throw new AssertionError("fixed language table borrowed helper authority");
     }
+    public static void pdcStringAliasHelper(Class<?> anchor,Runnable commit) throws Exception {
+        var prior=old;
+        var provenance=new WriterProvenance(anchor,"nativeStringCommit",
+            "(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V",List.of());
+        commitAtQuiescence(prior,List.of(RESOURCE),provenance,commit::run);
+        requireLost();
+        if(LEDGER.validate(prior)) throw new AssertionError("fixed PDC String borrowed helper authority");
+    }
+    public static void pdcStringHelper(Class<?> anchor,Class<?> nativeType,Runnable commit) throws Exception {
+        var prior=old;
+        var provenance=new WriterProvenance(anchor,"nativePdcStringCommit",
+            "(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;Ljava/lang/String;)V",List.of(nativeType));
+        commitAtQuiescence(prior,List.of(RESOURCE),provenance,commit::run);
+        var current=LEDGER.receipt(lease); requireValid(current);
+        if(current.sequence()<=prior.sequence() || LEDGER.validate(prior)) throw new AssertionError("PDC String commit did not consume receipt");
+        try {
+            LEDGER.helperWrite(lease,prior,List.of(RESOURCE),provenance,()->{throw new AssertionError("stale PDC String setter executed");});
+            throw new AssertionError("stale PDC String receipt refreshed");
+        } catch(IllegalStateException expected) { }
+        requireValid(current); old=current;
+    }
     /** TEST-only retained-alias inspection. java.util is opened to this
      * bootstrap probe, NOT to plugin modules or the production adapter. */
     public static java.lang.reflect.Field[] languageTableFields(Object map) throws Exception {

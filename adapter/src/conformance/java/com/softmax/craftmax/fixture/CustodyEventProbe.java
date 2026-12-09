@@ -171,6 +171,7 @@ final class CustodyEventProbe {
                 plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alias-fenced=retained-pdc-byte-array-ABA " + nativeCall("result"));
                 nativeCall("disarm");
                 nativeGraphChecks(pdc, key);
+                CustodyPdcStringProbe.run(plugin,pdc,Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null));
                 nativeItemStorageChecks(handle.getClass().getMethod("getMainHandItem").invoke(handle));
                 nativeStaticInterpretationChecks(handle.getClass().getClassLoader());
                 nativePaletteStorageChecks(left);
