@@ -5,6 +5,7 @@ export function commandDeck(bridge,{add,signal}) {
   const ws=bridge.ws;
   if(!ws||!bridge.ready)throw Error('AIDE bridge is not registered');
   const replies=new Map();
+  let intentionalClose=false;
   ws.on('message',data=>{
     let m;try{m=JSON.parse(data);}catch{return;}
     if(m.method==='chat.state'&&m.params?.thread===bridge.thread)add('hud',{...m.params});
@@ -12,8 +13,9 @@ export function commandDeck(bridge,{add,signal}) {
     if(!m.method&&m.id)replies.set(m.id,m);
     if(m.method==='act')add('aide_action',{id:m.id,params:m.params});
   });
-  ws.on('close',()=>add('disconnect',{source:'aide'}));
+  ws.on('close',()=>{if(!intentionalClose)add('disconnect',{source:'aide'});});
   return {
+    teardown:()=>{intentionalClose=bridge.ws===ws&&ws.readyState===1;},
     healthy:()=>bridge.ready&&bridge.ws===ws,
     async request(method,params){
       if(!['chat.send','chat.cancel'].includes(method))throw Error('Only chat submission/cancellation is allowed');

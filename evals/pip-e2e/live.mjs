@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { commandRunner } from '../../examples/aide-fast-loop/processes.mjs';
 import { cells, sleep, until, clearInFlight } from './evidence.mjs';
 import { commandDeck } from './deck.mjs';
+import { observeConnector } from './observe.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 
 export async function loadHost() {
@@ -114,8 +115,7 @@ export async function openLiveSession(definition,arena,signal,{host}) {
         if(m?.method?.startsWith('mc.'))add('action_request',{id:m.id,method:m.method,params:m.params});
         else if(m && !m.method && (m.result || m.error))add('action_receipt',{id:m.id,source:'adapter',result:m.result,error:m.error});
       }});
-    connector.on('status',s=>{if(['backoff','refused','rotating'].includes(s.state))add('disconnect',{source:'adapter',state:s.state});});
-    connector.on('notification',event=>{if(event.message.method==='mc.state')add('body_state',{params:event.message.params});});
+    observeConnector(connector,add);
     bridge=new Aide2Bridge({connector,platformURL:workspace.platformURL,workspaceId:workspace.workspaceId,
       token:readFileSync(workspace.tokenFile,'utf8').trim()});
     bridge.start();
@@ -166,8 +166,8 @@ export async function openLiveSession(definition,arena,signal,{host}) {
       },
       async quiesce(){
         await stopLiveWriter({cancel:()=>request('chat.cancel',{}),
-          stop:()=>{monitoring=false;bridge.stop();}, // always fence writes, even on cancel failure
-          settle:async()=>{await awaitWriterIdle(rcon);await sleep(500);quiesced=true;}});
+          stop:()=>{deck.teardown();bridge.stop();}, // suppress deliberate socket loss, not receipts/state
+          settle:async()=>{await awaitWriterIdle(rcon);await sleep(500);quiesced=true;monitoring=false;}});
       },
       async verify(diff){
         if(!quiesced)throw Error('Snapshot writer still active');

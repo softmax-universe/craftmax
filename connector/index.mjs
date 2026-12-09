@@ -293,10 +293,14 @@ export class Connector extends EventEmitter {
     }
     p.resolve(result);
     queueMicrotask(() => this.#completeDrain(s));
+    // Observers can distinguish local retirement from a terminal adapter receipt.
+    this.emit('action-outcome', { server: s.id, generation: p.route.generation, body: p.body, ...structuredClone(result) });
   }
 
   #disconnect(s, retry, expected = s.ws) {
     if (s.ws !== expected) return;
+    const lost = s.ready && s.ws ? { server: s.id, generation: s.generation,
+      intentional: !this.running || s.draining || s.rotating, disabled: s.disabled } : null;
     clearTimeout(s.handshake);
     clearInterval(s.ping);
     const ws = s.ws;
@@ -319,6 +323,9 @@ export class Connector extends EventEmitter {
       // cancellable retry exists; no lifecycle mutation follows the callback.
       this.emit('status', { server: s.id, state: 'backoff', delayMs });
     }
+    // One event per authenticated generation, including terminal close codes.
+    // All lifecycle mutation is complete before this reentrant observer runs.
+    if (lost) this.emit('transport-closed', lost);
   }
 
   /** No hidden queue or replay. Pacing rejection means nothing was sent.

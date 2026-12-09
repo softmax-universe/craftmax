@@ -1283,9 +1283,9 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "722fff759e2ec9e8e50d902bdaa2b440332b55aa42ed30e024b6f3d8d86f5668",
-    "callsSignature": "7c5b6a78f917215f4133ebb0d3c8cd373f3b3e2330b8565b5c0f9aeed7a23017",
-    "callCount": 269,
+    "executableSignature": "707ba364fe2f24165fae743df4197bd34728bbcad49b887288adfaab23aa5cf4",
+    "callsSignature": "fc8c150d42beb378347b5e9958f0d1afd9006f416fd0024c4652f63dd27543aa",
+    "callCount": 272,
     "sendSites": [
       {
         "context": "<module>/Connector/#send",
@@ -10892,8 +10892,8 @@
   },
   "evals/pip-e2e/deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c9b9d8b8593a3ca470ce9df9dcca30f650ef3d3cf7c5c121e37059ef38e39ada",
-    "callsSignature": "50e2bd7b4f6f92db088a91da95ef74591687d43ad837bf5fb6fab05f2cd721fe",
+    "executableSignature": "14cf3511bf098124d1243a870340a34202d948f38a6c6b145688b1db31f9a328",
+    "callsSignature": "7618731642a9c94c8610970fcd88f5e0f630a439c6b3535062a6483a42d9b612",
     "callCount": 22,
     "sendSites": [
       {
@@ -11010,9 +11010,9 @@
   },
   "evals/pip-e2e/live.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "ce91c77eb1ab1000e613a52981488910607adadd3baf5bb8c747e75299310612",
-    "callsSignature": "f5bfa2220e6a76f85bd7ce63cb426e03cfaa03b1af4a14703465cb1e32539697",
-    "callCount": 179,
+    "executableSignature": "2956b8f00d236559962d2042b914e2fd14cc88af356fc18f6bfc9ee5ade6be52",
+    "callsSignature": "933f97a87ca106e32366e816efc6da8e2dd452132952a7e7a16e4fbfc45343ca",
+    "callCount": 176,
     "sendSites": [
       {
         "context": "<module>/openLiveSession",
@@ -11093,6 +11093,12 @@
         "specifier": "./deck.mjs",
         "target": "evals/pip-e2e/deck.mjs",
         "signature": "ef5e5a6d826a68c32e91871004e1e2d79759976eb6ee0d0e08625c6a7bca1f83"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./observe.mjs",
+        "target": "evals/pip-e2e/observe.mjs",
+        "signature": "3399f2df808abfd32292b43e9b676dcab9133127db5781a257546dd48195dc48"
       },
       {
         "kind": "ImportExpression",
@@ -11182,6 +11188,14 @@
         "signature": "a9d044ee62bcd4f7b1f168ef47e66389fae59629b201c842b84706577240110b"
       }
     ]
+  },
+  "evals/pip-e2e/observe.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "94bc9e0058b78d2fbd070dc0b33e7322f16b3906379ed93afc91a832e1662f46",
+    "callsSignature": "9abb2a75e53c4dcf6b1c9e42b70c1c1e7c6e65bc2285bbd577848ac313148dd0",
+    "callCount": 6,
+    "sendSites": [],
+    "imports": []
   },
   "evals/pip-e2e/run.mjs": {
     "classification": "fixture-only",

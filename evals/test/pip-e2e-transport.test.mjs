@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { Connector } from '../../connector/index.mjs';
+import { endpoint, until, bodyId } from '../../connector/test/endpoint.mjs';
+import { observeConnector } from '../pip-e2e/observe.mjs';
+import { commandDeck } from '../pip-e2e/deck.mjs';
+import { stopLiveWriter } from '../pip-e2e/live.mjs';
+for(const code of [4001,4002,4003,1000])test(`actual established WS close ${code} is counted exactly once`,async t=>{
+  const e=await endpoint(t,{hold:true});
+  const c=new Connector({servers:[e.config]});t.after(()=>c.stop());
+  const trace=[];observeConnector(c,(type,data)=>trace.push({type,...data}));
+  c.start();await until(()=>c.routes.size===1);
+  const active=c.act('mc.stop',bodyId(1));await until(()=>e.applications.length===1);
+  e.latest.close(code);await until(()=>trace.some(x=>x.type==='disconnect'));
+  assert.equal((await active).source,'local');
+  c.stop();
+  assert.equal(trace.filter(x=>x.type==='disconnect').length,1);
+  assert.equal(trace.find(x=>x.type==='disconnect').generation,1);
+  assert.equal(trace.filter(x=>x.type==='action_disposition').length,1);
+  assert.equal(trace.find(x=>x.type==='action_disposition').result.code,'disconnected');
+  assert.equal(c.health()[0].disabled,code>=4001);
+});
+test('quiescence retains late adapter receipts/state and true local retirement, not deliberate close',async t=>{
+  const e=await endpoint(t,{hold:true});const c=new Connector({servers:[e.config]});t.after(()=>c.stop());
+  const trace=[];const add=(type,data)=>trace.push({type,...data});observeConnector(c,add);
+  c.on('action-outcome',s=>{if(s.source==='adapter')add('action_receipt',s);});
+  c.start();await until(()=>c.routes.size===1);
+  const active=c.act('mc.stop',bodyId(1));await until(()=>e.applications.length===1);
+  await stopLiveWriter({cancel:async()=>{
+    // An actual WS terminal reply arrives after cancellation begins.
+    e.respond(e.latest,e.applications[0]);await active;
+  },stop:()=>c.stop(),settle:async()=>assert.equal(c.health()[0].pending,0)});
+  assert.equal(trace.filter(x=>x.type==='action_receipt').length,1);
+  assert.equal(trace.filter(x=>x.type==='disconnect').length,0);
+  assert.equal(trace.filter(x=>x.type==='action_disposition').length,0);
+});
+for(const alreadyLost of [false,true])test(`AIDE teardown suppresses only a still-open owned socket (${alreadyLost})`,()=>{
+  const ws=new EventEmitter();ws.readyState=alreadyLost?3:1;
+  const bridge={ws,ready:true,thread:'t'};const trace=[];
+  const deck=commandDeck(bridge,{add:(type,data)=>trace.push({type,...data})});
+  deck.teardown();ws.emit('message',JSON.stringify({method:'chat.state',params:{thread:'t',busy:false}}));ws.emit('close');
+  assert.equal(trace.filter(x=>x.type==='hud').length,1);
+  assert.equal(trace.filter(x=>x.type==='disconnect').length,alreadyLost?1:0);
+});
