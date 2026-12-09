@@ -68,8 +68,9 @@ No mutant source ships and the worktree was removed. Complete original full-Java
 counts were saved before scoped runs could overwrite them.
 
 A later assertion strengthens both parallel controls by joining actual worker
-quiescence and checking the late bootstrap store after admission denial; its
-execution status is recorded in the final verification section when available.
+quiescence and checking the late bootstrap store after admission denial. The
+second full forced rerun containing those assertions was stopped on runtime
+wrap-up before its final summary; it is NOT a second passing full-suite claim.
 
 ## Native verification and broader-suite limits
 
@@ -96,7 +97,18 @@ The complete minds run finished1468 tests:1467pass/0fail/1timeout cancellation a
 isolated retry also hit180s. No full minds green claim. Connector's independent
 complete run passed302/307 with5existing skips; a duplicate run later failed a
 runtime-text-authority timing assertion, also retained rather than hidden. These
-unchanged-suite failures are not cleared by the custody controls.
+unchanged-suite failures are not cleared by the custody controls. The later
+independent driver/evals chain was stopped on runtime wrap-up (driver exit1 was
+reported during unwind; no final assertion attribution or green claim). The
+separate final evals run was also interrupted. No completed full driver/evals pass
+is claimed for this increment.
+
+The latest source/evidence increment was pushed to the same PR. GitHub's shared
+REST quota guard then refused the metadata/body read; its reset was reported as
+2026-12-09T11:17:35Z. Git remote branch readback succeeded, but no current PR-body
+update or final-head hosted/security green is claimed. The prior GitGuardian
+finding's TokenFile.java value was independently reproduced as that public source
+file's SHA256; this is not detector clearance or permission to suppress it.
 
 ## Scope and remaining work
 
