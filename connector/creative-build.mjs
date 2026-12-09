@@ -68,7 +68,7 @@ export class CreativeBuilds {
     if(!job||job.body!==p.body)throw invalid('not_found');
     return job.snapshot(p.cursor??0);
   }
-  async stop(body) {const p=this.#pending.get(body);this.#pending.delete(body);await p?.cancel?.();const job=this.#bodies.get(body);if(!job?.active)return null;const out=await job.stop();await job.release?.();return out;}
+  async stop(body) {const p=this.#pending.get(body),job=this.#bodies.get(body);this.#pending.delete(body);await p?.cancel?.();if(!job?.active)return null;const out=await job.stop();await job.release?.();return out;}
   gone(body){const p=this.#pending.get(body);this.#pending.delete(body);void Promise.resolve(p?.cancel?.()).catch(()=>{});this.#bodies.get(body)?.halt('disconnected');}
   close(){this.#closed=true;for(const b of this.#pending.keys())this.gone(b);for(const j of this.#jobs.values()){j.halt('disconnected');void Promise.resolve(j.release?.()).catch(()=>{});}}
 }

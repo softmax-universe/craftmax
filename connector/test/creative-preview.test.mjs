@@ -51,3 +51,20 @@ test('late consumed grant is released after Stop',async()=>{
  const rejected=assert.rejects(start,/cancelled/);await jobs.stop(body);finish();await rejected;
  assert.ok(calls.some(c=>c.args.op==='cancel'&&c.args.lease));assert.equal(jobs.active(body),false);jobs.close();
 });
+test('old pending Stop never cancels a successor admitted during scoped cleanup',async()=>{
+ const {c}=fixture();let unblock,oldGrant,queryDone;let attempts=0;
+ const port=()=>++attempts===1?new Promise(r=>oldGrant=r):{context,valid:()=>true};
+ port.cancel=()=>new Promise(r=>unblock=r);
+ c.act=async(op)=>op==='mc.query'?new Promise(r=>queryDone=()=>r({source:'local'})):{source:'local'};
+ const jobs=new CreativeBuilds(c,port),args={body,source:request.source,design:{revision:'v1',origin:{x:0,y:0,z:0},cells:request.placements},approval:request.approval};
+ const first=jobs.start(args),rejected=assert.rejects(first,/cancelled/),stopped=jobs.stop(body);
+ const next=await jobs.start(args);assert.equal(jobs.active(body),true);unblock();assert.equal(await stopped,null);assert.equal(jobs.active(body),true);
+ oldGrant({context,valid:()=>true});await rejected;queryDone();jobs.close();assert.ok(next.job_id);
+});
+test('cleanup retries only known-unsent paced dispositions, never uncertain sends',async()=>{
+ const {c,route}=fixture(),port=previewApproval(c),lease=await port({body,request,route});let tries=0;
+ c.act=async()=>++tries===1?{source:'local',result:{code:'paced'}}:{source:'adapter',result:{status:'done',evidence:{preview:{state:'cancelled'}}}};
+ await lease.release();assert.equal(tries,2);await lease.release();assert.equal(tries,2);
+ const {c:d,route:r}=fixture(),other=await previewApproval(d)({body,request,route:r});let sent=0;
+ d.act=async()=>{sent++;return {source:'uncertain'};};await other.release();await other.release();assert.equal(sent,1);
+});
