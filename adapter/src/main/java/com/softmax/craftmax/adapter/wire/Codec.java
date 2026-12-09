@@ -160,7 +160,7 @@ public final class Codec {
 	}
 
     /** Cap the whole UTF-8 notification, including its real envelope. Input stays immutable.
-     * Drop far scan first, then entities, then near; never mandatory observations. */
+     * Drop far scan first, then entities, near and optional owner snapshot; never mandatory observations. */
     public ObjectNode stateEvent(long seq, long at, String body, Map<String, Object> data, int cap) {
         ObjectNode n = event("mc.state", seq, at, body, data);
         ObjectNode d = (ObjectNode)n.path("params").path("data");
@@ -181,6 +181,10 @@ public final class Codec {
                 if (bytes(n) <= cap) low = mid; else high = mid - 1;
             }
             entries.removeAll(); for (int i=0;i<low;i++) entries.add(original.get(i));
+            if (bytes(n) <= cap) return n;
+        }
+        if (d.get("owner") instanceof ObjectNode owner && owner.has("snapshot")) {
+            owner.remove("snapshot");
             if (bytes(n) <= cap) return n;
         }
         throw new IllegalArgumentException("mandatory state exceeds byte cap");

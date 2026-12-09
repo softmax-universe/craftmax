@@ -624,7 +624,7 @@ class NativePortTest {
             net.minecraft.world.level.ClipContext ray=i.getArgument(0);
             assertEquals(player.getEyePosition(),ray.getFrom());
             assertEquals(player.getEyePosition().add(-6,0,0),ray.getTo());
-            assertEquals(calls.getAndIncrement()==0,ray.getBlockShape(Blocks.TALL_GRASS.defaultBlockState(),level,target).isEmpty(),"legacy collider stays unchanged; snapshot uses selectable outline");
+            assertEquals(calls.getAndIncrement()!=0,ray.getBlockShape(Blocks.TALL_GRASS.defaultBlockState(),level,target).isEmpty(),"snapshot outline first, legacy collider second");
             assertTrue(ray.getFluidShape(net.minecraft.world.level.material.Fluids.WATER.defaultFluidState(),level,target).isEmpty());
             return new BlockHitResult(new net.minecraft.world.phys.Vec3(1,64,0),net.minecraft.core.Direction.UP,target,false);
         });

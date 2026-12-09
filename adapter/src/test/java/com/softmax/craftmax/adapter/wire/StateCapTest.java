@@ -6,6 +6,28 @@ import java.util.*;
 import java.nio.charset.StandardCharsets;
 
 class StateCapTest {
+    @Test void optionalOwnerSnapshotCannotDisplaceDelegationRosterAtMinimumCap() {
+        var d=scene(0);d.put("near",List.of());d.put("entities",List.of());
+        var owner=new LinkedHashMap<String,Object>();owner.put("online",true);
+        owner.put("delegation_epoch","e".repeat(128));d.put("owner",owner);
+        var pose=Map.of("version",1,"captured_at",1,"pos",Map.of("x",0,"y",80,"z",0),
+            "yaw",0,"pitch",0,"look",Map.of("x",0,"y",0,"z",1),"looking_at",Map.of("x",1,"y",80,"z",0,"block","minecraft:stone","face","west","distance",1),
+            "entity",Map.of("id","e_cow","type","minecraft:cow","distance",0.5),"under_feet",Map.of("x",0,"y",79,"z",0,"block","minecraft:stone"));
+        boolean exercised=false;
+        for(int count=1;count<=32;count++) {
+            var delegates=new ArrayList<String>();for(int i=0;i<count;i++)delegates.add("p_"+String.format("%064d",i));
+            owner.put("delegates",delegates);owner.remove("snapshot");
+            if(codec.text(codec.event("mc.state",1,1,"h_a",d)).getBytes(StandardCharsets.UTF_8).length>2048)break;
+            owner.put("snapshot",pose);
+            if(codec.text(codec.event("mc.state",1,1,"h_a",d)).getBytes(StandardCharsets.UTF_8).length<=2048)continue;
+            var frame=codec.stateEvent(1,1,"h_a",d,2048);var out=frame.path("params").path("data");
+            assertTrue(codec.text(frame).getBytes(StandardCharsets.UTF_8).length<=2048);
+            assertEquals(codec.mapper().valueToTree(delegates),out.path("owner").path("delegates"));
+            assertFalse(out.path("owner").has("snapshot"));assertTrue(owner.containsKey("snapshot"));
+            assertTrue(Schemas.load().validate("events/mc.state.json",frame.get("params")).isEmpty());exercised=true;break;
+        }
+        assertTrue(exercised,"fixture must cross the actual whole-frame UTF-8 minimum cap");
+    }
     final Codec codec=new Codec(Schemas.load());
     Map<String,Object> scene(int n) {
         Map<String,Object> d=new LinkedHashMap<>();
