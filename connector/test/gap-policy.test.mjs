@@ -113,6 +113,40 @@ test('policy clears preparation after confirmed pre-delivery ticket validation f
   assert.equal((await runPolicy(options)).status, 'ticketed');
 });
 
+test('policy files a fresh GitHub issue after capability resolution, excluding old closed markers', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'gap-policy-github-cycle-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const issues = [];
+  const server = createServer(async (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.method === 'GET') { res.end(JSON.stringify(issues)); return; }
+    let raw = ''; for await (const chunk of req) raw += chunk;
+    const issue = { number: issues.length + 1, body: JSON.parse(raw).body,
+      html_url: `https://github.invalid/${issues.length + 1}`, state: 'closed' };
+    issues.push(issue); res.end(JSON.stringify(issue));
+  });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); });
+  const previous = process.env.GITHUB_TOKEN; process.env.GITHUB_TOKEN = 'fixture-only';
+  t.after(() => { if (previous === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = previous; });
+  const taskFile = join(dir, 'task.json'), io = new FixtureAide();
+  const options = { io, config: { ...config, factory: { capabilityMappings: { 'mc.trade': 'fixture_trade' },
+    sink: { kind: 'github', repo: 'fixture/adapter', apiUrl: `http://127.0.0.1:${server.address().port}` } } },
+    taskFile, dataDir: join(dir, 'data'), synthesizedDir: join(dir, 'skills'), once: true };
+  const command = id => writeFile(taskFile, JSON.stringify({ id, text: 'trade', requester: config.owner }));
+  await command('first');
+  assert.equal((await runPolicy(options)).ticket.id, '1');
+  await command('active-duplicate');
+  assert.equal((await runPolicy(options)).ticket.id, '1');
+  io.reg.apps[0].actuators.push({ name: 'fixture_trade', args: { type: 'object' } });
+  await runPolicy(options); io.reg.apps[0].actuators.pop();
+  await command('recurrence');
+  assert.equal((await runPolicy(options)).ticket.id, '2');
+  await command('recurrent-duplicate');
+  assert.equal((await runPolicy(options)).ticket.id, '2');
+  assert.equal(issues.length, 2);
+});
+
 test('default policy files a fresh ticket when a resolved capability disappears again', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'gap-policy-recurrence-'));
   t.after(() => rm(dir, { recursive: true, force: true }));

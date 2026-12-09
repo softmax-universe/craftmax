@@ -43,6 +43,52 @@ test('legacy file gaps dedupe while active but start a new ticket after resoluti
   assert.deepEqual(rows.map(r => r.id), [first.id, second.id]);
 });
 
+test('GitHub lookup and same-instance cache exclude explicitly resolved issues, not merely closed issues', async t => {
+  const options = await setup(t), previous = process.env.GITHUB_TOKEN;
+  process.env.GITHUB_TOKEN = 'fixture-only';
+  t.after(() => { if (previous === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = previous; });
+  const issues = [];
+  options.sink = createTicketSink({ kind: 'github', repo: 'fixture/adapter' }, { fetchImpl: async (_url, init) => {
+    if (!init.method) return Response.json(issues);
+    const row = { number: issues.length + 1, html_url: `https://github.invalid/${issues.length + 1}`,
+      body: JSON.parse(init.body).body, state: 'closed' };
+    issues.push(row); return Response.json(row);
+  } });
+  const first = await fileFactoryTicket(options);
+  // A fresh pending journal still finds the closed issue by its marker.
+  assert.equal((await fileFactoryTicket({ ...options, sink: { kind: 'github', repo: 'fixture/adapter' },
+    stateFile: join(options.stateFile, '..', 'restart.json'), fetchImpl: async () => Response.json(issues) })).id, first.id);
+  await refreshFactoryTickets({ stateFile: options.stateFile, advertisedOps: ['mc.trade'], notify: async () => {} });
+  const second = await fileFactoryTicket(options);
+  assert.notEqual(second.id, first.id);
+  assert.equal((await fileFactoryTicket(options)).id, second.id);
+  assert.equal(issues.length, 2);
+});
+
+test('webhook recurrence gets a new durable receiver identity without changing initial legacy protocol', async t => {
+  const options = await setup(t);
+  for (const legacy of [false, true]) {
+    const receiver = new Map(), keys = [];
+    const config = { [legacy ? 'type' : 'kind']: 'webhook', url: 'https://fixture.invalid/intake' };
+    const fetchImpl = async (_url, init) => {
+      const key = new Headers(init.headers).get('Idempotency-Key'), row = JSON.parse(init.body);
+      keys.push(key);
+      if (!receiver.has(key)) receiver.set(key, `ticket-${receiver.size + 1}`);
+      assert.equal(legacy ? row.dedupe_key : undefined, legacy ? key : undefined);
+      return Response.json(legacy ? { id: receiver.get(key) } : { ticket_id: receiver.get(key), url: null, status: 'created' });
+    };
+    const opts = { ...options, stateFile: join(options.stateFile, '..', `cycle-${legacy}.json`), sink: createTicketSink(config, { fetchImpl }) };
+    const first = await fileFactoryTicket(opts);
+    if (legacy) assert.equal(keys[0], 'craftmax:gap:mc.trade');
+    await refreshFactoryTickets({ stateFile: opts.stateFile, advertisedOps: ['mc.trade'], notify: async () => {} });
+    const second = await fileFactoryTicket(opts);
+    assert.notEqual(second.id, first.id);
+    assert.notEqual(keys[0], keys[1]);
+    assert.equal((await fileFactoryTicket({ ...opts, sink: createTicketSink(config, { fetchImpl }) })).id, second.id);
+    assert.equal(receiver.size, 2); assert.equal(keys.length, 2);
+  }
+});
+
 test('legacy webhook preserves Factory record, headers and receipt through canonical sink', async t => {
   const options = await setup(t);
   let calls = 0;

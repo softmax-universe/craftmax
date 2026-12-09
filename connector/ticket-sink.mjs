@@ -139,10 +139,15 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
       return headers;
     };
     preflight = (ticket, record) => { requestHeaders(ticket, record); };
-    send = async (ticket, factoryRecord) => {
+    send = async (ticket, factoryRecord, _beforeWrite, resolvedTicketIds) => {
+      // A resolved capability can disappear again. Give that new lifecycle its
+      // own receiver idempotency identity, stable across restarts and retries.
+      // Initial deliveries retain the exact pre-consolidation wire identity.
+      const lifecycleKey = resolvedTicketIds.length ? `craftmax:gap:cycle-${hash(JSON.stringify([ticket.dedupe_key, [...resolvedTicketIds].sort()]))}` : null;
+      if (lifecycleKey) ticket = { ...ticket, dedupe_key: lifecycleKey };
       // Old Factory receivers consume the durable record and return {id, url?}.
       // Keep that exchange inside this sink, not a second transport in policy.
-      const record = factoryRecordFor(ticket, factoryRecord);
+      const record = { ...factoryRecordFor(ticket, factoryRecord), ...(lifecycleKey ? { dedupe_key: lifecycleKey } : {}) };
       const headers = requestHeaders(ticket, record);
       const result = await jsonRequest(destination, { method: 'POST', headers: Object.fromEntries(headers.entries()),
         body: JSON.stringify(legacyWebhook ? record : ticket) }, timeoutMs, fetchImpl);
@@ -157,7 +162,7 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     if (config.labels !== undefined && (!Array.isArray(config.labels) || config.labels.length > 100 || config.labels.some(v => !text(v, 50)))) throw Error('invalid GitHub labels');
     const api = endpoint(config.apiUrl ?? 'https://api.github.com').replace(/\/$/, '');
     destination = `${api}/repos/${config.repo}/issues`;
-    send = async (ticket, _factoryRecord, beforeWrite) => {
+    send = async (ticket, _factoryRecord, beforeWrite, resolvedTicketIds) => {
       if (ticket.target_repo !== config.repo) throw Error('ticket target_repo differs from sink repo');
       const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json', ...credential(config.tokenEnv ?? 'GITHUB_TOKEN') };
       const marker = `<!-- craftmax-ticket:${hash(ticket.dedupe_key)} -->`;
@@ -167,7 +172,8 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
         if (page > 1000) throw Error('ticket dedupe pagination limit reached');
         const issues = await jsonRequest(`${destination}?state=all&per_page=100&page=${page}`, { headers }, timeoutMs, fetchImpl);
         if (!Array.isArray(issues)) throw Error('invalid GitHub issue list');
-        const found = issues.find(i => !i.pull_request && typeof i.body === 'string' && i.body.split('\n').includes(marker));
+        const found = issues.find(i => !i.pull_request && !resolvedTicketIds.includes(String(i.number))
+          && typeof i.body === 'string' && i.body.split('\n').includes(marker));
         if (found) return receipt({ ticket_id: String(found.number), url: found.html_url, status: 'duplicate' });
         if (issues.length < 100) break;
       }
@@ -194,7 +200,7 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     const ticket = validateInput(input);
     return serial(`${kind}:${destination}`, async () => {
       const prior = completed.get(ticket.dedupe_key);
-      if (prior && !(kind === 'file' && resolvedTicketIds.includes(prior.ticket_id))) return { ...prior, status: 'duplicate' };
+      if (prior && !resolvedTicketIds.includes(prior.ticket_id)) return { ...prior, status: 'duplicate' };
       if (kind !== 'github') await beforeWrite();
       const result = await send(ticket, factoryRecord, beforeWrite, resolvedTicketIds);
       completed.set(ticket.dedupe_key, result);
