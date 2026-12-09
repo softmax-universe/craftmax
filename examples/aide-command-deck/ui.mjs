@@ -118,7 +118,7 @@ export const sidecarHTML = String.raw`<!doctype html>
     @media(max-width:859px) {
       .sidecar { grid-template-columns:minmax(0,1fr); padding:8px; gap:6px; }
       #drawer-open,#drawer-close { display:inline-block; }
-      .identity { position:fixed; inset:0 auto 0 0; width:min(340px,90vw); z-index:40; border-radius:0; padding:14px; background:var(--panel); transform:translateX(-100%); visibility:hidden; transition:transform .18s; }
+      .identity { position:fixed; inset:0 auto 0 0; width:min(340px,90vw); z-index:40; border-radius:0; padding:14px; background:#101724; transform:translateX(-100%); visibility:hidden; transition:transform .18s; }
       body.drawer-open .identity { transform:translateX(0); visibility:visible; }
       body.drawer-open #drawer-scrim { display:block; position:fixed; inset:0; width:100%; height:100%; z-index:30; background:rgba(0,0,0,.72); border:0; border-radius:0; }
       .telemetry #factory-status,.telemetry #owner-status { display:none; }
