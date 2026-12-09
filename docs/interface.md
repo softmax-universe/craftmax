@@ -94,7 +94,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 
 | Group | Events (the host server → Softmax) | Actions (Softmax → the host server) |
 | --- | --- | --- |
-| `mc` (helpers) | `mc.clicked`, `mc.heard` (its owner's chat addressed to it), `mc.state`, `mc.stuck` | Every helper: `mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.query`, `mc.stop`, `mc.reply`. Optional: `mc.collect`, `mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.give`, `mc.craft`, `mc.smelt`, `mc.trade`, `mc.torch`, `mc.harvest`, `mc.till_sow`, `mc.feed`, `mc.breed`, `mc.interact`, `mc.ignite`, `mc.explore`, `mc.attack`, `mc.eat`, `mc.sleep` |
+| `mc` (helpers) | `mc.clicked`, `mc.heard` (its owner's chat addressed to it), `mc.state`, `mc.stuck` | Every helper: `mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.query`, `mc.stop`, `mc.reply`. Optional: `mc.preview`, `mc.collect`, `mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.give`, `mc.craft`, `mc.smelt`, `mc.trade`, `mc.torch`, `mc.harvest`, `mc.till_sow`, `mc.feed`, `mc.breed`, `mc.interact`, `mc.ignite`, `mc.explore`, `mc.attack`, `mc.eat`, `mc.sleep` |
 | `villager` | `villager.clicked` (player, data class, villager, quest state) | `villager.say` (to the clicking player only); optional reference extensions: `villager.move`, `villager.look`, `villager.say_local` |
 | `menu` | `menu.chosen` (player, helper, job, parameters) | `menu.open` (a vanilla chest menu of jobs) |
 | `body` | `body.appeared` (helper, kind, owner, claim, capabilities); `body.gone` (helper, reason, such as killed or switched off); optional `body.arrived` and `body.departed` (helper, server) | none |
@@ -124,6 +124,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.fill_area` | a box, `block`, optional `hollow` | Fill the empty cells of the box with a block the helper carries |
 | `mc.blueprint` | a named shape (`floor`, `wall`, `hut`, `pillar`), a corner, a size | Place a small standard shape. Designs saved by players come later (see the open points) |
 | `mc.craft`, `mc.smelt` | `item`, `count` | Optional survival recipe or furnace work with carried materials; actual output evidence |
+| `mc.preview` | `op`: show/status/consume/check/cancel; bounded world cells, source and revision; exact approval/lease IDs | Optional non-mutating ghost draft, owner-authenticated confirmation and revocable exact-design lease. The server chooses its owner UI and count/lifetime limits; unsupported servers do not promise this capability. |
 | `mc.interact` | `x,y,z`, `open` boolean | Optional stationary player fence-gate open/close; no general block interaction |
 | `mc.ignite` | `x,y,z` bottom minimum-coordinate interior, `axis` x/z | Optional stationary flint-and-steel lighting of a validated 2x3-interior obsidian portal; no generic fire or traversal |
 | `mc.trade` | `mode:list`, or `mode:buy`, exact observed offer, index and `times:1` | Optional visible villager offers and a single purchase with authoritative inventory delta; advertised only when supported |

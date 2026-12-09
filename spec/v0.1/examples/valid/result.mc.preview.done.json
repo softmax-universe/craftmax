@@ -1,0 +1,19 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.preview",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "preview-2",
+    "result": {
+      "status": "done",
+      "code": "previewed",
+      "note": "",
+      "evidence": {
+        "preview": {
+          "state": "cancelled"
+        }
+      }
+    }
+  }
+}

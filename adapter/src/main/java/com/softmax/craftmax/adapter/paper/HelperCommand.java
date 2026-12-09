@@ -27,6 +27,7 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage("/helper claim - claim a 16 x 16 plot here");
             sender.sendMessage("/helper spawn [name] [allay|golem] - summon your helper");
             sender.sendMessage("/helper dismiss - remove your helper");
+            sender.sendMessage("/helper preview <id> confirm|cancel|move dx dy dz|rotate turns|scale 1..4 - exact ghost revision");
             sender.sendMessage("/helper delegate add|remove <player> - host-gated trusted friend control");
             sender.sendMessage("/helper away <on|off> - allow work while away");
             sender.sendMessage("/helper pair <ABCD-EFGH> [helperName] | unpair - opt-in adult browser voice");

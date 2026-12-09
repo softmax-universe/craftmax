@@ -48,6 +48,8 @@
 
 - Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
+- CB-5: `adapter/preview.md` owns bounded owner-only glass ghost masks and exact native `preview_lease` custody. Reserve the body during asynchronous confirmation consumption; bound status pages, not only display counts. Keep the connector/controller ghost exam out of standalone partner kits.
+
 ## Suggested mechanisms
 
 - CB-3 local `mc_build`: `connector/creative-build.README.md` owns approval/digest/lease and paginated receipt semantics. Configure trusted `buildApproval`; never admit model-minted approvals. Reserve saturated-cache Stop per body; retain failed IDs but permit bounded fresh recovery. Serialize ordinary endpoint deliveries across bodies; Stop bypasses held work. Run connector/driver creative-build tests and owned Paper `--suite build`; fixture queries also respect Connector pacing.

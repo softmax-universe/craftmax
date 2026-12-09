@@ -189,6 +189,11 @@
       "file": "ops/mc.ignite.json",
       "kind": "task",
       "done_code": "ignited"
+    },
+    "mc.preview": {
+      "file": "ops/mc.preview.json",
+      "kind": "instant",
+      "done_code": "previewed"
     }
   },
   "events": {

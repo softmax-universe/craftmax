@@ -14,21 +14,24 @@ export const buildSensor={name:'mc_build_status',description:'Pull bounded typed
   pull:{args:{type:'object',additionalProperties:false,required:['body','job_id'],properties:{body,job_id:{type:'string',maxLength:36},cursor:{type:'integer',minimum:0,maximum:4096,default:0}}}}};
 export const supportsBuild=route=>BUILD_OPS.every(op=>route?.capabilities.ops.includes(op));
 export class CreativeBuilds {
-  #connector;#approve;#jobs=new Map();#bodies=new Map();#closed=false;#dispatch=Promise.resolve();
+  #connector;#approve;#jobs=new Map();#bodies=new Map();#pending=new Map();#closed=false;#dispatch=Promise.resolve();
   constructor(connector,approve){if(typeof approve!=='function')throw invalid('invalid');this.#connector=connector;this.#approve=approve;}
-  active(body){return this.#bodies.get(body)?.active===true;}
+  active(body){return this.#pending.has(body)||this.#bodies.get(body)?.active===true;}
   async start(envelope) {
     if(!object(envelope)||Object.keys(envelope).some(k=>!['body','deadline_s','source','placements','design','approval'].includes(k)))throw invalid('invalid');
     const {body,deadline_s=300,...args}=envelope,route=this.#connector.routes.get(body);
     if(this.#closed||!supportsBuild(route))throw invalid('not_found');
     if(this.active(body))throw invalid('busy');
-    if(this.#jobs.size>=128)throw invalid('capacity');
+    if(this.#jobs.size+this.#pending.size>=128)throw invalid('capacity');
     if(!Number.isInteger(deadline_s)||deadline_s<1||deadline_s>3600)throw invalid('invalid');
     const request=buildRequest(args);
     // The trusted port atomically consumes approval bound to owner/session,
     // digest/revision/source/claim. It returns fresh context + a restrictive
     // synchronous lease predicate, never an action or pre-made receipt.
-    const lease=this.#approve({body,request:structuredClone(request),route});
+    const pending={};this.#pending.set(body,pending);
+    try {
+    const lease=await this.#approve({body,request:structuredClone(request),route});
+    if(this.#pending.get(body)!==pending)throw invalid("cancelled");
     if(!lease||typeof lease.valid!=='function'||lease.valid()!==true)throw invalid('approval_required');
     const valid=()=>!this.#closed&&this.#connector.routes.get(body)===route&&supportsBuild(route)&&lease.valid()===true;
     let job;
@@ -38,6 +41,7 @@ export class CreativeBuilds {
       let release;
       if(!safetyStop){const previous=this.#dispatch;this.#dispatch=new Promise(r=>{release=r;});await previous;}
       try {
+        if(!safetyStop&&typeof lease.refresh==="function"&&await lease.refresh()!==true)return {source:"local"};
         const s=this.#connector.servers.get(route.server);
         while(!safetyStop) {
           if(!valid()||!admit())return {source:'local'};
@@ -46,7 +50,7 @@ export class CreativeBuilds {
           if(wait<=0)break;
           await new Promise(r=>setTimeout(r,Math.ceil(wait)+1));
         }
-        return await this.#connector.act(a.kind,body,a.payload,{deadline_s:10,safetyStop,
+        return await this.#connector.act(a.kind,body,a.payload,{deadline_s:10,safetyStop,...(!safetyStop&&lease.previewLease?{previewLease:lease.previewLease}:{}),
           admit:safetyStop?()=>this.#connector.routes.get(body)===route:()=>valid()&&admit()});
       } finally {release?.();}
     };
@@ -54,6 +58,7 @@ export class CreativeBuilds {
     if(!valid())throw invalid('approval_required');
     this.#jobs.set(job.id,job);this.#bodies.set(body,job);
     void job.run();return job.snapshot();
+    } finally {if(this.#pending.get(body)===pending)this.#pending.delete(body);}
   }
   status(p) {
     if(!object(p)||Object.keys(p).some(k=>!['body','job_id','cursor'].includes(k)))throw invalid('invalid');
@@ -61,7 +66,7 @@ export class CreativeBuilds {
     if(!job||job.body!==p.body)throw invalid('not_found');
     return job.snapshot(p.cursor??0);
   }
-  async stop(body) {const job=this.#bodies.get(body);return job?.active?job.stop():null;}
-  gone(body){this.#bodies.get(body)?.halt('disconnected');}
-  close(){this.#closed=true;for(const j of this.#jobs.values())j.halt('disconnected');}
+  async stop(body) {this.#pending.delete(body);const job=this.#bodies.get(body);return job?.active?job.stop():null;}
+  gone(body){this.#pending.delete(body);this.#bodies.get(body)?.halt('disconnected');}
+  close(){this.#closed=true;this.#pending.clear();for(const j of this.#jobs.values())j.halt('disconnected');}
 }

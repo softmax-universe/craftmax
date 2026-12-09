@@ -46,6 +46,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private final AiVillagers villagers;
     private final ActionAudit audit;
     private VoiceBridge voice;
+    private GhostPreviews previews;
     private final DelegationCommands delegation;
     private String sessionId;
     private Endpoint endpoint;
@@ -161,6 +162,12 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     void start(Endpoint endpoint) {
         this.endpoint = endpoint;
+        previews = new GhostPreviews(plugin, id -> {
+            Body b=bodies.get(id); if(b==null||!b.entity.isValid()||b.player()==null||connection==null||!endpoint.connected(connection)||kills.killed(id)||!opening.allows(b.owner)||!auditHealthy()||b.claimBox()==null||!b.player().getWorld().equals(b.entity.getWorld()))return null;
+            var box=b.claimBox();var binding=new BuildPreview.Binding(id,b.owner.toString(),sessionId,box.toString()+b.entity.getUniqueId());
+            var at=b.entity.getLocation();Map<String,Object> context=new LinkedHashMap<>();context.put("moves",b.walker()?"walk":"fly");context.put("inventory_stacks",b.walker()?9:1);context.put("reach",4);context.put("claim",Map.of("min",box.min().wire(),"max",box.max().wire()));context.put("pos",point(at).wire());
+            return new GhostPreviews.Host(binding,b.player(),b.entity.getWorld(),context,p -> b.claimedBlock(new AreaWork.Cell(p.x(),p.y(),p.z())));
+        });
         villagers.start(endpoint);
         if (plugin.getConfig().getBoolean("voice.enabled", false)) {
             try {
@@ -281,6 +288,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     private List<String> advertisedOps(Body body) {
         List<String> ops = new ArrayList<>(OPS);
+        ops.add("mc.preview");
         for (String op : List.of("mc.clear_area", "mc.fill_area", "mc.blueprint", "mc.collect", "mc.torch", "mc.harvest", "mc.till_sow", "mc.explore", "mc.craft", "mc.smelt"))
             if ((!op.equals("mc.till_sow") || body.walker()) && plugin.getConfig().getBoolean("optional-acts." + op.substring(3), false)) ops.add(op);
         return List.copyOf(ops);
@@ -304,7 +312,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         });
     }
     @Override public void opened(Object c) {
-        menus.closeAll();
+        menus.closeAll(); previews.clear();
         if (connection != null && connection != c) for (Body b : bodies.values()) b.runner.cancel("disconnected");
         for (Body b : bodies.values()) b.clearSelection();
         if (voice != null) voice.clear();
@@ -316,7 +324,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     @Override public void closed(Object c) {
         CloseDiagnostic.record("paper-close-entry", c, "session=" + sessionId + " current=" + (connection == c));
         if (connection != c) return;
-        connection = null;
+        connection = null; previews.clear();
         if (voice != null) voice.clear();
         villagers.closed();
         menus.disconnected();
@@ -373,10 +381,12 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (!a.op().equals("mc.stop")) {
             boolean reqOwner = plugin.getConfig().getBoolean("require-owner-online", true);
             String gate = reqOwner ? b.away.runningRefusal() : null;
-            if (gate == null && b.runner.activeId() != null && !Set.of("mc.query", "mc.reply", "menu.open").contains(a.op())) gate = "busy";
+            if (gate == null && b.runner.activeId() != null && !Set.of("mc.query", "mc.preview", "mc.reply", "menu.open").contains(a.op())) gate = "busy";
             if (gate == null && reqOwner) gate = b.away.admit();
             if (gate != null) { audited.accept(Result.rejected(gate, "away work or task admission refused")); return; }
         }
+        if (a.op().equals("mc.preview")) { previews.track(b.id); audited.accept(previews.act(a)); return; }
+        if (previews!=null&&!previews.permits(a)) { audited.accept(Result.rejected("authority_revoked","preview lease revoked or different cells")); return; }
         if (a.op().equals("menu.open")) { menus.open(a, b.player(), audited); return; }
         if (a.op().equals("mc.reply")) {
             Player owner = b.player();
@@ -390,9 +400,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         // A runtime's confirmed Stop is also a menu replacement barrier. A
         // still-open old Stop button must not cancel one step of a newer job
         // while leaving its external multi-step continuation alive.
-        if (a.op().equals("mc.stop")) menus.closeBody(b.id);
+        if (a.op().equals("mc.stop")) { menus.closeBody(b.id); if (previews!=null) previews.stopDraft(b.id); }
         // Never relabel an executing task with a rejected incoming action.
-        if (a.op().equals("mc.stop") || b.runner.activeId()==null) b.delegatedAction=a.delegation();
+        if (a.op().equals("mc.stop") || b.runner.activeId()==null) { b.delegatedAction=a.delegation(); b.previewLease=a.previewLease(); }
         b.runner.submit(a, audited);
         if (a.id().equals(b.runner.activeId())) {
             b.visualAction = a.op();
@@ -411,6 +421,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (b != null) state(b);
     }
     void tick() {
+        if (previews != null) previews.tick();
         if (voice != null) voice.prune();
         if (!terrainReady()) return;
         villagers.tick();
@@ -520,7 +531,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
     }
     void shutdown() {
-        delegation.close();
+        delegation.close(); if (previews != null) previews.clear();
         if (voice != null) voice.shutdown();
         villagers.shutdown();
         menus.closeAll();
@@ -543,6 +554,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (!(sender instanceof Player player)) { sender.sendMessage("helper: player command"); return true; }
         Body existing = bodies.values().stream().filter(b -> b.owner.equals(player.getUniqueId())).findFirst().orElse(null);
         switch (args[0]) {
+            case "preview" -> { return previews.command(player,args); }
             case "delegate" -> { return delegation.command(player,args); }
             case "unpair" -> {
                 if (args.length != 1) return false;
@@ -569,6 +581,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 player.sendMessage("helper: away " + args[1]);
             }
             case "claim" -> {
+                if (previews!=null) previews.cancelOwner(player.getUniqueId());
                 for (Body b : bodies.values()) if (b.owner.equals(player.getUniqueId())) { b.clearSelection(); menus.closeBody(b.id); }
                 Location l = player.getLocation(); String path = "claims." + player.getUniqueId();
                 index.set(path + ".world", l.getWorld().getUID().toString());
@@ -706,7 +719,6 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         sender.sendMessage("helper: opening " + next.mode() + (next.mode().equals("share") ? " " + next.percent() : ""));
         return true;
     }
-    // Demo-only two-corner stick UI. the host server chooses its production selection UI.
     @EventHandler public void select(org.bukkit.event.player.PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND || event.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK
             || event.getItem() == null || event.getItem().getType() != Material.STICK) return;
@@ -766,7 +778,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
     }
     @EventHandler public void worldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) { clearSelection(event.getPlayer()); }
-    private void clearSelection(Player p) { menus.close(p.getUniqueId()); for (Body b : bodies.values()) if (b.owner.equals(p.getUniqueId())) b.clearSelection(); }
+    private void clearSelection(Player p) { if (previews!=null) previews.cancelOwner(p.getUniqueId()); menus.close(p.getUniqueId()); for (Body b : bodies.values()) if (b.owner.equals(p.getUniqueId())) b.clearSelection(); }
     @EventHandler(ignoreCancelled = true) public void clicked(PlayerInteractEntityEvent event) {
         if (event instanceof ContainerWorld.TransferInteraction) return;
         for (Body b : bodies.values()) if (b.entity.equals(event.getRightClicked())) {
@@ -838,7 +850,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         boolean walker() { return entity instanceof IronGolem; }
         String kind() { return walker()?"golem":"allay"; }
         final TaskRunner runner;
-        Map<String,String> delegatedAction=Map.of();
+        Map<String,String> delegatedAction=Map.of(); String previewLease="";
         final AwayWork away;
         Player actor; // attribution only: never use this retained offline reference for UI/presence.
         final BlockWorld blockWorld;
@@ -902,6 +914,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         Player player() { return away.online() ? Bukkit.getPlayer(owner) : null; }
         Player protectionActor() { return workRefusal() == null ? (player() != null ? player() : actor) : null; }
         public String workRefusal() {
+            if (previews!=null&&!previews.valid(id,previewLease))return "authority_revoked";
             if (!delegation.valid(owner,delegatedAction,HelperBodies.this::playerId)) return "authority_revoked";
             if (!terrainHealthy) return "killed";
             return plugin.getConfig().getBoolean("require-owner-online", true) ? away.runningRefusal() : null;

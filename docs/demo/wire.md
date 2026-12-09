@@ -96,7 +96,7 @@ do not mix raw action sends with paced sends on a connection expecting a guarant
 
 ## One task at a time
 
-`mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.give`, `mc.view_container`, `mc.pickup`, `mc.clear_area`, `mc.fill_area` and `mc.blueprint` and all nine optional survival/farming operations are **tasks**: a helper runs one at a time. A task sent while another runs is `rejected` / `busy`. `mc.stop`, `mc.query`, `mc.reply`, `menu.open` and `villager.say` are **instant**: they are accepted at any time and don't interrupt a task (except that `mc.stop` cancels it).
+`mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.give`, `mc.view_container`, `mc.pickup`, `mc.clear_area`, `mc.fill_area` and `mc.blueprint` and all nine optional survival/farming operations are **tasks**: a helper runs one at a time. A task sent while another runs is `rejected` / `busy`. `mc.stop`, `mc.query`, `mc.preview`, `mc.reply`, `menu.open` and `villager.say` are **instant**: they are accepted at any time and don't interrupt a task (except that `mc.stop` cancels it).
 
 ## Events
 
@@ -156,6 +156,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.attack` | Hostile `mob`, optional `kill` | Authorized hostile attacked, requested kill confirmed (`attacked`) | `mob`, `killed` |
 | `mc.eat` | optional food `item` | Confirmed safe food consumed (`eaten`) | Actual `item`, `count` |
 | `mc.sleep` | none or complete `x,y,z` | Slept in an owned perceived bed and woke (`slept`) | `slept: true` |
+| `mc.preview` | Optional: `op` show/status/consume/check/cancel; show has `source`, world `placements`, `revision`; consume needs exact owner `approval` + `digest`; check needs `lease` + `digest`; status accepts `cursor` | Translucent draft mask/owner approval lifecycle (`previewed`); never places terrain or consumes stock | `preview`: state/id/revision/digest/source/count, <=64 paged cells, next_cursor; confirmed approval or consumed lease/context. Owner confirms/edits through server UI, never wire-supplied player identity. |
 | `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities` or `clear_path` | The read-only question is answered (`queried`) | The answer in the result, not a separate event |
 | `mc.stop` | none | Always (`stopped`). The cancelled task gets its own result: `cancelled` / `stopped` | `cancelled` (the task's `id` or `null`) |
 | `mc.reply` | `text` | The owner was shown a line (`shown`) | `shown` (the text after moderation), `moderation` (`passed` or `rewritten`) |
@@ -364,7 +365,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed` | See the table above |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
 | `rejected` | `owner_away` | Owner offline with away work off |

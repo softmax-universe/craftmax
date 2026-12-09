@@ -1,0 +1,333 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.preview.json",
+  "title": "Optional owner-confirmed ghost preview",
+  "description": "Translucent draft voxel mask, no terrain or inventory effects. show/status/consume/check/cancel; confirmation and edits ONLY via authenticated owner UI. Mandatory exact revision approval before local build. Unsupported adapters must not bypass preview. Status cells paginated at 64.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "properties": {
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    },
+    "args": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "enum": [
+            "show",
+            "status",
+            "consume",
+            "check",
+            "cancel"
+          ]
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": -29999968,
+              "maximum": 29999968
+            },
+            "y": {
+              "type": "integer",
+              "minimum": -2047,
+              "maximum": 2045
+            },
+            "z": {
+              "type": "integer",
+              "minimum": -29999968,
+              "maximum": 29999968
+            }
+          }
+        },
+        "placements": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4096,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "z",
+              "block"
+            ],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": -29999968,
+                "maximum": 29999968
+              },
+              "y": {
+                "type": "integer",
+                "minimum": -2047,
+                "maximum": 2045
+              },
+              "z": {
+                "type": "integer",
+                "minimum": -29999968,
+                "maximum": 29999968
+              },
+              "block": {
+                "type": "string",
+                "pattern": "^minecraft:[a-z0-9_]+$"
+              }
+            }
+          }
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "approval": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "lease": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "cursor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4096
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "oneOf": [
+        {
+          "properties": {
+            "op": {
+              "const": "show"
+            },
+            "source": {},
+            "placements": {},
+            "revision": {}
+          },
+          "required": [
+            "op",
+            "source",
+            "placements",
+            "revision"
+          ]
+        },
+        {
+          "properties": {
+            "op": {
+              "const": "status"
+            }
+          },
+          "required": [
+            "op"
+          ]
+        },
+        {
+          "properties": {
+            "op": {
+              "const": "consume"
+            },
+            "approval": {},
+            "digest": {}
+          },
+          "required": [
+            "op",
+            "approval",
+            "digest"
+          ]
+        },
+        {
+          "properties": {
+            "op": {
+              "const": "check"
+            },
+            "lease": {},
+            "digest": {}
+          },
+          "required": [
+            "op",
+            "lease",
+            "digest"
+          ]
+        },
+        {
+          "properties": {
+            "op": {
+              "const": "cancel"
+            }
+          },
+          "required": [
+            "op"
+          ]
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "done": {
+      "type": "object",
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "const": "done"
+        },
+        "code": {
+          "const": "previewed"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "preview"
+          ],
+          "properties": {
+            "preview": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "state"
+              ],
+              "properties": {
+                "state": {
+                  "enum": [
+                    "draft",
+                    "confirmed",
+                    "leased",
+                    "cancelled"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "revision": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                },
+                "source": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "x",
+                    "y",
+                    "z"
+                  ],
+                  "properties": {
+                    "x": {
+                      "type": "integer",
+                      "minimum": -29999968,
+                      "maximum": 29999968
+                    },
+                    "y": {
+                      "type": "integer",
+                      "minimum": -2047,
+                      "maximum": 2045
+                    },
+                    "z": {
+                      "type": "integer",
+                      "minimum": -29999968,
+                      "maximum": 29999968
+                    }
+                  }
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4096
+                },
+                "cells": {
+                  "type": "array",
+                  "maxItems": 64,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "x",
+                      "y",
+                      "z",
+                      "block"
+                    ],
+                    "properties": {
+                      "x": {
+                        "type": "integer",
+                        "minimum": -29999968,
+                        "maximum": 29999968
+                      },
+                      "y": {
+                        "type": "integer",
+                        "minimum": -2047,
+                        "maximum": 2045
+                      },
+                      "z": {
+                        "type": "integer",
+                        "minimum": -29999968,
+                        "maximum": 29999968
+                      },
+                      "block": {
+                        "type": "string",
+                        "pattern": "^minecraft:[a-z0-9_]+$"
+                      }
+                    }
+                  }
+                },
+                "cursor": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4096
+                },
+                "next_cursor": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 4096
+                },
+                "approval": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "lease": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "context": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,6 +2,7 @@
 // Contract: aide-sdk v0.6.0 PROTOCOL.md; aide-harness-v4 a95c881.
 import { EventEmitter } from 'node:events';
 import {CreativeBuilds,buildActuator,buildSensor,supportsBuild} from './creative-build.mjs';
+import {previewApproval} from './creative-preview.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../driver/src/schema.mjs';
@@ -154,8 +155,9 @@ export class Aide2Bridge extends EventEmitter {
     if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
     Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
     if(buildApproval !== undefined && typeof buildApproval !== 'function')throw Error('invalid build approval port');
-    this.buildApproval=buildApproval;
-    this.builds=buildApproval ? new CreativeBuilds(connector,buildApproval) : null;
+    this.explicitBuildApproval=!!buildApproval;
+    this.buildApproval=buildApproval??previewApproval(connector);
+    this.builds=new CreativeBuilds(connector,this.buildApproval);
     this.#token = token;
     this.running = false; this.epoch = 0; this.bound = false; this.present = null;
     this.registered = null; this.registering = false; this.emptyCatalogTimer = null;
@@ -271,7 +273,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
-    const params = registration(this.connector, this.app, {builds:!!this.builds}), encoded = registrationDigest(params);
+    const params = registration(this.connector, this.app, {builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }

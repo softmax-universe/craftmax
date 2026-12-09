@@ -83,7 +83,7 @@ class HelperCommandTest {
         assertTrue(command.onCommand(sender(false, bare), null, "helper", new String[0]));
         assertTrue(command.onCommand(sender(false, help), null, "helper", new String[]{"help"}));
         assertEquals(bare, help);
-        assertEquals(8, help.size());
+        assertEquals(9, help.size());
         String text = String.join("\n", help);
         for (String part : List.of("claim", "spawn [name] [allay|golem]", "dismiss", "away <on|off>", "help"))
             assertTrue(text.contains("/helper " + part));

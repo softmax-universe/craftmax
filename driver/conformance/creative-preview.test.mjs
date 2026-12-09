@@ -1,0 +1,96 @@
+// Owned disposable Paper only: no inference. RCON arranges/asserts, never builds.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {fixture,until,command,owner,sleep} from './fixture.mjs';
+import {Connector} from '../../connector/index.mjs';
+import {endpointConfig} from '../src/client.mjs';
+import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+import {blockViews} from './blocks-fixture.mjs';
+import {CreativeBuilds} from '../../connector/creative-build.mjs';
+import {previewApproval} from '../../connector/creative-preview.mjs';
+import {buildRequest} from '../src/creative-build-job.mjs';
+const source={x:-6,y:78,z:7},placements=[{x:0,y:78,z:0,block:'minecraft:oak_planks'},{x:1,y:78,z:0,block:'minecraft:oak_planks'}];
+const args={source,placements,revision:'ghost-v1'};
+async function production(t,f) {
+ const config=JSON.parse(readFileSync(process.env.CRAFTMAX_CONFIG??new URL('./config.demo.json',import.meta.url),'utf8'));
+ const ep=endpointConfig(config),root=mkdtempSync(join(tmpdir(),'cb5-paper-'));
+ const c=new Connector({servers:[{id:'reference',url:ep.url,token:ep.token}],minIntervalMs:1,textSafety:{root,context:()=>({owner:f.data.owner.player,available:true,policy:{data_class:'minor',reply_chars:{minor:512,adult:512},owner_online:true,reply_allowed:true}})}});
+ t.after(()=>{c.stop();rmSync(root,{recursive:true,force:true});});c.start();await until(()=>c.routes.has(f.body));
+ f.c={routes:c.routes,servers:c.servers,options:c.options,close:()=>c.stop(),violations:[],act:async(...args)=>{await sleep(100);return c.act(...args);}};
+}
+async function preview(f,p){const r=await f.c.act('mc.preview',f.body,p);assert.equal(r.result?.status,'done',JSON.stringify(r));return r.result.evidence.preview;}
+async function displays(f,n){await until(()=>f.o.entities('block_display').length===n);assert.match(await f.r.run(`execute if entity @e[type=block_display,tag=craftmax_preview]`),n?/Test passed/:/Test failed/);}
+async function stock(f,n){
+ const rows=[];for(let slot=0;slot<27;slot++) {
+  const text=await f.r.run(`data get block -6 78 7 Items[{Slot:${slot}b}]`);if(/Found no elements|No elements/.test(text))continue;
+  const item=text.match(/id: "([^"]+)"/)?.[1],count=Number(text.match(/count: (\d+)/)?.[1]);assert.ok(item&&count,text);rows.push({slot,item,count});
+ }
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),10000),bot=f.o.bot;
+ try{await Promise.all([once(bot,'forcedMove',{signal:abort.signal}),f.r.run('tp Owner -6 78 5')]);}finally{clearTimeout(timer);abort.abort();}
+ const Vec=bot.entity.position.constructor,win=await bot.openContainer(bot.blockAt(new Vec(-6,78,7)));
+ const actual=()=>win.containerItems().map(i=>({slot:i.slot,item:`minecraft:${i.name}`,count:i.count})).sort((a,b)=>a.slot-b.slot);
+ try{await until(()=>JSON.stringify(actual())===JSON.stringify(rows));assert.deepEqual(actual(),rows);}finally{await win.close();}
+ assert.deepEqual(rows,n?[{slot:0,item:'minecraft:oak_planks',count:n}]:[],'source stock conservation (owner + individual RCON slots)');
+}
+
+test('CB-5 Paper: owner-only ghost, exact approval/edit fences, confirmed survival build and cleanup',{timeout:300000},async t=>{
+ const f=await fixture(t);assert.ok(f.data.capabilities.ops.includes('mc.preview'));
+ const old=f.c;old.close();await old.whenClosed();await production(t,f);
+ await f.r.run('tp Owner -6 78 -6');
+ await f.r.run('gamerule doMobSpawning false');await f.r.run('kill @e[type=item]');
+ await f.r.run('setblock -6 78 7 chest');await f.r.run('data merge block -6 78 7 {Items:[{Slot:0b,id:"minecraft:oak_planks",count:2}]}');
+ const other=await owner({username:'Neighbor'});t.after(()=>other.quit());await f.r.run('tp Neighbor 3 78 3');
+ const p=await preview(f,{op:'show',...args});await displays(f,2);
+ const req=buildRequest({source,design:{revision:args.revision,origin:{x:0,y:0,z:0},cells:placements},approval:'pending'});
+ assert.equal(p.digest,req.digest,'Java canonical request digest matches actual controller request');
+ await sleep(300);assert.equal(other.entities('block_display').length,0,'foreign client never receives ghost');
+ for(const c of placements)await blockViews(f,c,'minecraft:air');await stock(f,2);
+ let denied=await f.c.act('mc.preview',f.body,{op:'consume',approval:'invented',digest:p.digest});assert.equal(denied.result.code,'authority_revoked');
+ await command(other,`/helper preview ${p.id} confirm`,'stale or foreign');assert.equal((await preview(f,{op:'status'})).state,'draft');
+ await command(f.o,`/helper preview ${p.id} confirm`,'confirmed');const approved=await preview(f,{op:'status'});assert.equal(approved.state,'confirmed');
+ await command(f.o,`/helper preview ${p.id} move 0 0 1`,'Ghost draft');const moved=await preview(f,{op:'status'});assert.notEqual(moved.id,p.id);assert.equal(moved.state,'draft');assert.notEqual(moved.digest,p.digest);
+ denied=await f.c.act('mc.preview',f.body,{op:'consume',approval:approved.approval,digest:p.digest});assert.equal(denied.result.code,'authority_revoked');
+ await command(f.o,`/helper preview ${p.id} confirm`,'stale or foreign');
+ await command(f.o,`/helper preview ${moved.id} rotate 1`,'Ghost draft');let edited=await preview(f,{op:'status'});assert.equal(edited.count,2);
+ await command(f.o,`/helper preview ${edited.id} scale 2`,'Ghost draft');edited=await preview(f,{op:'status'});assert.equal(edited.count,16);await displays(f,16);
+ await command(f.o,`/helper preview ${edited.id} cancel`,'cancelled');await displays(f,0);await stock(f,2);
+ // Fresh exact artifact, then execute the unchanged typed survival controller.
+ const final=await preview(f,{op:'show',...args});await command(f.o,`/helper preview ${final.id} confirm`,'confirmed');
+ const confirmation=await preview(f,{op:'status'});
+ const jobs=new CreativeBuilds(f.c,previewApproval(f.c));t.after(()=>jobs.close());
+ const out=await jobs.start({body:f.body,source,design:{revision:args.revision,origin:{x:0,y:0,z:0},cells:placements},approval:confirmation.approval});
+ await displays(f,0);
+ const done=await until(()=>{const x=jobs.status({body:f.body,job_id:out.job_id});if(!jobs.active(f.body))return x;},60000);
+ assert.equal(done.done,true,JSON.stringify(done));assert.equal(done.placed,2);for(const c of placements)await blockViews(f,c,c.block);await stock(f,0);
+ assert.match(await f.r.run('execute if entity @e[type=item]'),/Test failed/);const inv=await f.c.act('mc.query',f.body,{what:'inventory'});assert.deepEqual(inv.result.evidence.inventory,[]);
+ assert.equal(done.cells.filter(c=>c.receipt?.op==='mc.place'&&c.receipt.code==='placed').length,2);
+ await f.r.run('item replace block -6 78 7 container.0 with minecraft:oak_planks 1');await assert.rejects(stock(f,0),/source stock conservation/);
+ await f.r.run('item replace block -6 78 7 container.0 with minecraft:air');await stock(f,0);
+ await assert.rejects(jobs.start({body:f.body,source,design:{revision:args.revision,origin:{x:0,y:0,z:0},cells:placements},approval:confirmation.approval}),/approval_required/);
+ // Native final-effect fence: even an already consumed lease is not reusable after cancel.
+ const activeLease=await preview(f,{op:'status'});
+ const wrong=await f.c.act('mc.place',f.body,{...placements[0],block:'minecraft:stone'},{previewLease:activeLease.lease});assert.equal(wrong.result.code,'authority_revoked');
+ await command(f.o,`/helper preview ${activeLease.id} cancel`,'cancelled');
+ const stale=await f.c.act('mc.place',f.body,placements[0],{previewLease:activeLease.lease});assert.equal(stale.result.code,'authority_revoked');
+ for(const c of placements)await blockViews(f,c,c.block);
+ // Connection replacement and owner disconnect both remove all displays.
+ await preview(f,{op:'show',...args});await displays(f,2);f.c.close();await displays(f,0);
+ await production(t,f);
+ await preview(f,{op:'show',...args});await displays(f,2);f.o.quit();
+ await until(async()=>/Test failed/.test(await f.r.run('execute if entity @e[type=block_display,tag=craftmax_preview]')));
+ assert.deepEqual(f.c.violations,[]);
+ t.diagnostic('ghost N=2; foreign visibility=0; edit N=16; stale/foreign/duplicate grants refused; confirmed build=2/2; source2+hand0+world0+drops0 -> source0+hand0+world2+drops0; cancel/transport/owner cleanup=0');
+});
+
+test('CB-5 Paper: idle ghost expires within server hard lifetime; malformed cells never spawn',{timeout:150000},async t=>{
+ const f=await fixture(t);const p=await preview(f,{op:'show',...args});await displays(f,2);
+ const bad=await f.c.act('mc.preview',f.body,{op:'show',...args,placements:[placements[0],placements[0]]});assert.equal(bad.result.code,'invalid_region');
+ // The invalid replacement did not create extra entities. No polling drives expiry.
+ await sleep(120500);await displays(f,0);
+ const expired=await f.c.act('mc.preview',f.body,{op:'consume',approval:'expired',digest:p.digest});assert.equal(expired.result.code,'authority_revoked');
+ for(const c of placements)await blockViews(f,c,'minecraft:air');
+ t.diagnostic('server-tick expiry <=120s (+ observation allowance), zero terrain mutation; duplicate cells rejected');
+});
