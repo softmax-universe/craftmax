@@ -81,7 +81,7 @@ another, so an id you kept from an earlier day may no longer be live.
 | Sensor | How | Gives |
 | --- | --- | --- |
 | `mc_state` | Pull with `{}` or `{"body": "h_..."}`, or subscribe | Position, inventory, nearby blocks and entities, the owner's position, and the task that is running |
-| `mc_query` | Pull with `{"body": "h_...", "deadline_s": 10, "args": {"what": "inventory"}}` | A fresh answer to one question. `what` is `inventory`, `nearest_blocks`, `entities` or `clear_path` |
+| `mc_query` | Pull with `{"body": "h_...", "deadline_s": 10, "args": {"what": "inventory"}}` | A fresh answer to one question. `what` is `inventory`, `nearest_blocks`, `entities`, `clear_path` or `ground` |
 | `mc_heard` | Subscribe | What the owner says to the helper in game chat |
 
 `mc_query` always takes the full form with `body`, `deadline_s` and `args`.
@@ -199,6 +199,10 @@ Never guess body or player IDs. Discover live bodies from mc_state / body_appear
 ### stateGuide
 
 Subscribe to mc_state for live state. Treat mc_state as subscribe-only unless this hello explicitly advertises pull; an advertised pull reads cached state, not a fresh world query. Use pull mc_query with {body, deadline_s, args: {what: "inventory"}} for an inventory query; mc_query is a pull sensor, not an actuator.
+
+### clearGuide
+
+For "clear the structures", preserve the ground, not all matching stone. First pull mc_query with {body, deadline_s: 10, args: {what: "ground"}} from an open ground column next to the structures. ground.pos.y is a local support block Y, not feet Y or a terrain classifier: a roof is a roof, and null means unknown. Confirm the surface against visible neighbouring floor cells; if unknown, on a roof, uneven, or ambiguous, ask the owner for the protected floor Y before clearing. Set floor_y to that confirmed surface Y and the box bottom to surface+1. Keep that floor fixed throughout all chunks of the same clearing job; never lower it as the helper descends. Example confirmed ground Y=76: {x:1,y:77,z:1,x2:3,y2:79,z2:3,floor_y:76}. Every cell at or below floor_y is excluded by the adapter, even if the box accidentally overlaps it. Use at most 96 cells in the original box per action. Do not substitute mc_collect or unbounded mc_dig to clear structures; ground excavation requires explicit owner intent and a separately confirmed lower bound. Verify all structure cells are air and the floor unchanged; terminal receipts cover only eligible cells and are not proof about omitted cells.
 
 ### followGuide
 

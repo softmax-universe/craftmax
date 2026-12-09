@@ -303,8 +303,27 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
                 return row;
             }).toList();
     }
+    Map<String,Object> ground() {
+        BlockPos feet = entity.blockPosition();
+        return GroundQuery.observe(feet.getX(), feet.getY(), feet.getZ(), new GroundQuery.Port() {
+            public boolean available(int x, int y, int z) {
+                BlockPos p = new BlockPos(x, y, z);
+                return level().isInWorldBounds(p) && level().hasChunkAt(p) && claimed(p);
+            }
+            public String solidBlock(int x, int y, int z) {
+                BlockPos p = new BlockPos(x, y, z);
+                BlockState state = level().getBlockState(p);
+                return state.isSolid() ? blockId(state) : null;
+            }
+            public boolean visible(int x, int y, int z) {
+                return FabricBody.this.visible(new net.minecraft.world.phys.Vec3(x + .5, y + .999, z + .5),
+                    new BlockPos(x, y, z), 16);
+            }
+        });
+    }
     @Override public Map<String,Object> query(String what) {
         return switch (what) {
+            case "ground" -> ground();
             case "inventory" -> Map.of("what",what,"inventory",inventory());
             case "nearest_blocks" -> Map.of("what",what,"blocks",scan(16,256));
             case "entities" -> Map.of("what",what,"entities",entities());

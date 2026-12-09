@@ -63,7 +63,7 @@ Other protocol errors leave the connection open. Replacement closes with `4003`.
 - `owner`: `{player?,online,pos?,away_work?,delegates?,delegation_epoch?,snapshot?}`. `player` is the authoritative owning player ID (also available while offline); legacy `pos` is an integer cell, only when visible. Optional `snapshot` is the adapter-captured owner context below, never a nearby player's gaze.
 - `near` and `scan`: arrays of `{pos,block}`; `entities`: an array of `{kind,pos,player?,data_class?}`. Blocks/items use namespaced resource IDs. Arrays have schema bounds and share the 64 KB frame cap.
 - `task`: the running action `id` or `null`.
-- Query evidence contains `what` and exactly its answer: `blocks` for `nearest_blocks`, `inventory`, `entities`, boolean `clear` for `clear_path`, or `owner_snapshot` for `owner`. World answers use the visibility-bounded scan, not a separate event or cursor.
+- Query evidence contains `what` and exactly its answer: `blocks` for `nearest_blocks`, `inventory`, `entities`, boolean `clear` for `clear_path`, nullable `ground` for `ground`, or `owner_snapshot` for `owner`. World answers use the visibility-bounded scan, not a separate event or cursor.
 
 Owner context extension (snapshot version 1, additive within the reference profile):
 
@@ -75,6 +75,7 @@ Owner context extension (snapshot version 1, additive within the reference profi
 - Unit-vector length and entity-before-block occlusion are native producer guarantees, not cross-field constraints enforced by JSON Schema. Schema validation bounds each numeric component; it does not establish physical truth or authorize a caller-supplied snapshot.
 - Owner commands capture context on the adapter's server thread as the command is handled, not from a previous state packet. `mc.query {what:"owner"}` returns fresh `evidence: {what:"owner",owner_snapshot}` without occupying or stopping a running task. A successful query returns null if the owner is unavailable; normal host work policy may instead refuse (for example `owner_away` when away work is off). It never returns a stale saved pose. Frontends cannot supply a pose in the query. State snapshots are observations, not command-time evidence.
 - Only the helper's own owner is sampled. Other players' gaze is not added to entity observations. Delegate utterances do not include the owner's snapshot. Delegated owner queries never disclose pose: ordinary safety, away-work and owner-priority admission may refuse first (for example `busy` during owner work); otherwise they refuse with `authority_revoked`. Owner pose is not a delegated capability. All targets remain subject to ordinary capability, claim, reach and protection checks.
+- Query evidence contains `what` and exactly its answer: `blocks` for `nearest_blocks`, `inventory`, `entities`, boolean `clear` for `clear_path`, or nullable `ground` for `ground`. Ground is the first visible solid block in the same X/Z column within 16 cells below the helper feet voxel, loaded and claimed only; it is local support (possibly a roof), not natural-terrain classification. Answers use the visibility-bounded scan, not a separate event or cursor.
 
 Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of the account ID, never account IDs or player names. The adapter checks that an action's player target is the helper's owner.
 
@@ -122,7 +123,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.give` | `item`, `count` (integer 1–64) | Transfer to its authenticated owner only; `done` / `given` reports positive actual `given` | Online owner in same world within four blocks; both positions claimed; protection veto; space; exact components and no drops |
 | `mc.view_container` | `x`, `y`, `z` | List what is in a container | The owner may open that container |
 | `mc.pickup` | none | Pick up dropped items within 8 blocks | The owner's claim |
-| `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities` or `clear_path` | A read-only question, answered in the result | Only what the helper can see |
+| `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities`, `clear_path` or `ground` | A read-only question, answered in the result | Only what the helper can see |
 | `mc.stop` | none | Cancel the current task | none |
 | `mc.reply` | `text` | A line of chat to the helper's owner only: an answer, an explanation of what it's doing, or a report that a job is done or stuck | Moderation; the owner is the only recipient; length and topic limits for the owner's data class |
 
@@ -131,7 +132,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | Action | Arguments | Meaning |
 | --- | --- | --- |
 | `mc.collect` | `block`, `count` | Break visible blocks of one kind and pick up the drops |
-| `mc.clear_area` | a box `x`, `y`, `z` to `x2`, `y2`, `z2` (up to 96 blocks) | Break every block in the box, top down |
+| `mc.clear_area` | a box `x`, `y`, `z` to `x2`, `y2`, `z2` (up to 96 blocks), optional `floor_y` | Break eligible blocks top down; never read/dig cells at or below `floor_y` |
 | `mc.fill_area` | a box, `block`, optional `hollow` | Fill the empty cells of the box with a block the helper carries |
 | `mc.blueprint` | a named shape (`floor`, `wall`, `hut`, `pillar`), a corner, a size | Place a small standard shape. Designs saved by players come later (see the open points) |
 | `mc.craft`, `mc.smelt` | `item`, `count` | Optional survival recipe or furnace work with carried materials; actual output evidence |
