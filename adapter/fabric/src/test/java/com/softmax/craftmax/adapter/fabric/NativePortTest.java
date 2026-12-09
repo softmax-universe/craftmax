@@ -50,6 +50,11 @@ class NativePortTest {
         when(level.mayInteract(any(),any())).thenReturn(true);
         WorldBorder border=mock(WorldBorder.class); when(level.getWorldBorder()).thenReturn(border); when(border.isWithinBounds(any(BlockPos.class))).thenReturn(true);
         when(level.getBlockState(any())).thenReturn(Blocks.AIR.defaultBlockState());
+        var chunks=mock(ServerChunkCache.class);when(level.getChunkSource()).thenReturn(chunks);
+        var chunk=mock(net.minecraft.world.level.chunk.LevelChunk.class);
+        when(chunks.getChunkNow(anyInt(),anyInt())).thenReturn(chunk);
+        when(chunk.getBlockState(any())).thenAnswer(i->level.getBlockState(i.getArgument(0)));
+        when(chunk.getBlockEntities()).thenReturn(Map.of());
         when(level.getBlockState(target.below())).thenReturn(Blocks.STONE.defaultBlockState());
         when(level.clip(any())).thenReturn(BlockHitResult.miss(new net.minecraft.world.phys.Vec3(0,65,0),net.minecraft.core.Direction.UP,target));
         when(level.getEntities(any(net.minecraft.world.entity.Entity.class),any(AABB.class))).thenReturn(List.of());

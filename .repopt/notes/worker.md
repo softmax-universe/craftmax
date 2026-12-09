@@ -4,7 +4,7 @@
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
 - Pose: own-owner fresh query/command only; guarded native OUTLINE reads. Entity index never loads chunks; off-ray missing AABB corners cannot truncate visible targets.
-- Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay; its tests + `quickstart-usage-package.test.mjs`; Docker allowlist/writable `/usage`.
+
 
 
 ## Required invariants

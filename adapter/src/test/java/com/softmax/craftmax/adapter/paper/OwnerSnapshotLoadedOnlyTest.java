@@ -148,10 +148,13 @@ class OwnerSnapshotLoadedOnlyTest {
             // The old unrestricted player API must also expose accidental loads in this fixture.
             when(player.rayTraceBlocks(anyDouble(),any())).thenAnswer(c -> world.rayTraceBlocks(
                 player.getEyeLocation(),player.getEyeLocation().getDirection(),c.getArgument(0),c.getArgument(1),false));
-            when(world.rayTraceEntities(any(Location.class),any(Vector.class),anyDouble(),eq(0.0),any())).thenAnswer(c -> {
-                entityRange=c.getArgument(2);
-                recordNativeReads(c.getArgument(0),c.getArgument(1),entityRange,false);
-                return null;
+            when(world.getNearbyEntities(any(org.bukkit.util.BoundingBox.class),any())).thenAnswer(c -> {
+                var bounds=(org.bukkit.util.BoundingBox)c.getArgument(0);
+                var look=player.getEyeLocation().getDirection();
+                entityRange=Math.abs(look.getX())>.5?(bounds.getWidthX()-2)/Math.abs(look.getX()):
+                    (bounds.getWidthZ()-2)/Math.abs(look.getZ());
+                // Native entity indexes do not load AABB corner chunks.
+                return List.of();
             });
         }
         Map<String,Object> capture() { return OwnerSnapshot.capture(player,e -> "e_target"); }

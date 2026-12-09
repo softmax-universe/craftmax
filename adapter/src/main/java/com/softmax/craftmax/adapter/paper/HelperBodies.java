@@ -736,15 +736,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
     }
     private static RegionSelection.Point point(Location l) { return new RegionSelection.Point(l.getBlockX(), l.getBlockY(), l.getBlockZ()); }
-    private Map<String, Object> grounding(Body b) {
-        Player p = b.player();
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("player", b.ownerId()); data.put("data_class", dataClass(b.owner));
-        data.put("owner_pos", point(p.getLocation()).wire());
-        var snapshot = b.ownerSnapshot();
-        if (snapshot != null) data.put("owner_snapshot",snapshot);
-        data.put("looking_at",snapshot == null ? null : OwnerSnapshot.legacyBlock(snapshot)); return data;
-    }
+    private Map<String, Object> grounding(Body b) { return OwnerSnapshot.command(b.player(),b.ownerId(),dataClass(b.owner),b.ownerSnapshot()); }
     @EventHandler public void quit(org.bukkit.event.player.PlayerQuitEvent event) {
         if (voice != null) voice.unpair(event.getPlayer().getUniqueId());
         clearSelection(event.getPlayer());
