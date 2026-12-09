@@ -77,15 +77,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 -m unittest discover -s scripts -p 'test_release_verification.py'
           node scripts/test-pack-connector.mjs
           node scripts/pack-connector.mjs --version "$RELEASE_TAG" --out "$RUNNER_TEMP/release-assets"
           cd "$RUNNER_TEMP/release-assets"
-          sha256sum --check craftmax-connector-*.tgz.sha256
-          cat craftmax-connector-*.tgz.sha256 >> SHA256SUMS.txt
+          connector="craftmax-connector-${RELEASE_TAG#v}.tgz"
+          sha256sum --check "$connector.sha256"
+          cat "$connector.sha256" >> SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
           mkdir "$RUNNER_TEMP/connector-install"
           cd "$RUNNER_TEMP/connector-install"
           npm init -y >/dev/null
-          npm install --no-audit --no-fund "$RUNNER_TEMP"/release-assets/craftmax-connector-*.tgz
+          npm install --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/release-assets/$connector"
           node --input-type=module -e "await import('craftmax-connector'); await import('craftmax-connector/gateway'); await import('craftmax-connector/aide2')"
       - name: Retain validated assets (including dry runs)
         uses: actions/upload-artifact@v4
@@ -112,3 +115,23 @@ jobs:
           fi
           gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/release-assets/"* --clobber
           gh release view "$RELEASE_TAG" --json tagName,url,assets
+      - name: Verify published release bytes
+        if: github.event_name == 'push' || !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          published="$RUNNER_TEMP/published-release"
+          mkdir "$published"
+          gh release download "$RELEASE_TAG" --dir "$published"
+          cd "$published"
+          connector="craftmax-connector-${RELEASE_TAG#v}.tgz"
+          # Require the connector in the aggregate manifest, not only a sidecar.
+          sha256sum "$connector" > connector-expected.sha256
+          cmp connector-expected.sha256 "$connector.sha256"
+          grep -Fx -- "$(cat connector-expected.sha256)" SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          # Bind downloaded assets to the bytes validated before publication.
+          cmp SHA256SUMS.txt "$RUNNER_TEMP/release-assets/SHA256SUMS.txt"
