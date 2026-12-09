@@ -4,45 +4,56 @@
 - **Created:** 2026-12-06
 - **Idea doc:** [docs/ideas/low-latency-fast-loop-aide.md](../../ideas/low-latency-fast-loop-aide.md)
 - **Subsystems:** `connector`, `examples`
-- **Sibling repos:** `softmax-universe/aide-harness`, `softmax-universe/coglet` (`skills/minecraft/`)
+- **Sibling repos:** `softmax-universe/aide-harness-v4`, `softmax-universe/coglet` (`skills/minecraft/`)
 
 ## 1. Problem
 
 Live dogfooding of AIDE 2 connected to a local CraftMax Paper 1.21.8 server surfaced four concrete latency and reliability bottlenecks that turn simple commands (*"have Pip follow me"*) into 15–40s waits:
 
-1. **Multi-hop serial coding loop on routine commands:** `speaker` bounced direct `mc_follow` calls to `builder` due to MCP argument-nesting friction (`args: { body, deadline_s, args: { ... } }`), causing `builder` to spend 10+ serial tool turns (~25–40s) writing/running scripts for commands that already exist in `skills/minecraft/`.
-2. **Slow reasoning model on interactive turns:** `speaker` ran `moonshotai/kimi-k2.7-code` with `thinkingLevel: medium` (7.4s average, up to 16.7s per call) even for trivial state lookups or single-act dispatches.
-3. **Missing `pull` discovery on `mc_bodies` / `mc_state`:** Interactive agents with `pull`-only access had no way to discover live helper body IDs (`h_...`) or current positions without subscribing via a background policy.
-4. **Idle disconnect flapping:** `Connector` dropped idle Paper connections every ~100s (`backoff`), causing `Aide2Bridge` to withdraw and re-register all actuators repeatedly and flood the harness with alternating `registration.changed` wakes.
+1. Routine actuator commands took a multi-hop coding path because nested arguments were hard to use.
+2. Interactive model/thinking configuration added latency even to simple lookups and dispatches.
+3. Pull-only consumers lacked live body discovery and cached state access.
+4. Idle adapter disconnects repeatedly withdrew and re-registered capabilities.
+
+The current v4 boundary is app-agnostic: `aide-harness-v4` PR #15 (`2e6b007c`) makes the Speaker the sole owner of `hello` registrations and removes `coworld.new` / `registration.changed` events. PR #16 (`4fee46d7`) replaces the fixed `missing_skill` enum with a free-text `task_create` `reason`. Minecraft operational instructions must therefore come from CraftMax's `hello` `guide`, sensor/actuator descriptions and JSON schemas, not a baked-in harness standing prompt or tool description.
 
 ## 2. Black-Box Contract
 
-- **CraftMax AIDE 2 Bridge (`connector/aide2.mjs`):**
-  - Expose `pull` on `mc_bodies` (live helper IDs `h_...`, display names, kinds, owners, capabilities) and `mc_state` (optional `{ body }` filter) alongside `subscribe` on `mc_state`.
-  - Accept both canonical nested args (`{ body, deadline_s, args: { ... } }`) and ergonomic flat/defaulted `deadline_s` (default `30`s) on AIDE 2 `act` calls while preserving strict `spec/v0.1` validation before wire dispatch to Paper.
-  - Keep idle Paper connections alive via WebSocket ping/heartbeat so an idle server produces **0** spurious disconnects and **0** `registration.changed` flaps over 5+ minutes.
-- **Fast-Loop / Slow-Factory Split (Harness + Policy):**
-  - Always-on daemon policy (`coglet/skills/minecraft/policy.mjs`) subscribes to `mc_state` (keeping helper IDs and player coordinates warm in memory) and routes known commands directly to `mc_*` actuators with **0 `builder` wakes**.
-  - Interactive `speaker` supports independent fast-model & low/off thinking configuration (`AIDE_SPEAKER_MODEL`, `AIDE_THINKING_LEVEL`) and direct `act` dispatch without bouncing to `builder`.
-  - `builder` / Factory only wakes asynchronously on `missing_skill` or `missing_capability`.
-- **Turnkey Fast-Loop Demo & Latency Benchmark (`examples/aide-fast-loop/`):**
-  - Single-command launcher attaching Paper 1.21.8 + `connector/aide2.mjs` + subscribed fast-loop policy + latency harness.
+Required invariants:
+
+- **CraftMax AIDE 2 bridge (`connector/aide2.mjs`):**
+  - `hello` is a deterministic, self-contained, MIT-clean app catalog. Capability refresh sends replacement `hello` catalogs, not harness-specific registration events.
+  - Never guess body/player IDs. Discover live bodies through `mc_state` / `body_appeared`, or `mc_bodies` if advertised; obtain `owner.player` from body metadata and ask when selection is ambiguous. State supplies owner presence/position, not the owner's player ID.
+  - Subscribe to `mc_state` for live state. Treat it as subscribe-only unless the current registration explicitly advertises pull. This bridge retains its advertised optional `{body}` cached-state pull and `mc_bodies` discovery pull; neither invents fresh world state. Use the `mc_query` pull sensor with `{body, deadline_s, args: {what: "inventory"}}` for inventory queries.
+  - Accept canonical `{body, deadline_s, args}` and unambiguous flat action arguments; act deadlines default to 30 seconds. Strict `spec/v0.1` validation and live per-body capability/limit admission remain authoritative.
+  - `mc_follow` uses `{player, dist, seconds}`, never `duration_s`; set `deadline_s >= seconds`, maximum 60. `wait_for: "started"` yields a matching task observation, not completion; default `completed` waits for a terminal outcome. `mc_stop` stops the body.
+  - `mc_reply` uses `{text}` for owner-only Minecraft chat, distinct from AIDE conversation `send_message`. Host-pinned chat may also render conversation messages: do not send duplicate deliveries. Owner-text/moderation gates remain mandatory. Report actual shown/rewritten text from adapter receipts; local dispositions and uncertain actions never justify success claims or replay.
+  - Idle Paper connections produce zero spurious disconnects and zero redundant `hello` capability refreshes over 5+ minutes.
+- **Fast-loop / slow-factory split:**
+  - The generic Speaker owns registrations and can use advertised sensors/actuators directly without Minecraft-specific harness instructions.
+  - Minecraft-specific daemon policies and skills consume the app-owned catalog. Known supported commands should not require a Builder wake; missing implementation work can use `task_create` with a descriptive free-text `reason`, not a fixed `missing_skill`/`missing_capability` reason enum.
+- **Demo and latency benchmark (`examples/aide-fast-loop/`):** retain the separately pinned historical policy demo; do not relabel its results as current-v4 Speaker/model proof.
+
+Suggested mechanisms: WebSocket ping/pong keepalive, canonical digest suppression of unchanged catalogs, and a subscribed Minecraft-specific fast-loop policy. These mechanisms do not add application semantics to the generic harness.
 
 ## 3. Executable Verification
 
-- **Connector unit tests:** `npm --prefix connector test` verifies `pull mc_bodies`, `pull mc_state`, ergonomic `act` arg handling, strict wire validation, and idle ping/keepalive stability (0 flaps).
-- **Harness unit tests:** `aide-harness` tests verify `AIDE_SPEAKER_MODEL` / `AIDE_THINKING_LEVEL` config, direct `speaker` `act` dispatch for `mc_follow`, and fast-loop policy routing without waking `builder`.
-- **Latency & stability benchmark (`examples/aide-fast-loop/`):**
-  - Known command (`follow` / `stop` / `dig` via subscribed fast-loop policy): **p95 < 1.0s** end-to-end, **0 `builder` wakes**.
-  - Idle stability: **0 `registration.changed` flaps** over 5 minutes idle.
+- `npm --prefix connector test`: registration grounding/description/schema completeness and determinism, cached discovery, ergonomic acts, strict wire validation, follow observations and no replay, plus idle keepalive.
+- `npm --prefix driver test`: unchanged strict wire/driver compatibility.
+- `AIDE2_HARNESS=../aide-harness node --test connector/test/aide2-upstream.test.mjs`: optional actual legacy relay/parser/compiler compatibility at the documented pin; skipped without the authorized checkout.
+- `AIDE2_HARNESS_V4=../aide-harness-v4 node --test connector/test/aide2-v4.test.mjs`: optional actual backend compatibility at the separately documented pin. Neither test is live inference or Paper evidence.
+- `CRAFTMAX_AIDE_IDLE_MS=310000 node --test --test-name-pattern="idle ping/pong" connector/test/aide2.test.mjs`: zero redundant hello/disconnects over five minutes, with missing-pong negative control.
+- Historical `examples/aide-fast-loop/` benchmark: known-command per-op p95 < 1.0s, zero Builder wakes, zero redundant registration refreshes over 300s. Current generic Speaker latency/model behavior requires its own harness verification, not a simulated claim here.
 
 ## 4. Subsystem Boundaries
 
-- **`softmax-universe/craftmax` (`connector/aide2.mjs`, `connector/index.mjs`, `examples/aide-fast-loop/`):** Owns `mc_bodies`/`mc_state` pull, ergonomic AIDE 2 `act` arg normalization, idle Paper keepalive, and the runnable fast-loop demo + latency benchmark.
-- **`softmax-universe/aide-harness` (`agents.json`, `server.js`, `agent.js`):** Owns per-agent model/thinking configuration (`AIDE_SPEAKER_MODEL`, `AIDE_THINKING_LEVEL`), direct `speaker` `act` dispatch fix, and fast-loop policy routing.
+- **`softmax-universe/craftmax`:** owns Minecraft instructions in `hello` guide/descriptions/schemas, live-body discovery, act normalization, Connector safety/receipt semantics, keepalive and demo/benchmarks. No internal runtime names in the generated app registration.
+- **`softmax-universe/aide-harness-v4`:** owns generic Speaker registration custody, tool routing, per-agent model/thinking configuration and free-text `task_create` reason. No Minecraft standing prompt and no `coworld.new` / `registration.changed` wake contract.
+- **Minecraft-specific skills/policies:** own application workflows using the advertised registration; generic harness code must not embed these workflows.
 
 ## 5. Decomposition & Slice Plan
 
-1. **Slice FL-1 (`softmax-universe/craftmax`, `connector/`):** `pull` on `mc_bodies` & `mc_state`, ergonomic `act` args + default `deadline_s`, and idle WebSocket keepalive + unit tests.
-2. **Slice FL-2 (`softmax-universe/aide-harness`):** Fast `speaker` model/thinking config (`AIDE_SPEAKER_MODEL`, `AIDE_THINKING_LEVEL`), direct `speaker` `act` fix, and fast-loop daemon routing + tests.
-3. **Slice FL-3 (`softmax-universe/craftmax`, `examples/aide-fast-loop/` — depends on FL-1 & FL-2):** Turnkey fast-loop launcher + automated latency/stability benchmark proving p95 < 1.0s and 0 idle flaps.
+1. **FL-1 (`craftmax`, `connector/`):** live discovery/cached pulls, ergonomic acts and keepalive. Preserve the advertised pull compatibility while documenting subscription-first consumption.
+2. **FL-2 (harness and Minecraft-specific policy):** generic direct Speaker tools/configuration; app-owned Minecraft instructions and policy routing. PRs #15/#16 supersede the old registration-event and reason-enum assumptions.
+3. **FL-3 (`craftmax`, `examples/aide-fast-loop/`):** separately pinned turnkey launcher and latency/idle benchmark; do not silently upgrade or overclaim its evidence.
+4. **Self-describing hello (`craftmax`, one PR):** guide, schema/operation descriptions, deterministic registration regressions, compatibility checks and boundary documentation. No cross-repo harness edits required.
