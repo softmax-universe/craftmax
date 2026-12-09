@@ -46,6 +46,8 @@
 
 - Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`; reports in `project.md`. Trusted journals/digests, refusals≠job failures; withhold prose, roof capture≠operator/world replay. Fleet roster/route/generation fences, watchdog<=10s/1s;1,000 simulated≠Paper/model. Fixed load stops≠jobs/halt, short≠24h. On-call reference/staging owner-descoped/proposal unagreed; never auto-release incidents. README/tags/assets≠certification; release dry-run default; Java tests need driver+connector deps.
 
+- Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
+
 ## Suggested mechanisms
 
 - Gateway release: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs` proves isolated tarball imports, bundled SDK, checksum and installed bin health/refusal. Gateway SDK requires Node24+. Pack only tracked source, including canonical recipe planner imports; preserve external links/text-ledger paths across upgrades. Exercise canonical advertised sensors through CogentLink (including offline mc_recipe); advertisement alone is not dispatch proof. `docs/cogent-guide.md` contains the exported `cogentGuides` verbatim (connector test).

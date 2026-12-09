@@ -105,6 +105,16 @@ for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','exa
     assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
   });
 
+test('Command Deck stays inventoried and product-unreachable even after snapshot refresh',()=>{
+  for(const name of ['run','controls','relay','sidecar','ui','factory']) {
+    const file=`examples/aide-command-deck/${name}.mjs`;
+    assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
+    assert(!census.reachable.has(file),file);
+    const changed=mutate({[host]:`import '../../${file}';`});
+    assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+  }
+});
+
 test('Cogent demo files stay inventoried and product-unreachable even after snapshot refresh',()=>{
   const files=['run','live','offline','aide-loopback','demo-scenarios','support'].map(n=>`examples/cogent-e2e/${n}.mjs`);
   for(const file of files){

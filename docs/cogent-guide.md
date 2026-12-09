@@ -73,7 +73,7 @@ Pull the `mc_bodies` sensor with no arguments:
 - `capabilities.ops` lists what this helper can do. An action that is not in
   the list does not exist for it.
 
-Never guess these ids: pull them. A user can remove a helper and summon
+Never guess these ids: observe them in `mc_state`, `body_appeared` or `mc_bodies`. A user can remove a helper and summon
 another, so an id you kept from an earlier day may no longer be live.
 
 ## Read what the helper sees
@@ -115,7 +115,7 @@ Refusals you will meet most:
 | --- | --- |
 | `busy` | The helper runs one task at a time. Wait for it, or send `mc_stop` |
 | `out_of_reach` | Dig and place need the block within 4 blocks and in clear sight. Send `mc_goto` first |
-| `not_in_claim` | The block is outside the plot the owner claimed. Tell the user |
+| `not_in_claim` | Inspect the note: an explicit wrong-owner target ID permits reading `mc_state` and correcting the target once; outside-plot/roam refusals are not identity errors |
 | `owner_away` | The owner left the game and has not typed `/helper away on`. Tell the user |
 | `rate_limited` | Wait the `retry_after_ms` in `evidence`, then send it again |
 | `moderation_dropped` | The server would not show that line. Do not rephrase it to get past the filter |
@@ -126,9 +126,9 @@ Refusals you will meet most:
 
 | The user says | Send to `craftmax` |
 | --- | --- |
-| "Follow me" | `mc_follow` with `{"player": <owner.player>, "dist": 3, "seconds": 60}`, `wait_for: "started"` and a `deadline_s` of at least `seconds` |
+| "Follow me" | `mc_follow` with `{"dist": 3, "seconds": 60}` (implicit owner), `wait_for: "started"` and a `deadline_s` of at least `seconds` |
 | "Stop" | `mc_stop` with `{}` |
-| "Come here" | `mc_goto` with `{"player": <owner.player>}` |
+| "Come here" | `mc_goto` with `{}` (implicit owner) |
 | "Go to 120 64 -48" | `mc_goto` with `{"x": 120, "y": 64, "z": -48}`. Give coordinates or `player`, never both |
 | "What are you carrying?" | Pull `mc_query` with `{"what": "inventory"}` |
 | "Say hello to me in the game" | `mc_reply` with `{"text": "hello"}` |
@@ -194,7 +194,7 @@ the registration's operational guidance changes. The registration remains author
 
 ### discoveryGuide
 
-Never guess body or player IDs. Discover live bodies from mc_state / body_appeared, or pull mc_bodies only if advertised. Use the observed h_... body ID and its owner.player p_... ID from body_appeared or mc_bodies, not display names or account UUIDs. mc_state supplies body state and owner presence/position, not the owner player ID. Ask for clarification if body or owner selection is ambiguous.
+Never guess body or player IDs. Discover live bodies from mc_state / body_appeared, or pull mc_bodies only if advertised. Use the observed h_... body ID and its owner.player p_... ID from mc_state data.owner.player, body_appeared or mc_bodies, not display names or account UUIDs. mc_state supplies the authoritative owner player ID alongside owner presence/position. Ask for clarification if body or owner selection is ambiguous.
 
 ### stateGuide
 
@@ -202,7 +202,7 @@ Subscribe to mc_state for live state. Treat mc_state as subscribe-only unless th
 
 ### followGuide
 
-mc_follow action args are {player, dist, seconds}, not duration_s: player is the observed owner.player, dist is 2..8 blocks, seconds is 1..60. Set deadline_s >= seconds (maximum 60); the default 30 is insufficient for longer follows. wait_for: "started" returns a matching task observation (source: "observation", status: "started"), not completion. The default wait_for: "completed" waits for the terminal Connector outcome; inspect source and result.status/code. Use mc_stop with args: {} to stop, not another follow or a replay.
+mc_follow action args are {player, dist, seconds}, not duration_s: player is optional and defaults to this body's owner; if supplied use observed mc_state data.owner.player, never invent IDs. For mc_goto omit both coordinates and player to come to the owner. A follow not_in_claim with note "supplied player ID is not this body's owner" means the target ID is wrong, not that the requester is not the owner. Other not_in_claim refusals (such as outside roam area) are not identity errors and must not trigger an identity retry. For user-originated owner chat, read mc_state and retry with its owner.player only after that explicit target-mismatch rejection; never tell the user they are not the owner. dist is 2..8 blocks, seconds is 1..60. Set deadline_s >= seconds (maximum 60); the default 30 is insufficient for longer follows. wait_for: "started" returns a matching task observation (source: "observation", status: "started"), not completion. The default wait_for: "completed" waits for the terminal Connector outcome; inspect source and result.status/code. Use mc_stop with args: {} to stop, not another follow or a replay.
 
 ### buildGuide
 
