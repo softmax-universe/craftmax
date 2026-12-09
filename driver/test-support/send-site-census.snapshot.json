@@ -1123,17 +1123,17 @@
   },
   "connector/area-clear-batch.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "848839ec66dbc62c42e8cae2569bb8502cb4758e014a55766f4471b4e4c28165",
-    "callsSignature": "69e456b80ca89bd8aa70fbe62d9507ce1a0afb46167a155860c28ce1c1280c33",
-    "callCount": 34,
+    "executableSignature": "d8ad9fd82592e5fd486bc3aea314b27b2e351226719f0531aaa4be63947ce8d8",
+    "callsSignature": "292c004feaa2bb56fef8f25d231381af368a8ba485c9ac48cf48614d28a3ae06",
+    "callCount": 35,
     "sendSites": [],
     "imports": []
   },
   "connector/area-clear.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "5a881f700a764ca244b6b1ddcc3274eceff48e6692a1d55d7d42b711da7dca2e",
-    "callsSignature": "6b0bd6eb8772b4b96f7142a105dbbc8a8ff9f766e58e05a41502f2fb11171f8f",
-    "callCount": 202,
+    "executableSignature": "792410bb331d8b4a1f1649ab80538f9321ae43e2aceaa53c6ace36078fbd34eb",
+    "callsSignature": "0bb37a4228ea78f26cae3a390893bba5ff1f402b6315b155dc1bdc90771b1e6c",
+    "callCount": 208,
     "sendSites": [
       {
         "context": "<module>/AreaClears/#barrier/task",

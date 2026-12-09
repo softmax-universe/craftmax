@@ -235,7 +235,18 @@ export class AreaClears {
           admit:()=>this.#current(j,version,route)});
         // Connector's non-text act dispatches synchronously up to send custody.
         // Do not hold the send lane for a receipt, which may be lost forever.
-        return pending;
+        return pending.then(outcome=>{
+          // Cancellation fences continuation, not a current native cancellation
+          // receipt proving an already committed prefix. Never accept late done,
+          // disconnected/replaced routes, or receipts after a successor job.
+          const r=outcome?.result;
+          if(j.terminal&&j.version===version+1&&this.#bodies.get(j.body)===j
+            &&this.#connector.routes.get(j.body)===route&&receipt(outcome)
+            &&(['owner_stopped','cancelled'].includes(j.status)&&r?.status==='cancelled'&&r.code==='stopped'
+              ||j.status==='deadline'&&r?.status==='timed_out'&&r.code==='deadline'))
+            creditBatch(batch,outcome,j.request.blocks);
+          return outcome;
+        });
       }
     } finally {release();}
   }

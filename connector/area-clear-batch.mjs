@@ -30,7 +30,7 @@ export function creditBatch(batch,outcome,blocks) {
     const p=row?.pos;
     if(!p||!['x','y','z'].every(k=>Number.isInteger(p[k])))return unknown();
     const c=expected.get(key(p));if(!c)return unknown();expected.delete(key(p));
-    if(kind==='removed'&&(!blocks.includes(row.from)||!air.has(row.to)))return unknown();
+    if(kind==='removed'&&(!blocks.includes(row.from)||air.has(row.from)||!air.has(row.to)))return unknown();
     if(kind==='skipped'&&!['already_air','filtered','not_in_claim'].includes(row.code))return unknown();
     updates.push({c,kind,code:row.code});
   }

@@ -67,6 +67,20 @@ function setup(t) {
   return {c,m,start};
 }
 
+test('native owner Stop retains its current cancelled child prefix without reviving work',async t=>{
+  const {c,start}=setup(t),held=deferred();c.handler=a=>a.op==='mc.stop'?adapter(a,stopResult):held.promise;
+  const {status}=start({min:pos(0,1,0),max:pos(19,10,19)});await until(()=>c.calls.length===1);
+  const a=c.calls[0];c.emit('notification',{server:'s',message:{method:'body.stopped',params:{body,data:{reason:'owner_stop',stop_epoch:'after'}}}});
+  held.resolve(adapter(a,{status:'cancelled',code:'stopped',evidence:{changed:[{pos:pos(a.args.x,a.args.y,a.args.z),from:'minecraft:dirt',to:'minecraft:air'}],skipped:[],completed:1}}));
+  await until(()=>!status().stop_unconfirmed);await delay(5);
+  assert.equal(status().status,'owner_stopped');assert.equal(status().cells_done,1);assert.equal(status().cells[0].receipt.status,'cancelled');
+  assert.equal(c.calls.filter(a=>a.op==='mc.clear_area').length,1);
+});
+test('air-origin changes never prove a removed block',async t=>{
+  const {c,start}=setup(t);c.handler=a=>a.op==='mc.stop'?adapter(a,stopResult):adapter(a,{status:'done',code:'area_cleared',evidence:{changed:[{pos:pos(a.args.x,a.args.y,a.args.z),from:'minecraft:air',to:'minecraft:air'}],skipped:[],completed:1}});
+  const {status}=start({max:pos(0,1,0),blocks:['minecraft:air']});await until(()=>status().status!=='running');
+  assert.equal(status().cells_done,0);assert.equal(status().code,'invalid_receipt');
+});
 test('partial terminal receipts retain confirmed prefix and original refusal codes',async t=>{
   for(const refused of [false,true]) {
     const {c,start}=setup(t);
