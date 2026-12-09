@@ -132,13 +132,15 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
       // narrow observer cannot prove parentage/cooldown, so only the trusted host
       // may reconcile reservations; elapsed time or no visible baby is no proof.
       const reserved=state.careReservations?.[frame.dimension]??0;
-      if(!Number.isSafeInteger(reserved)||reserved<0||current.animals.length+reserved+count>cap)throw new Error('population_cap');
-      state.careReservations??={};state.careReservations[frame.dimension]=reserved+count;
+      // Pair feeding can mate with two already-loving animals, not just itself.
+      const births=count*(breed?2:1);
+      if(!Number.isSafeInteger(reserved)||reserved<0||current.animals.length+reserved+births>cap)throw new Error('population_cap');
+      state.careReservations??={};state.careReservations[frame.dimension]=reserved+births;
       await save();check(ctx);
       // Native feed consumes one item; native breed feeds exactly one pair.
       for(let n=0;n<count;n++) {
         check(ctx);frame=await read(cells);const checkPen=verifyPen(pen,frame,cap);
-        if(checkPen.animals.length+reserved+count>cap)throw new Error('population_cap');
+        if(checkPen.animals.length+reserved+births>cap)throw new Error('population_cap');
         await act(ctx,breed?'mc.breed':'mc.feed',{animal:mob},breed?'bred':'fed');
         frame=await fresh(frame,cells);verifyPen(pen,frame,cap);
       }

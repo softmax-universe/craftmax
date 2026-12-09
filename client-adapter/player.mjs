@@ -45,7 +45,10 @@ async function makePlayer({ connection, ownerUuid, upstream, events, authorize, 
   function lifecycleBody(){return lifecycle.bodyId;}
   const sample=()=>{
     if(!deathRecovery||recovering||stopped||bot.health<=0||!nativeBridge)return;
-    try {lastLive=observeSurvival();} catch {lastLive=null;}
+    try {lastLive=observeSurvival([],{custodyOnly:true});} catch {
+      // Preserve an unresolved capture even when the custody read itself fails.
+      lastLive={...lastLive,inventory:lastLive?.inventory??[],custody:{...lastLive?.custody,confirmed:false}};
+    }
   };
   const queue = fn => {
     const pending = tail.then(async () => {

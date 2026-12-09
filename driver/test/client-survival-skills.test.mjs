@@ -72,7 +72,7 @@ function penFrame() {
 const pen={min:{x:0,y:64,z:0},max:{x:2,y:64,z:2}};
 test('pasture closes gates before care and at completion, reserves breeding population',async()=>{
   const h=harness({effect:async(req,f)=>{if(req.method==='mc.interact')f.blocks.find(b=>Object.hasOwn(b,'open')).open=false;}});
-  Object.assign(h.f,penFrame());await h.skills.pasture({pen,mob:'cow',breed:true,count:1,cap:3});
+  Object.assign(h.f,penFrame());await h.skills.pasture({pen,mob:'cow',breed:true,count:1,cap:4});
   assert.deepEqual(h.calls.map(r=>r.method),['mc.interact','mc.breed','mc.interact']);
   assert.equal(h.f.blocks.find(b=>Object.hasOwn(b,'open')).open,false);
 });
@@ -322,14 +322,37 @@ test('feeding cannot induce love mode at the population cap',async()=>{
   Object.assign(h.f,penFrame());await assert.rejects(h.skills.pasture({pen,mob:'cow',cap:2}),/population_cap/);
   assert.equal(h.calls.some(r=>r.method==='mc.feed'),false);
 });
+test('pair feeding reserves two possible births when other partners may already be in love',async()=>{
+  const h=harness({effect:async(req,f)=>{if(req.method==='mc.interact')f.blocks.find(b=>Object.hasOwn(b,'open')).open=false;}});
+  Object.assign(h.f,penFrame());h.f.animals.push({id:3,mob:'cow',pos:p,visible:true},{id:4,mob:'cow',pos:p,visible:true});
+  await assert.rejects(h.skills.pasture({pen,mob:'cow',breed:true,cap:5}),/population_cap/);
+  assert.equal(h.calls.some(r=>r.method==='mc.breed'),false);
+});
+for(const fault of ['crowded-herd','drop-read','custody-read'])test(`death capture is independent of ${fault} observation failure`,async()=>{
+  const bot=Object.assign(new EventEmitter(),{inventory:{slots:[]},player:{uuid:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},health:20,entity:{position:new Vec3(1,64,1),onGround:true},game:{dimension:'overworld'},entities:{},world:{raycast:()=>null},blockAt:()=>({name:'air'})});
+  if(fault==='crowded-herd')bot.entities=Object.fromEntries(Array.from({length:65},(_,id)=>[id,{id,name:'cow',position:new Vec3(1,64,1)}]));
+  let captured,failed=false;
+  const player=await createPlayerLifecycle({ownerUuid:'11111111-2222-3333-4444-555555555555',upstream:{},events:{},authorize:()=>true,
+    deathRecovery:{timeoutMs:1000,capture:async f=>{captured=f;}}},{
+    joinOwner:async()=>({bot,quit:()=>{}}),
+    createBridge:async()=>({observe:()=>{if(failed)throw new Error('custody unavailable');return {connected:true,own:{dead:false},inventory:[{slot:9,name:'dirt',count:3}]};},
+      inspectDrops:()=>{if(fault==='drop-read')throw new Error('drops unavailable');return [];},close:async()=>{}}),
+    createSession:({bridge})=>({close:()=>bridge.close()})
+  });
+  await player.createSession();failed=fault==='custody-read';bot.emit('physicsTick');
+  bot.health=0;bot.emit('death');await new Promise(r=>setImmediate(r));
+  assert.deepEqual(captured.inventory,[{...dirt,complex:false}]);assert.deepEqual(captured.pos,p);
+  assert.equal(captured.custody.confirmed,fault!=='custody-read');
+  bot.health=20;bot.emit('spawn');await player.createSession();await player.close();
+});
 for(const restore of [false,true])test(`prospective offspring reservations survive ${restore?'JSON restore':'successive calls'} before births appear`,async()=>{
   const h=harness({effect:async(req,f)=>{if(req.method==='mc.interact')f.blocks.find(b=>Object.hasOwn(b,'open')).open=false;}});
   Object.assign(h.f,penFrame());h.f.animals.push({id:3,mob:'sheep',pos:p,visible:true},{id:4,mob:'sheep',pos:p,visible:true});
-  await h.skills.pasture({pen,mob:'cow',breed:true,cap:5});
+  await h.skills.pasture({pen,mob:'cow',breed:true,cap:6});
   const s=restore?createSurvivalSkills({...h.options,checkpoint:JSON.parse(JSON.stringify(h.saves.at(-1)))}):h.skills;
-  await assert.rejects(s.pasture({pen,mob:'sheep',breed:true,cap:5}),/population_cap/);
+  await assert.rejects(s.pasture({pen,mob:'sheep',breed:true,cap:6}),/population_cap/);
   assert.equal(h.calls.filter(r=>r.method==='mc.breed').length,1);
-  assert.equal(s.checkpoint().careReservations['minecraft:overworld'],1);
+  assert.equal(s.checkpoint().careReservations['minecraft:overworld'],2);
 });
 test('sub-second remaining budget never grants a whole extra second of native authority',async()=>{
   let h;h=harness({options:{persist:async s=>{

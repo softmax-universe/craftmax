@@ -97,8 +97,9 @@ visible and safe; missing cells are unknown, not air. All observed nearby farm
 animals must belong to the pen, so native nearest-animal selection cannot silently
 care for an outside herd. Gates close before care and after completion. Care
 requires gate facing aligned with a non-corner boundary. Both feed and pair
-operations induce love mode: every operation reserves one possible offspring
-before dispatch. Reservations persist across calls/restoration, conservatively
+operations induce love mode: every feed reserves one possible offspring and
+every pair-feeding operation reserves two (each animal can mate with an already
+loving partner) before dispatch. Reservations persist across calls/restoration, conservatively
 dimension-wide so resizing a pen cannot erase them. The narrow observer cannot
 prove parentage or cooldown; only an operator's trusted checkpoint reconciliation
 may release reservations. No visible birth or elapsed time automatically releases
