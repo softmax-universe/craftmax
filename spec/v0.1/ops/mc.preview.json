@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.preview.json",
   "title": "Optional owner-confirmed ghost preview",
-  "description": "Translucent draft voxel mask, no terrain or inventory effects. show/status/consume/check/cancel; confirmation and edits ONLY via authenticated owner UI. Mandatory exact revision approval before local build. Unsupported adapters must not bypass preview. Status cells paginated at 64.",
+  "description": "Optional non-mutating owner-confirmed voxel mask. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -24,6 +24,9 @@
         "op": {
           "enum": [
             "show",
+            "begin",
+            "append",
+            "commit",
             "status",
             "consume",
             "check",
@@ -59,7 +62,7 @@
         "placements": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 4096,
+          "maxItems": 256,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -87,7 +90,8 @@
               },
               "block": {
                 "type": "string",
-                "pattern": "^minecraft:[a-z0-9_]+$"
+                "pattern": "^minecraft:[a-z0-9_]+$",
+                "maxLength": 64
               }
             }
           }
@@ -112,6 +116,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 4096
+        },
+        "upload": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4095
         }
       },
       "required": [
@@ -132,17 +151,67 @@
             "source",
             "placements",
             "revision"
-          ]
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "op": {
+              "const": "begin"
+            },
+            "source": {},
+            "revision": {},
+            "count": {}
+          },
+          "required": [
+            "op",
+            "source",
+            "revision",
+            "count"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "op": {
+              "const": "append"
+            },
+            "upload": {},
+            "offset": {},
+            "placements": {}
+          },
+          "required": [
+            "op",
+            "upload",
+            "offset",
+            "placements"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "op": {
+              "const": "commit"
+            },
+            "upload": {}
+          },
+          "required": [
+            "op",
+            "upload"
+          ],
+          "additionalProperties": false
         },
         {
           "properties": {
             "op": {
               "const": "status"
-            }
+            },
+            "cursor": {}
           },
           "required": [
             "op"
-          ]
+          ],
+          "additionalProperties": false
         },
         {
           "properties": {
@@ -156,7 +225,8 @@
             "op",
             "approval",
             "digest"
-          ]
+          ],
+          "additionalProperties": false
         },
         {
           "properties": {
@@ -170,17 +240,22 @@
             "op",
             "lease",
             "digest"
-          ]
+          ],
+          "additionalProperties": false
         },
         {
           "properties": {
             "op": {
               "const": "cancel"
-            }
+            },
+            "approval": {},
+            "lease": {},
+            "upload": {}
           },
           "required": [
             "op"
-          ]
+          ],
+          "additionalProperties": false
         }
       ]
     }
@@ -219,7 +294,8 @@
                     "draft",
                     "confirmed",
                     "leased",
-                    "cancelled"
+                    "cancelled",
+                    "uploading"
                   ]
                 },
                 "id": {
@@ -294,7 +370,8 @@
                       },
                       "block": {
                         "type": "string",
-                        "pattern": "^minecraft:[a-z0-9_]+$"
+                        "pattern": "^minecraft:[a-z0-9_]+$",
+                        "maxLength": 64
                       }
                     }
                   }
@@ -322,6 +399,16 @@
                 },
                 "context": {
                   "type": "object"
+                },
+                "upload": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "received": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4096
                 }
               }
             }

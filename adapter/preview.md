@@ -51,8 +51,33 @@ uncertain operation is retried.
 
 ## Suggested embedding mechanism
 
-Use `mc.preview` with `op:show`, world `placements`, `source` and a bounded
-`revision` string. `op:status` returns `preview` evidence with exact digest,
+Small drafts use `mc.preview` with `op:show`, at most 256 world `placements`,
+`source` and a bounded `revision` string. For 1–4096 cells use the staged form:
+
+1. `op:begin` with `source`, `revision`, and total `count` (1..4096).
+   The response has `state:uploading`, opaque `upload`, `count`, and `received:0`.
+2. `op:append` with that exact `upload`, `offset` equal to `received`, and
+   1..256 `placements`. Each accepted chunk advances `received`. Gaps, duplicate
+   cells (also across chunks), source overlap, oversized chunks and overruns are
+   refused atomically without changing the accepted prefix. Never retry an
+   uncertain append: reconcile status or abandon/cancel the upload.
+3. `op:commit` with the exact `upload`. Only a complete draft is revalidated,
+   canonically ordered/digested and rendered. There are no partial-upload ghosts
+   or owner approvals. Commit consumes the upload ID; it cannot be replayed.
+
+`op:status` reports the bounded uploading receipt until commit. `op:cancel` may
+carry `upload` as an expected ID, so late cleanup cannot cancel a successor.
+Successful begin replaces and revokes the body's old preview/approval/lease.
+Uploads reserve their full declared count in the SAME 32-entry/8192-cell budget
+as displayed previews and consumed leases, not a second memory pool. Their fixed
+monotonic deadline starts at begin (at most 120s); append/commit never refresh it.
+Owner/body/entity/world/session/claim changes, Stop, explicit cancel, expiry and
+shutdown discard staged data. A failed append/early commit cannot render anything.
+All requests retain the existing 65536-byte transport cap; block IDs are bounded
+ASCII strings of at most 64 characters. The 256-cell chunk cap bounds requests,
+not the creative design's 4096-cell contract.
+
+`op:status` after rendering returns `preview` evidence with exact digest,
 revision, source, cell count, state and <=64 cells per page. Follow `next_cursor`.
 After the actual owner confirms, status supplies the one-use `approval` lookup
 key. Pass that key and the exact `design` revision to local `mc_build`.

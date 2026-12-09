@@ -25,7 +25,12 @@ final class GhostPreviews {
     private final long lifetime;
     private final int maxCells;
     GhostPreviews(AdapterPlugin plugin, Function<String,Host> hosts) {
-        this.plugin=plugin; this.hosts=hosts;
+        this.plugin=plugin;
+        this.hosts=body->{
+            Host h=hosts.apply(body);if(h==null)return null;Binding b=h.binding();
+            Binding bound=new Binding(b.body(),b.owner(),b.session(),b.claimRevision()+":"+h.world().getUID());
+            return new Host(bound,h.owner(),h.world(),h.context(),h.claimed());
+        };
         maxCells=Math.max(1,Math.min(4096,plugin.getConfig().getInt("preview.max-cells",4096)));
         lifetime=Math.max(1,Math.min(120000,plugin.getConfig().getLong("preview.lifetime-ms",120000)));
         core=new BuildPreview(new BuildPreview.Port() {
@@ -81,6 +86,14 @@ final class GhostPreviews {
         Preview p=core.show(h.binding(),source,cells,revision,digest(source,cells,revision),lifetime);
         approvals.remove(h.binding().body());leases.remove(h.binding().body());return p;
     }
+    private static List<Cell> placements(Action a) {
+        return ((List<?>)a.args().get("placements")).stream().map(v->{var p=(Map<?,?>)v;Pos at=pos(p);
+            return new Cell(at.x(),at.y(),at.z(),(String)p.get("block"));}).toList();
+    }
+    private static Result uploading(Upload u) {
+        return result(Map.of("state","uploading","upload",u.id(),"revision",u.revision(),
+                "source",point(u.source()),"count",u.count(),"received",u.cells().size()));
+    }
     Result act(Action a) {
         Host h=hosts.apply(a.body());
         if(h==null || !a.delegation().isEmpty())return Result.rejected("authority_revoked","preview owner/session unavailable");
@@ -88,15 +101,40 @@ final class GhostPreviews {
             String op=(String)a.args().get("op");
             if(op.equals("cancel")){
                 Lease l=leases.get(a.body());Approval grant=approvals.get(a.body());
+                Upload u=core.upload(a.body()).orElse(null);
+                if(a.args().containsKey("upload")&&(u==null||!u.binding().equals(h.binding())||!u.id().equals(a.args().get("upload"))))return Result.rejected("authority_revoked","stale upload");
                 if(a.args().containsKey("lease")&&(l==null||!l.id().equals(a.args().get("lease"))))return Result.rejected("authority_revoked","stale lease");
                 if(a.args().containsKey("approval")&&(grant==null||!grant.token().equals(a.args().get("approval"))))return Result.rejected("authority_revoked","stale approval");
                 cancel(a.body());return result(Map.of("state","cancelled"));
             }
-            if(op.equals("show")) {
+            if(op.equals("begin")) {
                 Pos source=pos((Map<?,?>)a.args().get("source"));
-                var cells=((List<?>)a.args().get("placements")).stream().map(v->{var p=(Map<?,?>)v;Pos at=pos(p);return new Cell(at.x(),at.y(),at.z(),(String)p.get("block"));}).toList();
-                show(h,source,cells,(String)a.args().get("revision"));
+                int count=((Number)a.args().get("count")).intValue();
+                if(count>maxCells)throw new IllegalArgumentException("preview cap");
+                validate(h,source,List.of());
+                Upload u=core.begin(h.binding(),source,(String)a.args().get("revision"),count,lifetime);
+                bodies.add(a.body());approvals.remove(a.body());leases.remove(a.body());
+                return uploading(u);
             }
+            if(op.equals("append")||op.equals("commit")) {
+                Upload u=core.upload(a.body()).orElse(null);
+                if(u==null||!u.binding().equals(h.binding())||!u.id().equals(a.args().get("upload")))
+                    return Result.rejected("authority_revoked","stale upload");
+                if(op.equals("append")) {
+                    List<Cell> chunk=placements(a);validate(h,u.source(),chunk);
+                    return uploading(core.append(h.binding(),u.id(),((Number)a.args().get("offset")).intValue(),chunk));
+                }
+                // Revalidate the complete geometry with current world/claim custody BEFORE spawning any display.
+                validate(h,u.source(),u.cells());List<Cell> cells=order(u.source(),u.cells());
+                core.commit(h.binding(),u.id(),cells,digest(u.source(),cells,u.revision()));
+            }
+            if(op.equals("show")) {
+                List<Cell> cells=placements(a);
+                if(cells.size()>BuildPreview.MAX_CHUNK_CELLS)throw new IllegalArgumentException("use staged upload");
+                show(h,pos((Map<?,?>)a.args().get("source")),cells,(String)a.args().get("revision"));
+            }
+            Upload upload=core.upload(a.body()).orElse(null);
+            if(op.equals("status")&&upload!=null&&upload.binding().equals(h.binding()))return uploading(upload);
             Preview p=core.current(a.body()).orElse(null);
             if(p==null || !p.binding().equals(h.binding())){cancel(a.body());return Result.rejected("authority_revoked","preview expired or replaced");}
             if(op.equals("consume")) {
@@ -157,9 +195,16 @@ final class GhostPreviews {
         if(Set.of("mc.take","mc.store","mc.view_container").contains(a.op()))return p.source().equals(pos(a.args()));
         return true;
     }
-    void cancelOwner(UUID owner){for(String body:new ArrayList<>(bodies)){Preview p=core.current(body).orElse(null);if(p!=null&&p.binding().owner().equals(owner.toString()))cancel(body);}}
+    void cancelOwner(UUID owner){for(String body:new ArrayList<>(bodies)){
+        Preview p=core.current(body).orElse(null);Upload u=core.upload(body).orElse(null);
+        if((p!=null&&p.binding().owner().equals(owner.toString()))||(u!=null&&u.binding().owner().equals(owner.toString())))cancel(body);
+    }}
     void stopDraft(String body){if(!leases.containsKey(body))cancel(body);}
     void cancel(String body){core.cancel(body);approvals.remove(body);leases.remove(body);bodies.remove(body);}
-    void tick(){core.tick();for(String body:new ArrayList<>(bodies)){Host h=hosts.apply(body);Preview p=core.current(body).orElse(null);if(h==null||p==null||!p.binding().equals(h.binding()))cancel(body);}}
+    void tick(){core.tick();for(String body:new ArrayList<>(bodies)){
+        Host h=hosts.apply(body);Preview p=core.current(body).orElse(null);Upload u=core.upload(body).orElse(null);
+        Binding binding=p!=null?p.binding():u!=null?u.binding():null;
+        if(h==null||binding==null||!binding.equals(h.binding()))cancel(body);
+    }}
     void clear(){core.clear();approvals.clear();leases.clear();bodies.clear();}
 }

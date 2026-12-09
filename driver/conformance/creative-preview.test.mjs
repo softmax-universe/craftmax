@@ -14,6 +14,28 @@ import {previewApproval} from '../../connector/creative-preview.mjs';
 import {buildRequest} from '../src/creative-build-job.mjs';
 const source={x:-6,y:78,z:7},placements=[{x:0,y:78,z:0,block:'minecraft:oak_planks'},{x:1,y:78,z:0,block:'minecraft:oak_planks'}];
 const args={source,placements,revision:'ghost-v1'};
+test('CB-5 Paper: maximum design uploads within wire frames and renders only at commit',{timeout:90000},async t=>{
+ const f=await fixture(t),cells=[];
+ for(let y=78;y<94;y++)for(let x=-8;x<8;x++)for(let z=-8;z<8;z++)cells.push({x,y,z,block:'minecraft:stone'});
+ // The source chest is protected independently of the design geometry.
+ const outside={x:7,y:94,z:7};
+ const u=await preview(f,{op:'begin',source:outside,revision:'max-v1',count:4096});
+ assert.equal(u.state,'uploading');await displays(f,0);
+ const incomplete=await f.c.act('mc.preview',f.body,{op:'commit',upload:u.upload});assert.equal(incomplete.result.code,'invalid_region');
+ for(let offset=0;offset<cells.length;offset+=256){
+  const args={op:'append',upload:u.upload,offset,placements:cells.slice(offset,offset+256)};
+  assert.ok(Buffer.byteLength(JSON.stringify({jsonrpc:'2.0',id:'a'.repeat(128),method:'act',params:{body:f.body,op:'mc.preview',args}}))<65536);
+  const progress=await preview(f,args);assert.equal(progress.received,offset+256);
+ }
+ await displays(f,0);
+ const p=await preview(f,{op:'commit',upload:u.upload});assert.equal(p.count,4096);await displays(f,4096);
+ const req=buildRequest({source:outside,design:{revision:'max-v1',origin:{x:0,y:0,z:0},cells},approval:'pending'});assert.equal(p.digest,req.digest);
+ await preview(f,{op:'cancel'});await displays(f,0);
+ const cancelled=await preview(f,{op:'begin',source:outside,revision:'cancelled',count:4096});
+ await preview(f,{op:'cancel',upload:cancelled.upload});
+ const late=await f.c.act('mc.preview',f.body,{op:'append',upload:cancelled.upload,offset:0,placements:cells.slice(0,256)});assert.equal(late.result.code,'authority_revoked');
+ await displays(f,0);t.diagnostic('4096 cells/16 bounded chunks, zero displays until atomic commit; cancel removes4096; stale draft refused');
+});
 async function production(t,f) {
  const config=JSON.parse(readFileSync(process.env.CRAFTMAX_CONFIG??new URL('./config.demo.json',import.meta.url),'utf8'));
  const ep=endpointConfig(config),root=mkdtempSync(join(tmpdir(),'cb5-paper-'));

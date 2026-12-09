@@ -54,7 +54,7 @@
 
 - Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
-- CB-5 `adapter/preview.md`: bounded ghosts/leases; reserved consumption/paged status; Stop/overflow revoke, terminal jobs release. Exclude ghost exams from kits.
+- CB-5 `adapter/preview.md`: small show/chunks <=256 under unchanged64KiB; begin reserves <=4096 against shared32-entry/8192-cell budget, strict offset append, complete-only commit, fixed begin deadline. Ghosts/leases retain custody, paged status and terminal release; exclude ghost exams from kits. Native upload/codec tests cover full4096 and worst-frame bounds.
 
 ## Suggested mechanisms
 

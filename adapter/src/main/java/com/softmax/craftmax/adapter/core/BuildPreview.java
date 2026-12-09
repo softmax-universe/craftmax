@@ -56,6 +56,70 @@ public final class BuildPreview {
     private final int maxPreviews;
     private final int maxTotalCells;
     private final Map<String, Entry> bodies = new HashMap<>();
+    /** Uploads reserve their full declared size against the SAME entry/cell budget as previews. */
+    public record Upload(String id, Binding binding, Pos source, String revision, int count,
+                         List<Cell> cells, long expiresAt) {
+        public Upload { cells = List.copyOf(cells); }
+    }
+    public static final int MAX_CHUNK_CELLS = 256;
+    private final Map<String, Upload> uploads = new HashMap<>();
+
+    public synchronized Upload begin(Binding binding, Pos source, String revision, int count, long lifetimeMs) {
+        Objects.requireNonNull(binding); Objects.requireNonNull(source); text(revision);
+        duration(lifetimeMs, MAX_PREVIEW_MS);
+        if (count < 1 || count > MAX_CELLS) throw new IllegalArgumentException("upload cell count");
+        tick(); capacity(binding.body(), count);
+        revoke(binding.body());
+        Upload upload = new Upload(id(), binding, source, revision, count, List.of(),
+                Math.addExact(clock.getAsLong(), lifetimeMs));
+        uploads.put(binding.body(), upload);
+        return upload;
+    }
+
+    public synchronized Optional<Upload> upload(String body) {
+        tick(); return Optional.ofNullable(uploads.get(body));
+    }
+
+    private Upload exactUpload(Binding binding, String id) {
+        tick();
+        Upload u = uploads.get(binding.body());
+        if (u == null || !u.id().equals(id) || !u.binding().equals(binding))
+            throw new IllegalStateException("stale upload custody");
+        return u;
+    }
+
+    /** Strict next offset: no gaps, retries or replacement of already accepted cells. */
+    public synchronized Upload append(Binding binding, String id, int offset, List<Cell> chunk) {
+        Upload u = exactUpload(binding, id);
+        if (offset != u.cells().size() || chunk.isEmpty() || chunk.size() > MAX_CHUNK_CELLS
+                || (long)offset + chunk.size() > u.count()) throw new IllegalArgumentException("upload offset/count");
+        var cells = new ArrayList<>(u.cells()); cells.addAll(chunk);
+        checked(cells, u.source());
+        Upload next = new Upload(u.id(), binding, u.source(), u.revision(), u.count(), cells, u.expiresAt());
+        uploads.put(binding.body(), next);
+        return next;
+    }
+
+    /** Render only the complete validated upload. Ordering may change, geometry/materials may not. */
+    public synchronized Preview commit(Binding binding, String id, List<Cell> ordered, String digest) {
+        Upload u = exactUpload(binding, id);
+        if (u.cells().size() != u.count() || ordered.size() != u.count()
+                || !new HashSet<>(ordered).equals(new HashSet<>(u.cells())))
+            throw new IllegalArgumentException("incomplete or changed upload");
+        text(digest);
+        return install(binding, u.source(), checked(ordered, u.source()), u.revision(), digest, u.expiresAt());
+    }
+
+    private void capacity(String body, int count) {
+        Entry old = bodies.get(body); Upload draft = uploads.get(body);
+        long occupied = bodies.values().stream().mapToLong(e -> e.preview.cells().size()).sum()
+                + uploads.values().stream().mapToLong(Upload::count).sum();
+        int entries = bodies.size() + uploads.size();
+        if (entries - (old == null ? 0 : 1) - (draft == null ? 0 : 1) >= maxPreviews
+                || occupied - (old == null ? 0 : old.preview.cells().size())
+                - (draft == null ? 0 : draft.count()) + count > maxTotalCells)
+            throw new IllegalStateException("preview capacity");
+    }
 
     public BuildPreview(Port port, LongSupplier clock, int maxPreviews, int maxTotalCells) {
         this.port = Objects.requireNonNull(port);
@@ -73,16 +137,16 @@ public final class BuildPreview {
         text(revision); text(digest);
         duration(lifetimeMs, MAX_PREVIEW_MS);
         List<Cell> copy = checked(cells, source);
+        return install(binding, source, copy, revision, digest, Math.addExact(clock.getAsLong(), lifetimeMs));
+    }
+
+    private Preview install(Binding binding, Pos source, List<Cell> copy,
+                            String revision, String digest, long expiresAt) {
         tick();
-        Entry old = bodies.get(binding.body());
-        long occupied = bodies.values().stream().mapToLong(e -> e.preview.cells().size()).sum();
-        if (bodies.size() - (old == null ? 0 : 1) >= maxPreviews
-                || occupied - (old == null ? 0 : old.preview.cells().size()) + copy.size() > maxTotalCells) {
-            throw new IllegalStateException("preview capacity");
-        }
-        if (old != null) revoke(binding.body());
-        Preview preview = new Preview(id(), binding, source, copy, revision, digest,
-                Math.addExact(clock.getAsLong(), lifetimeMs));
+        if (clock.getAsLong() >= expiresAt) throw new IllegalStateException("preview expired");
+        capacity(binding.body(), copy.size());
+        revoke(binding.body());
+        Preview preview = new Preview(id(), binding, source, copy, revision, digest, expiresAt);
         Entry entry = new Entry(preview);
         bodies.put(binding.body(), entry);
         try {
@@ -150,6 +214,8 @@ public final class BuildPreview {
     public synchronized void disconnect(String session) {
         revokeMatching(bodies.values().stream().filter(e -> e.preview.binding().session().equals(session))
                 .map(e -> e.preview.binding().body()).toList());
+        revokeMatching(uploads.values().stream().filter(u -> u.binding().session().equals(session))
+                .map(u -> u.binding().body()).toList());
     }
 
     /** Retire previews and active leases for a body when the host observes new custody. */
@@ -158,12 +224,16 @@ public final class BuildPreview {
     /** Host must schedule this to remove expired displays even with no incoming requests. */
     public synchronized void tick() {
         long now = clock.getAsLong();
+        revokeMatching(uploads.values().stream().filter(u -> now >= u.expiresAt())
+                .map(u -> u.binding().body()).toList());
         revokeMatching(bodies.values().stream()
                 .filter(e -> now >= (e.lease == null ? e.preview.expiresAt() : e.lease.expiresAt()))
                 .map(e -> e.preview.binding().body()).toList());
     }
 
-    public synchronized void clear() { revokeMatching(List.copyOf(bodies.keySet())); }
+    public synchronized void clear() {
+        uploads.clear(); revokeMatching(List.copyOf(bodies.keySet()));
+    }
 
     private void revokeMatching(List<String> keys) {
         RuntimeException failure = null;
@@ -175,6 +245,7 @@ public final class BuildPreview {
         if (failure != null) throw failure;
     }
     private void revoke(String body) {
+        uploads.remove(body);
         Entry e = bodies.remove(body); // Revoke authority before external cleanup, even if it throws.
         if (e != null) hide(e);
     }

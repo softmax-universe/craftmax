@@ -25,15 +25,30 @@ export function previewApproval(connector) {
     if(!route.capabilities.ops.includes('mc.preview'))return null;
     const p=await call(body,{op:'consume',approval:request.approval,digest:request.digest},route,current);
     if(!p||p.digest!==request.digest||p.revision!==request.revision||p.state!=='leased'||typeof p.lease!=='string')return null;
-    let live=true,released=false;
+    let live=true,releasing;
+    const release=()=>{
+      live=false;
+      // Share both completion and failure. Only a proven local-unsent refusal
+      // may be attempted again; a missing/uncertain receipt is never replayed.
+      if(!releasing)releasing=cancel(body,{op:'cancel',lease:p.lease},route).catch(e=>{
+        if(e.message==='preview_cleanup_unsent')releasing=undefined;
+        throw e;
+      });
+      return releasing;
+    };
     return {previewLease:p.lease,context:{...p.context,reserved:request.placements.map(({x,y,z})=>({x,y,z}))},valid:()=>live&&connector.routes.get(body)===route,
-      release:async()=>{live=false;if(released)return;released=true;try{await call(body,{op:'cancel',lease:p.lease},route);}catch(e){if(e.message==='preview_cleanup_unsent')released=false;throw e;}},
+      release,
       refresh:async()=>{
         if(!live||connector.routes.get(body)!==route)return false;
         const next=await call(body,{op:'check',lease:p.lease,digest:request.digest},route);
         live=!!next&&next.lease===p.lease&&next.digest===request.digest&&next.state==='leased';return live;
       }};
   };
-  approve.cancel=({body,request,route})=>call(body,{op:'cancel',approval:request.approval},route);
+  const cancel=async(body,args,route)=>{
+    const receipt=await call(body,args,route);
+    if(receipt?.state!=='cancelled')throw Error('preview_cleanup_uncertain');
+    return receipt;
+  };
+  approve.cancel=({body,request,route})=>cancel(body,{op:'cancel',approval:request.approval},route);
   return approve;
 }

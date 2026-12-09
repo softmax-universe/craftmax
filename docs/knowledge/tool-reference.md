@@ -1938,7 +1938,7 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
 
 ### mc.preview
 
-Translucent draft voxel mask, no terrain or inventory effects. show/status/consume/check/cancel; confirmation and edits ONLY via authenticated owner UI. Mandatory exact revision approval before local build. Unsupported adapters must not bypass preview. Status cells paginated at 64.
+Optional non-mutating owner-confirmed voxel mask. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.
 
 Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
 
@@ -1965,6 +1965,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
                     "additionalProperties": false,
                     "properties": {
                       "block": {
+                        "maxLength": 64,
                         "pattern": "^minecraft:[a-z0-9_]+$",
                         "type": "string"
                       },
@@ -2027,6 +2028,11 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
                     "null"
                   ]
                 },
+                "received": {
+                  "maximum": 4096,
+                  "minimum": 0,
+                  "type": "integer"
+                },
                 "revision": {
                   "pattern": "^[A-Za-z0-9_-]{1,128}$",
                   "type": "string"
@@ -2062,8 +2068,14 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
                     "draft",
                     "confirmed",
                     "leased",
-                    "cancelled"
+                    "cancelled",
+                    "uploading"
                   ]
+                },
+                "upload": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
                 }
               },
               "required": [
@@ -2092,12 +2104,13 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.preview.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Translucent draft voxel mask, no terrain or inventory effects. show/status/consume/check/cancel; confirmation and edits ONLY via authenticated owner UI. Mandatory exact revision approval before local build. Unsupported adapters must not bypass preview. Status cells paginated at 64.",
+  "description": "Optional non-mutating owner-confirmed voxel mask. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.",
   "properties": {
     "args": {
       "additionalProperties": false,
       "oneOf": [
         {
+          "additionalProperties": false,
           "properties": {
             "op": {
               "const": "show"
@@ -2114,7 +2127,56 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           ]
         },
         {
+          "additionalProperties": false,
           "properties": {
+            "count": {},
+            "op": {
+              "const": "begin"
+            },
+            "revision": {},
+            "source": {}
+          },
+          "required": [
+            "op",
+            "source",
+            "revision",
+            "count"
+          ]
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "offset": {},
+            "op": {
+              "const": "append"
+            },
+            "placements": {},
+            "upload": {}
+          },
+          "required": [
+            "op",
+            "upload",
+            "offset",
+            "placements"
+          ]
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "commit"
+            },
+            "upload": {}
+          },
+          "required": [
+            "op",
+            "upload"
+          ]
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "cursor": {},
             "op": {
               "const": "status"
             }
@@ -2124,6 +2186,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           ]
         },
         {
+          "additionalProperties": false,
           "properties": {
             "approval": {},
             "digest": {},
@@ -2138,6 +2201,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           ]
         },
         {
+          "additionalProperties": false,
           "properties": {
             "digest": {},
             "lease": {},
@@ -2152,10 +2216,14 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           ]
         },
         {
+          "additionalProperties": false,
           "properties": {
+            "approval": {},
+            "lease": {},
             "op": {
               "const": "cancel"
-            }
+            },
+            "upload": {}
           },
           "required": [
             "op"
@@ -2166,6 +2234,11 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
         "approval": {
           "maxLength": 128,
           "type": "string"
+        },
+        "count": {
+          "maximum": 4096,
+          "minimum": 1,
+          "type": "integer"
         },
         "cursor": {
           "maximum": 4096,
@@ -2180,9 +2253,17 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           "maxLength": 128,
           "type": "string"
         },
+        "offset": {
+          "maximum": 4095,
+          "minimum": 0,
+          "type": "integer"
+        },
         "op": {
           "enum": [
             "show",
+            "begin",
+            "append",
+            "commit",
             "status",
             "consume",
             "check",
@@ -2194,6 +2275,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
             "additionalProperties": false,
             "properties": {
               "block": {
+                "maxLength": 64,
                 "pattern": "^minecraft:[a-z0-9_]+$",
                 "type": "string"
               },
@@ -2221,7 +2303,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
             ],
             "type": "object"
           },
-          "maxItems": 4096,
+          "maxItems": 256,
           "minItems": 1,
           "type": "array"
         },
@@ -2254,6 +2336,11 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
             "z"
           ],
           "type": "object"
+        },
+        "upload": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
         }
       },
       "required": [

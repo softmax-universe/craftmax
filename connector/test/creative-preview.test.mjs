@@ -8,7 +8,7 @@ const context={moves:'fly',inventory_stacks:1,reach:4,claim:{min:{x:-8,y:-64,z:-
 function fixture(){
  const route={server:'s',capabilities:{ops:[...BUILD_OPS,'mc.preview']}};
  const calls=[],c={routes:new Map([[body,route]]),servers:new Map([['s',{lastSend:0,connectionGap:0,bodyNext:new Map()}]]),options:{now:()=>1000},act:async(op,b,args,options)=>{
-  calls.push({op,body:b,args,options});return {source:'adapter',result:{status:'done',evidence:{preview:{state:'leased',lease:'12345678-1234-1234-1234-123456789012',digest:request.digest,revision:'v1',context}}}};
+  calls.push({op,body:b,args,options});return {source:'adapter',result:{status:'done',evidence:{preview:args.op==='cancel'?{state:'cancelled'}:{state:'leased',lease:'12345678-1234-1234-1234-123456789012',digest:request.digest,revision:'v1',context}}}};
  }};return {c,route,calls};
 }
 test('adapter approval consumes exact digest/token then rechecks original lease; no caller context',async()=>{
@@ -66,7 +66,7 @@ test('cleanup retries only known-unsent paced dispositions, never uncertain send
  c.act=async()=>++tries===1?{source:'local',result:{code:'paced'}}:{source:'adapter',result:{status:'done',evidence:{preview:{state:'cancelled'}}}};
  await lease.release();assert.equal(tries,2);await lease.release();assert.equal(tries,2);
  const {c:d,route:r}=fixture(),other=await previewApproval(d)({body,request,route:r});let sent=0;
- d.act=async()=>{sent++;return {source:'uncertain'};};await other.release();await other.release();assert.equal(sent,1);
+ d.act=async()=>{sent++;return {source:'uncertain'};};await assert.rejects(other.release(),/preview_cleanup_uncertain/);await assert.rejects(other.release(),/preview_cleanup_uncertain/);assert.equal(sent,1);
 });
 test('cleanup cannot sleep or dispatch beyond its budget after a paced refusal',async()=>{
  const {c,route}=fixture(),lease=await previewApproval(c)({body,request,route});let sent=0;
@@ -75,3 +75,18 @@ test('cleanup cannot sleep or dispatch beyond its budget after a paced refusal',
  c.servers.get('s').bodyNext.clear();c.act=async()=>{sent++;return {source:'adapter',result:{status:'done',evidence:{preview:{state:'cancelled'}}}};};
  await lease.release();assert.equal(sent,2,'known-unsent cleanup can be attempted again, never uncertainty');
 });
+test('concurrent release shares exact pending completion and positive receipt',async()=>{
+ const {c,route}=fixture(),lease=await previewApproval(c)({body,request,route});let finish,sent=0;
+ c.act=()=>{sent++;return new Promise(r=>finish=r);};
+ const a=lease.release(),b=lease.release();assert.equal(a,b);assert.equal(lease.valid(),false);
+ let settled=false;b.then(()=>settled=true);await new Promise(r=>setImmediate(r));assert.equal(settled,false);assert.equal(sent,1);
+ finish({source:'adapter',result:{status:'done',evidence:{preview:{state:'cancelled'}}}});
+ await Promise.all([a,b]);assert.equal(settled,true);assert.equal(lease.release(),a);assert.equal(sent,1);
+});
+for(const result of [{source:'local',result:{status:'failed',code:'timeout'}},{source:'adapter',result:{status:'done',evidence:{preview:{state:'leased'}}}},null]){
+ test(`missing positive cancel receipt fails closed: ${JSON.stringify(result)}`,async()=>{
+  const {c,route}=fixture(),lease=await previewApproval(c)({body,request,route});let sent=0;
+  c.act=async()=>{sent++;return result;};const a=lease.release();await assert.rejects(a,/preview_cleanup_uncertain/);
+  assert.equal(lease.release(),a);await assert.rejects(lease.release(),/preview_cleanup_uncertain/);assert.equal(sent,1);
+ });
+}
