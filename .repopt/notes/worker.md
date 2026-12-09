@@ -10,7 +10,7 @@
 - Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
 
-- Forestry: `minds/core/forestry.README.md`.
+
 
 
 
@@ -26,7 +26,7 @@
 
 - Image: `ops/image/PRODUCT.md`: Paper vs synthetic checks, socket-only EPIPE fencing.
 
-- Micro: `evals/micro/README.md`.
+
 
 - Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA. Preserve ratchets. Full: fresh owned Paper/jobs consent; `notRun`≠pass. Prose-only physical skip; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
 
@@ -104,7 +104,7 @@
 - Wire log: `connector/README.md`; `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt.
 - Fleet: `ops/fleet/README.md`; roster/route/generation fences, watchdog<=10s/1s; 1,000 simulated helpers≠Paper/model.
 - Load: `ops/load/README.md`; stop probes≠jobs/halt. capture.mjs requires fresh repo dir, retains source/JSON hashes; short samples≠24h.
-- Metrics: `ops/metrics/README.md`; synthetic `ops/load/run.sh --scenario alerts`.
+- Metrics: `ops/metrics/README.md`.
 
 ## Physical stories and recovery
 
