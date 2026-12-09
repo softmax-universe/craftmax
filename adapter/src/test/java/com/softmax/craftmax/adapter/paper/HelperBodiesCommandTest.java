@@ -253,6 +253,8 @@ class HelperBodiesCommandTest {
             var ctor=menuType.getDeclaredConstructors()[0];ctor.setAccessible(true);
             Object menu=ctor.newInstance("h_fixture",owner.getUniqueId(),inventory,Map.of(0,choice),(java.util.function.BooleanSupplier)live::get);
             ((Map<UUID,Object>)field(menus,"menus")).put(owner.getUniqueId(),menu);
+            var scheduler=mock(org.bukkit.scheduler.BukkitScheduler.class);var server=mock(org.bukkit.Server.class);
+            when(plugin.getServer()).thenReturn(server);when(server.getScheduler()).thenReturn(scheduler);
             var work=new ArrayList<Runnable>();
             doAnswer(c->{work.add(c.getArgument(1));return null;}).when(scheduler).runTask(eq(plugin),any(Runnable.class));
             doAnswer(c->{if(revoke)live.set(false);return null;}).when(owner).closeInventory();
