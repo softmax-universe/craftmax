@@ -8,6 +8,7 @@
 - Partner: host owns server adapter/Java pathfinding/economy/moderation/kill/minor-contact rules; Softmax owns helper runtime/connector/schemas/conformance worlds. Same WebSocket/TLS interface on Softmax or host machines; never co-located Unix socket, server-process runtime or Java SDK. Keep `docs/{integration,interface}.md` and `docs/demo/wire.md` free of internal runtime names.
 - `mc.*` wraps `coworld-minecraft` act kinds (`goto/dig/place/take/store/...`); collect/clear_area/fill_area/blueprint optional, disabled by default. Helpers launch on AIDE; next transition Wasm coglets (`softmax-universe/coglet`), pure fast-loop/model replies as events. Reuse `coworld-minecraft` (`bot/sdk/schema.js`, `docs/{OSS-SKILLS,CAPABILITIES}.md`), place product-neutral protocol/runtime in coglet. MIT/Apache-2.0 only; `adapter/core/`/`wire/` zero Bukkit/Paper imports (`./gradlew check`). Reference `adapter/` + `docs/demo/` disposable Paper1.21.8 fixture, never shipped to host.
 - Evidence: reference≠production, fixture≠physical/scale, census/coverage≠execution, replay/prefix≠world. Never regenerate recordings to mask drift. Operations `worker.md`; client proof `judge.md`, `docs/evidence/client-adapter/`.
+- Owner movement: mc.state data.owner.player is authoritative (legacy omission allowed); follow player and coordinate-free goto default to body owner. Explicit non-owner IDs still reject. Recorded connector replay proves tool plumbing, not live speaker accuracy.
 - Hello/tickets: `connector/README.md`; advertised pulls only.
 
 ## Safety, bodies and fixtures

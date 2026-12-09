@@ -90,6 +90,64 @@ class TaskRunnerTest {
         assertTrue(world.pos.distance(world.owner)<=2);
         assertEquals("done",results.getFirst().status()); assertEquals("deadline_reached",results.getFirst().code());
     }
+    @Test void omittedFollowTracksTheBodyOwnerAndCompletesAtDuration() {
+        runner.submit(new Action("implicit-follow","mc.follow","h_1",3,Map.of("dist",2,"seconds",3)),results::add);
+        tick(25); world.owner=new Vec3(15,80,0); tick(35);
+        assertTrue(world.pos.distance(world.owner)<=2);
+        assertEquals(1,results.size());
+        assertEquals("done",results.getFirst().status());
+        assertEquals("deadline_reached",results.getFirst().code());
+    }
+    @Test void omittedGotoArrivesAtTheBodyOwnerIncludingFarOwnerCatchUp() {
+        world.owner=new Vec3(60,80,0);
+        runner.submit(new Action("implicit-goto","mc.goto","h_1",5,Map.of("r",2)),results::add);
+        tick(2);
+        assertEquals(1,results.size());
+        assertEquals("arrived",results.getFirst().code());
+        assertTrue(world.pos.distance(world.owner)<=2);
+    }
+    @Test void onlyFullyOmittedCoordinatesDefaultGotoToOwner() {
+        assertTrue(TaskRunner.targetsOwner(new Action("g","mc.goto","h_1",5,Map.of())));
+        for (String coordinate:List.of("x","y","z"))
+            assertFalse(TaskRunner.targetsOwner(new Action("g","mc.goto","h_1",5,Map.of(coordinate,0))));
+        assertFalse(TaskRunner.targetsOwner(go("g",5)));
+        assertFalse(TaskRunner.targetsOwner(new Action("q","mc.query","h_1",5,Map.of("what","inventory"))));
+    }
+    @Test void implicitOwnerMovementStillRequiresOnlineOwnerAndRoamPermission() {
+        for(String op:List.of("mc.follow","mc.goto")) {
+            var args=op.equals("mc.follow")?Map.<String,Object>of("seconds",3):Map.<String,Object>of();
+            world.owner=null;
+            runner.submit(new Action(op,op,"h_1",5,args),results::add);
+            assertEquals("rejected",results.getLast().status());
+            assertEquals("no_owner_online",results.getLast().code());
+            world.owner=new Vec3(10,80,0); world.allowed=false;
+            runner.submit(new Action(op,op,"h_1",5,args),results::add);
+            assertEquals("not_in_claim",results.getLast().code());
+        }
+        assertEquals(0,world.moves); assertNull(runner.activeId());
+    }
+    @Test void explicitWrongPlayerIsATargetMismatchForBothMovementActions() {
+        for(String op:List.of("mc.follow","mc.goto")) {
+            runner.submit(new Action(op,op,"h_1",5,Map.of("player","p_other","seconds",3)),results::add);
+            assertEquals("rejected",results.getLast().status());
+            assertEquals("not_in_claim",results.getLast().code());
+            assertEquals("supplied player ID is not this body's owner",results.getLast().note());
+        }
+        assertEquals(0,world.moves); assertNull(runner.activeId());
+    }
+    @Test void omittedOwnerMovementRetainsWorkPolicyAndRunningRoamFences() {
+        World policy=new World() { public String workRefusal() { return "owner_offline"; } };
+        var guarded=new TaskRunner(policy,()->now,(id,pos)->{});
+        for(String op:List.of("mc.follow","mc.goto")) {
+            guarded.submit(new Action(op,op,"h_1",5,Map.of("seconds",3)),results::add);
+            assertEquals("owner_offline",results.getLast().code());
+        }
+        assertEquals(0,policy.moves);
+        runner.submit(new Action("f","mc.follow","h_1",5,Map.of("seconds",3)),results::add);
+        world.allowed=false; tick(1);
+        assertEquals("failed",results.getLast().status());
+        assertEquals("no_path",results.getLast().code()); assertEquals(0,world.moves);
+    }
     @Test void followShorterDeadlineTimesOut() {
         runner.submit(new Action("f","mc.follow","h_1",1,Map.of("player","p_owner","dist",2,"seconds",3)),results::add);
         tick(20); assertEquals("timed_out",results.getFirst().status());
