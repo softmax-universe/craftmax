@@ -66,6 +66,31 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         return visible(at,null,16);
     }
     private boolean creative() { return plugin.getConfig().getBoolean("creative-helper", false); }
+    private static org.bukkit.block.data.BlockData orientedData(Material material, Action a) {
+        org.bukkit.block.data.BlockData data = material.createBlockData();
+        String face = String.valueOf(a.args().getOrDefault("face", ""));
+        if (data instanceof org.bukkit.block.data.Directional dir) {
+            BlockFace bf = switch (face) {
+                case "north" -> BlockFace.NORTH; case "south" -> BlockFace.SOUTH;
+                case "east" -> BlockFace.EAST; case "west" -> BlockFace.WEST;
+                case "top" -> BlockFace.UP; case "bottom" -> BlockFace.DOWN;
+                default -> null;
+            };
+            if (bf != null && dir.getFaces().contains(bf)) dir.setFacing(bf);
+        } else if (data instanceof org.bukkit.block.data.Orientable orient) {
+            Axis axis = switch (face) {
+                case "north", "south" -> Axis.Z;
+                case "east", "west" -> Axis.X;
+                case "top", "bottom" -> Axis.Y;
+                default -> null;
+            };
+            if (axis != null && orient.getAxes().contains(axis)) orient.setAxis(axis);
+        } else if (data instanceof org.bukkit.block.data.type.Slab slab) {
+            if (face.equals("top")) slab.setType(org.bukkit.block.data.type.Slab.Type.TOP);
+            else if (face.equals("bottom")) slab.setType(org.bukkit.block.data.type.Slab.Type.BOTTOM);
+        }
+        return data;
+    }
     private double reach() { return Math.max(0.1,Math.min(4,plugin.getConfig().getDouble("reach",4))); }
     private Block support(Action a, Block b) {
         String face=(String)a.args().getOrDefault("face","side");
@@ -196,7 +221,13 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                 // Normal placement listeners inspect the proposed block during their callback.
                 Block against = support(a, b);
                 if (against == null) against = b.getRelative(BlockFace.DOWN);
-                transaction.commit(()->applyType(b,material));
+                // Build/orient outside the permit; the exact transaction still
+                // rejects a callback or preparation-time custody change.
+                var previewData=creativeMode ? orientedData(material,a) : null;
+                transaction.commit(()->{
+                    if(creativeMode) applyData(b,previewData);
+                    else applyType(b,material);
+                });
                 var proposed=b.getBlockData();
                 BlockPlaceEvent event=new BlockPlaceEvent(b,old,against,used,p,true,EquipmentSlot.HAND);
                 try { Bukkit.getPluginManager().callEvent(event); }
@@ -211,8 +242,13 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         // Protection callbacks can move the owner/body, edit claims, blocks or the hand.
         refusal=check(a,original);
         if(!active.getAsBoolean() || !entity.isValid() || refusal!=null || !Arrays.equals(before,inventory.snapshot())) return new Result("failed","interrupted","world changed during callback",Map.of());
-        if(creativeMode) transaction.commit(()->applyType(b,material));
-        else {
+        if(creativeMode) {
+            var finalData=dig ? null : orientedData(material,a);
+            transaction.commit(()->{
+                if(dig) applyType(b,material);
+                else applyData(b,finalData);
+            });
+        } else {
             if(dig) HelperInventory.receive(before,new ItemStack(old.getType()),1);
             else HelperInventory.remove(before,used,1);
             HelperInventory.Prepared prepared=inventory.prepare(before);

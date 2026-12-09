@@ -118,6 +118,7 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 
 | Idea | Status | Priority | Subsystem | Summary |
 | --- | --- | --- | --- | --- |
+| [creative-build](../specs/active/2026-12-09-creative-build.md) | in-progress | high | minds, adapter, connector, driver, evals | Creative voxel design → render/critique → owner-confirmed ghost → typed build; seven scheduled CB slices, recorded replies only |
 | [coglet-duplex-village](coglet-duplex-village.md) | in-progress | high | adapter, connector, minds, examples | Full-duplex laptop voice + multi-Coglet Living Village |
 | [cogent-skill-synthesis-loop](cogent-skill-synthesis-loop.md) | ready | high | connector, examples | Cogent skill synthesis, capability-gap ticketing & end-to-end demo |
 | [low-latency-fast-loop-aide](low-latency-fast-loop-aide.md) | ready | high | connector, examples | Low-latency fast-loop AIDE 2 execution & keepalive |
@@ -126,8 +127,8 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 | [wayfolk-craft-chain-and-smelting](wayfolk-craft-chain-and-smelting.md) | shipped | high | minds, client_adapter | Recursive craft-chain planner & stateful furnace batching |
 | [wayfolk-storage-reservations-and-capacity](wayfolk-storage-reservations-and-capacity.md) | shipped | high | minds | Owner-wide reservations, coordinate-only multi-chest routing & exact observed transfer recovery (opt-in reference seam) |
 | [wayfolk-bounded-resource-discovery](wayfolk-bounded-resource-discovery.md) | shipped | high | minds | Pure bounded discovery, walked-only return edges, protected supports; [host contract](../../minds/core/discovery.README.md) |
+| [wayfolk-job-custody-and-pause-resume](wayfolk-job-custody-and-pause-resume.md) | shipped | high | minds, connector | Durable reference-host custody, interrupted reconciliation & explicit pause/resume (production custody: #296) |
 | [wayfolk-site-survey-and-roads](wayfolk-site-survey-and-roads.md) | shipped | medium | minds | Job-bound empty-site surveys, confirmed safe defaults and additive ≤1-step roads; [typed host contract](../../minds/core/build-survey.README.md) |
-| [wayfolk-job-custody-and-pause-resume](wayfolk-job-custody-and-pause-resume.md) | proposed | high | minds, connector | Durable job custody, interrupted-job reconciliation & explicit pause/resume |
 | [wayfolk-owner-delegation](wayfolk-owner-delegation.md) | shipped | medium | adapter, spec, minds | Host-gated owner delegation with dual-checkpoint rechecks & work parking |
 | [wayfolk-browser-voice-pairing](wayfolk-browser-voice-pairing.md) | shipped | medium | connector, adapter, examples | Zero-client-mod browser-paired voice sidecar for helpers |
 | [wayfolk-mc-knowledgebase-and-prompt-hygiene](wayfolk-mc-knowledgebase-and-prompt-hygiene.md) | shipped | medium | minds, docs | Version-pinned MC 1.21.8 knowledgebase, schema-generated tool docs & reasoning split |

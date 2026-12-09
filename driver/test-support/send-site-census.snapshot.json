@@ -1123,9 +1123,9 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "6fca3b3c1e5d4b36b1cdeff2603921f27def1fbb7bb253184012c9676606f11d",
-    "callsSignature": "c27ac4182ae79cf7e66c2d16935ce8d04d0a23b28ee15f01d0c09a83dc44118b",
-    "callCount": 331,
+    "executableSignature": "5a5fc060ee7964e72d445603de0ec296ad7b7c225982f38facc9dff3787c6c35",
+    "callsSignature": "50b31d1802e8d5aa9b6b0e2d61eebb82612ed58b7228bbfc134f981e0e110515",
+    "callCount": 332,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -1283,9 +1283,9 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "63394df2693420905f5de398e43d30a742bfc6ea281120e83cdfa6d5b04f54e4",
-    "callsSignature": "d9f23f50d4c3b6ca5d04ec2ecdfa5c502c9af21326ccb54d3fa9b7d9e70ab3b3",
-    "callCount": 262,
+    "executableSignature": "722fff759e2ec9e8e50d902bdaa2b440332b55aa42ed30e024b6f3d8d86f5668",
+    "callsSignature": "7c5b6a78f917215f4133ebb0d3c8cd373f3b3e2330b8565b5c0f9aeed7a23017",
+    "callCount": 269,
     "sendSites": [
       {
         "context": "<module>/Connector/#send",
@@ -20033,6 +20033,61 @@
         "specifier": "./schema.mjs",
         "target": "sdk/js/src/schema.mjs",
         "signature": "439e8b38f0d552794e03f83dbfccfd93f43f9ab8c7b71a26e0a9637a65186784"
+      }
+    ]
+  },
+  "connector/reference/job-custody.mjs": {
+    "classification": "legacy-callback",
+    "executableSignature": "8548132b0d2207a5961dc0b5adfaf1754bbe87ba6930fd08b10804ba4335f7ec",
+    "callsSignature": "c3aa50b6f3f9b28a5907291d0c6a467a26f1e296435d91b40ce8b4a417556c8d",
+    "callCount": 81,
+    "sendSites": [
+      {
+        "context": "<module>/JobCustody/constructor",
+        "callee": "connector.act",
+        "type": "CallExpression",
+        "signature": "f90a355cd31fc040d5184587da66c2bb73b6f965594159012f062dc872a173df"
+      },
+      {
+        "context": "<module>/JobCustody/drain",
+        "callee": "this.#dispatch",
+        "type": "CallExpression",
+        "signature": "b7ff34667da6e545925f1a2974c49554d8c3aeff876aa03a9eb3836b895c1f15"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/memory/custody.js",
+        "target": "minds/memory/custody.js",
+        "signature": "099153068ae80c0890610d0affee23c03973409c93e41873249ad8146683e2d9"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:timers/promises",
+        "target": null,
+        "signature": "77a0cedff628f6a452c054435365aa890332a885e22ff1bb1206414bfca77703"
+      }
+    ]
+  },
+  "minds/memory/custody.js": {
+    "classification": "legacy-callback",
+    "executableSignature": "cffbfe6eae7f2f840f7cb45e889f358ece8b07d744811f3bcaaaa31f12940fc5",
+    "callsSignature": "29ba4675a0e7e2a5594a206dbea2fb91b36fbb03d5a88a95356c9df8e722e545",
+    "callCount": 73,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./recovery.js",
+        "target": "minds/memory/recovery.js",
+        "signature": "5cd07f9fc203df608f143b22ee148071124ef621bf5886627af71a5a05447237"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
       }
     ]
   }
