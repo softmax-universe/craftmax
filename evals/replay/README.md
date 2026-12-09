@@ -2,8 +2,8 @@
 
 Historical aggregate qualification: [all 27 then-executable IDs / both classes, 54 real
 successful captures and guarded replays](../../docs/evidence/replay-aggregate-b6.md).
-Current census: 30 executable = 23 mind + five script + two unsupported
-(US-OWN-07/20); 45 manual deferrals remain non-execution. The roof leaf adds
+Current census: 33 executable = 23 mind + five script + five unsupported
+(US-OWN-07/20, US-MIN-02/04, US-GOL-02); 42 manual deferrals remain non-execution. The roof leaf adds
 US-OWN-05 only. T-REPLAY-offline / US-OPS-04's every-current-story acceptance
 remains open for the expanded set. Historical qualifications below keep their
 original scope; aggregate QA makes no world-replay claim.
@@ -210,8 +210,8 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 30 executable (28 have supported bindings) and
-45 `mode: manual` deferrals. The supported set has twenty-three `mode: mind` hosts and
+entries: 33 executable (28 have supported bindings) and
+42 `mode: manual` deferrals. The supported set has twenty-three `mode: mind` hosts and
 five `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
@@ -221,7 +221,7 @@ membership is not execution. The linked aggregate supplies actual both-class
 execution and offline parity for this set. Counts reflect the current catalog,
 including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
-US-OWN-07/20 remain explicitly unsupported current executable hosts. Census
+US-OWN-07/20, US-MIN-02/04 and US-GOL-02 remain explicitly unsupported current executable hosts. Census
 membership alone is not execution evidence; the aggregate predates these hosts.
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or

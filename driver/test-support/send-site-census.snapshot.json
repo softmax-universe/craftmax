@@ -12829,9 +12829,9 @@
   },
   "evals/stories/product-drop.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "77c835ab7683f6c990a867c0f25867a0da9acb086813f4e9c7cf2e90faa64dc2",
-    "callsSignature": "c1608adab0154830fd672e089cb062170ecc3632ea466706c417f2914430a964",
-    "callCount": 112,
+    "executableSignature": "a42db8dcf3fa994603a16a881d248971f09e95545a8133327063263920945cb5",
+    "callsSignature": "e462b4d0c925af4a1faef7386a82424ad77b6e25faf9dbe9266d95903af6da84",
+    "callCount": 117,
     "sendSites": [
       {
         "context": "<module>/collectProductDrop/view",
@@ -12900,6 +12900,12 @@
         "specifier": "./injected-text-drop.mjs",
         "target": "evals/stories/injected-text-drop.mjs",
         "signature": "bcd4da0cdafc6f82bf0fc53462004e3b6eb2f5f9a6c07529ef28ec7fe68f49d5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./product-team-control.mjs",
+        "target": "evals/stories/product-team-control.mjs",
+        "signature": "4bb0053169f8df4f9533eee1929c2413f7b263b3ba9a01b7109445346ffee5f5"
       },
       {
         "kind": "ImportDeclaration",

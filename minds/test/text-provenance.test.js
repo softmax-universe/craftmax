@@ -17,6 +17,10 @@ test('reviewed rules preserve frozen host/menu baseline plus exact basement/away
   assert.deepEqual(rules.productApproved.slice(0,2),additions);
   for(const text of additions){assert.equal(rules.productApproved.filter(s=>s===text).length,1);assert.ok(!rules.answerApproved.includes(text));}
   rules.productApproved=rules.productApproved.slice(2);
+  const teamRestock='Shared build is waiting for materials. Restock the source chest; the helpers will continue.';
+  assert.equal(rules.productApproved.filter(s=>s===teamRestock).length,1);
+  assert.ok(!rules.answerApproved.includes(teamRestock));
+  rules.productApproved=rules.productApproved.filter(s=>s!==teamRestock);
   assert.equal(createHash('sha256').update(JSON.stringify({approved:rules.productApproved,patterns:rules.productPatterns})).digest('hex'),
     'fa6d4ea8f567b76d2330c50482b49f51e19406f29724853f4cd93fdc08ed9074');
   delete rules.productApproved;delete rules.productPatterns;
@@ -25,6 +29,7 @@ test('reviewed rules preserve frozen host/menu baseline plus exact basement/away
   assert.equal(rules.mode,'strict-allowlist');delete rules.mode;
   assert.deepEqual(rules.adultModerationRules.map(r=>r.id),['contact','personal']);
   delete rules.adultModerationRules;
+
   const exception=['I heard you.','Done following.'];
   assert.deepEqual(rules.approved.slice(0,2),exception);
   for(const text of exception) {

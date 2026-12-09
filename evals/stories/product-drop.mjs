@@ -10,6 +10,7 @@ import {AgentSession} from '../../driver/src/agent-session.mjs';
 import {endpointConfig} from '../../driver/src/client.mjs';
 import {productFixture} from './product-fixture.mjs';
 import {injectedTextDrop} from './injected-text-drop.mjs';
+import {withTeamHost} from './product-team-control.mjs';
 import {rotateStoryWireTrace,readStoryWireTrace} from './story-wire-trace.mjs';
 import {until,sleep} from '../../driver/conformance/fixture.mjs';
 import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs';
@@ -40,9 +41,10 @@ export async function collectProductDrop({dataClass='minor',signal=AbortSignal.t
    await f.r.run('fill 0 78 0 1 78 1 air');await f.r.run('setblock -6 78 7 chest');
    await f.r.run('data merge block -6 78 7 {Items:[]}');
    const host=await session.createMindHost(f.body,{claim:{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}},reach:4});
+   await withTeamHost({close(){host.close();if(signal.aborted)session.close();}},signal,async()=>{
    const pending=host.start({kind:'build',params:{source:{x:-6,y:78,z:7},shape:'floor',origin:{x:0,y:78,z:0},size:{width:2,depth:2},block:'minecraft:oak_planks'}});
    // Failure is retained even if a pre-restock assertion exits; close wakes host.
-   pending.catch(()=>{});cleanup.push(async()=>{host.close();await pending.catch(()=>{});});
+   pending.catch(()=>{});cleanup.push(async()=>{host.close();session.close();await pending.catch(()=>{});});
    await until(()=>{signal.throwIfAborted();return host.diagnostics().job?.status==='waiting-material';},30000);
    if(phase==='injected-drop')await until(()=>proxy.events.some(e=>e.kind==='injected-not-server'),10000);
    // Allow several genuine source polls with the missing stock unchanged.
@@ -50,6 +52,8 @@ export async function collectProductDrop({dataClass='minor',signal=AbortSignal.t
    await f.r.run('data merge block -6 78 7 {Items:[{Slot:0b,id:"minecraft:oak_planks",count:4}]}');
    const result=await pending;assert.equal(result.status,'done',JSON.stringify(result));
    await until(()=>messages.slice(start).includes(`${f.data.name}: ${completion}`));
+   signal.throwIfAborted();
+   });
    await sleep(500);
    assert.deepEqual(messages.slice(start).filter(s=>s.startsWith(`${f.data.name}: `)),[`${f.data.name}: ${completion}`]);
    const view={...f,c:{act:(op,body,args)=>session.request(op,body,args)}};
