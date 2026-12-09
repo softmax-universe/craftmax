@@ -1,6 +1,6 @@
 # Worker notes
-- Deck boundary/Paper commands: `connector/paper/command-deck.md`. Close setup driver before deck launch; recorded Pi transport replaces inference only, never dispatch/receipts/world observations.
-- Usage: `minds/model-port/USAGE.md`; meter provider boundaries, preserve replies/replay. Run documented usage/Village/HTTP + `driver/test/quickstart-usage-package.test.mjs`; keep Docker allowlist and writable `/usage` volume aligned.
+- Deck: `connector/paper/command-deck.md`. Close setup driver first; recorded Pi replaces inference, not dispatch/receipts/world observations.
+- Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
 ## Required invariants
 
@@ -35,7 +35,7 @@
 - Recovery: `project.md`, `minds/memory/recovery.README.md`, `minds/core/storage-network.README.md`; fixed goals/custody/hazard/invalidation/source-vantage fences, JSON≠SIGKILL. Discovery/survey: `minds/core/{discovery,build-survey}.README.md`; upkeep: `minds/away/upkeep.README.md`.
 - Craft/furnace slots/intents/conservation/writer fencing: `minds/crafting/{README,furnace.README}.md`; empty fuel may burn. AIDE `mc_recipe`: `connector/data/README.md`, offline version-pinned graph; plans use hypothetical stock/stations, never world authority. Refresh only changed AST census modules. Low-eye visibility≠action LOS: basement nearest-first cuts, bounded ground inspection for walking occlusion, never blind digs.
 - Paper craft/smelt opt-ins: `adapter/recipes.md` owns carried plain-material recipes, 2x2/table/stonecutter gates, detached timed cooking, coal/charcoal capacity and atomic no-partial-output semantics. Do not equate this workstation-assisted inventory transaction with native furnace-slot parity. Run `driver/smoke/recipes-paper.test.mjs` in enabled and disabled modes; new `no_workstation` receipts require schema + generated declaration refresh.
-- Craft/furnace slots/intents/conservation/writer fencing: `minds/crafting/{README,furnace.README}.md`; empty fuel may burn. Low-eye visibility≠action LOS: basement nearest-first cuts, bounded ground inspection for walking occlusion, never blind digs.
+
 
 ## Physical and replay acceptance
 
@@ -52,7 +52,7 @@
 
 ## Suggested mechanisms
 
-- Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs` proves isolated imports, bundled SDK, checksum/bin health/refusal (Node24+). Pack tracked source and recipe dependencies; preserve host links/text-ledger paths. Test advertised sensors through CogentLink: mc_recipe sends no world acts. Keep exported `cogentGuides` verbatim in `docs/cogent-guide.md`.
+- Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs` (Node24+) checks isolated imports/SDK/checksum/bin health/refusal. Pack tracked source/recipes; preserve host links/text ledgers. Test CogentLink sensors: mc_recipe sends no acts. Mirror `cogentGuides` verbatim in `docs/cogent-guide.md`.
 - Coglet village CI runs only for `coglets/`, `driver/`, `connector/`, `minds/`, `spec/` or its workflow; use manual dispatch for other changes. Keep Rust cache targets aligned with `check.py` (local-runtime and the SDK qualifier share `host/target`).
 - CB-3 local `mc_build`: `connector/creative-build.README.md` owns approval/digest/lease and paginated receipt semantics. Configure trusted `buildApproval`; never admit model-minted approvals. Reserve saturated-cache Stop per body; retain failed IDs but permit bounded fresh recovery. Serialize ordinary endpoint deliveries across bodies; Stop bypasses held work. Run connector/driver creative-build tests and owned Paper `--suite build`; fixture queries also respect Connector pacing.
 
