@@ -146,6 +146,15 @@ export function bindEvidence(card,evidence) {
         const match=eventKey(pointer);
         return {location,value,...(match?{order:eventRanks.get(match[1]).indexOf(Number(match[2]))}:{})};
       });
+      // Rebase identities on the cited graph, in event/location order. The full
+      // trace pass preserves relationships, but unrelated earlier requests must
+      // not renumber the identities retained in this failure's observations.
+      names.clear();
+      observations.sort((a,b)=>a.location.localeCompare(b.location)||(a.order??-1)-(b.order??-1));
+      for(const observation of observations){
+        const field=observation.location.split('/').at(-1).replaceAll('~1','/').replaceAll('~0','~');
+        observation.value=canonical(observation.value,field);
+      }
       scenario.evidenceDigests[failureClass]=digest(observations.sort((a,b)=>stable(a).localeCompare(stable(b))));
     }
   }

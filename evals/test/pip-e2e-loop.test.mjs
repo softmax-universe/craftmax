@@ -71,6 +71,27 @@ test('earlier scenario activity cannot renumber unchanged later failure evidence
   assert.equal(compareScorecards(make(changed),before)[0].newEvidence,true);
 });
 
+test('uncited same-scenario actions cannot renumber cited request/receipt identities',async()=>{
+  const id=SCENARIO_IDS[0];
+  const request={type:'action_request',id:'A',params:{body:'pip'}};
+  const receipt={type:'action_receipt',id:'A',result:{code:'stuck'}};
+  const make=(trace,indices,scalar=false)=>bindEvidence(card({id,evidence:indices.map(n=>
+    `/scenarios/0/trace/${n}${scalar?'/id':''}`)}),{scenarios:[{id,trace}]});
+  for(const scalar of [false,true]){
+    const before=make([request,receipt],[0,1],scalar);
+    const trace=[{type:'action_request',id:'X',params:{body:'unrelated'}},
+      {...request,id:'B'},{...receipt,id:'B'}];
+    const after=make(trace,[1,2],scalar);
+    assert.equal(compareScorecards(after,before)[0].newEvidence,false);
+    const api=issueStore();await reconcileFeedback(before,null,{issueApi:api});api.issues[0].state='closed';
+    assert.equal((await reconcileFeedback(after,before,{issueApi:api}))[0].action,'unchanged');
+    assert.equal(api.issues[0].comments.length,0);assert.equal(api.issues[0].state,'closed');
+    trace[2].id='X';
+    assert.equal(compareScorecards(make(trace,[1,2],scalar),before)[0].newEvidence,true,
+      'a receipt from a different request must remain distinct');
+  }
+});
+
 test('cited clear/pivot order changes reopen feedback, unrelated insertions do not',async()=>{
   const id='goal_pivot_reconciliation',index=SCENARIO_IDS.indexOf(id);
   const clear={type:'action_request',id:'clear-1',method:'mc.clear_area',params:{body:'h_pip'}};
