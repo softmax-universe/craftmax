@@ -67,6 +67,10 @@ const legacy = new Set(['minds/memory/index.js', 'minds/memory/recovery.js', 'mi
 const pureDirs = ['minds/core/', 'minds/programs/', 'minds/instructions/', 'minds/replies/', 'minds/menu/', 'minds/basement-owner/', 'minds/basement-mesh/'];
 const pureExceptions = new Set(['minds/programs/measure.js']);
 export function classification(file) {
+  // Exact I/O-free world models used by runtime synthesis, not test runners or
+  // privileged fixture hosts. Their AST/calls/imports remain fully snapshotted.
+  if (['skills/cogent/tests/fixture.mjs', 'skills/cogent/tests/survival-fixture.mjs'].includes(file)) return 'reviewed-simulation';
+  if (file.startsWith('skills/cogent/tests/')) return 'fixture-only';
   if (/(?:^|\/)(?:test|test-support|conformance|spike|bench|demo|paper)(?:\/|$)/.test(file)
       || /\.test\.[cm]?js$/.test(file)
       || /(?:^|\/)[^/]*fixture[^/]*\.[cm]?js$/.test(file)
@@ -82,7 +86,8 @@ function entry(file) {
   return classification(file) !== 'fixture-only' && (
     /^driver\/(?:src|bin|examples)\//.test(file) || /^examples\//.test(file)
     || /^connector\/[^/]+\.[cm]?js$/.test(file)
-    || /^connector\/(?:runtime|voice|gateway)\//.test(file));
+    || /^connector\/(?:runtime|voice|gateway)\//.test(file)
+    || file === 'skills/cogent/policy.mjs');
 }
 export function collectSources(root) {
   const sources = new Map();
@@ -92,7 +97,7 @@ export function collectSources(root) {
       const file = path.posix.join(directory, item.name);
       if (item.isSymbolicLink()) throw new Error(`census refuses symlink: ${file}`);
       if (item.isDirectory()) visit(file);
-      else if (extensions.test(file)) sources.set(file, fs.readFileSync(path.join(root, file), 'utf8'));
+      else if (extensions.test(file)) sources.set(file, fs.readFileSync(path.join(root, file)));
     }
   }
   for (const directory of ['driver', 'connector', 'minds', 'evals', 'ops', 'examples', 'sdk/js']) visit(directory);
@@ -153,17 +158,24 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
       const full = path.join(root, file);
       if (!fs.existsSync(full)) { errors.push(`${from}: missing local import: ${specifier}`); return null; }
       if (fs.lstatSync(full).isSymbolicLink()) { errors.push(`${from}: symlink import: ${specifier}`); return null; }
-      sources.set(file, fs.readFileSync(full, 'utf8')); pending.push(file);
+      sources.set(file, fs.readFileSync(full)); pending.push(file);
     }
     return file;
   }
   for (let index = 0; index < pending.length; index++) {
     const file = pending[index];
     if (modules.has(file)) continue;
+    // The pack's vendored parser is a third-party dependency, like npm Acorn.
+    // Inventory its complete bytes, not every nested parser invocation (which
+    // makes repeated graph mutants quadratic in the generated parser AST).
+    // Parse every dependency edge even here: refreshed snapshots must never hide
+    // a product -> dependency -> fixture route behind an opaque byte hash.
+    const dependency = file === 'skills/cogent/vendor/acorn.mjs';
     let ast;
-    try { ast = acorn.parse(sources.get(file), {ecmaVersion: 'latest', sourceType: 'module', locations: true, allowHashBang: true}); }
+    try { ast = acorn.parse(sources.get(file).toString('utf8'), {ecmaVersion: 'latest', sourceType: 'module', locations: true, allowHashBang: true}); }
     catch (error) { errors.push(`${file}: AST parse failed: ${error.message}`); continue; }
-    const record = {file, classification: classification(file), entry: entry(file), executableSignature: hash(ast), calls: [], imports: []};
+    const record = {file, classification: dependency ? 'reviewed-dependency' : classification(file), entry: entry(file),
+      executableSignature: dependency ? createHash('sha256').update(sources.get(file)).digest('hex') : hash(ast), calls: [], imports: []};
     modules.set(file, record);
     function walk(node, context = '<module>') {
       if (!node || typeof node !== 'object') return;
@@ -171,7 +183,7 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
       if (['FunctionDeclaration', 'ClassDeclaration'].includes(node.type) && node.id) context += '/' + node.id.name;
       if (['MethodDefinition', 'PropertyDefinition'].includes(node.type)) context += '/' + label(node.key);
       if (node.type === 'VariableDeclarator' && node.id?.type === 'Identifier') context += '/' + node.id.name;
-      if (['CallExpression', 'NewExpression', 'TaggedTemplateExpression'].includes(node.type)) {
+      if (!dependency && ['CallExpression', 'NewExpression', 'TaggedTemplateExpression'].includes(node.type)) {
         record.calls.push({context, callee: label(node.callee ?? node.tag), type: node.type, signature: hash(node), line: node.loc.start.line});
       }
       let source, kind;

@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,mkdir,writeFile,access,symlink,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join,resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {join} from 'node:path';
 import {promisify} from 'node:util';
 import {execFile,spawn} from 'node:child_process';
 import {Connector} from '../../connector/index.mjs';
@@ -14,8 +13,7 @@ import {renderChat,ticketAlias} from './demo-scenarios.mjs';
 import {until} from './support.mjs';
 import {refreshWithOwner} from './live.mjs';
 const exec=promisify(execFile);
-const cogletDir=resolve(process.env.COGLET_DIR??'../coglet');
-const {FixtureAide,config:fixtureConfig}=await import(pathToFileURL(join(cogletDir,'skills/minecraft/tests/fixture.mjs')));
+import {FixtureAide,config as fixtureConfig} from '../../skills/cogent/tests/fixture.mjs';
 const temporary=async t=>{const p=await mkdtemp(join(tmpdir(),'cogent-test-'));t.after(()=>rm(p,{recursive:true,force:true}));return p;};
 const json=async p=>JSON.parse(await readFile(p,'utf8'));
 async function peer(t,options={}) {
@@ -30,8 +28,8 @@ async function peer(t,options={}) {
 }
 test('all three paths use real policy, simulator, bridge receipts and deduplicated JSONL', {timeout:30000},async t=>{
   const parent=await temporary(t),out=join(parent,'fresh');
-  // Child isolation matters: Coglet deliberately maintains its hot-loaded registry.
-  const {stdout}=await exec(process.execPath,['examples/cogent-e2e/run.mjs','--offline','--coglet-dir',cogletDir,'--out',out],{timeout:25000});
+  // Child isolation matters: the pack deliberately maintains its hot-loaded registry.
+  const {stdout}=await exec(process.execPath,['examples/cogent-e2e/run.mjs','--offline','--out',out],{timeout:25000});
   assert.match(stdout,/"status":"passed"/);
   const report=await json(join(out,'report.json'));
   assert.deepEqual(report.paths,['recall','synthesis-hot-load','ticket-refresh']);
@@ -46,16 +44,17 @@ test('all three paths use real policy, simulator, bridge receipts and deduplicat
   assert.equal(pending.tickets[0].status,'resolved');
   await assert.rejects(access(join(out,'policy/policy.lock')), {code:'ENOENT'});
 });
-test('missing sibling fails before creating output',async t=>{
+test('removed sibling option is refused before creating output',async t=>{
   const parent=await temporary(t),out=join(parent,'out');
-  await assert.rejects(runDemo({offline:true,cogletDir:join(parent,'absent'),out}),/Clone .*coglet/);
+  const obsolete='--'+['coglet','dir'].join('-');
+  await assert.rejects(exec(process.execPath,['examples/cogent-e2e/run.mjs','--offline',obsolete,'absent','--out',out]),e=>e.code===1&&/usage: run.mjs/.test(e.stderr));
   await assert.rejects(access(out),{code:'ENOENT'});
 });
 for(const kind of ['empty','checkpoint','skill','ticket','symlink'])test(`output refuses ${kind} residue without deletion`,async t=>{
   const parent=await temporary(t),out=join(parent,'used');
   if(kind==='symlink')await symlink(join(parent,'absent'),out);
   else{await mkdir(out);if(kind!=='empty')await writeFile(join(out,kind),'uncertain');}
-  await assert.rejects(runDemo({offline:true,cogletDir,out}),/already exists/);
+  await assert.rejects(runDemo({offline:true,out}),/already exists/);
   if(!['empty','symlink'].includes(kind))assert.equal(await readFile(join(out,kind),'utf8'),'uncertain');
 });
 test('fresh state before terminal reply is accepted without a heartbeat; repeated acts are paced', {timeout:10000},async t=>{
@@ -100,7 +99,7 @@ test('close joins in-flight owner callback and releases pending fresh-state wait
 });
 for(const control of ['/quit','stop'])test(`interactive ${control} exits and removes policy lock with stdin still open`,{timeout:10000},async t=>{
   const parent=await temporary(t),out=join(parent,'interactive');
-  const child=spawn(process.execPath,['examples/cogent-e2e/run.mjs','--offline','--interactive','--coglet-dir',cogletDir,'--out',out]);
+  const child=spawn(process.execPath,['examples/cogent-e2e/run.mjs','--offline','--interactive','--out',out]);
   t.after(()=>child.kill('SIGKILL'));
   let stdout='',stderr='';child.stdout.on('data',b=>{stdout+=b;});child.stderr.on('data',b=>{stderr+=b;});
   const exited=new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',code=>resolve(code));});

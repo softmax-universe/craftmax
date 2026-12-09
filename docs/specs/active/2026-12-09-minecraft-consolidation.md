@@ -218,7 +218,7 @@ stays the manual proof it is today, now without `--coglet-dir`.
 | `skills` (**new**, added in S1 with `fast_check: "node --test skills/cogent/tests/*.test.mjs"`) | `skills/` | S1 |
 | `examples` (**new**, added in S1 with `fast_check: "node --test examples/cogent-e2e/demo.test.mjs examples/aide-fast-loop/*.test.mjs"`) | `examples/`, `.github/workflows/cogent-e2e.yml`, `.github/workflows/aide-fast-loop.yml` | S1, S4 |
 | `connector` | `connector/ticket-sink.mjs`, `connector/gateway/`, `connector/aide2.mjs` (export guide strings), `connector/package.json` | S1, S6 |
-| `driver` | `driver/test/fixtures/coworld-act-kinds.mjs` | S8 |
+| `driver` | `driver/test/fixtures/coworld-act-kinds.mjs` (S8); `driver/test-support/send-site-census.mjs`, its reviewed snapshot and `driver/test/send-site-census.test.mjs` (S1: inventory the newly in-repo import closure, retain dependency-edge fences and hash vendored parser bytes) | S1, S8 |
 | `ideas_and_specs` | `.repopt/repo-loop.yaml` (S1), the two cogent-skill-synthesis docs and the low-latency spec header (S2) | S1, S2 |
 | outside current subsystems | `docs/cogent-guide.md`, `scripts/pack-connector.mjs`, `.github/workflows/release.yml` | S6 |
 
