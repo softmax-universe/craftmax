@@ -12,18 +12,25 @@ export const groundingActuator={name:'mc_grounding',
   args:{type:'object',additionalProperties:false,required:['body','command_id','selection'],properties:{
     body:{type:'string'},command_id:{type:'string'},selection:{type:'string',enum:choices}}}};
 export class GroundingCommands {
-  constructor(connector) {this.connector=connector;this.latest=new Map();}
-  capture(body,owner,snapshot,live) {
+  constructor(connector) {this.connector=connector;this.latest=new Map();this.revision=0;}
+  prepare(body,owner,snapshot,live,custody) {
     const result={status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:snapshot}};
     if(!validateResult('mc.query',result).ok || typeof live!=='function' || !live()) throw Error('invalid command grounding');
     for(const [b,r] of this.latest) if(!this.connector.routes.has(b) || Date.now()>r.expires)this.latest.delete(b);
     if(this.latest.size>=256 && !this.latest.has(body))throw Error('command grounding capacity');
-    const record={body,owner,snapshot:structuredClone(snapshot),live,route:this.connector.routes.get(body),
+    const revision=this.revision;
+    const record={body,owner,snapshot:structuredClone(snapshot),live,custody,route:this.connector.routes.get(body),
       command_id:`ground-${randomUUID()}`,expires:Date.now()+120_000,used:false};
-    this.latest.set(body,record);return record.command_id;
+    return {command_id:record.command_id,commit:()=>{
+      if(this.revision!==revision || !live())return false;
+      this.latest.set(body,record);this.revision++;return true;
+    }};
   }
-  invalidate(body) {this.latest.delete(body);}
-  async reply(args) {
+  capture(body,owner,snapshot,live,custody) {
+    const prepared=this.prepare(body,owner,snapshot,live,custody);prepared.commit();return prepared.command_id;
+  }
+  invalidate(body) {this.latest.delete(body);this.revision++;}
+  async reply(args,onResult=()=>{}) {
     if(!args || Object.keys(args).length!==3 || !choices.includes(args.selection))throw Error('invalid grounding selection');
     const r=this.latest.get(args.body);
     const live=()=>r && this.latest.get(args.body)===r && r.live() &&
@@ -44,7 +51,9 @@ export class GroundingCommands {
     if(!text)throw Error('unresolved command grounding; ask instead');
     r.used=true; // No replay after pacing, drop, uncertainty or a rejected admission.
     const effect={};effects.set(effect,{body:r.body,owner:r.owner,text,live});
-    return this.connector.act('mc.reply',r.body,{text},{hostGrounding:effect,admit:()=>live()?live:false});
+    const result=await this.connector.act('mc.reply',r.body,{text},{hostGrounding:effect,admit:()=>live()?live:false});
+    if(live())onResult({body:r.body,command_id:r.command_id,custody:r.custody,result});
+    return result;
   }
 }
 // Host-only adapter query shared by command frontends; no browser-claimed pose.
@@ -59,8 +68,10 @@ export async function freshOwnerCommand({connector,bridge,relay,body,owner,valid
   if(receipt?.source!=='adapter' || result?.status!=='done' || !validateResult('mc.query',result).ok ||
       result.evidence.what!=='owner' || !Object.hasOwn(result.evidence,'owner_snapshot'))
     throw Error('Fresh owner context unavailable; command not delivered');
-  return {current:live,context:{body,owner,server:route.server,owner_snapshot:structuredClone(result.evidence.owner_snapshot),
-    ...(bridge.captureCommand?{command_id:bridge.captureCommand(result.evidence.owner_snapshot)}:{})}};
+  const prepared=bridge.prepareCommand?.(result.evidence.owner_snapshot);
+  return {current:live,commit:()=>live() && (prepared?.commit() ?? true),
+    context:{body,owner,server:route.server,owner_snapshot:structuredClone(result.evidence.owner_snapshot),
+    ...(prepared?{command_id:prepared.command_id}:{})}};
 }
 export function consumeGroundingEffect(effect,body,text) {
   const r=effects.get(effect);effects.delete(effect);

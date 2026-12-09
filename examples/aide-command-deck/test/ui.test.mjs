@@ -57,6 +57,15 @@ function harness({boot=fixture(),mobile=false,fetcher}={}) {
   return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
 }
 const walk = node => [node,...node.children.flatMap(walk)];
+test('shown receipt renders a distinct label with actual moderated wording, not ordinary conversation',()=>{
+  const h=harness();
+  h.event('chat.message',{id:'normal',role:'cogent',text:'Proposed target.',source:'adapter'},'n');
+  h.event('chat.message',{id:'shown:r',role:'cogent',text:'Moderator-rewritten target.',receipt:true},'r');
+  const rows=h.$('chat-list').children;
+  assert.equal(rows[0].children[0].children[0].textContent,'cogent');
+  assert.equal(rows[1].children[0].children[0].textContent,'Minecraft shown receipt');
+  assert.match(rows[1].textContent,/Moderator-rewritten target\./);
+});
 
 test('boot snapshot hydrates mission and vitals before SSE construction, even while Speaker busy',()=>{
   const h=harness();

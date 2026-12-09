@@ -172,10 +172,11 @@ export class Aide2Bridge extends EventEmitter {
     this.onNotification = e => this.#event(e);
     this.onStatus = () => { this.#prune(); this.#register(); };
   }
-  captureCommand(snapshot) {
-    const body=this.chatBody,owner=this.chatOwner,epoch=this.epoch,route=this.connector.routes.get(body);
-    return this.grounding.capture(body,owner,snapshot,()=>this.ready && this.epoch===epoch &&
-      this.connector.routes.get(body)===route && this.owners.get(body)===owner);
+  prepareCommand(snapshot) {
+    const body=this.chatBody,owner=this.chatOwner,epoch=this.epoch,route=this.connector.routes.get(body),thread=this.thread;
+    const custody=Object.freeze({body,owner,epoch,route,thread});
+    return this.grounding.prepare(body,owner,snapshot,()=>this.ready && this.epoch===epoch && this.thread===thread &&
+      this.connector.routes.get(body)===route && this.owners.get(body)===owner,custody);
   }
   cancelGrounding() {this.grounding.invalidate(this.chatBody);}
   start() {
@@ -219,13 +220,13 @@ export class Aide2Bridge extends EventEmitter {
     if (this.ws?.readyState !== WebSocket.OPEN || Buffer.byteLength(text) > Math.min(this.maxBytes ?? 1_048_576, 1_048_576) || this.ws.bufferedAmount + Buffer.byteLength(text) > 1_048_576) throw refusal('closed');
     this.ws.send(text);
   }
-  #request(method, params) {
+  #request(method, params, onSent=()=>{}) {
     if (this.pending.size >= this.maxRequests) return Promise.reject(refusal('busy'));
     const id = randomUUID();
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => { this.pending.delete(id); reject(refusal('timeout')); }, this.timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
-      try { this.#send({ jsonrpc: '2.0', id, method, params }); }
+      try { this.#send({ jsonrpc: '2.0', id, method, params }); onSent(); }
       catch (e) { clearTimeout(timer); this.pending.delete(id); reject(e); }
     });
   }
@@ -383,8 +384,7 @@ export class Aide2Bridge extends EventEmitter {
     }
     if (!['act', 'pull'].includes(method)) throw refusal('unsupported');
     if(method==='act' && params.actuator==='mc_grounding') {
-      const result=await this.grounding.reply(params.args);
-      this.emit('grounding-result',{body:params.args.body,command_id:params.args.command_id,result});
+      const result=await this.grounding.reply(params.args,event=>this.emit('grounding-result',event));
       return {result};
     }
     if (method === 'pull' && params.sensor === 'mc_recipe') return { value: queryRecipe(params.args) };
@@ -473,9 +473,10 @@ export class Aide2Bridge extends EventEmitter {
     if (method === 'body.appeared' || method === 'body.gone') this.#register();
     if (method === 'mc.heard' && params.body === this.chatBody && params.data.player === this.chatOwner && this.owners.get(params.body) === this.chatOwner && this.ready) {
       // Adapter-origin addressed owner chat only. Never buffer/replay while absent.
+      const command=this.prepareCommand(params.data.owner_snapshot ?? null);
       this.#request('chat.send', { text: params.data.text, context: { body: params.body, owner: this.chatOwner, server, at: params.at,
         owner_snapshot: structuredClone(params.data.owner_snapshot ?? null),
-        command_id:this.captureCommand(params.data.owner_snapshot ?? null) } })
+        command_id:command.command_id } },command.commit)
         .catch(e => this.emit('status', { state: 'chat-not-delivered', code: e.code }));
     }
   }

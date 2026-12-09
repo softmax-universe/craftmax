@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { voiceRoutes } from './voice.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
+const shownAuthority=Symbol('host shown receipt');
 export function hint(value) {
   const text = JSON.stringify(value);
   for (const [pattern, advice] of [
@@ -54,8 +55,13 @@ export class Sidecar {
     return true;
   }
   snapshot() { return structuredClone(this.view); }
-  emit(type, data) {
+  shown(data) {return this.emit('chat.message',{...data,receipt:true},shownAuthority);}
+  emit(type, data, authority) {
     if (type === 'chat.message' && !this.acceptThread(data.thread)) return null;
+    if(type==='chat.message' && authority!==shownAuthority) {
+      const {receipt,...ordinary}=data;
+      data={...ordinary,...(String(ordinary.id).startsWith('shown:')?{id:`conversation:${ordinary.id}`}:{})};
+    }
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:sanitize(data)};
     const v = this.view, d = event.data;
