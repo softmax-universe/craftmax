@@ -96,6 +96,8 @@ class NativePortTest {
         });
         var snapshot=body.ownerSnapshot();
         assertEquals("minecraft:short_grass",((Map<?,?>)snapshot.get("looking_at")).get("block"));
+        var look=(Map<?,?>)snapshot.get("look");
+        assertEquals(1.0,Math.sqrt(look.values().stream().mapToDouble(v->Math.pow(((Number)v).doubleValue(),2)).sum()),1e-12);
     }
     @Test void ownerRayUsesPaperEmptyShapeContextForScaffolding() {
         var pos=new BlockPos(3,65,1);
@@ -113,13 +115,28 @@ class NativePortTest {
     @Test void ownerRayFiltersInvisibleForegroundEntities() {
         var invisible=mock(net.minecraft.world.entity.LivingEntity.class);
         var visible=mock(net.minecraft.world.entity.LivingEntity.class);
-        when(invisible.isInvisibleTo(body.owner())).thenReturn(true);
+        // Friendly-invisible/spectator-viewer exceptions must not diverge from Paper.
+        when(invisible.isInvisible()).thenReturn(true);
+        when(invisible.isInvisibleTo(body.owner())).thenReturn(false);
         when(level.getEntities(eq(body.owner()),any(AABB.class),any())).thenAnswer(c->{
             java.util.function.Predicate<net.minecraft.world.entity.Entity> filter=c.getArgument(2);
             assertFalse(filter.test(invisible));assertTrue(filter.test(visible));
             return List.of();
         });
         assertNull(body.ownerSnapshot().get("entity"));
+    }
+    @Test void ownerRayNeverSelectsEntityBehindFirstBlock() {
+        when(level.clip(any())).thenReturn(new BlockHitResult(new net.minecraft.world.phys.Vec3(1,65,0),net.minecraft.core.Direction.EAST,target,false));
+        var behind=mock(net.minecraft.world.entity.LivingEntity.class);
+        var front=mock(net.minecraft.world.entity.LivingEntity.class);
+        when(behind.getBoundingBox()).thenReturn(new AABB(-1,64,-.3,0,66,.3));
+        when(front.getBoundingBox()).thenReturn(new AABB(2,64,-.3,2.5,66,.3));
+        when(front.getType()).thenReturn(net.minecraft.world.entity.EntityType.COW);
+        when(level.getEntities(eq(body.owner()),any(AABB.class),any())).thenReturn(List.of(behind,front));
+        var snapshot=FabricOwnerSnapshot.capture(body.owner(),e->"e_visible");
+        assertEquals(Map.of("id","e_visible","type","minecraft:cow","distance",0.5),snapshot.get("entity"));
+        when(level.getEntities(eq(body.owner()),any(AABB.class),any())).thenReturn(List.of(behind));
+        assertNull(FabricOwnerSnapshot.capture(body.owner(),e->"e_hidden").get("entity"));
     }
     @Test @SuppressWarnings("unchecked")
     void stateRetainsAuthoritativeOwnerIdOnlineAndOfflineWithoutVisiblePosition() {
