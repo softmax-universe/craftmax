@@ -281,7 +281,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     private List<String> advertisedOps(Body body) {
         List<String> ops = new ArrayList<>(OPS);
-        for (String op : List.of("mc.clear_area", "mc.fill_area", "mc.blueprint", "mc.collect", "mc.torch", "mc.harvest", "mc.till_sow", "mc.explore"))
+        for (String op : List.of("mc.clear_area", "mc.fill_area", "mc.blueprint", "mc.collect", "mc.torch", "mc.harvest", "mc.till_sow", "mc.explore", "mc.craft", "mc.smelt"))
             if ((!op.equals("mc.till_sow") || body.walker()) && plugin.getConfig().getBoolean("optional-acts." + op.substring(3), false)) ops.add(op);
         return List.copyOf(ops);
     }
@@ -327,7 +327,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         String auditSession = sessionId;
         Consumer<Result> audited = r -> audit.finish(a, b == null ? null : b.ownerId(), auditSession, r, done);
         if (!terrainReady() && !a.op().equals("mc.stop")) { audited.accept(Result.rejected("killed", "disposable fixture unavailable")); return; }
-        if (terrain != null && (a.op().equals("mc.place") || AreaWork.supports(a.op()) || SurvivalWork.OPS.contains(a.op()))) {
+        if (terrain != null && (a.op().equals("mc.place") || AreaWork.supports(a.op()) || SurvivalWork.OPS.contains(a.op()) || RecipeWork.OPS.contains(a.op()))) {
             audited.accept(Result.rejected("unsupported", "terrain fixture supports ordinary dirt digs only")); return;
         }
         if (a.op().startsWith("villager.") && !a.delegation().isEmpty()) { audited.accept(Result.rejected("authority_revoked","villager delegation unsupported")); return; }
@@ -361,7 +361,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
         if (kills.killed(b.id) || !audit.healthy()) { audited.accept(Result.rejected("killed", "safety lock is latched")); return; }
         if (!opening.allows(b.owner)) { audited.accept(Result.rejected("switched_off", "owner outside staged opening")); return; }
-        if ((AreaWork.supports(a.op()) || SurvivalWork.OPS.contains(a.op())) && !advertisedOps(b).contains(a.op())) { audited.accept(Result.rejected("unsupported", "operation disabled")); return; }
+        if ((AreaWork.supports(a.op()) || SurvivalWork.OPS.contains(a.op()) || RecipeWork.OPS.contains(a.op())) && !advertisedOps(b).contains(a.op())) { audited.accept(Result.rejected("unsupported", "operation disabled")); return; }
         // Private delivery is unavailable even when physical away work is enabled.
         if (b.player() == null && Set.of("mc.reply", "menu.open").contains(a.op())) {
             audited.accept(Result.rejected("no_owner_online", "owner offline")); return;
@@ -928,6 +928,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
         public BlockWork.Port blocks() { return blockWorld; }
         public SurvivalWork.Port survival() { return blockWorld; }
+        public RecipeWork.Port recipes() { return new RecipeWorld(entity, inventory, this::protectionActor, this::claimed); }
         public ContainerWork.Port containers() { return new ContainerWorld(entity, inventory, this::protectionActor, this::claimed); }
         boolean claimed(Location l) {
             if (!plugin.getConfig().getBoolean("enforce-claims", true)) {
