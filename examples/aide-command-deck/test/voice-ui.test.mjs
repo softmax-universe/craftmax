@@ -77,6 +77,14 @@ test('oversized final dataavailable after release cannot leave PTT locked',async
   h.up();await flush();assert.equal(h.calls.length,0);assert.ok(h.tracks.every(t=>t.stopped));
   h.down();await flush();assert.equal(h.recorders.length,2);h.up();await flush();assert.equal(h.calls.length,1);
 });
+test('late overflow/error from a discarded recorder cannot stop a newer recording',async()=>{
+  const h=harness();h.down();await flush();const old=h.recorders[0];h.voice.interrupt();await flush();
+  h.down();await flush();const current=h.recorders[1];
+  old.ondataavailable({data:new Blob([new Uint8Array(1_000_001)])});old.onerror(Error('late old error'));
+  assert.equal(current.state,'recording');assert.equal(h.tracks[1].stopped,false);
+  assert.equal(h.$('voice-record').attrs['aria-pressed'],'true');assert.equal(h.errors.length,0);
+  h.up();await flush();assert.equal(h.calls.length,1);assert.ok(h.tracks.every(t=>t.stopped));
+});
 test('TTS is opt-in, skips history/users/duplicates and serializes new cogent/assistant replies',async()=>{
   const h=harness();h.reply('muted');assert.equal(h.calls.length,0);h.voice.seed([{id:'history'}]);h.enable();
   h.reply('history');h.reply('user','user');h.reply('a');h.reply('a');h.reply('b','assistant');await flush();

@@ -14896,7 +14896,7 @@
   },
   "examples/aide-command-deck/voice-ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "93ad904a8e72464fbe5792f7586247ff8ad0f2ef4969f2b50fcc16d4116adeba",
+    "executableSignature": "0feb683a4e4a6af4bb89214f5d0210e1912b28f5b3f7312bf9113695c0eea7cd",
     "callsSignature": "ee13a76d360dbbbd9480474f01e9c3478d4da2a691a1c27cfb762e4e1d2121b1",
     "callCount": 115,
     "sendSites": [

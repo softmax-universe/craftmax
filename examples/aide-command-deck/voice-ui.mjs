@@ -23,8 +23,8 @@ export function mountVoice({window,document,fetch,onError}) {
     if(!supported || held || acquiring || recording || uploading)return; silence();held=source;const turn=++epoch;acquiring=true;let stream; display('Waiting for microphone permission…'); try {
       stream=await window.navigator.mediaDevices.getUserMedia({audio:true}); if(turn!==epoch || held!==source){stream.getTracks().forEach(t=>t.stop());return;}
       const recorder=new window.MediaRecorder(stream,{mimeType:'audio/webm;codecs=opus'}), chunks=[]; const r={recorder,stream,timer:null};let bytes=0;recording=r; recorder.ondataavailable=e=>{
-        bytes+=e.data.size; if(bytes<=1_000_000)chunks.push(e.data); else {stop(true);fail('Recording too large; discarded.');}
-      }; recorder.onerror=error=>{stop(true);fail('Microphone recording failed.',error);}; recorder.onstop=async()=>{
+        if(turn!==epoch)return; bytes+=e.data.size; if(bytes<=1_000_000)chunks.push(e.data); else {stop(true);fail('Recording too large; discarded.');}
+      }; recorder.onerror=error=>{if(turn!==epoch)return;stop(true);fail('Microphone recording failed.',error);}; recorder.onstop=async()=>{
         stream.getTracks().forEach(t=>t.stop());clearTimeout(r.timer); if(recording===r){recording=null;held=null;}
         if(turn!==epoch)return; if(!bytes || bytes>1_000_000){uploading=false;display('Empty recording discarded.');return;}
         uploading=true;const controller=new window.AbortController();uploadAbort=controller; try {
