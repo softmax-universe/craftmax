@@ -115,9 +115,11 @@ MC/RCON/adapter ports closed. No repository assertion/deadline was changed.
 
 The first full driver run failed two unchanged 700ms addressed-Stop receiver
 assertions (`product-hosts.test.mjs:191`, minor limits/program) while the real
-world exam was active: 1778 passed, two failed, one skipped. Its log is retained;
-no timing budget/assertion was changed and a complete quiet rerun is required.
-Full driver/evals/minds gates and delivery review/CI/merge remain pending.
+world exam was active: 1778 passed, two failed, one skipped. Its log is retained.
+A COMPLETE quiet `npm --prefix driver test` rerun then passed 1780/1781 tests,
+zero failed, one existing skip (335649.912065ms), without changing code, budgets
+or assertions. This retry is not proof that the timing race is fixed.
+Full evals/minds gates and delivery review/CI/merge remain pending.
 Public #74 is an unrelated merged PR after migration, not this feature's current
 issue. [Replacement tracking #153](https://github.com/softmax-universe/craftmax/issues/153)
 was created and read back OPEN; it tracks the same feature, not a new scope.
