@@ -61,18 +61,38 @@ class RecipePlanTest {
         when(shaped.getShape()).thenReturn(new String[]{"A","A","A"}); assertTrue(RecipePlan.table(shaped));
         assertTrue(RecipePlan.table(recipe(1,choice(oak),choice(oak),choice(oak),choice(oak),choice(oak))));
     }
+    @Test void smeltConsumesOnlyTheNamedInputEvenWhenRecipeAcceptsOtherMaterials() {
+        when(oak.isItem()).thenReturn(true);
+        CookingRecipe<?> r = mock(FurnaceRecipe.class);
+        ItemStack result = stack(output,1); RecipeChoice input = choice(oak,birch);
+        when(r.getResult()).thenReturn(result);
+        when(r.getInputChoice()).thenReturn(input);
+        try (var helper = mockStatic(HelperInventory.class, CALLS_REAL_METHODS)) {
+            helper.when(() -> HelperInventory.empty(any())).thenAnswer(i -> { ItemStack s = i.getArgument(0); return s == null || s.getAmount() <= 0; });
+            ItemStack[] absent = {stack(birch,1),stack(Material.COAL,1),null};
+            assertEquals("missing_materials",RecipePlan.smelt(absent,r,oak,1).refusal());
+            assertEquals(1,absent[0].getAmount()); assertEquals(1,absent[1].getAmount());
+            ItemStack[] mixed = {stack(birch,2),stack(oak,1),stack(Material.COAL,1),null};
+            RecipePlan.Plan plan = RecipePlan.smelt(mixed,r,oak,1);
+            assertNull(plan.refusal()); assertEquals(1,plan.produced());
+            assertEquals(birch,plan.slots()[0].getType()); assertEquals(2,plan.slots()[0].getAmount());
+            assertEquals(1,mixed[1].getAmount()); assertEquals(1,mixed[2].getAmount());
+            assertEquals("missing_materials",RecipePlan.smelt(mixed,r,oak,2).refusal());
+        }
+    }
     @Test void smeltRequiresEnoughCarriedFuelAsWellAsInput() {
+        when(oak.isItem()).thenReturn(true);
         CookingRecipe<?> r = mock(FurnaceRecipe.class); ItemStack result = stack(output,1); RecipeChoice input = choice(oak);
         when(r.getResult()).thenReturn(result); when(r.getInputChoice()).thenReturn(input);
         ItemStack[] before = {stack(oak,1),null};
-        assertEquals("missing_materials",RecipePlan.smelt(before,r,1).refusal()); assertEquals(1,before[0].getAmount());
+        assertEquals("missing_materials",RecipePlan.smelt(before,r,oak,1).refusal()); assertEquals(1,before[0].getAmount());
         // Material.COAL.isAir() needs a running Paper registry; only that low-level
         // emptiness read is replaced here. All fuel and slot arithmetic is real.
         try (var helper = mockStatic(HelperInventory.class, CALLS_REAL_METHODS)) {
             helper.when(() -> HelperInventory.empty(any())).thenAnswer(i -> { ItemStack s = i.getArgument(0); return s == null || s.getAmount() <= 0; });
-            RecipePlan.Plan p = RecipePlan.smelt(new ItemStack[]{stack(oak,9),stack(Material.COAL,2),null},r,9);
+            RecipePlan.Plan p = RecipePlan.smelt(new ItemStack[]{stack(oak,9),stack(Material.COAL,2),null},r,oak,9);
             assertNull(p.refusal()); assertEquals(9,p.produced()); assertNull(p.slots()[1]);
-            assertEquals("missing_materials",RecipePlan.smelt(new ItemStack[]{stack(oak,9),stack(Material.COAL,1),null},r,9).refusal());
+            assertEquals("missing_materials",RecipePlan.smelt(new ItemStack[]{stack(oak,9),stack(Material.COAL,1),null},r,oak,9).refusal());
         }
     }
 }

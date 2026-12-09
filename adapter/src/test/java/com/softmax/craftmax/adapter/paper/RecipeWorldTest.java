@@ -222,7 +222,7 @@ class RecipeWorldTest {
         when(choice.test(any())).thenReturn(true);
         when(station.getType()).thenReturn(Material.FURNACE);
         recipe = furnace;
-        plans.when(() -> RecipePlan.smelt(before, furnace, 1))
+        plans.when(() -> RecipePlan.smelt(before, furnace, material, 1))
             .thenReturn(new RecipePlan.Plan(after, 1, null));
     }
 

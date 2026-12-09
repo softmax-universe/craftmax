@@ -119,7 +119,7 @@ final class RecipeWorld implements RecipeWork.Port {
                 before = inventory.snapshot(); player = owner.get();
                 String failure = "missing_materials";
                 for (Recipe recipe : recipes(smelt,material)) {
-                    RecipePlan.Plan candidate = smelt ? RecipePlan.smelt(before,(CookingRecipe<?>)recipe,count) : RecipePlan.craft(before,recipe,count);
+                    RecipePlan.Plan candidate = smelt ? RecipePlan.smelt(before,(CookingRecipe<?>)recipe,material,count) : RecipePlan.craft(before,recipe,count);
                     if (candidate.refusal() != null) { if (candidate.refusal().equals("inventory_full")) failure = "inventory_full"; continue; }
                     Material type = stationType(recipe); Block block = type == null ? null : station(type);
                     if (type != null && block == null) { failure = "no_workstation"; continue; }

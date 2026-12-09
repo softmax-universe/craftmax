@@ -31,10 +31,12 @@ final class RecipePlan {
         int times = (requested + result.getAmount() - 1) / result.getAmount();
         return plan(before, ingredients(recipe), times, result, times * result.getAmount(), 0);
     }
-    static Plan smelt(ItemStack[] before, CookingRecipe<?> recipe, int count) {
+    static Plan smelt(ItemStack[] before, CookingRecipe<?> recipe, Material input, int count) {
+        // The request names an input, not a recipe tag: never substitute another
+        // matching material (e.g. birch logs for requested oak charcoal input).
         // Coal and charcoal have the same eight-item capacity in all three stations.
         // Deliberately no lava/container fuels or implicit gathering/refuelling.
-        return plan(before, ingredients(recipe), count, recipe.getResult(), count * recipe.getResult().getAmount(), (count + 7) / 8);
+        return plan(before, List.of(new RecipeChoice.MaterialChoice(input)), count, recipe.getResult(), count * recipe.getResult().getAmount(), (count + 7) / 8);
     }
     private static Plan plan(ItemStack[] before, List<RecipeChoice> choices, int times, ItemStack result, int produced, int fuel) {
         if (choices.isEmpty() || choices.size() > 9 || times < 1 || times > 64 || produced > 4096)

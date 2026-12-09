@@ -41,6 +41,29 @@ test('Paper craft: shaped/shapeless/stonecut recipes and atomic refusals',{skip:
   assert.deepEqual(f.c.violations,[]);
 });
 
+test('Paper smelt: tagged recipe never substitutes another named input',{skip:!enabled,timeout:90000},async t=>{
+  const f=await fixture(t,{kind:'golem'});
+  await f.r.run('setblock 3 78 2 barrel');
+  await f.r.run('setblock 1 78 -1 furnace');
+  async function take(name) {
+    await f.r.run(`item replace block 3 78 2 container.0 with ${name} 1`);
+    result(await act(f,'mc.take',{x:3,y:78,z:2,...item(name)}),'done','taken');
+  }
+  await take('birch_log'); await take('coal');
+  const before=(await query(f,'inventory')).evidence.inventory;
+  result(await act(f,'mc.smelt',item('oak_log')),'rejected','missing_materials');
+  assert.deepEqual((await query(f,'inventory')).evidence.inventory,before);
+  await handViews(f,item('birch_log'));
+  await take('oak_log');
+  const mixed=(await query(f,'inventory')).evidence.inventory;
+  result(await act(f,'mc.smelt',item('oak_log',2)),'rejected','missing_materials');
+  assert.deepEqual((await query(f,'inventory')).evidence.inventory,mixed);
+  assert.deepEqual(result(await act(f,'mc.smelt',item('oak_log'),{deadline_s:30}),'done','smelted'),item('charcoal'));
+  assert.deepEqual((await query(f,'inventory')).evidence.inventory,[item('birch_log'),item('charcoal')]);
+  await handViews(f,item('birch_log'));
+  assert.deepEqual(f.c.violations,[]);
+});
+
 for(const [station,input,output] of [['furnace','raw_iron','iron_ingot'],['blast_furnace','raw_gold','gold_ingot'],['smoker','beef','cooked_beef']]) {
   test(`Paper smelt: ${station} consumes carried input/fuel with bounded atomic completion`,{skip:!enabled,timeout:90000},async t=>{
     const f=await fixture(t,{kind:'golem'});

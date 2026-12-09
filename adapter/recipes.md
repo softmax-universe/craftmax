@@ -14,7 +14,8 @@ Required invariants
   Shaped grids wider/taller than two and shapeless grids over four ingredients
   need a crafting table; stonecutting needs a stonecutter. No table is needed for
   2x2 crafting. Preserve crafting remainders and reserve capacity for all output.
-- `mc.smelt.item` names the input. Require an authorized, visible, unlocked, empty,
+- `mc.smelt.item` names the exact input material, never a substitutable recipe tag.
+  Require an authorized, visible, unlocked, empty,
   non-burning furnace/blast furnace/smoker matching a registered CookingRecipe.
   Fuel is deliberately limited to carried plain coal/charcoal, one per started
   group of eight inputs; unused burn capacity is discarded. No XP is awarded.
