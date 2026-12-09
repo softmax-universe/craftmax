@@ -6,7 +6,10 @@ export function previewApproval(connector) {
     const until=performance.now()+10000;let out;
     for(;;){
       if(!current()||connector.routes.get(body)!==route)return null;
+      const remaining=until-performance.now();
+      if(args.op==='cancel'&&remaining<=0)throw Error('preview_cleanup_unsent');
       const wait=Math.max(0,s.lastSend+s.connectionGap-connector.options.now(),(s.bodyNext.get(body)??0)-connector.options.now());
+      if(args.op==='cancel'&&wait>=remaining)throw Error('preview_cleanup_unsent');
       if(wait>0){await new Promise(r=>setTimeout(r,Math.ceil(wait)+1));continue;}
       out=await connector.act('mc.preview',body,args,{deadline_s:10,admit:()=>current()&&connector.routes.get(body)===route});
       // A local paced disposition proves no send occurred. Only cleanup may

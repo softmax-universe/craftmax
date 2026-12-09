@@ -1278,9 +1278,9 @@
   },
   "connector/creative-preview.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "63e972d893982fb2eda8a4cc77235822e6031bcbe1636540aa0801055e81fe7b",
-    "callsSignature": "ee174c2e169b3294bd39d79105712cd95a4946f56f598e31743b9c383fc5f108",
-    "callCount": 28,
+    "executableSignature": "25620c6d94de0f24f9dcfb5cf087c3455f3781a99d9712ae9eac2e4f5d72b34a",
+    "callsSignature": "6a2166ac58f656fb1ab6d37fd5ea769175821b2e1be184df92448c9057a16cf9",
+    "callCount": 31,
     "sendSites": [
       {
         "context": "<module>/previewApproval/call",

@@ -68,3 +68,10 @@ test('cleanup retries only known-unsent paced dispositions, never uncertain send
  const {c:d,route:r}=fixture(),other=await previewApproval(d)({body,request,route:r});let sent=0;
  d.act=async()=>{sent++;return {source:'uncertain'};};await other.release();await other.release();assert.equal(sent,1);
 });
+test('cleanup cannot sleep or dispatch beyond its budget after a paced refusal',async()=>{
+ const {c,route}=fixture(),lease=await previewApproval(c)({body,request,route});let sent=0;
+ c.act=async()=>{sent++;c.servers.get('s').bodyNext.set(body,c.options.now()+20000);return {source:'local',result:{code:'paced'}};};
+ await assert.rejects(lease.release(),/preview_cleanup_unsent/);assert.equal(sent,1);
+ c.servers.get('s').bodyNext.clear();c.act=async()=>{sent++;return {source:'adapter',result:{status:'done',evidence:{preview:{state:'cancelled'}}}};};
+ await lease.release();assert.equal(sent,2,'known-unsent cleanup can be attempted again, never uncertainty');
+});
