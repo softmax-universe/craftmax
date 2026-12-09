@@ -27,6 +27,16 @@ final class CustodyGuard {
         commit = type.getMethod("commit", receipt, Runnable.class);
     }
 
+    /** Admission is only for an explicit new server-side instruction. A false
+     * result never authorizes resume and must not replace the original guard. */
+    static boolean beginInstruction(Object inventory) {
+        Class<?> runtime;
+        try { runtime=Class.forName(RUNTIME,false,null); }
+        catch(ClassNotFoundException absent) { return false; }
+        if(runtime.getClassLoader()!=null) throw new IllegalStateException("custody runtime is not bootstrap owned");
+        try { return Boolean.TRUE.equals(invoke(runtime.getMethod("beginInstruction",Object.class),null,inventory)); }
+        catch(ReflectiveOperationException failure) { throw new IllegalStateException("custody admission link unavailable",failure); }
+    }
     static CustodyGuard find(Object helper) {
         return current(helper,null);
     }

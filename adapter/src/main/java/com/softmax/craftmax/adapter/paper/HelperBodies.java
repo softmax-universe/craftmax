@@ -133,7 +133,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 Body b = bodies.get(id);
                 if (b == null || !valid(id, b.owner)) return;
                 Map<String,Object> data = grounding(b); data.put("job", job); data.put("params", params);
-                if (b.region != null) { data.put("region", b.region.wire()); b.region = null; }
+                if (b.region != null) { b.inventory.beginInstruction(); data.put("region", b.region.wire()); b.region = null; }
                 emit("menu.chosen", b, data);
             }
             public void stop(String id) {
@@ -814,7 +814,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             Map<String,Object> looking = hit == null ? null : new LinkedHashMap<>(point(hit.getLocation()).wire());
             if (looking != null) looking.put("block",hit.getType().getKey().toString());
             data.put("looking_at",looking);
-            if (b.owner.equals(owner) && b.region != null) { data.put("region", b.region.wire()); b.region = null; }
+            if (b.owner.equals(owner) && b.region != null) { b.inventory.beginInstruction(); data.put("region", b.region.wire()); b.region = null; }
             emit("mc.heard", b, data);
         }
     }

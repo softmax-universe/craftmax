@@ -17,6 +17,9 @@ final class HelperInventory {
         custody=CustodyGuard.current(body,custody);
         return custody;
     }
+    /** Only the registered Body's explicit selected-region instruction calls
+     * this. Ordinary operations and reconnects never acquire or refresh custody. */
+    boolean beginInstruction() { return CustodyGuard.beginInstruction(this); }
     /** Original server receipt, never a refreshed live snapshot. Null cannot resume. */
     Object custodyReceipt() { CustodyGuard guard=custody(); return guard==null?null:guard.expected(); }
     boolean resumeCustody(Object receipt) {

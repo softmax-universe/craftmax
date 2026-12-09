@@ -32,6 +32,30 @@ partial-ledger native controls or modeled adapter tests.
   native/JDK/indirect paths. Unknown coverage must refuse acquisition or revoke
   existing authority; qualification cannot be inferred from class pins alone.
 
+## Registered candidate integration, not acceptance
+
+The ordinary selected-region path now reaches `MonitorRuntime.beginInstruction`
+through `HelperInventory`/`CustodyGuard`. `PaperCustodyBinder` authenticates the
+registered enabled adapter, Body/inventory membership, server thread and exact
+instruction-origin frame; membership is revalidated inside the atomic supplier.
+It collects original equipment/PDC, selected loaded chunk/section alternatives,
+block addresses and membership into a single candidate. Loaded chunks resolve
+through the native full-chunk table; no loading CraftChunk getter is used.
+
+`CustodyAdmission` supplies atomic whole-plan issuance and original-session
+publication/cleanup, without ledger-to-session lock inversion. Weak native
+identities neither retain failed-admission roots nor recycle IDs. Explicitly
+unassociated selected events use `beginFirst`: a later instruction closes/retains
+the old mapping and refuses a successor rather than giving delayed old actions
+the new generation. Proper server-side instruction/action association remains
+required before enabling successors.
+
+This does not close the gaps above. The candidate explicitly refuses container
+terminals; ordinary unsupported item defaults still refuse. Its native writer
+policy denies, and the production qualification predicate remains false.
+Modeled tests of sealed production-mode issuance are not production Paper grants.
+No new complete native positive result, final cold approval or merge is claimed.
+
 ## Next indivisible acceptance target
 
 Build one complete bounded, useful ordinary world-plus-inventory profile through

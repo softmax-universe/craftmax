@@ -32,6 +32,15 @@ class HelperInventoryCustodyTest {
         assertFalse(inventory.resumeCustody(new Object()));
         inventory.commitNative(prepare()); verify(equipment).setItemInMainHand(null);
     }
+    @Test void unsupportedAdmissionCannotRefreshOrReplaceOriginalConsumerGuard() {
+        SessionFixture fixture=bind();Object original=inventory.custodyReceipt();
+        assertFalse(inventory.beginInstruction());assertSame(original,inventory.custodyReceipt());
+        assertTrue(inventory.resumeCustody(original));
+        fixture.foreignIdenticalStore();assertFalse(inventory.beginInstruction());
+        assertSame(original,inventory.custodyReceipt());assertFalse(inventory.resumeCustody(original));
+        assertThrows(IllegalStateException.class,()->inventory.commitNative(prepare()));noSetter();
+        fixture.session.close();
+    }
     @Test void realCommitConsumesOriginalReceiptAndRejectsPreparedReplay() {
         SessionFixture fixture=bind(); Object original=inventory.custodyReceipt();
         assertTrue(inventory.resumeCustody(original)); assertFalse(inventory.resumeCustody(null));

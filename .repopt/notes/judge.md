@@ -13,7 +13,7 @@
 
 ## Runtime and prompt review
 
-- Custody: `adapter/custody/README.md`. Listener/token/equality proof is insufficient. Admission refusal must spare enforcement; coverage loss revokes. Require private commits, failed-publication effects and independently named root/field census. Imposter getSections delegates, and getSection's superclass branch dispatches virtually through it: test both flags on Paper, distinguish physical inherited fields, and fail unsupported descendants during staging. Grants OFF until full native/resume qualification.
+- Custody: `adapter/custody/README.md`. Listener/token/equality proof is insufficient. Refusal spares enforcement; coverage loss revokes. Grants stay OFF until full native/resume qualification. Registered-entry authentication is not continuous registry custody. Require one atomic candidate, no ledger→session cleanup, stable weak identities and non-loading native lookup. Incoming delayed actions must bind the instruction generation; selected events cannot auto-grant successors. Modeled sealed-ledger grants are not Paper acceptance.
 
 - Prompt hygiene: test schema/action/shared-def/catalog drift, hint routing plus legacy/new recording separation, and reflection disk reopen/world-prose projection. Reflection hints may evict; never clear controller bans/dedupe to manufacture repeated-failure tests. Mechanics sources must exclude later-version copper tools.
 

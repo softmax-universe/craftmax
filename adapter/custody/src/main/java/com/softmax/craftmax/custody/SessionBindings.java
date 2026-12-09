@@ -48,6 +48,12 @@ final class SessionBindings {
         Objects.requireNonNull(helper); clean();
         synchronized (sessions) { return sessions.get(new Key(helper,null)); }
     }
+    /** Identity-only preflight for a native binding transaction. Unlike find,
+     * this MUST NOT retire sessions while its caller holds the ledger lock. */
+    static boolean isCurrent(Object helper,CustodySession expected) {
+        Objects.requireNonNull(helper);
+        synchronized(sessions) { return sessions.get(new Key(helper,null))==expected; }
+    }
     /** Compare-and-publish after the trusted binder closes the prior instruction
      * and acquires a COMPLETE successor binding. Failure retains the terminal old
      * mapping; there is never an unleased gap which could enable legacy writes.

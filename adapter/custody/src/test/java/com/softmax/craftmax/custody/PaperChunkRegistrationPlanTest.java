@@ -84,6 +84,15 @@ class PaperChunkRegistrationPlanTest {
         reader=new PaperChunkRegistrationPlan(chunk,1024,1024);
     }
     BindingPlan read() { return reader.read(chunk,world,3,-2,resource); }
+    @Test void binderLookupUsesActualNonloadingPrimitiveKeyRegistryMethod() throws Exception {
+        // The production candidate resolves this table directly; pinned CraftChunk
+        // has no zero-argument getHandle and its status-taking getter may load.
+        Method lookup=fullRegistry.getClass().getMethod("get",long.class);
+        assertSame(chunk,lookup.invoke(fullRegistry,KEY));
+        assertNull(lookup.invoke(fullRegistry,KEY+1));
+        assertSame(chunk,lookup.invoke(fullRegistry,KEY));
+        assertDoesNotThrow(this::read);
+    }
     @Test void coherentRegistriesAndFullStatusesAreAcceptedWithoutWholeBindingMovingOwners() throws Exception {
         for (String status:List.of("FULL","BLOCK_TICKING","ENTITY_TICKING")) {
             set(holder,"currentFullChunkStatus",type(S+"FullChunkStatus").getField(status).get(null));

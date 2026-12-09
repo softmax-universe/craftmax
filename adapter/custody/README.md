@@ -169,6 +169,45 @@ planks stacks, prototypes and model identities and projects ONLY selected model
 interpretation on a separate TEST ledger. Neither bootstrap test helpers nor its
 granting ledger ship in the production monitor jar.
 
+## Registered adapter admission entry (still refusing)
+
+`MonitorRuntime` now retains its actual boundary and constructs a
+`PaperCustodyBinder`/`CustodyAdmission` service. The ordinary adapter calls this
+entry before consuming a selected region in owner speech or menu selection.
+The facade accepts only an inventory identity, never caller-chosen native roots,
+resource names, qualification callbacks or writer predicates. The candidate
+collector checks the enabled registered plugin, actual Body/inventory membership,
+server thread, exact selected-instruction entry frames and original helper/world
+backlinks; it repeats membership validation inside the atomic plan supplier.
+It reads the original equipment and serialized reserve PDC, registered loaded
+chunks, selected section alternatives, block addresses and block-entity membership
+in one candidate plan. Loaded chunks come directly from the native primitive-key
+full-chunk registry, not a loading/status-taking CraftChunk getter. Bounded weak
+identity keys do not retain failed-admission entities/worlds, and IDs never recycle.
+Graph policies remain stable across attempts instead of changing with each reader.
+
+This is integration progress, NOT a complete producer. Complete continuous
+server/helper registration and interpretation remain unqualified. Native container
+terminals explicitly refuse, ordinary unsupported item defaults still refuse,
+the native writer policy denies, and the production ledger's independent
+qualification predicate remains false. No complete native grant is claimed.
+
+`CustodyAdmission` closes a prior instruction without removing its mapping, stages
+one whole native plan, then installs only the original still-valid observation.
+Failure releases an unpublished candidate; registry changes, reentry, unsupported
+coverage, in-flight writes and stale plans cannot publish partial authority.
+Registry comparison under the boundary lock never performs session cleanup; closing
+sessions never holds that lock in the opposite order to commits.
+
+The current selected-event entry uses `beginFirst`, not automatic successor
+admission. Incoming acts do not yet carry a server-associated instruction generation:
+a delayed old action must not capture a successor session merely because it arrived
+later. A second instruction therefore closes/retains the old mapping and refuses a
+successor. Complete instruction-to-action association is required before enabling
+that transition; no frozen-schema change or unqualified reconnect refresh is made.
+Modeled tests use a sealed production-mode ledger with synthetic storage; they do
+not enable `MonitorRuntime` or qualify native grant acceptance.
+
 ## Exact receipt consumer
 
 `CustodySession` retains one original lease, complete resource set and acknowledged

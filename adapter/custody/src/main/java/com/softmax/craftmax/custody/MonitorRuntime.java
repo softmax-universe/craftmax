@@ -20,6 +20,7 @@ public final class MonitorRuntime {
     private static final AtomicLong transformed = new AtomicLong(), failures = new AtomicLong();
     private static volatile boolean installed;
     private static volatile boolean enforcementHealthy;
+    private static volatile PaperCustodyBinder binder;
     // No public setter, command, environment switch or agent argument can turn
     // this incomplete coverage catalogue into continuous-custody authority.
     private static final CustodyLedger LEDGER = CustodyLedger.production(() -> enforcementHealthy, ignored -> false, 65_536);
@@ -42,7 +43,9 @@ public final class MonitorRuntime {
             if (name.startsWith("net.minecraft.") || name.startsWith("org.bukkit.craftbukkit."))
                 throw new IllegalStateException("server classes predate write-boundary installation: " + name);
         }
-        BoundaryHooks.install(new WriteBoundary(LEDGER, 262_144));
+        WriteBoundary boundary = new WriteBoundary(LEDGER, 262_144);
+        BoundaryHooks.install(boundary);
+        binder = new PaperCustodyBinder(new CustodyAdmission(LEDGER,boundary));
         StoreTransformer stores = new StoreTransformer();
         PaperSemanticTransformer semantic = new PaperSemanticTransformer();
         // No transformed hook can execute before registration. Mark the hook
@@ -108,6 +111,16 @@ public final class MonitorRuntime {
     }
     public static Status status() {
         return new Status(installed, false, transformed.get(), failures.get(), UNQUALIFIED);
+    }
+    /** Explicit adapter-owned instruction admission, not resume/reacquisition.
+     * Unsupported profiles return false without publishing a partial binding.
+     * The registered native binder authenticates the entry and derives roots;
+     * production coverage remains independently unqualified. */
+    public static boolean beginInstruction(Object inventory) {
+        PaperCustodyBinder current=binder;
+        if (!installed || !enforcementHealthy || current==null) return false;
+        try { return current.begin(inventory); }
+        catch (IllegalArgumentException | IllegalStateException refused) { return false; }
     }
     /** Resume-authority callers can validate, but unsupported servers cannot acquire. */
     public static CustodyLedger ledger() { return LEDGER; }

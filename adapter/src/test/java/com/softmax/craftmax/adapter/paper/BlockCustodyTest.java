@@ -36,6 +36,7 @@ class BlockCustodyTest {
     final AtomicReference<Material> type=new AtomicReference<>(Material.AIR);
     final AtomicReference<BlockData> data=new AtomicReference<>(air);
     MockedStatic<Bukkit> bukkit;
+    MockedStatic<Material> creativeMaterials;
     MockedStatic<HelperInventory> items;
     HelperInventory inventory;
     BlockWorld port;
@@ -73,7 +74,7 @@ class BlockCustodyTest {
         doAnswer(i->{fixture.store();ItemStack next=i.getArgument(0);hand.set(next==null?emptyHand:next);return null;}).when(equipment).setItemInMainHand(any());
         port=new BlockWorld(plugin,body,inventory,()->owner,l->true,UUID::toString,id->"adult",null,null,null);
     }
-    @AfterEach void close() { items.close(); bukkit.close(); }
+    @AfterEach void close() { if(creativeMaterials!=null) creativeMaterials.close();items.close(); bukkit.close(); }
     @Test void actualPlaceGrantsPreviewRestorationAndGroupedFinalCommit() {
         Object before=inventory.custodyReceipt();
         doAnswer(i->{
@@ -132,6 +133,55 @@ class BlockCustodyTest {
             assertEquals("interrupted",port.commit(dig(),"minecraft:dirt",()->true).code());
         }
         verify(block,never()).setType(Material.AIR,false); verify(equipment,never()).setItemInMainHand(any());
+        assertFalse(inventory.resumeCustody(before));
+    }
+    private Action orientedPlace() { return new Action("oriented","mc.place","h_pip",10,
+        Map.of("x",0,"y",64,"z",1,"block","minecraft:oak_log","face","east")); }
+    private org.bukkit.block.data.Orientable creativeLog() {
+        plugin.getConfig().set("creative-helper",true);
+        when(item.getType()).thenReturn(supportType);
+        when(supportType.getKey()).thenReturn(NamespacedKey.minecraft("dirt"));
+        var oriented=mock(org.bukkit.block.data.Orientable.class);
+        when(oriented.getAxes()).thenReturn(Set.of(Axis.X,Axis.Y,Axis.Z));
+        when(oriented.getAsString()).thenReturn("minecraft:oak_log[axis=x]");
+        // Modeled registry boundary: native Material block classification needs
+        // a running Paper registry; this test exercises custody/orientation only.
+        Material log=mock(Material.class);when(log.isBlock()).thenReturn(true);
+        when(log.getKey()).thenReturn(NamespacedKey.minecraft("oak_log"));
+        when(log.createBlockData()).thenReturn(oriented);
+        creativeMaterials=mockStatic(Material.class);
+        creativeMaterials.when(()->Material.matchMaterial("minecraft:oak_log")).thenReturn(log);
+        doAnswer(i->{fixture.store();type.set(log);data.set(oriented);return null;})
+            .when(block).setBlockData(oriented,false);
+        return oriented;
+    }
+    @Test void creativeOrientedPreviewAndFinalConsumeOriginalCustodyWithoutEquipmentWrites() {
+        var oriented=creativeLog();Object before=inventory.custodyReceipt();
+        doAnswer(i->{assertSame(oriented,data.get());return null;}).when(plugins).callEvent(any());
+        try(var constructed=mockConstruction(ItemStack.class)) {
+            assertEquals("placed",port.commit(orientedPlace(),"minecraft:air",()->true).code());
+        }
+        verify(oriented,times(2)).setAxis(Axis.X);verify(block,times(2)).setBlockData(oriented,false);
+        verify(old).update(true,false);verify(equipment,never()).setItemInMainHand(any());
+        assertFalse(inventory.resumeCustody(before));assertTrue(inventory.resumeCustody(inventory.custodyReceipt()));
+    }
+    @Test void foreignOrientedProtectionCannotRestoreOrPerformFinalPlacement() {
+        var oriented=creativeLog();Object before=inventory.custodyReceipt();
+        doAnswer(i->{fixture.foreignIdenticalStore();return null;}).when(plugins).callEvent(any());
+        try(var constructed=mockConstruction(ItemStack.class)) {
+            assertEquals("interrupted",port.commit(orientedPlace(),"minecraft:air",()->true).code());
+        }
+        verify(block).setBlockData(oriented,false);verify(old,never()).update(anyBoolean(),anyBoolean());
+        verify(equipment,never()).setItemInMainHand(any());assertFalse(inventory.resumeCustody(before));
+    }
+    @Test void orientationPreparationCannotBorrowOrRefreshNativeCustody() {
+        var oriented=creativeLog();Object before=inventory.custodyReceipt();
+        doAnswer(i->{fixture.foreignIdenticalStore();return null;}).when(oriented).setAxis(Axis.X);
+        try(var constructed=mockConstruction(ItemStack.class)) {
+            assertEquals("interrupted",port.commit(orientedPlace(),"minecraft:air",()->true).code());
+        }
+        verify(block,never()).setBlockData(any(BlockData.class),anyBoolean());
+        verify(old,never()).update(anyBoolean(),anyBoolean());verify(equipment,never()).setItemInMainHand(any());
         assertFalse(inventory.resumeCustody(before));
     }
     @Test void cancellationRestoresOnlyUnderOwnFreshlyAdvancedReceipt() {
