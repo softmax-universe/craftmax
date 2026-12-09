@@ -1,0 +1,25 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.query",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "q-ground",
+    "result": {
+      "status": "done",
+      "code": "queried",
+      "note": "",
+      "evidence": {
+        "what": "ground",
+        "ground": {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": 0
+          },
+          "block": "STONE"
+        }
+      }
+    }
+  }
+}

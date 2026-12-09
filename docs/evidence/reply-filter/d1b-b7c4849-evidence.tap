@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: D1b retains c689628 executions with their original full source identity
+ok 1 - D1b retains c689628 executions with their original full source identity
+  ---
+  duration_ms: 2195.268515
+  type: 'test'
+  ...
+# Subtest: D1b preserves a211774 integration executions with their original complete source identity
+ok 2 - D1b preserves a211774 integration executions with their original complete source identity
+  ---
+  duration_ms: 2393.852048
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-cleanup review executions without relabeling their source
+ok 3 - D1b preserves pre-cleanup review executions without relabeling their source
+  ---
+  duration_ms: 2265.948889
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-merchant executions at their original exact source identity
+ok 4 - D1b preserves pre-merchant executions at their original exact source identity
+  ---
+  duration_ms: 2282.947634
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-recipe eddd1b3 executions with their complete original source identity
+ok 5 - D1b preserves pre-recipe eddd1b3 executions with their complete original source identity
+  ---
+  duration_ms: 2794.889607
+  type: 'test'
+  ...
+# Subtest: D1b retains exact-source product executions for all three IDs and both authenticated classes
+ok 6 - D1b retains exact-source product executions for all three IDs and both authenticated classes
+  ---
+  duration_ms: 95.83847
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12134.436634

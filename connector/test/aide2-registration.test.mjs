@@ -49,6 +49,17 @@ test('box composites teach part plans for figures and honest partial-build repor
   assert.ok(!actuator(reg, 'mc_goto').description.includes('part plan'), 'build guidance stays on box composites');
 });
 
+test('structure clearing teaches observed and fixed protected floor in app-owned hello', () => {
+  const reg=registration(connector());
+  for(const text of [reg.guide,actuator(reg,'mc_clear_area').description,sensor(reg,'mc_query').description])
+    contains(text,['what: "ground"','ground.pos.y','surface+1','floor_y','never lower it',
+      'null means unknown','ask the owner','roof','Do not substitute mc_collect']);
+  const ajv=new Ajv({strict:false});
+  const clear=ajv.compile(actuator(reg,'mc_clear_area').args);
+  assert.ok(clear({body:'h_1',x:1,y:77,z:1,x2:3,y2:79,z2:3,floor_y:76}));
+  assert.ok(!clear({body:'h_1',x:1,y:77,z:1,x2:3,y2:79,z2:3,floor_y:76.5}));
+});
+
 test('follow and reply descriptions teach start versus completion and actual shown text', () => {
   const reg = registration(connector());
   const follow = actuator(reg, 'mc_follow'), reply = actuator(reg, 'mc_reply');
