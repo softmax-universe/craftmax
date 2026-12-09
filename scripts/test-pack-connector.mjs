@@ -25,7 +25,10 @@ try {
     await import('craftmax-connector');
     const {registration} = await import('craftmax-connector/aide2');
     await import('@softmax-universe/aide');
-    if (!gateway.Gateway || !registration({routes:new Map()}).guide) throw Error('missing exports');
+    const hello = registration({routes:new Map()});
+    if (!gateway.Gateway || !hello.guide) throw Error('missing exports');
+    if (!hello.sensors.some(sensor => sensor.name === 'mc_recipe')) throw Error('missing recipe sensor');
+    if (!hello.guide.includes('Pull mc_recipe')) throw Error('missing recipe guide');
     console.log('consumer imports PASS (no gateway listeners started)');
   `], { cwd: dir, stdio: 'inherit', timeout: 15_000 });
   execFileSync(process.execPath, ['--input-type=module', '-'], {
