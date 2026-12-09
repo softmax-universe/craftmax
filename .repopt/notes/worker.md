@@ -1,10 +1,10 @@
 # Worker notes
-- Owner snapshot: `docs/interface.md`; fresh adapter pose only; refresh SDK before consumers.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
-- Deck: `connector/paper/command-deck.md`. Close setup driver first; recorded Pi replaces inference, not dispatch/receipts/world observations.
+
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
 - Deck outcomes: shared `examples/aide-command-deck/outcome.mjs`; inner adapter status, not RPC/follow-start, controls success. Test streamed/boot chips and visible code/note.
+
 
 ## Required invariants
 
@@ -23,9 +23,10 @@
 - Opening restarts Paper: fresh RCON `open all` before cleanup; canonical UUID cohorts. Keep phase/time/status/signal/error/output (`CRAFTMAX_CLOSE_EVIDENCE`). Kill/release clean both latches; fresh audit baseline. Echo villager tokens; transport/kill/policy replacement closes runtime. Optional bounds/deadlines/claim-visible reads: `docs/demo/wire.md#optional-composites`; native commit/skip same tick; required give separate. Limits: idempotency before admission, refusal audit, full UTF-8 caps.
 - TLS (`OutboxTest`/`SecureEndpointTest`): ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. NDJSON one line/write + TCP_NODELAY; preserve drain/close tests. WSS: `demo/close-diagnostic.md`; image socket-only EPIPE: `ops/image/PRODUCT.md`.
 - Connector/mesh: `connector/{README.md,runtime/README.md}`. `test_host_turn.py`: checkpoints, no timer/SDK/watchdog changes. SIGUSR1 stops/reaps; persist durable kill/cancellation. `poll_child` masks polls only, restores in `finally`, checks detachment; never mask DB/fsync/queues/waits or swallow `TimeoutExpired`; test locked `_poll`/`send`, EOF stderr. String hold IDs; revoke after fresh-generation health, no drain cancellation; ready lease≤grant + post-fsync fence. Expiry test: admit early, fsync entered<expiry≤released.
-- Faults arm at `mc.state.task`; separate dedup/replay tests, live proxy controls/close tracking. Restart: force-load plots, jitter1–2s→2–4s (hello reset), recovery10s/no replay; rotate delegation epoch and story traces before SDK cap.
-- 1006/oversized-receipt diagnosis and bounded Paper probes: `session-gotchas.md#connector-disconnect-diagnosis`. Do not weaken receipt/watchdog contracts.
-- Client transport/lifecycle/native profiles: `client-adapter/README.md`; enforce replay/permanent-quarantine/ownership/native-evidence fences. Scalar RCON: `inventory[0]`≠selected hand. Survival `client-adapter/survival-skills.md`.
+- Faults: arm `mc.state.task`, separate dedup/replay, live proxy/close tracking. Restart: force-load plots, jitter1–2s→2–4s/hello reset, recovery10s/no replay; rotate epoch/traces before SDK cap.
+- Disconnect/oversized receipts: `session-gotchas.md#connector-disconnect-diagnosis`; preserve receipt/watchdogs.
+- Client fences: `client-adapter/README.md` (replay/permanent-quarantine/ownership/native proof); `inventory[0]`≠selected hand. Survival: `client-adapter/survival-skills.md`.
+
 
 ## Minds, owners and recovery
 
@@ -48,16 +49,19 @@
 
 - `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`: census≠execution≠world pass; all-ID/both-class journals + exact guarded commands, exclude failed prefixes. Private tapes outside Git/artifacts; offline/late-reply fences. World: Linux/shared lease, pinned scenes/results/plot/pose/health, final NBT clone. Check CI ceil(chars/4) budget + doctor.
 - Product replay: `evals/replies/story-map.json`, `evals/stories/product-*.mjs`; private AgentSession/both classes, Stop before inference/quotas, receipt/audit/client/world proof, intact corpus, fail-closed capture/restock. Reviewed ask/decline else redirect; numeric `until`, request→envelope, act→result.
-- Roof200 OWN05/both classes: Paper/`CRAFTMAX_FILL_AREA=true`; rate includes shown receipt, not grading; `product-roof` captures both hosts pre-effect (`evals/test/replay-roof.test.mjs`). Private prefix≠world/story pass. `small-jobs-product`: checkpoints/event/ack IDs; recovery real init+parent fsync/ACK before child effects, fence late receipts. NBR02/03/OWN19 no reducer: source-pinned private script checkpoints retain receipts/reconnect/current-source assertions/`mind:null`; failed/prefix≠pass. OWN15 DirectMindHost/core captures failed routes/Stops/replan pre-effect, product text mandatory; NBR04 `product-owner-replies` assertions/text gate intact.
+- Physical story contracts: `evals/test/replay-roof.test.mjs`, `small-jobs-product`, `product-owner-replies`. Roof200 needs both classes/Paper/fill_area and shown-receipt rate. Retain pre-effect host/script captures, checkpoints/ACK IDs, real parent fsync before effects, late-receipt fences and source assertions; failed/private prefixes≠world/story passes. Keep DirectMindHost/core Stop/replan captures and product text gates.
 - Guard/team/mine: `minds/core/{guard,team,mine}.README.md`; fresh walking reconnect confirmation, whole-cell reach; `--only walk-mine` quarry only. Move real visitor, observe exit before re-entry; `helper-guard` pre-effect state/receipts + late-reply close fence; `--run-ready`≠full readiness.
 - Basement/cargo/mesh: `project.md`, `minds/core/basement.README.md`; distinct `--only basement|owner-team|basement-owner|golem` exams. Collective empty audit=0/dismiss extra body. `adapter/fixture-terrain.md`: shadows≠digs/items, no runtime RCON excavation/crash recovery. `minds/core/walk-haul.README.md`: FULL inventory each transfer; `--only walk-haul` nine-slot level cargo, not basement/mesh. Golem: `docs/demo/adapter.md`.
 - `connector/README.md`: `--suite wire-log` final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples. Hour (`#actual-wall-hour-measurement`): `paper:hour`3600s/`verify-hour.mjs`, smoke≠hour; detached durable host/every-exit raw evidence commit/push, not worker lease; no text bypass/retry.
 
 
-- Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`; reports: `project.md`. Trusted journals/digests, refusals≠job failures; withhold prose; roof capture≠operator/world replay. Fleet roster/route/generation fences, watchdog<=10s/1s;1,000 simulated≠Paper/model; fixed stops≠jobs/halt; short≠24h. On-call reference/staging owner-descoped/proposal unagreed; no incident auto-release. Docs/assets≠certification; release dry-run default; Java needs driver+connector deps.
+- Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`; reports `project.md`. Trusted journals/digests, refusals≠failures; withhold prose. Fleet generation fences/watchdog<=10s/1s; simulation≠Paper, fixed stops≠jobs, short≠24h. On-call reference only/no auto-release. Release dry-run; Java needs driver+connector deps.
 
-- Deck tests: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4: `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept RPC replies before forwarding; pin thread/body/owner.
+- Preemption: `connector/owner-preemption.README.md`; cancel goal/tasks → producer fence → terminal Stop → replacement.
+
+
 - CB-1 commands/goldens: `judge.md`.
+
 
 ## Suggested mechanisms
 
@@ -82,4 +86,5 @@
 
 ## Deck voice
 
-- `node --test examples/aide-command-deck/test/*.test.mjs`; v4: `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock. Server-only `OPENAI_API_KEY`/`VOICE_{STT,TTS}_*`; same chat control, opt-in retained-reply-ID TTS. Fence permission/abort/late audio; never replay uncertain admissions.
+- Deck: `connector/paper/command-deck.md`; close setup driver first; recorded Pi≠world. Tests: `examples/aide-command-deck/test/`; v4: `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock.
+- Voice: deck README; server-only keys/pinned chat/opt-in replies/no replay. Rearm cancel per response ID; no out-of-band truncation. Fence late audio/permission; close tracks/context. `outcome.mjs` inner status controls stream/boot code/note chips, not RPC/follow observations.

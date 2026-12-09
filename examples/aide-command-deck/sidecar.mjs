@@ -1,6 +1,7 @@
 // Read-only observation projection. This store never grants Minecraft authority.
 import { randomUUID } from 'node:crypto';
 import { voiceRoutes } from './voice.mjs';
+import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 const shownAuthority=Symbol('host shown receipt');
 export function hint(value) {
@@ -104,16 +105,21 @@ export class Sidecar {
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
 export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,selectHelper,action,getState,getTasks,voice={}}) {
-  if (!origin || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
+  if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,...voice});
+  const handleRealtime=realtimeRoutes({sidecar,chat,...voice});
   return async (req,res) => {
     const path = req.url;
-    if (path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/stt','/api/voice/tts'].includes(path)) return false;
+    if (path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
       // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.
       if (origin && req.headers.host !== new URL(origin).host) throw Error('Foreign host');
+      if (['/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) {
+        if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
+        await handleRealtime(req,res,json);return true;
+      }
       if (path.startsWith('/api/voice/')) {await handleVoice(req,res,json);return true;}
       if (req.method === 'GET') {
         if (path === '/') {res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(html.replace('<script>', () => '<script id="cm-boot-snapshot" type="application/json">'+JSON.stringify(sidecar.snapshot()).replaceAll('<','\\u003c')+'</script><script>'));}

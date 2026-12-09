@@ -39,6 +39,7 @@
 - Village: require recorded alternation/memory, late-reply interruption, product gate/drop custody and graph rejection of disposable hosts. Privacy stories need a no-click socket window, clicker positive control, real shown/audit match and nearby silence. Finite selection is not unconstrained prose; synthetic receipts are not Paper proof.
 
 
+- Owner preemption: authored plans≠live accuracy; require retired publication rejection and actual Paper views. Shared-thread confirmation≠moderated Minecraft text or Deck button qualification.
 - Command Deck: test real bridge shared frontend for deck/mc.heard, >64KiB internal-history interception, foreign-thread busy/message rejection and escaped boot JSON. Local admission timing is not model/Paper latency. Voice: mock transports, release-before-permission/late-STT/late-TTS, mute/history dedupe and real HTTP bounds; no live recognition/acoustic claim.
 
 ## Contract and partner boundaries
@@ -68,8 +69,8 @@
 - Recovery replay must preserve killed-process prefixes before effects and real initialization inputs, never splice arbitrary checkpoints or invent receipts for deliberately undispatched decisions.
 - Custody controls: assert unchanged durable pointer/goal/outbox on reads, a real effect with lost receipt followed by fresh-state/query reconciliation, and delayed model admission after pause/cancel including idle-before-first-job. Reference callback proof is not production #296.
 - Voice: interleave tool-receipt responses with new VAD input, delay native rounds beyond two seconds, and enqueue fresh ambient audio during user speech; none may drop Stop, lose accepted input or restart TTS over the speaker.
+- Deck duplex: run `examples/aide-command-deck/test/`; require response-ID cancel + audio clear with pending jobs unchanged, once-only transcripts before speech completion, exact-Origin mint and late-resource cleanup. Mock WebRTC is not acoustic proof.
 - Limits replay compares full shard/time, not one helper. Storage replay must include real alias write/readback and clean-session continuity plus nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
-- Readiness: a passing legacy YAML runner is not product custody. Require explicit reviewed product readiness plus every selected ID under both classes with zero skips; default story-map CLI fails known deferrals before starting Paper. Preserve all exact remaining IDs on partial closeout.
 
 
 - Creative figures: use `minds/test/creative-design.test.js`; reject one-box/all-one-material cow and deleted legs/head/wings/canopy/back, not just changed render hashes. Draft palette IDs do not imply executor acceptance, stock or approval; verify explicit-origin conversion and revision/bill tamper controls.

@@ -53,6 +53,7 @@ const fixtureTools = new Set([
   'examples/aide-command-deck/relay.mjs', 'examples/aide-command-deck/sidecar.mjs',
   'examples/aide-command-deck/ui.mjs', 'examples/aide-command-deck/factory.mjs',
   'examples/aide-command-deck/voice.mjs', 'examples/aide-command-deck/voice-ui.mjs',
+  'examples/aide-command-deck/voice-session.mjs', 'examples/aide-command-deck/duplex-ui.mjs',
   'examples/aide-command-deck/outcome.mjs',
   // Opt-in disposable Coglet integration; dynamic sibling imports, local peer,
   // RCON setup/observation. Exact files only; product closure may not reach them.

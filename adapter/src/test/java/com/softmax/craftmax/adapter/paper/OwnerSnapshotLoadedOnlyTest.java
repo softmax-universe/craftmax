@@ -39,7 +39,15 @@ class OwnerSnapshotLoadedOnlyTest {
         assertTrue(f.loaded.isEmpty());
     }
 
-    @Test void parallelRayRequiresLoadedShapeNeighbourEvenWithoutCrossingBorder() {
+    @Test void nativeViewPrefixKeepsLoadedTargetBesideUnknownNeighbour() {
+        var f = new Fixture(15.5,8.5,0);
+        assertEquals(6,OwnerSnapshot.loadedRayDistance(f.world,f.player.getEyeLocation(),
+            f.player.getEyeLocation().getDirection(),0));
+        assertFalse(f.world.isChunkLoaded(1,0));
+        verify(f.world,never()).getBlockAt(anyInt(),anyInt(),anyInt());
+    }
+
+    @Test void unqualifiedApiFallbackRequiresLoadedShapeNeighbour() {
         var f = new Fixture(15.5,8.5,0);
         var snapshot = f.capture();
         assertNull(snapshot.get("looking_at"));
