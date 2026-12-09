@@ -432,7 +432,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             b.entity.setVelocity(new Vector());
             b.trackChunk();
             if (b.player() != null && plugin.getConfig().getBoolean("status-hud", true)) {
-                String statusNow = b.runner.activeId() == null ? "waiting for orders." : b.statusText;
+                String statusNow = b.runner.activeId() != null ? b.statusText
+                    : (!b.cogentStatus.isEmpty() ? b.cogentStatus : "waiting for orders.");
                 if (!statusNow.equals(b.lastHud) || ticks % 20 == 0) {
                     b.lastHud = statusNow;
                     b.player().sendActionBar(Component.text("[AI] " + b.name + ": " + statusNow));
@@ -529,6 +530,16 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) return false;
+        if (args[0].equals("hud")) {
+            if (!sender.hasPermission("craftmax.staff") && !sender.isOp()) { sender.sendMessage("helper: permission denied"); return true; }
+            if (args.length < 2) { sender.sendMessage("helper: use hud <bodyId> <text|clear>"); return true; }
+            Body target = bodies.get(args[1]);
+            if (target == null) { sender.sendMessage("helper: unknown body"); return true; }
+            String msg = args.length == 2 ? "" : String.join(" ", Arrays.copyOfRange(args, 2, args.length)).trim();
+            target.cogentStatus = msg.equalsIgnoreCase("clear") ? "" : msg.substring(0, Math.min(msg.length(), 100));
+            target.lastHud = "";
+            return true;
+        }
         if (Set.of("kill", "release", "class", "status", "open").contains(args[0])) return staffCommand(sender, args);
         if (!(sender instanceof Player player)) { sender.sendMessage("helper: player command"); return true; }
         Body existing = bodies.values().stream().filter(b -> b.owner.equals(player.getUniqueId())).findFirst().orElse(null);
@@ -852,6 +863,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         final GolemVisual visual;
         String visualAction = "";
         String statusText = "waiting for orders.";
+        String cogentStatus = "";
         String lastHud = "";
         void closeVisual() { if (visual != null) visual.close(); }
         final GroundNavigation ground;
