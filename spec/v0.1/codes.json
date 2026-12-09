@@ -34,7 +34,8 @@
       "given",
       "traded",
       "interacted",
-      "ignited"
+      "ignited",
+      "previewed"
     ],
     "rejected": [
       "unknown_body",
@@ -126,7 +127,8 @@
     "mc.give": "given",
     "mc.trade": "traded",
     "mc.interact": "interacted",
-    "mc.ignite": "ignited"
+    "mc.ignite": "ignited",
+    "mc.preview": "previewed"
   },
   "jsonrpc_errors": [
     {

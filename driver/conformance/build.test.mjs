@@ -89,6 +89,7 @@ async function setup(t) {
 }
 const diagnosis=j=>JSON.stringify({status:j.status,phase:j.phase,placed:j.placed,target:j.target,failure:j.failure});
 const selected=process.env.CRAFTMAX_BUILD_ONLY;
+if(!selected)await import('./creative-preview.test.mjs');
 if(!selected||selected==='build-shape') test('T-JOB-build-shape: four named shapes at three sizes, exact blocks and hollow interiors',{timeout:600000},async t=>{
  const f=await setup(t);let cases=0,cells=0;
  for(const shape of ['floor','wall','hut','pillar'])for(const n of [3,4,5]) {

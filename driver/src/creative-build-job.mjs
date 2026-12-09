@@ -27,12 +27,19 @@ export function buildRequest(args) {
   if(!Array.isArray(placements)||placements.length>4096)throw fail('invalid');
   try{placements=expandBuild({source:args.source,placements}).map(p=>({...cell(p),block:p.block}));}catch{throw fail('invalid');}
   const source=cell(args.source);
-  const digest=createHash('sha256').update(JSON.stringify({source,placements,revision})).digest('hex');
-  return {source,placements,revision,digest,approval:args.approval};
+  // Approval uses the single world-space bounding box, never an arbitrary
+  // local-coordinate encoding's origin (which can be offset against its cells).
+  const origin={},dimensions={};
+  for(const k of ['x','y','z']) {
+    origin[k]=Math.min(...placements.map(p=>p[k]));
+    dimensions[k]=Math.max(...placements.map(p=>p[k]))-origin[k]+1;
+  }
+  const digest=createHash('sha256').update(JSON.stringify({source,placements,revision,origin,dimensions})).digest('hex');
+  return {source,placements,revision,origin,dimensions,digest,approval:args.approval};
 }
 
 export class CreativeBuildJob {
-  #memory;#deliver;#valid;#deadline;#cells;#halt=null;#calls=0;#maxActions;#wake;#running=false;#settled=false;#stopTask=null;#expiryTimer;
+  #memory;#deliver;#valid;#deadline;#cells;#halt=null;#calls=0;#maxActions;#wake;#running=false;#settled=false;#stopTask=null;#stopInternal=true;#expiryTimer;
   constructor({body,request,context,valid,deliver,deadline_s=300,maxActions=32768}) {
     if(!validBuildContext(context)||typeof valid!=='function'||typeof deliver!=='function'
       ||!Number.isInteger(deadline_s)||deadline_s<1||deadline_s>3600
@@ -50,19 +57,23 @@ export class CreativeBuildJob {
   get active(){return !this.#settled||!!this.#memory.stop;}
   // Called synchronously before an external Stop, disconnect or replacement.
   halt(code='cancelled'){this.#halt??=code;this.#wake?.();}
-  #barrier() {
-    if(this.#stopTask)return this.#stopTask;
+  #barrier(internal=true) {
+    if(this.#stopTask&&(internal||!this.#stopInternal))return this.#stopTask;
+    this.#stopInternal=internal;
     this.#memory.stop={unconfirmed:true};
-    this.#stopTask=Promise.resolve().then(()=>this.#deliver({kind:'mc.stop',body:this.body,payload:{}},()=>true,true))
+    // Automatic cancellation belongs to this build's original preview lease.
+    // A revoked scoped Stop may be refused; never retry it as a bare Stop that
+    // could revoke an owner-created successor. Explicit emergency Stop is bare.
+    const task=Promise.resolve().then(()=>this.#deliver({kind:'mc.stop',body:this.body,payload:{}},()=>true,true,internal))
       .then(outcome=>{
         if(outcome?.source==='adapter'&&outcome.result?.status==='done'&&outcome.result.code==='stopped') {
           this.#memory.stop=null;this.#settled=true;clearTimeout(this.#expiryTimer);
         }
         return outcome;
-      }).catch(()=>({source:'local'})).finally(()=>{this.#stopTask=null;});
-    return this.#stopTask;
+      }).catch(()=>({source:'local'})).finally(()=>{if(this.#stopTask===task)this.#stopTask=null;});
+    this.#stopTask=task;return task;
   }
-  async stop() {this.halt('cancelled');return this.#barrier();}
+  async stop() {this.halt('cancelled');return this.#barrier(false);}
   async run() {
     if(this.#running)throw fail('busy');this.#running=true;
     this.#expiryTimer=setTimeout(()=>{
@@ -89,7 +100,7 @@ export class CreativeBuildJob {
         if(++this.#calls>this.#maxActions){this.halt('capacity');break;}
         const admit=()=>!this.#halt&&performance.now()<this.#deadline&&this.#authorized();
         const before=this.#memory.job.completed.length,target=this.#memory.job.target;
-        const outcome=await this.#deliver(a,admit,a.kind==='mc.stop');
+        const outcome=await this.#deliver(a,admit,a.kind==='mc.stop',a.kind==='mc.stop');
         // A late/foreign/local disposition cannot confirm cells or resume work.
         if(this.#halt)break;
         if(!outcome||outcome.source!=='adapter'||typeof outcome.id!=='string') {this.halt('uncertain');break;}
