@@ -58,8 +58,9 @@ unknown finish reasons fail closed even if the buffered JSON parses. No live mod
 ### App-owned registration boundary
 
 Required invariant: CraftMax's `hello` `guide`, sensor/actuator descriptions and
-self-contained JSON schemas supply all Minecraft operational semantics to a
-generic Speaker. No Minecraft standing prompt or harness tool description is
+self-contained JSON schemas, together with `coworld-minecraft-api`, supply all
+Minecraft operational semantics to a generic Speaker. App-specific guidance is
+never baked into the AIDE v4 harness. No Minecraft standing prompt or harness tool description is
 required. In `aide-harness-v4` PR #15 (`2e6b007c`), the Speaker alone owns hello
 registrations; `coworld.new` / `registration.changed` wakes no longer exist.
 PR #16 (`4fee46d7`) uses free-text `task_create` `reason`, not a fixed
@@ -94,9 +95,9 @@ with the first `{auth:{token}}` frame, waits for the relay binding and registers
 with `hello` on `/v2/workspaces/{workspace_id}/aide/2/frontend`. It follows
 `softmax-universe/aide-harness` commit
 `aed968bd6d28cd81dd81c54accaff313a32beb89` (`aide/contract.js`, `registration.js`,
-`client.html`, `aide/GUIDE.md`). The old Python surface-0.1 shim under `runtime/`
-is retained only for its frozen historical qualification; it is not this relay
-entrypoint and its legacy evidence is not AIDE 2 evidence.
+`client.html`, `aide/GUIDE.md`) for historical 0.5.x interop; the current contract
+is AIDE 2 `0.6.0`, as specified below. The AIDE 1.0.0 Python shim has been removed.
+Frozen legacy captures are historical evidence only, not AIDE 2 qualification.
 
 Required invariants:
 
