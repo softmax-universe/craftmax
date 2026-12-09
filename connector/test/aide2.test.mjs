@@ -600,7 +600,9 @@ test('observed chat cursor resets on replacement and listeners cannot revive old
   notice(11);
   r.send({jsonrpc:'2.0',method:'chat.state',params:{thread:'fixture-thread',busy:true}});
   r.send({jsonrpc:'2.0',method:'aide.presence',params:{present:true}});
-  await until(() => b.ready);
+  // Presence first registers an empty catalog, then reconnect discovery may
+  // issue a second hello. Live notices are intentionally dropped during hello.
+  await until(() => b.ready && !b.registering && b.connector.routes.size === 1 && b.owners.get(bodyId(1)) === owner);
   notice(1); await until(() => messages.length === 2);
   assert.deepEqual(messages.map(m => m.seq), [10,1]);
   b.once('chat-message', () => b.stop());
