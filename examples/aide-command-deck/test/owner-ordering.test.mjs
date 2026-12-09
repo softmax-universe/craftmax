@@ -180,7 +180,7 @@ test('newer game ingress supersedes a held Deck owner query on the shared socket
 
 test('real Deck Cancel invalidates both a held Deck submission and a game reply', timeout, async t => {
   let cancellation;
-  const f = await fixture(t, () => { cancellation = f.controls.cancel(); });
+  const f = await fixture(t, () => { cancellation ??= f.controls.cancel(); });
   const old = await f.submitDeck('held Deck');
   f.heard('Pip, look at this');
   await until(() => f.commands.length === 1);
@@ -198,6 +198,12 @@ test('real Deck Cancel invalidates both a held Deck submission and a game reply'
   const next = await f.submitDeck('after Cancel');
   next.release();
   assert.equal((await next.pending).accepted, true);
+  await until(() => f.commands.filter(m => m.method === 'chat.send').length === 2);
+  const nextId = f.commands.filter(m => m.method === 'chat.send')[1].params.context.command_id;
+  const nextReply = await f.reply(nextId);
+  assert.equal(nextReply.result.result.source, 'adapter');
+  assert.equal(nextReply.result.result.result.evidence.shown, shownText);
+  assert.deepEqual(f.replies().map(request => request.params.args.text), [shownText]);
   assert.deepEqual(await f.order(), [['chat.send', 'Pip, look at this'], ['chat.cancel', undefined], ['chat.send', 'after Cancel']]);
 });
 

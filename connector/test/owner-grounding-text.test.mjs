@@ -132,8 +132,8 @@ for(const change of ['none','readiness','thread'])test(`Deck grounding retains o
     assert.equal(result.source,'adapter');assert.equal(result.result.code,'shown');
     assert.equal(f.e.applications.filter(a=>a.method==='mc.reply').length,1);
   } else {
-    // The durable text gate retains an uncertain reservation on local refusal.
-    assert.equal(result.source,'local');assert.equal(result.result.code,'text_safety_error');
+    // Proven pre-send refusal releases text custody without adapter settlement.
+    assert.equal(result.source,'local');assert.equal(result.result.code,'authority_revoked');
     assert.equal(f.e.applications.filter(a=>a.method==='mc.reply').length,0);
   }
 });

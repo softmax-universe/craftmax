@@ -432,6 +432,7 @@ export class Connector extends EventEmitter {
         at - s.lastSend < s.connectionGap || at < (s.bodyNext.get(body) ?? -Infinity);
     };
     if (paced()) return refuse('paced');
+    let sendAttempted = false;
     const dispatch = (verify) => {
       if (!this.running || !s.ready || s.draining || s.ws !== transport || this.routes.get(body) !== route) return Promise.resolve(refuse('disconnected'));
       if (paced()) return Promise.resolve(refuse('paced'));
@@ -463,6 +464,7 @@ export class Connector extends EventEmitter {
         try {
           // No host callback follows final admission. This is a send attempt, not
           // proof of delivery; only a received adapter result confirms it.
+          sendAttempted = true;
           const actionTrace = this.#record(s, 'to_adapter', msg, trace);
           s.pending.get(id).trace = actionTrace;
           ws.send(JSON.stringify(msg));
@@ -508,12 +510,16 @@ export class Connector extends EventEmitter {
         if (!validateMessage('to_adapter', msg).ok) throw new Error('invalid filtered frame');
         const admitted = JSON.stringify(admittedContext);
         outcome = await dispatch(() => JSON.stringify(readContext(false)) === admitted);
-        // Local/protocol dispositions cannot certify whether a send was shown or
-        // dropped. Keep every reservation on uncertainty, including disconnect.
+        // Only this writer can certify that final admission refused before any
+        // send attempt. Do not retain a durable text reservation for that case.
+        if (outcome.source === 'local' && !sendAttempted) return {
+          kind: 'text.not_sent', body, correlation_id: action.correlation_id,
+        };
+        // After send custody begins, retain reservations on every uncertainty.
         if (outcome.source !== 'adapter') throw new Error('uncertain text delivery');
         return { kind: 'mc.result', body, correlation_id: action.correlation_id, payload: outcome.result };
       });
-      return checked.sent ? outcome : refuse('text_suppressed');
+      return checked.sent || checked.rule === 'not-sent' ? outcome : refuse('text_suppressed');
     } catch {
       return refuse('text_safety_error');
     } finally {
