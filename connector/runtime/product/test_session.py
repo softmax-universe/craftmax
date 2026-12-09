@@ -652,6 +652,14 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_pending_deadline_stops_session_without_replay(self):
         self.h.control(type='hold', value=True)
+        # Model a silent peer after real authenticated startup. The endpoint's
+        # whole-second deadline can otherwise return a valid timeout outcome
+        # before our absolute deadline, racing the local-expiry assertion.
+        # Keep the real socket writer/heartbeat and verify actual dispatch below;
+        # only receipt consumption is stalled, not the authority clock or fence.
+        receiver = self.session.tasks[0]
+        receiver.cancel()
+        await asyncio.gather(receiver, return_exceptions=True)
         req = request(self.session.epoch, deadline=self.session.clock() + 1_200_000)
         with self.assertRaises((TimeoutError, ConnectionError)):
             await self.act(req)
