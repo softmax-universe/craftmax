@@ -14,22 +14,18 @@
 
 ## Paper, transport and clients
 
-- `demo/run.sh [--hold]` owns cleanup/ports; cleanup before join, JDK before export; retain suites/deadlines, watchdog40m catalog/15m others. Nonloopback: tailnet+WHITELIST≠auth. State `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; homedir≠HOME; no Git secrets. Viewer1.33.0≠Paper1.21.8. Fabric `demo/fabric-server.md`: disable proxy compression (login race).
+- Paper ownership/cleanup: `demo/run.sh [--hold]`; cleanup before join/JDK before export. Catalog watchdog40m/others15m, preserve deadlines. Nonloopback tailnet+WHITELIST≠auth. State `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; homedir≠HOME/no secrets. Viewer1.33.0≠Paper1.21.8. Fabric compression off (`demo/fabric-server.md`).
 - Conformance: drain initial state; await RCON before marker; compare structurally/read slots individually (SNBT truncates). Paper1.21.8 lowercase `lock`, summons center `+0.5`. Protection fixture separate jar. Resolve live inventories after final snapshot/access/deadline gates.
-- `core/BlockWork`: recheck each tick/after protection callbacks with generation/cancel fences; count-only hand edits need `sendEquipmentChange` (63→64). `stuck`: TaskRunner 3s monotonic, not ticks. Give: pure StackSlots.transfer, recheck both inventories post-callback; TransferInteraction skips only helper-click UI, not protection; full owner storage never writes/drops. Product collection requires delivery capabilities; close controller before grading Stop (follow renewal).
+- `core/BlockWork`: tick/post-callback generation+cancel fences; count-only hand edits need equipment update(63→64); TaskRunner stuck=3s monotonic. Give: StackSlots.transfer, recheck both inventories after callbacks, skip helper UI only/not protection, full owner storage never writes/drops. Collection requires delivery capabilities; close controller before Stop grading/follow renewal.
 - Menu: NBT name=`{type:"string",value:...}`, nullable HashedSlot `window_click.cursorItem`; fence window/choices, cancel bottom/shift/number/drop/drag; local Stop online/offline. Driver `ws`1s handshake destroys TCP/wakes requests, no retry.
 - Opening restarts Paper: fresh RCON `open all` before cleanup; canonical UUID cohorts. Keep phase/time/status/signal/error/output (`CRAFTMAX_CLOSE_EVIDENCE`). Kill/release clean both latches; fresh audit baseline. Echo villager tokens; transport/kill/policy replacement closes runtime. Optional bounds/deadlines/claim-visible reads: `docs/demo/wire.md#optional-composites`; native commit/skip same tick; required give separate. Limits: idempotency before admission, refusal audit, full UTF-8 caps.
 - TLS (`OutboxTest`/`SecureEndpointTest`): ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. NDJSON one line/write + TCP_NODELAY; preserve drain/close tests. WSS: `demo/close-diagnostic.md`; image socket-only EPIPE: `ops/image/PRODUCT.md`.
 - `area-max-cells`: clamp plans/collect snapshots to96 before effects; >96 receipts cause1006. Never relax validation/truncate evidence. Repro: `connector/paper/area-cap.sh`; audit `docs/evidence/reconnect-area-cap/`.
-- 35s1006 may be AIDE30s deadline+Connector5s grace despite pongs. Inspect backoff `cause`/`receiveAgeMs`/`pendingAction` first. `npm --prefix connector run paper:build-liveness`: owned-Paper95s relay baseline≠live fix (`docs/evidence/ws-build-investigation/`).
+- 35s1006: check AIDE30s+Connector5s grace, backoff cause/receiveAgeMs/pendingAction first. Owned95s `npm --prefix connector run paper:build-liveness`≠live fix; `docs/evidence/ws-build-investigation/`.
 - 1006/oversized-receipt diagnosis and bounded Paper probes: `session-gotchas.md#connector-disconnect-diagnosis`. Do not weaken receipt/watchdog contracts.
 - Client transport/lifecycle/native profiles: `client-adapter/README.md`; enforce replay/permanent-quarantine/ownership/native-evidence fences. Scalar RCON: `inventory[0]`≠selected hand. Survival `client-adapter/survival-skills.md`.
 - Connector/mesh: `connector/{README.md,runtime/README.md}`. `test_host_turn.py`: checkpoints, no timer/SDK/watchdog changes. SIGUSR1 stops/reaps; persist durable kill/cancellation. `poll_child` masks polls only, restores in `finally`, checks detachment; never mask DB/fsync/queues/waits or swallow `TimeoutExpired`; test locked `_poll`/`send`, EOF stderr. String hold IDs; revoke after fresh-generation health, no drain cancellation; ready lease≤grant + post-fsync fence. Expiry test: admit early, fsync entered<expiry≤released.
 - Faults: arm `mc.state.task`, separate dedup/replay, live proxy/close tracking. Restart: force-load plots, jitter1–2s→2–4s/hello reset, recovery10s/no replay; rotate epoch/traces before SDK cap.
-- Connector/mesh: `connector/{README.md,runtime/README.md}`; `test_host_turn.py` checkpoints, no timer/SDK/watchdog changes. SIGUSR1 stops/reaps; durable kill/cancel. `poll_child` masks only polls, restores/fences detachment; never mask DB/fsync/queues/waits or swallow TimeoutExpired. Test locked poll/send/EOF. String holds; revoke after fresh health, no drain cancel; lease≤grant/post-fsync fence. Expiry: admit early, fsync entered<expiry≤released.
-- Faults arm at `mc.state.task`; separate dedup/replay tests, live proxy controls/close tracking. Restart: force-load plots, jitter1–2s→2–4s (hello reset), recovery10s/no replay; rotate delegation epoch and story traces before SDK cap.
-- 1006/oversized-receipt diagnosis and bounded Paper probes: `session-gotchas.md#connector-disconnect-diagnosis`. Do not weaken receipt/watchdog contracts.
-- Client transport/lifecycle/native profiles: `client-adapter/README.md`; enforce replay/permanent-quarantine/ownership/native-evidence fences. Scalar RCON: `inventory[0]`≠selected hand. Survival `client-adapter/survival-skills.md`.
 
 
 ## Minds, owners and recovery
@@ -53,32 +49,26 @@
 
 - `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`: census≠execution≠world pass; all-ID/both-class journals + exact guarded commands, exclude failed prefixes. Private tapes outside Git/artifacts; offline/late-reply fences. World: Linux/shared lease, pinned scenes/results/plot/pose/health, final NBT clone. Check CI ceil(chars/4) budget + doctor.
 - Product replay: `evals/replies/story-map.json`, `evals/stories/product-*.mjs`; private AgentSession/both classes, Stop before inference/quotas, receipt/audit/client/world proof, intact corpus, fail-closed capture/restock. Reviewed ask/decline else redirect; numeric `until`, request→envelope, act→result.
-- Roof200 OWN05/both classes: Paper/`CRAFTMAX_FILL_AREA=true`; rate includes shown receipt, not grading; `product-roof` captures both hosts pre-effect (`evals/test/replay-roof.test.mjs`). Private prefix≠world/story pass. `small-jobs-product`: checkpoints/event/ack IDs; recovery real init+parent fsync/ACK before child effects, fence late receipts. NBR02/03/OWN19 no reducer: source-pinned private script checkpoints retain receipts/reconnect/current-source assertions/`mind:null`; failed/prefix≠pass. OWN15 DirectMindHost/core captures failed routes/Stops/replan pre-effect, product text mandatory; NBR04 `product-owner-replies` assertions/text gate intact.
+- Roof OWN05/both classes: Paper/`CRAFTMAX_FILL_AREA=true`; rate includes shown receipt, not grading. `product-roof` pre-effect both-host capture (`evals/test/replay-roof.test.mjs`); private prefix≠pass. `small-jobs-product`: checkpoint/event/ack IDs, real init+parent fsync/ACK before effects, late-receipt fence. NBR02/03/OWN19 scripts retain receipts/reconnect/current-source checks, `mind:null`; failed/prefix≠pass. OWN15 core captures failed routes/Stop/replan pre-effect with text gate; NBR04 `product-owner-replies` keeps text assertions.
 - Guard/team/mine: `minds/core/{guard,team,mine}.README.md`; fresh walking reconnect confirmation, whole-cell reach; `--only walk-mine` quarry only. Move real visitor, observe exit before re-entry; `helper-guard` pre-effect state/receipts + late-reply close fence; `--run-ready`≠full readiness.
-- Basement/cargo/mesh: `project.md`, `minds/core/basement.README.md`; distinct `--only basement|owner-team|basement-owner|golem` exams. Collective empty audit=0/dismiss extra body. `adapter/fixture-terrain.md`: shadows≠digs/items, no runtime RCON excavation/crash recovery. `minds/core/walk-haul.README.md`: FULL inventory each transfer; `--only walk-haul` nine-slot level cargo, not basement/mesh. Golem: `docs/demo/adapter.md`.
+- Basement/mesh: `project.md`, `minds/core/basement.README.md`; separate basement/owner-team/basement-owner/golem exams; empty audit=0/dismiss extra body. `adapter/fixture-terrain.md` shadows≠digs/items, no runtime RCON/crash claim. `walk-haul.README.md`: FULL inventory transfers; nine-slot level cargo≠basement/mesh. Golem: `docs/demo/adapter.md`.
 - `connector/README.md`: `--suite wire-log` final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples. Hour (`#actual-wall-hour-measurement`): `paper:hour`3600s/`verify-hour.mjs`, smoke≠hour; detached durable host/every-exit raw evidence commit/push, not worker lease; no text bypass/retry.
 
 
 - Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`, `project.md`. Trusted journals/digests; refusals≠failures; no speculative prose. Roof≠replay;1,000 simulated≠Paper; watchdog10s/1s; short≠24h. Owner-descoped staging proposals, no auto-release/certification; dry-run default. Java needs driver+connector.
 
-- Deck v4: `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck replies before forwarding, pin thread/body/owner.
-- CB-1: `judge.md`.
-
 - Preemption: `connector/owner-preemption.README.md`; cancel goal/tasks → producer fence → terminal Stop → replacement.
-
-
-
-- CB-5 `adapter/preview.md`: chunks256/frame64KiB/draft4096/shared32/8192; atomic commit/fixed expiry. Consent precedes loaded/owner-visible support reads. Hash world-min origin/extents. Bare Stop revokes; exact lease-bearing internal barrier alone preserves material-wait custody. Scoped cancel proves token absence without touching successors; shared positive release/no uncertain replay. Closed receipt states; ghost exams excluded from kits.
+- CB-5 `adapter/preview.md`: chunk256/frame64KiB/draft4096/global32/8192; atomic render/fixed expiry. Consent before loaded/owner-visible support reads; hash world-min/extents. Bare Stop revokes; exact leased barrier preserves wait. Scoped cancel proves absence without touching successors; shared positive cleanup/no uncertain replay. Closed receipt states; ghosts excluded from kits.
 
 ## Suggested mechanisms
 
 
-- Pip requests are outgoing ID-bearing `mc.*`, not notifications. Feedback ignores envelope seq and canonicalizes IDs per scenario, retaining causal links. Local `action-outcome`≠adapter receipt. Count `transport-closed` once/authenticated generation, excluding deliberate stop/drain. Suppress only still-open owned AIDE teardown sockets.
-- Pip E2E: `evals/pip-e2e/README.md`; `node --test evals/test/pip-e2e*.test.mjs`. Fixture≠live. Live needs owned host/usage/EULA; writer barrier `helper status` disconnected/idle after bridge stop, RCON property corroboration. Latest-main worktree loop publishes digests only; no raw traces/inference credentials in Actions.
+- Pip: outgoing ID-bearing `mc.*` only; canonicalize scenario IDs retaining causes, ignore envelope seq. Local outcome≠receipt; count transport-close once/authenticated generation except stop/drain, suppress only owned open teardown sockets.
+- Pip E2E: `evals/pip-e2e/README.md`, `node --test evals/test/pip-e2e*.test.mjs`; fixture≠live. Live needs owned host/usage/EULA and disconnected/idle helper status+RCON after stop. Latest-main worktree publishes digests only, no raw traces/credentials.
 
 - Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs` (Node24+) verifies isolated package. Keep host links/text ledgers; mirror `cogentGuides` in `docs/cogent-guide.md`.
 - Coglet village CI: `coglets/`, `driver/`, `connector/`, `minds/`, `spec/`, own workflow; otherwise manual dispatch. Align Rust caches with `check.py`; local-runtime/SDK qualifier share `host/target`.
-- CB-3: `connector/creative-build.README.md`. Trusted preview/digest/lease approval, paginated receipts; saturated-cache Stop reserve. Failed IDs retained, bounded fresh recovery. Serialize deliveries; Stop bypasses held work. Test connector/driver and owned Paper build; fixture queries paced.
+- CB-3: `connector/creative-build.README.md`; trusted preview/digest/lease, paged receipts, saturated-cache Stop, retained failed IDs/fresh bounded recovery, serialized delivery but immediate Stop. Qualify connector/driver+owned Paper; pace fixture queries.
 
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).
 - `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`; `node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/`; `node evals/villager/run.mjs` (minds deps/offline guard), coordinate-backed directions/citations required.
@@ -90,8 +80,8 @@
 - Custody: `minds/memory/custody.README.md`. Status/stock bypass accept/drain; synchronous stock only (query also emits state). Reconnect/resume request fresh state. Controls fence epochs/outbox before stop; recheck after reentrant authorization.
 - Owner-offline stops all families; explicit resume required. Confirmed cancel releases context but retains ledger/IDs; test cross-family successors.
 - small-jobs-product captures follow/collect/give before effects; receive observer faults latch for flush, and close fences late receipts. Current-source D1b drift needs six real CLI executions, never hash-only refresh.
-- Fast-loop daemon: `examples/aide-fast-loop/DAEMON.md`; imported tests read canonical spec. One command owner/body; reserve before discovery and refuse concurrent commands (including Stop), never queue. Idle Stop tolerates stale observations. Reports hash the local daemon, no external checkout.
-- Whole-clear: `connector/area-clear.README.md`; authorize reads, validate generic + operation receipts, retry bounded access poses (collision-free≠LOS). Eight-cell strips retain receipts/break time. Paper20x10x20 needs claim radius16; reinstall driver SDK after schema edits.
+- Fast-loop: `examples/aide-fast-loop/DAEMON.md`; canonical-spec tests, owner/body reservation before discovery, refuse concurrent Stop/work rather than queue; idle Stop tolerates stale state. Reports hash local daemon only.
+- Whole-clear: `connector/area-clear.README.md`; authorize reads/check both receipt validators; bounded access poses (collision-free≠LOS). Eight-cell strips retain receipts/break time;20x10x20 claim radius16. Reinstall SDK after schema edits.
 - Fabric test heap2GiB is separate from daemon/server heaps; isolated pass≠full-suite clearance.
 
 ## Deck voice
