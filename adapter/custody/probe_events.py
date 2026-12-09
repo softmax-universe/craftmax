@@ -27,6 +27,7 @@ def main():
     source_paths = [ROOT / "adapter/custody/probe_events.py",
                     ROOT / "demo/server.sh",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEventProbe.java",
+                    ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyLanguageProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/ProtectionFixture.java"]
     source_paths += sorted((ROOT / "adapter/src/main/java").rglob("*.java"))
     source_paths += [ROOT / "adapter/build.gradle", ROOT / "adapter/custody/build.gradle"]
@@ -174,6 +175,9 @@ def main():
                 if len(matches) != 1:
                     raise AssertionError("missing/duplicate native membership proof: " + membership_case)
             for category, cases in {
+                "language": ("actual-lookup-and-unrelated-held", "identical-capture", "identical-map-table",
+                             "identical-map-size", "identical-occupied-slot", "identical-spare-slot", "helper-capture-denied",
+                             "helper-map-table-denied", "helper-map-size-denied", "helper-occupied-slot-denied", "helper-spare-slot-denied"),
                 "static": ("actual-language-reader-held", "actual-language-identical-inject-lost",
                            "actual-language-identical-reflection-lost", "actual-language-helper-cannot-borrow-lost"),
                 "instruction": ("original-held", "terminal-gap-denied", "fresh-generation-held",
@@ -188,7 +192,7 @@ def main():
                         if len(matches) != 1:
                             raise AssertionError(f"missing/duplicate native instruction proof: {case}")
                         continue
-                    held = case in {"actual-language-reader-held", "actual-section-readers-false", "actual-section-readers-true", "helper-own-count-and-stale-denial", "atomic-reader-and-palette"}
+                    held = case in {"actual-language-reader-held", "actual-lookup-and-unrelated-held", "actual-section-readers-false", "actual-section-readers-true", "helper-own-count-and-stale-denial", "atomic-reader-and-palette"}
                     expected = "state=HELD oldValid=true" if held else "state=LOST oldValid=false"
                     matches = [line for line in lines if line.startswith(f"native-{category}={case} {expected}")]
                     if len(matches) != 1:

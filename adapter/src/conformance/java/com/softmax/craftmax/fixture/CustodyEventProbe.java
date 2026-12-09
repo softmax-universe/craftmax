@@ -394,6 +394,7 @@ final class CustodyEventProbe {
         plugin.getLogger().info("CUSTODY_EVENT_PROBE native-static=actual-language-helper-cannot-borrow-lost " + nativeCall("result"));
         require(current.invoke(null)==original,"helper changed language identity");
         nativeCall("disarm");
+        CustodyLanguageProbe.run(plugin,language,support);
     }
     private static void nativeLanguageCommit(Class<?> language,Object value) {
         try { language.getMethod("inject",language).invoke(null,value); }

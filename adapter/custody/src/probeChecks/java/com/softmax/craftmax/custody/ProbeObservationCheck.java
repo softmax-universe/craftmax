@@ -7,10 +7,13 @@ public final class ProbeObservationCheck {
         Field f = NativeProbeSupport.class.getDeclaredField(name); f.setAccessible(true); return f.get(null);
     }
     static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }
-    static void sampling(Thread thread, FutureTask<String> result) throws Exception {
+    static void sampling(Thread thread, FutureTask<?> result) throws Exception {
+        sampling(thread,result,"result");
+    }
+    static void sampling(Thread thread, FutureTask<?> result, String method) throws Exception {
         long deadline=System.nanoTime()+1_000_000_000L;
         while (System.nanoTime()<deadline) {
-            if (Arrays.stream(thread.getStackTrace()).anyMatch(f -> f.getClassName().equals(NativeProbeSupport.class.getName()) && f.getMethodName().equals("result"))) return;
+            if (Arrays.stream(thread.getStackTrace()).anyMatch(f -> f.getClassName().equals(NativeProbeSupport.class.getName()) && f.getMethodName().equals(method))) return;
             if (result.isDone()) throw new AssertionError("result returned before unrelated in-flight write closed: "+result.get());
             Thread.yield();
         }
@@ -48,6 +51,41 @@ public final class ProbeObservationCheck {
             System.out.println("PASS bounded-contention-still-invalid "+invalid);
         }
         check(ledger.validate((CustodyLedger.Receipt)original),"original receipt not retained after unrelated writer closes");
+        NativeProbeSupport.disarm();
+        NativeProbeSupport.arm();
+        var expected=(CustodyLedger.Receipt)field("old");
+        FutureTask<Void> validation=new FutureTask<>(()->{NativeProbeSupport.requireValid(expected);return null;});
+        Thread validator=new Thread(validation,"explicit-receipt-reader");
+        try(var write=ledger.beginWrite(List.of(),"post-commit unrelated writer")) {
+            validator.start(); sampling(validator,validation,"requireValid");
+            check(!validation.isDone(),"explicit validation ignored in-flight exclusion");
+        }
+        validation.get(1,TimeUnit.SECONDS); check(field("old")==expected,"explicit validation refreshed receipt");
+        System.out.println("PASS explicit-receipt-transient-inflight");
+        lease=(CustodyLedger.Lease)field("lease");
+        ledger.helperWrite(lease,expected,expected.resources().stream().map(CustodyLedger.Version::resource).toList(),()->true,()->{});
+        try { NativeProbeSupport.requireValid(expected); throw new AssertionError("stale explicit receipt accepted"); }
+        catch(AssertionError refused) { check(refused.getMessage().startsWith("unexpected test lease loss/contention:"),"wrong stale refusal"); }
+        check(field("old")==expected,"stale explicit validation refreshed observation");
+        System.out.println("PASS explicit-receipt-stale-sequence-denied");
+        NativeProbeSupport.disarm(); NativeProbeSupport.arm();
+        var heldExpected=(CustodyLedger.Receipt)field("old");
+        try(var write=ledger.beginWrite(heldExpected.resources().stream().map(CustodyLedger.Version::resource).toList(),"explicit receipt loss")) {
+            try { NativeProbeSupport.requireValid(heldExpected); throw new AssertionError("lost explicit receipt accepted"); }
+            catch(AssertionError refused) { check(refused.getMessage().startsWith("unexpected test lease loss/contention:"),"wrong loss refusal"); }
+        }
+        System.out.println("PASS explicit-receipt-loss-denied");
+        NativeProbeSupport.disarm(); NativeProbeSupport.arm();
+        var timeoutExpected=(CustodyLedger.Receipt)field("old");
+        try(var write=ledger.beginWrite(List.of(),"explicit persistent contention")) {
+            FutureTask<Boolean> refusal=new FutureTask<>(()->{
+                try { NativeProbeSupport.requireValid(timeoutExpected);return false; }
+                catch(AssertionError refused){return refused.getMessage().startsWith("unexpected test lease loss/contention:");}
+            });
+            new Thread(refusal).start(); check(refusal.get(3,TimeUnit.SECONDS),"explicit receipt persistent contention accepted");
+        }
+        check(field("old")==timeoutExpected,"explicit timeout refreshed observation");
+        System.out.println("PASS explicit-receipt-contention-deadline");
         NativeProbeSupport.disarm();
     }
 }

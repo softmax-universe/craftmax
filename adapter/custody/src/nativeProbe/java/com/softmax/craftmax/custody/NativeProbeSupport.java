@@ -139,8 +139,8 @@ public final class NativeProbeSupport {
         } catch (IllegalStateException expected) { }
         requireHeld();
     }
-    /** TEST-only projection: watches the active language edge, NOT its complete
-     * translation graph or normal item admission. No production ledger used. */
+    /** TEST-only default table projection; NOT rendered caches, String internals
+     * or normal item admission. No production ledger used. */
     public static void acquireLanguage(Class<?> language) throws Exception {
         if (!language.getName().equals("net.minecraft.locale.Language")) throw new IllegalArgumentException("not pinned Language");
         NativeInputs.verify(language,"1183c3611eb61c6530447c0696cea1fe7d2071c11ebf4435ac6945aa6fb33c2c");
@@ -148,8 +148,8 @@ public final class NativeProbeSupport {
         if (field.getType()!=language || !java.lang.reflect.Modifier.isStatic(field.getModifiers()))
             throw new IllegalArgumentException("unexpected language instance layout");
         if (lease!=null) { LEDGER.release(lease); lease=null; }
-        retryBinding(() -> lease=BOUNDARY.bindAndAcquire("test-static-dependency",new BindingPlan(List.of(),
-            List.of(new BindingPlan.Edge(language,field,Set.of(STATIC_RESOURCE),null)))));
+        var dependency=new PaperLanguagePlan(language.getClassLoader(),65_536,1_000_000);
+        retryBinding(() -> lease=BOUNDARY.bindAndAcquire("test-static-dependency",()->dependency.read(Set.of(STATIC_RESOURCE))));
         old=LEDGER.receipt(lease); requireHeld();
     }
     public static void languageHelper(Class<?> anchor, Class<?> language, Runnable commit) throws Exception {
@@ -158,6 +158,23 @@ public final class NativeProbeSupport {
         LEDGER.helperWrite(lease,prior,List.of(STATIC_RESOURCE),provenance,commit::run);
         requireLost();
         if(LEDGER.validate(prior)) throw new AssertionError("fixed static metadata borrowed helper authority");
+    }
+    public static void languageTableHelper(Class<?> anchor, Runnable commit) throws Exception {
+        var prior=old;
+        var provenance=new WriterProvenance(anchor,"nativeTranslationCommit",
+            "(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V",List.of());
+        LEDGER.helperWrite(lease,prior,List.of(STATIC_RESOURCE),provenance,commit::run);
+        requireLost();
+        if(LEDGER.validate(prior)) throw new AssertionError("fixed language table borrowed helper authority");
+    }
+    /** TEST-only retained-alias inspection. java.util is opened to this
+     * bootstrap probe, NOT to plugin modules or the production adapter. */
+    public static java.lang.reflect.Field[] languageTableFields(Object map) throws Exception {
+        if(map.getClass()!=Class.forName("java.util.ImmutableCollections$MapN",false,null))
+            throw new IllegalArgumentException("not exact bootstrap table");
+        var table=map.getClass().getDeclaredField("table"); table.setAccessible(true);
+        var size=map.getClass().getDeclaredField("size"); size.setAccessible(true);
+        return new java.lang.reflect.Field[]{table,size};
     }
     private static NativeGraph itemGraph;
     /** Deliberately narrow actual-NMS fixture: ordinary rich prototypes are NOT
@@ -179,14 +196,15 @@ public final class NativeProbeSupport {
         var prior = LEDGER.receipt(lease);
         LEDGER.helperWrite(lease, prior, List.of(ITEM_RESOURCE), provenance, commit::run);
         var current = LEDGER.receipt(lease);
-        if (!LEDGER.validate(current) || LEDGER.validate(prior) || current.sequence() <= prior.sequence())
+        requireValid(current);
+        if (LEDGER.validate(prior) || current.sequence() <= prior.sequence())
             throw new AssertionError("exact actual item helper commit failed: " + result());
         try {
             LEDGER.helperWrite(lease, prior, List.of(ITEM_RESOURCE), provenance,
                 () -> { throw new AssertionError("stale expected receipt ran native mutation"); });
             throw new AssertionError("stale expected receipt was refreshed");
         } catch (IllegalStateException expected) { }
-        if (!LEDGER.validate(current)) throw new AssertionError("stale refusal damaged current receipt");
+        requireValid(current);
         old = current;
     }
     public static void bindBlock(Object block) { retryBinding(() -> BOUNDARY.bindBlock(block, List.of(API_RESOURCE))); }
@@ -298,14 +316,20 @@ public final class NativeProbeSupport {
             throw new AssertionError("native foreign write left original resume authority valid");
     }
     public static void requireHeld() {
+        requireValid(old);
+    }
+    // TEST observation only. Wait for unrelated in-flight activity using the
+    // SAME receipt; a changed/lost sequence cannot be refreshed or retried.
+    static void requireValid(CustodyLedger.Receipt expected) {
         long deadline = System.nanoTime() + 2_000_000_000L;
         while (true) {
             synchronized (LEDGER) {
-                if (LEDGER.validate(old)) return;
+                if (LEDGER.validate(expected)) return;
                 // Global in-flight exclusion is temporary refusal, not lease
                 // loss. Never refresh/reacquire or tolerate a changed receipt.
-                if (!LEDGER.receipt(lease).equals(old) || System.nanoTime() >= deadline)
-                    throw new AssertionError("unexpected test lease loss/contention: " + result());
+                if (!LEDGER.receipt(lease).equals(expected) || System.nanoTime() >= deadline)
+                    throw new AssertionError("unexpected test lease loss/contention: expected=" + expected
+                        + " current=" + LEDGER.receipt(lease));
             }
             Thread.yield();
         }
@@ -316,8 +340,9 @@ public final class NativeProbeSupport {
         var prior = LEDGER.receipt(lease);
         LEDGER.helperWrite(lease, prior, List.of(RESOURCE), provenance, commit::run);
         var current = LEDGER.receipt(lease);
+        requireValid(current);
         if (current.state() != CustodyLedger.State.HELD || current.helperWrites() <= prior.helperWrites()
-            || current.sequence() <= prior.sequence() || LEDGER.validate(prior) || !LEDGER.validate(current))
+            || current.sequence() <= prior.sequence() || LEDGER.validate(prior))
             throw new AssertionError("exact native helper commit failed: " + result());
         old = current;
     }
