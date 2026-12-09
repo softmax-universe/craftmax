@@ -192,6 +192,12 @@ and equipment/PDC setters share one commit, never nested permits. Serialization
 and all protection/packet callbacks stay outside it, with fresh safety checks
 after preparation. Leased container operations retain their original native
 inventory; only ordinary unleased legacy mode re-resolves equal replacements.
+Main's creative/owner-optional block path retains the same original transaction:
+preview/restoration remain separately fenced when protection runs, creative final
+placement/dig uses a world-only commit without equipment writes, and the ordinary
+path keeps grouped world/inventory setters. Modeled tests cover original-receipt
+creative dig, missing-owner opt-in and foreign callback refusal; they are not
+native writer qualification. Creative torch keeps the original survival transaction.
 
 Semantic native receiver hooks discover the resources behind fixed ancestry but
 do not claim every fixed field was assigned. Actual fixed-field stores and

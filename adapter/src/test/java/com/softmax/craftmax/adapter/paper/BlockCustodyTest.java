@@ -99,6 +99,8 @@ class BlockCustodyTest {
     private void creativeDig() {
         plugin.getConfig().set("creative-helper",true);
         type.set(supportType); data.set(dirt); when(old.getType()).thenReturn(Material.STONE);
+        when(item.getType()).thenReturn(supportType);
+        when(supportType.getKey()).thenReturn(NamespacedKey.minecraft("dirt"));
         doAnswer(i->{fixture.store();type.set(airType);data.set(air);return null;}).when(block).setType(Material.AIR,false);
     }
     private Action dig() { return new Action("dig","mc.dig","h_pip",10,Map.of("x",0,"y",64,"z",1)); }
