@@ -83,7 +83,7 @@ public final class Codec {
 		Map<String, Object> args = mapper.convertValue(p.get("args"), new TypeReference<Map<String, Object>>() {});
 		return new Action(call.id(), call.method(), p.get("body").asText(), p.get("deadline_s").asInt(), args,
             p.has("delegation") ? Map.of("player",p.get("delegation").get("player").asText(),
-                "epoch",p.get("delegation").get("epoch").asText()) : Map.of());
+                "epoch",p.get("delegation").get("epoch").asText()) : Map.of(),p.path("preview_lease").asText(""));
 	}
 
 	/** An id worth echoing in an error: a string of 1 to 128 chars (defs.json action_id), else null. */

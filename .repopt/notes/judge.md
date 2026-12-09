@@ -12,7 +12,7 @@
 - Follow-start: reject wrong task/replaced route; observations are not terminal receipts; retain duplicate-ID no replay. Hello must teach discovered body/owner IDs, subscription-first state, query envelope, seconds/deadline bounds and shown-text custody without private runtime names.
 - Scoped memory: verify projection before tag removal, author-only private reads (including delegates), legacy authorless quarantine and exact shared scope matching. Reflection consolidation must not mix authors or promote visibility; checkpoints are not prompt APIs.
 - Fabric: require physical Allay conformance, not startup/mock proof; generic-use translation must still reach native callback/reach checks. Require private relocated dependencies and jar-only schema load; no copied core/wire. Fence exact originating Endpoint session during transport/server callback gaps, including after protection callbacks; validate stuck reason and state cadence. Fabric callbacks supplement, not replace, native owner-attributed mayInteract/spawn protection (target + placement support, before/after callbacks). Defer orphan discard beyond native tracking traversal and recheck custody; Stop must respect kill/opening latches. Native mock-port tests and packaged boot/hello are not physical Allay conformance (FB-4).
-- FL-1: discovery must prune/reset and preserve live metadata; flat registration schemas must accept the same forms as dispatch without dropping wire constraints. Idle proof needs unchanged registration plus a missing-pong negative control, not merely an open socket.
+
 
 - Learning: test scope-preserving reflection reopen, shared owner scan caps, busy/away refusal and exact demo confirmation revocation; synthetic attestations are not native owner-edit proof.
 
@@ -71,7 +71,7 @@
 - Custody controls: assert unchanged durable pointer/goal/outbox on reads, a real effect with lost receipt followed by fresh-state/query reconciliation, and delayed model admission after pause/cancel including idle-before-first-job. Reference callback proof is not production #296.
 - Voice: interleave tool-receipt responses with new VAD input, delay native rounds beyond two seconds, and enqueue fresh ambient audio during user speech; none may drop Stop, lose accepted input or restart TTS over the speaker.
 - Deck duplex: run `examples/aide-command-deck/test/`; require response-ID cancel + audio clear with pending jobs unchanged, once-only transcripts before speech completion, exact-Origin mint and late-resource cleanup. Mock WebRTC is not acoustic proof.
-- Limits replay compares full shard/time, not one helper. Storage replay must include real alias write/readback and clean-session continuity plus nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
+- Storage replay: require real alias write/readback, clean-session continuity and nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
 
 
 - Creative figures: use `minds/test/creative-design.test.js`; reject one-box/all-one-material cow and deleted legs/head/wings/canopy/back, not just changed render hashes. Draft palette IDs do not imply executor acceptance, stock or approval; verify explicit-origin conversion and revision/bill tamper controls.

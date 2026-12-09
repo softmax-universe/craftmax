@@ -27,6 +27,7 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage("/helper claim - claim a 16 x 16 plot here");
             sender.sendMessage("/helper spawn [name] [allay|golem] - summon your helper");
             sender.sendMessage("/helper dismiss - remove your helper");
+            sender.sendMessage("/helper preview <id> confirm|cancel|move dx dy dz|rotate turns|scale 1..4 - exact ghost revision");
             sender.sendMessage("/helper delegate add|remove <player> - host-gated trusted friend control");
             sender.sendMessage("/helper away <on|off> - allow work while away");
             sender.sendMessage("/helper pair <ABCD-EFGH> [helperName] | unpair - opt-in adult browser voice");
@@ -70,6 +71,27 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
         String prefix = args[args.length - 1].toLowerCase(Locale.ROOT);
         // Empty, rather than null: never fall back to Bukkit's unrelated player-name suggestions.
         return options.stream().filter(s -> s.toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
+    }
+
+    /** Parse syntax only; authorization and durable mutation remain with HelperBodies. */
+    static com.softmax.craftmax.adapter.core.StagedOpening parseOpening(String[] args,
+            java.util.function.Function<String, org.bukkit.entity.Player> onlinePlayer) {
+        if (args.length == 2 && java.util.Set.of("all", "none").contains(args[1]))
+            return new com.softmax.craftmax.adapter.core.StagedOpening(args[1], 0, java.util.Set.of());
+        if (args.length == 3 && args[1].equals("share"))
+            return new com.softmax.craftmax.adapter.core.StagedOpening("share", Integer.parseInt(args[2]), java.util.Set.of());
+        if (args.length < 3 || !args[1].equals("list")) throw new IllegalArgumentException();
+        java.util.Set<java.util.UUID> owners = new java.util.HashSet<>();
+        for (String name : java.util.Arrays.copyOfRange(args, 2, args.length)) {
+            var player = onlinePlayer.apply(name);
+            if (player != null) owners.add(player.getUniqueId());
+            else {
+                var id = java.util.UUID.fromString(name);
+                if (!id.toString().equals(name)) throw new IllegalArgumentException();
+                owners.add(id);
+            }
+        }
+        return new com.softmax.craftmax.adapter.core.StagedOpening("list", 0, owners);
     }
 
     /** Return the configured spelling, not the player's spelling; an empty allowlist approves nothing. */

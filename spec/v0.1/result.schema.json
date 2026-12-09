@@ -178,6 +178,9 @@
         },
         "owner_snapshot": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/owner_snapshot"
+        },
+        "preview": {
+          "$ref": "ops/mc.preview.json#/$defs/done/properties/evidence/properties/preview"
         }
       }
     }
@@ -222,7 +225,8 @@
             "given",
             "traded",
             "interacted",
-            "ignited"
+            "ignited",
+            "previewed"
           ]
         }
       }

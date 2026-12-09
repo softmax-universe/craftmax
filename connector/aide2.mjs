@@ -3,6 +3,7 @@
 import { EventEmitter } from 'node:events';
 import {AreaClears,clearActuator,clearSensor,supportsClear} from './area-clear.mjs';
 import {CreativeBuilds,buildActuator,buildSensor,supportsBuild} from './creative-build.mjs';
+import {previewApproval} from './creative-preview.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../driver/src/schema.mjs';
@@ -42,6 +43,8 @@ export const cogentGuides = Object.freeze(['CraftMax owns this hello guide and s
 
 function describedArgs(schema) {
   const value = inline(schema, schema.$id);
+  // Lease custody belongs to the trusted build host, not model tool arguments.
+  delete value.properties.preview_lease;
   value.properties.body.description = 'Live h_... helper ID discovered from mc_state / body_appeared or advertised mc_bodies. Never guess; ask if ambiguous.';
   value.properties.deadline_s.description = 'Action deadline in seconds, maximum 60 and subject to advertised limits. For mc_follow set deadline_s >= seconds.';
   value.properties.args.description = 'Operation-specific arguments; do not mix nested args with flat action fields.';
@@ -79,10 +82,12 @@ function actArgs(schema, startConfirmation = false) {
   const fields = nested.properties.args;
   // An action whose own fields collide with the envelope cannot be flattened.
   if (['body', 'deadline_s', 'args', 'wait_for'].some(k => k in (fields.properties ?? {}))) return nested;
-  return { anyOf: [nested, { ...fields,
-    properties: { ...fields.properties, body: nested.properties.body, deadline_s: nested.properties.deadline_s,
-      ...(startConfirmation ? { wait_for: nested.properties.wait_for } : {}) },
-    required: ['body', ...(fields.required ?? [])] }] };
+  const envelope = {body:nested.properties.body, deadline_s:nested.properties.deadline_s,
+    ...(startConfirmation ? {wait_for:nested.properties.wait_for} : {})};
+  // Closed discriminated branches must accept the same envelope as their root.
+  const flatten = value => ({...value, properties:{...value.properties,...envelope},
+    ...(value.oneOf ? {oneOf:value.oneOf.map(flatten)} : {})});
+  return { anyOf: [nested, {...flatten(fields), required:['body',...(fields.required??[])]}] };
 }
 function normalizeAct(p) {
   if (!object(p)) return p;
@@ -131,7 +136,8 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
       ...(localClear.length ? ['For a whole-area excavation use mc_clear ONCE with explicit inclusive min/max, preserved floor and blocks allowlist, rather than guessing hundreds of mc_clear_area boxes. Discover the body first. Poll mc_clear_status by job_id: cells_done/total is receipt-confirmed progress, not estimated time. mc_stop preempts immediately; wait for its receipt. Only done:true means the region is finished. Transport recovery inspects current cells after Stop; never replay old child IDs. Confirm ambiguous region/floor/filter with the owner before starting destructive work.'] : []),
       ...(builds ? [typedBuildGuide] : []), cogentGuides.at(-1)].join('\n\n'),
     sensors, actuators: [...(grounding && connector.canGround?.(grounding.body,grounding.owner)?[structuredClone(groundingActuator)]:[]), ...localClear, ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
-      const s = actionSchema(op);
+      const s = op === 'mc.preview' ? structuredClone(actionSchema(op)) : actionSchema(op);
+      if(op === 'mc.preview')s.properties.args.properties.op.enum=['show','begin','append','commit','status'];
       const context = op === 'mc.follow' ? `${followGuide} ${blockerGuide}` : op === 'mc.reply' ? `${replyGuide} ${blockerGuide}`
         : op === 'mc.clear_area' ? `${buildGuide} ${clearGuide}`
         : ['mc.fill_area', 'mc.blueprint'].includes(op) ? buildGuide
@@ -178,8 +184,9 @@ export class Aide2Bridge extends EventEmitter {
     if(ownerChat!==undefined && (typeof ownerChat?.send!=='function' || typeof ownerChat?.live!=='function'))throw Error('invalid owner chat port');
     this.ownerChat=ownerChat;
     this.clears=new AreaClears(connector);
-    this.buildApproval=buildApproval;
-    this.builds=buildApproval ? new CreativeBuilds(connector,buildApproval) : null;
+    this.explicitBuildApproval=!!buildApproval;
+    this.buildApproval=buildApproval??previewApproval(connector);
+    this.builds=new CreativeBuilds(connector,this.buildApproval);
     this.grounding=new GroundingCommands(connector);
     this.#token = token;
     this.running = false; this.epoch = 0; this.bound = false; this.present = null;
@@ -326,7 +333,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
-    const params = registration(this.connector, this.app, {builds:!!this.builds,grounding:{body:this.chatBody,owner:this.chatOwner}}), encoded = registrationDigest(params);
+    const params = registration(this.connector, this.app, {builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview"))),grounding:{body:this.chatBody,owner:this.chatOwner}}), encoded = registrationDigest(params);
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }
@@ -465,6 +472,7 @@ export class Aide2Bridge extends EventEmitter {
     const p = method === 'act' ? normalizeAct(action) : action;
     if (!validateParams(op, p).ok) throw refusal('invalid');
     if(op==='mc.query' && p.args.what==='owner' && !this.#inOwnerScope(p.body))throw refusal('not_found');
+    if(op === 'mc.preview' && !['show','begin','append','commit','status'].includes(p.args.op))throw refusal('not_found');
     if (wait_for === 'started' && p.deadline_s < p.args.seconds) throw refusal('invalid');
     if (!this.connector.routes.get(p.body)?.capabilities.ops.includes(op)) throw refusal('not_found');
     if(this.clears.active(p.body)) {

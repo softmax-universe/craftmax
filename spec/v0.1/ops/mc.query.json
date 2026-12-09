@@ -39,6 +39,11 @@
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "type": "string",
+      "pattern": "^[0-9a-f-]{36}$",
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects."
     }
   },
   "$defs": {
