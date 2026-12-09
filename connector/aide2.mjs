@@ -113,16 +113,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [structuredClone(buildActuator)] : [];
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
   return { app: structuredClone(app),
-<<<<<<< HEAD
-    guide: ['CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).',
-      discoveryGuide, stateGuide,
-      'Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.',
-      followGuide, replyGuide, buildGuide, clearGuide, recipeGuide, paletteGuide,
-      ...(builds ? ['mc_build is a local typed controller job, not a server capability. Plan a figure as a voxel design, preview/critique it and obtain exact owner approval first. Pull mc_build_status with the returned job_id; only done:true verifies all cells. skipped means observed already correct, not failed placement. Report placed/skipped/refused/missing materials honestly. mc_stop cancels the job. Without a trusted preview approval host, no build is admitted.'] : []),
-      'Chat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: "adapter" with result.status/code is a terminal adapter receipt; source: "local" or "protocol" is not world success. Reconcile uncertainty from fresh observations without replaying actions.'].join('\n\n'),
-=======
     guide: (builds ? [...cogentGuides.slice(0, -1), typedBuildGuide, cogentGuides.at(-1)] : cogentGuides).join('\n\n'),
->>>>>>> origin/main
     sensors, actuators: [...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = actionSchema(op);
       const context = op === 'mc.follow' ? followGuide : op === 'mc.reply' ? replyGuide
