@@ -119,3 +119,4 @@ standalone partner kit, like the existing build/haul/mine integration tests.
 Reference Paper/offline fixtures do not imply CK has adopted this capability,
 production authentication, live model selection, figure recognition or launch
 throughput clearance.
+Confirmed or leased previews reject unscoped wire cancellation and draft replacement. Owner commands and exact-token trusted cleanup remain available; native Stop is always retained. Raw mc.preview is not exposed as a model actuator by the AIDE bridge. Confirmation and consumption require a loaded, owner-visible chest, trapped chest or barrel at the bound source; this readiness observation does not grant stock or bypass survival container checks.

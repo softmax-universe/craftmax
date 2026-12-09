@@ -60,6 +60,7 @@ class GhostPreviewsSupportTest {
         var host = new GhostPreviews.Host(binding,owner,world,Map.of(),p -> true);
         previews = new GhostPreviews(plugin,body -> host);
         terrain.put(new Pos(0,77,0),Material.STONE);
+        terrain.put(source,Material.CHEST);
     }
 
     private Material material(Pos p) { return terrain.getOrDefault(p,Material.AIR); }
@@ -100,6 +101,24 @@ class GhostPreviewsSupportTest {
         previews.stopDraft("body");show();var before = status();
         assertEquals("cancelled",preview(Map.of("op","cancel","upload",upload.get("upload"))).get("state"));
         assertEquals(before,status());
+    }
+
+    @Test void confirmedDraftRejectsUnscopedCancelAndReplacementButKeepsOwnerControl() {
+        var p=show();command(p,"confirm");var grant=status();
+        assertEquals("authority_revoked",act(Map.of("op","cancel")).code());
+        assertThrows(AssertionError.class,this::show);
+        assertEquals("authority_revoked",act(Map.of("op","begin","source",Map.of("x",-6,"y",78,"z",7),"revision","replacement","count",1)).code());
+        assertEquals(grant,status());
+        command(p,"cancel");assertEquals("draft",show().get("state"));
+    }
+
+    @Test void invalidOrRemovedSourceCannotGrantOrConsumeApproval() {
+        terrain.remove(source);var p=show();command(p,"confirm");
+        assertEquals("draft",status().get("state"));
+        terrain.put(source,Material.CHEST);command(p,"confirm");var grant=status();
+        terrain.remove(source);
+        assertEquals("invalid_region",act(Map.of("op","consume","approval",grant.get("approval"),"digest",grant.get("digest"))).code());
+        assertFalse(status().containsKey("lease"));
     }
 
     @Test void movedSupportedDraftStaysVisibleWithoutApprovalOrLease() {
@@ -165,7 +184,7 @@ class GhostPreviewsSupportTest {
         command(p,"confirm");
         var grant = status();
         assertTrue(grant.containsKey("approval"));
-        terrain.clear();
+        terrain.clear();terrain.put(source,Material.CHEST);
         var denied = act(Map.of("op","consume","approval",grant.get("approval"),"digest",grant.get("digest")));
         assertEquals("no_support",denied.code());
         assertFalse(status().containsKey("lease"));

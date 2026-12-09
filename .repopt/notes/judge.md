@@ -1,4 +1,5 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
+- Ground-clear proof must distinguish roofs/null from confirmed surface, test reversed overlapping boxes, and compare full-depth stone terrain plus owner-visible floor. Authored tool recordings are not live-model generalization.
 - Neutral-harness acceptance: run CraftMax-owned forbidden-identifier mutants and recorded-Pi Paper follow/goto/stop/build; admission or scripted decisions alone are not physical success or model-grounding proof.
 - Usage: `minds/model-port/USAGE.md`; verify snapshot-model costs, no nested double count or reasoning double charge, unknown != zero, timer-only summary, zero/stale/in-flight presence fences, and packaged sidecar logging with read-only cwd.
 - Product AIDE2 proof: distinguish admission ACK from frontend.answered terminal receipt; compare original journal SDK envelope and exercise kill/EOF. Public relay/session tests are not private-backend/Paper acceptance.
@@ -23,6 +24,8 @@
 
 ## Physical and native proof
 
+- Pip E2E: fixture captures cannot pass live acceptance. Verify every scenario ID, trace provenance, lossless sparse-air coverage, ground/roof/door geometry and terminal adapter receipts; busy-to-idle is not world success. Reject unknown HUD/spend and malformed Claude output. Offline bridge tests are not a full Paper/AIDE run.
+
 - Fabric: full13 on real `demo/fabric-server.sh`; require protection jar/replacement-position proof, physics-enabled owners. Unload/cross-half/snapshot fences stay native; max Y inclusive.
 
 - OWN17 capture: distinguish current `product-away` full volatile checkpoints from historical `reference-away` durable projection. Require both classes, real return summary, then stopped ports and exact guarded commands; matching failed prefixes are not story passes.
@@ -36,7 +39,7 @@
 - Village: require recorded alternation/memory, late-reply interruption, product gate/drop custody and graph rejection of disposable hosts. Privacy stories need a no-click socket window, clicker positive control, real shown/audit match and nearby silence. Finite selection is not unconstrained prose; synthetic receipts are not Paper proof.
 
 
-- Command Deck: test real bridge shared frontend for deck/mc.heard, >64KiB internal-history interception, foreign-thread busy/message rejection and escaped boot JSON. Local admission timing is not model/Paper latency.
+- Command Deck: test real bridge shared frontend for deck/mc.heard, >64KiB internal-history interception, foreign-thread busy/message rejection and escaped boot JSON. Local admission timing is not model/Paper latency. Voice: mock transports, release-before-permission/late-STT/late-TTS, mute/history dedupe and real HTTP bounds; no live recognition/acoustic claim.
 
 ## Contract and partner boundaries
 

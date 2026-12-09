@@ -63,7 +63,7 @@ Other protocol errors leave the connection open. Replacement closes with `4003`.
 - `owner`: `{online,pos?}`, with position only when visible.
 - `near` and `scan`: arrays of `{pos,block}`; `entities`: an array of `{kind,pos,player?,data_class?}`. Blocks/items use namespaced resource IDs. Arrays have schema bounds and share the 64 KB frame cap.
 - `task`: the running action `id` or `null`.
-- Query evidence contains `what` and exactly its answer: `blocks` for `nearest_blocks`, `inventory`, `entities`, or boolean `clear` for `clear_path`. Answers use the visibility-bounded scan, not a separate event or cursor.
+- Query evidence contains `what` and exactly its answer: `blocks` for `nearest_blocks`, `inventory`, `entities`, boolean `clear` for `clear_path`, or nullable `ground` for `ground`. Ground is the first visible solid block in the same X/Z column within 16 cells below the helper feet voxel, loaded and claimed only; it is local support (possibly a roof), not natural-terrain classification. Answers use the visibility-bounded scan, not a separate event or cursor.
 
 Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of the account ID, never account IDs or player names. The adapter checks that an action's player target is the helper's owner.
 
@@ -111,7 +111,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.give` | `item`, `count` (integer 1–64) | Transfer to its authenticated owner only; `done` / `given` reports positive actual `given` | Online owner in same world within four blocks; both positions claimed; protection veto; space; exact components and no drops |
 | `mc.view_container` | `x`, `y`, `z` | List what is in a container | The owner may open that container |
 | `mc.pickup` | none | Pick up dropped items within 8 blocks | The owner's claim |
-| `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities` or `clear_path` | A read-only question, answered in the result | Only what the helper can see |
+| `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities`, `clear_path` or `ground` | A read-only question, answered in the result | Only what the helper can see |
 | `mc.stop` | none | Cancel the current task | none |
 | `mc.reply` | `text` | A line of chat to the helper's owner only: an answer, an explanation of what it's doing, or a report that a job is done or stuck | Moderation; the owner is the only recipient; length and topic limits for the owner's data class |
 
@@ -120,7 +120,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | Action | Arguments | Meaning |
 | --- | --- | --- |
 | `mc.collect` | `block`, `count` | Break visible blocks of one kind and pick up the drops |
-| `mc.clear_area` | a box `x`, `y`, `z` to `x2`, `y2`, `z2` (up to 96 blocks) | Break every block in the box, top down |
+| `mc.clear_area` | a box `x`, `y`, `z` to `x2`, `y2`, `z2` (up to 96 blocks), optional `floor_y` | Break eligible blocks top down; never read/dig cells at or below `floor_y` |
 | `mc.fill_area` | a box, `block`, optional `hollow` | Fill the empty cells of the box with a block the helper carries |
 | `mc.blueprint` | a named shape (`floor`, `wall`, `hut`, `pillar`), a corner, a size | Place a small standard shape. Designs saved by players come later (see the open points) |
 | `mc.craft`, `mc.smelt` | `item`, `count` | Optional survival recipe or furnace work with carried materials; actual output evidence |

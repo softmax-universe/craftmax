@@ -64,6 +64,10 @@ final class GhostPreviews {
             if(!c.block().startsWith("minecraft:")||!BuildPalette.allows(Material.matchMaterial(c.block())))throw new IllegalArgumentException("preview palette");
         }
     }
+    private static boolean sourceReady(Host h,Preview p) {
+        Material m=GhostPreviewSupport.visibleMaterial(h.owner(),h.world(),p.source());
+        return m==Material.CHEST||m==Material.TRAPPED_CHEST||m==Material.BARREL;
+    }
     private static boolean supported(Host h,Preview p) {
         return GhostPreviewSupport.supported(p.cells(),at -> GhostPreviewSupport.visibleMaterial(h.owner(),h.world(),at));
     }
@@ -107,7 +111,12 @@ final class GhostPreviews {
         if(h==null || !a.delegation().isEmpty())return Result.rejected("authority_revoked","preview owner/session unavailable");
         try {
             String op=(String)a.args().get("op");
+            if((op.equals("show")||op.equals("begin"))&&(approvals.containsKey(a.body())||leases.containsKey(a.body())))
+                return Result.rejected("authority_revoked","owner must cancel the confirmed preview before replacement");
             if(op.equals("cancel")){
+                if(!a.args().containsKey("upload")&&!a.args().containsKey("approval")&&!a.args().containsKey("lease")
+                        &&(approvals.containsKey(a.body())||leases.containsKey(a.body())))
+                    return Result.rejected("authority_revoked","confirmed preview requires scoped cleanup or owner cancel");
                 Lease l=leases.get(a.body());Approval grant=approvals.get(a.body());
                 Upload u=core.upload(a.body()).orElse(null);
                 // A scoped cancellation proves this exact grant is absent, not that
@@ -150,6 +159,7 @@ final class GhostPreviews {
             if(op.equals("consume")) {
                 String token=(String)a.args().get("approval"),hash=(String)a.args().get("digest");
                 if(!core.approved(token,h.binding(),hash))return Result.rejected("authority_revoked","exact owner approval required");
+                if(!sourceReady(h,p))return Result.rejected("invalid_region","source chest unavailable or not visible");
                 // Approval is not a support snapshot: terrain may change after the owner clicks.
                 if(!supported(h,p))return Result.rejected("no_support","unsupported or obstructed draft; edit the preview before building");
                 Lease l=core.consume(token,h.binding(),hash,3600000).orElse(null);
@@ -178,6 +188,7 @@ final class GhostPreviews {
             if(p==null||!p.id().equals(args[1])||h==null||!h.owner().equals(player)||!p.binding().equals(h.binding()))continue;
             try {
                 if(args[2].equals("confirm")&&args.length==3){
+                    if(!sourceReady(h,p)){player.sendMessage("helper: source chest unavailable; draft cannot be confirmed");return true;}
                     if(!supported(h,p)){player.sendMessage("helper: unsupported draft; preview remains viewable but cannot be confirmed");return true;}
                     var approval=core.confirm(player.getUniqueId().toString(),p.id());
                     approval.ifPresent(a->approvals.put(body,a));
