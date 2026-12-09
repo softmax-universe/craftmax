@@ -165,6 +165,7 @@ test('actual anonymous village ambient turn cannot ingest durable owner facts or
     port:{dispatch:async a=>{prompts.push(a.payload.prompt);return {payload:{reply:{line:'build'}}};}},
     speak:async(id,text)=>{spoken.push(text);return {result:{status:'done',evidence:{shown:text}}};},
   });
+  director.setOnlinePlayers(1);
   t.after(()=>director.close());
   // Ambient observation classification has no authority to ingest owner memory.
   director.observe({method:'mc.state',params:{seq:1,body:'h_other',data:{near:[{block:'minecraft:oak_planks',text:raw,name:privateAlias}]}}});

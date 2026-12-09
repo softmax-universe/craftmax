@@ -38,7 +38,8 @@ test('feature-branch full scorecards fetch their real main baseline',()=>{
 });
 test('both complete catalog jobs enable the roof optional path across Paper restarts',()=>{
   const job=jobs['paper-stories-and-soak'];
-  assert.equal(job.env.CRAFTMAX_FILL_AREA,"${{ (matrix.group == 'stories' || matrix.group == 'mutation') && 'true' || 'false' }}");
+  assert.equal(job.env.CRAFTMAX_FILL_AREA,"${{ (matrix.group == 'stories' || matrix.group == 'mutation' || matrix.group == 'build-liveness') && 'true' || 'false' }}");
+  assert.equal(job.env.CRAFTMAX_BLUEPRINT,"${{ matrix.group == 'build-liveness' && 'true' || 'false' }}");
   for(const name of ['Start Paper with the adapter','Three-view stories','Claims-off story mutation (disposable baseline, mutant, restored adapter)']){
     const step=job.steps.find(s=>s.name===name);assert.ok(step,name);
     assert.equal(step.env?.CRAFTMAX_FILL_AREA,undefined,'inherit job capability, including mutation subprocesses');
@@ -46,12 +47,13 @@ test('both complete catalog jobs enable the roof optional path across Paper rest
 });
 test('every heavy story/proxy/program/soak command has a live matrix owner',()=>{
   const job=jobs['paper-stories-and-soak'];
-  assert.deepEqual(job.strategy.matrix.group,['connector','programs','stories','mutation','soak']);
+  assert.deepEqual(job.strategy.matrix.group,['connector','programs','stories','mutation','soak','build-liveness']);
   const commands={
     connector:['--proxy --suite faults','npm --prefix connector run paper:faults','--suite wire-log','ops/report/paper.test.mjs','ops/oncall/kill-all.test.mjs'],
     programs:['evals/programs/paper.test.mjs','evals/programs/owner-paper.test.mjs','--only small-jobs'],
     stories:['bash scripts/check.sh stories'],mutation:['evals/stories/claims-mutation.mjs'],
     soak:['evals/test/player.test.mjs','ops/aide-scale/reference.test.mjs','--only guard','--hold-s 60'],
+    'build-liveness':['npm --prefix connector run paper:build-liveness'],
   };
   for(const [group,needles] of Object.entries(commands))for(const needle of needles) {
     const steps=job.steps.filter(s=>s.run?.includes(needle));

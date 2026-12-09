@@ -1,5 +1,12 @@
 # Real AIDE/Paper block move (Part of #42)
 
+> Historical AIDE 1.0.0 evidence only. The legacy shim and harness fixtures are
+> retired; commands below require the recorded historical source revision, not
+> current main. Raw captures and hashes are unchanged. Current integration is
+> [AIDE 2 0.6.0](../../../connector/README.md#aide-2-app-bridge);
+> retained native guest commands are in the runtime README. These captures are
+> not current AIDE 2 qualification.
+
 Only the first original shim acceptance box is complete. A fixed published echo
 policy on unmodified AIDE `c0e0b2830e883209122df6639c81f1424459fea2` receives the
 actual adapter's `body.appeared` through the shim, then emits two actions:

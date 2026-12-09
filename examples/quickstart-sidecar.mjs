@@ -3,6 +3,7 @@
 import {randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {AgentSession} from '../driver/src/agent-session.mjs';
+import {accountCall} from '../minds/model-port/usage.js';
 
 export const FALLBACK = 'I can help with Minecraft jobs inside your claim.';
 const block = 'minecraft:oak_planks';
@@ -19,7 +20,7 @@ export function cozyHouse(origin) {
   return cells;
 }
 
-export function createChat(env=process.env) {
+export function createChat(env=process.env, {fetchImpl=globalThis.fetch, usageLogger}={}) {
   const key=env.OPENAI_API_KEY?.trim();
   if(!key)return async()=>FALLBACK;
   const url=new URL(`${(env.OPENAI_BASE_URL||'https://api.openai.com/v1').replace(/\/$/,'')}/chat/completions`);
@@ -29,28 +30,35 @@ export function createChat(env=process.env) {
     throw Error('remote model endpoints require HTTPS; local Docker Ollama requires placeholder key ollama');
   const model=env.LLM_MODEL||'gpt-4o-mini';
   return async (text,{signal,timeoutMs=5000}={}) => {
+    if(signal?.aborted)return FALLBACK;
+    return accountCall({component:'quickstart-sidecar',provider:env.LLM_PROVIDER ?? (url.hostname==='api.openai.com'?'openai':'openai-compatible'),
+      model,billing_mode:env.LLM_BILLING_MODE ?? 'api'}, async report => {
     const controller=new AbortController();
     const abort=()=>controller.abort();
     signal?.addEventListener('abort',abort,{once:true});
     const timer=setTimeout(abort,timeoutMs);
     try {
-      if(signal?.aborted)return FALLBACK;
-      const r=await fetch(url,{method:'POST',redirect:'error',signal:controller.signal,
+      signal?.throwIfAborted();
+      const r=await fetchImpl(url,{method:'POST',redirect:'error',signal:controller.signal,
         headers:{'Content-Type':'application/json',Authorization:`Bearer ${key}`},
         body:JSON.stringify({model,max_tokens:80,messages:[
           {role:'system',content:`You are a Minecraft helper. Answer briefly about Minecraft only. Never claim to have performed actions. The demo's strict text gate may replace your answer with: ${FALLBACK}`},
           {role:'user',content:String(text).slice(0,512)}]})});
-      if(!r.ok){await r.body?.cancel();return FALLBACK;}
+      if(!r.ok){await r.body?.cancel();throw Error('model HTTP failure');}
       // Bound bodies even when a provider ignores max_tokens or streams forever.
       const reader=r.body.getReader();let bytes=0,parts=[];
       try {
         while(true){const {done,value}=await reader.read();if(done)break;
           bytes+=value.length;if(bytes>16384)throw Error('model response too large');parts.push(value);}
       } finally {await reader.cancel().catch(()=>{});}
-      const answer=JSON.parse(Buffer.concat(parts)).choices?.[0]?.message?.content;
-      return typeof answer==='string' && answer.length<=160 ? answer : FALLBACK;
-    } catch {return FALLBACK;}
+      const responseBody=JSON.parse(Buffer.concat(parts));
+      report({usage:responseBody.usage,model:responseBody.model ?? model});
+      const answer=responseBody.choices?.[0]?.message?.content;
+      if(typeof answer!=='string' || answer.length>160)throw Error('invalid model answer');
+      return answer;
+    }
     finally {clearTimeout(timer);signal?.removeEventListener('abort',abort);}
+    }, {logger:usageLogger}).catch(()=>FALLBACK);
   };
 }
 
