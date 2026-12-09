@@ -4,7 +4,6 @@
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
 - Deck outcomes: shared `examples/aide-command-deck/outcome.mjs`; inner adapter status, not RPC/follow-start, controls success. Test streamed/boot chips and visible code/note.
-- Deck: shared `examples/aide-command-deck/outcome.mjs`; inner adapter status controls success, not RPC admission/follow observations. Keep code/note visible; test streamed/boot-replay chips in `examples/aide-command-deck/test/`.
 
 ## Required invariants
 
@@ -54,7 +53,6 @@
 
 - Deck tests: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4: `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept RPC replies before forwarding; pin thread/body/owner.
 - CB-1 commands/goldens: `judge.md`.
-- Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
 ## Suggested mechanisms
 
