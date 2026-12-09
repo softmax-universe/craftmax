@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "provenance": "authored synthetic tool reply; integrated owner pose and blocker guidance; not live model accuracy",
+  "provenance": "authored synthetic tool reply; refreshed full guide input; not live model accuracy",
   "request": {
     "purpose": "owner-preemption-regression",
     "schema": {
