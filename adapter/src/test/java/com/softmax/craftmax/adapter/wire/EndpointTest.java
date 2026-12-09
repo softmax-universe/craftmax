@@ -309,6 +309,7 @@ class EndpointTest {
         var calls=new java.util.concurrent.atomic.AtomicInteger();
         endpoint=new Endpoint(EndpointConfig.of("127.0.0.1",port,TOKEN,"test-a"),SpecExamplesTest.SCHEMAS,queue::add,
             (a,done)->calls.incrementAndGet(),Logger.getLogger("test"));
+        endpoint.start();awaitListening();
         var ws=org.mockito.Mockito.mock(org.java_websocket.WebSocket.class);
         var attachment=new java.util.concurrent.atomic.AtomicReference<Object>();
         org.mockito.Mockito.doAnswer(c->{attachment.set(c.getArgument(0));return null;}).when(ws).setAttachment(org.mockito.ArgumentMatchers.any());

@@ -606,7 +606,7 @@ class HelperBodiesCommandTest {
         var type = Class.forName(JobMenus.class.getName() + "$Menu");
         var constructor = type.getDeclaredConstructors()[0]; constructor.setAccessible(true);
         ((Map<UUID,Object>)field(menus, "menus")).put(owner.getUniqueId(),
-            constructor.newInstance(body, owner.getUniqueId(), inventory, Map.of()));
+            constructor.newInstance(body, owner.getUniqueId(), inventory, Map.of(), (java.util.function.BooleanSupplier)()->!disconnected));
         if (disconnected) menus.disconnected();
         var server = mock(Server.class); var scheduler = mock(BukkitScheduler.class);
         when(plugin.getServer()).thenReturn(server); when(server.getScheduler()).thenReturn(scheduler);
