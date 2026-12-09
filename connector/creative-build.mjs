@@ -68,7 +68,18 @@ export class CreativeBuilds {
     if(!job||job.body!==p.body)throw invalid('not_found');
     const out=job.snapshot(p.cursor??0);if((job.cleanup&&!job.active)||job.cleanupError){out.done=false;out.status=job.cleanupError?'cleanup_failed':'settling';}return out;
   }
-  async stop(body) {const p=this.#pending.get(body),job=this.#bodies.get(body);this.#pending.delete(body);await p?.cancel?.();if(!job?.active)return null;const out=await job.stop();await job.release?.();return out;}
+  async stop(body) {
+    const p=this.#pending.get(body),job=this.#bodies.get(body),route=this.#connector.routes.get(body);this.#pending.delete(body);
+    // Stop must reach the native runner even if consent cleanup is uncertain or
+    // pending approval never created a build job (ordinary work can still run).
+    const cleanup=Promise.resolve().then(()=>p?.cancel?.()).then(()=>null,e=>e);
+    const out=job?.active?await job.stop():p?await this.#connector.act('mc.stop',body,{},
+      {deadline_s:10,safetyStop:true,admit:()=>this.#connector.routes.get(body)===route}):null;
+    const error=await cleanup;
+    if(job?.release)await job.release();
+    if(error)throw error;
+    return out;
+  }
   gone(body){const p=this.#pending.get(body);this.#pending.delete(body);void Promise.resolve(p?.cancel?.()).catch(()=>{});this.#bodies.get(body)?.halt('disconnected');}
   close(){this.#closed=true;for(const b of this.#pending.keys())this.gone(b);for(const j of this.#jobs.values()){j.halt('disconnected');void Promise.resolve(j.release?.()).catch(()=>{});}}
 }

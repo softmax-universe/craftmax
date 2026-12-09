@@ -14,6 +14,13 @@ await connector.act('mc.follow', 'h_test', {player: 'p_owner', dist: 2, seconds:
 await session.act('mc.follow', undefined, {player: 'p_owner', dist: 2, seconds: 2});
 await connector.act('mc.goto', 'h_test', {x: 1, y: 2, z: 3});
 await connector.act('mc.goto', 'h_test', {player: 'p_owner', r: 2});
+const draft=await session.act('mc.preview','h_test',{op:'begin',source:{x:7,y:94,z:7},revision:'v1',count:4096});
+if(draft.status==='done'&&draft.evidence.preview.state==='uploading'){
+  const upload=draft.evidence.preview.upload;
+  await session.act('mc.preview','h_test',{op:'append',upload,offset:0,placements:[{x:0,y:78,z:0,block:'minecraft:stone'}]});
+  await session.act('mc.preview','h_test',{op:'commit',upload});
+  await session.act('mc.preview','h_test',{op:'cancel',upload});
+}
 await session.act('villager.say', 'h_test', {villager: 'h_test', player: 'p_owner', click: 'opaque', text: 'Welcome to the village.'});
 await session.act('menu.open', 'h_test', {title: 'Helper jobs', items: [
   {slot: 0, icon: 'minecraft:stone', job: 'menu.follow', label: 'Follow me', params: {}},

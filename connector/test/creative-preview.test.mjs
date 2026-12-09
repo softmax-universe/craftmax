@@ -34,14 +34,14 @@ test('asynchronous approval reserves body and cancellation fences late approval 
  const {c,calls}=fixture();let release;const waiting=new Promise(r=>release=r);
  const jobs=new CreativeBuilds(c,()=>waiting),envelope={body,source:request.source,design:{revision:'v1',origin:{x:0,y:0,z:0},cells:request.placements},approval:request.approval};
  const start=jobs.start(envelope);assert.equal(jobs.active(body),true);await assert.rejects(jobs.start(envelope),/busy/);
- await jobs.stop(body);release({context,valid:()=>true});await assert.rejects(start,/cancelled/);assert.equal(calls.length,0);assert.equal(jobs.active(body),false);jobs.close();
+ await jobs.stop(body);release({context,valid:()=>true});await assert.rejects(start,/cancelled/);assert.deepEqual(calls.map(c=>c.op),['mc.stop']);assert.equal(jobs.active(body),false);jobs.close();
 });
 test('Stop while default consume is paced prevents consume and revokes only its approval',async()=>{
  const {c,calls}=fixture();c.options.now=()=>Date.now();c.servers.get('s').lastSend=Date.now();c.servers.get('s').connectionGap=40;
  const jobs=new CreativeBuilds(c,previewApproval(c));
  const start=jobs.start({body,source:request.source,design:{revision:'v1',origin:{x:0,y:0,z:0},cells:request.placements},approval:request.approval});
  const rejected=assert.rejects(start,/cancelled/);await jobs.stop(body);await rejected;
- assert.deepEqual(calls.map(c=>c.args),[{op:'cancel',approval:request.approval}]);jobs.close();
+ assert.deepEqual(calls.filter(c=>c.op==='mc.preview').map(c=>c.args),[{op:'cancel',approval:request.approval}]);assert.ok(calls.some(c=>c.op==='mc.stop'&&c.options.safetyStop));jobs.close();
 });
 test('late consumed grant is released after Stop',async()=>{
  const {c,calls}=fixture(),port=previewApproval(c);let finish;
@@ -58,7 +58,7 @@ test('old pending Stop never cancels a successor admitted during scoped cleanup'
  c.act=async(op)=>op==='mc.query'?new Promise(r=>queryDone=()=>r({source:'local'})):{source:'local'};
  const jobs=new CreativeBuilds(c,port),args={body,source:request.source,design:{revision:'v1',origin:{x:0,y:0,z:0},cells:request.placements},approval:request.approval};
  const first=jobs.start(args),rejected=assert.rejects(first,/cancelled/),stopped=jobs.stop(body);
- const next=await jobs.start(args);assert.equal(jobs.active(body),true);unblock();assert.equal(await stopped,null);assert.equal(jobs.active(body),true);
+ const next=await jobs.start(args);assert.equal(jobs.active(body),true);unblock();await stopped;assert.equal(jobs.active(body),true);
  oldGrant({context,valid:()=>true});await rejected;queryDone();jobs.close();assert.ok(next.job_id);
 });
 test('cleanup retries only known-unsent paced dispositions, never uncertain sends',async()=>{
@@ -90,3 +90,17 @@ for(const result of [{source:'local',result:{status:'failed',code:'timeout'}},{s
   assert.equal(lease.release(),a);await assert.rejects(lease.release(),/preview_cleanup_uncertain/);assert.equal(sent,1);
  });
 }
+test('late successful check can never resurrect a released lease',async()=>{
+ const {c,route}=fixture(),lease=await previewApproval(c)({body,request,route}),original=c.act;let finish;
+ c.act=(...a)=>a[2].op==='check'?new Promise(r=>finish=()=>original(...a).then(r)):original(...a);
+ const check=lease.refresh();await lease.release();assert.equal(lease.valid(),false);finish();
+ assert.equal(await check,false);assert.equal(lease.valid(),false);
+});
+test('pending approval cleanup failure never swallows native Stop',async()=>{
+ const {c,calls}=fixture();let grant;const port=()=>new Promise(r=>grant=r);
+ port.cancel=()=>{throw Error('preview_cleanup_uncertain');};const jobs=new CreativeBuilds(c,port);
+ const start=jobs.start({body,source:request.source,design:{revision:'v1',origin:{x:0,y:0,z:0},cells:request.placements},approval:request.approval});
+ const rejected=assert.rejects(start,/cancelled/);await assert.rejects(jobs.stop(body),/preview_cleanup_uncertain/);
+ assert.deepEqual(calls.map(c=>c.op),['mc.stop']);assert.equal(calls[0].options.safetyStop,true);
+ grant(null);await rejected;jobs.close();
+});

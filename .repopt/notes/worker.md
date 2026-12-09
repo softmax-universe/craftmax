@@ -2,7 +2,7 @@
 - Deck: `connector/paper/command-deck.md`. Close setup driver first; recorded Pi replaces inference, not dispatch/receipts/world observations.
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
-- Deck `examples/aide-command-deck/outcome.mjs`: producer/UI status; admission/follow≠done. Visible code/note; streamed/boot chips tested below.
+- Deck `examples/aide-command-deck/outcome.mjs`: admission/follow≠done; visible code/note.
 
 ## Required invariants
 
@@ -37,7 +37,7 @@
 - Stories: coverage≠execution; completed-main pushes + `(stories)` owner only. Claims mutation only US-NBR-01 fails; 10m/catalog,35m CI,<=180s/story, retain timeout phase/output. `evals/counterfactual/README.md`: bad trials harmful, trusted errors invalidate/abort; trial/stock/rescue/late-receipt invariants remain binding.
 - Recovery: `project.md`, `minds/memory/recovery.README.md`, `minds/core/storage-network.README.md`; fixed goals/custody/hazard/invalidation/source-vantage fences, JSON≠SIGKILL. Discovery/survey: `minds/core/{discovery,build-survey}.README.md`; upkeep: `minds/away/upkeep.README.md`.
 - Craft/furnace slots/intents/conservation/writer fencing: `minds/crafting/{README,furnace.README}.md`; empty fuel may burn. AIDE `mc_recipe`: `connector/data/README.md`, offline version-pinned graph; plans use hypothetical stock/stations, never world authority. Refresh only changed AST census modules. Low-eye visibility≠action LOS: basement nearest-first cuts, bounded ground inspection for walking occlusion, never blind digs.
-- Paper craft/smelt opt-ins: `adapter/recipes.md` owns carried plain-material recipes, 2x2/table/stonecutter gates, detached timed cooking, coal/charcoal capacity and atomic no-partial-output semantics. Do not equate this workstation-assisted inventory transaction with native furnace-slot parity. Run `driver/smoke/recipes-paper.test.mjs` in enabled and disabled modes; new `no_workstation` receipts require schema + generated declaration refresh.
+
 - Paper craft/smelt: `adapter/recipes.md`; opt-in carried plain-material recipes, 2x2/table/stonecutter gates, detached cooking, coal/charcoal capacity, atomic output. Workstation-assisted inventory transactions≠native furnace-slot parity. Test `driver/smoke/recipes-paper.test.mjs` enabled+disabled; `no_workstation` requires schema/generated declaration refresh.
 
 
@@ -54,16 +54,14 @@
 
 - Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
-- CB-5 `adapter/preview.md`: small show/chunks <=256 under unchanged64KiB; begin reserves <=4096 against shared32-entry/8192-cell budget, strict offset append, complete-only commit, fixed begin deadline. Ghosts/leases retain custody, paged status and terminal release; exclude ghost exams from kits. Native upload/codec tests cover full4096 and worst-frame bounds.
+- CB-5 `adapter/preview.md`: show/chunks256, frame64KiB; draft4096/shared32 entries/8192 cells, strict offsets, atomic commit/fixed expiry. Ghost/lease custody, paged status, positive shared release receipt; never replay uncertainty. Exclude ghost exams from kits. Native codec tests cover4096/worst frames.
 
 ## Suggested mechanisms
 
 - Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs`: isolated imports/SDK/checksum/bin health+refusal (Node24+). Pack tracked source/recipe deps; preserve host links/text-ledger paths. CogentLink sensors: mc_recipe emits no acts. Mirror `cogentGuides` in `docs/cogent-guide.md`.
-- Coglet village CI runs only for `coglets/`, `driver/`, `connector/`, `minds/`, `spec/` or its workflow; use manual dispatch for other changes. Keep Rust cache targets aligned with `check.py` (local-runtime and the SDK qualifier share `host/target`).
+- Coglet village CI: `coglets/driver/connector/minds/spec` or own workflow, else manual dispatch. Align Rust caches with `check.py`; local-runtime/SDK share `host/target`.
 - CB-3 `mc_build`: `connector/creative-build.README.md`. Trusted approval/digest/lease, paginated receipts; no model grants. Reserve saturated-cache Stop; retain failed IDs, allow bounded fresh recovery. Serialize endpoint bodies except Stop. Run connector/driver creative-build tests + Paper build; pace fixture queries.
-- Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs` (Node24+) checks isolated imports/SDK/checksum/bin health/refusal. Pack tracked source/recipes; preserve host links/text ledgers. Test CogentLink sensors: mc_recipe sends no acts. Mirror `cogentGuides` verbatim in `docs/cogent-guide.md`.
-- Coglet village CI: `coglets/`, `driver/`, `connector/`, `minds/`, `spec/`, own workflow; otherwise manual dispatch. Align Rust caches with `check.py`; local-runtime/SDK qualifier share `host/target`.
-- CB-3 local `mc_build`: `connector/creative-build.README.md` owns approval/digest/lease and paginated receipt semantics. Configure trusted `buildApproval`; never admit model-minted approvals. Reserve saturated-cache Stop per body; retain failed IDs but permit bounded fresh recovery. Serialize ordinary endpoint deliveries across bodies; Stop bypasses held work. Run connector/driver creative-build tests and owned Paper `--suite build`; fixture queries also respect Connector pacing.
+
 
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).
 - `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`; `node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/`; `node evals/villager/run.mjs` (minds deps/offline guard), coordinate-backed directions/citations required.

@@ -666,7 +666,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         Map<String,Boolean> before = new HashMap<>();
         for (Body b : selected) before.put(b.id, kills.killed(b.id));
         if (all) kills.set("all", kill); else for (String id : selectedIds) kills.set(id, kill);
-        if (all && kill) villagers.killed();
+        if (all && kill) villagers.killed(); if (previews != null) for (Body b : selected) if (kills.killed(b.id)) previews.cancel(b.id);
         try { saveSafety(); }
         catch (RuntimeException e) {
             if (!kill) {
@@ -712,7 +712,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         opening = next; // All transitions and cancellation run on the Paper server thread.
         for (Body b : bodies.values()) {
             if (before.allows(b.owner) && !next.allows(b.owner)) {
-                menus.closeBody(b.id); b.clearSelection(); b.runner.cancel("switched_off");
+                if (previews != null) previews.cancel(b.id); menus.closeBody(b.id); b.clearSelection(); b.runner.cancel("switched_off");
                 if (!kills.killed(b.id) && audit.healthy()) emit("body.gone", b, Map.of("reason", "switched_off"));
             } else if (!before.allows(b.owner) && next.allows(b.owner)) { appeared(b); state(b); }
         }

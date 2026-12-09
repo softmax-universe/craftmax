@@ -213,6 +213,17 @@ class HelperBodiesCommandTest {
     private static void field(Object target, String name, Object value) throws Exception {
         var f=target.getClass().getDeclaredField(name);f.setAccessible(true);f.set(target,value);
     }
+    @Test void killAndOpeningRevokePreviewSynchronouslyBeforeAccessCanReturn() throws Exception {
+        HelperBodies helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        GhostPreviews previews=mock(GhostPreviews.class);field(helpers,"previews",previews);
+        when(owner.hasPermission("craftmax.staff")).thenReturn(true);
+        command(helpers,owner,"kill",body);verify(previews).cancel(body);
+        command(helpers,owner,"release",body);clearInvocations(previews);
+        command(helpers,owner,"open","none");verify(previews).cancel(body);
+        command(helpers,owner,"open","all");verify(previews,times(1)).cancel(body);
+        // No server tick ran between exclusion, re-entry and these assertions.
+    }
     private static void pump(Queue<Runnable> tasks, java.util.function.BooleanSupplier done) throws Exception {
         long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(10);
         while(!done.getAsBoolean() && System.nanoTime()<deadline) {

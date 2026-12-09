@@ -41,7 +41,7 @@ export function previewApproval(connector) {
       refresh:async()=>{
         if(!live||connector.routes.get(body)!==route)return false;
         const next=await call(body,{op:'check',lease:p.lease,digest:request.digest},route);
-        live=!!next&&next.lease===p.lease&&next.digest===request.digest&&next.state==='leased';return live;
+        live=live&&connector.routes.get(body)===route&&!!next&&next.lease===p.lease&&next.digest===request.digest&&next.state==='leased';return live;
       }};
   };
   const cancel=async(body,args,route)=>{
