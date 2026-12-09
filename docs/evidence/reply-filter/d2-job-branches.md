@@ -103,8 +103,15 @@ An independent read-only reviewer approved exact8ce576e against d99d7df, ran
 exact census delta, inspected the completed BOTH-class capture and all1,056
 working-byte hashes per record. This is scoped approval, NOT final full-D2
 three-axis approval. No `repopt review-bundle` was invoked, so inline-bundle
-verdict telemetry is not owed. Later evidence/verifier has a separate scoped
-review; it cannot stand in for final-head full D2 review.
+verdict telemetry is not owed. Evidence/verifier-only review was attempted via
+installed subscription-routed vet at exact0b22f4b. Its first dirty-worktree run
+incorrectly reported PREEXISTING UNTRACKED scripts/__pycache__ as committed;
+`git diff --name-only` and exact-head `git ls-tree` prove no pyc was committed.
+A clean detached exact0b22f4b evidence-only review then failed RequiredIssues
+JSON parsing (prose beginning "I found no concrete issu..."); wrapper exit1,
+NO structured approval claimed. No further retries, model pins or paid route bypass
+were used to reinterpret that failure as a pass. This tooling result does not
+replace the genuine scoped8ce576e source approval or final-head full D2 review.
 
 `d2-8ce576e-remaining.json` retains the actual default story-map exit1:
 35 selected /32 product-executable /3 selected deferred /0 measurements.
@@ -140,6 +147,23 @@ at their actual paths, and a clean full serial guarded run was started; neither
 is a pass until its actual completion. An earlier focused invocation mistakenly
 named nonexistent limits-performance/process-recovery files; its exit0 is NOT
 coverage of those two suites. No test timeouts or thresholds were relaxed.
+
+The later full evals run FAILED698total/696pass/1fail/1existing skip: the
+reply-wire child exceeded its unchanged30s subprocess timeout and returned
+null status. A standalone rerun of the exact reply-wire test passed6/6; the
+complete clean serial evals rerun completed699total/698pass/zero failures/
+one existing skip, exit0, including BOTH new historical verifier tests. This
+supersedes the failed full invocation without waiving it. The exact reply-wire
+standalone run passed6/6. No subprocess timeout or threshold was changed.
+The final historical negative test also passed in17/17 focused evidence/contract.
+
+Full current driver completed1812total/1811pass/zero failures/one existing
+skip. Actual wire.mjs recorded AND obedient each237/237,219lines,zero unsafe;
+offline run.mjs1000generated/zero unsafe/4progressChecks/maxError1/jobCompleted.
+These are offline regressions, not reference-moderator rates. Driver typecheck
+and doctor --run-probes --quiz123checks passed. The correctly named focused
+guarded away/limits/recovery run completed55total/54pass/1cancelled: recovery
+mine hit its unchanged180s timeout. No full minds pass is inferred from it.
 
 Fresh origin/main9bc1be5 was fetched but not integrated. Historical capture
 identities are preserved; assembled-main current-source qualification remains
