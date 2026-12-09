@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { commandRunner } from '../../examples/aide-fast-loop/processes.mjs';
 import { cells, sleep, until, clearInFlight, blockDiff, hudCompleted, movedCloser } from './evidence.mjs';
 import { commandDeck } from './deck.mjs';
-import { observeConnector } from './observe.mjs';
+import { observeConnector, observeWireLog } from './observe.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 
 export async function loadHost() {
@@ -117,10 +117,7 @@ export async function openLiveSession(definition,arena,signal,{host}) {
         return {owner:metadata?.owner?.player,available:current?.data?.owner?.online===true,
           policy:{data_class:'minor',owner_online:current?.data?.owner?.online===true,reply_allowed:true,reply_chars:{minor:120,adult:300}}};
       }},
-      log:row=>{ const m=row.message;
-        if(m?.method?.startsWith('mc.'))add('action_request',{id:m.id,method:m.method,params:m.params});
-        else if(m && !m.method && (m.result || m.error))add('action_receipt',{id:m.id,source:'adapter',result:m.result,error:m.error});
-      }});
+      log:row=>observeWireLog(row,add)});
     observeConnector(connector,add);
     bridge=new Aide2Bridge({connector,platformURL:workspace.platformURL,workspaceId:workspace.workspaceId,
       token:readFileSync(workspace.tokenFile,'utf8').trim()});

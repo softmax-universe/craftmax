@@ -107,7 +107,11 @@ export function bindEvidence(card,evidence) {
     }
     if(Array.isArray(value))return value.map(item=>canonical(item));
     if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value)
-      .map(([key,item])=>[key,['at','startedAt','finishedAt'].includes(key)?null:canonical(item,key)]));
+      .map(([field,item])=>[field,
+        // Notification seq is connection-local, not a task/request identity.
+        // Preserve trace order and all domain data (including data.seq).
+        ['at','startedAt','finishedAt'].includes(field) || (key==='params'&&field==='seq')
+          ? null:canonical(item,field)]));
     return value;
   };
   const observationsByRun=canonical(evidence);

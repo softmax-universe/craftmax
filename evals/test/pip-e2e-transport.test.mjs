@@ -3,9 +3,32 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { Connector } from '../../connector/index.mjs';
 import { endpoint, until, bodyId } from '../../connector/test/endpoint.mjs';
-import { observeConnector } from '../pip-e2e/observe.mjs';
+import { observeConnector, observeWireLog } from '../pip-e2e/observe.mjs';
 import { commandDeck } from '../pip-e2e/deck.mjs';
 import { stopLiveWriter } from '../pip-e2e/live.mjs';
+test('wire action evidence distinguishes outgoing requests from passive notifications',async t=>{
+  const e=await endpoint(t);const trace=[];
+  const add=(type,data)=>trace.push({type,...data});
+  const c=new Connector({servers:[e.config],log:row=>observeWireLog(row,add)});
+  t.after(()=>c.stop());observeConnector(c,add);
+  c.start();await until(()=>c.routes.size===1);
+  trace.length=0; // Start measurement after hello/discovery, as live.send does.
+  const result=await c.act('mc.stop',bodyId(1));
+  e.latest.send(JSON.stringify({jsonrpc:'2.0',method:'mc.state',params:{
+    body:bodyId(1),seq:++e.latest.seq,at:Date.now(),data:{pos:{x:1,y:78,z:1},task:null,hp:20,inventory:[],owner:{online:true,away_work:'off'},near:[],scan:[],entities:[]}}}));
+  await until(()=>trace.some(x=>x.type==='body_state'));
+  assert.equal(trace.filter(x=>x.type==='action_request').length,1);
+  assert.equal(trace.find(x=>x.type==='action_request').method,'mc.stop');
+  assert.equal(trace.find(x=>x.type==='action_request').id,result.id);
+  assert.equal(trace.filter(x=>x.type==='action_receipt').length,1);
+  for(const row of [
+    {direction:'to_runtime',message:{method:'mc.heard',params:{text:'hi'}}},
+    {direction:'to_adapter',message:{method:'mc.state',params:{}}},
+    {direction:'to_adapter',message:{id:'wrong-direction',result:{status:'done'}}},
+  ])observeWireLog(row,add);
+  assert.equal(trace.filter(x=>x.type==='action_request').length,1);
+  assert.equal(trace.filter(x=>x.type==='action_receipt').length,1);
+});
 for(const code of [4001,4002,4003,1000])test(`actual established WS close ${code} is counted exactly once`,async t=>{
   const e=await endpoint(t,{hold:true});
   const c=new Connector({servers:[e.config]});t.after(()=>c.stop());

@@ -48,7 +48,7 @@
 
 ## Suggested mechanisms
 
-- Pip capture retains local `action-outcome` dispositions through writer-idle; they are not adapter receipts. Count `transport-closed` once per authenticated generation including disabled close codes, excluding deliberate stop/drain. AIDE teardown suppresses only its still-open owned socket.
+- Pip capture counts only outgoing ID-bearing `mc.*` frames as action requests; notifications stay observations. Feedback ignores envelope seq, retaining domain state and causal IDs. Capture retains local `action-outcome` dispositions through writer-idle; they are not adapter receipts. Count `transport-closed` once per authenticated generation including disabled close codes, excluding deliberate stop/drain. AIDE teardown suppresses only its still-open owned socket.
 - Pip E2E: `node --test evals/test/pip-e2e*.test.mjs`; explicit `run.mjs --fixture --output PATH` for synthetic plumbing only. Live needs EULA=TRUE and absolute PIP_AIDE_HOST_MODULE with fresh workspace/cleanup/usage ownership. Writer barrier requires server-thread `helper status` disconnected/idle after bridge stop; RCON corroborates block properties too. Owned-Paper negative controls: `PIP_E2E_PAPER=1 node --test evals/test/pip-e2e-voxel.test.mjs` with owned fixture env. Loop runs latest main in a detached worktree, publishes only evidence digests; never upload raw traces or copy inference credentials into Actions.
 
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).

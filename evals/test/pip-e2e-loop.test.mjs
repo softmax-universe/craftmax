@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import {
-  compareScorecards, reconcileFeedback, githubIssueApi, runLoop, SCORE_KEYS, FAILURE_CLASSES,
+  bindEvidence, compareScorecards, reconcileFeedback, githubIssueApi, runLoop, SCORE_KEYS, FAILURE_CLASSES,
 } from '../pip-e2e/loop.mjs';
 
 import { SCENARIO_IDS } from '../pip-e2e/suite.mjs';
@@ -36,6 +36,23 @@ function issueStore(initial = []) {
     async reopen(number) { calls.push('reopen'); issues.find(i => i.number === number).state = 'open'; },
   };
 }
+
+test('notification envelope sequence noise does not reopen or comment unchanged failures',async()=>{
+  const captured=seq=>({scenarios:[{id:SCENARIO_IDS[0],trace:[{type:'body_state',
+    params:{seq,body:'h_one',data:{pos:{x:1,y:78,z:1},task:'request-1',seq:7}}}]}]});
+  const make=evidence=>bindEvidence(card({evidence:['/scenarios/0/trace/0']}),evidence);
+  const before=make(captured(51)), now=make(captured(52));
+  assert.equal(compareScorecards(now,before)[0].newEvidence,false);
+  const api=issueStore();await reconcileFeedback(before,null,{issueApi:api});
+  api.issues[0].state='closed';
+  assert.equal((await reconcileFeedback(now,before,{issueApi:api}))[0].action,'unchanged');
+  assert.equal(api.issues[0].state,'closed');
+  assert.equal(api.issues[0].comments.length,0);
+  const changed=captured(53);changed.scenarios[0].trace[0].params.data.pos.x=2;
+  assert.equal(compareScorecards(make(changed),before)[0].newEvidence,true);
+  const domain=captured(53);domain.scenarios[0].trace[0].params.data.seq=8;
+  assert.equal(compareScorecards(make(domain),before)[0].newEvidence,true);
+});
 
 test('comparison joins scenario IDs and failure classes, never array position', () => {
   const prior = card({ id: SCENARIO_IDS[1], score: 9 });
