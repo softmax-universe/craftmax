@@ -83,7 +83,7 @@
 
 - Operator: `session-gotchas.md`; README/tags/assets≠delivery/certification. Dry-run release default; Java tests need driver+connector deps.
 - **AIDE & MCP:**
-  - FL-3: `examples/aide-fast-loop/README.md`; public stub or AIDE endpoint, no private imports. Exact follow task/route start≠terminal. Stub zero-builder/catalog digest≠harness telemetry. Offline≠Paper/5min.
+  - FL-3: `examples/aide-fast-loop/README.md`; public stub/AIDE endpoint only. Follow start≠terminal; stub counts≠harness telemetry; offline≠Paper/5min.
   - AIDE0.6/FL-1: method-first UUID notices/sense; catalog hello retains subscriptions, presence resets. Strict flat schemas. V4/idle: `connector/README.md`.
   - Scale: `ops/aide-scale/README.md`; `surface.event` ack=start≠completion. Cgroup CPU includes bwrap descendants; retain failures/stops. Test: `node --test ops/aide-scale/*.test.mjs`; pre-pointing wire rev a9a1f31bda61bcf9602aeae132365c38727b76b2.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
