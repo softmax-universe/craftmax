@@ -11,7 +11,8 @@ const palette={dirt:[132,96,67],stone:[135,139,144],cobblestone:[112,118,124],oa
   brown_wool:[116,77,48],red_wool:[166,41,45],orange_wool:[235,113,25],yellow_wool:[244,198,36],
   blue_wool:[55,62,162],light_blue_wool:[62,175,218],lime_wool:[113,185,25],gray_wool:[63,68,72],
   light_gray_wool:[143,144,137],cyan_wool:[22,139,145],purple_wool:[123,46,172],magenta_wool:[185,72,178]};
-const colour = block => palette[block.slice(10)] || [255,0,255];
+const hasColour = block => Object.hasOwn(palette,block.slice(10));
+const colour = block => hasColour(block)?palette[block.slice(10)]:[255,0,255];
 const rotate = (c,view) => {
   const [x,z]=[[c.x,c.z],[-c.z,c.x],[-c.x,-c.z],[c.z,-c.x]][view];return {...c,x,z};
 };
@@ -29,7 +30,7 @@ function polygon(pixels,width,points,rgb) {
 }
 export function renderDesign(artifact) {
   const a=validateArtifact(artifact),width=768,height=768,frames=[];
-  const unknown=Object.keys(a.materials).filter(b=>!palette[b.slice(10)]);
+  const unknown=Object.keys(a.materials).filter(b=>!hasColour(b));
   for(let view=0;view<4;view++) {
     const cells=a.cells.map(c=>rotate(c,view));
     const minX=Math.min(...cells.map(c=>c.x)),minY=Math.min(...cells.map(c=>c.y)),minZ=Math.min(...cells.map(c=>c.z));

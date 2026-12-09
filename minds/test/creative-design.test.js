@@ -130,8 +130,15 @@ test('four fixed transparent views: PNG validity, deterministic bytes, metadata 
     for(let x=0;x<width;x++){assert.equal(rgba[4*x+3],0);assert.equal(rgba[4*((height-1)*width+x)+3],0);}
     for(let y=0;y<height;y++){assert.equal(rgba[4*y*width+3],0);assert.equal(rgba[4*(y*width+width-1)+3],0);}
   });
-  const unknown=renderDesign(run(box({block:'minecraft:unknown'})))[0];
-  assert.deepEqual(unknown.unmappedColours,['minecraft:unknown']);
+  for(const block of ['minecraft:unknown','minecraft:constructor']) {
+    const unknown=renderDesign(parseDesign(JSON.stringify(program(box({block})))));
+    assert.equal(unknown.length,4);
+    for(const frame of unknown) {
+      assert.deepEqual(frame.unmappedColours,[block]);
+      const {rgba}=pngPixels(frame.png);
+      assert.ok(rgba.some((v,i)=>i%4===0&&v===255&&rgba[i+1]===0&&rgba[i+2]===255&&rgba[i+3]===255),'magenta fallback face');
+    }
+  }
 });
 
 test('six recorded programs pass structural rubric and all 24 committed PNG goldens',()=>{
