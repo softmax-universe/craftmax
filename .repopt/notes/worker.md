@@ -1,5 +1,5 @@
 # Worker notes
-- LLM usage: `minds/model-port/USAGE.md`; report provider usage via onUsage, retain actual snapshot model ID, explicit rates/billing. Run model-usage + llm-usage tests; distinct log/metrics paths per process.
+- Usage: `minds/model-port/USAGE.md`; onUsage, actual model/rates, per-process metrics; model-usage/llm-usage tests.
 
 - Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Stories: completed main only.
 - Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
@@ -23,8 +23,6 @@
 
 - TLS: `OutboxTest`/`SecureEndpointTest`: ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. WSS: `demo/close-diagnostic.md`.
 
-- Image: `ops/image/PRODUCT.md`; synthetic≠Paper; EPIPE.
-
 - Image: `ops/image/PRODUCT.md`; synthetic≠Paper; socket-only EPIPE.
 
 - Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA. Preserve ratchets. Full: owned Paper/jobs consent; `notRun`≠pass. Prose-only physical skip; unknown paths fail closed. actionlint; no runner context in job-env.
@@ -47,7 +45,7 @@
   - `villager`: echo click tokens (`node evals/stories/run.mjs --id US-VIL-01`..`04`); close runtime on transport/kill/policy replacement; never regenerate recordings.
   - Optional composites (`docs/demo/wire.md`): disabled by default; claim/visibility-gate reads, check deadlines after receipts, finish native commits/skips same tick, collect <=96 candidates / <=64 breaks. Required give is separate from optional composites; see #180 contract note.
   - Limits (`--suite limits`): idempotency before admission, audit refusals, full UTF-8 byte caps.
-- **Connector/mesh/faults:** `connector/README.md`, `connector/runtime/README.md`.
+- Mesh/faults: `connector/{README,runtime/README}.md`.
   - Lease: `test_host_turn.py`; checkpoints, no timer/SDK/watchdog change.
   - SIGUSR1 stops/reaps; durable kill/cancellation persist. `poll_child` masks polls only, restores in `finally`, checks detachment; never mask DB/fsync/queues/waits or swallow `TimeoutExpired`. Test locked `_poll`/`send`, EOF stderr.
   - String hold IDs; revoke after fresh-generation health; no drain cancellation. Ready lease≤grant; post-fsync fence. Expiry test: admit early; fsync entered<expiry≤released.

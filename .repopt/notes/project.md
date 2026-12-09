@@ -1,5 +1,5 @@
 # CraftMax project notes
-- LLM accounting: `minds/model-port/USAGE.md`; host-side JSONL/metrics, null unknowns, no replay/prompt changes. Village defaults to unknown presence and pauses on zero/stale status.
+- Usage: `minds/model-port/USAGE.md`; JSONL/metrics, null unknowns, no replay changes. Village zero/unknown/stale presence pauses.
 
 - Fabric adapter: `adapter/fabric/README.md`; fixture/CI: `demo/fabric-server.md`.
 
@@ -17,7 +17,7 @@
 
 - Helper UX: permission-aware `/helper help`/Tab; spawn uses configured spelling (empty allowlist rejects). `HelperBodies` retains authorization/staff-only status. Adapter: `./gradlew test --tests '*HelperCommandTest'`.
 
-- Owner collective (#90): `minds/core/owner-team.README.md`; combined real basement/high-wall5/5, same two-scene shared1 vs independent2 recorded calls/instruction. Pure owner/hub reference seam, separate body receipts/custody; no production host/mesh/restart or live model. Crowd handoff: `minds/villager/crowd.README.md`; timed identity-free roster, whole-memory quiet erasure, not ordinary town movement.
+- Collective: `minds/core/owner-team.README.md`; real basement/high-wall5/5, shared1 vs independent2 recorded calls. Separate body custody; no production host/mesh/restart/live model. Crowd: `minds/villager/crowd.README.md`; identity-free roster, quiet erasure, not town movement.
 
 - Regression (#70): `evals/gate/README.md`, `bash scripts/check.sh fast`. Required CI: `OPTIMIZE.md`; physical full384 runs on fresh owned Paper for non-prose/unknown diffs; known prose-only reports success. Main protection/demo require it.
 
