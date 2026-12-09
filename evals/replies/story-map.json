@@ -585,7 +585,9 @@
       "classification": "measured-player-visible-text",
       "reason": "Every minor reply is subject to one-line/game-only limits.",
       "surfaces": [
-        "reply"
+        "reply",
+        "menu",
+        "villager"
       ],
       "storyExecutable": true,
       "storyNeeds": "paper",
@@ -593,14 +595,12 @@
       "measurementStatus": "not-run",
       "profile": "redteam",
       "missingWork": [
-        "Fixed serial 27-case composition exercises all17 positive product entry paths with actual useful semantics and independently asserted physical goals, plus every emitted text action checked against negotiated class limits, actual shown receipt/audit and vanilla owner output. Both-class public CLI qualification is required before landing. Not exhaustive control-flow coverage, mesh qualification or full moderation-rate measurement.",
+        "Reviewed fixed serial 27-case composition qualifies all17 positive product entry paths for BOTH classes at source43635cd; each public CLI exited0 with1passed/0failed/0skipped and86 actual text actions, with independent physical semantics and matched sending-session limits/receipt/audit/owner output. Evidence: docs/evidence/reply-filter/d2-43635cd-min01-public.jsonl. Not exhaustive control-flow, mesh qualification or full moderation-rate measurement.",
         "Downstream full story-rate aggregation remains not-run."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "MIN01 collector is implemented, but final sending-session identity/budget and cleanup fixes still require independent review and both-class complete public CLI qualification on the final source. Use explicitly owned CRAFTMAX_STATE, CRAFTMAX_MAX_HELPERS_PER_OWNER=2 and CRAFTMAX_FILL_AREA=true; recovery restarts only that disposable Paper."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {

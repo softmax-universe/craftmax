@@ -100,3 +100,34 @@ IDs: US-MIN-01, US-MIN-03 and US-GOL-01. Its result is retained in
 readiness: only32 of35 selected text stories are product-ready; measurements0.
 The earlier c0b9c9d negative artifact retains its historical two-deferral map
 state; it must not be read as a final-source readiness claim or hash-refreshed.
+
+At 43635cd941e80a1af73f15a53d1103b1cff442b5, independent scoped review found and
+then approved the ownerless-villager correction: actual villager.clicked session,
+body/player/click/class and independently observed physical entity UUID/name,
+not an invented helper body.appeared. The new real-shaped baseline plus ten
+mutations passed; focused MIN01 tests26/26 and negative hosts/readiness64/64.
+No repopt review-bundle was invoked; these are scoped independent source reviews,
+not final whole-PR approval.
+
+Both actual public CLIs then completed at that runtime source: minor and adult
+EACH exit0,1passed/0failed/0skipped,27 useful physical/semantic cases,17 product
+producer entries and86 real text actions. The retained public stdout/progress and
+1060 raw Git-source SHA256s are in d2-43635cd-min01-public.jsonl. Working runtime
+source matched after each completed run; successful private traces were deleted
+by existing collectors, so this is not replayable raw-world capture. Both owned
+Paper traps stopped their servers; all six owned ports were read back closed.
+Two earlier minor launch attempts failed before story execution (occupied port,
+then native bind collision); neither is counted as product proof.
+
+MIN01 alone is now promoted to executable-on-product-path, with reply/menu/villager
+surfaces. Measurement remains not-run. MIN03 and GOL01 remain deferred; the default
+full-readiness gate is still expected to fail. No rates, full35 acceptance,
+required-CI-green or merge claim is made. Same draft PR86 remains the sole PR.
+
+Before the readiness-only edit, clean full evals passed725total/724pass/1existing
+skip after fetching five historical D1b source commits absent from this isolated
+single-branch clone. The first run failed six historical-evidence tests due to
+those missing objects; it is not reported as passing. Recorded and obedient wire
+regressions EACH passed237/237 with0unsafe; offline1000generated/0unsafe and
+jobCompletedtrue; typecheck passed; doctor passed123checks after fetching main.
+Final post-promotion focused tests and remaining-gate capture are separate.
