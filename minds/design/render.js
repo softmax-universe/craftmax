@@ -2,6 +2,7 @@ import {validateArtifact} from './index.js';
 import {key} from './geometry.js';
 import {encodePNG} from './png.js';
 import {drawText} from './font.js';
+import {BUILD_PALETTE} from '../core/build-palette.js';
 
 // Fixed illustrative solid colours, not Minecraft textures, translucency or stock.
 const palette={dirt:[132,96,67],stone:[135,139,144],cobblestone:[112,118,124],oak_planks:[179,143,88],
@@ -11,6 +12,9 @@ const palette={dirt:[132,96,67],stone:[135,139,144],cobblestone:[112,118,124],oa
   brown_wool:[116,77,48],red_wool:[166,41,45],orange_wool:[235,113,25],yellow_wool:[244,198,36],
   blue_wool:[55,62,162],light_blue_wool:[62,175,218],lime_wool:[113,185,25],gray_wool:[63,68,72],
   light_gray_wool:[143,144,137],cyan_wool:[22,139,145],purple_wool:[123,46,172],magenta_wool:[185,72,178]};
+// Preserve the original illustrative swatches/goldens; new CB-2 blocks use the
+// canonical table rather than rendering importer output as unknown magenta.
+for(const [block,rgb] of Object.entries(BUILD_PALETTE))palette[block.slice(10)] ??= rgb;
 const hasColour = block => Object.hasOwn(palette,block.slice(10));
 const colour = block => hasColour(block)?palette[block.slice(10)]:[255,0,255];
 const rotate = (c,view) => {

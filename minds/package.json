@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },
-  "exports": { "./model-port": "./model-port/index.js", "./core": "./core/index.js", "./design": "./design/index.js", "./design/render": "./design/render.js" },
+  "exports": { "./model-port": "./model-port/index.js", "./core": "./core/index.js", "./design": "./design/index.js", "./design/render": "./design/render.js", "./import": "./import/index.js" },
   "scripts": { "test": "node --test" },
   "dependencies": { "ajv": "8.17.1" }
 }
