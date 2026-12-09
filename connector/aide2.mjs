@@ -187,13 +187,20 @@ export class Aide2Bridge extends EventEmitter {
     this.onNotification = e => this.#event(e);
     this.onStatus = () => { this.#prune(); this.#register(); };
   }
-  prepareCommand(snapshot) {
+  beginCommand() { return this.commandSequence=(this.commandSequence??0)+1; }
+  commandCurrent(order) { return order>(this.admittedCommand??0); }
+  prepareCommand(snapshot,order=this.beginCommand()) {
+    if(!this.commandCurrent(order))throw Error('Owner command superseded; not delivered');
     const body=this.chatBody,owner=this.chatOwner,epoch=this.epoch,route=this.connector.routes.get(body),thread=this.thread;
     const custody=Object.freeze({body,owner,epoch,route,thread});
-    return this.grounding.prepare(body,owner,snapshot,()=>this.ready && this.epoch===epoch && this.thread===thread &&
+    const prepared=this.grounding.prepare(body,owner,snapshot,()=>this.ready && this.epoch===epoch && this.thread===thread &&
       this.connector.routes.get(body)===route && this.owners.get(body)===owner,custody);
+    return {command_id:prepared.command_id,commit:()=>{
+      if(!this.commandCurrent(order) || !prepared.commit())return false;
+      this.admittedCommand=order;return true;
+    }};
   }
-  cancelGrounding() {this.grounding.invalidate(this.chatBody);}
+  cancelGrounding() {this.admittedCommand=this.beginCommand();this.grounding.invalidate(this.chatBody);}
   start() {
     if (this.running) return;
     this.running = true;

@@ -59,8 +59,9 @@ export class GroundingCommands {
 }
 // Host-only adapter query shared by command frontends; no browser-claimed pose.
 export async function freshOwnerCommand({connector,bridge,relay,body,owner,valid=()=>true}) {
-  const route=connector.routes.get(body),epoch=bridge.epoch,thread=relay.thread;
+  const route=connector.routes.get(body),epoch=bridge.epoch,thread=relay.thread,order=bridge.beginCommand?.();
   const live=()=>bridge.ready && relay.ready && bridge.bodies.get(body)?.owner?.player===owner &&
+    (order===undefined || bridge.commandCurrent(order)) &&
     connector.routes.get(body)===route && bridge.epoch===epoch && relay.thread===thread && valid();
   if(!route || !live())throw Error('Pinned helper/owner is not live');
   const receipt=await connector.act('mc.query',body,{what:'owner'},{deadline_s:10});
@@ -74,7 +75,7 @@ export async function freshOwnerCommand({connector,bridge,relay,body,owner,valid
     if(!live())throw Error('Owner context changed during command; not delivered');
     // Prepare only in the synchronous send turn: two query completions cannot
     // reserve the same revision before either frontend continuation runs.
-    const prepared=bridge.prepareCommand?.(result.evidence.owner_snapshot);
+    const prepared=bridge.prepareCommand?.(result.evidence.owner_snapshot,order);
     const admission=deliver({...context,...(prepared?{command_id:prepared.command_id}:{})});
     if(prepared && !prepared.commit())throw Error('Owner context changed during send; outcome unknown; do not replay');
     return admission;

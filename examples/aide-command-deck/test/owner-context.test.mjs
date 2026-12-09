@@ -2,13 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deckControls } from '../controls.mjs';
 import { snapshot } from '../../../connector/test/owner-grounding-recording.mjs';
+import { Aide2Bridge } from '../../../connector/aide2.mjs';
+import { GroundingCommands } from '../../../connector/owner-grounding.mjs';
 function fixture() {
-  let finish;const sends=[],queries=[];
+  let finish;const sends=[],queries=[],finishes=[];
   const bridge={ready:true,epoch:1,bodies:new Map([['h',{owner:{player:'p'}}]]),states:new Map([['h',{data:{owner:{snapshot:{pos:'stale'}}}}]])};
-  const connector={routes:new Map([['h',{server:'paper'}]]),act:(...args)=>{queries.push(args);return new Promise(r=>{finish=r;});}};
+  const connector={routes:new Map([['h',{server:'paper'}]]),act:(...args)=>{queries.push(args);return new Promise(r=>{finish=r;finishes.push(r);});}};
+  Object.assign(bridge,{connector,chatBody:'h',chatOwner:'p',thread:'one',owners:new Map([['h','p']]),grounding:new GroundingCommands(connector)});
+  for(const method of ['beginCommand','commandCurrent','prepareCommand'])bridge[method]=Aide2Bridge.prototype[method];
   const relay={ready:true,thread:'one',request:async(...args)=>{sends.push(args);}};
   const controls=deckControls({sidecar:{error:assert.fail},relay,connector,bridge,body:'h',owner:'p'});
-  return {controls,bridge,connector,relay,sends,queries,finish:r=>finish(r)};
+  return {controls,bridge,connector,relay,sends,queries,finishes,finish:r=>finish(r)};
 }
 const receipt=()=>({source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:structuredClone(snapshot)}}});
 test('Deck queries every command and never uses cached or caller pose',async()=>{
@@ -36,6 +40,29 @@ for(const bad of ['local','refused','malformed','wrong-query'])test('Deck refuse
   if(bad==='malformed')r.result.evidence.owner_snapshot.extra=true;
   if(bad==='wrong-query')r.result.evidence={what:'inventory',inventory:[]};
   f.finish(r);await assert.rejects(pending,/unavailable/);assert.equal(f.sends.length,0);
+});
+test('reversed Deck pose completions cannot deliver the older submission after the newer one',async()=>{
+  const f=fixture(),older=f.controls.chat('older'),newer=f.controls.chat('newer');
+  f.finishes[1](receipt());await newer;
+  f.finishes[0](receipt());await assert.rejects(older,/changed/);
+  assert.deepEqual(f.sends.map(([,p])=>p.text),['newer']);
+});
+test('newer game admission fences an older pending Deck pose query',async()=>{
+  const f=fixture(),older=f.controls.chat('older Deck');
+  const game=f.bridge.prepareCommand(snapshot);assert.equal(game.commit(),true);
+  f.finish(receipt());await assert.rejects(older,/changed/);
+  assert.equal(f.sends.length,0);
+  assert.equal(f.bridge.grounding.latest.get('h').command_id,game.command_id);
+});
+test('refused newer Deck send preserves the older command and pending submission',async()=>{
+  const f=fixture(),prior=f.bridge.prepareCommand(snapshot);assert.equal(prior.commit(),true);
+  const older=f.controls.chat('older'),newer=f.controls.chat('newer');
+  f.relay.request=()=>{throw Error('refused');};
+  f.finishes[1](receipt());await assert.rejects(newer,/refused/);
+  assert.equal(f.bridge.grounding.latest.get('h').command_id,prior.command_id);
+  f.relay.request=async(...args)=>{f.sends.push(args);};
+  f.finishes[0](receipt());await older;
+  assert.deepEqual(f.sends.map(([,p])=>p.text),['older']);
 });
 test('admitted Cancel fences pending pose query without blocking later commands',async()=>{
   const f=fixture(),pending=f.controls.chat('break that');
