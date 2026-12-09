@@ -8,6 +8,7 @@ const xyz = d.pos.properties;
 // State has no aggression bit. Exclude conditionally hostile spiders as well as
 // wolves/endermen/piglins rather than infer aggression from species or daylight.
 export const hostilePattern = '^minecraft:(zombie|husk|drowned|skeleton|stray|wither_skeleton|creeper|witch|slime|magma_cube|silverfish|endermite|pillager|vindicator|evoker|phantom|blaze|ghast|hoglin|zoglin|piglin_brute|warden|wither)$';
+// Retained vanilla examples for consumers; never recipe authority at runtime.
 export const smeltOutputs = Object.freeze(Object.fromEntries([
   ['raw_iron', 'iron_ingot'], ['beef', 'cooked_beef'], ['porkchop', 'cooked_porkchop'],
   ['chicken', 'cooked_chicken'], ['mutton', 'cooked_mutton'], ['rabbit', 'cooked_rabbit'],
@@ -38,17 +39,19 @@ export function validateOptionalReceipt(r, op, payload) {
   if (r.status === 'rejected' && Object.keys(e).length) throw new Error('rejected optional receipt cannot claim progress');
   if (!canonical && r.status === 'done' && r.code !== op.slice(3)) throw new Error('optional receipt belongs to another operation');
   if (['mc.craft', 'mc.smelt', 'mc.harvest'].includes(op) && (r.status === 'done' || e.item !== undefined || e.count !== undefined)) {
-    // Bind output to the exact recipe/crop, including partial non-success progress.
-    // Fresh inventory still determines strategy progress, not this claimed count.
-    const expected = op === 'mc.smelt' ? smeltOutputs[a.item] : op === 'mc.harvest' ? a.crop : a.item;
+    // Smelting output comes from the server's recipe registry, not this pack's
+    // vanilla examples. Without authoritative recipe metadata, only structure
+    // and count can be checked; fresh inventory determines strategy progress.
+    const expected = op === 'mc.smelt' ? e.item : op === 'mc.harvest' ? a.crop : a.item;
     // Craft requests output items, rounded up to a whole recipe batch. The
     // registration has no recipe yield (servers may supply custom recipes), so
     // reject impossible batch totals, not valid rounding to an unknown yield.
     const craftCount = op !== 'mc.craft' || Array.from({ length: 64 }, (_, i) => i + 1)
       .some(yieldCount => Math.ceil(a.count / yieldCount) * yieldCount === e.count);
-    const maxCount = op === 'mc.craft' ? a.count + 63 : a.count;
+    const maxCount = op === 'mc.craft' ? a.count + 63 : op === 'mc.smelt' ? a.count * 64 : a.count;
     if (e.item !== expected || !Number.isSafeInteger(e.count) || e.count < 1 || e.count > maxCount || r.status === 'rejected') throw new Error('optional receipt contradicts item/count intent');
     if (!craftCount) throw new Error('optional receipt contradicts craft output intent');
+    if (op === 'mc.smelt' && r.status === 'done' && (e.count < a.count || e.count % a.count !== 0)) throw new Error('optional receipt contradicts smelt output intent');
   }
   if (op === 'mc.attack' && (r.status === 'done' || e.mob !== undefined) && e.mob !== a.mob) throw new Error('optional receipt contradicts attack intent');
   if (['mc.eat', 'mc.till_sow'].includes(op) && (r.status === 'done' || e.item !== undefined || e.count !== undefined)) {

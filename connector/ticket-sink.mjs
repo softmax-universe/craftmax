@@ -129,10 +129,12 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
         gap_kind: ticket.gap_kind, gap: { kind: ticket.gap_kind, missingOps: ticket.missing_ops, targetRepo: ticket.target_repo },
         request: ticket.player_request, worldSummary: {}, advertisedOps: ticket.advertised_ops,
         missingOps: ticket.missing_ops, status: 'submitting' };
-      const result = await jsonRequest(destination, { method: 'POST', headers: {
-        ...legacyHeaders, 'Content-Type': 'application/json', ...credential(config.bearerEnv),
-        'Idempotency-Key': legacyWebhook ? ticket.dedupe_key : hash(ticket.dedupe_key)
-      }, body: JSON.stringify(legacyWebhook ? record : ticket) }, timeoutMs, fetchImpl);
+      const headers = new Headers(legacyHeaders);
+      headers.set('Content-Type', 'application/json');
+      for (const [key, value] of Object.entries(credential(config.bearerEnv))) headers.set(key, value);
+      headers.set('Idempotency-Key', legacyWebhook ? ticket.dedupe_key : hash(ticket.dedupe_key));
+      const result = await jsonRequest(destination, { method: 'POST', headers: Object.fromEntries(headers.entries()),
+        body: JSON.stringify(legacyWebhook ? record : ticket) }, timeoutMs, fetchImpl);
       if (!legacyWebhook) return receipt(result);
       const hasId = ['string', 'number'].includes(typeof result?.id) && String(result.id).length > 0;
       if (!hasId && !result?.url) throw Error('invalid legacy Factory ticket receipt');
@@ -140,12 +142,13 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     };
   } else {
     if (!repoPattern.test(config.repo ?? '')) throw Error('ticket GitHub repo required');
+    if (config.tokenEnv !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(config.tokenEnv)) throw Error('invalid GitHub token env name');
     if (config.labels !== undefined && (!Array.isArray(config.labels) || config.labels.length > 100 || config.labels.some(v => !text(v, 50)))) throw Error('invalid GitHub labels');
     const api = endpoint(config.apiUrl ?? 'https://api.github.com').replace(/\/$/, '');
     destination = `${api}/repos/${config.repo}/issues`;
     send = async ticket => {
       if (ticket.target_repo !== config.repo) throw Error('ticket target_repo differs from sink repo');
-      const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json', ...credential('GITHUB_TOKEN') };
+      const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json', ...credential(config.tokenEnv ?? 'GITHUB_TOKEN') };
       const marker = `<!-- craftmax-ticket:${hash(ticket.dedupe_key)} -->`;
       // List all states, not eventually indexed search. Do not stop at PRs or
       // open-only results; closed tickets retain deduplication authority.
@@ -170,7 +173,12 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     if (kind === 'github' && ticket.target_repo !== config.repo) throw Error('ticket target_repo differs from sink repo');
     return ticket;
   }
-  return { targetRepo: kind === 'github' ? config.repo : null, validate: validateInput, submit(input, factoryRecord) {
+  return { targetRepo: kind === 'github' ? config.repo : null, validate(input) {
+    const ticket = validateInput(input);
+    if (kind === 'github') credential(config.tokenEnv ?? 'GITHUB_TOKEN');
+    else if (kind === 'webhook') credential(config.bearerEnv);
+    return ticket;
+  }, submit(input, factoryRecord) {
     const ticket = validateInput(input);
     return serial(`${kind}:${destination}`, async () => {
       const prior = completed.get(ticket.dedupe_key);

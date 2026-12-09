@@ -39,6 +39,21 @@ test('cogent pack and exact vendored parser bytes stay inventoried without admit
   rejected(mutate({'skills/cogent/runner.mjs': 'export const escaped = socket => socket.send("raw");'}), /unreviewed calls: skills\/cogent\/runner.mjs/);
 });
 
+test('vendored parser dependency edges retain fixture fences after snapshot refresh', () => {
+  const vendor = 'skills/cogent/vendor/acorn.mjs';
+  for (const edge of [
+    'import "../../../examples/cogent-e2e/run.mjs";',
+    'export * from "../../../examples/cogent-e2e/run.mjs";',
+    'if (false) import("../../../examples/cogent-e2e/run.mjs");',
+    'if (false) require("../../../examples/cogent-e2e/run.mjs");',
+  ]) {
+    const changed = mutate({ [host]: 'import "../../skills/cogent/vendor/acorn.mjs";', [vendor]: edge });
+    assert(changed.reachable.has(vendor));
+    assert(changed.reachable.has('examples/cogent-e2e/run.mjs'));
+    assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
+  }
+});
+
 test('browser voice runtime is inventoried as product ingress, Java bridge fixture stays unreachable', () => {
   for (const file of ['connector/voice/client.js', 'connector/voice/run.mjs', 'connector/voice/sidecar.mjs']) {
     assert.equal(census.modules.get(file)?.classification, 'reviewed-runtime');

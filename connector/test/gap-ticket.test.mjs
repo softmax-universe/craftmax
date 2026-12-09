@@ -33,7 +33,7 @@ test('legacy webhook preserves Factory record, headers and receipt through canon
   let calls = 0;
   options.request = { id: 'request-1', text: 'trade', requester: 'p_owner' };
   options.worldSummary = { body: 'b_fixture' };
-  options.sink = { type: 'webhook', url: 'https://fixture.invalid/intake', headers: { 'X-Factory': 'fixture' } };
+  options.sink = { type: 'webhook', url: 'https://fixture.invalid/intake', headers: { 'X-Factory': 'fixture', 'Idempotency-Key': 'old value', 'content-TYPE': 'text/plain' } };
   options.fetchImpl = async (_url, init) => {
     calls++;
     const record = JSON.parse(init.body), state = JSON.parse(await readFile(options.stateFile, 'utf8'));
@@ -42,8 +42,10 @@ test('legacy webhook preserves Factory record, headers and receipt through canon
     assert.deepEqual(record.request, options.request);
     assert.deepEqual(record.worldSummary, options.worldSummary);
     assert.deepEqual(record.missingOps, ['mc.trade']);
-    assert.equal(init.headers['Idempotency-Key'], record.dedupe_key);
-    assert.equal(init.headers['x-factory'], 'fixture');
+    const outgoing = new Request(_url, init);
+    assert.equal(outgoing.headers.get('Idempotency-Key'), record.dedupe_key);
+    assert.equal(outgoing.headers.get('Content-Type'), 'application/json');
+    assert.equal(outgoing.headers.get('X-Factory'), 'fixture');
     return Response.json({ id: 'legacy-42', url: 'https://fixture.invalid/42' });
   };
   const result = await fileFactoryTicket(options);
@@ -124,4 +126,24 @@ test('configured GitHub destination is resolved before journaling and local refu
     sink: { validate() { throw Error('local refusal'); }, submit() { throw Error('must not send'); } } };
   await assert.rejects(fileFactoryTicket(refused), /local refusal/);
   await assert.rejects(readFile(refused.stateFile), { code: 'ENOENT' });
+});
+
+test('legacy GitHub tokenEnv is honored and missing credentials do not create a delivery fence', async t => {
+  const options = await setup(t);
+  const previous = process.env.FACTORY_TEST_TOKEN;
+  delete process.env.FACTORY_TEST_TOKEN;
+  t.after(() => { if (previous === undefined) delete process.env.FACTORY_TEST_TOKEN; else process.env.FACTORY_TEST_TOKEN = previous; });
+  options.sink = { type: 'github', repo: 'fixture/adapter', tokenEnv: 'FACTORY_TEST_TOKEN' };
+  let calls = 0;
+  options.fetchImpl = async (_url, init) => {
+    calls++;
+    assert.equal(new Headers(init.headers).get('Authorization'), 'Bearer fixture-custom-token');
+    return init.method === 'POST' ? Response.json({ number: 42, html_url: 'https://github.invalid/42' }) : Response.json([]);
+  };
+  await assert.rejects(fileFactoryTicket(options), /credential unavailable/);
+  await assert.rejects(readFile(options.stateFile), { code: 'ENOENT' });
+  assert.equal(calls, 0);
+  process.env.FACTORY_TEST_TOKEN = 'fixture-custom-token';
+  assert.equal((await fileFactoryTicket(options)).id, '42');
+  assert.equal(calls, 2);
 });

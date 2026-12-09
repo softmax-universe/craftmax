@@ -246,9 +246,13 @@ are namespaced, all coordinates integers. Exact `args`:
 | `mc.sleep` | `x, y, z` | Sleep in the indicated accessible bed. |
 
 Optional receipts are `{status, code, note, evidence}`. Status is
-done/failed/rejected/timed_out; done code is the verb (`craft`, `sleep`, etc.).
-Evidence has only `item`, `count`, `pos`, `mob` as applicable: craft/smelt/harvest
-require the recipe/crop-matching output item and 1..requested count; eat requires matching item/count=1;
+done/failed/rejected/timed_out. Craft/smelt use the canonical `crafted`/`smelted`
+codes and schemas; the offline-only verbs use their verb (`sleep`, etc.).
+Evidence has only `item`, `count`, `pos`, `mob` as applicable. Craft matches the
+requested item and rounds output up to whole recipe batches. Smelt output is
+chosen by the server recipe registry, not inferred from a fixed vanilla map;
+registration supplies no recipe yield, so validation cannot attest a particular
+recipe. Harvest matches the crop and bounds count to the request; eat requires matching item/count=1;
 till_sow requires matching seed/count=1/position; sleep/torch require matching
 position; explore requires terminal position; attack requires matching species.
 Rejected item-moving evidence is refused. Contradictory or missing terminal

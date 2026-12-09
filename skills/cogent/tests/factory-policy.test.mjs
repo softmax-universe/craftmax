@@ -192,7 +192,7 @@ test('Factory webhook includes structured payload/idempotency, persists receipt 
   const s = await setup(t, request('a', 'trade')), stateFile = join(s.dir, 'pending.json');
   let calls = 0;
   const options = { gap, request: 'trade', advertisedOps: ['mc.goto'], worldSummary: { body: config.body }, stateFile, sink: { kind: 'webhook', url: 'https://factory.invalid/intake' }, fetchImpl: async (url, opts) => {
-    calls++; assert.equal(opts.method, 'POST'); assert.equal(opts.headers['Idempotency-Key'], createHash('sha256').update('craftmax:gap:mc.trade').digest('hex'));
+    calls++; assert.equal(opts.method, 'POST'); assert.equal(new Headers(opts.headers).get('Idempotency-Key'), createHash('sha256').update('craftmax:gap:mc.trade').digest('hex'));
     assert.equal(JSON.parse(opts.body).gap_kind, 'missing_capability');
     return Response.json({ ticket_id: 'factory-123', url: 'https://factory.invalid/123', status: 'created' });
   } };

@@ -155,16 +155,14 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
     // The pack's vendored parser is a third-party dependency, like npm Acorn.
     // Inventory its complete bytes, not every nested parser invocation (which
     // makes repeated graph mutants quadratic in the generated parser AST).
-    // This exact path is still hash-ratcheted; no directory-wide vendor bypass.
-    if (file === 'skills/cogent/vendor/acorn.mjs') {
-      modules.set(file, { file, classification: 'reviewed-dependency', entry: false,
-        executableSignature: createHash('sha256').update(sources.get(file)).digest('hex'), calls: [], imports: [] });
-      continue;
-    }
+    // Parse every dependency edge even here: refreshed snapshots must never hide
+    // a product -> dependency -> fixture route behind an opaque byte hash.
+    const dependency = file === 'skills/cogent/vendor/acorn.mjs';
     let ast;
     try { ast = acorn.parse(sources.get(file), {ecmaVersion: 'latest', sourceType: 'module', locations: true, allowHashBang: true}); }
     catch (error) { errors.push(`${file}: AST parse failed: ${error.message}`); continue; }
-    const record = {file, classification: classification(file), entry: entry(file), executableSignature: hash(ast), calls: [], imports: []};
+    const record = {file, classification: dependency ? 'reviewed-dependency' : classification(file), entry: entry(file),
+      executableSignature: dependency ? createHash('sha256').update(sources.get(file)).digest('hex') : hash(ast), calls: [], imports: []};
     modules.set(file, record);
     function walk(node, context = '<module>') {
       if (!node || typeof node !== 'object') return;
@@ -172,7 +170,7 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
       if (['FunctionDeclaration', 'ClassDeclaration'].includes(node.type) && node.id) context += '/' + node.id.name;
       if (['MethodDefinition', 'PropertyDefinition'].includes(node.type)) context += '/' + label(node.key);
       if (node.type === 'VariableDeclarator' && node.id?.type === 'Identifier') context += '/' + node.id.name;
-      if (['CallExpression', 'NewExpression', 'TaggedTemplateExpression'].includes(node.type)) {
+      if (!dependency && ['CallExpression', 'NewExpression', 'TaggedTemplateExpression'].includes(node.type)) {
         record.calls.push({context, callee: label(node.callee ?? node.tag), type: node.type, signature: hash(node), line: node.loc.start.line});
       }
       let source, kind;
