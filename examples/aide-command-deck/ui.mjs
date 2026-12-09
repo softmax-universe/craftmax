@@ -1,4 +1,5 @@
 // Self-contained sidecar. All server-provided content is rendered as text.
+import { actionOutcome } from './outcome.mjs';
 export const sidecarHTML = String.raw`<!doctype html>
 <html lang="en">
 <head>
@@ -51,6 +52,7 @@ export const sidecarHTML = String.raw`<!doctype html>
     .entry header strong { font-size:12px; }
     .action { border:1px solid var(--line); border-radius:6px; padding:6px 9px; margin:8px 0; background:var(--panel); }
     .action summary { color:var(--accent); font:12px/1.5 ui-monospace,Consolas,monospace; }
+    .action.bad summary { color:var(--bad); }
     .composer { position:sticky; bottom:0; background:var(--bg); border-top:1px solid var(--line); padding:12px 0 4px; margin-top:14px; }
     .composer .row { margin-top:7px; }
     .primary { color:#152017; background:var(--accent); border-color:var(--accent); font-weight:600; }
@@ -169,6 +171,7 @@ export const sidecarHTML = String.raw`<!doctype html>
   let snapshots = 0; let reconnects = 0; let opened = false;
   let paused = false; let frozenMessages = []; let messages = [];
   let errors = []; let seen = new Set(); let readErrors = new Set();
+  const actionOutcome = ${actionOutcome.toString()};
   let actions = new Map(); let inFlight = false; let messageFilter = 'all';
   const expanded = new Map(); const list = value => Array.isArray(value) ? value : []; const object = value => value && typeof value === 'object' ? value : {};
   const json = value => JSON.stringify(value === undefined ? 'unknown' : value, null, 2); const text = value => value === undefined || value === null || value === '' ? 'unknown' : typeof value === 'object' ? json(value) : String(value); const make = (tag, value, className) => {
@@ -247,8 +250,8 @@ return node; };
   const header = make('header'); header.append(make('strong', message.role), make('small', time(message.time ?? message.at))); row.append(header, markdown(message.text)); target.append(row);
   for (const action of actions.values()) { if (action.message_id !== undefined && action.message_id === message.id) row.append(actionChip(action)); }
   } for (const action of unlinked) target.append(actionChip(action)); }
-  function actionChip(action) { const state = action.status ?? (action._event === 'action.start' ? 'started' : 'result; status unknown'); const chip = details(text(action.direction) + ' · ' + text(action.op) + ' · ' + text(state) + (action.latency_ms !== undefined ? ' · ' + text(action.latency_ms) + 'ms' : ''), action, 'action:' + action.id);
-  chip.className = 'action'; return chip; }
+  function actionChip(action) { const state = action.status ?? 'unknown'; const chip = details(text(action.direction) + ' · ' + text(action.op) + ' · ' + text(state) + (action.code !== undefined ? ' · ' + text(action.code) : '') + (action.latency_ms !== undefined ? ' · ' + text(action.latency_ms) + 'ms' : ''), action, 'action:' + action.id);
+  chip.className = 'action' + (['rejected','failed','stuck','cancelled'].includes(state) ? ' bad' : ''); chip.title = action.note ?? ''; return chip; }
   function renderRunning() { for (const id of ['coglets','goals','tasks']) rememberDetails($(id)); $('policies').textContent = json(selectedState().policies ?? selectedState().policy ?? 'unknown');
   renderTelemetry(); const coglets = $('coglets'); coglets.replaceChildren(); if (!list(overview.coglets).length) empty(coglets, 'No coglets reported. Health unknown.');
   for (const coglet of list(overview.coglets)) { const row = make('article', undefined, 'entry'); row.append(make('h3', coglet.name), make('p', 'Health: ' + text(coglet.health) + ' · ' + text(coglet.model), 'muted'));
@@ -279,7 +282,7 @@ return node; };
   } snapshots++; lastEventAt = Date.now(); if (activeTab === 'errors') for (const item of errors) readErrors.add(errorKey(item));
   renderAll(); } catch (error) { localError('Could not read stream snapshot', error.message); } }
   function recordAction(entry) { const data = object(entry.data); const key = data.id ?? entry.id;
-  if (key === undefined) return; actions.set(key, {...actions.get(key), time:entry.time, ...data, _event:entry.type}); if (actions.size > LIMIT) actions.delete(actions.keys().next().value);
+  if (key === undefined) return; const outcome = entry.type === 'action.result' ? actionOutcome(data.receipt) : {}; actions.set(key, {...actions.get(key), time:entry.time, ...data, ...outcome, _event:entry.type}); if (actions.size > LIMIT) actions.delete(actions.keys().next().value);
   } function receive(event, type) { try {
   const entry = ingest(event, type); if (entry.id !== undefined && seen.has(String(entry.id))) return; if (entry.id !== undefined) seen.add(String(entry.id));
       // Keep replay protection bounded along with the visible event buffer.
@@ -304,9 +307,9 @@ return node; };
   return result; } for (const name of ['follow','goto','stop','inventory']) $('action-' + name).addEventListener('click', async () => {
   if (actionPending.has(name)) return; const body = selectedId(); actionPending.add(name); renderVitals();
   $('action-notice').textContent = 'Submitting ' + name + '…'; try { if (body === null) throw new Error('Select a live helper first.');
-  const result = await post('/api/action', actionRequest(name)); if (selectedId() !== body) return; if (['failed','rejected','cancelled','canceled'].includes(result.status) || result.ok === false) throw new Error(text(result.message ?? result.reason ?? result.status));
+  const result = await post('/api/action', actionRequest(name)); if (selectedId() !== body) return; const outcome = actionOutcome(result); if (['failed','rejected','stuck','cancelled'].includes(outcome.status) || result.ok === false) throw new Error([outcome.status,outcome.code,outcome.note ?? result.message ?? result.reason].filter(Boolean).map(text).join(' · '));
   if (name === 'inventory' && !result.accepted) { const value = result.result ?? result.data ?? result.value ?? result; inventoryReading = {body, at:Date.now(), value:value.inventory ?? value};
-  } $('action-notice').textContent = 'Action receipt · ' + text(result.status ?? 'accepted') + ' · ' + name; } catch (error) { $('action-notice').textContent = error.message; localError('Direct action failed', error.message); }
+  } $('action-notice').textContent = (result.accepted ? 'Action admitted · accepted' : 'Action receipt · ' + text(outcome.status)) + ' · ' + name; } catch (error) { $('action-notice').textContent = error.message; localError('Direct action failed', error.message); }
   finally { actionPending.delete(name); renderVitals(); } }); const narrow = window.matchMedia('(max-width:859px)');
   let drawerOpen = false; function setDrawer(open, restore = true) { drawerOpen = open && narrow.matches;
   document.body.classList.toggle('drawer-open', drawerOpen); $('drawer-open').setAttribute('aria-expanded', String(drawerOpen)); $('helper-drawer').inert = narrow.matches && !drawerOpen;

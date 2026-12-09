@@ -27,6 +27,11 @@ routing removed. The harness remains coworld-neutral.
   the observation and terminal adapter receipt are shown separately. Other
   actions also admit immediately and stream their receipts. Never replay an
   uncertain admission. Stop is a distinct action, not a follow renewal.
+- Action chips derive their status from the inner Connector/adapter receipt, not
+  RPC completion. Only adapter `done` is displayed as done. Rejected, failed,
+  stuck and cancelled chips show the result code in red; hover for the note or
+  expand for the receipt. Follow observations say started, not done. The strip
+  counts active Factory tasks and coglet calls, not successful world actions.
 - All rendering is local safe DOM/textContent, including Markdown and capability
   chips. GET `/` hydrates an escaped JSON boot snapshot. Host and Origin must
   match the loopback URL. Never expose the port through a tunnel or proxy.
