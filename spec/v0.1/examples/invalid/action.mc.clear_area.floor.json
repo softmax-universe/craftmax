@@ -1,6 +1,7 @@
 {
   "direction": "to_adapter",
   "kind": "action",
+  "expect_code": "bad_args",
   "message": {
     "jsonrpc": "2.0",
     "id": "mc.clear_area-1",
