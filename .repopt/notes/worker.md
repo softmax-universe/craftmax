@@ -131,4 +131,4 @@
 
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- Low-eye: visibility≠action LOS; nearest-first basement cuts. TLS: line/write+TCP_NODELAY; restart rotates epoch. Rotate traces before SDK cap. D2: `docs/evidence/reply-filter/d2-product-checkpoint.md`; push before release (local commits can vanish); PR smoke≠full gate.
+- Low-eye: visibility≠action LOS; nearest-first basement cuts. TLS: line/write+TCP_NODELAY; restart rotates epoch. Rotate traces before SDK cap. D2: `docs/evidence/reply-filter/d2-assembled-product.md`; authority/grief diagnostic≠full corpus. Push before release; PR smoke≠full gate.

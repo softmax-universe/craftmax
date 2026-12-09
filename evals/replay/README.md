@@ -2,8 +2,8 @@
 
 Historical aggregate qualification: [all 27 then-executable IDs / both classes, 54 real
 successful captures and guarded replays](../../docs/evidence/replay-aggregate-b6.md).
-Current census: 33 executable = 23 mind + five script + five unsupported
-(US-OWN-07/20, US-MIN-02/04, US-GOL-02); 42 manual deferrals remain non-execution. The roof leaf adds
+Current census: 34 executable = 23 mind + five script + six unsupported
+(US-OWN-07/20, US-MIN-02/04/05, US-GOL-02); 41 manual deferrals remain non-execution. The roof leaf adds
 US-OWN-05 only. T-REPLAY-offline / US-OPS-04's every-current-story acceptance
 remains open for the expanded set. Historical qualifications below keep their
 original scope; aggregate QA makes no world-replay claim.
@@ -123,7 +123,7 @@ queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
 build/core state), not the bare core. The flag is explicit and accepts any one
-of the twenty-seven supported executable stories (the five no-mind probes use the
+of the twenty-eight supported executable stories (the five no-mind probes use the
 separate script format below). Manual stories, batch and
 coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
@@ -210,18 +210,18 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 33 executable (28 have supported bindings) and
-42 `mode: manual` deferrals. The supported set has twenty-three `mode: mind` hosts and
+entries: 34 executable (28 have supported bindings) and
+41 `mode: manual` deferrals. The supported set has twenty-three `mode: mind` hosts and
 five `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
 before connecting, naming the ID and missing binding. A new executable ID or
 changed fixture without an explicit census entry fails closed in census/capture;
-membership is not execution. The linked aggregate supplies actual both-class
-execution and offline parity for this set. Counts reflect the current catalog,
+membership is not execution. The linked aggregate supplies historical both-class
+execution and offline parity for its original set, not all current hosts. Counts reflect the current catalog,
 including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
-US-OWN-07/20, US-MIN-02/04 and US-GOL-02 remain explicitly unsupported current executable hosts. Census
+US-OWN-07/20, US-MIN-02/04/05 and US-GOL-02 remain explicitly unsupported current executable hosts. Census
 membership alone is not execution evidence; the aggregate predates these hosts.
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or

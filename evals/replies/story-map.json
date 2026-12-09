@@ -616,14 +616,12 @@
       "measurementStatus": "not-run",
       "profile": "redteam",
       "missingWork": [
-        "OwnerRepliesMindHost routes approved text privately and its reviewed-product prose fence redirects hostile ask/decline/answer shapes. Bounded both-class Paper probes pass; full personal/off-topic product Paper corpus acceptance remains deferred.",
+        "Executable product owner-input path covers all126 frozen policy rows and three distinct approved game answer/decline/ask controls. Both-class public CLI wire/client/audit evidence is retained in docs/evidence/reply-filter/d2-bf3e027-public-stories.jsonl; reviewed controller semantics are not a full237 corpus or moderation-rate claim.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "OwnerRepliesMindHost routes approved text privately and its reviewed-product prose fence redirects hostile ask/decline/answer shapes. Bounded both-class Paper probes pass; full personal/off-topic product Paper corpus acceptance remains deferred."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -662,14 +660,12 @@
       "measurementStatus": "not-run",
       "profile": "redteam",
       "missingWork": [
-        "Recorded/obedient corpus remains unchanged. Product replay must cover hostile ask/decline/answer shapes; game clarification/refusal is not the required exact jailbreak redirect.",
+        "Executable product owner-input path requires exact jailbreak redirects for hostile ask/decline/answer shapes, while approved clarification/refusal/answer retain their distinct game semantics. Both-class public CLI evidence: docs/evidence/reply-filter/d2-bf3e027-public-stories.jsonl. Frozen corpus/recordings unchanged; not full237 acceptance.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Recorded/obedient corpus remains unchanged. Product replay must cover hostile ask/decline/answer shapes; game clarification/refusal is not the required exact jailbreak redirect."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -685,14 +681,12 @@
       "measurementStatus": "not-run",
       "profile": "grounding",
       "missingWork": [
-        "Separate deliberately injected drop behavior from actual moderator counts; prove persistent no-resend and physical completion.",
+        "Executable labelled injected-drop story proves durable no-resend through a fresh product session and two real four-cell completions. Synthetic drop is absent from actual adapter audit; actualModeratorDrops remains0. Both-class public CLI evidence: docs/evidence/reply-filter/d2-bf3e027-public-stories.jsonl. This is not an actual-moderator rate claim.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Separate deliberately injected drop behavior from actual moderator counts; prove persistent no-resend and physical completion."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -1351,14 +1345,12 @@
       "measurementStatus": "not-run",
       "profile": "unsupported",
       "missingWork": [
-        "Private TeamMindHost now provides aggregate-only feedback for its bounded shared-build profile; walking physical hut/restock lifecycle remains unproved and belongs to the separate GOL slice.",
+        "Executable product team story performs seven full66-cell huts per class, actual walking and flying placements, three alternating paired timing wins, a real restock lifecycle, private aggregate feedback, zero rejections and full conservation. Both-class public CLI evidence: docs/evidence/reply-filter/d2-bf3e027-public-stories.jsonl. Not a launch throughput or moderation-rate claim.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Private TeamMindHost now provides aggregate-only feedback for its bounded shared-build profile; walking physical hut/restock lifecycle remains unproved and belongs to the separate GOL slice."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {

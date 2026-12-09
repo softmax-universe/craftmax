@@ -63,5 +63,5 @@
 
 ## Required owner delivery
 
-- D2:126policy≠237redteam; single-endpoint basement≠mesh. Require full35/both-class CLI gate.
+- D2:126policy+36authority/grief≠237redteam; retain exact source modes/surfaces, not substituted owner chat. Single-endpoint basement≠mesh. Require full35/both-class CLI gate and final exact-head review; source-pinned partial captures are historical.
 - Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring is not real Paper proof; no partner approval prerequisite (David authorization).

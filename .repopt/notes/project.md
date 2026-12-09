@@ -35,7 +35,7 @@
 - Client (#35): `client-adapter/README.md`; native/dual-adapter evidence in `docs/evidence/client-adapter/`. Optional gate/portal/merchant profiles and native proof commands: same README. Reference≠production; Paper claims unchanged.
 - **Wasm:** offline packaging only; see `minds/wasm/README.md` and `docs/evidence/wasm-spike/`.
 - **Path references (#40):** `driver/bench/README.md`: ten saved voxel worlds, pinned Mineflayer costs; eight actual golem arrivals, ladder/wall misses. Separate player graph from wide-body execution.
-- D2: `docs/evidence/reply-filter/d2-product-checkpoint.md`; basement≠mesh; policy≠full corpus.
+- D2: `docs/evidence/reply-filter/d2-assembled-product.md`; subset≠corpus, basement≠mesh. Readiness/review/landing open.
 - **Basement executor/owner (Part of #63):** `minds/core/basement.README.md`, `minds/basement-owner/README.md`; dirt chamber/access, full-inventory haul, recorded owner grounding, private confirmed progress and bounded return-follow. Mesh remains the separate `--only golem` exam.
 - **Basement mesh (#63):** `minds/basement-mesh/README.md`; pure hub pins endpoint epochs and actual crossing/arrival/full cargo. `--only golem` adds actual underground loaded handoffs with opt-in single-use native shadow continuity (`adapter/fixture-terrain.md`), not production replication. Integrated T-JOB-golem reference proof passes; production/production delivery stays separate.
 - **Golem (#37):** `/helper spawn Pip golem`; `--suite golem` proves nine-slot storage/restart and dug pit/ramp escape. Paper-first ground route, bounded supported fallback; terrain changes use ordinary fenced acts. Reference only.
@@ -93,7 +93,7 @@
 - Cogent E2E: `examples/cogent-e2e/` (sibling policy, deterministic provider).
 - SDK: ws/ajv only; `sdk/js/README.md`.
 - Quickstart: `EULA=TRUE docker compose up --build`; disposable, loopback, mandatory text gate.
-- #71: `story-map.mjs` requires explicit product readiness + both-class passes; `--inventory` is schema-only. Legacy away/basement/team remain deferred; GOL03 uses the private guard.
+- #71: `story-map.mjs` needs full35/both-class product passes; inventory≠readiness. MIN01/MIN03/GOL01 deferred. No leaf release/rates claim.
 
 - Required `mc.give` supersedes #180 unsupported-only deferral: owner implicit, count1..64, done/given evidence.item+given. David authorized public contract; Softmax owns it. Physical qualification remains separate.
 - Product image live-only slice: `ops/image/PRODUCT.md`, configVersion2/job schemaVersion1 in `connector/runtime/product/CONTRACT.md`. Actual pinned backend and recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements; updates drain-only.
