@@ -180,7 +180,11 @@ class GeneratedArrayBoundaryTest {
             assertArrayEquals(new Object[]{"same","same"},destination,"sibling has not written yet");
             if(old!=null) assertEquals(State.LOST,ledger.receipt(old).state());
             assertTrue(assertThrows(IllegalStateException.class,()->acquire(destination,A)).getMessage().contains("generated-array exceptional writers not quiescent"));
-        } finally {release.countDown();assertTrue(done.await(5,java.util.concurrent.TimeUnit.SECONDS));}
+        } finally {
+            release.countDown();assertTrue(done.await(5,java.util.concurrent.TimeUnit.SECONDS));
+            assertTrue(java.util.concurrent.ForkJoinPool.commonPool().awaitQuiescence(5,java.util.concurrent.TimeUnit.SECONDS));
+        }
+        assertEquals("late sibling",destination[0],"actual bootstrap store occurred after failed return/admission denial");
     }
     @Test void actualParallelExceptionCannotReleaseFencingWhileSiblingStillWrites() throws Exception {exceptionalParallelSibling(true);}
     @Test void actualParallelExceptionBeforeFirstBindingStillRefusesFutureAdmission() throws Exception {exceptionalParallelSibling(false);}

@@ -24,7 +24,10 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--native", action="store_true", help="test partial native semantic entries with a separate TEST ledger")
     parser.add_argument("--prewarm", action="store_true", help="generate ONLY this fresh owned world before instrumented startup")
+    parser.add_argument("--probe-seconds", type=int, default=30, help="bounded fixture execution deadline, 1..300 seconds (not a soak)")
     args = parser.parse_args()
+    if not 1 <= args.probe_seconds <= 300:
+        parser.error("--probe-seconds must be in 1..300")
     source_paths = [ROOT / "adapter/custody/probe_events.py",
                     ROOT / "demo/server.sh",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEventProbe.java",
@@ -87,7 +90,7 @@ def main():
             (state / "paper.log").rename(state / "prewarm.log")
         subprocess.run([str(ROOT / "demo/server.sh"), "up"], cwd=ROOT, env=env, check=True, timeout=480)
         log = state / "paper.log"
-        deadline = time.monotonic() + 30
+        deadline = time.monotonic() + args.probe_seconds
         while True:
             text = log.read_text(errors="replace")
             if "CUSTODY_EVENT_PROBE FAIL" in text:
@@ -248,6 +251,7 @@ def main():
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(state)}
         result["prewarmedOwnedWorld"] = args.prewarm
+        result["probeDeadlineSeconds"] = args.probe_seconds
         if built_sources != source_hashes():
             raise AssertionError("probe source changed during build/execution; evidence cannot describe one input")
         result["sourceSha256"] = built_sources

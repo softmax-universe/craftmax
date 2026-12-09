@@ -260,7 +260,9 @@ invariants are revalidated on completion through retained boundary bindings, not
 an admission-leaking reader cache. Removed original aliases stay fenced.
 
 See `evidence/container-list-scope.md` for exact controls, mutant outcomes and
-native capture limits. Production admission and complete double-chest/helper
+native capture limits, and `evidence/generated-array-scope.md` for the executed
+destination-safe toArray fix and original EMPTY-list native proof. Production
+admission and complete double-chest/helper
 composition remain UNQUALIFIED; this list fragment must not enable grants.
 
 ## Exact receipt consumer

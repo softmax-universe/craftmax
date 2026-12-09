@@ -32,9 +32,10 @@ original array, not the unbound wrapper's identity. Removed aliases stay fenced.
 
 Bootstrap ensureCapacity/trimToSize attempts and toArray(T[]) destination writes
 now receive barriers, reflection handling and visible method-reference bridges.
-Completion rescans replacement backing storage. Generator-toArray is deliberately
-opaque because its callback can supply already-leased storage; this can refuse
-otherwise harmless activity and is NOT a complete native writer qualification.
+Completion rescans replacement backing storage. The initial generator-toArray
+opaque fence was subsequently attributed as a real epoch-stop cause and replaced
+with actual-destination scopes; see `generated-array-scope.md`. This is still NOT
+complete native writer qualification.
 
 Publication revalidates contextual original NonNullList roots retained by boundary
 bindings. A bootstrap delegate cannot acknowledge a null active slot merely
@@ -79,10 +80,11 @@ The prewarmed native rerun reached the actual instrumented server but FAILED
 before reaching the new container-list controls: ProtectionFixture's first
 identical-content replacement could not re-arm because the TEST ledger reported
 `write-boundary enforcement unavailable`. Raw evidence is retained verbatim in
-`native-container-list-failure.log`. No successful current native JSON exists.
-The newly conservative generator-toArray fence is a candidate cause requiring
-actual attribution; it must not be waived or disabled without a destination-safe
-replacement. Owned ports49179/60427/55657 independently closed.
+`native-container-list-failure.log`. That checkpoint produced no successful native
+JSON. The subsequent actual diagnostic attributes the generator-toArray stop;
+`generated-array-scope.md` records the destination-safe replacement and successful
+bounded native recapture. Historical failure evidence is unchanged. Owned
+ports49179/60427/55657 independently closed.
 
 Full driver1790:1789pass/0fail/1skip completed. Initial full evals666 had664pass/
 1fail/1skip: a real-socket corpus subprocess exceeded its30s bound. The complete
