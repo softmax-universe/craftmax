@@ -52,7 +52,7 @@ jobs:
         with:
           node-version: 24
       - name: Install adapter integration-test dependencies
-        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund
       - name: Test adapter
         run: (cd adapter && ./gradlew --no-daemon test)
       - name: Build shaded adapter and conformance kit
