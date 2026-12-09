@@ -107,6 +107,15 @@ test('CB-5 Paper: owner-only ghost, exact approval/edit fences, confirmed surviv
  const absence=await preview(f,{op:'cancel',lease:activeLease.lease});assert.equal(absence.state,'cancelled');
  const stale=await f.c.act('mc.place',f.body,placements[0],{previewLease:activeLease.lease});assert.equal(stale.result.code,'authority_revoked');
  for(const c of placements)await blockViews(f,c,c.block);
+ // Preview custody can change without a body/route replacement. A late native
+ // revoked scoped barrier must not close this socket and erase its successor.
+ const successor=await preview(f,{op:'show',...args});await displays(f,2);
+ const sameRoute=f.c.routes.get(f.body);
+ const revoked=await f.c.act('mc.stop',f.body,{}, {safetyStop:true,previewLease:activeLease.lease});
+ assert.equal(revoked.source,'adapter');assert.equal(revoked.result.code,'authority_revoked');
+ assert.equal(f.c.routes.get(f.body),sameRoute);await displays(f,2);
+ assert.equal((await preview(f,{op:'status'})).id,successor.id);
+ assert.equal((await f.c.act('mc.stop',f.body,{}, {safetyStop:true})).result.code,'stopped');await displays(f,0);
  // Connection replacement and owner disconnect both remove all displays.
  await preview(f,{op:'show',...args});await displays(f,2);f.c.close();await displays(f,0);
  await production(t,f);

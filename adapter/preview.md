@@ -57,7 +57,11 @@ need a lease. A bare wire Stop revokes preview and lease synchronously. Only an
 internal barrier carrying the exact still-valid `preview_lease` retains it for
 material-wait recovery. Automatic failure/expiry barriers carry the original
 lease too: stale scoped Stops are refused without touching successor work and
-remain honestly unconfirmed, never retried as bare Stops. Explicit emergency
+remain honestly unconfirmed, never retried as bare Stops. An adapter-authenticated
+`rejected/authority_revoked` response to a scoped safety Stop also cannot retire
+the shared transport: preview custody may change while the body route is unchanged.
+Other current-route refusals and bare emergency Stop still fail closed.
+Explicit emergency
 Stop stays bare and bypasses even a held automatic barrier using a separate
 bounded connector reserve (at most one scoped and one bare Stop per body);
 terminal connector settlement uses exact-token cleanup to revoke its own lease. Wire cancel can carry an expected approval or lease so late cleanup
