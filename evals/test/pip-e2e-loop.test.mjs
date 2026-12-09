@@ -71,6 +71,25 @@ test('earlier scenario activity cannot renumber unchanged later failure evidence
   assert.equal(compareScorecards(make(changed),before)[0].newEvidence,true);
 });
 
+test('cited clear/pivot order changes reopen feedback, unrelated insertions do not',async()=>{
+  const id='goal_pivot_reconciliation',index=SCENARIO_IDS.indexOf(id);
+  const clear={type:'action_request',id:'clear-1',method:'mc.clear_area',params:{body:'h_pip'}};
+  const pivot={type:'prompt_sent',text:'Stop clearing and build a house',at:20};
+  const make=(trace,indices)=>bindEvidence(card({id,failureClass:'goal_reconciliation',
+    evidence:indices.map(n=>`/scenarios/${index}/trace/${n}`)}),
+    {scenarios:SCENARIO_IDS.map(sid=>({id:sid,trace:sid===id?trace:[]}))});
+  const before=make([clear,pivot],[0,1]);
+  const noise=make([{type:'body_state'},clear,pivot],[1,2]);
+  assert.equal(compareScorecards(noise,before)[0].newEvidence,false);
+  const after=make([pivot,{...clear,at:30}],[0,1]);
+  assert.equal(compareScorecards(after,before)[0].newEvidence,true);
+  const api=issueStore();await reconcileFeedback(before,null,{issueApi:api});
+  api.issues[0].state='closed';
+  await reconcileFeedback(after,before,{issueApi:api});
+  assert.equal(api.issues.length,1);assert.equal(api.issues[0].state,'open');
+  assert.equal(api.issues[0].comments.length,1);
+});
+
 test('comparison joins scenario IDs and failure classes, never array position', () => {
   const prior = card({ id: SCENARIO_IDS[1], score: 9 });
   const current = card({ score: 2 });

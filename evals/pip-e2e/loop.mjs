@@ -123,6 +123,17 @@ export function bindEvidence(card,evidence) {
     scenario.evidenceDigests={};
     for(const failureClass of new Set(scenario.failures.map(f=>f.class))){
       const pointers=[...new Set(scenario.failures.filter(f=>f.class===failureClass).flatMap(f=>f.evidence))].sort();
+      // Preserve relative order among cited events, not absolute trace offsets:
+      // unrelated inserted notifications must not change the failure identity.
+      const eventKey=pointer=>pointer.match(/^(\/scenarios\/\d+\/trace)\/(\d+)(?=\/|$)/);
+      const citedEvents=new Map();
+      for(const pointer of pointers){
+        const match=typeof pointer==='string'&&eventKey(pointer);
+        if(!match)continue;
+        if(!citedEvents.has(match[1]))citedEvents.set(match[1],new Set());
+        citedEvents.get(match[1]).add(Number(match[2]));
+      }
+      const eventRanks=new Map([...citedEvents].map(([path,indices])=>[path,[...indices].sort((a,b)=>a-b)]));
       const observations=pointers.map(pointer=>{
         if(typeof pointer!=='string'||!pointer.startsWith('/'))throw Error('Invalid evidence citation');
         let value=observationsByRun;
@@ -132,7 +143,8 @@ export function bindEvidence(card,evidence) {
           value=value[key];
         }
         const location=pointer.replace(/^\/scenarios\/\d+/,`/scenario/${scenario.id}`).replace(/(\/trace)\/\d+(?=\/|$)/g,'$1/event');
-        return {location,value};
+        const match=eventKey(pointer);
+        return {location,value,...(match?{order:eventRanks.get(match[1]).indexOf(Number(match[2]))}:{})};
       });
       scenario.evidenceDigests[failureClass]=digest(observations.sort((a,b)=>stable(a).localeCompare(stable(b))));
     }
