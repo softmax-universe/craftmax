@@ -52,7 +52,7 @@ an explicit array **replaces** it, including `[]` to disable recipes.
   non-boolean permission values deny access. Chest IDs are unique nonempty strings
   of at most 128 characters. `stacks` follows the inventory schema.
 - `workstations`: array of `{id, type, authorized, inClaim}`, with unique IDs and
-  type `crafting_table` or `furnace`. Both permission fields must be exactly true
+  type `crafting_table`, `furnace` or `stonecutter`. Both permission fields must be exactly true
   to use a station. First eligible station in input order wins. Stations are
   existing observed blocks, not carried items; the planner does not build/place
   them or infer authority from their presence.
@@ -87,6 +87,12 @@ const recipes = [{
   workstation: null,             // craft: null | crafting_table
 }];
 ```
+
+`stonecut` requires `workstation: 'stonecutter'`, plain ingredients, and no fuel.
+It uses the same batch rounding, reservation, authorization and source accounting
+as crafting. It is a proposal, not a newly advertised wire action. The AIDE
+[`mc_recipe` sensor](../../connector/README.md#offline-recipe-graph-and-material-plans)
+selects a versioned vanilla DAG before invoking this one-recipe-per-output planner.
 
 `smelt` requires `workstation: 'furnace'` and
 `fuel: {item: 'coal', count: 1, batches: 8}`. Fuel needed for a single smelting
