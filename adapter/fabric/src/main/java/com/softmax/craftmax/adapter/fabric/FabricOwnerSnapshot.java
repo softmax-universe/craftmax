@@ -4,31 +4,55 @@ import java.util.*;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** Native server-thread owner ray, not a pose supplied by a frontend. */
 final class FabricOwnerSnapshot {
     private FabricOwnerSnapshot() {}
     static Map<String,Object> capture(ServerPlayer player, Function<Entity,String> entityId) {
         var eye=player.getEyePosition(); var look=player.getViewVector(1); var end=eye.add(look.scale(6));
+        var blocks=new LoadedBlocks((ServerLevel)player.level());
+        // Level.clip reads through getBlockState/getChunk and can synchronously load.
+        // Find the known prefix without reading states; unknown space is not air or a hit.
+        double limit=BlockGetter.traverseBlocks(eye,end,blocks,
+            (view,p)->view.loaded(p)?null:entryDistance(eye,end,p),view->6.0);
+        var knownEnd=eye.add(look.scale(limit));
         // Bukkit's player.rayTraceBlocks uses OUTLINE with an empty shape context.
-        // Keep the native ports equal even for held-item-dependent scaffolding shapes.
-        var hit=player.level().clip(new ClipContext(eye,end,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,net.minecraft.world.phys.shapes.CollisionContext.empty()));
+        // Do not use a null Entity: native mappings require CollisionContext explicitly.
+        var context=new ClipContext(eye,knownEnd,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,CollisionContext.empty());
+        Ray ray=limit==0?new Ray(null,0):BlockGetter.traverseBlocks(eye,knownEnd,context,(c,p)->{
+            try {
+                var state=blocks.getBlockState(p);
+                var hit=blocks.clipWithInteractionOverride(eye,knownEnd,p,c.getBlockShape(state,blocks,p),state);
+                return hit==null?null:new Ray(hit,eye.distanceTo(hit.getLocation()));
+            } catch(UnknownCell unknown) {
+                // Shape implementations may consult adjacent cells. Guard those reads too;
+                // if their shape is unknowable, conservatively stop at this cell's entry.
+                return new Ray(null,Math.min(limit,entryDistance(eye,knownEnd,p)));
+            }
+        },c->new Ray(null,limit));
         Map<String,Object> target=null;
-        double distance=6;
-        if(hit.getType()==HitResult.Type.BLOCK && player.level().hasChunkAt(hit.getBlockPos())) {
-            target=block(player,hit.getBlockPos()); distance=eye.distanceTo(hit.getLocation());
-            target.put("face",hit.getDirection().getName()); target.put("distance",Math.min(6,distance));
+        double distance=ray.distance();
+        if(ray.hit()!=null) {
+            target=block(player,ray.hit().getBlockPos());
+            target.put("face",ray.hit().getDirection().getName()); target.put("distance",Math.min(6,distance));
         }
         Entity selected=null; double nearest=distance;
-        for(var e:player.level().getEntities(player,player.getBoundingBox().expandTowards(look.scale(6)).inflate(1),
+        var entityEnd=eye.add(look.scale(distance));
+        for(var e:distance==0?List.<Entity>of():player.level().getEntities(player,player.getBoundingBox().expandTowards(look.scale(distance)).inflate(1),
             e->e instanceof LivingEntity && !e.isSpectator() && !e.isInvisible())) {
-            var crossing=e.getBoundingBox().clip(eye,end);
+            var crossing=e.getBoundingBox().clip(eye,entityEnd);
             double d=e.getBoundingBox().contains(eye)?0:crossing.map(eye::distanceTo).orElse(7.0);
             if(d<nearest) {selected=e;nearest=d;}
         }
@@ -41,6 +65,28 @@ final class FabricOwnerSnapshot {
         var below=BlockPos.containing(player.getX(),player.getY()-.01,player.getZ());
         result.put("under_feet",player.level().isInWorldBounds(below)&&player.level().hasChunkAt(below)?block(player,below):null);
         return result;
+    }
+    private record Ray(BlockHitResult hit,double distance) {}
+    private static double entryDistance(Vec3 from,Vec3 to,BlockPos p) {
+        double t=0;
+        double[] start={from.x,from.y,from.z}, delta={to.x-from.x,to.y-from.y,to.z-from.z};
+        int[] cell={p.getX(),p.getY(),p.getZ()};
+        for(int axis=0;axis<3;axis++) if(delta[axis]!=0)
+            t=Math.max(t,(cell[axis]+(delta[axis]<0?1:0)-start[axis])/delta[axis]);
+        return from.distanceTo(to)*Math.clamp(t,0,1);
+    }
+    private static final class UnknownCell extends RuntimeException {
+        UnknownCell() { super(null,null,false,false); }
+    }
+    /** Guard shape-neighbour reads as well as the cells on the ray itself. */
+    private record LoadedBlocks(ServerLevel level) implements BlockGetter {
+        boolean loaded(BlockPos p) { return level.isInWorldBounds(p) && level.hasChunkAt(p); }
+        private void requireLoaded(BlockPos p) { if(!loaded(p))throw new UnknownCell(); }
+        @Override public BlockState getBlockState(BlockPos p) { requireLoaded(p);return level.getBlockState(p.immutable()); }
+        @Override public FluidState getFluidState(BlockPos p) { return getBlockState(p).getFluidState(); }
+        @Override public BlockEntity getBlockEntity(BlockPos p) { requireLoaded(p);return level.getBlockEntity(p); }
+        @Override public int getHeight() { return level.getHeight(); }
+        @Override public int getMinY() { return level.getMinY(); }
     }
     private static Map<String,Object> xyz(Vec3 p) {return Map.of("x",p.x,"y",p.y,"z",p.z);}
     private static Map<String,Object> block(ServerPlayer player,BlockPos p) {

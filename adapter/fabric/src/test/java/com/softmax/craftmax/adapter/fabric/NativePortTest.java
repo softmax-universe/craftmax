@@ -87,13 +87,9 @@ class NativePortTest {
         return item;
     }
     @Test void ownerRayUsesSelectableOutlineForNonCollidingGrass() {
-        var grass=new BlockPos(3,65,1);
+        var grass=new BlockPos(1,65,0);
+        when(body.owner().getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(3,65.5,.5));
         when(level.getBlockState(grass)).thenReturn(Blocks.SHORT_GRASS.defaultBlockState());
-        when(level.clip(any())).thenAnswer(c->{
-            net.minecraft.world.level.ClipContext context=c.getArgument(0);
-            assertFalse(context.getBlockShape(Blocks.SHORT_GRASS.defaultBlockState(),level,grass).isEmpty());
-            return new BlockHitResult(new net.minecraft.world.phys.Vec3(3,65,1),net.minecraft.core.Direction.NORTH,grass,false);
-        });
         var snapshot=body.ownerSnapshot();
         assertEquals("minecraft:short_grass",((Map<?,?>)snapshot.get("looking_at")).get("block"));
         var look=(Map<?,?>)snapshot.get("look");
@@ -104,16 +100,18 @@ class NativePortTest {
         }
     }
     @Test void ownerRayUsesPaperEmptyShapeContextForScaffolding() {
-        var pos=new BlockPos(3,65,1);
+        var pos=new BlockPos(1,65,0);
+        when(body.owner().getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(3,65.5,.5));
         when(body.owner().isHolding(net.minecraft.world.item.Items.SCAFFOLDING)).thenReturn(true);
-        when(level.clip(any())).thenAnswer(c->{
-            net.minecraft.world.level.ClipContext context=c.getArgument(0);
-            var state=Blocks.SCAFFOLDING.defaultBlockState();
-            var actual=context.getBlockShape(state,level,pos);
-            var expected=state.getShape(level,pos,net.minecraft.world.phys.shapes.CollisionContext.empty());
-            assertEquals(expected.toAabbs(),actual.toAabbs());
-            return BlockHitResult.miss(new net.minecraft.world.phys.Vec3(3,65,6),net.minecraft.core.Direction.NORTH,pos);
-        });
+        when(body.owner().getMainHandItem()).thenReturn(new ItemStack(net.minecraft.world.item.Items.SCAFFOLDING));
+        when(level.getBlockState(pos)).thenReturn(Blocks.SCAFFOLDING.defaultBlockState());
+        // An entity context sees a full cube while holding scaffolding. Paper's
+        // empty context leaves the centre clear at this height, so this ray misses.
+        var state=Blocks.SCAFFOLDING.defaultBlockState();
+        assertNull(state.getShape(level,pos,net.minecraft.world.phys.shapes.CollisionContext.empty())
+            .clip(body.owner().getEyePosition(),body.owner().getEyePosition().add(-6,0,0),pos));
+        assertNotNull(state.getShape(level,pos,net.minecraft.world.phys.shapes.CollisionContext.of(body.owner()))
+            .clip(body.owner().getEyePosition(),body.owner().getEyePosition().add(-6,0,0),pos));
         assertNull(body.ownerSnapshot().get("looking_at"));
     }
     @Test void ownerRayFiltersInvisibleForegroundEntities() {
@@ -130,7 +128,7 @@ class NativePortTest {
         assertNull(body.ownerSnapshot().get("entity"));
     }
     @Test void ownerRayNeverSelectsEntityBehindFirstBlock() {
-        when(level.clip(any())).thenReturn(new BlockHitResult(new net.minecraft.world.phys.Vec3(1,65,0),net.minecraft.core.Direction.EAST,target,false));
+        when(level.getBlockState(new BlockPos(1,65,0))).thenReturn(Blocks.STONE.defaultBlockState());
         var behind=mock(net.minecraft.world.entity.LivingEntity.class);
         var front=mock(net.minecraft.world.entity.LivingEntity.class);
         when(behind.getBoundingBox()).thenReturn(new AABB(-1,64,-.3,0,66,.3));
@@ -619,12 +617,13 @@ class NativePortTest {
     }
     @Test void nativePointedOwnerChatSerializesAgainstHeardSchema() {
         ServerPlayer player=body.owner(); when(player.getUUID()).thenReturn(body.helper.owner()); when(player.blockPosition()).thenReturn(target);
-        var calls=new java.util.concurrent.atomic.AtomicInteger();
+        when(player.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(3,65.5,.5));
+        when(level.getBlockState(new BlockPos(1,65,0))).thenReturn(Blocks.SHORT_GRASS.defaultBlockState());
         when(level.clip(any())).thenAnswer(i->{
             net.minecraft.world.level.ClipContext ray=i.getArgument(0);
             assertEquals(player.getEyePosition(),ray.getFrom());
             assertEquals(player.getEyePosition().add(-6,0,0),ray.getTo());
-            assertEquals(calls.getAndIncrement()!=0,ray.getBlockShape(Blocks.TALL_GRASS.defaultBlockState(),level,target).isEmpty(),"snapshot outline first, legacy collider second");
+            assertTrue(ray.getBlockShape(Blocks.TALL_GRASS.defaultBlockState(),level,target).isEmpty(),"legacy collider stays separate from snapshot outline");
             assertTrue(ray.getFluidShape(net.minecraft.world.level.material.Fluids.WATER.defaultFluidState(),level,target).isEmpty());
             return new BlockHitResult(new net.minecraft.world.phys.Vec3(1,64,0),net.minecraft.core.Direction.UP,target,false);
         });
@@ -636,6 +635,8 @@ class NativePortTest {
         var params=emitted.getFirst().path("params");
         assertTrue(schemas.validate("events/mc.heard.json",params).isEmpty(),params.toString());
         assertEquals(1,params.at("/data/looking_at/x").asInt()); assertFalse(params.at("/data/looking_at").has("pos"));
+        assertEquals("minecraft:short_grass",params.at("/data/owner_snapshot/looking_at/block").asText());
+        verify(level,times(1)).clip(any());
     }
     @Test void nativeThreadGuardRejectsOffThreadMutation() {
         when(runtime.server.isSameThread()).thenReturn(false);
