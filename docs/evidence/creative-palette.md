@@ -46,7 +46,7 @@ integrated run above passed without changing the budget, controller or fixture.
 An earlier palette fixture failed before its conservation/owner-position fixes;
 it was not counted as successful qualification.
 
-## Packaging review and latest integration (not final qualification)
+## Packaging review and integration history
 
 Independent cold review of `aeeaa7ef` found that adapter image stages omitted the
 new mandatory palette resource. The fix adds the exact JSON COPY to both image
@@ -65,19 +65,35 @@ the canonical palette; the standalone script is one suggested proof mechanism.
 
 Main CB-3 (`2bd076ac`) was then integrated in `a48afa76`, preserving both CB-2 and
 CB-3 build conformance cases. Only the merged kit tooling census entry was
-refreshed. Doctor passed. Final qualification is still outstanding: adding
-`driver/src/creative-build-job.mjs` changed the D1b complete-source manifest, so
-the retained 640-path recordings below are historical, not current-head proof.
-The unchanged evidence test correctly fails until six real CLI captures are
-rerun. The latest bounded assembled driver retry timed out without a final TAP
-summary and is not claimed green. Exact-head independent approval and all six
-required CI checks remain mandatory; this PR has not been merged.
+refreshed. Its new `driver/src/creative-build-job.mjs` changed the D1b manifest;
+the old 640-path recordings correctly failed current-source verification. An
+initial bounded assembled driver retry timed out without a final TAP summary.
+Neither was counted as successful qualification. The fresh assembled proof below
+resolves this evidence gap without relabelling historical outputs or changing test expectations.
 
-## Source-bound product recordings (historical before CB-3 integration)
+## Fresh assembled-source qualification
 
-Main integration changes adapter/spec source identities, so D1b was actually
-rerun again, not rehashed. Suggested mechanism: build the current adapter, launch
-owned loopback Paper with `CRAFTMAX_FILL_AREA=true`, then execute serially:
+After integrating main through `5fd43fa7` into `bdf42629`, using Node 22 and Java
+21, the following were exercised against the assembled implementation:
+
+- Adapter `./gradlew --no-daemon --max-workers=2 test jar`: 660 tests, zero
+  failures/errors/skips.
+- Guarded build/core/palette: 151/151 passed, no skips.
+- Driver full suite with bounded concurrency: 1810 passed, zero failures or
+  cancellations, one pre-existing optional skip (1811 discovered). Affected
+  palette/packaging/kit/census suite separately passed 82/82, no skips.
+- Real allowlisted-layout shaded-jar build and `BuildPalette` initialization:
+  canonical JSON bytes agree and all 111 entries initialize successfully.
+- Fresh owned Paper CB-2 test: 111/111 materials placed from survival chest stock,
+  with independent owner/world observations, per-slot RCON, returned leftovers,
+  repeat with zero new effects and retained-source duplication negative control.
+  One selected test passed, no skips, in 388500.862 ms (409320.006 ms total).
+  This is the palette gate, not a new full build/CB-3/roof qualification claim.
+- Doctor: 148 checks pass; three existing untouched note-section budget advisories.
+
+D1b was actually rerun, not rehashed. Suggested mechanism: build the current
+adapter, launch owned loopback Paper with `CRAFTMAX_FILL_AREA=true`, then execute
+serially:
 
     node evals/stories/run.mjs --id US-OWN-05 --data-class minor
     node evals/stories/run.mjs --id US-OWN-05 --data-class adult
@@ -87,18 +103,20 @@ owned loopback Paper with `CRAFTMAX_FILL_AREA=true`, then execute serially:
     node evals/stories/run.mjs --id US-OWN-20 --data-class adult
 
 `reply-filter/d1b-product-stories.jsonl` contains all six fresh public CLI outputs,
-all exit 0 with empty stderr and complete 640-path source identities. Bytes were
-checked again after execution. The unchanged D1b evidence tests pass. Previous
-recordings remain unchanged in Git at `f69afed8421b9baf6c0c6708018060d346276a03`;
+all exit 0 with empty stderr and complete 641-path source identities. Source bytes
+were checked before and after every execution. The unchanged D1b evidence tests
+pass 5/5. Previous 640-path recordings remain unchanged in Git at `9980996d`;
 main's independent prior recordings remain in its history as well.
 
 Roof story rates at 150 ms added RTT (separate product fixture/thresholds):
 
 | Class | Required blocks/min | Optional blocks/min |
 | --- | ---: | ---: |
-| minor | 146.593 | 196.571 |
-| adult | 147.596 | 195.774 |
+| minor | 144.266 | 196.628 |
+| adult | 151.286 | 196.510 |
 
-Both owned Paper servers were stopped after qualification. No live model/provider,
+Owned Paper was stopped after both fresh capture and palette runs. Exact-head
+independent approval and all six required CI checks remain mandatory before merge.
+No live model/provider,
 production-host, staging, load or launch claim is made. No runtime source, corpus
 expectations or acceptance thresholds were changed for this requalification.
