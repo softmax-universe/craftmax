@@ -1,17 +1,20 @@
-// Product-owned local platform transport for the unmodified pinned backend.
-// No game endpoint, policy echo, model implementation, grants or action synthesis.
+// Product host: unmodified pinned v4 Controller, AIDE 2 bridge, original SDK acts.
 import {createServer} from 'node:http';
-import {spawn,execFileSync} from 'node:child_process';
-import {createRequire} from 'node:module';
-import {cpSync,mkdirSync,writeFileSync,readFileSync,symlinkSync,openSync,closeSync,existsSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {mkdirSync,writeFileSync,readFileSync,symlinkSync,chmodSync,cpSync} from 'node:fs';
 import {resolve,join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
 import {randomUUID,createHash} from 'node:crypto';
 import {createInterface} from 'node:readline';
-import {DatabaseSync} from 'node:sqlite';
+import {EventEmitter} from 'node:events';
 import {setTimeout as sleep} from 'node:timers/promises';
-import {unpackSelectedEvent} from '../event-numbers.mjs';
+import {isDeepStrictEqual} from 'node:util';
+import {Aide2Bridge,aideName} from '../../aide2.mjs';
+import {unpackEvent} from '../event-numbers.mjs';
 import {LiveAuthority} from './authority.mjs';
+import {productRelay} from './relay.mjs';
+import {runPolicy} from './policy.mjs';
 const here=dirname(fileURLToPath(import.meta.url));
 const config=JSON.parse(readFileSync(process.argv[2],'utf8'));
 const source=resolve(process.env.PRODUCT_BACKEND_SOURCE??'/opt/aide');
@@ -20,73 +23,100 @@ const state=join(config.state,'backend'),boot=resolve(process.env.PRODUCT_RUN_RO
 const expected=JSON.parse(readFileSync(join(source,'product-source.json'),'utf8'));
 if(expected.revision!==config.backend.revision)throw Error('backend revision mismatch');
 for(const [path,hash] of Object.entries(expected.files))if(createHash('sha256').update(readFileSync(join(source,path))).digest('hex')!==hash)throw Error('backend source mismatch');
-mkdirSync(runtime,{recursive:true});mkdirSync(boot,{recursive:true,mode:0o700});
-cpSync(source,runtime,{recursive:true,filter:p=>!['node_modules','.git'].includes(p.split('/').at(-1))});
-symlinkSync(join(source,'node_modules'),join(runtime,'node_modules'));
-// agents.json is supported deployment configuration, not a patch to the backend.
-writeFileSync(join(runtime,'idle.mjs'),'process.stdin.resume();\n');
-writeFileSync(join(runtime,'agents.json'),JSON.stringify({agents:{helper:{about:'Recorded live helper jobs',sessions:['user'],tools:[],agents:[],wakes:[],program:join(runtime,'idle.mjs')}}}));
-const pub=join(state,'public/general');mkdirSync(pub,{recursive:true});
-for(const args of [['init','--quiet','--initial-branch','main',pub],['-C',pub,'-c','user.name=helper-product','-c','user.email=helper@localhost','commit','--quiet','--allow-empty','-m','Product policy workspace']])execFileSync('git',args);
-const db=new DatabaseSync(join(state,'aide.sqlite'));
-db.exec('CREATE TABLE IF NOT EXISTS policies (area TEXT NOT NULL,name TEXT NOT NULL,agent TEXT NOT NULL,record TEXT NOT NULL,due INTEGER,PRIMARY KEY(area,name))');
-db.prepare('INSERT INTO policies VALUES (?,?,?,?,NULL)').run('general','product','helper',JSON.stringify({coworld:null,path:join(here,'policy.mjs'),on:'surface.event'}));db.close();
-let backend,child,closing=false,fatal,opened=false;
+mkdirSync(runtime,{recursive:true});mkdirSync(boot,{recursive:true,mode:0o700});mkdirSync(state,{recursive:true});
+const git=(cwd,...args)=>execFileSync('git',['-c','core.hooksPath=/dev/null','-c','user.name=helper-product','-c','user.email=helper@localhost',...args],{cwd,encoding:'utf8'}).trim();
+const store=join(state,'coglets.git');git(state,'init','--quiet','--bare',store);
+const bundled=JSON.parse(readFileSync(join(source,'registry.json'),'utf8')),registry={};
+for(const name of ['aide-interface','message-router','product-port']){
+ const directory=join(runtime,name);mkdirSync(directory,{recursive:true});
+ if(name==='product-port'){cpSync(join(here,'port.mjs'),join(directory,'port.mjs'));chmodSync(join(directory,'port.mjs'),0o755);}
+ else cpSync(join(source,name),directory,{recursive:true,dereference:true});
+ git(directory,'init','--quiet','--initial-branch','main');git(directory,'add','.');git(directory,'commit','--quiet','-m','Pinned product coglet');
+ git(store,'fetch','--quiet',directory,`HEAD:refs/heads/${name}`);
+ const {source:unused,...entry}=name==='product-port'?{entrypoint:'port.mjs',mode:'daemon',publishes:['act','pull','subscribe','unsubscribe'],subscribes:['product.request','frontend.answered']}:bundled[name];
+ registry[name]={...entry,commit:git(directory,'rev-parse','HEAD')};
+}
+writeFileSync(join(state,'registry.json'),JSON.stringify(registry));
+symlinkSync(join(source,'controller/node_modules'),join(state,'node_modules'));
+let closing=false,fatal,controller,bridge,pending,prepared,started=false;
 const authority=new LiveAuthority(config);
-const credential=randomUUID()+randomUUID(),frontend=randomUUID();
+const fail=error=>{fatal??=error;authority.revoke();};
 const out=m=>{const raw=JSON.stringify(m)+'\n';if(Buffer.byteLength(raw)>1048576||process.stdout.writableLength>1048576)throw Error('output bound');process.stdout.write(raw);};
-const server=createServer((req,res)=>{
- if(req.headers.authorization!==`Bearer ${credential}`)return res.writeHead(401).end();
- if(req.url.endsWith('/inference'))return res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify({kind:'budget_exhausted',message:'recorded-only service; inference disabled',retry_at:new Date(Date.now()+3600000).toISOString()}));
- if(req.url.includes('/git/'))return res.writeHead(403).end();
- fatal=Error('unsupported backend platform request');res.writeHead(403).end();
-});
-const {WebSocketServer}=createRequire(join(source,'package.json'))('ws');
-const wss=new WebSocketServer({server,maxPayload:1048576,verifyClient:info=>info.req.headers.authorization===`Bearer ${credential}`});
-wss.on('connection',(ws,req)=>{
- if(req.url.endsWith('/connection'))return;
- if(backend||!req.url.endsWith('/aide/1.0.0/backend')){fatal=Error('backend identity mismatch');ws.close();return;}
- backend=ws;ws.send(JSON.stringify({binding:{backend_id:frontend,version:'1.0.0',max_message_bytes:1048576}}));
- ws.on('close',()=>{if(!closing)fatal=Error('backend connection lost');});
- ws.on('message',buf=>{if(fatal||closing)return;try{
-  const {message}=JSON.parse(buf);
-  if(message.method==='surface.act'){authority.authorize();out(message);}
-  else if(message.id==='open'){if(message.error)throw Error('backend session refused');opened=true;out({product:'ready',backendPid:child.pid});}
-  else if(!message.method&&message.error)throw Error('backend rejected event');
- }catch(error){fatal=error;}});
- ws.send(JSON.stringify({frontend_id:frontend,message:{jsonrpc:'2.0',id:'open',method:'session.open',params:{source:'surface',scope:{scope:'workspace',coworld:null,league:null}}}}));
-});
+const server=createServer((req,res)=>res.writeHead(403).end());
+const workspace=randomUUID(),credential=randomUUID()+randomUUID();
+const relay=productRelay(server,workspace,credential,fail);
+class SurfaceConnector extends EventEmitter {
+ routes=new Map();
+ start(){}
+ stop(){this.routes.clear();if(started&&!closing)fail(Error('bridge authority lost'));}
+ async act(op,body,args,{deadline_s}={}){
+  authority.authorize();
+  const wire=prepared,action=wire?.action;
+  if(pending||!action||body!==config.binding.body||op!==action.capability||!isDeepStrictEqual(args,action.args)||deadline_s!==config.limits.actionDeadlineUs/1000000)throw Error('unmapped action');
+  prepared=null;
+  const id=randomUUID();
+  return await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>{pending=null;reject(Error('surface timeout'));fail(Error('surface timeout'));},15000);
+   pending={id,resolve,reject,timer};out({id,wire});
+  });
+ }
+}
+const connector=new SurfaceConnector();
+async function dispatch(wire){
+ authority.authorize();if(prepared||pending)throw Error('concurrent action');prepared=structuredClone(wire);
+ const result=await controller.request({id:randomUUID(),type:'product.request',params:{method:'act',params:{frontend_id:relay.frontend,params:{actuator:aideName(wire.action.capability),args:{body:config.binding.body,args:wire.action.args,deadline_s:config.limits.actionDeadlineUs/1000000}}}}});
+ if(result.error||!result.result?.result)throw Error('backend action unavailable');
+ return {result:result.result.result};
+}
+async function begin(event){
+ if(started)throw Error('new instruction required');started=true;
+ const end=Date.now()+10000;
+ while(!bridge.ready||bridge.registering||!bridge.registered){if(fatal||closing||Date.now()>end)throw Error('registration unavailable');await sleep(10);}
+ await runPolicy(event,config,join(state,'data/general'),dispatch);
+}
 const lines=createInterface({input:process.stdin});
-for(const name of ['SIGTERM','SIGINT'])process.on(name,()=>{closing=true;});
 lines.on('line',line=>{if(fatal||closing)return;try{
- if(Buffer.byteLength(line)>1048576||!opened)throw Error('relay not ready/bounded');
- const message=unpackSelectedEvent(JSON.parse(line),config.binding.events);
- authority.observe(message);
- const raw=JSON.stringify({frontend_id:frontend,message});
- if(Buffer.byteLength(raw)>1048576||backend.bufferedAmount>1048576)throw Error('relay output bound');
- backend.send(raw);
-}catch(error){fatal=error;}});
+ if(Buffer.byteLength(line)>1048576)throw Error('input bound');
+ const message=JSON.parse(line);
+ if(message.id!==undefined){
+  if(!pending||pending.id!==message.id)throw Error('foreign surface reply');
+  const held=pending;pending=null;clearTimeout(held.timer);authority.authorize();
+  if(message.error)held.reject(Error('surface refused'));else held.resolve(message.result);return;
+ }
+ if(!['event','kill','health','capabilities','grants'].includes(message.type))throw Error('surface input');
+ authority.observe({params:{data:{kind:'coglet.'+message.type,message}}});
+ if(message.type!=='event')return;
+ const event=message.body;
+ if(!config.binding.events.includes(event.kind))throw Error('unselected event');
+ const data=unpackEvent(event.payload);
+ if(event.kind==='body.appeared')connector.routes.set(config.binding.body,{capabilities:{...data.capabilities,ops:data.capabilities.ops.filter(op=>config.binding.operations.includes(op))}});
+ connector.emit('notification',{server:config.servers[0].id,message:{method:event.kind,params:{body:config.binding.body,seq:event.seq,at:Date.now(),data}}});connector.emit('status');
+ if(event.kind==='body.appeared')begin({...event,payload:data}).catch(fail);
+}catch(error){fail(error);}});
 lines.on('close',()=>{closing=true;});
-let log;
+for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>{closing=true;});
 try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- writeFileSync(join(boot,'bootstrap.json'),JSON.stringify({workspace_id:'helper-product',platform_url:`http://127.0.0.1:${server.address().port}`,credential}),{mode:0o600});
- log=openSync(join(state,'backend.log'),'wx',0o600);
- const env=Object.fromEntries(['PATH','HOME','LANG','LC_ALL','TMPDIR'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
- child=spawn(process.execPath,[join(runtime,'server.js')],{detached:true,env:{...env,AIDE_BOOTSTRAP:join(boot,'bootstrap.json'),AIDE_STATE_DIR:state},stdio:['ignore',log,log]});
- const deadline=Date.now()+30000;
- while(!closing){
-  if(fatal)throw fatal;
-  if(child.exitCode!==null||child.signalCode!==null)throw Error('backend exited');
-  if(!opened&&Date.now()>deadline)throw Error('backend startup timed out');
-  const policyLog=join(state,'data/general/logs/product.log');
-  if(existsSync(policyLog)&&/--- ended [^\n]+: (?!exit code 0)[^\n]+/.test(readFileSync(policyLog,'utf8')))throw Error('product policy failed');
-  await sleep(20);
- }
+ const platformURL=`http://127.0.0.1:${server.address().port}`;
+ const bootstrap=join(boot,'bootstrap.json');writeFileSync(bootstrap,JSON.stringify({workspace_id:workspace,platform_url:platformURL,credential,aide_version:'2'}),{mode:0o600});
+ process.env.AIDE_BOOTSTRAP=bootstrap;
+ // Expose the hash-verified external Controller as a named package boundary.
+ // The source pin above, not a computed import exemption, owns its identity.
+ const dependencies=join(boot,'node_modules');mkdirSync(dependencies);
+ symlinkSync(join(source,'controller'),join(dependencies,'aide-product-controller'));
+ const require=createRequire(join(boot,'package.json'));
+ const {Controller}=require('aide-product-controller/controller.ts');
+ controller=new Controller(state);
+ const end=Date.now()+30000;
+ while(!relay.ready){if(fatal||closing||Date.now()>end)throw Error('backend unavailable');await sleep(10);}
+ bridge=new Aide2Bridge({connector,platformURL,workspaceId:workspace,token:credential});
+ bridge.on('status',s=>{if(['refused','registration-failed'].includes(s.state))fail(Error('bridge refused'));});bridge.start();
+ while(!bridge.ready){if(fatal||closing||Date.now()>end)throw Error('bridge unavailable');await sleep(10);}
+ out({product:'ready',backendPid:process.pid,aideVersion:'2'});
+ while(!closing){if(fatal)throw fatal;await sleep(20);}
  if(fatal)throw fatal;
 }catch{process.stderr.write('product backend failed; private artifacts retained\n');process.exitCode=1;}
 finally{
- closing=true;lines.close();process.stdin.destroy();
- if(child){try{process.kill(-child.pid,'SIGTERM');}catch{}await sleep(200);try{process.kill(-child.pid,'SIGKILL');}catch{}await new Promise(r=>child.exitCode!==null||child.signalCode!==null?r():child.once('exit',r));}
- for(const ws of wss.clients)ws.terminate();wss.close();await new Promise(r=>server.close(r));if(log!==undefined)closeSync(log);
+ closing=true;authority.revoke();if(pending){clearTimeout(pending.timer);pending.reject(Error('closed'));pending=null;}
+ bridge?.stop();controller?.stop();relay.close();lines.close();process.stdin.destroy();await new Promise(r=>server.close(r));
 }
