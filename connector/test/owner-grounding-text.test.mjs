@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {Connector} from '../index.mjs';
+import {GroundingCommands} from '../owner-grounding.mjs';
+import {endpoint,until,bodyId} from './endpoint.mjs';
+import {snapshot} from './owner-grounding-recording.mjs';
+const owner='p_owner1',body=bodyId(1);
+async function setup(t,data_class='minor') {
+  const e=await endpoint(t,{hold:true}),root=mkdtempSync(join(tmpdir(),'grounding-text-'));
+  const context={owner,available:true,custody:'fixture-generation',policy:{data_class,owner_online:true,reply_allowed:true,mode:'strict-allowlist'}};
+  e.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'shown',note:'',evidence:{shown:m.params.args.text,moderation:'passed'}}}));
+  e.hold=false;
+  const c=new Connector({servers:[e.config],minIntervalMs:1,textSafety:{root,context:()=>context}});
+  t.after(()=>{c.stop();rmSync(root,{recursive:true,force:true});});c.start();await until(()=>c.routes.has(body));
+  const commands=new GroundingCommands(c);let live=true;
+  const capture=s=>commands.capture(body,owner,s,()=>live);
+  const reply=(id,selection)=>commands.reply({body,command_id:id,selection});
+  const pace=()=>new Promise(r=>setTimeout(r,120));
+  return {e,c,commands,context,capture,reply,pace,revoke:()=>live=false};
+}
+for(const dataClass of ['minor','adult'])test(`bounded host grounding uses intact strict ${dataClass} gate and exact receipt`,async t=>{
+  const f=await setup(t,dataClass);
+  for(const [selection,s,expected] of [
+    ['block',snapshot,'Target oak log at 0 79 3.'],
+    ['owner',snapshot,'Owner position: 0 78 0.'],
+    ['adjacent',{...snapshot,looking_at:{...snapshot.looking_at,face:'up'}},'Target cell: 0 80 3.'],
+    ['ask',null,'Which target do you mean? Look at it and try again.']]) {
+    await f.pace();const id=f.capture(s),result=await f.reply(id,selection);
+    assert.equal(result.source,'adapter',JSON.stringify(result));assert.equal(result.result.evidence.shown,expected);
+    assert.equal(f.e.applications.at(-1).params.args.text,expected);
+    await assert.rejects(f.reply(id,selection),/stale/);
+  }
+  await f.pace();
+  const direct=await f.c.act('mc.reply',body,{text:'Target oak log at 0 79 3.'});
+  assert.equal(direct.result.evidence.shown,'I can help with Minecraft jobs inside your claim.','model prose gains no host template authority');
+});
+test('new command, cancel, route replacement and lost owner fence old command effects',async t=>{
+  const f=await setup(t),old=f.capture(snapshot);f.capture(snapshot);
+  await assert.rejects(f.reply(old,'block'),/stale/);
+  let id=f.capture(snapshot);f.commands.invalidate(body);await assert.rejects(f.reply(id,'block'),/stale/);
+  id=f.capture(snapshot);f.c.routes.set(body,{...f.c.routes.get(body)});await assert.rejects(f.reply(id,'block'),/stale/);
+  id=f.capture(snapshot);f.revoke();await assert.rejects(f.reply(id,'block'),/stale/);
+  assert.equal(f.e.applications.length,0);
+});
+test('no target and entity/block ambiguity do not mint a block or adjacent reply',async t=>{
+  const f=await setup(t);
+  for(const s of [null,{...snapshot,looking_at:null},{...snapshot,entity:{id:'e_target',type:'minecraft:pig',distance:1}}])
+    for(const selection of ['block','adjacent'])await assert.rejects(f.reply(f.capture(s),selection),/unresolved/);
+  const id=f.capture(snapshot);
+  await assert.rejects(f.commands.reply({body,command_id:id,selection:'block',text:'arbitrary'}),/invalid/);
+  assert.equal(f.e.applications.length,0);
+});
+test('moderator drop remains durable and neither fresh command nor direct text can replay it',async t=>{
+  const f=await setup(t);
+  f.e.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'moderation_dropped',note:'',evidence:{}}}));
+  assert.equal((await f.reply(f.capture(snapshot),'block')).result.code,'moderation_dropped');
+  await f.pace();const before=f.e.applications.length;
+  assert.equal((await f.reply(f.capture(snapshot),'block')).result.code,'text_suppressed');
+  assert.equal(f.e.applications.length,before);
+});
+test('forged host option cannot grant a model coordinate phrase',async t=>{
+  const f=await setup(t);
+  const r=await f.c.act('mc.reply',body,{text:'Target oak log at 0 79 3.'},{hostGrounding:{}});
+  assert.equal(r.result.code,'text_suppressed');assert.equal(f.e.applications.length,0);
+});

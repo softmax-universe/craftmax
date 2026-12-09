@@ -30,6 +30,11 @@ test('hello alone teaches generic consumers grounding, sensor access and receipt
   assert.equal(actuator(reg, 'mc_query'), undefined);
   contains(sensor(reg, 'mc_query').description, ['{body, deadline_s, args: {what: "inventory"}}']);
   for (const item of reg.actuators) {
+    if(item.name==='mc_grounding') {
+      assert.deepEqual(item.args.required,['body','command_id','selection']);
+      assert.equal(item.args.additionalProperties,false);
+      assert.equal(item.args.properties.text,undefined);continue;
+    }
     contains(item.description, ['discovered live body', 'advertises this operation', 'never guess IDs']);
     for (const branch of item.args.anyOf ?? [item.args]) {
       contains(branch.properties.body.description, ['h_...', 'Never guess', 'ambiguous']);

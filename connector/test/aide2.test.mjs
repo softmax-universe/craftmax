@@ -362,7 +362,7 @@ test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration
   assert.equal(ajv.compile(query.pull.args)(args({ what: 'inventory' })), true);
   assert.equal(ajv.compile(query.pull.args)(args({ what: 'xray' })), false);
   c.routes.get(bodyId(1)).capabilities.ops = opNames();
-  assert.equal(registration(c).actuators.length, opNames().length - 1);
+  assert.equal(registration(c).actuators.length, opNames().length);
 });
 
 test('act/pull preserve adapter receipt, validate args and never replay duplicate IDs', async t => {

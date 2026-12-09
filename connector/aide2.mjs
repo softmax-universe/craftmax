@@ -7,6 +7,7 @@ import WebSocket from 'ws';
 import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../driver/src/schema.mjs';
 import { parseFrame, IngressBudget } from './security.mjs';
 import { recipeArgs, queryRecipe } from './recipes.mjs';
+import {GroundingCommands,groundingActuator} from './owner-grounding.mjs';
 
 export const AIDE_VERSION = '2';
 export const AIDE_SUBPROTOCOL = `aide.${AIDE_VERSION}`;
@@ -23,7 +24,7 @@ export const clearGuide = 'For "clear the structures", preserve the ground, not 
 export const followGuide = 'mc_follow action args are {player, dist, seconds}, not duration_s: player is optional and defaults to this body\'s owner; if supplied use observed mc_state data.owner.player, never invent IDs. For mc_goto omit both coordinates and player to come to the owner. A follow not_in_claim with note "supplied player ID is not this body\'s owner" means the target ID is wrong, not that the requester is not the owner. Other not_in_claim refusals (such as outside roam area) are not identity errors and must not trigger an identity retry. For user-originated owner chat, read mc_state and retry with its owner.player only after that explicit target-mismatch rejection; never tell the user they are not the owner. dist is 2..8 blocks, seconds is 1..60. Set deadline_s >= seconds (maximum 60); the default 30 is insufficient for longer follows. wait_for: "started" returns a matching task observation (source: "observation", status: "started"), not completion. The default wait_for: "completed" waits for the terminal Connector outcome; inspect source and result.status/code. Use mc_stop with args: {} to stop, not another follow or a replay.';
 export const buildGuide = 'mc_fill_area, mc_blueprint and mc_clear_area each act on one axis-aligned box of at most 96 cells; there is no shape or likeness primitive. Before building a requested figure (an animal, statue or object), write a part plan in world coordinates: name each part, its box corners and block, and check the parts read as the figure. A four-legged animal is longer than it is tall along x or z: a horizontal body box raised on four one-block legs at its corners, with a smaller head box at one end of the body, offset forward and at or above body height. Use different blocks for distinct features where the requested look needs them. Build parts bottom-up as separate actions. Any part whose receipt is not done, or which reports skipped cells, leaves the figure incomplete: report which parts were built and which failed from the receipts, and never describe the result as the requested figure unless every planned part succeeded.';
 export const replyGuide = 'mc_reply action args are {text}: it speaks one line in Minecraft chat to the selected body\'s owner, distinct from AIDE conversation send_message. Host-pinned chat delivery may also render conversation messages to its pinned owner; do not duplicate a delivery via both paths. OwnerTextGate and moderation may suppress, drop or rewrite text; never bypass them. Report only the adapter receipt\'s result.evidence.shown and result.evidence.moderation (passed or rewritten), not the requested text as if shown. Local dispositions are not adapter receipts; uncertain actions or chat must not be replayed.';
-export const groundingGuide = 'Ground every owner command using its adapter-captured context.owner_snapshot (version 1), not a guessed pose or a later cached mc_state.owner.snapshot. The snapshot has pos, yaw/pitch, look vector, looking_at {x,y,z,block,face,distance} or null, entity {id,type,distance} or null, and under_feet. Resolve this/that/it to the looked-at block or nearer entity as appropriate to the requested operation; if the kind or reference is ambiguous, ask one question instead of acting. Here means the owner position, or the looked-at ground when the owner is pointing there; there means the looked-at block. For placement on/top of that, use the face-adjacent cell (up y+1, down y-1, east x+1, west x-1, south z+1, north z-1); an explicitly requested top uses the up face, and ask if the observed face conflicts with the request. For clear this, inspect the structure containing the target above ground, bound the intended structure and ask about uncertain extent; never clear the ground or infer a whole claim box. State the resolved target in your reply, including its block/entity type and coordinates (for example the oak log at -112 77 -46), and distinguish planned work from receipt-proven success. If nothing is targeted for a target-dependent command, or the command-time snapshot is absent, ask instead of guessing; do not substitute a later gaze. mc_state.owner.snapshot is useful observation, not command-time evidence. Pull mc_query with {body,deadline_s:10,args:{what:"owner"}} only for a new explicit observation. Owner pose is private to this helper and is not a delegated capability. Ordinary claim, capability, material, reach, protection and receipt rules still apply.';
+export const groundingGuide = 'Ground every owner command using its adapter-captured context.owner_snapshot (version 1), not a guessed pose or a later cached mc_state.owner.snapshot. The snapshot has pos, yaw/pitch, look vector, looking_at {x,y,z,block,face,distance} or null, entity {id,type,distance} or null, and under_feet. Resolve this/that/it to the looked-at block or nearer entity as appropriate to the requested operation; if the kind or reference is ambiguous, ask one question instead of acting. Here means the owner position, or the looked-at ground when the owner is pointing there; there means the looked-at block. For placement on/top of that, use the face-adjacent cell (up y+1, down y-1, east x+1, west x-1, south z+1, north z-1); an explicitly requested top uses the up face, and ask if the observed face conflicts with the request. For clear this, inspect the structure containing the target above ground, bound the intended structure and ask about uncertain extent; never clear the ground or infer a whole claim box. When advertised, act mc_grounding with the current context.command_id and selection block, owner, adjacent or ask to state the resolved target or ask through the intact text gate. This emits reviewed host wording from the authenticated snapshot, not arbitrary model prose or a success claim. Do not duplicate its shown line through mc_reply. If the selected entity makes a block reference ambiguous, use ask. Otherwise state the resolved target in your reply, including its block/entity type and coordinates (for example the oak log at -112 77 -46), and distinguish planned work from receipt-proven success. If nothing is targeted for a target-dependent command, or the command-time snapshot is absent, ask instead of guessing; do not substitute a later gaze. mc_state.owner.snapshot is useful observation, not command-time evidence. Pull mc_query with {body,deadline_s:10,args:{what:"owner"}} only for a new explicit observation. Owner pose is private to this helper and is not a delegated capability. Ordinary claim, capability, material, reach, protection and receipt rules still apply.';
 
 export const recipeGuide = 'Pull mc_recipe with {item: "stone_bricks"} for exact vanilla 1.21.8 alternatives, yields, ingredient tags, grids and workstations; {item: "lantern", count: 12, mode: "plan"} returns a bounded from-scratch advisory chain via planCraftChain, base materials and fuel. Bare or minecraft: item IDs are accepted here only. recipe_choices maps output item to recipe ID; ingredient_choices maps tag name (without #) to one concrete member. Defaults are deterministic, not globally optimal. Query a dynamic recipe via {recipe: "armor_dye"}; component/remainder recipes cannot be plain-stack plans. No body is needed, no world query/action is sent, and server data packs may differ. Plans do not prove inventory, workstation access or execution; use fresh observations and only advertised actions, inspect real receipts, never replay uncertainty.';
 export const paletteGuide = 'Building palette/material chains (survival): logs -> 4 matching planks; 6 spruce_planks -> 4 spruce_stairs; 6 oak_planks -> 3 oak_door; 4 oak_planks + 2 stick -> 3 oak_fence; 4 stone -> 4 stone_bricks (2x2); cobblestone smelts to stone, sand/red_sand smelts to glass, 6 glass -> 16 glass_pane; 8 iron_nugget + 1 torch -> 1 lantern. Tables, furnaces/fuel and stonecutters are prerequisites where the recipe says so; stonecutting often improves stair yield. Use stone_bricks for masonry, oak_planks for floors/walls, spruce_stairs for pitched roofs, glass_pane for windows, lantern for light, oak_door for entrances and oak_fence for rails. In confirmed creative mode with an advertised creative placement capability, place the final block/material directly; do not invent a survival craft prerequisite. Creative does not bypass claim, reach, capability or placement-state constraints. In survival, plan/acquire/craft then place; a recipe result is not permission or proof of a craft. Query mc_recipe rather than guess other materials or quantities.';
@@ -115,7 +116,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
   return { app: structuredClone(app),
     guide: (builds ? [...cogentGuides.slice(0, -1), typedBuildGuide, cogentGuides.at(-1)] : cogentGuides).join('\n\n'),
-    sensors, actuators: [...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
+    sensors, actuators: [...(supported.has('mc.reply')?[structuredClone(groundingActuator)]:[]), ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = actionSchema(op);
       const context = op === 'mc.follow' ? followGuide : op === 'mc.reply' ? replyGuide
         : op === 'mc.clear_area' ? `${buildGuide} ${clearGuide}`
@@ -162,6 +163,7 @@ export class Aide2Bridge extends EventEmitter {
     if(buildApproval !== undefined && typeof buildApproval !== 'function')throw Error('invalid build approval port');
     this.buildApproval=buildApproval;
     this.builds=buildApproval ? new CreativeBuilds(connector,buildApproval) : null;
+    this.grounding=new GroundingCommands(connector);
     this.#token = token;
     this.running = false; this.epoch = 0; this.bound = false; this.present = null;
     this.registered = null; this.registering = false; this.emptyCatalogTimer = null;
@@ -170,6 +172,12 @@ export class Aide2Bridge extends EventEmitter {
     this.onNotification = e => this.#event(e);
     this.onStatus = () => { this.#prune(); this.#register(); };
   }
+  captureCommand(snapshot) {
+    const body=this.chatBody,owner=this.chatOwner,epoch=this.epoch,route=this.connector.routes.get(body);
+    return this.grounding.capture(body,owner,snapshot,()=>this.ready && this.epoch===epoch &&
+      this.connector.routes.get(body)===route && this.owners.get(body)===owner);
+  }
+  cancelGrounding() {this.grounding.invalidate(this.chatBody);}
   start() {
     if (this.running) return;
     this.running = true;
@@ -188,6 +196,7 @@ export class Aide2Bridge extends EventEmitter {
     this.subscriptions.clear();
   }
   #reset() {
+    this.grounding.latest.clear();
     this.epoch++; this.ready = false; this.thread = null; this.chatSeq = 0;
     this.#clearSubscriptions();
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(refusal('closed')); }
@@ -373,6 +382,11 @@ export class Aide2Bridge extends EventEmitter {
       clearTimeout(this.subscriptions.get(params.sensor)?.timer); this.subscriptions.delete(params.sensor); return {};
     }
     if (!['act', 'pull'].includes(method)) throw refusal('unsupported');
+    if(method==='act' && params.actuator==='mc_grounding') {
+      const result=await this.grounding.reply(params.args);
+      this.emit('grounding-result',{body:params.args.body,command_id:params.args.command_id,result});
+      return {result};
+    }
     if (method === 'pull' && params.sensor === 'mc_recipe') return { value: queryRecipe(params.args) };
     if (method === 'pull' && params.sensor === 'mc_bodies') {
       const p = params.args === undefined ? {} : params.args;
@@ -460,7 +474,8 @@ export class Aide2Bridge extends EventEmitter {
     if (method === 'mc.heard' && params.body === this.chatBody && params.data.player === this.chatOwner && this.owners.get(params.body) === this.chatOwner && this.ready) {
       // Adapter-origin addressed owner chat only. Never buffer/replay while absent.
       this.#request('chat.send', { text: params.data.text, context: { body: params.body, owner: this.chatOwner, server, at: params.at,
-        owner_snapshot: structuredClone(params.data.owner_snapshot ?? null) } })
+        owner_snapshot: structuredClone(params.data.owner_snapshot ?? null),
+        command_id:this.captureCommand(params.data.owner_snapshot ?? null) } })
         .catch(e => this.emit('status', { state: 'chat-not-delivered', code: e.code }));
     }
   }

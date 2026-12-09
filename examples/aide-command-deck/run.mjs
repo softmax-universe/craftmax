@@ -49,7 +49,9 @@ export async function launch(env = process.env) {
       textSafety:{root:join(directory,'owner-text'),context:id=>{
         const metadata = bridge?.bodies.get(id), current = bridge?.states.get(id);
         const live = id === body && metadata?.owner?.player === owner && bridge?.ready && connector.routes.has(id);
-        return {owner:metadata?.owner?.player,available:!!live,policy:{data_class:metadata?.owner?.data_class,
+        return {owner:metadata?.owner?.player,available:!!live,
+          custody:`deck:${workspace}:${bridge?.epoch}:${connector.routes.get(id)?.generation}:${id}`,
+          policy:{data_class:metadata?.owner?.data_class,
           owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:'strict-allowlist'}};
       }}});
     bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner});

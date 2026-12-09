@@ -12,6 +12,10 @@ import {Connector} from '../index.mjs';
 import {Aide2Bridge} from '../aide2.mjs';
 import {localRelay} from '../../examples/aide-command-deck/relay.mjs';
 import {deckControls} from '../../examples/aide-command-deck/controls.mjs';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {Sidecar} from '../../examples/aide-command-deck/sidecar.mjs';
 import {createModelPort,recordedBackend} from '../../minds/model-port/index.js';
 import {cases,groundingRequest} from '../test/owner-grounding-recording.mjs';
 
@@ -21,7 +25,12 @@ test('Paper deictic commands: exact dig, come, face pillar, no-target ask; game 
   const origin=`http://127.0.0.1:${http.address().port}`,workspace='owner-proof',token=randomUUID();
   const relay=localRelay(http,workspace,token);
   const endpoint=endpointConfig();
-  const connector=new Connector({servers:[{id:'paper',...endpoint}],minIntervalMs:1});
+  const textRoot=mkdtempSync(join(tmpdir(),'owner-grounding-'));
+  t.after(()=>rmSync(textRoot,{recursive:true,force:true}));
+  const connector=new Connector({servers:[{id:'paper',...endpoint}],minIntervalMs:1,
+    textSafety:{root:textRoot,context:body=>({owner:f.data.owner.player,custody:`proof:${body}:${bridge.epoch}`,
+      available:body===f.body && bridge.ready,policy:{data_class:f.data.owner.data_class,
+        owner_online:bridge.states.get(body)?.data.owner.online===true,reply_allowed:true,mode:'strict-allowlist'}})}});
   const bridge=new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:f.body,chatOwner:f.data.owner.player});
   const backend=new WebSocket(origin.replace('http:','ws:')+`/v2/workspaces/${workspace}/aide/2/backend`,'aide.2');
   const received=[],answers=[],pending=new Map();let frontend;
@@ -41,7 +50,9 @@ test('Paper deictic commands: exact dig, come, face pillar, no-target ask; game 
   await once(backend,'open');backend.send(JSON.stringify({auth:{token}}));bridge.start();
   t.after(async()=>{bridge.stop();backend.terminate();relay.close();http.closeAllConnections();await new Promise(r=>http.close(r));});
   await until(()=>bridge.ready&&bridge.bodies.has(f.body)&&relay.ready,20000);
-  const controls=deckControls({sidecar:{error:assert.fail},relay,connector,bridge,body:f.body,owner:f.data.owner.player});
+  const sidecar=new Sidecar();sidecar.pinThread('owner-thread');
+  const controls=deckControls({sidecar,relay,connector,bridge,body:f.body,owner:f.data.owner.player});
+  const shownChat=[];f.o.bot.on('messagestr',s=>shownChat.push(s));
   const port=createModelPort({backend:recordedBackend({directory:new URL('../test/recordings/owner-grounding/',import.meta.url)})});
   const pace=()=>sleep(Math.max(connector.servers.get('paper').bodyGap,connector.servers.get('paper').connectionGap)+30);
   for(const source of ['game','deck'])for(const sample of cases){
@@ -61,6 +72,18 @@ test('Paper deictic commands: exact dig, come, face pillar, no-target ask; game 
     assert.deepEqual(JSON.parse(input.prompt).owner_snapshot,JSON.parse(groundingRequest(source,sample.line,{owner_snapshot:sample.snapshot}).prompt).owner_snapshot);
     const response=await port.dispatch({kind:'llm.complete',correlation_id:source+sample.name,payload:input});
     assert.deepEqual(response.payload.reply,sample.reply);const decision=response.payload.reply;
+    const expectedShown={break:'Target oak log at 0 79 3.',come:'Owner position: 0 78 0.',
+      pillar:'Target cell: 3 78 0.',nothing:'Which target do you mean? Look at it and try again.'}[sample.name];
+    await pace();const chatStart=shownChat.length;
+    const wording=(await request('act',{actuator:'mc_grounding',args:{body:f.body,
+      command_id:command.context.command_id,selection:decision.selection}})).result;
+    assert.equal(wording.source,'adapter',JSON.stringify(wording));
+    assert.equal(wording.result.status,'done',JSON.stringify(wording));
+    assert.equal(wording.result.code,'shown');
+    assert.equal(wording.result.evidence.shown,expectedShown);
+    await until(()=>shownChat.slice(chatStart).some(s=>s.includes(expectedShown)));
+    assert.ok(sidecar.snapshot().chat.some(m=>m.source==='adapter' && m.command_id===command.context.command_id && m.text===expectedShown),
+      'Deck renders receipt-proven shown wording for either ingress');
     let receipt=null;
     if(decision.kind==='action'){
       await pace();const reply=await request('act',{actuator:decision.op.replace('.','_'),args:{body:f.body,deadline_s:15,args:decision.args}});
@@ -70,7 +93,7 @@ test('Paper deictic commands: exact dig, come, face pillar, no-target ask; game 
     if(sample.name==='come')await agree(f,{x:0,y:78,z:0},1.1);
     if(sample.name==='pillar')for(const y of [78,79])await blockViews(f,{x:3,y,z:0},'minecraft:dirt');
     if(sample.name==='nothing'){assert.equal(receipt,null);await blockViews(f,{x:0,y:79,z:3},'minecraft:oak_log');}
-    answers.push({source,case:sample.name,snapshot:command.context.owner_snapshot,reply:decision.reply,receipt});
+    answers.push({source,case:sample.name,snapshot:command.context.owner_snapshot,reply:decision.reply,shown:wording.result.evidence.shown,receipt});
     await f.r.run('fill 3 78 0 3 79 0 air');
   }
   assert.equal(answers.length,8);console.log(JSON.stringify({proof:'Paper + AIDE sockets + recorded decisions; not live accuracy',answers}));
