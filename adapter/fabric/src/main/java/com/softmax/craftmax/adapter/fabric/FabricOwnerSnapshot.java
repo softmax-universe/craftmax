@@ -16,7 +16,9 @@ final class FabricOwnerSnapshot {
     private FabricOwnerSnapshot() {}
     static Map<String,Object> capture(ServerPlayer player, Function<Entity,String> entityId) {
         var eye=player.getEyePosition(); var look=player.getViewVector(1); var end=eye.add(look.scale(6));
-        var hit=player.level().clip(new ClipContext(eye,end,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,player));
+        // Bukkit's player.rayTraceBlocks uses OUTLINE with an empty shape context.
+        // Keep the native ports equal even for held-item-dependent scaffolding shapes.
+        var hit=player.level().clip(new ClipContext(eye,end,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,(Entity)null));
         Map<String,Object> target=null;
         double distance=6;
         if(hit.getType()==HitResult.Type.BLOCK && player.level().hasChunkAt(hit.getBlockPos())) {

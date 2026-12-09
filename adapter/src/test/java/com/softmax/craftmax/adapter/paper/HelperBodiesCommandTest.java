@@ -345,6 +345,9 @@ class HelperBodiesCommandTest {
         var result=new AtomicReference<Result>();
         helpers.handle(new Action("delegate-stop","mc.stop",body,5,Map.of(),grant),result::set);
         assertEquals("busy",result.get().code(),"delegate must never stop an owner's active movement");
+        helpers.handle(new Action("delegate-owner-pose-busy","mc.query",body,5,Map.of("what","owner"),grant),result::set);
+        assertEquals("busy",result.get().code());
+        assertFalse(result.get().evidence().containsKey("owner_snapshot"));
         verify(runner,never()).submit(any(),any());
         // Real runner: rejected owner submissions and synchronous queries must
         // not replace the authority of the accepted delegated movement.

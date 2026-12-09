@@ -97,6 +97,19 @@ class NativePortTest {
         var snapshot=body.ownerSnapshot();
         assertEquals("minecraft:short_grass",((Map<?,?>)snapshot.get("looking_at")).get("block"));
     }
+    @Test void ownerRayUsesPaperEmptyShapeContextForScaffolding() {
+        var pos=new BlockPos(3,65,1);
+        when(player.isHolding(net.minecraft.world.item.Items.SCAFFOLDING)).thenReturn(true);
+        when(level.clip(any())).thenAnswer(c->{
+            net.minecraft.world.level.ClipContext context=c.getArgument(0);
+            var state=Blocks.SCAFFOLDING.defaultBlockState();
+            var actual=context.getBlockShape(state,level,pos);
+            var expected=state.getShape(level,pos,net.minecraft.world.phys.shapes.CollisionContext.empty());
+            assertEquals(expected.toAabbs(),actual.toAabbs());
+            return BlockHitResult.miss(new net.minecraft.world.phys.Vec3(3,65,6),net.minecraft.core.Direction.NORTH,pos);
+        });
+        assertNull(body.ownerSnapshot().get("looking_at"));
+    }
     @Test @SuppressWarnings("unchecked")
     void stateRetainsAuthoritativeOwnerIdOnlineAndOfflineWithoutVisiblePosition() {
         doReturn(false).when(body).visible(any(),any(),anyDouble());
