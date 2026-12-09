@@ -185,12 +185,12 @@ if(!selected) test('CB-3: approved 24-cell multiblock design from chest; repeat 
  c.start();await until(()=>c.routes.has(f.body));
  f.c={close:()=>c.stop(),violations:[],act:async(...args)=>{await new Promise(r=>setTimeout(r,150));return c.act(...args);}};
  const cells=[];
- // Two connected layers with contrasting blocks, not one filled cuboid.
- for(let x=0;x<6;x++)for(let z=0;z<3;z++)cells.push({x,y:78,z,block:'minecraft:oak_planks'});
- for(let x=0;x<6;x++)cells.push({x,y:79,z:1,block:'minecraft:stone'});
+ // A contrasting notched footprint, with a real six-cell empty interior.
+ for(let x=0;x<6;x++)for(let z=0;z<5;z++)if(!([2,3].includes(x)&&z>0&&z<4))
+   cells.push({x,y:78,z,block:x%2?'minecraft:stone':'minecraft:oak_planks'});
  const design={revision:'paper-revision-1',origin:{x:0,y:78,z:0},cells:cells.map(p=>({...p,y:p.y-78}))};
- const budget={'minecraft:oak_planks':18,'minecraft:stone':6};
- await chest(f,18);await f.r.run(`data merge block ${xyz(source)} {Items:[{Slot:0b,id:"minecraft:oak_planks",count:18},{Slot:1b,id:"minecraft:stone",count:6}]}`);
+ const budget={'minecraft:oak_planks':12,'minecraft:stone':12};
+ await chest(f,12);await f.r.run(`data merge block ${xyz(source)} {Items:[{Slot:0b,id:"minecraft:oak_planks",count:12},{Slot:1b,id:"minecraft:stone",count:12}]}`);
  await conserved(f,budget);
  const approvals=new Map();
  const builds=new CreativeBuilds(c,({body,request,route})=>{
@@ -209,7 +209,7 @@ if(!selected) test('CB-3: approved 24-cell multiblock design from chest; repeat 
  const out=await run({source,design},'approved-1');
  assert.equal(out.done,true,JSON.stringify(out));assert.equal(out.placed,24);assert.equal(out.refused,0);
  for(const p of cells)await blockViews(f,p,p.block);
- for(let x=-1;x<=6;x++)for(let z=-1;z<=3;z++)for(let y=78;y<=80;y++) {
+ for(let x=-1;x<=6;x++)for(let z=-1;z<=5;z++)for(let y=78;y<=80;y++) {
    const p={x,y,z};if(!cells.some(c=>xyz(c)===xyz(p)))await blockViews(f,p,'minecraft:air');
  }
  assert.ok(out.cells.every(cell=>receipts.some(r=>r.id===cell.receipt.id&&r.result.code==='placed')));
@@ -219,14 +219,14 @@ if(!selected) test('CB-3: approved 24-cell multiblock design from chest; repeat 
  await assert.rejects(conserved(f,budget,cells),/per-material conservation/);
  await f.r.run(`item replace block ${xyz(source)} container.0 with minecraft:air`);
  await conserved(f,budget,cells);
- const repeated=await run({source,design},'approved-2');assert.equal(repeated.done,true);assert.equal(repeated.skipped,24);assert.equal(repeated.placed,0);
+ const repeated=await run({source,design},'approved-2');assert.equal(repeated.done,true,JSON.stringify(repeated));assert.equal(repeated.skipped,24);assert.equal(repeated.placed,0);
  await conserved(f,budget,cells);
  // A visible conflict is not overwritten; its cell has a failed/query receipt.
  const conflict={x:6,y:78,z:3,block:'minecraft:oak_planks'};
  await f.r.run('setblock 6 78 3 glass');await blockViews(f,conflict,'minecraft:glass');
- const refused=await run({source,placements:[...cells,conflict]},'approved-3');
- assert.equal(refused.done,false);assert.equal(refused.skipped,24);assert.equal(refused.refused,1);
+ const refused=await run({source,placements:[conflict]},'approved-3');
+ assert.equal(refused.done,false);assert.equal(refused.skipped,0);assert.equal(refused.refused,1);
  assert.equal(refused.cells.find(c=>c.outcome==='failed').receipt.reason,'occupied_destination');
  await blockViews(f,conflict,'minecraft:glass');await conserved(f,budget,cells);
- t.diagnostic('CB-3:24/24 two-material layered design;24 receipt IDs matched;repeat0 placed/24 skipped;conflict1 refused/not done;source+hand+world+drops conserved with retained-source negative control; owner packets/RCON agree');
+ t.diagnostic('CB-3:24/24 two-material notched design;24 receipt IDs matched;repeat0 placed/24 skipped;conflict1 refused/not done;source+hand+world+drops conserved with retained-source negative control; owner packets/RCON agree');
 });

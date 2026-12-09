@@ -1,3 +1,4 @@
+// @ts-check
 // Typed controller host. Clock, authorization and ordinary gated acts stay outside minds.
 import {randomUUID,createHash} from 'node:crypto';
 import {initialMemory,step} from '../../minds/core/index.js';
@@ -31,7 +32,7 @@ export function buildRequest(args) {
 }
 
 export class CreativeBuildJob {
-  #memory;#deliver;#valid;#deadline;#cells;#halt=null;#calls=0;#maxActions;#wake;#running=false;#settled=false;
+  #memory;#deliver;#valid;#deadline;#cells;#halt=null;#calls=0;#maxActions;#wake;#running=false;#settled=false;#stopTask=null;
   constructor({body,request,context,valid,deliver,deadline_s=300,maxActions=32768}) {
     if(!validBuildContext(context)||typeof valid!=='function'||typeof deliver!=='function'
       ||!Number.isInteger(deadline_s)||deadline_s<1||deadline_s>3600
@@ -49,17 +50,22 @@ export class CreativeBuildJob {
   get active(){return !this.#settled||!!this.#memory.stop;}
   // Called synchronously before an external Stop, disconnect or replacement.
   halt(code='cancelled'){this.#halt??=code;this.#wake?.();}
-  async stop() {
-    this.halt('cancelled');this.#memory.stop={unconfirmed:true};
-    const outcome=await this.#deliver({kind:'mc.stop',body:this.body,payload:{}},()=>true,true);
-    if(outcome?.source==='adapter'&&outcome.result?.status==='done'&&outcome.result.code==='stopped') {
-      this.#memory.stop=null;this.#settled=true;
-    }
-    return outcome;
+  #barrier() {
+    if(this.#stopTask)return this.#stopTask;
+    this.#memory.stop={unconfirmed:true};
+    this.#stopTask=Promise.resolve().then(()=>this.#deliver({kind:'mc.stop',body:this.body,payload:{}},()=>true,true))
+      .then(outcome=>{
+        if(outcome?.source==='adapter'&&outcome.result?.status==='done'&&outcome.result.code==='stopped') {
+          this.#memory.stop=null;this.#settled=true;
+        }
+        return outcome;
+      }).catch(()=>({source:'local'})).finally(()=>{this.#stopTask=null;});
+    return this.#stopTask;
   }
+  async stop() {this.halt('cancelled');return this.#barrier();}
   async run() {
     if(this.#running)throw fail('busy');this.#running=true;
-    const timer=setTimeout(()=>this.halt('timeout'),Math.max(0,this.#deadline-performance.now()));
+    const timer=setTimeout(()=>{this.halt('timeout');void this.#barrier();},Math.max(0,this.#deadline-performance.now()));
     try {
       const queue=this.actions;delete this.actions;
       while(!this.#halt) {
@@ -68,8 +74,8 @@ export class CreativeBuildJob {
         if(!queue.length) {
           if(this.#memory.job.status!=='waiting-material')break;
           await new Promise(resolve=>{
-            const timer=setTimeout(()=>{this.#wake=null;resolve();},1000);
-            this.#wake=()=>{clearTimeout(timer);this.#wake=null;resolve();};
+            const timer=setTimeout(()=>{this.#wake=null;resolve(undefined);},1000);
+            this.#wake=()=>{clearTimeout(timer);this.#wake=null;resolve(undefined);};
           });
           if(!this.#halt)queue.push(...this.#feed({kind:'job.tick',body:this.body}));
           continue;
@@ -99,9 +105,7 @@ export class CreativeBuildJob {
       }
       if(this.#halt&&!['cancelled','disconnected'].includes(this.#halt)) {
         // A reserved Stop is available even after the ordinary action budget.
-        const r=await this.#deliver({kind:'mc.stop',body:this.body,payload:{}},()=>true,true);
-        if(r?.source==='adapter'&&r.result?.status==='done'&&r.result.code==='stopped')this.#memory.stop=null;
-        else this.#memory.stop={unconfirmed:true};
+        if(this.#memory.stop||!this.#settled)await this.#barrier();
       }
     } catch {this.halt('uncertain');this.#memory.stop={unconfirmed:true};}
     finally{clearTimeout(timer);this.#settled=true;}

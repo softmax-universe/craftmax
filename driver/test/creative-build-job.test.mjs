@@ -80,3 +80,21 @@ test('design translation/normalization matches placements; invalid and mixed for
     {source,placements:Array(4097).fill(placements[0]),approval:'a'},{source,placements,approval:'x y'},
     {source,placements:[{...placements[0],block:'minecraft:door'}],approval:'a'}])assert.throws(()=>buildRequest(args),/invalid/);
 });
+test('expiry dispatches reserved Stop before a held native movement receipt is released',{timeout:4000},async()=>{
+ const w=world(),leg=deferred(),stop=deferred();let entered=false,stopping=false;
+ const j=w.job({deadline_s:1,deliver:async(a,admit)=>{
+   if(a.kind==='mc.stop'){stopping=true;await stop.promise;return w.deliver(a,admit);}
+   const r=await w.deliver(a,admit);if(a.kind==='mc.goto'){entered=true;await leg.promise;}return r;
+ }});
+ const running=j.run();await until(()=>entered);await until(()=>stopping);
+ assert.equal(j.snapshot().status,'timeout');assert.equal(j.snapshot().stop_unconfirmed,true);
+ stop.resolve();leg.resolve();const out=await running;assert.equal(out.done,false);assert.equal(out.placed,0);
+ assert.equal(w.calls.filter(a=>a.kind==='mc.goto').length,1);assert.equal(w.calls.filter(a=>a.kind==='mc.stop').length,1);
+});
+test('failed explicit Stop retains slot until a later confirmed Stop',async()=>{
+ const w=world();w.stock['minecraft:oak_planks']=0;let reject=true;
+ const j=w.job({deliver:async(a,admit)=>a.kind==='mc.stop'&&reject?{source:'local'}:w.deliver(a,admit)});
+ const running=j.run();await until(()=>j.snapshot().status==='waiting-material');await j.stop();await running;
+ assert.equal(j.active,true);assert.equal(j.snapshot().stop_unconfirmed,true);
+ reject=false;await j.stop();assert.equal(j.active,false);
+});

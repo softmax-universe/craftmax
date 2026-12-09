@@ -104,7 +104,7 @@ outcome, distinct from a controller progress projection.
     node --test driver/test/creative-build-job.test.mjs
     npm --prefix driver run conformance -- --suite build
 
-The existing build suite includes CB-3's approved 24-cell, two-material layered
+The existing build suite includes CB-3's approved 24-cell, two-material notched
 chest build through the production Connector, exact receipt-ID matching,
 repeat/skips, conflict/non-done, owner packet + RCON world checks and per-material
 source/hand/world/item conservation with a retained-source-extra-item negative
