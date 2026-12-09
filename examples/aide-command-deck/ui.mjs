@@ -52,7 +52,7 @@ export const sidecarHTML = String.raw`<!doctype html>
     .entry header strong { font-size:12px; }
     .action { border:1px solid var(--line); border-radius:6px; padding:6px 9px; margin:8px 0; background:var(--panel); }
     .action summary { color:var(--accent); font:12px/1.5 ui-monospace,Consolas,monospace; }
-    .action.bad summary { color:var(--bad); }
+    .action.bad summary { color:var(--danger); }
     .composer { position:sticky; bottom:0; background:var(--bg); border-top:1px solid var(--line); padding:12px 0 4px; margin-top:14px; }
     .composer .row { margin-top:7px; }
     .primary { color:#152017; background:var(--accent); border-color:var(--accent); font-weight:600; }
