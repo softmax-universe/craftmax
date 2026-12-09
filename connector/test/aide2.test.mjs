@@ -85,6 +85,34 @@ async function setup(t, options = {}) {
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
 
+test('pinned conversation scopes owner pose across state pull, push, events and fresh query',async t=>{
+  const {snapshot}=await import('./owner-grounding-recording.mjs');
+  const owner=example('body.appeared').params.data.owner.player;
+  const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1),chatOwner:owner}});
+  event(e,'body.appeared',p=>{p.body=bodyId(2);p.data.owner.player='p_otherowner';});
+  for(const [body,player] of [[bodyId(1),owner],[bodyId(2),'p_otherowner']])
+    event(e,'mc.state',p=>{p.body=body;p.data.owner.player=player;p.data.owner.snapshot=structuredClone(snapshot);});
+  await until(()=>b.states.size===2);
+  for(const args of [{},{body:bodyId(1)},{body:bodyId(2)}]) {
+    const response=await r.request('pull',{sensor:'mc_state',args});
+    assert.deepEqual(response.result.value.bodies.map(s=>s.body),args.body===bodyId(2)?[]:[bodyId(1)]);
+  }
+  assert.deepEqual((await r.request('pull',{sensor:'mc_bodies'})).result.value.bodies.map(s=>s.body),[bodyId(1)]);
+  await r.request('subscribe',{sensor:'mc_state',interval_ms:50});
+  await until(()=>r.messages.some(m=>m.method==='sense'&&m.params.sensor==='mc_state'));
+  for(const m of r.messages.filter(m=>m.method==='sense'&&m.params.sensor==='mc_state'))assert.deepEqual(m.params.value.bodies.map(s=>s.body),[bodyId(1)]);
+  await r.request('subscribe',{sensor:'mc_heard',interval_ms:50});
+  for(const [body,player] of [[bodyId(2),'p_otherowner'],[bodyId(1),owner]])
+    event(e,'mc.heard',p=>{p.body=body;p.data.player=player;p.data.text='Pip, break that';p.data.owner_snapshot=structuredClone(snapshot);});
+  await until(()=>r.messages.some(m=>m.method==='sense'&&m.params.sensor==='mc_heard'));
+  for(const m of r.messages.filter(m=>m.method==='sense'&&m.params.sensor==='mc_heard'))assert.deepEqual(m.params.events.map(s=>s.body),[bodyId(1)]);
+  const before=e.applications.length;
+  const denied=await r.request('pull',{sensor:'mc_query',args:{body:bodyId(2),deadline_s:10,args:{what:'owner'}}});
+  assert.equal(denied.error.data.code,'not_found');assert.equal(e.applications.length,before);
+  e.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:snapshot}}}));
+  const allowed=await r.request('pull',{sensor:'mc_query',args:{body:bodyId(1),deadline_s:10,args:{what:'owner'}}});
+  assert.deepEqual(allowed.result.value.result.evidence.owner_snapshot,snapshot);
+});
 test('recorded deictic decisions receive exact command snapshots through game and Deck', async t => {
   const {createModelPort,recordedBackend}=await import('../../minds/model-port/index.js');
   const {cases,groundingRequest}=await import('./owner-grounding-recording.mjs');

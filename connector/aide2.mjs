@@ -430,7 +430,7 @@ export class Aide2Bridge extends EventEmitter {
     if (method === 'pull' && params.sensor === 'mc_bodies') {
       const p = params.args === undefined ? {} : params.args;
       if (!object(p) || Object.keys(p).length > 0) throw refusal('invalid');
-      return { value: { bodies: [...this.bodies.values()] } };
+      return { value: { bodies: [...this.bodies.values()].filter(b=>this.#inOwnerScope(b.body)) } };
     }
     if (method === 'pull' && params.sensor === 'mc_state') {
       const p = params.args === undefined ? {} : params.args;
@@ -438,9 +438,9 @@ export class Aide2Bridge extends EventEmitter {
       if (p.body !== undefined) {
         if (!validateParams('mc.stop', { body: p.body, deadline_s: 1, args: {} }).ok) throw refusal('invalid');
         const st = this.states.get(p.body);
-        return { value: { bodies: st ? [st] : [] } };
+        return { value: { bodies: st && this.#inOwnerScope(p.body) ? [st] : [] } };
       }
-      return { value: { bodies: [...this.states.values()] } };
+      return { value: { bodies: [...this.states.values()].filter(b=>this.#inOwnerScope(b.body)) } };
     }
     if(method === 'pull' && params.sensor === 'mc_clear_status')return {value:this.clears.status(params.args)};
     if(method === 'act' && params.actuator === 'mc_clear') {
@@ -464,6 +464,7 @@ export class Aide2Bridge extends EventEmitter {
     if (!['started', 'completed'].includes(wait_for) || (op !== 'mc.follow' && envelope.wait_for !== undefined)) throw refusal('invalid');
     const p = method === 'act' ? normalizeAct(action) : action;
     if (!validateParams(op, p).ok) throw refusal('invalid');
+    if(op==='mc.query' && p.args.what==='owner' && !this.#inOwnerScope(p.body))throw refusal('not_found');
     if (wait_for === 'started' && p.deadline_s < p.args.seconds) throw refusal('invalid');
     if (!this.connector.routes.get(p.body)?.capabilities.ops.includes(op)) throw refusal('not_found');
     if(this.clears.active(p.body)) {
@@ -482,6 +483,7 @@ export class Aide2Bridge extends EventEmitter {
     const result = await (wait_for === 'started' ? Promise.race([confirmation, terminal]) : terminal);
     return method === 'pull' ? { value: result } : { result };
   }
+  #inOwnerScope(body) {return !this.chatBody || body===this.chatBody && this.owners.get(body)===this.chatOwner;}
   #prune() {
     let changed = false;
     for (const body of this.states.keys()) if (!this.connector.routes.has(body)) { this.states.delete(body); changed = true; }
@@ -526,7 +528,7 @@ export class Aide2Bridge extends EventEmitter {
     const sensor = aideName(method), held = this.subscriptions.get(sensor);
     if (held) {
       if (sensor === 'mc_state') held.changed = true;
-      else {
+      else if(this.#inOwnerScope(params.body) || method==='body.gone' && params.body===this.chatBody) {
         held.events.push({ server, ...structuredClone(params) });
         if (held.events.length > 64) { held.events.shift(); held.dropped++; }
       }
@@ -552,7 +554,7 @@ export class Aide2Bridge extends EventEmitter {
     if (wait > 0) { held.timer = setTimeout(() => { held.timer = null; this.#push(sensor); }, wait); return; }
     held.last = performance.now();
     const params = { sensor, seq: ++held.seq };
-    if (sensor === 'mc_state') { params.value = { bodies: [...this.states.values()] }; held.changed = false; }
+    if (sensor === 'mc_state') { params.value = { bodies: [...this.states.values()].filter(b=>this.#inOwnerScope(b.body)) }; held.changed = false; }
     else { params.events = held.events; params.dropped = held.dropped; held.events = []; held.dropped = 0; }
     try { this.#send({ jsonrpc: '2.0', id: randomUUID(), method: 'sense', params }); }
     catch { this.#disconnect(); }
