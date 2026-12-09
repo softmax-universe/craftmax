@@ -1,0 +1,39 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.preview",
+  "why": "confirmed requires approval",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "preview-invalid",
+    "result": {
+      "status": "done",
+      "code": "previewed",
+      "note": "",
+      "evidence": {
+        "preview": {
+          "state": "confirmed",
+          "id": "preview-example",
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "revision": "r1",
+          "source": {
+            "x": -6,
+            "y": 78,
+            "z": 7
+          },
+          "count": 1,
+          "cells": [
+            {
+              "x": 0,
+              "y": 78,
+              "z": 0,
+              "block": "minecraft:stone"
+            }
+          ],
+          "cursor": 0,
+          "next_cursor": null
+        }
+      }
+    }
+  }
+}

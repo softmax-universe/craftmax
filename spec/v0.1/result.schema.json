@@ -175,6 +175,9 @@
         },
         "lit": {
           "const": true
+        },
+        "preview": {
+          "$ref": "ops/mc.preview.json#/$defs/done/properties/evidence/properties/preview"
         }
       }
     }
@@ -219,7 +222,8 @@
             "given",
             "traded",
             "interacted",
-            "ignited"
+            "ignited",
+            "previewed"
           ]
         }
       }

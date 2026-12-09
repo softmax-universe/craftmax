@@ -2,7 +2,7 @@
 status: idea
 priority: medium
 issue: 144
-source: macromackie-minecraft-lab workspaces/minecraft/runtime/src/play-assets/skills/*/SKILL.md (26 cards); minecraft-connection/actions/ under workspaces/minecraft/shell/skills/ (*.mjs, building/logistics/survival playbooks)
+source: macromackie-minecraft-lab workspaces/minecraft/runtime/src/play-assets/skills/*/SKILL.md (26 cards); Minecraft connection actions under workspaces/minecraft/shell/ (22 *.mjs scripts, building/logistics/survival playbooks)
 created: 2026-12-09
 ---
 

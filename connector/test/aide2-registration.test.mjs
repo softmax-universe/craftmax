@@ -11,6 +11,19 @@ const contains = (text, fragments) => {
   for (const fragment of fragments) assert.ok(text.includes(fragment), `missing registration instruction: ${fragment}`);
 };
 
+test('blocker explanations are grounded in active tasks and receipts, not guessed settings', () => {
+  const reg = registration(connector());
+  for (const text of [reg.guide, sensor(reg, 'mc_state').description,
+    actuator(reg, 'mc_follow').description, actuator(reg, 'mc_reply').description]) {
+    contains(text, ['data.task', 'activity.operation', 'offer to cancel',
+      'away_work only governs work while the owner is offline',
+      'Never invent a setting', 'unknown', 'terminal mc_stop receipt']);
+  }
+  const fields = sensor(reg, 'mc_state').value.properties.bodies.items.properties;
+  assert.equal(fields.activity.properties.operation.type, 'string');
+  assert.ok(fields.activity.description.includes('not a terminal receipt'));
+});
+
 test('hello alone teaches generic consumers grounding, sensor access and receipt custody', () => {
   const reg = registration(connector());
   contains(reg.guide, ['Never guess body or player IDs', 'mc_state / body_appeared',
@@ -28,10 +41,13 @@ test('hello alone teaches generic consumers grounding, sensor access and receipt
   assert.equal(sensor(reg, 'body_appeared').pull, undefined);
   assert.equal(sensor(reg, 'mc_query').subscribe, undefined);
   assert.equal(actuator(reg, 'mc_query'), undefined);
+  assert.deepEqual(actuator(reg, 'mc_preview').args.anyOf[0].properties.args.properties.op.enum,
+    ['show','begin','append','commit','status'], 'model may draft/read; cleanup and lease operations stay trusted host only');
   contains(sensor(reg, 'mc_query').description, ['{body, deadline_s, args: {what: "inventory"}}']);
   for (const item of reg.actuators.filter(a => !['mc_clear'].includes(a.name))) {
     contains(item.description, ['discovered live body', 'advertises this operation', 'never guess IDs']);
     for (const branch of item.args.anyOf ?? [item.args]) {
+      assert.equal(branch.properties.preview_lease, undefined, 'native lease metadata is trusted-host only');
       contains(branch.properties.body.description, ['h_...', 'Never guess', 'ambiguous']);
       contains(branch.properties.deadline_s.description, ['maximum 60', 'advertised limits']);
     }
@@ -110,6 +126,20 @@ test('descriptive schemas retain strict nested/flat validation and query envelop
   assert.equal(reply({ body, args: { text: 'Hello' } }), true);
   assert.equal(reply({ body, text: '' }), false);
   assert.equal(reply({ body, text: 'Hello', player }), false);
+});
+
+test('preview advertised flat and nested forms validate every authoring branch, not custody',()=>{
+ const body='h_00000001',p={x:0,y:78,z:0},source={x:-6,y:78,z:7},upload='12345678-1234-1234-1234-123456789012';
+ const validate=new Ajv({strict:false}).compile(actuator(registration(connector()),'mc_preview').args);
+ for(const args of [{op:'show',source,revision:'v1',placements:[{...p,block:'minecraft:stone'}]},
+  {op:'begin',source,revision:'v1',count:1},{op:'append',upload,offset:0,placements:[{...p,block:'minecraft:stone'}]},
+  {op:'commit',upload},{op:'status',cursor:0}]) {
+  assert.equal(validate({body,deadline_s:10,...args}),true,JSON.stringify(validate.errors));
+  assert.equal(validate({body,deadline_s:10,args}),true,JSON.stringify(validate.errors));
+  assert.equal(validate({body,...args,unexpected:true}),false);
+ }
+ for(const op of ['consume','check','cancel'])assert.equal(validate({body,op}),false);
+ assert.equal(validate({body,op:'append',upload,offset:0,placements:[]}),false);
 });
 
 test('registration is deterministic, isolated from caller mutation and free of internal runtime names', () => {

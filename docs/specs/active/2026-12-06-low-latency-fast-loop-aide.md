@@ -4,7 +4,7 @@
 - **Created:** 2026-12-06
 - **Idea doc:** [docs/ideas/low-latency-fast-loop-aide.md](../../ideas/low-latency-fast-loop-aide.md)
 - **Subsystems:** `connector`, `examples`
-- **Sibling repos:** `softmax-universe/aide-harness-v4`, `softmax-universe/coglet` (`skills/minecraft/`)
+- **Generic harness dependency:** `softmax-universe/aide-harness-v4`; Minecraft skills and policies are owned here (`skills/cogent/`, `examples/aide-fast-loop/`) under the [consolidation spec](2026-12-09-minecraft-consolidation.md).
 
 ## 1. Problem
 

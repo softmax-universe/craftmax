@@ -12,7 +12,7 @@ const out=resolve(process.argv[2] ?? join(root,'dist'));
 const version=JSON.parse(readFileSync(join(root,'driver/kit/version.json'))).version;
 const stage=mkdtempSync(join(tmpdir(),'craftmax-kit-'));
 const kit=join(stage,`craftmax-conformance-${version}`);
-const excluded=new Set(['wire-log.test.mjs','run.mjs','repeat-faults.mjs','config.demo.json','build.mjs','build.test.mjs','haul.test.mjs','haul-owner-fixture.mjs','mine.test.mjs','mine-fixture.mjs']);
+const excluded=new Set(['wire-log.test.mjs','run.mjs','repeat-faults.mjs','config.demo.json','build.mjs','build.test.mjs','creative-preview.test.mjs','haul.test.mjs','haul-owner-fixture.mjs','mine.test.mjs','mine-fixture.mjs']);
 export const forbidden=['aide-harness','cogletd','coglet','coworld'];
 try {
   mkdirSync(kit,{recursive:true});

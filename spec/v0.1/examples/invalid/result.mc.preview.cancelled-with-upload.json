@@ -1,0 +1,21 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.preview",
+  "why": "cancelled must not contain upload",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "preview-invalid",
+    "result": {
+      "status": "done",
+      "code": "previewed",
+      "note": "",
+      "evidence": {
+        "preview": {
+          "state": "cancelled",
+          "upload": "upload-example"
+        }
+      }
+    }
+  }
+}

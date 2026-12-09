@@ -6,6 +6,7 @@ import {fixture,until,sleep,serverPos} from '../../driver/conformance/fixture.mj
 import {joinOwner} from '../../driver/src/owner.mjs';
 import {initialGuardMemory,guardStep} from '../../minds/core/index.js';
 import {GUARD_REPORT} from '../../minds/core/guard.js';
+import {fixtureClaim} from '../../driver/conformance/claim-fixture.mjs';
 
 // Partial #63: this is the guard portion, NOT T-JOB-team construction/timing.
 test('passive golem guard: actual stranger walks in, one private report, no physical action',{skip:process.env.CRAFTMAX_GUARD_PAPER!=='1',timeout:60000},async t=>{
@@ -21,10 +22,7 @@ test('passive golem guard: actual stranger walks in, one private report, no phys
   await f.r.run('tp Stranger 10.5 78 0.5');
   await until(()=>guest.bot.entity.position.x>10);
   // Pin actual fixture claim derivation rather than accepting owner/model geometry.
-  const adapter=await readFile(new URL('../../adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperBodies.java',import.meta.url),'utf8');
-  assert.match(adapter,/new RegionSelection.Point\(x-8, w.getMinHeight\(\), z-8\)/);
-  assert.match(adapter,/new RegionSelection.Point\(x\+7, w.getMaxHeight\(\)-1, z\+7\)/);
-  const claim={min:{x:-8,y:-64,z:-8},max:{x:7,y:319,z:7}};
+  const claim=await fixtureClaim();
   let memory=initialGuardMemory({body:f.body,owner:f.data.owner.player,claim,capabilities:f.data.capabilities});
   const ownerLines=[],guestLines=[],actions=[],tape=[];
   f.o.bot.on('messagestr',line=>ownerLines.push(line));guest.bot.on('messagestr',line=>guestLines.push(line));

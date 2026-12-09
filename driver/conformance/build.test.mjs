@@ -89,6 +89,7 @@ async function setup(t) {
 }
 const diagnosis=j=>JSON.stringify({status:j.status,phase:j.phase,placed:j.placed,target:j.target,failure:j.failure});
 const selected=process.env.CRAFTMAX_BUILD_ONLY;
+if(!selected)await import('./creative-preview.test.mjs');
 if(!selected||selected==='build-shape') test('T-JOB-build-shape: four named shapes at three sizes, exact blocks and hollow interiors',{timeout:600000},async t=>{
  const f=await setup(t);let cases=0,cells=0;
  for(const shape of ['floor','wall','hut','pillar'])for(const n of [3,4,5]) {
@@ -167,6 +168,12 @@ if(!selected) test('explicit mixed block list groups stacks, then repeated build
 });
 if(!selected) test('CB-2: every full-cube palette block from chest stock, no free materials',{timeout:600000},async t=>{
  const f=await setup(t);let checked=0;
+ // This catalog tests placement/conservation, not ambient vegetation growth:
+ // batch two puts dirt directly beside grass, which can spread before readback.
+ const tickRule=await f.r.run('gamerule randomTickSpeed');
+ const oldTickSpeed=tickRule.match(/: (\d+)$/)?.[1];assert.ok(oldTickSpeed,tickRule);
+ try {
+ await f.r.run('gamerule randomTickSpeed 0');
  for(let start=0;start<BUILD_BLOCKS.length;start+=27) {
   // Each batch is a separate measured fixture budget. Verify its leftovers before
   // removing them and its placed cells; the next batch then adds exactly two/item.
@@ -201,6 +208,7 @@ if(!selected) test('CB-2: every full-cube palette block from chest stock, no fre
   t.diagnostic(`palette ${checked}/${BUILD_BLOCKS.length}: wire placements, owner blocks/chest/equipment and per-slot RCON conservation agree`);
  }
  assert.equal(checked,BUILD_BLOCKS.length);assert.deepEqual(f.c.violations,[]);
+ } finally {await f.r.run(`gamerule randomTickSpeed ${oldTickSpeed}`);}
 });
 // CB-3 exercises the production Connector + local composite, not a privileged
 // conformance executor. RCON only arranges stock and observes independent state.
@@ -214,8 +222,16 @@ if(!selected) test('CB-3: approved 24-cell multiblock design from chest; repeat 
  const f=await setup(t);const old=f.c;old.close();await old.whenClosed();
  const config=JSON.parse(readFileSync(process.env.CRAFTMAX_CONFIG??new URL('./config.demo.json',import.meta.url),'utf8'));
  const ep=endpointConfig(config),root=mkdtempSync(join(tmpdir(),'cb3-paper-'));
+ // The production multi-server Connector speaks WS; preserve the matrix's
+ // authenticated encrypted adapter hop through the existing transparent bridge.
+ let url=ep.url;
+ if(new URL(url).protocol!=='ws:') {
+   const {FaultProxy}=await import('../src/faultproxy.mjs');
+   const proxy=await new FaultProxy({upstream:url,tls:ep.tls}).start();
+   t.after(()=>proxy.close());url=proxy.url;
+ }
  const receipts=[];
- const c=new Connector({servers:[{id:'reference',url:ep.url,token:ep.token}],minIntervalMs:1,
+ const c=new Connector({servers:[{id:'reference',url,token:ep.token}],minIntervalMs:1,
    textSafety:{root,context:()=>({owner:f.data.owner.player,available:true,
      policy:{data_class:'minor',reply_chars:{minor:512,adult:512},owner_online:true,reply_allowed:true}})},
    log:e=>{if(e.direction==='to_runtime'&&e.message.result)receipts.push(e.message);}});

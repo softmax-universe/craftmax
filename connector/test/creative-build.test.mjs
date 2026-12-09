@@ -62,6 +62,14 @@ test('real AIDE WebSocket starts typed job, polls exact receipt-linked cells, an
   assert.equal((await start()).error.data.code,'approval_required');
   const wrong=await relay.request('pull',{sensor:'mc_build_status',args:{body:'h_00000002',job_id:r.job_id}});assert.equal(wrong.error.data.code,'not_found');
 });
+test('model cannot cancel or consume even when native preview is advertised',async t=>{
+  const {c,e,relay}=await setup(t);c.routes.get(body).capabilities.ops.push('mc.preview');
+  for(const args of [{op:'cancel'},{op:'consume',approval:'owner-token',digest:'a'.repeat(64)},{op:'check',lease:'12345678-1234-1234-1234-123456789012',digest:'a'.repeat(64)}]) {
+    const out=await relay.request('act',{actuator:'mc_preview',args:{body,args}});
+    assert.ok(out.error);
+  }
+  assert.equal(e.applications.length,0);
+});
 test('bad/missing approval and invalid geometry have zero effects',async t=>{
   const {start,e}=await setup(t,{approve:()=>null});
   assert.equal((await start()).error.data.code,'approval_required');assert.equal(e.applications.length,0);
@@ -120,6 +128,169 @@ test('saturated Stop preserves failed reply IDs but permits bounded fresh recove
   assert.equal(b.builds.active(body),false);
   const count=e.applications.length;assert.deepEqual(await relay.request('act',params,'failed-stop'),failed);
   assert.deepEqual(await relay.request('act',params,'fresh-stop'),recovered);assert.equal(e.applications.length,count);
+});
+test('internal material barrier carries exact preview lease while explicit Stop never does',async t=>{
+  const lease='12345678-1234-1234-1234-123456789012';
+  const {start,w,b,e,relay}=await setup(t,{approve:()=>({previewLease:lease,context:contextFor(placements),valid:()=>true})});
+  const deliver=w.deliver;let refused=false;
+  w.deliver=async(a,...rest)=>{
+    if(a.kind==='mc.take'&&!refused){refused=true;w.stock['minecraft:oak_planks']=0;w.stock['minecraft:stone']=0;
+      return {source:'adapter',id:'empty',result:{status:'rejected',code:'no_item',note:'',evidence:{}}};}
+    return deliver(a,...rest);
+  };
+  const r=(await start()).result.result;
+  await until(()=>b.builds.status({body,job_id:r.job_id}).status==='waiting-material');
+  const internal=e.applications.filter(a=>a.method==='mc.stop');assert.equal(internal.length,1);assert.equal(internal[0].params.preview_lease,lease);
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});assert.equal(stopped.result.result.result.code,'stopped');
+  const explicit=e.applications.filter(a=>a.method==='mc.stop').at(-1);assert.equal(explicit.params.preview_lease,undefined);
+});
+test('real connector reserves bare emergency Stop even while automatic scoped receipt is held',async t=>{
+ const lease='12345678-1234-1234-1234-123456789012';let refresh=true;
+ const {start,b,e,relay,c}=await setup(t,{approve:()=>({previewLease:lease,context:contextFor(placements),valid:()=>true,refresh:async()=>{const was=refresh;refresh=false;return was;}})});
+ const respond=e.respond;let release,releaseBare;const received=[];
+ e.respond=async(ws,m)=>{
+  received.push(m);
+  if(m.method==='mc.stop') {
+   if(m.params.preview_lease){await new Promise(r=>release=r);}
+   else {await new Promise(r=>releaseBare=r);}
+  }
+  return respond(ws,m);
+ };
+ const job=(await start()).result.result;await until(()=>release);
+ const stopping=relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+ await until(()=>releaseBare);
+ const stops=received.filter(m=>m.method==='mc.stop');assert.equal(stops.length,2);
+ assert.equal(stops[0].params.preview_lease,lease);assert.equal(stops[1].params.preview_lease,undefined);
+ const duplicate=await c.act('mc.stop',body,{}, {safetyStop:true});assert.equal(duplicate.source,'local');assert.equal(duplicate.result.code,'paced');
+ const extraScope=await c.act('mc.stop',body,{}, {safetyStop:true,previewLease:lease});assert.equal(extraScope.result.code,'paced');
+ assert.equal(received.filter(m=>m.method==='mc.stop').length,2,'reserve is bounded, not unlimited bypass');
+ releaseBare();assert.equal((await stopping).result.result.result.code,'stopped');
+ assert.equal(b.builds.active(body),false);assert.equal(b.builds.status({body,job_id:job.job_id}).done,false);
+ release();
+});
+
+test('settling cleanup never swallows or delays the native explicit Stop receipt',async t=>{
+  let finish;const cleanup=new Promise(r=>finish=r);
+  const {start,b,e,relay}=await setup(t,{approve:()=>({context:contextFor(placements),valid:()=>true,release:()=>cleanup})});
+  const job=(await start()).result.result;
+  await until(()=>b.builds.status({body,job_id:job.job_id}).status==='settling');
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(stopped.result.result.result.code,'stopped');
+  assert.ok(e.applications.some(a=>a.method==='mc.stop'));
+  assert.equal(b.builds.active(body),false);finish();
+});
+test('replacement retires refused scoped Stop custody but retains history and current-route emergency Stop',async t=>{
+  let approvals=0;
+  const lease='12345678-1234-1234-1234-123456789012';
+  const {start,status,w,b,e,c,relay}=await setup(t,{approve:()=>{
+    const first=++approvals===1;
+    return {previewLease:first?lease:'22345678-1234-1234-1234-123456789012',context:contextFor(placements),valid:()=>true,refresh:async()=>!first};
+  }});
+  const respond=e.respond;
+  e.respond=async(ws,m)=>{
+    if(m.method==='mc.stop'&&m.params.preview_lease===lease) {
+      ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'authority_revoked',note:'retired lease',evidence:{}}}));return;
+    }
+    return respond(ws,m);
+  };
+  const old=(await start()).result.result;
+  await until(()=>b.builds.status({body,job_id:old.job_id}).stop_unconfirmed&&e.applications.some(a=>a.method==='mc.stop'));
+  assert.equal(b.builds.active(body),true,'unconfirmed Stop still fences its original live route');
+  const previous=c.routes.get(body);
+  e.announce(e.latest,body);
+  await until(()=>c.routes.has(body)&&c.routes.get(body)!==previous);
+  assert.equal(b.builds.active(body),false,'retired route cannot reserve the replacement body');
+  const retained=(await status(old.job_id)).result.value;
+  assert.equal(retained.done,false);assert.equal(retained.stop_unconfirmed,true,'history never fabricates a confirmed Stop');
+  const before=e.applications.filter(a=>a.method==='mc.stop').length;
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(stopped.result.result.source,'adapter');assert.equal(stopped.result.result.result.code,'stopped');
+  assert.equal(e.applications.filter(a=>a.method==='mc.stop').length,before+1);
+  assert.equal(e.applications.at(-1).params.preview_lease,undefined);
+  assert.equal(b.builds.status({body,job_id:old.job_id}).stop_unconfirmed,true);
+  w.stock['minecraft:oak_planks']=0;
+  const successor=(await start()).result.result;assert.notEqual(successor.job_id,old.job_id);
+  await until(()=>b.builds.status({body,job_id:successor.job_id}).status==='waiting-material');
+  assert.equal(b.builds.active(body),true);
+});
+test('current-route non-authority scoped Stop refusal still retires the transport',async t=>{
+  const {e,c}=await setup(t);
+  e.respond=async(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'busy',note:'current lease refusal',evidence:{}}}));
+  const out=await c.act('mc.stop',body,{}, {safetyStop:true,previewLease:'12345678-1234-1234-1234-123456789012'});
+  assert.equal(out.source,'adapter');assert.equal(out.result.code,'busy');
+  assert.equal(c.routes.has(body),false,'non-authority refusal is not proof of native quiescence');
+});
+test('bare emergency Stop authority refusal still retires the transport',async t=>{
+  const {e,c}=await setup(t);
+  e.respond=async(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'authority_revoked',note:'bare refusal',evidence:{}}}));
+  const out=await c.act('mc.stop',body,{}, {safetyStop:true});
+  assert.equal(out.source,'adapter');assert.equal(out.result.code,'authority_revoked');
+  assert.equal(c.routes.has(body),false,'bare Stop retains transport safety fence');
+});
+test('revoked automatic Stop preserves successor preview custody on the unchanged route',async t=>{
+  let release,scopedOutcome;
+  const lease='12345678-1234-1234-1234-123456789012';
+  const {start,b,e,c,relay}=await setup(t,{approve:()=>({previewLease:lease,context:contextFor(placements),valid:()=>true,refresh:async()=>false})});
+  const act=c.act.bind(c),respond=e.respond;
+  c.act=async(op,target,args,options)=>{
+    const out=await act(op,target,args,options);
+    if(op==='mc.stop'&&options?.previewLease===lease)scopedOutcome=out;
+    return out;
+  };
+  e.respond=async(ws,m)=>{
+    if(m.method==='mc.stop'&&m.params.preview_lease===lease){
+      await new Promise(r=>release=r);
+      ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'authority_revoked',note:'old preview custody replaced',evidence:{}}}));return;
+    }
+    return respond(ws,m);
+  };
+  const old=(await start()).result.result;await until(()=>release);
+  const current=c.routes.get(body),socket=e.latest;
+  // Native preview replacement does not emit body.appeared. The transport and
+  // route stay identical while the old lease loses authority over the new ghost.
+  release();await until(()=>scopedOutcome);
+  assert.equal(scopedOutcome.source,'adapter');assert.equal(scopedOutcome.result.code,'authority_revoked');
+  assert.equal(c.routes.get(body),current,'revoked lease has no authority to retire this route');
+  assert.equal(e.latest,socket,'successor ghost survives without reconnect');
+  assert.equal(b.builds.status({body,job_id:old.job_id}).stop_unconfirmed,true);
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(stopped.result.result.source,'adapter');assert.equal(stopped.result.result.result.code,'stopped');
+});
+test('late retired scoped Stop refusal cannot disconnect same-socket successor work',async t=>{
+  let approvals=0,release,scopedOutcome;
+  const lease='12345678-1234-1234-1234-123456789012';
+  const {start,w,b,e,c,relay}=await setup(t,{approve:()=>{
+    const first=++approvals===1;
+    return {previewLease:first?lease:'22345678-1234-1234-1234-123456789012',context:contextFor(placements),valid:()=>true,refresh:async()=>!first};
+  }});
+  const act=c.act.bind(c),respond=e.respond;
+  c.act=async(op,target,args,options)=>{
+    const out=await act(op,target,args,options);
+    if(op==='mc.stop'&&options?.previewLease===lease)scopedOutcome=out;
+    return out;
+  };
+  e.respond=async(ws,m)=>{
+    if(m.method==='mc.stop'&&m.params.preview_lease===lease) {
+      await new Promise(r=>release=r);
+      ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'authority_revoked',note:'old lease',evidence:{}}}));return;
+    }
+    return respond(ws,m);
+  };
+  const old=(await start()).result.result;await until(()=>release);
+  const previous=c.routes.get(body),socket=e.latest;
+  e.announce(socket,body);await until(()=>c.routes.has(body)&&c.routes.get(body)!==previous);
+  const current=c.routes.get(body);w.stock['minecraft:oak_planks']=0;
+  const successor=(await start()).result.result;assert.notEqual(successor.job_id,old.job_id);
+  await until(()=>b.builds.status({body,job_id:successor.job_id}).status==='waiting-material');
+  release();await until(()=>scopedOutcome);
+  assert.equal(scopedOutcome.source,'adapter');assert.equal(scopedOutcome.result.code,'authority_revoked');
+  assert.equal(c.routes.get(body),current,'old refusal cannot tear down the new route');
+  assert.equal(e.latest,socket,'no reconnect manufactured successor safety');
+  assert.equal(b.builds.active(body),true);
+  assert.equal(b.builds.status({body,job_id:old.job_id}).stop_unconfirmed,true);
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(stopped.result.result.source,'adapter');assert.equal(stopped.result.result.result.code,'stopped');
+  assert.equal(b.builds.active(body),false);
 });
 test('route replacement invalidates approval lease and no pending continuation crosses generations',async t=>{
   const {start,w,b,e,c}=await setup(t);w.stock['minecraft:oak_planks']=0;
