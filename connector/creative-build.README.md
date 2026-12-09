@@ -12,9 +12,9 @@ There is no model call, alternate block executor, free stock or overwrite path.
   other acts and world queries on that body until the job releases its slot;
   `mc_stop` remains available during work and material waits.
 - Registration requires all eight `BUILD_OPS` on at least one live body and a
-  trusted `buildApproval` port. Per-body support is rechecked at dispatch. No
-  approval port means no `mc_build` advertisement or admission. This is deliberate:
-  CB-3 does not implement CB-5's ghost/owner confirmation UI or claim it exists.
+  trusted `buildApproval` port, or advertised `mc.preview` for the built-in
+  [owner-confirmed ghost port](../adapter/preview.md). Per-body support is
+  rechecked at dispatch. Neither source means no advertisement/admission.
 - A model-supplied approval string is only a lookup key, never a grant. The host
   atomically consumes an actual owner confirmation bound to helper/session,
   request digest, revision, source, origin/cells, material bill and claim revision.
@@ -70,8 +70,8 @@ covers every design cell. `valid()` returns strictly true only while the origina
 owner/session/claim revision/approval is still current. It is checked before each
 operation and at Connector's final admission, not just when prompting/admitting.
 
-CB-5 can implement that port from its authenticated preview confirmations; tests
-use explicitly arranged trusted approval fixtures. This port does not accept a
+The built-in CB-5 port implements it using authenticated adapter confirmations;
+custom-port tests use explicitly arranged trusted approval fixtures. It does not accept a
 model, raw receipt, server-rule override or arbitrary reducer event.
 
 Ordinary build deliveries share a bounded serial dispatch lane across bodies,

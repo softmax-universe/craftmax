@@ -7,6 +7,9 @@ import { schemas, opNames, actionSchema } from './schema.mjs';
 
 const Ajv2020 = /** @type {typeof import('ajv/dist/2020.js').Ajv2020} */ (Ajv2020Module.default ?? Ajv2020Module);
 const ajv = new Ajv2020({ strict: false, allErrors: true });
+// Same model-facing authoring surface as AIDE. Lease custody and cleanup stay
+// on trusted session/connector paths, not tools supplied to a model.
+const previewAuthoringOps = Object.freeze(['show', 'begin', 'append', 'commit', 'status']);
 
 // MCP clients must not need access to our filesystem or schema URLs. Inline refs
 // (including nested constraints) relative to the containing schema's canonical ID.
@@ -29,6 +32,11 @@ export function actionTools(names = opNames(), lookup = actionSchema) {
   return names.map(op => {
     const schema = lookup(op);
     const args = inlineSchema(schema.properties.args, schema.$id);
+    if (op === 'mc.preview') {
+      args.properties.op.enum = [...previewAuthoringOps];
+      args.oneOf = args.oneOf.filter(branch => previewAuthoringOps.includes(branch.properties.op.const));
+      for (const key of ['approval', 'digest', 'lease']) delete args.properties[key];
+    }
     const envelope={
       body: { ...inlineSchema(schema.properties.body, schema.$id), description: 'Helper ID; optional only when exactly one helper is available.' },
       deadline_s: { ...inlineSchema(schema.properties.deadline_s, schema.$id), default: 10 },
@@ -64,6 +72,10 @@ export function createMcpServer(session) {
     const { name, arguments: input = {} } = request.params;
     const validate = validators.get(name);
     if (!validate) return failure(`unknown tool ${name}`);
+    // Enforce custody independently of discovery/schema validation: a caller
+    // may invoke a tool directly without ever requesting the advertised schema.
+    if (mapping.get(name) === 'mc.preview' && (typeof input.op !== 'string' || !previewAuthoringOps.includes(input.op)))
+      return failure('preview operation is not available to model-facing tools');
     if (!validate(input)) return failure(`invalid tool arguments: ${ajv.errorsText(validate.errors)}`);
     try {
       session.check();

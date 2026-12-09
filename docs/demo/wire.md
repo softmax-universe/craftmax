@@ -96,7 +96,7 @@ do not mix raw action sends with paced sends on a connection expecting a guarant
 
 ## One task at a time
 
-`mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.give`, `mc.view_container`, `mc.pickup`, `mc.clear_area`, `mc.fill_area` and `mc.blueprint` and all nine optional survival/farming operations are **tasks**: a helper runs one at a time. A task sent while another runs is `rejected` / `busy`. `mc.stop`, `mc.query`, `mc.reply`, `menu.open` and `villager.say` are **instant**: they are accepted at any time and don't interrupt a task (except that `mc.stop` cancels it).
+`mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.give`, `mc.view_container`, `mc.pickup`, `mc.clear_area`, `mc.fill_area` and `mc.blueprint` and all nine optional survival/farming operations are **tasks**: a helper runs one at a time. A task sent while another runs is `rejected` / `busy`. `mc.stop`, `mc.query`, `mc.preview`, `mc.reply`, `menu.open` and `villager.say` are **instant**: they are accepted at any time and don't interrupt a task (except that `mc.stop` cancels it).
 
 ## Events
 
@@ -157,8 +157,9 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.attack` | Hostile `mob`, optional `kill` | Authorized hostile attacked, requested kill confirmed (`attacked`) | `mob`, `killed` |
 | `mc.eat` | optional food `item` | Confirmed safe food consumed (`eaten`) | Actual `item`, `count` |
 | `mc.sleep` | none or complete `x,y,z` | Slept in an owned perceived bed and woke (`slept`) | `slept: true` |
+| `mc.preview` | Optional: `op` show/begin/append/commit/status/consume/check/cancel; show has `source`, <=256 world `placements`, `revision`; begin has `source`, `revision`, total `count` (1..4096); append has exact `upload`, next `offset`, <=256 `placements`; commit has `upload`; cancel optionally matches one expected `upload`, `approval` or `lease`; consume needs exact owner `approval` + `digest`; check needs `lease` + `digest`; status accepts `cursor` | Translucent draft mask/owner approval lifecycle (`previewed`); never places terrain or consumes stock | `preview`: uploading/upload/count/received until complete commit (no partial ghosts); then state/id/revision/digest/source/count, <=64 paged cells, next_cursor; confirmed approval or consumed lease/context. Owner confirms/edits through server UI, never wire-supplied player identity. |
 | `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities` or `clear_path` | The read-only question is answered (`queried`) | The answer in the result, not a separate event |
-| `mc.stop` | none | Always (`stopped`). The cancelled task gets its own result: `cancelled` / `stopped` | `cancelled` (the task's `id` or `null`) |
+| `mc.stop` | none; optional envelope `preview_lease` | Bare emergency Stop cancels current work (`stopped`); a scoped Stop requires the current lease and matching active-task lease, otherwise `rejected` / `authority_revoked` with no successor effects. The cancelled task gets its own result: `cancelled` / `stopped` | `cancelled` (the task's `id` or `null`) |
 | `mc.reply` | `text` | The owner was shown a line (`shown`) | `shown` (the text after moderation), `moderation` (`passed` or `rewritten`) |
 | `villager.say` | `villager`, `player`, `click`, `text` (1–1000 chars) | The clicker was shown one moderated answer (`shown`) | `shown`, `moderation` (`passed` or `rewritten`), exactly as for `mc.reply` |
 | `villager.move` | integer `x,y,z` | Ground-only arrival inside configured village bounds (`arrived`); one movement task per mobile villager | actual floored `pos` within one block |
@@ -167,6 +168,14 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `menu.open` | `title`, `items` (`slot`, `icon`, `label`, `job`, `params`) | The owner sees the chest menu (`menu_opened`) | `slots` (job item count, excluding Stop) |
 
 Behaviour the adapter guarantees:
+
+- **Preview custody.** `preview_lease` is optional envelope metadata on approved
+  ordinary build actions, never inside `args`. It binds live owner/session/claim,
+  exact cells/materials and source; leased takes cannot exceed the net material
+  bill. A stale/mismatched scoped Stop is refused before menu/task mutation.
+  Bare emergency Stop revokes all current preview custody. `mc.preview cancel`
+  may match one expected `upload`, `approval` or `lease`; absence succeeds without
+  mutating a successor, and confirmed custody rejects unscoped wire cancellation.
 
 - **Reach.** `mc.dig` and `mc.place` need the helper within 4 blocks of the target (`x`, `y`, `z`), with a clear line to it. The adapter doesn't move the helper for them; the runtime flies it there first.
 - **Break time** is the block's hardness × 1.5 s (× 5 for blocks that need a tool), which is the vanilla bare-hand time. The crack animation shows while it runs.
@@ -377,7 +386,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed` | See the table above |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
 | `rejected` | `owner_away` | Owner offline with away work off |
