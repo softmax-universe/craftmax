@@ -6,12 +6,14 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
   const live = () => {
     if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('Pinned helper/owner is not live');
   };
-  const admit = (method,params) => {
-    live();if(!relay.ready)throw Error('CraftMax conversation not ready');
-    const id = randomUUID();
-    // Never wait for Speaker completion or hold a per-turn UI lock: mid-turn chat is steering.
-    relay.request(method,params).catch(e=>sidecar.error({id,message:e.message}));
-    return {accepted:true,id,thread:relay.thread};
+  const admit = async (send) => {
+    live();
+    const id = randomUUID(), thread = bridge.thread, epoch = bridge.epoch;
+    // Await the RPC admission ACK, never Speaker completion or a per-turn lock.
+    // Local validation/capacity/send failures must not claim HTTP admission.
+    await send();
+    if (!bridge.ready || bridge.epoch !== epoch || bridge.thread !== thread) throw Error('Conversation replaced; do not replay');
+    return {accepted:true,id,thread};
   };
   const projectState = () => {
     const current = bridge.states.get(body);
@@ -22,8 +24,8 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
   };
   return {
     projectState,
-    chat:text=>admit('chat.send',{text,context:{body,owner}}),
-    cancel:()=>admit('chat.cancel',{}),
+    chat:text=>admit(()=>bridge.sendChat(text)),
+    cancel:()=>admit(()=>bridge.cancelChat()),
     history:async()=>{
       let after_seq=0,result,messages=[];
       for(let page=0;page<1000;page++) {

@@ -88,7 +88,7 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
   return {
     notices, get ready() {return !!backend && !!frontend && !!thread;}, get thread() {return thread;},
     request(method, params = {}) {
-      if (!['chat.send','chat.cancel','chat.history'].includes(method)) throw Error('Only shared-thread chat RPCs allowed');
+      if (method !== 'chat.history') throw Error('Only shared-thread history queries allowed');
       if (!backend || !frontend || !thread || closed) throw Error('CraftMax conversation not ready');
       if (pending.size >= 64) throw Error('Chat request capacity reached');
       const id = 'deck:'+randomUUID();

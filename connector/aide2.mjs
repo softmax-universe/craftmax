@@ -199,6 +199,20 @@ export class Aide2Bridge extends EventEmitter {
     this.connector.on('status', this.onStatus);
     this.connector.start(); this.#dial();
   }
+  /** Host-originated live conversation input. Context is pinned, never caller-owned.
+   * An acknowledgement is not a completed turn or a Minecraft action receipt.
+   */
+  sendChat(text) {
+    if (typeof text !== 'string' || !text.trim() || text.length > 4096) return Promise.reject(refusal('invalid'));
+    if (!this.ready || !this.chatBody || !this.connector.routes.has(this.chatBody) ||
+        this.owners.get(this.chatBody) !== this.chatOwner) return Promise.reject(refusal('closed'));
+    return this.#request('chat.send', { text, context: { body: this.chatBody, owner: this.chatOwner } });
+  }
+  /** Cancels conversation generation only; use mc.stop for a helper task. */
+  cancelChat() {
+    if (!this.ready) return Promise.reject(refusal('closed'));
+    return this.#request('chat.cancel', {});
+  }
   stop() {
     this.running = false; clearTimeout(this.retry); clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     this.connector.off('notification', this.onNotification);
@@ -210,7 +224,7 @@ export class Aide2Bridge extends EventEmitter {
     this.subscriptions.clear();
   }
   #reset() {
-    this.epoch++; this.ready = false; this.thread = null; this.chatSeq = 0;
+    this.epoch++; this.ready = false; this.thread = null; this.chatSeq = 0; this.observedChatSeq = 0;
     this.#clearSubscriptions();
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(refusal('closed')); }
     this.pending.clear(); this.answered.clear(); this.emergency=new Map();
@@ -288,7 +302,12 @@ export class Aide2Bridge extends EventEmitter {
     }
     // 0.6.0 notifications also have IDs. Method, not ID, owns dispatch.
     if (m.method === 'chat.message') { this.#chat(m.params); return; }
-    if (m.method === 'chat.state') return; // Status carries no action authority.
+    if (m.method === 'chat.state') {
+      // Read-only observation, never action authority or a completion receipt.
+      if (this.ready && m.params?.thread === this.thread && typeof m.params.busy === 'boolean')
+        this.emit('chat-state', { busy: m.params.busy });
+      return;
+    }
     if (m.method && m.id !== undefined) {
       if (!(typeof m.id === 'string' || Number.isSafeInteger(m.id))) throw Error('id');
       this.#answer(m); return;
@@ -326,9 +345,10 @@ export class Aide2Bridge extends EventEmitter {
     this.#request('hello', params).then(result => {
       if (this.epoch !== epoch) return;
       if (typeof result?.chat?.thread !== 'string') throw refusal('invalid');
-      if (this.thread !== result.chat.thread) this.chatSeq = 0;
+      if (this.thread !== result.chat.thread) { this.chatSeq = 0; this.observedChatSeq = 0; }
       this.thread = result.chat.thread;
       if (Number.isSafeInteger(result.chat.last_seq)) this.chatSeq = Math.max(this.chatSeq, result.chat.last_seq);
+      this.observedChatSeq = Math.max(this.observedChatSeq ?? 0, this.chatSeq);
       this.ready = true; this.registered = encoded;
       for (const sensor of this.subscriptions.keys()) this.#push(sensor);
       this.emit('status', { state: 'ready' });
@@ -515,7 +535,14 @@ export class Aide2Bridge extends EventEmitter {
   }
   #chat(params) {
     const message = params?.message;
-    if (!this.ready || !this.chatBody || params.thread !== this.thread || message?.role !== 'cogent' || !Number.isSafeInteger(message.seq) || message.seq <= this.chatSeq || typeof message.text !== 'string') return;
+    const epoch = this.epoch;
+    if (this.ready && params?.thread === this.thread && ['user', 'cogent'].includes(message?.role) &&
+        Number.isSafeInteger(message.seq) && message.seq > (this.observedChatSeq ?? 0) && typeof message.text === 'string') {
+      this.observedChatSeq = message.seq;
+      this.emit('chat-message', { seq: message.seq, role: message.role === 'cogent' ? 'assistant' : 'user', text: message.text });
+    }
+    // A synchronous observation listener may stop/replace the bridge.
+    if (this.epoch !== epoch || !this.ready || !this.chatBody || params?.thread !== this.thread || message?.role !== 'cogent' || !Number.isSafeInteger(message.seq) || message.seq <= this.chatSeq || typeof message.text !== 'string') return;
     this.chatSeq = message.seq;
     if (this.owners.get(this.chatBody) !== this.chatOwner || this.chatBusy) return;
     this.chatBusy = true;

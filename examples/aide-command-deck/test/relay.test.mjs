@@ -34,7 +34,7 @@ test('frontend-first startup waits for backend before admitting real bridge hell
   await wait(()=>bridge.ready && relay.ready);
   assert.equal(hellos,1);assert.equal(bridge.thread,'shared');
   const pending=Array.from({length:64},()=>relay.request('chat.history').catch(e=>e));
-  assert.throws(()=>relay.request('chat.send',{text:'unsent'}),/capacity/);
+  assert.throws(()=>relay.request('chat.history'),/capacity/);
   backend.close();for(const outcome of await Promise.all(pending))assert.match(outcome.message,/disconnected/);
 });
 test('authenticated local relay shares real bridge thread for UI and mc.heard, intercepts >64KiB history', {timeout:20000},async t=>{
@@ -67,15 +67,18 @@ test('authenticated local relay shares real bridge thread for UI and mc.heard, i
   const received=[];bridge.ws.on('message',data=>received.push(JSON.parse(data)));
   await wait(()=>bridge.ready && bridge.bodies.size===1);
   assert.equal(bridge.thread,'shared');assert.equal(store.thread,'shared');
-  await relay.request('chat.send',{text:'deck steering'});
+  await bridge.sendChat('deck steering');
   connector.emit('notification',{server:e.config.id,message:{method:'mc.heard',params:{body:bodyId(1),at:Date.now(),data:{player:owner,text:'in-game steering'}}}});
   await wait(()=>frames.filter(f=>f.message.method==='chat.send').length===2);
   const chats=frames.filter(f=>f.message.method==='chat.send');
   assert.equal(chats[0].frontend_id,chats[1].frontend_id);
   const history=await relay.request('chat.history');assert.equal(history.messages[0].text.length,100000);
-  assert.deepEqual(await relay.request('chat.cancel'),{cancelled:true});
+  assert.deepEqual(await bridge.cancelChat(),{cancelled:true});
   await new Promise(r=>setTimeout(r,20));assert.equal(bridge.ready,true);
-  assert.ok(!received.some(m=>m.id?.startsWith('deck:')),'internal response leaked onto bridge');
+  assert.ok(!received.some(m=>m.id?.startsWith('deck:')),'internal history response leaked onto bridge');
+  assert.ok(received.some(m=>m.id===chats[0].message.id),'bridge must own deck chat ACK custody');
+  assert.deepEqual(chats[0].message.params.context,{body:bodyId(1),owner});
+  for(const method of ['chat.send','chat.cancel'])assert.throws(()=>relay.request(method),/Only shared-thread/);
   assert.equal(frames.filter(f=>f.message.method==='hello').every(f=>f.message.params.app.id==='craftmax'),true);
   assert.ok(!frames.some(f=>f.message.params?.app?.id==='v4-demo'));
   for(let i=0;i<10;i++)send(front,{jsonrpc:'2.0',method:'chat.state',params:{thread:'shared',busy:false}});
