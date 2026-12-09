@@ -211,6 +211,11 @@ class EndpointTest {
         Client nextLegacy = connect();
         assertFalse(nextLegacy.call(plain).at("/result").has("extensions"));
         expectPoseEvents(nextLegacy, legacy, null, 1);
+        // Suppression must happen BEFORE sequence allocation, or the next legal
+        // event disconnects a strict legacy connector on a sequence gap.
+        endpoint.event("mc.heard", "h_test", JSON.convertValue(eventData("mc.heard.owner-flight"), new TypeReference<Map<String,Object>>() {}));
+        publish(source);
+        expectPoseEvents(nextLegacy, legacy, null, 5);
         nextLegacy.closeBlocking();
     }
 

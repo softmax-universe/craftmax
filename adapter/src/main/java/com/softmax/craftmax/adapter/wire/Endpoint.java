@@ -304,7 +304,7 @@ public final class Endpoint extends WebSocketServer {
     /** Publish from the server thread, after hello's result and before subsequent events. */
     public void event(String method, String body, java.util.Map<String, Object> data) {
         Conn c = publishing;
-        if (c != null && active.get() == c && c.ready && c.ws.isOpen()) {
+        if (c != null && active.get() == c && c.ready && c.ws.isOpen() && codec.publishable(method, data, c.ownerSnapshot)) {
             var frame = codec.sessionEvent(method, c.session.nextSeq(), System.currentTimeMillis(), body,
                 data, c.ownerSnapshot, cfg.stateBytesMax());
             if (frame != null) send(c, frame);
