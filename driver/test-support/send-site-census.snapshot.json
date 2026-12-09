@@ -1131,7 +1131,7 @@
   },
   "connector/area-clear.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "792410bb331d8b4a1f1649ab80538f9321ae43e2aceaa53c6ace36078fbd34eb",
+    "executableSignature": "3f1689dbf0ed512e8359963d42dbb9ecebb421a2b3607da483ee7e1ed3a5a547",
     "callsSignature": "0bb37a4228ea78f26cae3a390893bba5ff1f402b6315b155dc1bdc90771b1e6c",
     "callCount": 208,
     "sendSites": [

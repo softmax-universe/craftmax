@@ -72,6 +72,7 @@ test('native owner Stop retains its current cancelled child prefix without reviv
   const {status}=start({min:pos(0,1,0),max:pos(19,10,19)});await until(()=>c.calls.length===1);
   const a=c.calls[0];c.emit('notification',{server:'s',message:{method:'body.stopped',params:{body,data:{reason:'owner_stop',stop_epoch:'after'}}}});
   held.resolve(adapter(a,{status:'cancelled',code:'stopped',evidence:{changed:[{pos:pos(a.args.x,a.args.y,a.args.z),from:'minecraft:dirt',to:'minecraft:air'}],skipped:[],completed:1}}));
+  c.state({owner:{online:true,stop_epoch:'after'}});
   await until(()=>!status().stop_unconfirmed);await delay(5);
   assert.equal(status().status,'owner_stopped');assert.equal(status().cells_done,1);assert.equal(status().cells[0].receipt.status,'cancelled');
   assert.equal(c.calls.filter(a=>a.op==='mc.clear_area').length,1);

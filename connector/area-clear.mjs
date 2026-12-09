@@ -125,7 +125,7 @@ export class AreaClears {
     if(j.inflight){for(const cell of j.inflight.batch){cell.outcome='unknown';cell.receipt=null;}j.inflight=null;}
   }
   #cancel(j,code) {
-    if(!j.active)return;
+    if(!j.active||j.terminal)return;
     this.#fence(j);j.terminal=true;j.status=code;j.code=code;j.stop_unconfirmed=true;
     clearTimeout(j.timer);
     void this.#barrier(j,false);
