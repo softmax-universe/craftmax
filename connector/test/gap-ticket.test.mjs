@@ -21,10 +21,10 @@ test('gap uses canonical sink receipts and duplicate status across restart and l
   assert.equal(again.receipt.status, 'duplicate');
   await refreshFactoryTickets({ stateFile: options.stateFile, advertisedOps: ['mc.trade'], notify: async () => {} });
   const resolved = await fileFactoryTicket(options);
-  assert.equal(resolved.id, first.id);
-  assert.equal(resolved.receipt.status, 'duplicate');
+  assert.notEqual(resolved.id, first.id);
+  assert.equal(resolved.receipt.status, 'created');
   const rows = (await readFile(options.sink.path, 'utf8')).trim().split('\n').map(JSON.parse);
-  assert.equal(rows.length, 1);
+  assert.equal(rows.length, 2);
   assert.equal(rows[0].dedupe_key, 'craftmax:gap:mc.trade');
 });
 
@@ -114,8 +114,8 @@ test('legacy Factory file rows dedupe after local resolution without exposing lo
   assert.equal(first.duplicate, true);
   assert.equal(first.url, undefined);
   await refreshFactoryTickets({ stateFile: options.stateFile, advertisedOps: ['mc.trade'], notify: async () => {} });
-  assert.equal((await fileFactoryTicket(options)).id, 'legacy-42');
-  assert.equal((await readFile(options.sink.path, 'utf8')).trim().split('\n').length, 1);
+  assert.notEqual((await fileFactoryTicket(options)).id, 'legacy-42');
+  assert.equal((await readFile(options.sink.path, 'utf8')).trim().split('\n').length, 2);
   const fresh = await fileFactoryTicket({ ...options, request: 'dance', gap: { kind: 'synthesis_failed' } });
   assert.match(fresh.receipt.url, /^file:/);
   assert.equal(fresh.url, undefined, 'local receipt stays local, not in player chat');

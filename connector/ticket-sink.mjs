@@ -126,7 +126,7 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     if (!text(config.path, 4096)) throw Error('ticket file path required');
     destination = path.resolve(config.path);
     send = (ticket, record, _beforeWrite, resolvedTicketIds) => fileSubmit(destination, ticket,
-      legacyFile ? factoryRecordFor(ticket, record) : undefined, legacyFile ? resolvedTicketIds : []);
+      legacyFile ? factoryRecordFor(ticket, record) : undefined, resolvedTicketIds);
   } else if (kind === 'webhook') {
     destination = endpoint(config.url);
     if (config.bearerEnv !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(config.bearerEnv)) throw Error('invalid bearer env name');
@@ -194,7 +194,7 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     const ticket = validateInput(input);
     return serial(`${kind}:${destination}`, async () => {
       const prior = completed.get(ticket.dedupe_key);
-      if (prior && !(legacyFile && resolvedTicketIds.includes(prior.ticket_id))) return { ...prior, status: 'duplicate' };
+      if (prior && !(kind === 'file' && resolvedTicketIds.includes(prior.ticket_id))) return { ...prior, status: 'duplicate' };
       if (kind !== 'github') await beforeWrite();
       const result = await send(ticket, factoryRecord, beforeWrite, resolvedTicketIds);
       completed.set(ticket.dedupe_key, result);

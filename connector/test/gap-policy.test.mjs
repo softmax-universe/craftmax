@@ -112,3 +112,24 @@ test('policy clears preparation after confirmed pre-delivery ticket validation f
   options.config.factory.bodyKind = 'allay';
   assert.equal((await runPolicy(options)).status, 'ticketed');
 });
+
+test('default policy files a fresh ticket when a resolved capability disappears again', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'gap-policy-recurrence-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const taskFile = join(dir, 'task.json'), io = new FixtureAide();
+  const available = { ...config, factory: { capabilityMappings: { 'mc.trade': 'fixture_trade' } } };
+  const options = { io, config: available, taskFile, dataDir: join(dir, 'data'), synthesizedDir: join(dir, 'skills'), once: true };
+  const command = id => writeFile(taskFile, JSON.stringify({ id, text: 'trade', requester: config.owner }));
+  await command('first');
+  const first = await runPolicy(options);
+  io.reg.apps[0].actuators.push({ name: 'fixture_trade', args: { type: 'object' } });
+  await runPolicy({ ...options, config: available });
+  io.reg.apps[0].actuators.pop();
+  await command('second');
+  const second = await runPolicy({ ...options, config: available });
+  assert.notEqual(second.ticket.id, first.ticket.id);
+  assert.equal(second.ticket.receipt.status, 'created');
+  assert.equal((await runPolicy({ ...options, config: available })).ticket.id, second.ticket.id);
+  const rows = (await readFile(join(options.dataDir, 'factory-tickets.jsonl'), 'utf8')).trim().split('\n').map(JSON.parse);
+  assert.equal(rows.length, 2);
+});
