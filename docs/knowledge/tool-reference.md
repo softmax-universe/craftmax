@@ -350,7 +350,28 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
               "$ref": "../defs.json#/$defs/held_or_null"
             },
             "skipped": {
-              "$ref": "../defs.json#/$defs/skipped"
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "not_in_claim",
+                      "already_air",
+                      "filtered"
+                    ]
+                  },
+                  "pos": {
+                    "$ref": "../defs.json#/$defs/pos"
+                  }
+                },
+                "required": [
+                  "pos",
+                  "code"
+                ],
+                "type": "object"
+              },
+              "maxItems": 96,
+              "type": "array"
             }
           },
           "required": [
@@ -380,6 +401,16 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
     "args": {
       "additionalProperties": false,
       "properties": {
+        "blocks": {
+          "description": "Optional exact block allowlist; other observed blocks are skipped as filtered. Ordinary claim/reach/visibility gates apply before any read.",
+          "items": {
+            "$ref": "../defs.json#/$defs/resource_id"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
         "floor_y": {
           "description": "Protected floor block Y, inclusive: never read or dig cells with y <= floor_y. Use observed ground.pos.y for structure clearing; not the helper feet Y.",
           "maximum": 2047,
@@ -4568,6 +4599,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             },
             "player": {
               "$ref": "../defs.json#/$defs/player_id"
+            },
+            "stop_epoch": {
+              "description": "Opaque owner-menu Stop epoch. Stable per body incarnation until Stop, including while disconnected; reference adapter always emits it.",
+              "maxLength": 36,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [
@@ -4915,7 +4952,14 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "type": "string"
         },
         "skipped": {
-          "$ref": "defs.json#/$defs/skipped"
+          "anyOf": [
+            {
+              "$ref": "defs.json#/$defs/skipped"
+            },
+            {
+              "$ref": "ops/mc.clear_area.json#/$defs/done/properties/evidence/properties/skipped"
+            }
+          ]
         },
         "slept": {
           "const": true

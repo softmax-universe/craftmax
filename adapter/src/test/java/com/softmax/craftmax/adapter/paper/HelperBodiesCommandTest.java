@@ -402,6 +402,98 @@ class HelperBodiesCommandTest {
         assertFalse(ownerState.containsKey("pos"));
     }
 
+    private static Object field(Object target, String name) throws Exception {
+        var f = target.getClass().getDeclaredField(name); f.setAccessible(true); return f.get(target);
+    }
+    @SuppressWarnings("unchecked")
+    private void clickStop(HelperBodies helpers, String body, boolean disconnected) throws Exception {
+        JobMenus menus = (JobMenus)field(helpers, "menus");
+        var inventory = mock(org.bukkit.inventory.Inventory.class);
+        var view = mock(org.bukkit.inventory.InventoryView.class);
+        when(view.getTopInventory()).thenReturn(inventory);
+        // Install the server-owned view; no client item data supplies the Stop authority.
+        var type = Class.forName(JobMenus.class.getName() + "$Menu");
+        var constructor = type.getDeclaredConstructors()[0]; constructor.setAccessible(true);
+        ((Map<UUID,Object>)field(menus, "menus")).put(owner.getUniqueId(),
+            constructor.newInstance(body, owner.getUniqueId(), inventory, Map.of()));
+        if (disconnected) menus.disconnected();
+        var server = mock(Server.class); var scheduler = mock(BukkitScheduler.class);
+        when(plugin.getServer()).thenReturn(server); when(server.getScheduler()).thenReturn(scheduler);
+        var click = mock(org.bukkit.event.inventory.InventoryClickEvent.class);
+        when(click.getWhoClicked()).thenReturn(owner); when(click.getView()).thenReturn(view);
+        when(click.getClick()).thenReturn(org.bukkit.event.inventory.ClickType.LEFT);
+        when(click.getRawSlot()).thenReturn(26);
+        menus.click(click);
+        verify(click).setCancelled(true);
+        // A second packet against this consumed view must not rotate the epoch again.
+        menus.click(click);
+    }
+    @Test @SuppressWarnings("unchecked")
+    void ownerMenuStopPublishesEpochBarrierBeforeSynchronousCancellationReceipt() throws Exception {
+        HelperBodies helpers = new HelperBodies(plugin); command(helpers, owner, "spawn", "Pip");
+        Object body = ((Map<String,Object>)field(helpers, "bodies")).values().iterator().next();
+        String id = (String)field(body, "id"), initial = (String)field(body, "stopEpoch");
+        assertEquals(initial, UUID.fromString(initial).toString());
+        when(spawned.getFirst().getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
+        var endpoint = mock(Endpoint.class); when(endpoint.statePerSMax()).thenReturn(10);
+        field(helpers, "endpoint", endpoint); field(helpers, "connection", new Object());
+        var order = new ArrayList<String>(); var stopped = new AtomicReference<Map<String,Object>>();
+        doAnswer(call -> { order.add("event"); stopped.set(call.getArgument(2)); return null; })
+            .when(endpoint).event(eq("body.stopped"), eq(id), anyMap());
+        var port = mock(com.softmax.craftmax.adapter.core.BodyPort.class);
+        when(port.canRoam(any())).thenReturn(true);
+        when(port.position()).thenReturn(new com.softmax.craftmax.adapter.core.Vec3(0, 77, 0));
+        var runner = new com.softmax.craftmax.adapter.core.TaskRunner(port, () -> 0L, (task, pos) -> {});
+        field(body, "runner", runner);
+        runner.submit(new Action("active", "mc.goto", id, 30, Map.of("x", 4, "y", 77, "z", 0)), result -> {
+            order.add("receipt"); assertEquals("cancelled", result.status()); assertEquals("stopped", result.code());
+            assertNotNull(stopped.get(), "Stop barrier must exist before the receipt can wake a controller");
+        });
+        assertEquals("active", runner.activeId());
+        clickStop(helpers, id, false);
+        assertEquals(List.of("event", "receipt"), order);
+        String epoch = (String)field(body, "stopEpoch");
+        assertNotEquals(initial, epoch); assertEquals(epoch, UUID.fromString(epoch).toString());
+        assertEquals(Map.of("reason", "owner_stop", "stop_epoch", epoch), stopped.get());
+        assertNull(runner.activeId());
+        verify(endpoint, never()).event(eq("menu.chosen"), anyString(), anyMap());
+        var state = body.getClass().getDeclaredMethod("state"); state.setAccessible(true);
+        assertEquals(epoch, ((Map<String,Object>)((Map<String,Object>)state.invoke(body)).get("owner")).get("stop_epoch"));
+    }
+    @Test @SuppressWarnings("unchecked")
+    void idleAndDisconnectedStopEpochSurvivesReconnectButNotBodyReincarnation() throws Exception {
+        HelperBodies helpers = new HelperBodies(plugin); command(helpers, owner, "spawn", "Pip");
+        Object body = ((Map<String,Object>)field(helpers, "bodies")).values().iterator().next();
+        String id = (String)field(body, "id"), initial = (String)field(body, "stopEpoch");
+        when(spawned.getFirst().getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
+        var endpoint = mock(Endpoint.class); when(endpoint.statePerSMax()).thenReturn(10);
+        field(helpers, "endpoint", endpoint);
+        var appeared = new AtomicReference<Map<String,Object>>();
+        doAnswer(call -> { appeared.set(call.getArgument(2)); return null; })
+            .when(endpoint).event(eq("body.appeared"), eq(id), anyMap());
+        Object session = mock(com.softmax.craftmax.adapter.core.Session.class);
+        helpers.opened(session);
+        assertEquals(initial, ((Map<String,Object>)appeared.get().get("owner")).get("stop_epoch"));
+        ((com.softmax.craftmax.adapter.core.TaskRunner)field(body, "runner")).submit(
+            new Action("runtime-stop", "mc.stop", id, 5, Map.of()), result -> assertEquals("stopped", result.code()));
+        assertEquals(initial, field(body, "stopEpoch"), "runtime mc.stop is not an owner-menu Stop");
+        verify(endpoint, never()).event(eq("body.stopped"), anyString(), anyMap());
+        clickStop(helpers, id, false); String idleEpoch = (String)field(body, "stopEpoch");
+        assertNotEquals(initial, idleEpoch);
+        helpers.closed(session); clearInvocations(endpoint);
+        clickStop(helpers, id, true); String offlineEpoch = (String)field(body, "stopEpoch");
+        assertNotEquals(idleEpoch, offlineEpoch);
+        verifyNoInteractions(endpoint); // No queued/replayed Stop event while disconnected.
+        helpers.opened(mock(com.softmax.craftmax.adapter.core.Session.class));
+        assertEquals(offlineEpoch, ((Map<String,Object>)appeared.get().get("owner")).get("stop_epoch"));
+        assertEquals(offlineEpoch, field(body, "stopEpoch"));
+        verify(endpoint, never()).event(eq("body.stopped"), anyString(), anyMap());
+        helpers.unloaded(new EntitiesUnloadEvent(mock(Chunk.class), List.of(spawned.getFirst())));
+        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(mock(Chunk.class), List.of(spawned.getFirst())));
+        Object replacement = ((Map<String,Object>)field(helpers, "bodies")).get(id);
+        assertNotSame(body, replacement); assertNotEquals(offlineEpoch, field(replacement, "stopEpoch"));
+    }
+
     @Test void gotoHudUsesOwnerDescriptionForOmittedTarget() {
         assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of())));
         assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("player","p_owner"))));
