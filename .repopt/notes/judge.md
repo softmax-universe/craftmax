@@ -20,7 +20,7 @@
 
 ## Physical and native proof
 
-- Fabric: test unload-safe pickup, cross-half policy lock/loot and snapshot dismissal; no stale state/roster writes. Native max Y is inclusive.
+- Fabric: full13 on real `demo/fabric-server.sh`; require protection jar/replacement-position proof, physics-enabled owners. Unload/cross-half/snapshot fences stay native; max Y inclusive.
 
 - OWN17 capture: distinguish current `product-away` full volatile checkpoints from historical `reference-away` durable projection. Require both classes, real return summary, then stopped ports and exact guarded commands; matching failed prefixes are not story passes.
 
@@ -55,7 +55,7 @@
 - SDK changes require isolated production tarball install + strict installed-package TypeScript tests (without @types/ws), driver safety/kit tests, and SDK-aware send census. Inspect package-export traversal and exact snapshot delta: moving send sites must not hide them behind the npm boundary. Image context must include SDK runtime exports/schemas.
 - Readiness: a passing legacy YAML runner is not product custody. Require explicit reviewed product readiness plus every selected ID under both classes with zero skips; default story-map CLI fails known deferrals before starting Paper. Preserve all exact remaining IDs on partial closeout. Away replay must preserve normalized receipts and durable checkpoint continuity, including discard/dropText controls; per-step arbitrary state resets are not chained replay.
 - Limits replay must compare full shard accounts/receipts/candidates/barriers and recorded time, not just one helper grounding memory; test restoration during pending cross-helper replacement and Stop.
-- Cogent E2E: deterministic provider is not live inference; require shown receipts and real registration refresh.
+- Cogent E2E: deterministic provider is not live inference; require exact shown receipts and real registration refresh. Paper restart must restore the owner before discovery wakes ticket chat; test delayed/failed rejoin, never retry rejected chat. Tested Coglet pin lives in the demo README/CI (strict delegation metadata).
 - Wall replay must retain clarification and nested build checkpoints, real receipts and host IDs, not core-only output.
 - Recovery replay must preserve killed-process prefixes before effects and real initialization inputs, never splice arbitrary checkpoints or invent receipts for deliberately undispatched decisions.
 - Voice: interleave tool-receipt responses with new VAD input, delay native rounds beyond two seconds, and enqueue fresh ambient audio during user speech; none may drop Stop, lose accepted input or restart TTS over the speaker.

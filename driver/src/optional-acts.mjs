@@ -36,7 +36,7 @@ export function planOptional(op, args) {
   return cells.sort((a, b) => (op === 'mc.clear_area' ? b.y - a.y : a.y - b.y) || a.x - b.x || a.z - b.z);
 }
 
-function validateCompositeReceipt(op, args, cells, r) {
+export function validateCompositeReceipt(op, args, cells, r) {
   const e = r.evidence;
   const invalidReceipt = () => { throw new Error('invalid optional receipt: contradictory progress'); };
   if (r.status === 'rejected') {

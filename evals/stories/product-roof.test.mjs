@@ -6,8 +6,8 @@ import {storyFactory} from './factory.mjs';
 import {assertRoofLaunchGate} from './product-roof-contract.mjs';
 import {storyBinding} from '../replay/story-census.mjs';
 const source=readFileSync(new URL('../../stories/US-OWN-05.yaml',import.meta.url),'utf8');
-test('roof exact catalog, factory and explicit replay deferral',async()=>{
- const s=parseStory(source);assert.equal(s.fixture,'paper-product-roof');assert.equal(typeof await storyFactory(s.fixture),'function');assert.equal(storyBinding(s).mode,'unsupported');
+test('roof exact catalog, factory and fixed replay binding',async()=>{
+ const s=parseStory(source);assert.equal(s.fixture,'paper-product-roof');assert.equal(typeof await storyFactory(s.fixture),'function');assert.equal(storyBinding(s).mind,'product-roof');
  for(const mutate of [s=>s.id='US-OWN-04',s=>s.steps.pop(),s=>s.steps[0].expect.placed=199,s=>s.timeoutMs=360001]){const s=parseStory(source);mutate(s);assert.throws(()=>parseStory(JSON.stringify(s)));}
 });
 for(const [mode,wallMs,rate] of [['required',100000,120],['optional',80000,150]])test(`${mode} launch threshold exact, slower fails`,()=>{

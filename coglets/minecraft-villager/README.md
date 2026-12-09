@@ -112,6 +112,11 @@ wall-clock sampling or randomness are used by the guest.
   teardown; deliver `village.shutdown` to retire pending guest plans. Shutdown or
   removal of configuration is terminal for that installation, including late
   model replies. Do not revive it by restoring identical configuration.
+- Emit terminal private-process receipts only after guest/WAMR, locked WAL,
+  router/SQLite and Tokio teardown. Both native executables return the receipt
+  through `process::finish` before writing it to inherited stdout. The parent's
+  original exchange deadline still bounds cleanup; its separate one-second
+  clean-OS-exit check remains mandatory (an ACK followed by exit 7 is failure).
 - Boot owned disposable Paper 1.21.8 with the Demo Village preset and host cap 3;
   refuse occupied ports/existing worlds and tear down only owned processes.
 
