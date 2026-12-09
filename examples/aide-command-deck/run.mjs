@@ -14,6 +14,7 @@ import { Sidecar, createSidecarHandler, observeController } from './sidecar.mjs'
 import { sidecarHTML } from './ui.mjs';
 import { factorySnapshot } from './factory.mjs';
 import { deckControls } from './controls.mjs';
+import { configuredVoice } from './voice.mjs';
 
 export async function launch(env = process.env) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
@@ -53,7 +54,7 @@ export async function launch(env = process.env) {
       }}});
     bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner});
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
-    handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,
+    handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,voice:configuredVoice(env),
       getState:()=>sidecar.snapshot().state,getTasks:()=>sidecar.snapshot().tasks,
       selectHelper:requested=>{if(requested!==body)throw Error('This deck is host-pinned; restart with another CRAFTMAX_BODY');return {body};}});
     const { Controller } = await import(pathToFileURL(join(harness,'controller/controller.ts')));

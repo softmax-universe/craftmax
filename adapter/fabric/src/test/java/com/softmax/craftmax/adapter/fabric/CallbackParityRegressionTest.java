@@ -124,6 +124,37 @@ class CallbackParityRegressionTest {
         menu.clicked(0,0,ContainerInput.PICKUP,p);assertNull(age.get());
         verify(r.endpoint,never()).event(eq("menu.chosen"),anyString(),anyMap());
     }
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "heard,kill-release", "clicked,kill-release", "heard,stop", "clicked,stop",
+        "heard,replacement", "clicked,replacement", "heard,socket-only", "clicked,socket-only",
+        "heard,disconnect", "clicked,disconnect", "heard,unchanged", "clicked,unchanged"
+    })
+    void ownerInstructionRetainsOriginalSocketAndGenerationAcrossAgeCallback(String input,String mode) {
+        r.state.helpers.put(b.helper.id(),b.helper);
+        var originalSession=r.connection;long generation=b.generation();
+        age.set(()->{
+            switch(mode){
+                case "kill-release" -> {kill(b.helper.id(),true);kill(b.helper.id(),false);}
+                case "stop" -> assertEquals("stopped",stop().code());
+                case "replacement" -> r.opened(new Object());
+                // Isolate the socket fence independently of opened()'s cancellation.
+                case "socket-only" -> r.connection=new Object();
+                case "disconnect" -> r.closed(originalSession);
+                case "unchanged" -> { }
+                default -> fail(mode);
+            }
+        });
+        if(input.equals("heard"))r.heard(p,"Pip, move that block");else r.clicked(p,b.entity);
+        assertNull(age.get(),"must reach the real age provider");
+        if(mode.equals("unchanged")) {
+            assertEquals(generation,b.generation());assertSame(originalSession,r.connection);
+            verify(r.endpoint).event(eq("mc."+input),eq(b.helper.id()),argThat(data->data.get("owner_snapshot")!=null));
+        } else {
+            assertTrue(b.generation()!=generation || r.connection!=originalSession);
+            verify(r.endpoint,never()).event(eq("mc."+input),anyString(),anyMap());
+        }
+    }
     Map<String,Object> speech(String token){return Map.of("villager","h_villager","player",b.ownerId(),"click",token,"text","Hello");}
     @ParameterizedTest @ValueSource(strings={"private-unload","private-remove","ambient-unload","ambient-remove","private-replace","ambient-replace"})
     void speechCannotEscapeRetiredOrRemovedNpc(String mode) {

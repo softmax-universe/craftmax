@@ -115,7 +115,7 @@ test('recorded Pi transport is fixture-only and cannot enter a product host',()=
 });
 
 test('Command Deck stays inventoried and product-unreachable even after snapshot refresh',()=>{
-  for(const name of ['run','controls','relay','sidecar','ui','factory','outcome']) {
+  for(const name of ['run','controls','relay','sidecar','ui','factory','voice','voice-ui','outcome']) {
     const file=`examples/aide-command-deck/${name}.mjs`;
     assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
     assert(!census.reachable.has(file),file);

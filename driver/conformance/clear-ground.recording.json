@@ -1,0 +1,37 @@
+{
+  "kind": "authored-recorded-tool-replies",
+  "instruction": "Clear all the stone structures",
+  "context": "Observed stone surface y=76; three stone structure cells in x=2..3,y=77..78,z=0. The second tool box deliberately overlaps the floor to exercise adapter protection.",
+  "turns": [
+    {
+      "op": "mc.query",
+      "args": {
+        "what": "ground"
+      }
+    },
+    {
+      "op": "mc.clear_area",
+      "args": {
+        "x": 2,
+        "y": 77,
+        "z": 0,
+        "x2": 3,
+        "y2": 78,
+        "z2": 0,
+        "floor_y": 76
+      }
+    },
+    {
+      "op": "mc.clear_area",
+      "args": {
+        "x": 2,
+        "y": 78,
+        "z": 0,
+        "x2": 3,
+        "y2": 75,
+        "z2": 0,
+        "floor_y": 76
+      }
+    }
+  ]
+}

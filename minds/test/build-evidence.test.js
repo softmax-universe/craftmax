@@ -35,7 +35,7 @@ test('impossible diagonal arrival rejected while valid floored negative cells ac
  assert.equal(s.memory.job.status,'running');
 });
 test('plain material palette rejects unsupported oriented/stateful/reference-unsupported IDs',()=>{
- for(const b of ['minecraft:bricks','minecraft:stone_bricks','minecraft:sand','minecraft:oak_stairs','minecraft:chest'])assert.throws(()=>expandBuild({source,placements:[{x:0,y:78,z:0,block:b}]}));
+ for(const b of ['minecraft:oak_log','minecraft:stone_slab','minecraft:sand','minecraft:oak_stairs','minecraft:chest'])assert.throws(()=>expandBuild({source,placements:[{x:0,y:78,z:0,block:b}]}));
 });
 test('contradictory placement never advances completion and successful duplicate cannot revive it',()=>{
  const r=reach('place'),before=clone(r.memory);

@@ -802,15 +802,17 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             // Fixed adapter-owned text only. Do not retain the utterance or an
             // interaction for a future connection, even when this is a whisper.
             if (connection == null) { resting(b); continue; }
-            Map<String, Object> data = grounding(b); data.put("text", bounded);
             Player speaker = Bukkit.getPlayer(owner);
             if (speaker == null || !speaker.getWorld().equals(b.entity.getWorld())) continue;
+            // Do not capture the owner's private gaze for a delegated utterance.
+            Map<String, Object> data = b.owner.equals(owner) ? grounding(b) : new LinkedHashMap<>();
+            data.put("data_class",dataClass(b.owner)); data.put("text",bounded);
             data.put("player", playerId(owner));
             data.put("owner_pos", point(speaker.getLocation()).wire());
             // Delegates retain legacy speaker grounding, never receive the owner's gaze.
             if (!b.owner.equals(owner)) {
                 data.remove("owner_snapshot");
-                var ray = speaker.rayTraceBlocks(6, FluidCollisionMode.NEVER);
+                var ray = OwnerSnapshot.legacyRay(speaker);
                 var hit = ray == null ? null : ray.getHitBlock();
                 Map<String,Object> looking = hit == null ? null : new LinkedHashMap<>(point(hit.getLocation()).wire());
                 if (looking != null) looking.put("block",hit.getType().getKey().toString());

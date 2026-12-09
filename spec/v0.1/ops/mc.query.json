@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.query.json",
   "title": "mc.query params",
-  "description": "Read-only question, answered in this result (no separate observation event).",
+  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -28,6 +28,7 @@
             "inventory",
             "entities",
             "clear_path",
+            "ground",
             "owner"
           ]
         }
@@ -67,6 +68,7 @@
                 "inventory",
                 "entities",
                 "clear_path",
+                "ground",
                 "owner"
               ]
             },
@@ -125,6 +127,30 @@
             "clear": {
               "type": "boolean"
             },
+            "ground": {
+              "description": "Local solid support sample; null when unavailable. Not a natural-terrain classification.",
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "pos",
+                    "block"
+                  ],
+                  "properties": {
+                    "pos": {
+                      "$ref": "../defs.json#/$defs/pos"
+                    },
+                    "block": {
+                      "$ref": "../defs.json#/$defs/resource_id"
+                    }
+                  }
+                }
+              ]
+            },
             "owner_snapshot": {
               "oneOf": [
                 {
@@ -178,6 +204,14 @@
                   },
                   {
                     "required": [
+                      "ground"
+                    ],
+                    "properties": {
+                      "ground": {}
+                    }
+                  },
+                  {
+                    "required": [
                       "owner_snapshot"
                     ],
                     "properties": {
@@ -221,6 +255,14 @@
                     ],
                     "properties": {
                       "clear": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "ground"
+                    ],
+                    "properties": {
+                      "ground": {}
                     }
                   },
                   {
@@ -272,6 +314,14 @@
                   },
                   {
                     "required": [
+                      "ground"
+                    ],
+                    "properties": {
+                      "ground": {}
+                    }
+                  },
+                  {
+                    "required": [
                       "owner_snapshot"
                     ],
                     "properties": {
@@ -315,6 +365,69 @@
                     ],
                     "properties": {
                       "entities": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "ground"
+                    ],
+                    "properties": {
+                      "ground": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "owner_snapshot"
+                    ],
+                    "properties": {
+                      "owner_snapshot": {}
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "properties": {
+                "what": {
+                  "const": "ground"
+                },
+                "ground": {}
+              },
+              "required": [
+                "ground"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "blocks"
+                    ],
+                    "properties": {
+                      "blocks": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "inventory"
+                    ],
+                    "properties": {
+                      "inventory": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "entities"
+                    ],
+                    "properties": {
+                      "entities": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "clear"
+                    ],
+                    "properties": {
+                      "clear": {}
                     }
                   },
                   {
@@ -370,6 +483,14 @@
                     ],
                     "properties": {
                       "clear": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "ground"
+                    ],
+                    "properties": {
+                      "ground": {}
                     }
                   }
                 ]
