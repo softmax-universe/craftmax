@@ -2,6 +2,7 @@ import {readFile, readdir} from 'node:fs/promises';
 import {validateProductRoofStory} from './product-roof-contract.mjs';
 import {validateProductPolicyStory} from './product-policy-contract.mjs';
 import {validateProductTeamStory} from './product-team-contract.mjs';
+import {validateProductDropStory} from './product-drop-contract.mjs';
 import {parseDocument} from 'yaml';
 import {validateScript} from '../runner.mjs';
 import {validateGuardStory} from './product-guard-contract.mjs';
@@ -33,6 +34,7 @@ export function validateStory(s) {
   }
   if(s.fixture==='paper-product-policy')return validateProductPolicyStory(s);
   if(s.fixture==='paper-product-team')return validateProductTeamStory(s);
+  if(s.fixture==='paper-product-drop')return validateProductDropStory(s);
   if(s.fixture==='paper-product-roof')return validateProductRoofStory(s);
   if(s.fixture==='paper-product-guard')return validateGuardStory(s);
   if(s.fixture==='paper-product-progress')return validateProgressStory(s);

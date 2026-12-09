@@ -805,7 +805,7 @@
       "tolerance": 0
     },
     "catalog.executable": {
-      "value": 33,
+      "value": 34,
       "tier": "fast",
       "direction": "higher",
       "tolerance": 0
@@ -2317,7 +2317,7 @@
       "tolerance": 0
     },
     "stories.passed": {
-      "value": 33,
+      "value": 34,
       "tier": "stories",
       "direction": "higher",
       "tolerance": 0
@@ -2616,6 +2616,18 @@
       "direction": "higher",
       "tolerance": 0
     },
+    "stories.US-MIN-05.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-MIN-05.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
     "stories.US-OWN-20.assertions": {
       "value": 3,
       "tier": "stories",
@@ -2737,6 +2749,7 @@
       "US-GOL-03",
       "US-MIN-02",
       "US-MIN-04",
+      "US-MIN-05",
       "US-NBR-01",
       "US-NBR-02",
       "US-NBR-03",

@@ -20,6 +20,7 @@ test('exhaustive shared registry resolves every executable catalog fixture',asyn
   'paper-product-roof':['../stories/product-roof.mjs','productRoofSession'],
   'paper-product-policy':['../stories/product-policy.mjs','productPolicySession'],
   'paper-product-team':['../stories/product-team.mjs','productTeamSession'],
+  'paper-product-drop':['../stories/product-drop.mjs','productDropSession'],
   'paper-product-transfer':['../stories/product-transfer.mjs','productTransferSession'],
   'paper-product-observations':['../stories/product-observations.mjs','productObservationsSession']
  };

@@ -8,6 +8,8 @@ import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {AgentSession} from '../../driver/src/agent-session.mjs';
 import {endpointConfig} from '../../driver/src/client.mjs';
+import {joinOwner} from '../../driver/src/owner.mjs';
+import {productDropExpectations,productDropViews} from './product-drop-contract.mjs';
 import {productFixture} from './product-fixture.mjs';
 import {injectedTextDrop} from './injected-text-drop.mjs';
 import {withTeamHost} from './product-team-control.mjs';
@@ -28,6 +30,9 @@ export async function collectProductDrop({dataClass='minor',signal=AbortSignal.t
   process.env.HOME=dir;process.env.CRAFTMAX_PROXY_URL=proxy.url;process.env.CRAFTMAX_KIT_TRACE=trace;
   const rotation=rotateStoryWireTrace(trace);cleanup.push(()=>rotation.close());
   const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass}),messages=[];
+  const witness=await joinOwner({host:process.env.MC_HOST??'127.0.0.1',port:Number(process.env.MC_PORT??25665),username:'StoryWitness',signal});cleanup.push(()=>witness.quit());
+  await f.r.run('gamemode creative StoryWitness');await f.r.run('tp StoryWitness -3 78 -3');
+  const foreign=[];witness.bot.on('messagestr',s=>foreign.push(s));
   f.o.bot.on('messagestr',s=>messages.push(s));await f.r.run('tp Owner -6 78 -6');
   const auditFile=process.env.CRAFTMAX_ACTION_LOG??path.join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/actions.jsonl'),baseline=rows(auditFile).length;
   const reports=[];
@@ -66,6 +71,8 @@ export async function collectProductDrop({dataClass='minor',signal=AbortSignal.t
   const events=proxy.events;assert.equal(events.filter(e=>e.kind==='injected-not-server').length,1);
   assert.equal(events.filter(e=>e.kind==='forwarded'&&e.text===shortage).length,0,'durable ban must prevent reconstructed shortage crossing socket');
   assert.deepEqual(events.filter(e=>e.kind==='forwarded').map(e=>e.text),[completion,completion]);
+  assert.deepEqual(foreign.filter(s=>s.startsWith(`${f.data.name}: `)),[],'completion is owner-private');
+  assert.equal(f.o.lastError,null);assert.equal(witness.lastError,null);
   const all=readStoryWireTrace(trace),sent=all.filter(r=>r.direction==='out'&&r.message.params?.body===f.body),audit=rows(auditFile).slice(baseline);
   const injected=events.find(e=>e.kind==='injected-not-server');
   assert.equal(sent.filter(r=>r.message.method==='mc.reply'&&r.message.params.args.text===shortage).length,1);
@@ -73,16 +80,29 @@ export async function collectProductDrop({dataClass='minor',signal=AbortSignal.t
   for(const r of sent.filter(r=>r.message.id!==injected.id)){
    const records=audit.filter(a=>a.id===r.message.id),receipts=all.filter(a=>a.direction==='in'&&a.message.id===r.message.id&&a.message.result);
    assert.equal(records.length,1);assert.equal(receipts.length,1);assert.deepEqual(records[0].result,receipts[0].message.result);assert.equal(records[0].result.status,'done');
+   if(r.message.method==='mc.reply'){
+    assert.equal(records[0].result.code,'shown');assert.equal(records[0].result.evidence.shown,completion);
+   }
   }
   assert.equal(sent.filter(r=>r.message.method==='mc.place').length,8);
   passed=true;return {scope:'labelled injected transport drop; NOT actual moderator counts',dataClass,injectedDrops:1,actualModeratorDrops:0,
-   durableNoResend:true,freshSessions:2,physicalCells:8,privateShownCompletions:2,reports};
+   durableNoResend:true,freshSessions:2,physicalCells:8,privateShownCompletions:2,reports,
+   shortageSends:sent.filter(r=>r.message.method==='mc.reply'&&r.message.params.args.text===shortage).length,
+   private:true,auditMatches:true,injectedAbsent:true,worldExact:true,conserved:8,noDrops:true};
  }finally{
   const errors=[];for(const fn of cleanup.reverse())try{await fn();}catch(e){errors.push(e);}
   for(const [k,v] of Object.entries(old))if(v===undefined)delete process.env[k];else process.env[k]=v;
   if(passed)fs.rmSync(dir,{recursive:true,force:true});else console.error(`private injected-drop trace retained: ${trace}`);
   if(errors.length)throw new AggregateError(errors,'drop cleanup failed');
  }
+}
+export function productDropSession(story,{dataClass='minor'}={}){
+ productDropExpectations(story.id);let preparation,closed=false;
+ return {async collect(step,{signal}){
+  if(closed)throw Error('drop story closed');
+  preparation??=collectProductDrop({dataClass,signal});
+  return productDropViews(await preparation)[step.view];
+ },async close(){closed=true;try{await preparation;}catch{}}};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{console.log(JSON.stringify(await collectProductDrop({dataClass:process.argv[2]??'minor'})));}catch(error){console.error(error.stack);process.exitCode=1;}
