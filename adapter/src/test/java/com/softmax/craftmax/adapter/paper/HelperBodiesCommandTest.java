@@ -139,11 +139,19 @@ class HelperBodiesCommandTest {
         var publish=HelperBodies.class.getDeclaredMethod("state",body.getClass());publish.setAccessible(true);
         publish.invoke(helpers,body);assertEquals(1,events.size());
         String epoch=(String)((Map<?,?>)events.getFirst().get("owner")).get("presence_epoch");assertNotNull(epoch);
+        var moderator=mock(com.softmax.craftmax.adapter.core.DemoModerator.class);
+        when(moderator.moderate(anyString(),any())).thenReturn(new com.softmax.craftmax.adapter.core.Moderator.Decision("Hello","passed"));field(helpers,"moderator",moderator);
+        var menus=(JobMenus)field(helpers,"menus");var inventory=mock(org.bukkit.inventory.Inventory.class);var view=mock(org.bukkit.inventory.InventoryView.class);
+        when(owner.getOpenInventory()).thenReturn(view);when(view.getTopInventory()).thenReturn(inventory);
+        var menuType=Class.forName(JobMenus.class.getName()+"$Menu");var ctor=menuType.getDeclaredConstructors()[0];ctor.setAccessible(true);
+        ((Map<UUID,Object>)field(menus,"menus")).put(owner.getUniqueId(),ctor.newInstance(id,owner.getUniqueId(),inventory,Map.of(),(java.util.function.BooleanSupplier)()->true,new Object()));
+        var duringClose=new AtomicReference<Result>();
+        doAnswer(c->{helpers.handle(new Action("reply-during-quit","mc.reply",id,5,Map.of("text","Hello","owner_presence_epoch",epoch)),duringClose::set);return null;}).when(owner).closeInventory();
+        clearInvocations(owner);
         var quit=mock(org.bukkit.event.player.PlayerQuitEvent.class);when(quit.getPlayer()).thenReturn(owner);helpers.quit(quit);
+        assertEquals("no_owner_online",duringClose.get().code());verify(owner,never()).sendMessage(any(net.kyori.adventure.text.Component.class));doNothing().when(owner).closeInventory();
         var join=mock(org.bukkit.event.player.PlayerJoinEvent.class);when(join.getPlayer()).thenReturn(owner);helpers.joined(join);
         assertEquals(1,events.size(),"quit/join are coalesced by the existing limiter");
-        var moderator=mock(com.softmax.craftmax.adapter.core.DemoModerator.class);
-        when(moderator.moderate(anyString(),any())).thenReturn(new com.softmax.craftmax.adapter.core.Moderator.Decision("Hello","passed"));
         field(helpers,"moderator",moderator);var result=new AtomicReference<Result>();clearInvocations(owner);
         helpers.handle(new Action("stale-presence","mc.reply",id,5,Map.of("text","Hello","owner_presence_epoch",epoch)),result::set);
         assertEquals("no_owner_online",result.get().code());verify(owner,never()).sendMessage(any(net.kyori.adventure.text.Component.class));
@@ -313,6 +321,7 @@ class HelperBodiesCommandTest {
     }
 
     @Test void nestedOpenCloseCannotRestoreAnOuterEmptyMenuView() throws Exception {
+        for(boolean existing:List.of(false,true)) {
         var port=mock(JobMenus.Port.class);when(port.valid(anyString(),any())).thenReturn(true);when(port.custody(anyString())).thenReturn(()->true);
         var moderator=mock(com.softmax.craftmax.adapter.core.DemoModerator.class);var menus=new JobMenus(plugin,moderator,port);
         var inventory=mock(org.bukkit.inventory.Inventory.class);var view=mock(org.bukkit.inventory.InventoryView.class);
@@ -320,18 +329,22 @@ class HelperBodiesCommandTest {
         bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
         bukkit.when(()->Bukkit.createInventory(isNull(),eq(27),any(net.kyori.adventure.text.Component.class))).thenReturn(inventory);
         var nested=new java.util.concurrent.atomic.AtomicBoolean();
+        when(moderator.moderate(anyString(),any())).thenReturn(new com.softmax.craftmax.adapter.core.Moderator.Decision("Jobs","passed"));
+        try(var stacks=mockConstruction(org.bukkit.inventory.ItemStack.class,(stack,context)->when(stack.getItemMeta()).thenReturn(mock(org.bukkit.inventory.meta.ItemMeta.class)))) {
+        if(existing)menus.open(new Action("initial","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("menu_opened",r.code()));
+        clearInvocations(owner);
         when(moderator.moderate(anyString(),any())).thenAnswer(call->{
             if(nested.compareAndSet(false,true)) {
-                menus.open(new Action("inner","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("menu_opened",r.code()));
+                if(!existing)menus.open(new Action("inner","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("menu_opened",r.code()));
                 menus.close(owner.getUniqueId());
             }
             return new com.softmax.craftmax.adapter.core.Moderator.Decision("Jobs","passed");
         });
-        try(var stacks=mockConstruction(org.bukkit.inventory.ItemStack.class,(stack,context)->when(stack.getItemMeta()).thenReturn(mock(org.bukkit.inventory.meta.ItemMeta.class)))) {
             menus.open(new Action("outer","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("unsupported",r.code()));
         }
         assertTrue(((Map<?,?>)field(menus,"menus")).isEmpty());assertTrue(((Map<?,?>)field(menus,"views")).isEmpty());assertTrue(((Map<?,?>)field(menus,"opening")).isEmpty());
-        verify(owner,times(1)).openInventory(inventory);
+        assertTrue(((Map<?,?>)field(menus,"revisions")).isEmpty());verify(owner,times(existing?0:1)).openInventory(inventory);
+        }
     }
     @Test void menuChoiceRetainsOriginCustodyThroughReentrantInventoryClose() throws Exception {
         for (String mode : List.of("none","host","body","all","disconnect","replacement")) {
