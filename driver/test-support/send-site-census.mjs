@@ -151,6 +151,15 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
   for (let index = 0; index < pending.length; index++) {
     const file = pending[index];
     if (modules.has(file)) continue;
+    // The pack's vendored parser is a third-party dependency, like npm Acorn.
+    // Inventory its complete bytes, not every nested parser invocation (which
+    // makes repeated graph mutants quadratic in the generated parser AST).
+    // This exact path is still hash-ratcheted; no directory-wide vendor bypass.
+    if (file === 'skills/cogent/vendor/acorn.mjs') {
+      modules.set(file, { file, classification: 'reviewed-dependency', entry: false,
+        executableSignature: createHash('sha256').update(sources.get(file)).digest('hex'), calls: [], imports: [] });
+      continue;
+    }
     let ast;
     try { ast = acorn.parse(sources.get(file), {ecmaVersion: 'latest', sourceType: 'module', locations: true, allowHashBang: true}); }
     catch (error) { errors.push(`${file}: AST parse failed: ${error.message}`); continue; }

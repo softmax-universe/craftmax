@@ -12,10 +12,11 @@ import {createLoopback} from './aide-loopback.mjs';
 import {createOffline} from './offline.mjs';
 import {recallRequest,novelRequest,gapRequest,source,renderChat,ticketAlias} from './demo-scenarios.mjs';
 import {until} from './support.mjs';
+import {runPolicy,atomicJSON} from '../../skills/cogent/policy.mjs';
+import {FixtureAide,config as fixtureConfig} from '../../skills/cogent/tests/fixture.mjs';
+import {OPERATIONS} from '../../skills/cogent/adapter.mjs';
 const json=async p=>JSON.parse(await readFile(p,'utf8'));
 export async function runDemo(options={}) {
-  const load=name=>import(new URL(`../../skills/cogent/${name}`,import.meta.url));
-  const [{runPolicy,atomicJSON},{FixtureAide,config:fixtureConfig},{OPERATIONS}]=await Promise.all([load('policy.mjs'),load('tests/fixture.mjs'),load('adapter.mjs')]);
   const out=options.out?resolve(options.out):await mkdtemp(join(tmpdir(),'cogent-e2e-'));
   // Explicit output must be create-only, including empty dirs and dangling symlinks.
   // Never reuse checkpoints, skills or tickets from an uncertain prior execution.

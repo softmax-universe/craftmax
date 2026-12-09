@@ -3,11 +3,10 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { until } from './session.mjs';
 
+import { MinecraftRunner } from '../../skills/cogent/runner.mjs';
+import { skills } from '../../skills/cogent/library.mjs';
+import { T } from '../../skills/cogent/_toolbox.js';
 export async function fastPolicy(session) {
-  const load = file => import(new URL(`../../skills/cogent/${file}`, import.meta.url));
-  const [{ MinecraftRunner }, { skills }, { T }] = await Promise.all([
-    load('runner.mjs'), load('library.mjs'), load('_toolbox.js'),
-  ]);
   // A single-block demo command uses the same receipt-aware primitive as the
   // reusable skills. It is deliberately not a new prose/intent router.
   const library = { ...skills, 'dig-block': {
