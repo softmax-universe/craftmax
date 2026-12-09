@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Connector} from '../index.mjs';
 import {GroundingCommands,freshOwnerCommand} from '../owner-grounding.mjs';
-import {Aide2Bridge} from '../aide2.mjs';
+import {Aide2Bridge,registration} from '../aide2.mjs';
 import {localRelay} from '../local-relay.mjs';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
@@ -42,7 +42,30 @@ for(const dataClass of ['minor','adult'])test(`bounded host grounding uses intac
   const direct=await f.c.act('mc.reply',body,{text:'Target oak log at x=0, y=79, z=3.'});
   assert.equal(direct.result.evidence.shown,'I can help with Minecraft jobs inside your claim.','model prose gains no host template authority');
 });
-test('new command, cancel, route replacement and lost owner fence old command effects',async t=>{
+for(const dataClass of ['minor','adult'])test(`exact native block/entity identities retain strict ${dataClass} host gate`,async t=>{
+  const f=await setup(t,dataClass);
+  for(const [selection,s,text] of [
+    ['block',{...snapshot,looking_at:{...snapshot.looking_at,block:'minecraft:gold_block'}},'Target minecraft:gold_block at x=0, y=79, z=3.'],
+    ['entity',{...snapshot,entity:{id:'e_target',type:'minecraft:pig',distance:1}},'Target entity minecraft:pig (e_target).']]) {
+    await f.pace();const r=await f.reply(f.capture(s),selection);
+    assert.equal(r.source,'adapter');assert.equal(r.result.evidence.shown,text);
+    assert.equal(f.e.applications.at(-1).params.args.text,text);
+  }
+  await f.pace();
+  const raw=await f.c.act('mc.reply',body,{text:'Target entity minecraft:pig (e_target).'});
+  assert.notEqual(raw.result.evidence?.shown,'Target entity minecraft:pig (e_target).','model prose does not gain native host authority');
+});
+test('grounding advertisement requires both pinned command ingress and host text authority',async t=>{
+  const f=await setup(t);
+  assert.equal(f.c.groundingEnabled,true);
+  assert.ok(!registration(f.c).actuators.some(a=>a.name==='mc_grounding'));
+  assert.ok(registration(f.c,undefined,{grounding:true}).actuators.some(a=>a.name==='mc_grounding'));
+  const c=new Connector({servers:[]});
+  c.routes.set(body,{capabilities:{ops:['mc.reply']}});
+  assert.equal(c.groundingEnabled,false);
+  assert.ok(!registration(c,undefined,{grounding:true}).actuators.some(a=>a.name==='mc_grounding'));
+});
+test('new command, cancel, route replacement and lost owner fence old command effects' ,async t=>{
   const f=await setup(t),old=f.capture(snapshot);f.capture(snapshot);
   await assert.rejects(f.reply(old,'block'),/stale/);
   let id=f.capture(snapshot);f.commands.invalidate(body);await assert.rejects(f.reply(id,'block'),/stale/);

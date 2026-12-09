@@ -19,11 +19,13 @@ test('reviewed rules preserve frozen host/menu baseline plus exact basement/away
   rules.approved.splice(1,1);
   const coordinate='-?[0-9]{1,3}(?:,[0-9]{3}){0,2}';
   const position=`x=${coordinate}, y=${coordinate}, z=${coordinate}`;
-  assert.deepEqual(rules.approvedPatterns.slice(0,2),[
+  assert.deepEqual(rules.approvedPatterns.slice(0,4),[
     `^Target (?:oak log|stone|dirt|dandelion|scaffolding|block) at ${position}\\.$`,
     `^(?:Owner position|Target cell): ${position}\\.$`,
+    `^Target [a-z0-9_.-]{1,32}:[a-z0-9_./-]{1,96} at ${position}\\.$`,
+    '^Target entity [a-z0-9_.-]{1,32}:[a-z0-9_./-]{1,96} \\([hpe]_[0-9A-Za-z_-]{1,70}\\)\\.$',
   ]);
-  rules.approvedPatterns.splice(0,2);
+  rules.approvedPatterns.splice(0,4);
   // New product templates are separately frozen; the pre-existing strict policy
   // and its provenance hash below must remain byte-for-byte JSON equivalent.
   const additions=['Where is the source chest and wall origin, and what width, height and material should I use?',

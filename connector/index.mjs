@@ -25,6 +25,8 @@ const local = (code) => ({ status: 'cancelled', code, note: '', evidence: {} });
  */
 export class Connector extends EventEmitter {
   #textSafety;
+  // Read-only host prerequisite; native text admission still performs all fences.
+  get groundingEnabled() { return !!this.#textSafety; }
   #textBusy = new Set();
   #actionObservations = new WeakMap();
   /** Immutable admitted snapshot metadata, bound to the actual result object. */

@@ -2,14 +2,14 @@
 import {randomUUID} from 'node:crypto';
 import {validateResult} from '../driver/src/schema.mjs';
 const effects=new WeakMap();
-const choices=['block','owner','adjacent','ask'];
+const choices=['block','entity','owner','adjacent','ask'];
 const cell=p=>({x:Math.floor(p.x),y:Math.floor(p.y),z:Math.floor(p.z)});
 const coordinate=new Intl.NumberFormat('en-US',{useGrouping:true,maximumFractionDigits:0});
 const at=p=>`x=${coordinate.format(p.x)}, y=${coordinate.format(p.y)}, z=${coordinate.format(p.z)}`;
 const names=Object.freeze({'minecraft:oak_log':'oak log','minecraft:stone':'stone',
   'minecraft:dirt':'dirt','minecraft:dandelion':'dandelion','minecraft:scaffolding':'scaffolding'});
 export const groundingActuator={name:'mc_grounding',
-  description:'State a planned target or ask one question using the authenticated command snapshot, through the normal owner text gate. No world mutation or success claim. Use the command_id from chat context; selection block means the looked-at block, owner means its floored position, adjacent means the observed face-adjacent cell, ask means unresolved/ambiguous. Inspect adapter evidence.shown; never retry a drop or uncertainty.',
+  description:'State a planned target or ask one question using the authenticated command snapshot, through the normal owner text gate. No world mutation or success claim. Use the command_id from chat context; selection block means the looked-at block, entity means the observed entity type and ID (no entity position is supplied), owner means its floored position, adjacent means the observed face-adjacent cell, ask means unresolved/ambiguous. Inspect adapter evidence.shown; never retry a drop or uncertainty.',
   args:{type:'object',additionalProperties:false,required:['body','command_id','selection'],properties:{
     body:{type:'string'},command_id:{type:'string'},selection:{type:'string',enum:choices}}}};
 export class GroundingCommands {
@@ -41,9 +41,10 @@ export class GroundingCommands {
     let text;
     if(selection==='ask')text='Which target do you mean? Look at it and try again.';
     else if(selection==='owner' && s)text=`Owner position: ${at(cell(s.pos))}.`;
+    else if(selection==='entity' && s?.entity)text=`Target entity ${s.entity.type} (${s.entity.id}).`;
     else if(s?.looking_at && !s.entity) {
       const p=cell(s.looking_at);
-      if(selection==='block')text=`Target ${names[s.looking_at.block]??'block'} at ${at(p)}.`;
+      if(selection==='block')text=`Target ${names[s.looking_at.block]??s.looking_at.block} at ${at(p)}.`;
       if(selection==='adjacent') {
         const delta={up:[0,1,0],down:[0,-1,0],east:[1,0,0],west:[-1,0,0],south:[0,0,1],north:[0,0,-1]}[s.looking_at.face];
         if(delta)text=`Target cell: ${at({x:p.x+delta[0],y:p.y+delta[1],z:p.z+delta[2]})}.`;
