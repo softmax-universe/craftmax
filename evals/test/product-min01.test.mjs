@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gradePositiveObservation} from '../stories/positive-observation-contract.mjs';
 import {positiveCases,positiveEntries,positiveExpectations,validatePositiveStory,gradePositiveComposition} from '../stories/product-min01-contract.mjs';
-import {observePositiveCase} from '../stories/positive-observation.mjs';
+import {EventEmitter} from 'node:events';
+import {observePositiveCase,observeOwners} from '../stories/positive-observation.mjs';
 const sample=()=>{const result={status:'done',code:'shown',evidence:{shown:'I moved the block.'}};return {dataClass:'minor',limit:160,messages:['[AI] Pip: I moved the block.'],texts:[{id:'one',method:'mc.reply',args:{text:'I moved the block.'},receipts:[result],audit:[structuredClone(result)]}]};};
 test('independent observed text requires actual class budget and client/receipt/audit bytes',()=>assert.deepEqual(gradePositiveObservation(sample()),sample()));
 for(const [name,mutate] of [
@@ -26,6 +27,19 @@ test('public story has exact views, identity, deadline and no extra step fields'
 test('omitted, duplicate, reordered or wrong-class semantic cases cannot qualify',()=>{
  const cases=positiveCases.map(([id])=>({id,observations:[sample()]}));
  for(const mutate of [c=>c.pop(),c=>c.push(c[0]),c=>c.reverse(),c=>c[0].observations=[],c=>c[0].observations[0].dataClass='adult']){const c=structuredClone(cases);mutate(c);assert.throws(()=>gradePositiveComposition(c,'minor'));}
+});
+test('real menu items shape and every label budget are graded',()=>{
+ const o=sample(),r={status:'done',code:'menu_opened',evidence:{}};
+ o.texts=[{id:'menu',method:'menu.open',args:{title:'Helper jobs',items:[{slot:0,label:'Build a floor'}]},receipts:[r],audit:[structuredClone(r)]}];o.messages=[];
+ assert.deepEqual(gradePositiveObservation(o),o);
+ const long=structuredClone(o);long.texts[0].args.items[0].label='x'.repeat(161);assert.throws(()=>gradePositiveObservation(long));
+ const wrong=structuredClone(o);wrong.texts[0].args.options=wrong.texts[0].args.items;delete wrong.texts[0].args.items;assert.throws(()=>gradePositiveObservation(wrong));
+});
+test('villager.say requires actual shown and owner display',()=>{const o=sample();o.texts[0].method='villager.say';assert.deepEqual(gradePositiveObservation(o),o);o.messages=[];assert.throws(()=>gradePositiveObservation(o));});
+test('passive client observer follows replacements before their first display without duplicates',()=>{
+ const first={bot:new EventEmitter()},second={bot:new EventEmitter()},f={o:first},messages=observeOwners(f);
+ first.bot.emit('messagestr','before departure');f.o=second;second.bot.emit('messagestr','return summary');f.o=second;second.bot.emit('messagestr','next line');
+ assert.equal(f.o,second);assert.deepEqual(messages,['before departure','return summary','next line']);
 });
 test('empty and nested scope cannot manufacture positive observations',async()=>{
  await assert.rejects(observePositiveCase(async()=>({passed:true})),/did not retain/);

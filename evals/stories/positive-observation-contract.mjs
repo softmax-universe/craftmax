@@ -12,7 +12,7 @@ export function gradePositiveObservation(o){
   const r=t.receipts[0];assert.equal(r.status,'done');
   if(t.method==='menu.open'){
    assert.equal(r.code,'menu_opened');
-   const labels=[t.args.title,...t.args.options.map(x=>x.label)];menus.push(...labels);
+   const labels=[t.args.title,...t.args.items.map(x=>x.label)];menus.push(...labels);
   }else{
    assert.ok(['mc.reply','villager.say'].includes(t.method));assert.equal(r.code,'shown');assert.equal(r.evidence.shown,t.args.text);
    lines.push(t.args.text);

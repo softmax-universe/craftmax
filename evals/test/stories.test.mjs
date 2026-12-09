@@ -15,7 +15,7 @@ const story = () => parseStory(source);
 
 test('T-STORY-coverage: complete catalog, explicit reasons not fake passes',async()=>{
   const entries = await loadCatalog(root);
-  assert.deepEqual(coverage(entries),{stories:75,executable:34,manual:41,server:3});
+  assert.deepEqual(coverage(entries),{stories:75,executable:35,manual:40,server:3});
   assert.deepEqual(entries.filter(s=>s.id.startsWith('US-SRV-')).map(s=>s.id),
     Array.from({length:8},(_,i)=>`US-SRV-${String(i+1).padStart(2,'0')}`));
   assert.deepEqual(entries.filter(s=>s.needs==='server').map(s=>s.id),

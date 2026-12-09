@@ -18,9 +18,16 @@ export function attachPositiveObservation(f,t,dataClass){
  // Recovery deliberately journals in serial children; it supplies that trace
  // explicitly after each actual scenario rather than racing the parent writer.
  if(!trace)return;
- const messages=[];f.o.bot.on('messagestr',line=>messages.push(line));
+ const messages=observeOwners(f);
  const limit=f.c.hello.limits.reply_chars[dataClass],start=readStoryWireTrace(trace).length;
  t.after(()=>sink.push(readPositiveObservation({trace,messages,limit,dataClass,start})));
+}
+export function observeOwners(f){
+ const messages=[],seen=new Set();
+ const attach=owner=>{if(owner&&!seen.has(owner.bot)){seen.add(owner.bot);owner.bot.on('messagestr',line=>messages.push(line));}};
+ let owner=f.o;attach(owner);
+ Object.defineProperty(f,'o',{configurable:true,enumerable:true,get:()=>owner,set:value=>{owner=value;attach(value);}});
+ return messages;
 }
 export function retainPositiveObservation(options){
  const sink=scope.getStore();if(sink)sink.push(readPositiveObservation(options));
