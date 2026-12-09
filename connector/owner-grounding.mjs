@@ -9,7 +9,7 @@ const at=p=>`x=${coordinate.format(p.x)}, y=${coordinate.format(p.y)}, z=${coord
 const names=Object.freeze({'minecraft:oak_log':'oak log','minecraft:stone':'stone',
   'minecraft:dirt':'dirt','minecraft:dandelion':'dandelion','minecraft:scaffolding':'scaffolding'});
 export const groundingActuator={name:'mc_grounding',
-  description:'State a planned target or ask one question using the authenticated command snapshot, through the normal owner text gate. No world mutation or success claim. Use the command_id from chat context; selection block means the looked-at block, entity means the observed entity type and ID (no entity position is supplied), owner means its floored position, adjacent means the observed face-adjacent cell, ask means unresolved/ambiguous. Inspect adapter evidence.shown; never retry a drop or uncertainty.',
+  description:'State a planned target or ask one question using the authenticated command snapshot, through the normal owner text gate. No world mutation or success claim. Use the command_id from chat context; selection block means the looked-at block, entity means the observed entity type and distance (no entity position is supplied), owner means its floored position, adjacent means the observed face-adjacent cell, ask means unresolved/ambiguous. Inspect adapter evidence.shown; never retry a drop or uncertainty.',
   args:{type:'object',additionalProperties:false,required:['body','command_id','selection'],properties:{
     body:{type:'string'},command_id:{type:'string'},selection:{type:'string',enum:choices}}}};
 export class GroundingCommands {
@@ -41,7 +41,7 @@ export class GroundingCommands {
     let text;
     if(selection==='ask')text='Which target do you mean? Look at it and try again.';
     else if(selection==='owner' && s)text=`Owner position: ${at(cell(s.pos))}.`;
-    else if(selection==='entity' && s?.entity)text=`Target entity ${s.entity.type} (${s.entity.id}).`;
+    else if(selection==='entity' && s?.entity)text=`Target entity ${s.entity.type} at distance ${s.entity.distance.toFixed(3)} blocks.`;
     else if(s?.looking_at && !s.entity) {
       const p=cell(s.looking_at);
       if(selection==='block')text=`Target ${names[s.looking_at.block]??s.looking_at.block} at ${at(p)}.`;

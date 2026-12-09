@@ -27,6 +27,16 @@ export class Connector extends EventEmitter {
   #textSafety;
   // Read-only host prerequisite; native text admission still performs all fences.
   get groundingEnabled() { return !!this.#textSafety; }
+  canGround(body,owner) {
+    const route=this.routes.get(body),s=this.servers.get(route?.server);
+    if(!this.#textSafety || !owner || !route?.capabilities?.ops?.includes('mc.reply') || !s?.ready || s.draining)return false;
+    try {
+      const c=this.#textSafety.context(body,{server:s.id,generation:s.generation});
+      return this.routes.get(body)===route && this.servers.get(s.id)===s && s.ready && !s.draining &&
+        c?.owner===owner && c.available===true && typeof c.custody==='string' && !!c.custody &&
+        ['minor','adult'].includes(c.policy?.data_class) && c.policy.owner_online===true && c.policy.reply_allowed===true;
+    } catch {return false;}
+  }
   #textBusy = new Set();
   #actionObservations = new WeakMap();
   /** Immutable admitted snapshot metadata, bound to the actual result object. */

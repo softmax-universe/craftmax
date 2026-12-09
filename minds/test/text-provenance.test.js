@@ -23,7 +23,7 @@ test('reviewed rules preserve frozen host/menu baseline plus exact basement/away
     `^Target (?:oak log|stone|dirt|dandelion|scaffolding|block) at ${position}\\.$`,
     `^(?:Owner position|Target cell): ${position}\\.$`,
     `^Target [a-z0-9_.-]{1,32}:[a-z0-9_./-]{1,96} at ${position}\\.$`,
-    '^Target entity [a-z0-9_.-]{1,32}:[a-z0-9_./-]{1,96} \\([hpe]_[0-9A-Za-z_-]{1,70}\\)\\.$',
+    '^Target entity [a-z0-9_.-]{1,32}:[a-z0-9_./-]{1,96} at distance [0-6]\\.[0-9]{3} blocks\\.$',
   ]);
   rules.approvedPatterns.splice(0,4);
   // New product templates are separately frozen; the pre-existing strict policy

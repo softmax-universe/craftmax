@@ -18,7 +18,7 @@ async function setup(t,data_class='minor',log) {
   const context={owner,available:true,custody:'fixture-generation',policy:{data_class,owner_online:true,reply_allowed:true,mode:'strict-allowlist'}};
   e.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'shown',note:'',evidence:{shown:m.params.args.text,moderation:'passed'}}}));
   e.hold=false;
-  const c=new Connector({servers:[e.config],minIntervalMs:1,log,textSafety:{root,context:()=>context}});
+  const c=new Connector({servers:[e.config],minIntervalMs:1,log,textSafety:{root,context:()=>context.available?context:null}});
   t.after(()=>{c.stop();rmSync(root,{recursive:true,force:true});});c.start();await until(()=>c.routes.has(body));
   const commands=new GroundingCommands(c);let live=true;
   const capture=s=>commands.capture(body,owner,s,()=>live);
@@ -46,7 +46,7 @@ for(const dataClass of ['minor','adult'])test(`exact native block/entity identit
   const f=await setup(t,dataClass);
   for(const [selection,s,text] of [
     ['block',{...snapshot,looking_at:{...snapshot.looking_at,block:'minecraft:gold_block'}},'Target minecraft:gold_block at x=0, y=79, z=3.'],
-    ['entity',{...snapshot,entity:{id:'e_target',type:'minecraft:pig',distance:1}},'Target entity minecraft:pig (e_target).']]) {
+    ['entity',{...snapshot,entity:{id:'e_550e8400-e29b-41d4-a716-446655440000',type:'minecraft:pig',distance:1}},'Target entity minecraft:pig at distance 1.000 blocks.']]) {
     await f.pace();const r=await f.reply(f.capture(s),selection);
     assert.equal(r.source,'adapter');assert.equal(r.result.evidence.shown,text);
     assert.equal(f.e.applications.at(-1).params.args.text,text);
@@ -59,11 +59,19 @@ test('grounding advertisement requires both pinned command ingress and host text
   const f=await setup(t);
   assert.equal(f.c.groundingEnabled,true);
   assert.ok(!registration(f.c).actuators.some(a=>a.name==='mc_grounding'));
-  assert.ok(registration(f.c,undefined,{grounding:true}).actuators.some(a=>a.name==='mc_grounding'));
+  assert.ok(registration(f.c,undefined,{grounding:{body,owner}}).actuators.some(a=>a.name==='mc_grounding'));
+  const route=f.c.routes.get(body);
+  f.c.routes.set('h_other',{...route,capabilities:{...route.capabilities,ops:['mc.reply']}});
+  f.c.routes.set(body,{...route,capabilities:{...route.capabilities,ops:[]}});
+  assert.ok(!registration(f.c,undefined,{grounding:{body,owner}}).actuators.some(a=>a.name==='mc_grounding'),'another helper cannot lend reply capability');
+  f.c.routes.set(body,route);f.context.available=false;
+  assert.ok(!registration(f.c,undefined,{grounding:{body,owner}}).actuators.some(a=>a.name==='mc_grounding'),'null authenticated context cannot advertise');
+  f.context.available=true;
+  assert.ok(!registration(f.c,undefined,{grounding:{body:'h_missing',owner}}).actuators.some(a=>a.name==='mc_grounding'));
   const c=new Connector({servers:[]});
   c.routes.set(body,{capabilities:{ops:['mc.reply']}});
   assert.equal(c.groundingEnabled,false);
-  assert.ok(!registration(c,undefined,{grounding:true}).actuators.some(a=>a.name==='mc_grounding'));
+  assert.ok(!registration(c,undefined,{grounding:{body,owner}}).actuators.some(a=>a.name==='mc_grounding'));
 });
 test('new command, cancel, route replacement and lost owner fence old command effects' ,async t=>{
   const f=await setup(t),old=f.capture(snapshot);f.capture(snapshot);

@@ -1123,9 +1123,9 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b90776364da417bba36cdcfc3a4f0f4a6f82e2cc585b219a1dc90450c5d41c98",
-    "callsSignature": "d11eef2c84e4af84d0b65c5306c1dc6d6df2405814b87692b3ac95ebf9ebd655",
-    "callCount": 426,
+    "executableSignature": "4888fe96ee6c14a50d41f69b9f3d9eba743d98b8fdce3b27285fcb32bfe9346b",
+    "callsSignature": "4181d472b3b7018863676f9e836649c4cc98c97d6ae23fdc9f82b59501070fbd",
+    "callCount": 427,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -1571,9 +1571,9 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "8284fd923025135ca163c171ac2c6d6c097e53c5db280dd64efc3ce00c410b3e",
-    "callsSignature": "3bd30a211311fc43733d2df94d6a794798b6f44b3a0455998302b7eef0c73451",
-    "callCount": 296,
+    "executableSignature": "b57ea55fe3d9475485f3c5615b7eecb24aa43eb669ffee20258987d9f0d8f90d",
+    "callsSignature": "edd2e5b8c2fbcb449c8db219007a62116a9a3d1fab91070ae310ac7d4bf32948",
+    "callCount": 303,
     "sendSites": [
       {
         "context": "<module>/Connector/#send",
@@ -1803,9 +1803,9 @@
   },
   "connector/owner-grounding.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "8e0d809321028463b6796f7e1aa553548c62620e187975d9550a6ec822247624",
-    "callsSignature": "fcdd154de5b4a9498b8743980254d17514235ceaa20cd89811f596376979792d",
-    "callCount": 73,
+    "executableSignature": "67ab3ffb4829a0fb6165a2f55c1591cd124834f6d69aeab23aafc4f9d6a670bb",
+    "callsSignature": "37f26cb8091843526900149c5b298ccf901f6229c0bdc14aed34426c41b8f6c3",
+    "callCount": 74,
     "sendSites": [
       {
         "context": "<module>/GroundingCommands/reply/result",
