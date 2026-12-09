@@ -28,7 +28,8 @@ test('hello alone teaches generic consumers grounding, sensor access and receipt
   assert.equal(sensor(reg, 'body_appeared').pull, undefined);
   assert.equal(sensor(reg, 'mc_query').subscribe, undefined);
   assert.equal(actuator(reg, 'mc_query'), undefined);
-  assert.equal(actuator(reg, 'mc_preview'), undefined, 'preview tokens and cleanup are trusted host only');
+  assert.deepEqual(actuator(reg, 'mc_preview').args.anyOf[0].properties.args.properties.op.enum,
+    ['show','begin','append','commit','status'], 'model may draft/read; cleanup and lease operations stay trusted host only');
   contains(sensor(reg, 'mc_query').description, ['{body, deadline_s, args: {what: "inventory"}}']);
   for (const item of reg.actuators) {
     contains(item.description, ['discovered live body', 'advertises this operation', 'never guess IDs']);

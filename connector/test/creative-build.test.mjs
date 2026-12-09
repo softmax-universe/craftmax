@@ -62,6 +62,14 @@ test('real AIDE WebSocket starts typed job, polls exact receipt-linked cells, an
   assert.equal((await start()).error.data.code,'approval_required');
   const wrong=await relay.request('pull',{sensor:'mc_build_status',args:{body:'h_00000002',job_id:r.job_id}});assert.equal(wrong.error.data.code,'not_found');
 });
+test('model cannot cancel or consume even when native preview is advertised',async t=>{
+  const {c,e,relay}=await setup(t);c.routes.get(body).capabilities.ops.push('mc.preview');
+  for(const args of [{op:'cancel'},{op:'consume',approval:'owner-token',digest:'a'.repeat(64)},{op:'check',lease:'12345678-1234-1234-1234-123456789012',digest:'a'.repeat(64)}]) {
+    const out=await relay.request('act',{actuator:'mc_preview',args:{body,args}});
+    assert.ok(out.error);
+  }
+  assert.equal(e.applications.length,0);
+});
 test('bad/missing approval and invalid geometry have zero effects',async t=>{
   const {start,e}=await setup(t,{approve:()=>null});
   assert.equal((await start()).error.data.code,'approval_required');assert.equal(e.applications.length,0);

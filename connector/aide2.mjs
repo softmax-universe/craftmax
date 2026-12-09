@@ -115,8 +115,9 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
   return { app: structuredClone(app),
     guide: (builds ? [...cogentGuides.slice(0, -1), typedBuildGuide, cogentGuides.at(-1)] : cogentGuides).join('\n\n'),
-    sensors, actuators: [...localBuild, ...opNames().filter(op => op !== 'mc.query' && op !== 'mc.preview' && supported.has(op)).map(op => {
-      const s = actionSchema(op);
+    sensors, actuators: [...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
+      const s = op === 'mc.preview' ? structuredClone(actionSchema(op)) : actionSchema(op);
+      if(op === 'mc.preview')s.properties.args.properties.op.enum=['show','begin','append','commit','status'];
       const context = op === 'mc.follow' ? followGuide : op === 'mc.reply' ? replyGuide
         : op === 'mc.clear_area' ? `${buildGuide} ${clearGuide}`
         : ['mc.fill_area', 'mc.blueprint'].includes(op) ? buildGuide
@@ -399,13 +400,14 @@ export class Aide2Bridge extends EventEmitter {
       return {result:await this.builds.start(params.args)};
     }
     const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);
-    if (!op || op === 'mc.preview') throw refusal('not_found');
+    if (!op) throw refusal('not_found');
     const envelope = params.args;
     if (!object(envelope)) throw refusal('invalid');
     const { wait_for = 'completed', ...action } = envelope;
     if (!['started', 'completed'].includes(wait_for) || (op !== 'mc.follow' && envelope.wait_for !== undefined)) throw refusal('invalid');
     const p = method === 'act' ? normalizeAct(action) : action;
     if (!validateParams(op, p).ok) throw refusal('invalid');
+    if(op === 'mc.preview' && !['show','begin','append','commit','status'].includes(p.args.op))throw refusal('not_found');
     if (wait_for === 'started' && p.deadline_s < p.args.seconds) throw refusal('invalid');
     if (!this.connector.routes.get(p.body)?.capabilities.ops.includes(op)) throw refusal('not_found');
     if(this.builds?.active(p.body)) {
