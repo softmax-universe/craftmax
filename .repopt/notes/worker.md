@@ -49,7 +49,7 @@
 
 - Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
-- CB-5: `adapter/preview.md`: bounded owner-only ghosts/native leases. Reserve async consumption; page status. Native menu Stop revokes grants; refused/overflowed edits revoke consent. Ghost exams stay outside partner kits.
+- CB-5: `adapter/preview.md`: bounded owner-only ghosts/native leases, reserved async consumption, paged status. Menu Stop and refused/overflowed edits revoke consent. Ghost exams stay outside partner kits.
 
 ## Suggested mechanisms
 
