@@ -42,8 +42,7 @@ final class OwnerSnapshot {
             block.put("distance",Math.min(6,distance));
         }
         result.put("looking_at",block);
-        double entityDistance=Math.min(distance,loadedRayDistance(world,eye,look,0));
-        var entities = entityDistance <= 0 ? null : world.rayTraceEntities(eye,look,entityDistance,0,
+        var entities = entityRay(world,eye,look,distance,
             e -> e != player && e instanceof LivingEntity living && !living.isInvisible() && player.canSee(e)
                 && (!(e instanceof Player p) || p.getGameMode() != GameMode.SPECTATOR));
         Entity entity = entities == null ? null : entities.getHitEntity();
@@ -56,16 +55,20 @@ final class OwnerSnapshot {
         return result;
     }
 
-    /**
-     * Bound both native rays BEFORE invoking APIs that may load chunks. Check the entire
-     * horizontal swept rectangle, including a one-block shape-neighbour halo: OUTLINE
-     * computation can consult adjacent blocks, and the entity ray queries an AABB, not
-     * just the cells on the line. Unknown terrain terminates visibility, never skips it.
-     */
+    /** Native entity broadphase reads the loaded entity index, never chunks/blocks. */
+    private static org.bukkit.util.RayTraceResult entityRay(World world,Location eye,Vector look,double distance,
+            java.util.function.Predicate<Entity> filter) {
+        // Pinned CraftWorld -> ServerLevel.getEntities only visits indexed entities.
+        // The guarded block ray already bounds visibility; an off-ray missing AABB
+        // corner is irrelevant. Unqualified API implementations retain preflight.
+        double limit=world.getClass().getName().startsWith("org.bukkit.craftbukkit.")
+            ? distance : Math.min(distance,loadedRayDistance(world,eye,look,0));
+        return limit<=0?null:world.rayTraceEntities(eye,look,limit,0,filter);
+    }
+    /** Unknown terrain terminates native block visibility, never skips it. */
     private static LoadedOutline.Ray trace(World world, Location eye, Vector look) {
         if (world.getClass().getName().startsWith("org.bukkit.craftbukkit.")) {
-            // The rectangle is needed by the entity broadphase, but block shapes
-            // read through a guarded native view: no speculative neighbour halo.
+            // Block shapes read through a guarded native view, not a speculative halo.
             return LoadedOutline.trace(world,eye,look,6);
         }
         // Non-CraftWorld API implementations have no qualified native block view.
