@@ -36,7 +36,7 @@ export const sidecarHTML = String.raw`<!doctype html>
     .tag { font-size:11px; padding:2px 8px; border:1px solid var(--line); border-radius:999px; color:var(--muted); background:var(--panel); }
     .good { color:var(--accent); border-color:var(--line-hi); background:rgba(52,211,153,0.08); }
     .bad { color:var(--danger); border-color:rgba(251,113,133,0.4); background:rgba(251,113,133,0.08); }
-    .sidecar { max-width:1540px; height:100dvh; margin:0 auto; padding:10px 14px; display:grid; grid-template-columns:288px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:10px 14px; }
+    .sidecar { max-width:1540px; height:100dvh; margin:0 auto; padding:10px 14px; display:grid; grid-template-columns:320px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:10px 14px; }
     .telemetry { grid-column:1/-1; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px; display:flex; flex-direction:column; gap:5px; }
     .telemetry h1 { font-size:14px; display:flex; align-items:center; gap:6px; }
     .telemetry p { font-size:11.5px; color:var(--muted); }
