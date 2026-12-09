@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { completeModel, modelLimits, ModelTimeoutError } from './stream.js';
+import { sessionUsageLogger } from './usage.js';
 
 export const DEFAULT_RECORDINGS = new URL('../../evals/recordings/', import.meta.url);
 
@@ -85,11 +86,12 @@ export function liveBackend(adapter) {
  * function and enqueues the returned event in a later step, never in that step.
  * Missing recordings are fatal, not an ordinary model failure that tests can ignore.
  */
-export function createModelPort({ backend = recordedBackend(), record = false, directory = DEFAULT_RECORDINGS, mode = 'recorded', routeReasoning = mode === 'live', inactivityTimeoutMs, maxWallMs, clock } = {}) {
+export function createModelPort({ backend = recordedBackend(), record = false, directory = DEFAULT_RECORDINGS, mode = 'recorded', routeReasoning = mode === 'live', usageLogger, inactivityTimeoutMs, maxWallMs, clock } = {}) {
   if (record && mode !== 'live') throw new TypeError('record requires the live backend');
   if (typeof routeReasoning !== 'boolean') throw new TypeError('routeReasoning must be a boolean');
   if (typeof backend?.complete !== 'function' && typeof backend?.stream !== 'function') throw new TypeError('backend.complete or backend.stream must be a function');
   const limits = modelLimits({ inactivityTimeoutMs, maxWallMs, clock });
+  const meter = usageLogger ?? (mode === 'live' ? sessionUsageLogger() : undefined);
   // No coercion, default insertion, remote refs, or removal of additional fields.
   const ajv = new Ajv2020({ strict: true, allErrors: true, validateFormats: true, addUsedSchema: false });
   const validators = new Map();
@@ -106,6 +108,7 @@ export function createModelPort({ backend = recordedBackend(), record = false, d
     return validate;
   }
   return {
+    usageTotals: () => meter?.snapshot() ?? null,
     async dispatch(action, { signal } = {}) {
       if (action?.kind !== 'llm.complete' || typeof action.correlation_id !== 'string' || !action.correlation_id) {
         throw new TypeError('Expected llm.complete with a nonempty correlation_id');
@@ -126,7 +129,7 @@ export function createModelPort({ backend = recordedBackend(), record = false, d
       let reply;
       try {
         reply = mode === 'live' || typeof backend.stream === 'function'
-          ? await completeModel(backend, structuredClone(request), { ...limits, signal })
+          ? await completeModel(backend, structuredClone(request), { ...limits, signal, usageLogger:meter })
           : await backend.complete(structuredClone(request));
         reply = JSON.parse(canonicalJSON(reply));
       } catch (error) {
@@ -168,6 +171,6 @@ export async function modelPortFromConfig({ env = process.env, config = {}, scri
     }
     backend = liveBackend(adapter);
   } else throw new TypeError(`Unknown model backend: ${mode}`);
-  return createModelPort({ backend, record, directory, mode, routeReasoning: config.routeReasoning,
+  return createModelPort({ backend, record, directory, mode, routeReasoning: config.routeReasoning, usageLogger:config.usageLogger,
     inactivityTimeoutMs: config.inactivityTimeoutMs, maxWallMs: config.maxWallMs, clock: config.clock });
 }

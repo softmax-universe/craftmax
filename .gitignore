@@ -8,3 +8,4 @@ dist/
 kit-report-*/
 evals/out/
 .env
+.craftmax/
