@@ -48,9 +48,11 @@ export class Connector {
   }
 
   /** Opens and says hello. Resolves to the hello result. */
-  async connect({ version = VERSION, token = this.token } = {}) {
+  async connect({ version = VERSION, token = this.token, extensions } = {}) {
     await this.open();
-    const r = await this.request('hello', { version, ...(token === undefined ? {} : { token }) });
+    const r = await this.request('hello', {
+      version, ...(token === undefined ? {} : { token }), ...(extensions === undefined ? {} : { extensions }),
+    });
     if (r.error) throw new WireError(`hello refused: ${r.error.message}`);
     this.hello = r.result;
     if (this.pace) {

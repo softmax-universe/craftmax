@@ -43,6 +43,8 @@ class StateCapTest {
             "looking_at",Map.of("x",1,"y",80,"z",0,"block","minecraft:"+"s".repeat(118),"face","west","distance",1.123456),
             "entity",Map.of("id","e_"+"s".repeat(70),"type","minecraft:"+"s".repeat(118),"distance",.123456),
             "under_feet",Map.of("x",0,"y",79,"z",0,"block","minecraft:"+"s".repeat(118))));
+        assertEquals(baseline, codec.sessionEvent("mc.state",1,1,"h_a",d,false,2048));
+        assertTrue(owner.containsKey("snapshot"));
         var actual=codec.stateEvent(1,1,"h_a",d,2048);
         var out=actual.path("params").path("data");
         assertFalse(out.path("owner").has("snapshot"));

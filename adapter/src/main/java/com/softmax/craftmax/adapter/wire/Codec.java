@@ -20,6 +20,7 @@ import java.util.Map;
  */
 public final class Codec {
 	static final int MAX_DETAIL = 400;
+	static final String OWNER_SNAPSHOT_V1 = "owner_snapshot_v1";
 
 	private final Schemas schemas;
 	private final ObjectMapper mapper = JsonMapper.builder()
@@ -59,7 +60,8 @@ public final class Codec {
 		if (method.equals("hello")) {
 			List<String> errors = schemas.validate("hello/params.json", params, "/params");
 			if (!errors.isEmpty()) return new Inbound.Refused(id, method, ErrorCode.BAD_ARGS, join(errors));
-			return new Inbound.Hello(id, params.get("version").asText(), params.path("token").asText(""));
+			return new Inbound.Hello(id, params.get("version").asText(), params.path("token").asText(""),
+					OWNER_SNAPSHOT_V1.equals(params.path("extensions").path(0).asText()));
 		}
 		if (!schemas.ops().contains(method))
 			return new Inbound.Refused(id, method, ErrorCode.UNKNOWN_OP, "/method " + method + " is not an operation in v" + Schemas.VERSION);
@@ -162,8 +164,25 @@ public final class Codec {
     /** Cap the whole UTF-8 notification, including its real envelope. Input stays immutable.
      * Drop far scan first, then entities, near and optional owner snapshot; never mandatory observations. */
     public ObjectNode stateEvent(long seq, long at, String body, Map<String, Object> data, int cap) {
-        return capState(event("mc.state", seq, at, body, data), cap);
+        return sessionEvent("mc.state", seq, at, body, data, true, cap);
     }
+
+    /** Project onto the negotiated payload before applying the state cap. */
+    ObjectNode sessionEvent(String method, long seq, long at, String body, Map<String, Object> data,
+                            boolean ownerSnapshot, int stateCap) {
+        ObjectNode frame = event(method, seq, at, body, data);
+        if (!ownerSnapshot) {
+            ObjectNode payload = (ObjectNode) frame.path("params").path("data");
+            switch (method) {
+                case "mc.heard", "mc.clicked", "menu.chosen" -> payload.remove("owner_snapshot");
+                case "mc.state" -> {
+                    if (payload.get("owner") instanceof ObjectNode owner) owner.remove("snapshot");
+                }
+            }
+        }
+        return method.equals("mc.state") ? capState(frame, stateCap) : frame;
+    }
+
     private ObjectNode capState(ObjectNode n, int cap) {
         ObjectNode d = (ObjectNode)n.path("params").path("data");
         ObjectNode originalData = d.deepCopy();

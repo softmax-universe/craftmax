@@ -11,11 +11,11 @@ Two sides: the **adapter** (inside the server mod, serves the endpoint) and the 
 - `ws://` or `wss://`: one JSON object per text frame. `tls://`: one JSON object per LF-terminated UTF-8 line. Maximum frame/line size is 65,536 bytes, excluding the LF. No unterminated final line is processed; over-limit records close with 1009 and malformed UTF-8 with 1007. Fragmentation and coalescing do not change message boundaries.
 - Encrypted endpoints verify the server certificate chain and hostname. Authentication is configured by the operator: a bearer token in `hello`, or mutual TLS on `wss`/`tls`. Mutual TLS requires a client certificate chained to the configured client CA and completes before application reads; it does not require a bearer token. `ws` is only the disposable fixture's plaintext transport, never mutual TLS.
 - Messages are framed as [JSON-RPC 2.0](https://www.jsonrpc.org/specification): requests, responses and notifications. Batches are not used.
-- The runtime's first request is `hello`. The adapter answers with its version and limits, or with an error and closes.
+- The runtime's first request is `hello`. The adapter answers with its version and limits. Authentication and version errors close the connection. An invalid params error leaves it open for another hello.
 - After `hello`, the adapter sends a `body.appeared` notification for every helper on the server, then events as they happen.
 - Liveness uses WebSocket ping/pong on `ws`/`wss`. The TLS socket uses JSON-RPC notifications `transport.ping` (adapter → runtime) and `transport.pong` (runtime → adapter), both with empty `params`. The adapter pings every 10 s and closes after 30 s of silence (checked each ping). These are transport controls, not helper events: they have no event sequence, ID or action result. Application traffic also refreshes liveness.
 - TLS preserves close reasons with a final `transport.close` notification whose sole parameter is integer `code` (1000–4999), then EOF. An abrupt EOF without it is abnormal loss (1006). Controls use `spec/v0.1/transport/control.json` and are consumed by framing, never helper dispatch. Unknown fields or wrong-direction controls are invalid. WebSocket transports use their standard control frames.
-- On disconnect the adapter cancels that connection's running tasks. One runtime connection at a time; a second valid `hello` replaces the first, which is closed.
+- On disconnect the adapter cancels that connection's running tasks. Only one runtime has custody. A valid first `hello` on a new connection replaces and closes the active connection.
 - **Close codes:** `4001` unauthorized, `4002` unsupported version, `4003` replaced by a newer connection.
 
 ## Framing
@@ -24,7 +24,7 @@ Unknown fields are an error on both sides, at every level except inside the expl
 
 | Message | JSON-RPC form | Direction | Content |
 | --- | --- | --- | --- |
-| Handshake | Request, `method: "hello"` | runtime → adapter | `params`: `version` (`"0.1"`), optional `token` (required by token-auth endpoints). `result`: `version`, `server` (name), `limits` (`deadline_s_max`, `scan_radius_max`, `reply_chars`, `actions_per_s_connection`, `actions_per_s_body`, `state_bytes_max`, `state_per_s_max`) |
+| Handshake | Request, `method: "hello"` | runtime → adapter | `params`: `version` (`"0.1"`), optional `token` (required by token-auth endpoints), optional `extensions` (currently `["owner_snapshot_v1"]`). `result`: `version`, `server` (name), `limits` (`deadline_s_max`, `scan_radius_max`, `reply_chars`, `actions_per_s_connection`, `actions_per_s_body`, `state_bytes_max`, `state_per_s_max`), and the enabled `extensions` if any. |
 | Action | Request, `method` is the operation (`mc.goto`) | runtime → adapter | `id`: a string chosen by the runtime, unique per connection, up to 128 chars. `params`: `body` (helper ID), `deadline_s` (1 to 60), `args` |
 | Result | Response to the action's `id` | adapter → runtime | `result`: `status`, `code`, `note`, `evidence` |
 | Event | Notification (no `id`), `method` is the operation (`mc.heard`) | adapter → runtime | `params`: `seq` (increases by 1 per connection), `at` (ms since epoch), `body`, `data` |
