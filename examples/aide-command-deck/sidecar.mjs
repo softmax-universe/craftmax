@@ -60,7 +60,7 @@ export class Sidecar {
   emit(type, data, authority) {
     if (type === 'chat.message' && !this.acceptThread(data.thread)) return null;
     if(type==='chat.message' && authority!==shownAuthority) {
-      const {receipt,...ordinary}=data;
+      const {receipt,source,command_id,...ordinary}=data;
       data={...ordinary,...(String(ordinary.id).startsWith('shown:')?{id:`conversation:${ordinary.id}`}:{})};
     }
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};

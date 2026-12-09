@@ -17,12 +17,12 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
   const live = () => {
     if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('Pinned helper/owner is not live');
   };
-  const admit = (method,params,onSent=()=>{}) => {
+  const admit = (method,params) => {
     live();if(!relay.ready)throw Error('CraftMax conversation not ready');
     const id = randomUUID();
     // Never wait for Speaker completion or hold a per-turn UI lock: mid-turn chat is steering.
     relay.request(method,params).catch(e=>sidecar.error({id,message:e.message}));
-    onSent();
+
     return {accepted:true,id,thread:relay.thread};
   };
   const projectState = () => {
@@ -38,7 +38,7 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
       const generation=submissionGeneration;
       const command=await freshOwnerCommand({connector,bridge,relay,body,owner,valid:()=>generation===submissionGeneration});
       if(!command.current())throw Error('Owner context changed during command; not delivered');
-      return admit('chat.send',{text,context:command.context},command.commit);
+      return command.send(context=>admit('chat.send',{text,context}));
     },
     cancel:()=>{
       const admission=admit('chat.cancel',{});

@@ -4,7 +4,8 @@ import {validateResult} from '../driver/src/schema.mjs';
 const effects=new WeakMap();
 const choices=['block','owner','adjacent','ask'];
 const cell=p=>({x:Math.floor(p.x),y:Math.floor(p.y),z:Math.floor(p.z)});
-const at=p=>`${p.x} ${p.y} ${p.z}`;
+const coordinate=new Intl.NumberFormat('en-US',{useGrouping:true,maximumFractionDigits:0});
+const at=p=>`x=${coordinate.format(p.x)}, y=${coordinate.format(p.y)}, z=${coordinate.format(p.z)}`;
 const names=Object.freeze({'minecraft:oak_log':'oak log','minecraft:stone':'stone',
   'minecraft:dirt':'dirt','minecraft:dandelion':'dandelion','minecraft:scaffolding':'scaffolding'});
 export const groundingActuator={name:'mc_grounding',
@@ -68,10 +69,16 @@ export async function freshOwnerCommand({connector,bridge,relay,body,owner,valid
   if(receipt?.source!=='adapter' || result?.status!=='done' || !validateResult('mc.query',result).ok ||
       result.evidence.what!=='owner' || !Object.hasOwn(result.evidence,'owner_snapshot'))
     throw Error('Fresh owner context unavailable; command not delivered');
-  const prepared=bridge.prepareCommand?.(result.evidence.owner_snapshot);
-  return {current:live,commit:()=>live() && (prepared?.commit() ?? true),
-    context:{body,owner,server:route.server,owner_snapshot:structuredClone(result.evidence.owner_snapshot),
-    ...(prepared?{command_id:prepared.command_id}:{})}};
+  const context={body,owner,server:route.server,owner_snapshot:structuredClone(result.evidence.owner_snapshot)};
+  return {current:live,send:deliver=>{
+    if(!live())throw Error('Owner context changed during command; not delivered');
+    // Prepare only in the synchronous send turn: two query completions cannot
+    // reserve the same revision before either frontend continuation runs.
+    const prepared=bridge.prepareCommand?.(result.evidence.owner_snapshot);
+    const admission=deliver({...context,...(prepared?{command_id:prepared.command_id}:{})});
+    if(prepared && !prepared.commit())throw Error('Owner context changed during send; outcome unknown; do not replay');
+    return admission;
+  }};
 }
 export function consumeGroundingEffect(effect,body,text) {
   const r=effects.get(effect);effects.delete(effect);

@@ -72,8 +72,8 @@ test('Paper deictic commands: exact dig, come, face pillar, no-target ask; game 
     assert.deepEqual(JSON.parse(input.prompt).owner_snapshot,JSON.parse(groundingRequest(source,sample.line,{owner_snapshot:sample.snapshot}).prompt).owner_snapshot);
     const response=await port.dispatch({kind:'llm.complete',correlation_id:source+sample.name,payload:input});
     assert.deepEqual(response.payload.reply,sample.reply);const decision=response.payload.reply;
-    const expectedShown={break:'Target oak log at 0 79 3.',come:'Owner position: 0 78 0.',
-      pillar:'Target cell: 3 78 0.',nothing:'Which target do you mean? Look at it and try again.'}[sample.name];
+    const expectedShown={break:'Target oak log at x=0, y=79, z=3.',come:'Owner position: x=0, y=78, z=0.',
+      pillar:'Target cell: x=3, y=78, z=0.',nothing:'Which target do you mean? Look at it and try again.'}[sample.name];
     await pace();const chatStart=shownChat.length;
     const wording=(await request('act',{actuator:'mc_grounding',args:{body:f.body,
       command_id:command.context.command_id,selection:decision.selection}})).result;
@@ -82,7 +82,7 @@ test('Paper deictic commands: exact dig, come, face pillar, no-target ask; game 
     assert.equal(wording.result.code,'shown');
     assert.equal(wording.result.evidence.shown,expectedShown);
     await until(()=>shownChat.slice(chatStart).some(s=>s.includes(expectedShown)));
-    assert.ok(sidecar.snapshot().chat.some(m=>m.source==='adapter' && m.command_id===command.context.command_id && m.text===expectedShown),
+    assert.ok(sidecar.snapshot().chat.some(m=>m.receipt===true && m.source==='adapter' && m.command_id===command.context.command_id && m.text===expectedShown),
       'Deck renders receipt-proven shown wording for either ingress');
     let receipt=null;
     if(decision.kind==='action'){

@@ -24,9 +24,9 @@ async function setup(t,data_class='minor') {
 for(const dataClass of ['minor','adult'])test(`bounded host grounding uses intact strict ${dataClass} gate and exact receipt`,async t=>{
   const f=await setup(t,dataClass);
   for(const [selection,s,expected] of [
-    ['block',snapshot,'Target oak log at 0 79 3.'],
-    ['owner',snapshot,'Owner position: 0 78 0.'],
-    ['adjacent',{...snapshot,looking_at:{...snapshot.looking_at,face:'up'}},'Target cell: 0 80 3.'],
+    ['block',snapshot,'Target oak log at x=0, y=79, z=3.'],
+    ['owner',snapshot,'Owner position: x=0, y=78, z=0.'],
+    ['adjacent',{...snapshot,looking_at:{...snapshot.looking_at,face:'up'}},'Target cell: x=0, y=80, z=3.'],
     ['ask',null,'Which target do you mean? Look at it and try again.']]) {
     await f.pace();const id=f.capture(s),result=await f.reply(id,selection);
     assert.equal(result.source,'adapter',JSON.stringify(result));assert.equal(result.result.evidence.shown,expected);
@@ -34,7 +34,7 @@ for(const dataClass of ['minor','adult'])test(`bounded host grounding uses intac
     await assert.rejects(f.reply(id,selection),/stale/);
   }
   await f.pace();
-  const direct=await f.c.act('mc.reply',body,{text:'Target oak log at 0 79 3.'});
+  const direct=await f.c.act('mc.reply',body,{text:'Target oak log at x=0, y=79, z=3.'});
   assert.equal(direct.result.evidence.shown,'I can help with Minecraft jobs inside your claim.','model prose gains no host template authority');
 });
 test('new command, cancel, route replacement and lost owner fence old command effects',async t=>{
@@ -44,6 +44,18 @@ test('new command, cancel, route replacement and lost owner fence old command ef
   id=f.capture(snapshot);f.c.routes.set(body,{...f.c.routes.get(body)});await assert.rejects(f.reply(id,'block'),/stale/);
   id=f.capture(snapshot);f.revoke();await assert.rejects(f.reply(id,'block'),/stale/);
   assert.equal(f.e.applications.length,0);
+});
+for(const dataClass of ['minor','adult'])test(`signed and world-edge grounding survives intact contact gate for ${dataClass}`,async t=>{
+  const f=await setup(t,dataClass);
+  for(const [pos,expected] of [
+    [{x:-112,y:77,z:-46},'Target oak log at x=-112, y=77, z=-46.'],
+    [{x:-29999999,y:319,z:29999999},'Target oak log at x=-29,999,999, y=319, z=29,999,999.']]) {
+    await f.pace();const s={...snapshot,looking_at:{...snapshot.looking_at,...pos}};
+    const result=await f.reply(f.capture(s),'block');
+    assert.equal(result.source,'adapter');assert.equal(result.result.evidence.shown,expected);
+  }
+  await f.pace();const contact=await f.c.act('mc.reply',body,{text:'Call 1234567890'});
+  assert.notEqual(contact.result.evidence?.shown,'Call 1234567890');
 });
 test('no target and entity/block ambiguity do not mint a block or adjacent reply',async t=>{
   const f=await setup(t);

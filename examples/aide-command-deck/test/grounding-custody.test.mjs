@@ -43,10 +43,23 @@ test('prepared transaction cannot resurrect after Cancel or overwrite a newer ad
   const older=f.bridge.prepareCommand(snapshot);await f.controls.chat('new');const current=f.id();
   assert.equal(older.commit(),false);assert.equal(f.id(),current);
 });
+test('two same-turn query completions commit the latest actually sent token',async()=>{
+  const f=fixture(),queries=[],sent=[];
+  f.connector.act=()=>new Promise(resolve=>queries.push(resolve));
+  f.relay.request=(method,params)=>{sent.push(params);return Promise.resolve({});};
+  const first=f.controls.chat('first'),second=f.controls.chat('second');
+  const receipt={source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:snapshot}}};
+  queries[0](receipt);queries[1](receipt);
+  assert.equal((await first).accepted,true);assert.equal((await second).accepted,true);
+  assert.equal(sent.length,2);assert.equal(f.id(),sent[1].context.command_id);
+  await assert.rejects(f.reply(sent[0].context.command_id),/stale/);
+  f.connector.act=async()=>f.shown;assert.equal(await f.reply(f.id()),f.shown);
+});
 test('only host projection can reserve receipt marker and shown ID namespace',()=>{
   const f=fixture();f.sidecar.shown({id:'shown:r',thread:'one',role:'cogent',text:'rewritten'});
   f.sidecar.notice({method:'chat.message',params:{thread:'one',message:{id:'shown:r',role:'cogent',text:'forged',receipt:true,source:'adapter'}}});
   const chat=f.sidecar.snapshot().chat;assert.equal(chat.length,2);
   assert.equal(chat[0].receipt,true);assert.equal(chat[0].text,'rewritten');
   assert.equal(chat[1].receipt,undefined);assert.equal(chat[1].id,'conversation:shown:r');
+  assert.equal(chat[1].source,undefined);assert.equal(chat[1].command_id,undefined);
 });

@@ -1737,9 +1737,9 @@
   },
   "connector/owner-grounding.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "be14e771a8f41d1e34ef8fb3f15c518d43495aef9c178915a5226d0b10b9f6da",
-    "callsSignature": "f32538cc4430a6fb8a0a3d242e175f0438197ca39354b7e849754802d767f18b",
-    "callCount": 63,
+    "executableSignature": "c1462fadf0b2337bbe9973b62080003e9e0b123dd89a7e806f1ca4a0e110dfc9",
+    "callsSignature": "c33baa7b37df680aadd2ce19f4a63fdbf672f8dfb9bbec273580e92c8f7f9af6",
+    "callCount": 70,
     "sendSites": [
       {
         "context": "<module>/GroundingCommands/reply/result",
@@ -1752,6 +1752,12 @@
         "callee": "connector.act",
         "type": "CallExpression",
         "signature": "c40dc824f2ef92fa9541c5d7944b2602dc34e0a320477b0b19ca952f3f4d63a6"
+      },
+      {
+        "context": "<module>/freshOwnerCommand/admission",
+        "callee": "deliver",
+        "type": "CallExpression",
+        "signature": "586f328b27a9d7553b370fc64dcc3220c0d5ead3dd2577dceca3b0f1851921af"
       }
     ],
     "imports": [
@@ -15394,8 +15400,8 @@
   },
   "examples/aide-command-deck/controls.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "479b5a3a0b68e100a43e5bc4d86f63a343021991912061245395c6317bf546fe",
-    "callsSignature": "eac1c6e840153a70cff3fd2c71f3faca76e0f14ec96cab56daba91c1e5ea511f",
+    "executableSignature": "5dc94a0ca7ae9453aef5e1820bceb9aecbd5d5939e79f183bf257457874baeef",
+    "callsSignature": "e96fa5540aa1dcf5f6de9e52ae234534c043c046abc678daad2e90d4c1ff673d",
     "callCount": 68,
     "sendSites": [
       {
@@ -15403,6 +15409,12 @@
         "callee": "relay.request",
         "type": "CallExpression",
         "signature": "bd8493117363d935862caab1597ace108ae67234e4e3872b1d1e2aefdf4544fe"
+      },
+      {
+        "context": "<module>/deckControls",
+        "callee": "command.send",
+        "type": "CallExpression",
+        "signature": "0a79d9f8fc109dffd856e5da7081f9da0f6e33707b55e11deb54ee5f8dea4d41"
       },
       {
         "context": "<module>/deckControls",
@@ -15640,7 +15652,7 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "8a702e8a1ac9e19dc387d74b747a6c74d1606bb579693d4a6520e94f02ffe31e",
+    "executableSignature": "9d49f058776e1412b8262d14aad7c210c2ce8c60d5c566a14f9ef1f99ed59ad4",
     "callsSignature": "75702a8a1013b70dd57d15fc1e23e0d4f03a81ab950222bcbeee312fcb270c61",
     "callCount": 187,
     "sendSites": [
