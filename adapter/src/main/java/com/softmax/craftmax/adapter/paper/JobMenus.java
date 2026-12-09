@@ -24,11 +24,13 @@ final class JobMenus implements Listener {
         final String body;
         final UUID owner;
         final Inventory inventory;
+        final Object view;
         final java.util.function.BooleanSupplier live;
         final Map<Integer, Choice> choices;
         boolean enabled = true, consumed;
-        Menu(String body, UUID owner, Inventory inventory, Map<Integer, Choice> choices, java.util.function.BooleanSupplier live) {
+        Menu(String body, UUID owner, Inventory inventory, Map<Integer, Choice> choices, java.util.function.BooleanSupplier live, Object view) {
             this.body = body; this.owner = owner; this.inventory = inventory; this.choices = choices; this.live = live;
+            this.view = view;
         }
     }
     private final AdapterPlugin plugin;
@@ -74,13 +76,14 @@ final class JobMenus implements Listener {
         ItemStack stop = new ItemStack(Material.BARRIER);
         var meta = stop.getItemMeta(); meta.displayName(Component.text("Stop")); stop.setItemMeta(meta);
         inventory.setItem(26, stop);
-        Menu menu = new Menu(a.body(), owner.getUniqueId(), inventory, choices, live);
+        Menu menu = new Menu(a.body(), owner.getUniqueId(), inventory, choices, live, view);
         if(views.get(menu.owner)!=previous) {done.accept(Result.rejected("unsupported","menu replaced during moderation"));return;}
         views.put(menu.owner,view);
         // An inventory-open listener can cancel, replace, kill or disconnect reentrantly.
         Menu old = menus.remove(owner.getUniqueId());
         if (old != null && owner.getOpenInventory().getTopInventory() == old.inventory) owner.closeInventory();
         if (!menu.live.getAsBoolean() || !port.valid(menu.body,menu.owner)) {
+            views.remove(menu.owner,view);
             done.accept(Result.rejected("unsupported","menu custody lost during close")); return;
         }
         menus.put(owner.getUniqueId(), menu);
@@ -88,14 +91,17 @@ final class JobMenus implements Listener {
         if (!menu.live.getAsBoolean() || menus.get(menu.owner) != menu || !menu.enabled || !port.valid(menu.body, menu.owner)
             || owner.getOpenInventory().getTopInventory() != inventory) {
             if (menus.get(menu.owner) == menu) close(menu.owner);
+            views.remove(menu.owner,view);
             done.accept(Result.rejected("unsupported", "menu view refused")); return;
         }
         done.accept(new Result("done", "menu_opened", "", Map.of("slots", choices.size())));
     }
     // On loss of runtime keep Stop usable, but never queue/replay a job to a later session.
     void disconnected() { custody.clear(); for (Menu menu : menus.values()) menu.enabled = false; }
-    void close(UUID owner) {
+    void close(UUID owner) { close(owner,false); }
+    private void close(UUID owner, boolean retainView) {
         Menu menu = menus.remove(owner);
+        if(menu!=null && !retainView)views.remove(owner,menu.view);
         Player p = Bukkit.getPlayer(owner);
         if (menu != null && p != null && p.getOpenInventory().getTopInventory() == menu.inventory) p.closeInventory();
     }
@@ -125,8 +131,10 @@ final class JobMenus implements Listener {
                 // Closing/replacement, kill, logout or disconnect before this tick invalidates choice.
                 if (!menu.live.getAsBoolean() || menus.get(menu.owner) != menu || !menu.enabled || !port.valid(menu.body, menu.owner)
                     || p.getOpenInventory().getTopInventory() != menu.inventory) return;
-                close(menu.owner);
-                if (menu.live.getAsBoolean() && port.valid(menu.body,menu.owner)) port.chosen(menu.body, choice.job(), choice.params());
+                try {
+                    close(menu.owner,true);
+                    if (menu.live.getAsBoolean() && port.valid(menu.body,menu.owner)) port.chosen(menu.body, choice.job(), choice.params());
+                } finally { views.remove(menu.owner,menu.view); }
             });
         }
     }
@@ -137,6 +145,6 @@ final class JobMenus implements Listener {
     }
     @EventHandler public void closed(InventoryCloseEvent event) {
         Menu menu = menus.get(event.getPlayer().getUniqueId());
-        if (menu != null && event.getInventory() == menu.inventory) menus.remove(menu.owner);
+        if (menu != null && event.getInventory() == menu.inventory) { menus.remove(menu.owner);views.remove(menu.owner,menu.view); }
     }
 }

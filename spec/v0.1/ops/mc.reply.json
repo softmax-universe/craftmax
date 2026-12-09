@@ -21,6 +21,12 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "owner_stop_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "description": "Optional restrictive cancellation fence copied from an adapter-origin owner snapshot. Refuses delivery after native owner Stop; grants no permissions."
+        },
         "owner_presence_epoch": {
           "type": "string",
           "minLength": 1,

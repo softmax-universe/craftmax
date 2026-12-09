@@ -436,6 +436,12 @@
         "version": {
           "const": 1
         },
+        "stop_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "description": "Adapter-origin cancellation custody epoch for restrictive reply admission. Changes on native owner Stop; may also change on other cancellation."
+        },
         "presence_epoch": {
           "type": "string",
           "minLength": 1,
