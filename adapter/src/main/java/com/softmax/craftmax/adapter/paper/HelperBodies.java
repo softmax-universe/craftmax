@@ -318,7 +318,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         });
     }
     @Override public void opened(Object c) {
-        menus.closeAll(); previews.clear();
+        menus.closeAll(); if (previews!=null) previews.clear();
         if (connection != null && connection != c) for (Body b : bodies.values()) b.runner.cancel("disconnected");
         for (Body b : bodies.values()) b.clearSelection();
         if (voice != null) voice.clear();
