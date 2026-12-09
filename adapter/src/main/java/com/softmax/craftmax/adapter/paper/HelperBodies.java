@@ -391,6 +391,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         b.runner.submit(a, audited);
         if (a.id().equals(b.runner.activeId())) {
             b.visualAction = a.op();
+            b.statusText = describeAction(a);
             // Publish accepted task identity on the next tick (after runner.tick),
             // through the existing cadence cap, not the one-second background diff.
             b.statePending = true;
@@ -429,6 +430,13 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 b.entity.teleport(b.anchor);
             b.entity.setVelocity(new Vector());
             b.trackChunk();
+            if (b.player() != null && plugin.getConfig().getBoolean("status-hud", true)) {
+                String statusNow = b.runner.activeId() == null ? "waiting for orders." : b.statusText;
+                if (!statusNow.equals(b.lastHud) || ticks % 20 == 0) {
+                    b.lastHud = statusNow;
+                    b.player().sendActionBar(Component.text("[AI] " + b.name + ": " + statusNow));
+                }
+            }
             if (b.statePending || (ticks % 20 == 0 && !b.state().equals(b.lastState))) state(b);
         }
     }
@@ -777,7 +785,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         for (Body b : bodies.values()) {
             if (onlyBody != null && !onlyBody.equals(b.id)) continue;
             if (!delegation.allowed(b.owner,owner) || kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy() || b.player() == null) continue;
-            if (whisper == null && !text.matches("(?is)^" + java.util.regex.Pattern.quote(b.name) + "(?:[,:]\\s*|\\s+).+")) continue;
+            if (whisper == null && !text.matches("(?is).*\\b" + java.util.regex.Pattern.quote(b.name) + "\\b.*")) continue;
             if (whisper != null && !b.name.equalsIgnoreCase(whisper)) continue;
             if (text.isBlank()) continue;
             String bounded = text.substring(0, Math.min(text.length(), 256));
@@ -799,6 +807,37 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             emit("mc.heard", b, data);
         }
     }
+    private static String shortItem(Object raw) {
+        if (raw == null) return "";
+        String s = String.valueOf(raw);
+        int colon = s.indexOf(':');
+        return (colon >= 0 ? s.substring(colon + 1) : s).replace('_', ' ');
+    }
+    private static String describeAction(Action a) {
+        Map<String, Object> args = a.args();
+        return switch (a.op()) {
+            case "mc.follow" -> "Following you";
+            case "mc.goto" -> args.containsKey("player") ? "Coming to you"
+                : "Moving to (" + args.get("x") + ", " + args.get("y") + ", " + args.get("z") + ")";
+            case "mc.blueprint" -> "Building " + (args.get("shape") != null ? args.get("shape") : "structure");
+            case "mc.fill_area" -> "Filling area with " + shortItem(args.get("block"));
+            case "mc.clear_area" -> "Clearing area";
+            case "mc.place" -> "Placing " + shortItem(args.get("block"));
+            case "mc.dig" -> "Digging";
+            case "mc.collect" -> "Collecting " + shortItem(args.get("block"));
+            case "mc.take" -> "Taking " + shortItem(args.get("item"));
+            case "mc.store" -> "Storing " + shortItem(args.get("item"));
+            case "mc.give" -> "Giving " + shortItem(args.get("item"));
+            case "mc.pickup" -> "Picking up items";
+            case "mc.torch" -> "Placing torches";
+            case "mc.harvest" -> "Harvesting";
+            case "mc.till_sow" -> "Farming";
+            case "mc.explore" -> "Exploring";
+            case "mc.view_container" -> "Checking chest";
+            case "mc.query" -> "Checking inventory";
+            default -> a.op().replace("mc.", "").replace('_', ' ');
+        };
+    }
     private void resting(Body b) {
         Player player = b.player();
         if (player != null && player.getWorld().equals(b.entity.getWorld()))
@@ -811,6 +850,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         final HelperInventory inventory;
         final GolemVisual visual;
         String visualAction = "";
+        String statusText = "waiting for orders.";
+        String lastHud = "";
         void closeVisual() { if (visual != null) visual.close(); }
         final GroundNavigation ground;
         boolean walker() { return entity instanceof IronGolem; }
