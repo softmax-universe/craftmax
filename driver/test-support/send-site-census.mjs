@@ -89,7 +89,7 @@ export function collectSources(root) {
       const file = path.posix.join(directory, item.name);
       if (item.isSymbolicLink()) throw new Error(`census refuses symlink: ${file}`);
       if (item.isDirectory()) visit(file);
-      else if (extensions.test(file)) sources.set(file, fs.readFileSync(path.join(root, file), 'utf8'));
+      else if (extensions.test(file)) sources.set(file, fs.readFileSync(path.join(root, file)));
     }
   }
   for (const directory of ['driver', 'connector', 'minds', 'evals', 'ops', 'examples', 'sdk/js']) visit(directory);
@@ -150,7 +150,7 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
       const full = path.join(root, file);
       if (!fs.existsSync(full)) { errors.push(`${from}: missing local import: ${specifier}`); return null; }
       if (fs.lstatSync(full).isSymbolicLink()) { errors.push(`${from}: symlink import: ${specifier}`); return null; }
-      sources.set(file, fs.readFileSync(full, 'utf8')); pending.push(file);
+      sources.set(file, fs.readFileSync(full)); pending.push(file);
     }
     return file;
   }
@@ -164,7 +164,7 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
     // a product -> dependency -> fixture route behind an opaque byte hash.
     const dependency = file === 'skills/cogent/vendor/acorn.mjs';
     let ast;
-    try { ast = acorn.parse(sources.get(file), {ecmaVersion: 'latest', sourceType: 'module', locations: true, allowHashBang: true}); }
+    try { ast = acorn.parse(sources.get(file).toString('utf8'), {ecmaVersion: 'latest', sourceType: 'module', locations: true, allowHashBang: true}); }
     catch (error) { errors.push(`${file}: AST parse failed: ${error.message}`); continue; }
     const record = {file, classification: dependency ? 'reviewed-dependency' : classification(file), entry: entry(file),
       executableSignature: dependency ? createHash('sha256').update(sources.get(file)).digest('hex') : hash(ast), calls: [], imports: []};

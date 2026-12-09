@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {audit, buildCensus, collectSources, snapshot} from '../test-support/send-site-census.mjs';
 
@@ -37,6 +38,19 @@ test('cogent pack and exact vendored parser bytes stay inventoried without admit
   assert.equal(census.modules.get(vendor).classification, 'reviewed-dependency');
   rejected(mutate({[vendor]: 'export const escaped = socket => socket.send("raw");'}), /unreviewed executable AST: skills\/cogent\/vendor\/acorn.mjs/);
   rejected(mutate({'skills/cogent/runner.mjs': 'export const escaped = socket => socket.send("raw");'}), /unreviewed calls: skills\/cogent\/runner.mjs/);
+});
+
+test('vendored parser digest distinguishes original bytes with identical UTF-8 decoding', () => {
+  const vendor = 'skills/cogent/vendor/acorn.mjs';
+  const a = Buffer.concat([Buffer.from('// '), Buffer.from([0x80]), Buffer.from('\nexport const parser = 1;')]);
+  const b = Buffer.from(a); b[3] = 0x81;
+  assert.equal(a.toString('utf8'), b.toString('utf8'));
+  const digest = bytes => buildCensus(root, new Map([[vendor, bytes]])).modules.get(vendor).executableSignature;
+  assert.notEqual(digest(a), digest(b));
+  assert.equal(digest(a), createHash('sha256').update(a).digest('hex'));
+  const bytes = fs.readFileSync(new URL('../../skills/cogent/vendor/acorn.mjs', import.meta.url));
+  assert.equal(census.modules.get(vendor).executableSignature, createHash('sha256').update(bytes).digest('hex'), 'import closure retains raw bytes');
+  assert(Buffer.isBuffer(sources.get(host)), 'root collection retains raw bytes too');
 });
 
 test('vendored parser dependency edges retain fixture fences after snapshot refresh', () => {

@@ -66,7 +66,13 @@ async function jsonRequest(url, options, timeoutMs, fetchImpl = globalThis.fetch
     throw Error(`ticket request failed${response ? ` (HTTP ${response.status})` : ''}; outcome may be uncertain`);
   }
 }
-async function fileSubmit(filename, ticket) {
+function factoryRecordFor(ticket, record) {
+  return record ?? { id: `gap-${hash(ticket.dedupe_key).slice(0, 20)}-1`, dedupe_key: ticket.dedupe_key,
+    gap_kind: ticket.gap_kind, gap: { kind: ticket.gap_kind, missingOps: ticket.missing_ops, targetRepo: ticket.target_repo },
+    request: ticket.player_request, worldSummary: {}, advertisedOps: ticket.advertised_ops,
+    missingOps: ticket.missing_ops, status: 'submitting' };
+}
+async function fileSubmit(filename, ticket, factoryRecord) {
   await mkdir(path.dirname(filename), { recursive: true });
   const lock = `${filename}.lock`, deadline = performance.now() + 10000;
   while (true) {
@@ -95,9 +101,9 @@ async function fileSubmit(filename, ticket) {
         return receipt({ ...row, status: 'duplicate' });
       }
     }
-    const result = { ticket_id: randomUUID(), url: pathToFileURL(filename).href, status: 'created' };
+    const result = { ticket_id: factoryRecord?.id ?? randomUUID(), url: factoryRecord ? null : pathToFileURL(filename).href, status: 'created' };
     const fd = await open(filename, 'a', 0o600);
-    try { await fd.writeFile(`${JSON.stringify({ ...ticket, ...result })}\n`); await fd.sync(); }
+    try { await fd.writeFile(`${JSON.stringify(factoryRecord ?? { ...ticket, ...result })}\n`); await fd.sync(); }
     finally { await fd.close(); }
     return result;
   } finally { await rmdir(lock); }
@@ -109,7 +115,8 @@ async function fileSubmit(filename, ticket) {
  */
 export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) {
   const legacyWebhook = config?.type === 'webhook';
-  if (legacyWebhook) config = { ...config, kind: 'webhook' };
+  const legacyFile = config?.type === 'file';
+  if (legacyWebhook || legacyFile) config = { ...config, kind: config.type };
   if (!object(config) || !['file', 'webhook', 'github'].includes(config.kind)) throw Error('invalid ticket sink kind');
   const { kind, timeoutMs = 10000 } = config;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000) throw Error('invalid ticket timeout');
@@ -117,7 +124,7 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
   if (kind === 'file') {
     if (!text(config.path, 4096)) throw Error('ticket file path required');
     destination = path.resolve(config.path);
-    send = ticket => fileSubmit(destination, ticket);
+    send = (ticket, record) => fileSubmit(destination, ticket, legacyFile ? factoryRecordFor(ticket, record) : undefined);
   } else if (kind === 'webhook') {
     destination = endpoint(config.url);
     if (config.bearerEnv !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(config.bearerEnv)) throw Error('invalid bearer env name');
@@ -133,10 +140,7 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     send = async (ticket, factoryRecord) => {
       // Old Factory receivers consume the durable record and return {id, url?}.
       // Keep that exchange inside this sink, not a second transport in policy.
-      const record = factoryRecord ?? { id: `gap-${hash(ticket.dedupe_key).slice(0, 20)}-1`, dedupe_key: ticket.dedupe_key,
-        gap_kind: ticket.gap_kind, gap: { kind: ticket.gap_kind, missingOps: ticket.missing_ops, targetRepo: ticket.target_repo },
-        request: ticket.player_request, worldSummary: {}, advertisedOps: ticket.advertised_ops,
-        missingOps: ticket.missing_ops, status: 'submitting' };
+      const record = factoryRecordFor(ticket, factoryRecord);
       const headers = requestHeaders(ticket);
       const result = await jsonRequest(destination, { method: 'POST', headers: Object.fromEntries(headers.entries()),
         body: JSON.stringify(legacyWebhook ? record : ticket) }, timeoutMs, fetchImpl);

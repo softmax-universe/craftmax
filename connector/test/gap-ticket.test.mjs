@@ -106,6 +106,32 @@ test('legacy Factory file rows dedupe after local resolution without exposing lo
   assert.equal(fresh.url, undefined, 'local receipt stays local, not in player chat');
 });
 
+test('legacy file configuration preserves Factory rows and IDs for new gaps in an existing journal', async t => {
+  const options = await setup(t), { writeFile } = await import('node:fs/promises');
+  options.sink = { type: 'file', path: options.sink.path };
+  const prior = { id: 'legacy-42', dedupe_key: 'craftmax:gap:mc.trade', gap_kind: 'missing_capability',
+    gap, request: 'trade', worldSummary: { body: 'b_prior' }, advertisedOps: [], missingOps: ['mc.trade'], status: 'submitting' };
+  await writeFile(options.sink.path, JSON.stringify(prior) + '\n');
+  assert.equal((await fileFactoryTicket(options)).id, prior.id);
+  const freshOptions = { ...options, request: { id: 'new-gap', text: 'dance', requester: 'p_owner' },
+    gap: { kind: 'synthesis_failed' }, worldSummary: { body: 'b_fixture', pos: { x: 1, y: 2, z: 3 } } };
+  const fresh = await fileFactoryTicket(freshOptions);
+  const rows = (await readFile(options.sink.path, 'utf8')).trim().split('\n').map(JSON.parse);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows[0], prior);
+  assert.deepEqual(rows[1], { id: fresh.id, dedupe_key: fresh.dedupe_key, gap_kind: 'synthesis_failed',
+    gap: freshOptions.gap, request: freshOptions.request, worldSummary: freshOptions.worldSummary,
+    advertisedOps: [], missingOps: [], status: 'submitting' });
+  assert.match(fresh.id, /^gap-[a-f0-9]{20}-2$/);
+  assert.deepEqual(fresh.receipt, { ticket_id: fresh.id, url: null, status: 'created' });
+  await refreshFactoryTickets({ stateFile: options.stateFile, advertisedOps: ['mc.trade'], notify: async () => {} });
+  // A fresh pending journal and sink still dedupe from the old-format file.
+  const restarted = await fileFactoryTicket({ ...freshOptions, stateFile: join(options.stateFile, '..', 'restart.json') });
+  assert.equal(restarted.id, fresh.id);
+  assert.equal(restarted.receipt.status, 'duplicate');
+  assert.equal((await readFile(options.sink.path, 'utf8')).trim().split('\n').length, 2);
+});
+
 test('configured GitHub destination is resolved before journaling and local refusal creates no fence', async t => {
   const options = await setup(t);
   let creates = 0;
