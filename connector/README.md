@@ -55,6 +55,40 @@ unknown finish reasons fail closed even if the buffered JSON parses. No live mod
 
 ## AIDE 2 app bridge
 
+### App-owned registration boundary
+
+Required invariant: CraftMax's `hello` `guide`, sensor/actuator descriptions and
+self-contained JSON schemas supply all Minecraft operational semantics to a
+generic Speaker. No Minecraft standing prompt or harness tool description is
+required. In `aide-harness-v4` PR #15 (`2e6b007c`), the Speaker alone owns hello
+registrations; `coworld.new` / `registration.changed` wakes no longer exist.
+PR #16 (`4fee46d7`) uses free-text `task_create` `reason`, not a fixed
+`missing_skill` enum. Capability changes still use replacement hello catalogs.
+The generated catalog contains public app/wire semantics, not internal runtime
+names. Suggested mechanism: canonical `registrationDigest` suppresses unchanged
+unions; descriptions and guides have no timestamps or route insertion order.
+
+- Never guess `h_...` bodies or `p_...` players. Discover bodies through live
+  `mc_state` / `body_appeared`, or `mc_bodies` if advertised. Owner player IDs
+  come from `body_appeared.data.owner.player` / `mc_bodies` metadata, not state
+  owner presence/position. Ask when body/owner selection is ambiguous.
+- Subscribe to `mc_state`. Treat it as subscribe-only unless the current hello
+  advertises pull. This bridge preserves its advertised cached-state pull;
+  it is not a fresh world query. Pull `mc_query` with
+  `{body, deadline_s, args: {what: "inventory"}}` for inventory queries.
+- `mc_follow` action args are `{player, dist, seconds}`, not `duration_s`.
+  Set `deadline_s >= seconds` (maximum 60); default 30 cannot cover longer
+  follows. `wait_for: "started"` returns `source: "observation"`,
+  `status: "started"` for a matching task, not completion. Default `completed`
+  waits for the terminal Connector outcome. Stop with `mc_stop`, `args: {}`.
+- `mc_reply` action args are `{text}`: owner-only Minecraft chat, distinct from
+  conversation `send_message`. Host-pinned conversation delivery may also render
+  chat, so do not duplicate delivery via both paths. OwnerTextGate/moderation
+  can suppress/drop/rewrite; report adapter `result.evidence.shown` and
+  `result.evidence.moderation`, never assume requested text was shown. Inspect
+  `source` and `result.status/code`; local dispositions are not world success.
+  Never replay uncertain actions or chat.
+
 `aide2.mjs` is the app-facing AIDE 2 entrypoint. It uses `aide.2`, authenticates
 with the first `{auth:{token}}` frame, waits for the relay binding and registers
 with `hello` on `/v2/workspaces/{workspace_id}/aide/2/frontend`. It follows
