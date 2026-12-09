@@ -80,6 +80,8 @@
 - Whole-clear: `connector/area-clear.README.md`; authorize reads, validate generic + operation receipts, retry bounded access poses (collision-free≠LOS). Eight-cell strips retain receipts/break time. Paper20x10x20 needs claim radius16; reinstall driver SDK after schema edits.
 - Fabric heap≠server; isolated≠full pass.
 - CI ws/build30m, others15m; retain tests/artifacts.
+- Fabric heap2GiB≠server heaps; isolated pass≠full clearance.
+- CI build30m/others15m. CB-5 uses CB-3's verified encrypted bridge; no skips.
 
 ## Deck voice
 

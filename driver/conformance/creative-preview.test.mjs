@@ -39,7 +39,15 @@ test('CB-5 Paper: maximum design uploads within wire frames and renders only at 
 async function production(t,f) {
  const config=JSON.parse(readFileSync(process.env.CRAFTMAX_CONFIG??new URL('./config.demo.json',import.meta.url),'utf8'));
  const ep=endpointConfig(config),root=mkdtempSync(join(tmpdir(),'cb5-paper-'));
- const c=new Connector({servers:[{id:'reference',url:ep.url,token:ep.token}],minIntervalMs:1,textSafety:{root,context:()=>({owner:f.data.owner.player,available:true,policy:{data_class:'minor',reply_chars:{minor:512,adult:512},owner_online:true,reply_allowed:true}})}});
+ // Connector speaks WS; retain the selected encrypted adapter hop and its CA
+ // through the same transparent fixture bridge used by the CB-3 build exam.
+ let url=ep.url;
+ if(new URL(url).protocol!=='ws:') {
+  const {FaultProxy}=await import('../src/faultproxy.mjs');
+  const proxy=await new FaultProxy({upstream:url,tls:ep.tls}).start();
+  t.after(()=>proxy.close());url=proxy.url;
+ }
+ const c=new Connector({servers:[{id:'reference',url,token:ep.token}],minIntervalMs:1,textSafety:{root,context:()=>({owner:f.data.owner.player,available:true,policy:{data_class:'minor',reply_chars:{minor:512,adult:512},owner_online:true,reply_allowed:true}})}});
  t.after(()=>{c.stop();rmSync(root,{recursive:true,force:true});});c.start();await until(()=>c.routes.has(f.body));
  f.c={routes:c.routes,servers:c.servers,options:c.options,close:()=>c.stop(),violations:[],act:async(...args)=>{await sleep(100);return c.act(...args);}};
 }
