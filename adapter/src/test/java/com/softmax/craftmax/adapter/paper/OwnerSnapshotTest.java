@@ -45,7 +45,12 @@ class OwnerSnapshotTest {
         when(w.getBlockAt(0,76,0)).thenReturn(below);
         var hit=new Vector(0,78.62,2);when(p.rayTraceBlocks(6,FluidCollisionMode.NEVER)).thenReturn(new RayTraceResult(hit,target,BlockFace.NORTH));
         LivingEntity e=mock(LivingEntity.class);when(e.getType()).thenReturn(EntityType.COW);
-        when(w.rayTraceEntities(any(Location.class),any(Vector.class),eq(2.0),eq(0.0),any())).thenReturn(new RayTraceResult(new Vector(0,78.62,1),e));
+        Player spectator=mock(Player.class);when(spectator.getGameMode()).thenReturn(GameMode.SPECTATOR);when(p.canSee(spectator)).thenReturn(true);
+        when(w.rayTraceEntities(any(Location.class),any(Vector.class),eq(2.0),eq(0.0),any())).thenAnswer(c->{
+            java.util.function.Predicate<Entity> filter=c.getArgument(4);
+            assertFalse(filter.test(spectator));assertTrue(filter.test(e));
+            return new RayTraceResult(new Vector(0,78.62,1),e);
+        });
         var snapshot=OwnerSnapshot.capture(p,x->"e_cow");
         assertEquals(Map.of("id","e_cow","type","minecraft:cow","distance",1.0),snapshot.get("entity"));
         verify(w).rayTraceEntities(any(Location.class),any(Vector.class),eq(2.0),eq(0.0),any());

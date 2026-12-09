@@ -86,6 +86,17 @@ class NativePortTest {
         when(level.getEntitiesOfClass(eq(net.minecraft.world.entity.item.ItemEntity.class),any(AABB.class))).thenReturn(List.of(item));
         return item;
     }
+    @Test void ownerRayUsesSelectableOutlineForNonCollidingGrass() {
+        var grass=new BlockPos(3,65,1);
+        when(level.getBlockState(grass)).thenReturn(Blocks.SHORT_GRASS.defaultBlockState());
+        when(level.clip(any())).thenAnswer(c->{
+            net.minecraft.world.level.ClipContext context=c.getArgument(0);
+            assertFalse(context.getBlockShape(Blocks.SHORT_GRASS.defaultBlockState(),level,grass).isEmpty());
+            return new BlockHitResult(new net.minecraft.world.phys.Vec3(3,65,1),net.minecraft.core.Direction.NORTH,grass,false);
+        });
+        var snapshot=body.ownerSnapshot();
+        assertEquals("minecraft:short_grass",((Map<?,?>)snapshot.get("looking_at")).get("block"));
+    }
     @Test @SuppressWarnings("unchecked")
     void stateRetainsAuthoritativeOwnerIdOnlineAndOfflineWithoutVisiblePosition() {
         doReturn(false).when(body).visible(any(),any(),anyDouble());

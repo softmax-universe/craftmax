@@ -59,7 +59,8 @@ Other rules:
 - **An `id` runs once.** The JSON-RPC `id` is the idempotency key, playing the role of the upstream body API's `tag`; no second action tag is sent. Sending an action `id` again returns the stored result (or nothing new while it is still running); the world never changes twice. Stored results last for the connection.
 - **The adapter never sends requests,** only responses and notifications, so the runtime never has to answer anything.
 - **IDs.** A helper is `h_` plus its stable ID. A player is `p_` plus a keyed hash of the account ID, so the runtime never sees account IDs or names.
-- **Positions** are `{x, y, z}` integer block coordinates. A helper's own position is the block its body's centre is in.
+- **Positions** are `{x, y, z}` integer block coordinates. A helper's own position is the block its body's centre is in. The optional version-1 owner snapshot is the measured exception: fractional feet position, yaw/pitch, unit look vector, eye-to-hit distances, selectable block/face, nearest unoccluded living entity and cell directly below feet. See [owner context](../interface.md#reference-allay-wire-profile-v01-proposal); no other player's gaze is shared.
+- **Owner query:** `mc.query {what:"owner"}` captures the owning player's snapshot at handling time, answered as `{what:"owner",owner_snapshot}` (nullable when unavailable). Normal host policy can refuse, including owner-away policy. It never stops a task, accepts a client pose or reuses a previous state snapshot.
 
 Every `mc.*` action name is `mc.` plus an upstream body act kind with two explicit aliases: **`mc.sleep`** maps to upstream `bed`, and **`mc.reply`** is the CraftMax-only non-act exception: moderated chat to the helper's owner only, never nearby or public chat. It must still be advertised as a capability and uses the same request, result and idempotency rules.
 
@@ -156,7 +157,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.attack` | Hostile `mob`, optional `kill` | Authorized hostile attacked, requested kill confirmed (`attacked`) | `mob`, `killed` |
 | `mc.eat` | optional food `item` | Confirmed safe food consumed (`eaten`) | Actual `item`, `count` |
 | `mc.sleep` | none or complete `x,y,z` | Slept in an owned perceived bed and woke (`slept`) | `slept: true` |
-| `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities` or `clear_path` | The read-only question is answered (`queried`) | The answer in the result, not a separate event |
+| `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities`, `clear_path` or `owner` | The read-only question is answered (`queried`) | The answer in the result, not a separate event |
 | `mc.stop` | none | Always (`stopped`). The cancelled task gets its own result: `cancelled` / `stopped` | `cancelled` (the task's `id` or `null`) |
 | `mc.reply` | `text` | The owner was shown a line (`shown`) | `shown` (the text after moderation), `moderation` (`passed` or `rewritten`) |
 | `villager.say` | `villager`, `player`, `click`, `text` (1–1000 chars) | The clicker was shown one moderated answer (`shown`) | `shown`, `moderation` (`passed` or `rewritten`), exactly as for `mc.reply` |
@@ -179,7 +180,7 @@ The v0.1 observation payloads are concrete, strict objects:
 - `body.appeared.kind` accepts `allay` and `player`. Capabilities describe `moves` (`fly` or `walk`), `inventory_stacks`, supported `ops`, `handoff` and `data_class`. Optional `bare_hand_drops` distinguishes the reference fixture's `block` drops from tool-dependent `vanilla` drops; legacy reference allays may omit it. The conformance rig requires an explicit drop rule for a player. Walking arrival targets are on the ground rather than in open air.
 - `owner` is `{online, away_work: "on"|"off", pos?}`; `pos` is included only when the owner is visible. For owner-bound allay actions, the adapter checks that `player` is this helper's owner; the schema only checks the pseudonymous ID shape.
 - `near` and `scan` are arrays of `{pos, block}`; `entities` is an array of `{kind, pos, player?, data_class?}`. All positions are integer blocks and names are namespaced resource IDs. Arrays are bounded by the schema and the connection's 64 KB frame cap.
-- `mc.query` evidence includes `what` and exactly its answer field: `blocks` for `nearest_blocks`, `inventory` for `inventory`, `entities` for `entities`, or boolean `clear` for `clear_path`. The visibility-bounded scan determines the read-only answer; no separate event cursor is returned.
+- `mc.query` evidence includes `what` and exactly its answer field: `blocks` for `nearest_blocks`, `inventory` for `inventory`, `entities` for `entities`, boolean `clear` for `clear_path`, or `owner_snapshot` for `owner`. The visibility-bounded scan (or the owning player's explicit context) determines the read-only answer; no separate event cursor is returned.
 - `mc.dig` and `mc.place` result evidence retains `held` (`{item,count}` or `null`) beside `changed`; the full post-action inventory arrives in `mc.state`.
 - `mc.follow` requires `player`, `dist` (2–8 blocks) and `seconds` (1–60). Its duration is distinct from `deadline_s`: expiry of the latter first is `timed_out` / `deadline`.
 - `mc.place` accepts optional `face`: `top`, `bottom`, `north`, `south`, `east`, `west` or `side`.

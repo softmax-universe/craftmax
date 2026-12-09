@@ -16,7 +16,7 @@ final class FabricOwnerSnapshot {
     private FabricOwnerSnapshot() {}
     static Map<String,Object> capture(ServerPlayer player, Function<Entity,String> entityId) {
         var eye=player.getEyePosition(); var look=player.getViewVector(1); var end=eye.add(look.scale(6));
-        var hit=player.level().clip(new ClipContext(eye,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,player));
+        var hit=player.level().clip(new ClipContext(eye,end,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,player));
         Map<String,Object> target=null;
         double distance=6;
         if(hit.getType()==HitResult.Type.BLOCK && player.level().hasChunkAt(hit.getBlockPos())) {

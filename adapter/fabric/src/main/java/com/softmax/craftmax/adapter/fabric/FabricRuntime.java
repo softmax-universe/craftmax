@@ -296,7 +296,7 @@ final class FabricRuntime implements ActionHandler {
     static Map<String,Object> lookingAt(ServerPlayer player) {
         var eye=player.getEyePosition();
         var hit=player.level().clip(new net.minecraft.world.level.ClipContext(eye,eye.add(player.getViewVector(1).scale(6)),
-            net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,player));
+            net.minecraft.world.level.ClipContext.Block.OUTLINE,net.minecraft.world.level.ClipContext.Fluid.NONE,player));
         if(!(hit instanceof net.minecraft.world.phys.BlockHitResult block) || hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK) return null;
         var p=block.getBlockPos();
         if(!player.level().hasChunkAt(p)) return null;

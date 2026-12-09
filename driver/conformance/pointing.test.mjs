@@ -44,7 +44,10 @@ test('owner ray and position on chat, whisper and click agree with client and se
   assert.equal(snapshot.under_feet.block,'minecraft:stone');
   assert.ok(Math.abs(Math.hypot(...Object.values(snapshot.look))-1)<1e-12);
   assert.ok(Math.abs(snapshot.pos.x-f.o.bot.entity.position.x)<.01);
-  const before=Date.now(); await aim(f,0,100,0);
+  const before=Date.now();
+  // Await the real server rotation before asking on the separate adapter socket.
+  await f.r.run('tp Owner 0 78 0 0 -90');
+  await until(()=>Math.abs(f.o.bot.entity.pitch-Math.PI/2)<.01);
   const queried=await f.c.act('mc.query',f.body,{what:'owner'});
   assert.equal(queried.result.code,'queried');
   assert.equal(queried.result.evidence.owner_snapshot.looking_at,null);

@@ -513,7 +513,7 @@
           ]
         }
       },
-      "description": "Adapter-captured owner-only command context, version 1. Six-block collision ray; entity is occluded by the first block. No custom names/prose."
+      "description": "Adapter-captured owner-only command context, version 1. Six-block selectable outline ray; entity is occluded by the first block. No custom names/prose."
     }
   }
 }
