@@ -11128,9 +11128,9 @@
   },
   "evals/pip-e2e/loop.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "bb6a6294bcd0dc8fd9c77db7f8773c2cf19e07df076d6450bf4aa3830a85554e",
-    "callsSignature": "d37b569ad92470b9c5092b4f33f85b7707e41721950c38d7282b2b53543b4676",
-    "callCount": 236,
+    "executableSignature": "4a399cb3f64661818abe343956cd05ea018a5a627f20edec4feece05fac0017b",
+    "callsSignature": "3c1c4fe6fa219131bf605376c2a16263897f44010380cd11f563a1bc186811ea",
+    "callCount": 237,
     "sendSites": [],
     "imports": [
       {

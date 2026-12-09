@@ -97,6 +97,7 @@ export function bindEvidence(card,evidence) {
   const canonical=(value,key='')=>{
     if(typeof value==='string'){
       const family=['id','task','requestId'].includes(key)?'request'
+        :['owner','player'].includes(key)?'player'
         :['body','thread','workspaceId'].includes(key)?key:null;
       if(!family||SCENARIO_IDS.includes(value))return value;
       if(!names.has(family))names.set(family,new Map());

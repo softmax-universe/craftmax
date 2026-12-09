@@ -26,13 +26,16 @@ test('judge and loop reject missing, foreign and duplicate fixed-suite IDs befor
 });
 test('run-local renaming does not create feedback; causal mismatch and real result changes do',async()=>{
  const evidence=(suffix,mismatch=false,code='not_in_claim')=>({scenarios:[{trace:[
-  {type:'action_request',id:'request-'+suffix,params:{body:'body-'+suffix}},
-  {type:'body_state',params:{body:'body-'+suffix,data:{task:'request-'+suffix}}},
+  {type:'body_identity',body:'body-'+suffix,owner:'player-'+suffix},
+  {type:'action_request',id:'request-'+suffix,params:{body:'body-'+suffix,args:{player:'player-'+suffix}}},
+  {type:'body_state',params:{body:'body-'+suffix,data:{task:'request-'+suffix,owner:{player:'player-'+suffix}}}},
   {type:'action_receipt',id:(mismatch?'foreign-':'request-')+suffix,result:{code}}
  ]}]});
  const prior=bindEvidence(card(),evidence('A'));
  const same=bindEvidence(card(),evidence('B'));
  assert.ok(compareScorecards(same,prior).every(c=>!c.newEvidence&&!c.regression));
+ const wrongPlayer=evidence('B');wrongPlayer.scenarios[0].trace[1].params.args.player='foreign-player';
+ assert.ok(compareScorecards(bindEvidence(card(),wrongPlayer),prior).every(c=>c.newEvidence));
  const cited=card();cited.scenarios.forEach(s=>s.failures[0].evidence=['/scenarios/0/trace/2']);
  const old=bindEvidence(structuredClone(cited),evidence('A'));
  const shifted=evidence('B');shifted.scenarios[0].trace.unshift({type:'unrelated',text:'observer note'});
