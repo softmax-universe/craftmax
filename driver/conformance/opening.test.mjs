@@ -39,9 +39,12 @@ test('opening list, none, all: persistent identity, no excluded observations or 
   await refused(f);
   await open(f,'list Owner');
   const shown=await appeared(f);
-  const {delegation_epoch:beforeEpoch,...beforeOwner}=f.data.owner;
-  const {delegation_epoch:afterEpoch,...afterOwner}=shown.params.data.owner;
+  const {delegation_epoch:beforeEpoch,stop_epoch:beforeStop,...beforeOwner}=f.data.owner;
+  const {delegation_epoch:afterEpoch,stop_epoch:afterStop,...afterOwner}=shown.params.data.owner;
   assert.deepEqual(afterOwner,beforeOwner,'restart preserves identity and effective policy');
+  assert.equal(typeof beforeStop,'string');assert.ok(beforeStop.length>0);
+  assert.equal(typeof afterStop,'string');assert.ok(afterStop.length>0 && afterStop.length<=128);
+  assert.notEqual(afterStop,beforeStop,'restart rotates body stop authority, not identity');
   if(beforeEpoch!==undefined || afterEpoch!==undefined) {
     assert.equal(typeof afterEpoch,'string');assert.ok(afterEpoch.length>0 && afterEpoch.length<=128);
     assert.notEqual(afterEpoch,beforeEpoch,'restart rotates delegation authority, not identity');
