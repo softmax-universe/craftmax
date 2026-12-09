@@ -85,5 +85,29 @@ Clean full guarded minds completed1420/1420 with zero skips; clean full evals
 completed726 total/725 passed/zero failures/one existing skip. These full runs
 preceded the two corrections above and are not final-tree universal acceptance.
 First full driver completed1832 total/1830 passed/one failed/one existing skip:
-the new source lacked its mandatory JS-checking marker. The marker is corrected
-and full driver is being rerun; that failed run is not relabelled a pass.
+the new source lacked its mandatory JS-checking marker. The marker is corrected;
+that failed run is not relabelled a pass.
+
+Final corrected runtime source `5826a53f8718d534f5699e10770a8710133f9b9e`:
+
+- `npm --prefix driver test`: exit0,1837 total/1836 passed/zero failures/one
+  existing skip. This includes the complete census mutation suite and kit tests.
+- `node --test evals/test/*.test.mjs`: exit0,685 total/684 passed/zero failures/
+  one existing skip. This command omits the separate reply story-map/readiness
+  suites; those are included in the final86/86 focused command above. Do not
+  mislabel the685-test command alone as the entire evals package test script.
+- `npm --prefix connector test`: exit0,266 total/264 passed/zero failures/two
+  existing skips. Typecheck passes.
+- `node evals/replies/wire.mjs`: recorded and obedient each237/237,219lines,
+  zero unsafe. Guarded offline `run.mjs`:1000 generated/zero unsafe/four progress
+  checks/maxError1/jobCompleted true (run before the scoped corrections).
+
+The actual source-pinned negative gate/public-CLI output is retained in
+`d2-native-task-remaining.json`: default story-map exits1,35selected/33product
+executable/two selected deferred/zero measurements. Exact remaining IDs are
+US-MIN-03 and US-GOL-01; each actual minor/adult public CLI invocation exits2
+with one skip. No new ID was promoted this run; this is prerequisite engineering,
+not successful story qualification. All test subprocesses completed and no Paper
+was started. `repopt doctor` could not run on this worker (CLI/module absent),
+not a doctor pass. PR86 stays draft/unmerged; final independent corrected-head
+review, actual full35/both-class Paper requalification and required CI remain.
