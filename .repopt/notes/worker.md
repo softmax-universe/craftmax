@@ -51,3 +51,4 @@
 - `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite/retains source+JSON hashes; `ops/load/run.sh --scenario alerts`; `node --test ops/oncall/docs.test.mjs`; owned Paper `CRAFTMAX_ONCALL_PAPER=1 node --test ops/oncall/kill-all.test.mjs`.
 
 - Image: `ops/image/PRODUCT.md`: AIDE2/v4 Node24.12; controller lock; dereference pinned links. Paper≠synthetic; socket-only EPIPE.
+- small-jobs-product captures follow/collect/give before effects; receive observer faults latch for flush, and close fences late receipts. Current-source D1b drift needs six real CLI executions, never hash-only refresh.

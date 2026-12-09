@@ -8035,9 +8035,9 @@
   },
   "driver/src/small-jobs-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "59c210ba035d39a62576c4f499c55087aa0e18a3df337065e65610ff2d603432",
-    "callsSignature": "24063c9fbff02292ac152cc5d0e546937ad83eb7db26d9bd96ceee73cf616f1c",
-    "callCount": 78,
+    "executableSignature": "4d8e2606c28bcfb223d594d019107c076daa860ab58cefc7728a51e47f870037",
+    "callsSignature": "9ea9d521323203432ba37420549409932d733f11b90111c1b20d3fa2a816161f",
+    "callCount": 80,
     "sendSites": [
       {
         "context": "<module>/SmallJobsHost/start/task",
@@ -11727,8 +11727,8 @@
   },
   "evals/replay/story-census.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "63c6fc1d0f57c13a74a9cfb8fa774cc5f6def87a6e6e77b997ad5e61dd1bd74b",
-    "callsSignature": "33151c9477da433091042ca37b5e4a2df3249a8652bed5025fc20287f088f11e",
+    "executableSignature": "da26f6812a871ada71b15eb19ac1fa99eaa21039537dc518fb22f4ba11fbb3f6",
+    "callsSignature": "7f1132a85eaa6d1108cba94d9ce719a4722ed32dbeb58e6643dd38c20299d450",
     "callCount": 13,
     "sendSites": [],
     "imports": []
@@ -14049,9 +14049,9 @@
   },
   "evals/stories/product-transfer.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "3618cd811287d1fd6a78288f553ac34c077b25db292aaf4c992637f2088829b3",
-    "callsSignature": "37e049085e8ef7f0ba1d906035d2357ca51388f472037bafe780b657fb27dbd4",
-    "callCount": 108,
+    "executableSignature": "9dab58a1eb14344c4cf68ae9a67c27bc142c3a9f6ec7324c9335876e44eda14c",
+    "callsSignature": "c8e758698cd99dd0630e8c245768c602a6e36a9d4b1d0fd59c86d507b73fbe20",
+    "callCount": 117,
     "sendSites": [
       {
         "context": "<module>/productTransferSession/run",
@@ -14108,6 +14108,18 @@
         "specifier": "./product-transfer-contract.mjs",
         "target": "evals/stories/product-transfer-contract.mjs",
         "signature": "cd5a72b0e928df8a6d5f889764730e2fa76b98518c1d2c7aac939446e2758e25"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../replay/story-capture.mjs",
+        "target": "evals/replay/story-capture.mjs",
+        "signature": "e3f997e4a38040748c1ffbac439b7f452b02eeec5fdbe47edf62905cd843dfd7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "618967bd51776941557f799363d84149b9a45ba29872e3608473c19243092333"
       }
     ]
   },
