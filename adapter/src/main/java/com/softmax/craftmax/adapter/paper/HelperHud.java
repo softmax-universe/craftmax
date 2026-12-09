@@ -1,0 +1,73 @@
+package com.softmax.craftmax.adapter.paper;
+
+import com.softmax.craftmax.adapter.core.Action;
+import java.util.Arrays;
+import java.util.Map;
+import net.kyori.adventure.text.Component;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+
+/** ActionBar status HUD formatting and `/helper hud` command handling. */
+final class HelperHud {
+    private HelperHud() {}
+
+    static String shortItem(Object raw) {
+        if (raw == null) return "";
+        String s = String.valueOf(raw);
+        int colon = s.indexOf(':');
+        return (colon >= 0 ? s.substring(colon + 1) : s).replace('_', ' ');
+    }
+
+    static String describeAction(Action a) {
+        Map<String, Object> args = a.args();
+        return switch (a.op()) {
+            case "mc.follow" -> "Following you";
+            case "mc.goto" -> args.containsKey("player") ? "Coming to you"
+                : "Moving to (" + args.get("x") + ", " + args.get("y") + ", " + args.get("z") + ")";
+            case "mc.blueprint" -> "Building " + (args.get("shape") != null ? args.get("shape") : "structure");
+            case "mc.fill_area" -> "Filling area with " + shortItem(args.get("block"));
+            case "mc.clear_area" -> "Clearing area";
+            case "mc.place" -> "Placing " + shortItem(args.get("block"));
+            case "mc.dig" -> "Digging";
+            case "mc.collect" -> "Collecting " + shortItem(args.get("block"));
+            case "mc.take" -> "Taking " + shortItem(args.get("item"));
+            case "mc.store" -> "Storing " + shortItem(args.get("item"));
+            case "mc.give" -> "Giving " + shortItem(args.get("item"));
+            case "mc.pickup" -> "Picking up items";
+            case "mc.torch" -> "Placing torches";
+            case "mc.harvest" -> "Harvesting";
+            case "mc.till_sow" -> "Farming";
+            case "mc.explore" -> "Exploring";
+            case "mc.view_container" -> "Checking chest";
+            case "mc.query" -> "Checking inventory";
+            default -> a.op().replace("mc.", "").replace('_', ' ');
+        };
+    }
+
+    static String renderStatus(Player owner, String name, boolean active, String actionText, String externalStatus,
+                               String lastHud, long ticks) {
+        if (owner == null) return lastHud;
+        String statusNow = active ? actionText : (!externalStatus.isEmpty() ? externalStatus : "waiting for orders.");
+        if (!statusNow.equals(lastHud) || ticks % 20 == 0) {
+            owner.sendActionBar(Component.text("[AI] " + name + ": " + statusNow));
+            return statusNow;
+        }
+        return lastHud;
+    }
+
+    static boolean handleCommand(CommandSender sender, String[] args, java.util.function.Function<String, String> setStatus) {
+        if (!sender.hasPermission("craftmax.staff") && !sender.isOp()) {
+            sender.sendMessage("helper: permission denied");
+            return true;
+        }
+        if (args.length < 2) {
+            sender.sendMessage("helper: use hud <bodyId> <text|clear>");
+            return true;
+        }
+        String msg = args.length == 2 ? "" : String.join(" ", Arrays.copyOfRange(args, 2, args.length)).trim();
+        String normalized = msg.equalsIgnoreCase("clear") ? "" : msg.substring(0, Math.min(msg.length(), 100));
+        String err = setStatus.apply(normalized);
+        if (err != null) sender.sendMessage(err);
+        return true;
+    }
+}
