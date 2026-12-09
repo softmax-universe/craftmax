@@ -9,14 +9,15 @@ import {
   compareScorecards, reconcileFeedback, githubIssueApi, runLoop, SCORE_KEYS, FAILURE_CLASSES,
 } from '../pip-e2e/loop.mjs';
 
+import { SCENARIO_IDS } from '../pip-e2e/suite.mjs';
 const exec = promisify(execFile);
 const scores = value => Object.fromEntries(SCORE_KEYS.map(key => [key, value]));
-function card({ id = 'PIP-01', failureClass = 'spatial_planning', score = 1,
+function card({ id = SCENARIO_IDS[0], failureClass = 'spatial_planning', score = 1,
   evidence = ['/source'], reason = 'failed roof', mode = 'live', passed = false } = {}) {
   return {
     version: 1, mode, commit: 'a'.repeat(40), judge: { provider: 'test', model: 'test' },
-    scenarios: [{ id, passed, scores: scores(score),
-      failures: passed ? [] : [{ class: failureClass, reason, evidence }] }], passed,
+    scenarios: SCENARIO_IDS.map(sid=>({ id:sid, passed: sid===id?passed:true, scores: scores(sid===id?score:5),
+      failures: sid===id&&!passed ? [{ class: failureClass, reason, evidence }] : [] })), passed,
   };
 }
 function issueStore(initial = []) {
@@ -37,9 +38,12 @@ function issueStore(initial = []) {
 }
 
 test('comparison joins scenario IDs and failure classes, never array position', () => {
-  const prior = card({ id: 'other', score: 9 });
+  const prior = card({ id: SCENARIO_IDS[1], score: 9 });
   const current = card({ score: 2 });
-  assert.equal(compareScorecards(current, prior)[0].regression, false);
+  // This is a new failure on a previously passing ID, regardless of array order.
+  prior.scenarios.reverse();
+  assert.equal(compareScorecards(current, prior)[0].newFailure, true);
+  assert.equal(compareScorecards(current, prior)[0].regression, true);
   const changedClass = card({ failureClass: 'creative_support', score: 9 });
   const change = compareScorecards(current, changedClass)[0];
   assert.equal(change.newFailure, true);
@@ -132,7 +136,7 @@ test('one marker per class/scenario, duplicate failures group into one ticket', 
   current.scenarios[0].failures.push(...FAILURE_CLASSES.map(failureClass => ({
     class: failureClass, reason: failureClass, evidence: ['trace'],
   })));
-  current.scenarios.push({ ...structuredClone(current.scenarios[0]), id: 'PIP-02' });
+  current.scenarios[1]={...structuredClone(current.scenarios[0]),id:SCENARIO_IDS[1]};
   await reconcileFeedback(current, null, { issueApi: api });
   assert.equal(api.issues.length, FAILURE_CLASSES.length * 2);
   await reconcileFeedback(current, current, { issueApi: api });

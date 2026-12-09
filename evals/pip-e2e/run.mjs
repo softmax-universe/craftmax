@@ -4,7 +4,8 @@ import { resolve, dirname } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { runScenarios, cells } from './evidence.mjs';
-export const SCENARIO_IDS=['follow_me','say_hi_in_game','clear_buildings_keep_ground','build_5x5_house_with_door_and_roof','build_castle_with_walls_and_towers','goal_pivot_reconciliation'];
+import { SCENARIO_IDS } from './suite.mjs';
+export { SCENARIO_IDS } from './suite.mjs';
 export function loadSuite(){
   const suite=JSON.parse(readFileSync(new URL('./scenarios.json',import.meta.url),'utf8'));
   if(suite.version!==1 || suite.scenarios.length!==SCENARIO_IDS.length || new Set(suite.scenarios.map(s=>s.id)).size!==SCENARIO_IDS.length || SCENARIO_IDS.some(id=>!suite.scenarios.some(s=>s.id===id)))throw Error('Scenario suite must contain exactly the six required IDs');

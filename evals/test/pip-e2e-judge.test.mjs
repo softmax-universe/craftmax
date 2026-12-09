@@ -8,13 +8,14 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { judgeRun, main, renderReport, SCORE_KEYS } from '../pip-e2e/judge.mjs';
 
+import { SCENARIO_IDS } from '../pip-e2e/suite.mjs';
 const execute = promisify(execFile);
 const cli = fileURLToPath(new URL('../pip-e2e/judge.mjs', import.meta.url));
 const judge = { provider: 'anthropic', model: 'claude-haiku-5-5' };
 const clone = value => structuredClone(value);
 function evidence(mode = 'live') {
-  return { version: 1, mode, commit: 'test-commit-do-not-normalize', scenarios: [{
-    id: 'arch', prompts: [{ text: 'Build a supported arch, then add a red accent.', at: 0 }],
+  return { version: 1, mode, commit: 'test-commit-do-not-normalize', scenarios: SCENARIO_IDS.map(id=>({
+    id, prompts: [{ text: 'Build a supported arch, then add a red accent.', at: 0 }],
     rubric: { structural: 'supported arch', goal: 'red accent' }, status: 'completed',
     before: { bounds: { min: { x: 0, y: 64, z: 0 }, max: { x: 0, y: 64, z: 0 } },
       blocks: [{ x: 0, y: 64, z: 0, block: 'minecraft:air' }] },
@@ -24,7 +25,7 @@ function evidence(mode = 'live') {
     trace: [{ type: 'owner.prompt', at: 0, text: 'Please start' },
       { type: 'block.observed', at: 100, x: 0, y: 64, z: 0, block: 'minecraft:red_concrete' }],
     metrics: { disconnects: 0, hudLatencyMs: 100, tokens: 1024, usd: 0.002 }, errors: [],
-  }] };
+  })) };
 }
 function passing(input, route = judge) {
   return { version: 1, mode: input.mode, commit: input.commit, judge: clone(route),
@@ -88,11 +89,10 @@ test('genuine evidence-backed model failures remain failures', async () => {
 
 test('exactly all IDs are required; valid shuffled IDs are reordered to input', async () => {
   const input = evidence();
-  input.scenarios.push({ ...clone(input.scenarios[0]), id: 'garden' });
   const output = passing(input);
   output.scenarios.reverse();
   const result = await judgeRun(input, options(async () => output));
-  assert.deepEqual(result.scenarios.map(scenario => scenario.id), ['arch', 'garden']);
+  assert.deepEqual(result.scenarios.map(scenario => scenario.id), SCENARIO_IDS);
 });
 
 test('fixture provenance overrides a model claiming live/product success', async () => {
@@ -241,7 +241,6 @@ const invalidOutputs = [
 for (const [name, build] of invalidOutputs) {
   test(`reject output: ${name}`, async () => {
     const input = evidence();
-    input.scenarios.push({ ...clone(input.scenarios[0]), id: 'second' });
     await assert.rejects(judgeRun(input, options(async () => build(input))), /Pip judge:/);
   });
 }
@@ -349,7 +348,7 @@ test('subprocess is killed and fails closed on timeout', async t => {
 test('report escapes model-authored markdown, HTML and ID control characters', async () => {
   const input = evidence('fixture');
   input.scenarios[0].id = '<script>alert(1)</script>|\n# Fake pass';
-  const result = await judgeRun(input, options(async () => failing(input)));
+  const result = failing(input); // renderReport remains safe even for unadmitted data
   result.scenarios[0].failures[0].reason = '<img src=x onerror=run()> [click](https://evil) `raw`';
   const report = renderReport(result);
   assert.ok(!report.includes('<script>'));

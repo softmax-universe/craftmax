@@ -18,6 +18,7 @@ import { lstat, open, readFile, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { validateLayout } from './layout.mjs';
+import { requireCompleteSuite } from './suite.mjs';
 
 export const SCORE_KEYS = Object.freeze([
   'structural_coherence', 'groundedness', 'responsiveness', 'zero_disconnects', 'goal_adherence',
@@ -99,7 +100,7 @@ export function validateEvidence(evidence) {
   requireThat(['fixture', 'live'].includes(evidence.mode), 'evidence.mode must be fixture or live');
   requireThat(text(evidence.commit), 'evidence.commit is required');
   array(evidence.scenarios, 'evidence.scenarios');
-  requireThat(evidence.scenarios.length > 0, 'evidence.scenarios must not be empty');
+  requireCompleteSuite(evidence.scenarios);
   const ids = new Set();
   for (const [i, scenario] of evidence.scenarios.entries()) {
     const path = `evidence.scenarios[${i}]`;

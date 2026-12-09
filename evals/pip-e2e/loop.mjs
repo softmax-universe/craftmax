@@ -34,6 +34,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { requireCompleteSuite, SCENARIO_IDS } from './suite.mjs';
 const execFileAsync = promisify(execFile);
 export const FAILURE_CLASSES = Object.freeze([
   'spatial_planning', 'creative_support', 'ws_disconnect', 'hud_latency',
@@ -75,6 +76,7 @@ export function validateScorecard(card) {
     if (scenario.passed !== (scenario.failures.length === 0)) throw new Error('Inconsistent scenario verdict');
   }
   if (card.passed !== card.scenarios.every(s => s.passed)) throw new Error('Inconsistent scorecard verdict');
+  requireCompleteSuite(card.scenarios);
   return card;
 }
 
@@ -89,21 +91,38 @@ function classEvidence(scenario, failureClass) {
 
 // Resolve citations before digesting: pointer text/model paraphrases are not observations.
 export function bindEvidence(card,evidence) {
+  // Canonicalize run-local identities across the FULL trace, before resolving
+  // citations, so request/receipt and body relationships survive renaming.
+  const names=new Map();
+  const canonical=(value,key='')=>{
+    if(typeof value==='string'){
+      const family=['id','task','requestId'].includes(key)?'request'
+        :['body','thread','workspaceId'].includes(key)?key:null;
+      if(!family||SCENARIO_IDS.includes(value))return value;
+      if(!names.has(family))names.set(family,new Map());
+      const table=names.get(family);
+      if(!table.has(value))table.set(value,`${family}:${table.size+1}`);
+      return table.get(value);
+    }
+    if(Array.isArray(value))return value.map(item=>canonical(item));
+    if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value)
+      .map(([key,item])=>[key,['at','startedAt','finishedAt'].includes(key)?null:canonical(item,key)]));
+    return value;
+  };
+  const observationsByRun=canonical(evidence);
   for(const scenario of card.scenarios){
     scenario.evidenceDigests={};
     for(const failureClass of new Set(scenario.failures.map(f=>f.class))){
       const pointers=[...new Set(scenario.failures.filter(f=>f.class===failureClass).flatMap(f=>f.evidence))].sort();
       const observations=pointers.map(pointer=>{
         if(typeof pointer!=='string'||!pointer.startsWith('/'))throw Error('Invalid evidence citation');
-        let value=evidence;
+        let value=observationsByRun;
         for(const segment of pointer.slice(1).split('/')){
           const key=segment.replaceAll('~1','/').replaceAll('~0','~');
           if(!value||typeof value!=='object'||!Object.hasOwn(value,key))throw Error('Dangling evidence citation');
           value=value[key];
         }
-        const strip=item=>Array.isArray(item)?item.map(strip):item&&typeof item==='object'
-          ?Object.fromEntries(Object.entries(item).filter(([key])=>!['at','startedAt','finishedAt'].includes(key)).map(([key,v])=>[key,strip(v)])):item;
-        return {pointer,value:strip(value)};
+        return {pointer,value};
       });
       scenario.evidenceDigests[failureClass]=digest(observations);
     }

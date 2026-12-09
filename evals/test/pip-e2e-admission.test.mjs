@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { decodeSnapshot, validateLayout } from '../pip-e2e/layout.mjs';
 import { clearInFlight, runScenarios } from '../pip-e2e/evidence.mjs';
 import { bindEvidence, compareScorecards, SCORE_KEYS } from '../pip-e2e/loop.mjs';
+import { SCENARIO_IDS } from '../pip-e2e/suite.mjs';
 const bounds={min:{x:0,y:0,z:0},max:{x:1,y:0,z:0}};
 const sparse={bounds,encoding:'sparse-air',capturedCells:2,defaultBlock:'minecraft:air',blocks:[]};
 test('capture admission rejects holes, false sparse counts, foreign cells and false diffs',()=>{
@@ -35,7 +36,7 @@ test('abort preserves finished evidence and explicitly marks all unstarted scena
 });
 test('evidence fingerprint tracks observations, ignores paraphrases and clock-only changes',()=>{
   const raw=()=>({version:1,mode:'live',commit:'a'.repeat(40),judge:{provider:'test',model:'test'},passed:false,
-    scenarios:[{id:'a',passed:false,scores:Object.fromEntries(SCORE_KEYS.map(k=>[k,2])),failures:[{class:'spatial_planning',reason:'missing roof',evidence:['/scenarios/0/after']}]}]});
+    scenarios:SCENARIO_IDS.map(id=>({id,passed:false,scores:Object.fromEntries(SCORE_KEYS.map(k=>[k,2])),failures:[{class:'spatial_planning',reason:'missing roof',evidence:['/scenarios/0/after']}]}))});
   const evidence={scenarios:[{after:{blocks:['air'],at:1}}]};
   const before=bindEvidence(raw(),evidence);
   const same=raw();same.scenarios[0].failures[0].reason='roof absent';

@@ -117,8 +117,10 @@ the previous baseline for reconciliation.
 
 Root classes: spatial_planning, creative_support, ws_disconnect, hud_latency,
 goal_reconciliation, missing_skill. Citation pointers are resolved against the
-actual captured observations before hashing; model paraphrases and timestamps
-alone are not new evidence. A goal pivot is qualified only after a matching
+actual captured observations before hashing; model paraphrases, timestamps and
+run-local request/body identity renaming alone are not new evidence. Causal
+request/receipt/task relationships are preserved by consistent normalization.
+Evidence and loop scorecards must contain exactly all six fixed scenario IDs. A goal pivot is qualified only after a matching
 clear/dig task is observed in flight, not after a fixed sleep. Interruptions
 preserve completed/interrupted traces and mark unstarted scenarios explicitly.
 Public tickets contain scores and evidence
