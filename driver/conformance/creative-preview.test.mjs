@@ -118,25 +118,28 @@ test('CB-5 Paper: owner-only ghost, exact approval/edit fences, confirmed surviv
 
 test('CB-5 Paper: scoped Stop preserves unrelated follow; leased stock is material/budget bounded',{timeout:60000},async t=>{
  const f=await fixture(t);
+ // The hostile fixture's act helper intentionally projects only ordinary args;
+ // preserve the lease envelope explicitly through its ordinary pacing lane.
+ const leased=(op,args,id)=>f.c.pacer.enqueue(f.body,()=>f.c.request(op,{body:f.body,deadline_s:10,args,preview_lease:id}));
  await f.r.run('setblock -6 78 7 chest');await f.r.run('data merge block -6 78 7 {Items:[{Slot:0b,id:"minecraft:oak_planks",count:3}]}');
  const draft=await preview(f,{op:'show',...args});await command(f.o,`/helper preview ${draft.id} confirm`,'confirmed');
  let followed=false;const follow=f.c.act('mc.follow',f.body,{dist:3,seconds:30},{deadline_s:40}).then(r=>{followed=true;return r;});
  await f.c.next(m=>m.method==='mc.state'&&m.params.body===f.body&&m.params.data.task!==null);
  const grant=await preview(f,{op:'status'}),lease=await preview(f,{op:'consume',approval:grant.approval,digest:grant.digest});
- const rejected=await f.c.act('mc.stop',f.body,{}, {previewLease:lease.lease});assert.equal(rejected.result.code,'authority_revoked');
+ const rejected=await leased('mc.stop',{},lease.lease);assert.equal(rejected.result.code,'authority_revoked');
  await sleep(100);assert.equal(followed,false,'scoped Stop did not cancel ordinary follow');
  await f.c.act('mc.stop',f.body,{});assert.equal((await follow).result.code,'stopped');
  const p=await preview(f,{op:'show',...args});await command(f.o,`/helper preview ${p.id} confirm`,'confirmed');
  const g=await preview(f,{op:'status'}),l=await preview(f,{op:'consume',approval:g.approval,digest:g.digest});
  for(const [item,count] of [['minecraft:diamond',1],['minecraft:oak_planks',3]]) {
-  const out=await f.c.act('mc.take',f.body,{...source,item,count},{previewLease:l.lease});assert.equal(out.result.code,'authority_revoked');
+  const out=await leased('mc.take',{...source,item,count},l.lease);assert.equal(out.result.code,'authority_revoked');
  }
  await stock(f,3);
  assert.deepEqual((await f.c.act('mc.query',f.body,{what:'inventory'})).result.evidence.inventory,[]);
- const move=await f.c.act('mc.goto',f.body,{x:-6,y:78,z:5},{previewLease:l.lease});assert.equal(move.result.status,'done');
- const take=await f.c.act('mc.take',f.body,{...source,item:'minecraft:oak_planks',count:2},{previewLease:l.lease});assert.equal(take.result.code,'taken');assert.equal(take.result.evidence.count,2);
- const extra=await f.c.act('mc.take',f.body,{...source,item:'minecraft:oak_planks',count:1},{previewLease:l.lease});assert.equal(extra.result.code,'authority_revoked');await stock(f,1);
- const store=await f.c.act('mc.store',f.body,{...source,item:'minecraft:oak_planks',count:2},{previewLease:l.lease});assert.equal(store.result.code,'stored');await stock(f,3);
+ const move=await leased('mc.goto',{x:-6,y:78,z:5},l.lease);assert.equal(move.result.status,'done');
+ const take=await leased('mc.take',{...source,item:'minecraft:oak_planks',count:2},l.lease);assert.equal(take.result.code,'taken');assert.equal(take.result.evidence.count,2);
+ const extra=await leased('mc.take',{...source,item:'minecraft:oak_planks',count:1},l.lease);assert.equal(extra.result.code,'authority_revoked');await stock(f,1);
+ const store=await leased('mc.store',{...source,item:'minecraft:oak_planks',count:2},l.lease);assert.equal(store.result.code,'stored');await stock(f,3);
  await f.c.act('mc.stop',f.body,{});
  t.diagnostic('ordinary follow survives scoped Stop; wrong-material/over-budget/repeated takes refused with source+hand conservation; unload preserved');
 });
