@@ -22,7 +22,7 @@ export function previewApproval(connector) {
     return out.result.evidence.preview;
   };
   const approve=async({body,request,route,current=()=>true})=>{
-    if(!route.capabilities.ops.includes('mc.preview'))return null;
+    if(!route.capabilities.ops.includes('mc.preview'))throw Object.assign(Error('preview_unavailable'),{code:'preview_unavailable'});
     const p=await call(body,{op:'consume',approval:request.approval,digest:request.digest},route,current);
     if(!p||p.digest!==request.digest||p.revision!==request.revision||p.state!=='leased'||typeof p.lease!=='string')return null;
     let live=true,releasing;

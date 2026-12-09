@@ -55,6 +55,16 @@ public final class Schemas {
 
 	/** Loads the schemas bundled in this jar (listed in spec/v0.1/files.txt). */
 	public static Schemas load() {
+		return Bundled.INSTANCE;
+	}
+
+	// Resources are immutable for the lifetime of this plugin classloader. Native
+	// endpoints share the thread-safe compiled set, not one full copy per runtime.
+	private static final class Bundled {
+		private static final Schemas INSTANCE = loadBundled();
+	}
+
+	private static Schemas loadBundled() {
 		try {
 			ObjectMapper mapper = new ObjectMapper();
 			Map<String, String> files = new HashMap<>();
@@ -118,6 +128,6 @@ public final class Schemas {
 
 	/** codes.json, parsed. */
 	public JsonNode codes() {
-		return codes;
+		return codes.deepCopy();
 	}
 }

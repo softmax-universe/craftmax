@@ -136,6 +136,16 @@ test('internal material barrier carries exact preview lease while explicit Stop 
   const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});assert.equal(stopped.result.result.result.code,'stopped');
   const explicit=e.applications.filter(a=>a.method==='mc.stop').at(-1);assert.equal(explicit.params.preview_lease,undefined);
 });
+test('settling cleanup never swallows or delays the native explicit Stop receipt',async t=>{
+  let finish;const cleanup=new Promise(r=>finish=r);
+  const {start,b,e,relay}=await setup(t,{approve:()=>({context:contextFor(placements),valid:()=>true,release:()=>cleanup})});
+  const job=(await start()).result.result;
+  await until(()=>b.builds.status({body,job_id:job.job_id}).status==='settling');
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(stopped.result.result.result.code,'stopped');
+  assert.ok(e.applications.some(a=>a.method==='mc.stop'));
+  assert.equal(b.builds.active(body),false);finish();
+});
 test('route replacement invalidates approval lease and no pending continuation crosses generations',async t=>{
   const {start,w,b,e,c}=await setup(t);w.stock['minecraft:oak_planks']=0;
   const r=(await start()).result.result;await until(()=>b.builds.status({body,job_id:r.job_id}).status==='waiting-material');

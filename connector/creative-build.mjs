@@ -59,7 +59,7 @@ export class CreativeBuilds {
     if(!valid())throw invalid('approval_required');
     this.#jobs.set(job.id,job);this.#bodies.set(body,job);
     accepted=true;job.release=()=>lease.release?.();job.cleanup=!!lease.release;
-    void job.run().finally(()=>job.release()).then(()=>{job.cleanup=false;},()=>{job.cleanup=false;job.cleanupError=true;});return job.snapshot();
+    void job.run().finally(()=>job.release()).then(()=>{job.cleanup=false;},()=>{job.cleanup=false;if(!job.nativeStopped)job.cleanupError=true;});return job.snapshot();
     } finally {if(this.#pending.get(body)===pending)this.#pending.delete(body);if(!accepted)await lease?.release?.();}
   }
   status(p) {
@@ -73,8 +73,14 @@ export class CreativeBuilds {
     // Stop must reach the native runner even if consent cleanup is uncertain or
     // pending approval never created a build job (ordinary work can still run).
     const cleanup=Promise.resolve().then(()=>p?.cancel?.()).then(()=>null,e=>e);
-    const out=job?.active?await job.stop():p?await this.#connector.act('mc.stop',body,{},
+    const out=job?.active?await job.stop():route?await this.#connector.act('mc.stop',body,{},
       {deadline_s:10,safetyStop:true,admit:()=>this.#connector.routes.get(body)===route}):null;
+    if(out?.source==='adapter'&&out.result?.status==='done'&&out.result.code==='stopped') {
+      // A bare native Stop synchronously revokes all preview custody. Its
+      // receipt is authoritative even when an earlier scoped release is held.
+      if(job){job.nativeStopped=true;job.cleanup=false;job.cleanupError=false;}
+      void Promise.resolve(job?.release?.()).catch(()=>{});return out;
+    }
     const error=await cleanup;
     if(job?.release)await job.release();
     if(error)throw error;

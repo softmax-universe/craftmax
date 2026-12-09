@@ -27,10 +27,11 @@ final class GhostPreviewSupport {
             var delta=target.toVector().subtract(eye.toVector());double distance=delta.length();
             if(distance>16)continue;
             boolean loaded=true;
-            for(int step=0;step<=Math.ceil(distance);step++) {
-                var at=eye.clone().add(delta.clone().multiply(distance==0?0:Math.min(step/distance,1)));
-                if(!world.isChunkLoaded(at.getBlockX()>>4,at.getBlockZ()>>4)){loaded=false;break;}
-            }
+            // The enclosing chunk rectangle is conservative and bounded by the
+            // 16-block radius; unlike point sampling it cannot skip corner cuts.
+            for(int x=Math.min(eye.getBlockX(),target.getBlockX())>>4;x<=(Math.max(eye.getBlockX(),target.getBlockX())>>4);x++)
+                for(int z=Math.min(eye.getBlockZ(),target.getBlockZ())>>4;z<=(Math.max(eye.getBlockZ(),target.getBlockZ())>>4);z++)
+                    if(!world.isChunkLoaded(x,z))loaded=false;
             if(!loaded)continue;
             var hit=distance<.001?null:world.rayTraceBlocks(eye,delta.normalize(),distance,FluidCollisionMode.ALWAYS,false);
             var block=hit==null?null:hit.getHitBlock();

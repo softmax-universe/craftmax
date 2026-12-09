@@ -150,6 +150,16 @@ class GhostPreviewsSupportTest {
         verify(world,never()).getBlockAt(anyInt(),anyInt(),anyInt());
     }
 
+    @Test void unloadedCornerCrossingRefusesBeforeRayTraceOrTerrainRead() {
+        when(owner.getEyeLocation()).thenReturn(new Location(world,15.8,80,16.1));
+        when(world.isChunkLoaded(anyInt(),anyInt())).thenAnswer(call ->
+                !((int)call.getArgument(0)==0&&(int)call.getArgument(1)==0));
+        clearInvocations(world);
+        assertNull(GhostPreviewSupport.visibleMaterial(owner,world,new Pos(16,80,15)));
+        verify(world,never()).rayTraceBlocks(any(Location.class),any(org.bukkit.util.Vector.class),anyDouble(),any(FluidCollisionMode.class),anyBoolean());
+        verify(world,never()).getBlockAt(anyInt(),anyInt(),anyInt());
+    }
+
     @Test void freshSupportIsRequiredAgainAtConsumption() {
         var p = show();
         command(p,"confirm");
