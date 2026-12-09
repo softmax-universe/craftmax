@@ -63,3 +63,42 @@ policy126 + authority18/grief18 is only162/237. GOL01 still needs generation-bou
 product mesh lifecycle and physical handoffs, not the single-endpoint collector.
 Then run all35 selected public CLI stories under both classes, full gate and final
 review/CI/landing. Same PR86; eval-only leaf remains untouched.
+
+## Main integration and actual requalification
+
+Integrated main f06ada6 (including prior adapter flight/TaskRunner/HUD changes)
+with merge ea3e701db5856d7cd09ffbfd0731cde98b54b22c. No new adapter/model/corpus
+change was authored here. Preserved original08662454 D1b captures verbatim in
+`d1b-08662454-product-stories.jsonl`; incoming latest captures remain under
+`d1b-product-stories.jsonl` pinned to267b066. All three historical complete
+manifests (08aad/08662454/267b066) and all original artifact tests passed8/8 with
+the new positive artifact test. No historical capture is relabelled current.
+The census union retains every identity from both parents; refresh compared to
+both parent snapshots, with no removals. Integration/provenance changes still
+need independent review; the f316 approval does not cover the later merge.
+
+After building the integrated adapter jar, repeated both positive commands at
+8ae20b836d1b05134accea5124e59e0ecbba8a27 on a fresh owned Paper. Both exit0,
+empty stderr, all eight stages each: `d2-8ae20b8-positive.jsonl` retains888 raw
+source hashes per class. The verifier separately checks f316 and8ae manifests;
+neither old artifact was changed. Both owned Paper fixtures stopped via traps.
+`d2-8ae20b8-remaining.json` retains actual full-map exit1 and all three remaining
+IDs invoked in both classes: six exit2/single-skip results, NOT passes.
+
+Post-integration checks: focused artifact/positive/map/readiness/mind-host tests
+75/75, zero failures/skips; typecheck passes; doctor125/125; fast gate exits0
+(explicit fullReadiness=false); wire recorded AND obedient each237/237,0unsafe;
+offline replies1000 generated/0unsafe/jobCompleted=true. Adapter Gradle test and
+jar both succeed. Full driver1812 total/1811pass/0fail/1existing skip. Full evals
+612total/607pass/4fail/1skip: missing eval-local mineflayer breaks
+product-instruction-story, replay-owner-replies, replay-stuck and exhaustive
+fixture factory resolution through product-away.mjs. This copied checkout had
+not run evals npm ci; install pinned eval deps and CLEAN RERUN next time, do not
+claim that suite green. Guarded minds suite was explicitly interrupted at run
+wrap (exit143), not passed. All test jobs exited before checkpoint.
+
+Main note compaction merged through union with duplicated old prose, exceeding
+4000 tokens. Reconciled to incoming compact notes plus D2 boundaries; doctor
+then125/125. Only final report/test/evidence/notes changed after integrated
+physical capture; no final-tree full35 readiness, final independent three-axis
+approval, all-required-CI-green or merge claim is made.

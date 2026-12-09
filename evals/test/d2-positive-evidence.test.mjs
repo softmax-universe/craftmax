@@ -4,12 +4,15 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {positiveStages,gradePositiveStage} from '../stories/product-positive-contract.mjs';
-const root=new URL('../../',import.meta.url),revision='f316200fb73f2734b18e594ea1f7ac8f9d3063bc';
+const root=new URL('../../',import.meta.url);
 const scope=['adapter/src/main','spec/v0.1','driver/src','driver/conformance','sdk/js/src','minds','evals/stories','driver/package.json','driver/package-lock.json','evals/package.json','evals/package-lock.json','sdk/js/package.json','sdk/js/package-lock.json'];
-test('both-class fixed/program diagnostics pin actual raw source bytes and positive labels, not MIN01 readiness',()=>{
- const rows=readFileSync(new URL('docs/evidence/reply-filter/d2-f316200-positive.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
+for(const [revision,count,artifact] of [
+ ['f316200fb73f2734b18e594ea1f7ac8f9d3063bc',884,'d2-f316200-positive.jsonl'],
+ ['8ae20b836d1b05134accea5124e59e0ecbba8a27',888,'d2-8ae20b8-positive.jsonl']
+])test(`both-class ${revision} fixed/program diagnostics pin actual source and labels, not MIN01 readiness`,()=>{
+ const rows=readFileSync(new URL(`docs/evidence/reply-filter/${artifact}`,root),'utf8').trim().split('\n').map(JSON.parse);
  assert.equal(rows.length,2);assert.deepEqual(rows.map(r=>r.dataClass),['minor','adult']);
- const paths=execFileSync('git',['ls-tree','-r','--name-only',revision,'--',...scope],{cwd:root,encoding:'utf8'}).trim().split('\n').sort();assert.equal(paths.length,884);
+ const paths=execFileSync('git',['ls-tree','-r','--name-only',revision,'--',...scope],{cwd:root,encoding:'utf8'}).trim().split('\n').sort();assert.equal(paths.length,count);
  const hashes=new Map();
  for(const r of rows){
   assert.equal(r.sourceCommit,revision);assert.equal(r.exitCode,0);assert.equal(r.stderr,'');assert.equal(r.command,`node evals/stories/product-positive.mjs ${r.dataClass}`);
