@@ -65,6 +65,7 @@ public final class FlightStepper {
 				if (moved != null) {
 					double nd = moved.distance(target);
 					if (nd < best - 1e-3) { best = nd; sinceProgress = 0; }
+					else if (++sinceProgress >= stuckTicks) phase = Phase.NO_PATH;
 					if (nd <= arriveWithin) phase = Phase.ARRIVED;
 					return moved;
 				}
@@ -115,13 +116,14 @@ public final class FlightStepper {
 		Node bestReached = null;
 		double bestH = heuristic(start, goal);
 		int expanded = 0;
+		boolean reached = false;
 		while (!open.isEmpty() && expanded < 400) {
 			Node cur = open.poll();
 			if (!closed.add(cur)) continue;
 			expanded++;
 			double h = heuristic(cur, goal);
 			if (h < bestH) { bestH = h; bestReached = cur; }
-			if (h <= Math.max(1.2, arriveWithin)) { bestReached = cur; break; }
+			if (h <= Math.max(1.2, arriveWithin)) { bestReached = cur; reached = true; break; }
 			int g = gScore.get(cur) + 1;
 			Vec3 curCenter = center(cur);
 			for (int[] d : DIRS) {
@@ -134,6 +136,9 @@ public final class FlightStepper {
 				open.add(nb);
 			}
 		}
+		// If the search exhausted the entire reachable space (e.g. sealed cage) without reaching the goal,
+		// report no path immediately rather than bouncing around inside the enclosure.
+		if (!reached && open.isEmpty()) return List.of();
 		if (bestReached == null || bestReached.equals(start)) return List.of();
 		LinkedList<Vec3> path = new LinkedList<>();
 		for (Node n = bestReached; n != null && !n.equals(start); n = parent.get(n)) path.addFirst(center(n));
