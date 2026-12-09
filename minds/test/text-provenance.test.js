@@ -10,6 +10,20 @@ import {createHash} from 'node:crypto';
 // Basement and away templates cannot extend answer privilege or arbitrary prose.
 test('reviewed rules preserve frozen host/menu baseline plus exact basement/away vocabulary',()=>{
   const rules=JSON.parse(readFileSync(new URL('../reply-filter/rules.json',import.meta.url),'utf8'));
+  // Subtract only the exact reviewed owner-grounding host vocabulary. Preserve
+  // every original strict rule and its frozen hashes below; never refresh them.
+  const question='Which target do you mean? Look at it and try again.';
+  assert.equal(rules.approved[1],question);
+  assert.equal(rules.approved.filter(s=>s===question).length,1);
+  assert.ok(!rules.answerApproved.includes(question));
+  rules.approved.splice(1,1);
+  const coordinate='-?[0-9]{1,3}(?:,[0-9]{3}){0,2}';
+  const position=`x=${coordinate}, y=${coordinate}, z=${coordinate}`;
+  assert.deepEqual(rules.approvedPatterns.slice(0,2),[
+    `^Target (?:oak log|stone|dirt|dandelion|scaffolding|block) at ${position}\\.$`,
+    `^(?:Owner position|Target cell): ${position}\\.$`,
+  ]);
+  rules.approvedPatterns.splice(0,2);
   // New product templates are separately frozen; the pre-existing strict policy
   // and its provenance hash below must remain byte-for-byte JSON equivalent.
   const additions=['Where is the source chest and wall origin, and what width, height and material should I use?',
