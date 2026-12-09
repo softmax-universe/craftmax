@@ -6863,9 +6863,9 @@
   },
   "driver/src/agent-session.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "28e5908e3c0e742ca9a7a566b9fa2fb96d8860377ec99b59386125432f3719e8",
-    "callsSignature": "034af65e3fee30905d444102ff645d5d8247bcc1ddc750bcfe45a301b48a0b0b",
-    "callCount": 303,
+    "executableSignature": "c1bcb902ad8d734fafdf3a7e73ad75e93a02aec95e6fcc33bc9dbd2415ac5655",
+    "callsSignature": "704320bdf735416eae086d332c71525109b8f42fb4d5ec81ce81e9fe15575211",
+    "callCount": 304,
     "sendSites": [
       {
         "context": "<module>/AgentSession/request/response",
@@ -7585,9 +7585,9 @@
   },
   "driver/src/native-tasks.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1692649e7d144763a8a0e670208654c82b4e7b5d8865479804482ae8d43d8f81",
-    "callsSignature": "86d65be91c4a68ffcc72b31af2fa80080a585dc933f65a1da95f46f35e8c7371",
-    "callCount": 34,
+    "executableSignature": "2afc6a40b7679f9c4f538e7028962b5c86f4c1707497e51ba9b9b6621968d90c",
+    "callsSignature": "b14d438425895d958e91f6bef9b90aa0d1ecae0e25f18c5797f5b893d21785eb",
+    "callCount": 53,
     "sendSites": [
       {
         "context": "<module>/NativeTasks/socketClass/send/result",
@@ -17432,9 +17432,9 @@
   },
   "minds/basement-mesh/index.js": {
     "classification": "pure-reducer",
-    "executableSignature": "0fc78228c98d36cdc16465aa5900ec584088b8e778363bdeb16a61457d075f4d",
-    "callsSignature": "e724e13de744f2f9d150292680044d38180fbaacd7702e50662199d5ffea12ea",
-    "callCount": 96,
+    "executableSignature": "05857de2d67ccaf743f219cdbf0f08b67c6ff4390e3284d001d0755e2380c31d",
+    "callsSignature": "62a521055fe62b4b709d17876f16a707c11231f082e9382309c3cc82865af654",
+    "callCount": 98,
     "sendSites": [
       {
         "context": "<module>/step",

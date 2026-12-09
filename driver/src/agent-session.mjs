@@ -17,12 +17,19 @@ export class AgentSession extends WireSession {
   #heard = new Map();
   #followDone = new Map();
   #nativeTasks;
-  /** @param {Connector} [connector] */
-  constructor(connector, capacity = 1000) {
+  /** @param {Connector} [connector]
+   * @param {number} [capacity]
+   * @param {{endpoint?: {url: string, token?: string, tls?: import('node:tls').ConnectionOptions}}} [options]
+   */
+  constructor(connector, capacity = 1000, {endpoint} = {}) {
+    if(connector&&endpoint)throw Error('injected and product endpoints are mutually exclusive');
     const root = connector ? undefined : ownerTextRoot();
     const nativeTasks=new NativeTasks();
+    // An explicit trusted endpoint bypasses process-global routing defaults,
+    // never the mandatory product policy, pacing or private socket observer.
+    const address=endpoint?{url:endpoint.url,token:endpoint.token,tls:endpoint.tls}:connector?undefined:endpointConfig();
     // The closure is not invoked until after super initializes this session.
-    const transport = connector ?? new Connector({...endpointConfig(), pace:true,
+    const transport = connector ?? new Connector({...address, pace:true,
       WebSocket:nativeTasks.socketClass(),
       textSafety:{root, context:body => this.#authority.context(body)}});
     super(transport, capacity);

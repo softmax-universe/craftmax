@@ -75,6 +75,17 @@ export function step(input,memory){
   if(p&&dispatchable(e.payload,m)&&server===p.effect.server){p.sent=true;}
   return {actions,memory:m};
  }
+ if(e.kind==='reply.unsent'){
+  // Private queue cancellation uses the OUTER routed identity. Never forward
+  // arbitrary inner IDs, retire sent uncertainty or manufacture a receipt.
+  const p=m.pending[e.correlation_id];
+  if(m.phase==='active'&&server===m.server&&p&&!p.sent&&p.effect.server===server
+   &&p.inner.kind==='mc.reply'&&exact(e.payload,['text'])&&e.payload.text===p.inner.payload.text){
+   const out=ownerStep({...e,correlation_id:p.inner.correlation_id},m.inner);
+   m.inner=out.memory;delete m.pending[e.correlation_id];
+  }
+  return {actions,memory:m};
+ }
  if(m.phase==='failed'){
   const p=m.pending[e.correlation_id];
   if(e.kind==='mc.result'&&p?.sent&&p.barrier&&server===p.effect.server&&e.payload?.status==='done'&&e.payload.code==='stopped')delete m.pending[e.correlation_id];

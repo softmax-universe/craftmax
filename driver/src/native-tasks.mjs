@@ -2,6 +2,8 @@
 // Product-only wire/logical correlation. This does not send, admit, retry or
 // authorize an action. A queued action is not a running native task.
 import {WebSocket} from 'ws';
+const same=(a,b)=>JSON.stringify(a,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x)
+ ===JSON.stringify(b,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
 
 export class NativeTasks {
   #pending=new Map();
@@ -25,10 +27,10 @@ export class NativeTasks {
       }
     };
   }
-  register({id,body,logical,custody,current,stuck}) {
+  register({id,body,logical,custody,current,stuck,method='mc.goto',payload=undefined,committed=undefined}) {
     if(this.#closed || this.#pending.has(id) || this.#pending.size>=128)
       throw Error('native task correlation unavailable');
-    const entry={id,body,logical,custody,current,stuck,socket:null};
+    const entry={id,body,logical,custody,current,stuck,method,payload:structuredClone(payload),committed,socket:null};
     this.#pending.set(id,entry);
     // Identity-bound retirement cannot erase a later binding with the same ID.
     return ()=>{
@@ -41,7 +43,18 @@ export class NativeTasks {
     let frame;try{frame=JSON.parse(String(raw));}catch{return;}
     if(!frame || typeof frame!=='object' || Array.isArray(frame))return;
     const e=this.#pending.get(frame.id);
-    if(e && frame.method==='mc.goto' && frame.params?.body===e.body)e.socket=socket;
+    if(!e || e.socket || frame.method!==e.method || frame.params?.body!==e.body
+      || e.payload!==undefined&&!same(frame.params.args,e.payload))return;
+    // Install before reentrant callbacks. This observes local socket acceptance,
+    // never remote receipt/authorization. Failure after send remains uncertain.
+    e.socket=socket;
+    try{
+      const observed=e.committed?.();
+      if(observed&&typeof observed.then==='function'){
+        Promise.resolve(observed).catch(()=>{});
+        throw Error('native commitment observer must be synchronous');
+      }
+    }catch(error){this.close();throw error;}
   }
   #incoming(socket,raw){
     let m;try{m=JSON.parse(String(raw));}catch{return;}
@@ -52,7 +65,7 @@ export class NativeTasks {
     }
     if(m.method!=='mc.stuck')return;
     const e=this.#pending.get(m.params?.data?.task);
-    if(!e || e.socket!==socket || e.body!==m.params.body)return;
+    if(!e || e.method!=='mc.goto' || typeof e.stuck!=='function' || e.socket!==socket || e.body!==m.params.body)return;
     if(this.#eligible.size>=128){this.close();return;}
     this.#eligible.set(m.params.seq,e);
   }

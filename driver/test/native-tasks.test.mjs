@@ -17,7 +17,7 @@ async function fixture(t){
   if(m.params)m.params.seq=++seq;
   const arrived=once(socket,'message');[...server.clients][0].send(JSON.stringify(m));await arrived;return m;
  };
- return {tasks,socket,seen,entry,receive};
+ return {tasks,socket,seen,entry,receive,receiver:[...server.clients][0]};
 }
 test('pre-commit notification cannot acquire authority after its task is sent',async t=>{
  const f=await fixture(t);f.tasks.register(f.entry);
@@ -55,6 +55,53 @@ for(const kind of ['wrong method','wrong body','closed socket'])test(`${kind} is
  if(kind==='closed socket'){f.socket.on('error',()=>{});f.socket.terminate();await once(f.socket,'close');}
  f.socket.send(frame(kind==='wrong method'?'mc.dig':'mc.goto',kind==='wrong body'?{body:'h_other'}:{}));
  const m=kind==='closed socket'?message():await f.receive(message());f.tasks.observe(m,custody,f.socket);assert.equal(f.seen.length,0);
+});
+for(const method of ['mc.goto','mc.dig','mc.query','mc.reply','mc.stop'])test(`${method} commitment observes exact accepted socket effect once, before receipts`,async t=>{
+ const f=await fixture(t),commits=[],args={what:'inventory'};
+ f.tasks.register({...f.entry,method,payload:args,committed:()=>commits.push({seen:f.seen.length,ready:f.socket.readyState})});
+ assert.deepEqual(commits,[]);
+ // Neither a premature result nor another method/argument set is commitment.
+ await f.receive({id,result:{status:'done'}});
+ f.socket.send(frame('mc.follow',{args}));f.socket.send(frame(method,{args:{what:'other'}}));
+ assert.deepEqual(commits,[]);
+ f.socket.send(frame(method,{args}));assert.deepEqual(commits,[{seen:0,ready:1}]);
+ f.socket.send(frame(method,{args}));assert.equal(commits.length,1,'observer is one-use, not a sender or deduplication gate');
+ await f.receive({id,result:{status:'done'}});assert.equal(commits.length,1);
+});
+test('commitment binds detached payload and fences reentrant retirement/rebinding',async t=>{
+ const f=await fixture(t),payload={x:1,y:64,z:1},seen=[];
+ let retire;
+ retire=f.tasks.register({...f.entry,payload,committed:()=>{
+  seen.push('old');retire();f.tasks.register({...f.entry,payload:{x:2,y:64,z:1},committed:()=>seen.push('new')});
+ }});
+ payload.x=99;f.socket.send(frame('mc.goto',{args:{z:1,y:64,x:1}}));assert.deepEqual(seen,['old']);
+ retire();f.socket.send(frame('mc.goto',{args:{x:2,y:64,z:1}}));assert.deepEqual(seen,['old','new']);
+});
+test('commit observer failure is uncertain after actual send and permanently closes the registry',async t=>{
+ const f=await fixture(t);let calls=0;
+ f.tasks.register({...f.entry,committed:()=>{calls++;throw Error('observer failed after send');}});
+ const received=once(f.receiver,'message');
+ assert.throws(()=>f.socket.send(frame()),/observer failed after send/);assert.equal(calls,1);
+ assert.equal(JSON.parse(String((await received)[0])).id,id);
+ assert.throws(()=>f.tasks.register({...f.entry,id:'later'}),/unavailable/);
+ const m=await f.receive(message());f.tasks.observe(m,custody,f.socket);assert.deepEqual(f.seen,[]);
+});
+test('async commitment observers fail closed without unhandled rejections',async t=>{
+ const f=await fixture(t);f.tasks.register({...f.entry,committed:async()=>{throw Error('async callback');}});
+ assert.throws(()=>f.socket.send(frame()),/must be synchronous/);
+ assert.throws(()=>f.tasks.register({...f.entry,id:'later'}),/unavailable/);
+ await new Promise(r=>setImmediate(r));
+});
+for(const state of ['retired','registry-closed','socket-closed'])test(`${state} cannot publish a commitment`,async t=>{
+ const f=await fixture(t),commits=[],retire=f.tasks.register({...f.entry,committed:()=>commits.push(id)});
+ if(state==='retired')retire();else if(state==='registry-closed')f.tasks.close();else{
+  f.socket.on('error',()=>{});f.socket.terminate();await once(f.socket,'close');
+ }
+ f.socket.send(frame());assert.deepEqual(commits,[]);
+});
+test('stuck on a non-movement commitment is never projected as a native movement failure',async t=>{
+ const f=await fixture(t);f.tasks.register({...f.entry,method:'mc.dig',committed:()=>{}});f.socket.send(frame('mc.dig'));
+ const m=await f.receive(message());f.tasks.observe(m,custody,f.socket);assert.deepEqual(f.seen,[]);
 });
 test('bindings have bounded capacity',()=>{
  const tasks=new NativeTasks(),e={id,body,logical,custody,current:()=>true,stuck:()=>{}};

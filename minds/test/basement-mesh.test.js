@@ -27,6 +27,26 @@ function harness(run='unique-run'){
  const replay=()=>{let m=initialMemory(body,owner,context,policy,{run,source:'a',endpoints});for(const {input,out} of tape){assert.deepEqual(step(input,m),out);m=out.memory;}assert.deepEqual(m,memory);};
  return {feed,sent,result,start,lifecycle,ready,cross,replay,get memory(){return memory;}};
 }
+test('private unsent retirement frees the exact routed reply and inner ledger without a receipt or ban',()=>{
+ const h=harness();
+ for(let n=0;n<64;n++){
+  const [reply]=h.feed(ev('owner.instruction',{id:`status-${n}`,player:owner,line:'Pip, status'}));
+  assert.equal(reply.action.kind,'mc.reply');
+  h.feed(ev('reply.unsent',{text:reply.action.payload.text},reply.action.correlation_id),reply.server);
+  assert.equal(h.memory.pending[reply.action.correlation_id],undefined);
+  assert.deepEqual(h.memory.inner.replies,{});assert.deepEqual(h.memory.inner.banned,[]);
+ }
+ assert.equal(Object.keys(h.memory.pending).length,0);assert.equal(h.memory.inner.status,'idle');h.replay();
+});
+for(const mutation of ['wrong-text','wrong-endpoint','wrong-session','inner-id','unknown-id','already-sent'])test(`unsent retirement rejects ${mutation}`,()=>{
+ const h=harness(),[reply]=h.feed(ev('owner.instruction',{id:'status',player:owner,line:'Pip, status'}));
+ if(mutation==='already-sent')h.sent(reply);
+ const before=cp(h.memory),event=ev('reply.unsent',{text:mutation==='wrong-text'?'Other text.':reply.action.payload.text},
+  mutation==='inner-id'?h.memory.pending[reply.action.correlation_id].inner.correlation_id:mutation==='unknown-id'?'unknown':reply.action.correlation_id);
+ const input={event,server:mutation==='wrong-endpoint'?'b':'a',session:mutation==='wrong-session'?'old':endpoints[mutation==='wrong-endpoint'?'b':'a']};
+ assert.deepEqual(step(input,h.memory),{actions:[],memory:before});
+});
+
 test('hub resumes a newly identified movement only after crossing terminal, departure, arrival, ready and full inventory reconciliation',()=>{
  const h=harness(),go=h.start(),probe=h.cross(go);assert.equal(h.memory.phase,'reconciling');assert.equal(probe.server,'b');assert.equal(probe.action.kind,'mc.query');
  assert.equal(dispatchable(go,h.memory),false);h.sent(probe);

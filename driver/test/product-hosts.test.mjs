@@ -35,6 +35,7 @@ async function fixture(t,dataClass) {
     const m=JSON.parse(String(raw));
     if(m.method==='hello') {
       const hello=example('hello.result').result;
+      if(f.serverId)hello.server=f.serverId;
       if(f.limits)Object.assign(hello.limits,f.limits);
       ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:hello}));
       if(f.noAnnouncements)return;
@@ -83,6 +84,35 @@ async function mcp(t,f) {
   const client=new Client({name:'host-test',version:'1'});
   await client.connect(transport);t.after(()=>client.close());return client;
 }
+for(const dataClass of ['minor','adult'])test(`explicit product endpoints ${dataClass} keep authority, shared drop custody and route isolation`,async t=>{
+ const a=await fixture(t,dataClass),b=await fixture(t,dataClass);
+ a.serverId='endpoint-a';b.serverId='endpoint-b';a.refusal='moderation_dropped';
+ a.env.PRODUCT_PEER_URL=`ws://127.0.0.1:${b.server.address().port}`;
+ const r=await subprocess(a,['--input-type=module','-e',`
+  import assert from 'node:assert/strict';
+  import {AgentSession} from './driver/src/agent-session.mjs';
+  const a=await new AgentSession().connect();
+  const b=await new AgentSession(undefined,1000,{endpoint:{url:process.env.PRODUCT_PEER_URL,token:'fixture-only',
+   pace:false,textSafety:{context:()=>({owner:'forged'})},WebSocket:class{constructor(){throw Error('untrusted transport override');}}}}).connect();
+  try{
+   for(const s of [a,b])while(!s.helpers.size)await s.events({op:'body.appeared',wait_s:2});
+   assert.equal(a.connector.hello.server,'endpoint-a');assert.equal(b.connector.hello.server,'endpoint-b');
+   assert.notEqual(a.connector.ws,b.connector.ws);assert.equal(a.body(),b.body());
+   assert.throws(()=>new AgentSession(a.connector,1000,{endpoint:{url:process.env.PRODUCT_PEER_URL}}),/mutually exclusive/);
+   const dropped=await a.request('mc.reply',a.body(),{text:${JSON.stringify(safe)}});
+   assert.equal(dropped.result.code,'moderation_dropped');
+   try{await b.request('mc.reply',b.body(),{text:${JSON.stringify(safe)}});}catch(e){assert.match(e.message,/text_suppressed/);}
+   await b.request('mc.reply',b.body(),{text:'Point to a source block and name a destination inside your claim.'});
+   // Arbitrary unsafe prose still cannot be supplied through an endpoint override.
+   try{await b.request('mc.reply',b.body(),{text:${JSON.stringify(hostile)}});}catch(e){assert.match(e.message,/text_suppressed/);}
+  }finally{a.close();b.close();}
+ `]);
+ assert.equal(r.code,0,r.err);assert.equal(a.frames.length,1);
+ assert.equal(a.frames[0].params.args.text,safe);
+ assert.ok(b.frames.some(m=>m.params.args.text==='Point to a source block and name a destination inside your claim.'));
+ assert.equal(b.frames.some(m=>[safe,hostile].includes(m.params.args.text)),false);
+});
+
 for(const dataClass of ['minor','adult'])test(`roof observer fault ${dataClass} survives actual AgentSession with zero sends`,async t=>{
  const f=await fixture(t,dataClass);f.extraOps=['mc.take','mc.fill_area'];
  const r=await subprocess(f,['--input-type=module','-e',`
