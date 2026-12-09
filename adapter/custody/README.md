@@ -286,6 +286,9 @@ world/helper registration, ordinary item interpretation, both chest halves and
 actual adapter writer qualification remain open. The production ledger and
 candidate writer policy remain independently refusing.
 
+Executed controls, exact native capture and remaining acceptance are recorded in
+`evidence/barrel-terminal-scope.md`; its TEST-ledger result is not a grant.
+
 ## Exact receipt consumer
 
 `CustodySession` retains one original lease, complete resource set and acknowledged
