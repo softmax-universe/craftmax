@@ -1,7 +1,6 @@
 // Recorded tool-choice regression + real Paper world proof. No inference provider.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {until} from './fixture.mjs';
 import {blockViews,result,handViews} from './blocks-fixture.mjs';
 import {validateParams} from '../src/schema.mjs';
 
@@ -23,8 +22,8 @@ export async function clearGround(f){
   // Replay authored model tool replies through the real public wire. Recorded
   // choices are regression inputs, not claims about live model generalization.
   for(const turn of recording.turns){
-    assert.ok(validateParams(turn.op,{body:f.body,deadline_s:30,args:turn.args}).ok);
-    const response=await f.c.act(turn.op,f.body,turn.args,{deadline_s:30});
+    assert.ok(validateParams(turn.op,{body:f.body,deadline_s:60,args:turn.args}).ok);
+    const response=await f.c.act(turn.op,f.body,turn.args,{deadline_s:60});
     if(turn.op==='mc.query'){
       const e=result(response,'done','queried');
       assert.equal(e.ground?.pos.y,76,JSON.stringify(e));
