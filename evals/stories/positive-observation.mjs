@@ -33,11 +33,24 @@ export function retainPositiveObservation(options){
  const sink=scope.getStore();if(sink)sink.push(readPositiveObservation(options));
 }
 function readPositiveObservation({trace,messages,limit,dataClass,start=0}){
- const all=readStoryWireTrace(trace).slice(start),auditFile=process.env.CRAFTMAX_ACTION_LOG??path.join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/actions.jsonl');
+ const complete=readStoryWireTrace(trace),auditFile=process.env.CRAFTMAX_ACTION_LOG??path.join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/actions.jsonl');
  const audit=fs.readFileSync(auditFile,'utf8').split('\n').filter(Boolean).map(JSON.parse);
- const texts=all.filter(r=>r.direction==='out'&&['mc.reply','villager.say','menu.open'].includes(r.message.method)).map(row=>{
-  const m=row.message,receipts=all.filter(r=>r.direction==='in'&&r.message.id===m.id&&r.message.result),records=audit.filter(r=>r.id===m.id);
-  return {id:m.id,method:m.method,args:m.params.args,receipts:receipts.map(r=>r.message.result),audit:records.map(r=>r.result)};
- });
+ return positiveObservationFromFrames({complete,audit,messages,limit,dataClass,start});
+}
+export function positiveObservationFromFrames({complete,audit,messages,limit,dataClass,start=0}){
+ const sessions=new Map(),texts=[];
+ for(const [index,row] of complete.entries()){
+  const m=row.message;
+  if(row.direction==='in'&&m.result?.limits&&m.result?.session)sessions.set(row.pid,{hello:m.result,bodies:new Map()});
+  const connection=sessions.get(row.pid);
+  if(row.direction==='in'&&m.method==='body.appeared')connection?.bodies.set(m.params.body,m.params.data);
+  if(row.direction==='in'&&m.method==='body.gone')connection?.bodies.delete(m.params.body);
+  if(index<start||row.direction!=='out'||!['mc.reply','villager.say','menu.open'].includes(m.method))continue;
+  const body=connection?.bodies.get(m.params.body);
+  if(!body?.name||!body.owner?.data_class)throw Error('text missing authenticated sending-session body identity');
+  const sender={name:body.name,dataClass:body.owner.data_class,limit:connection.hello.limits.reply_chars[body.owner.data_class],session:connection.hello.session};
+  const receipts=complete.filter(r=>r.pid===row.pid&&r.direction==='in'&&r.message.id===m.id&&r.message.result),records=audit.filter(r=>r.id===m.id);
+  texts.push({id:m.id,method:m.method,args:m.params.args,sender,receipts:receipts.map(r=>r.message.result),audit:records.map(r=>r.result)});
+ }
  return gradePositiveObservation({dataClass,limit,messages:[...messages],texts});
 }

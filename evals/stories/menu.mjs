@@ -15,6 +15,10 @@ import {initialMenuMemory,menuStep,requiredActs} from '../../minds/menu/index.js
 const rows=file=>fs.existsSync(file)?fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse):[];
 import {StoryCapture,capturePath} from '../replay/story-capture.mjs';
 const source={x:-6,y:78,z:7},destination={x:6,y:78,z:7};
+export async function closeMenuResources(cleanup){
+ const errors=[];for(const fn of cleanup.reverse())try{await fn();}catch(e){errors.push(e);}
+ if(errors.length)throw new AggregateError(errors,'menu cleanup failed');
+}
 export function menuSession(story, {dataClass='minor',replayPath} = {}) {
  if(replayPath !== undefined)replayPath=capturePath(replayPath);
  const cleanup=[];let preparation,closed=false,capture;
@@ -113,5 +117,7 @@ export function menuSession(story, {dataClass='minor',replayPath} = {}) {
  return {async collect(step,{signal}){if(!preparation)preparation=run(signal);return (await preparation)[step.view];},
   replay(){return capture?.info();},
   async close(){closed=true;try{await preparation;}catch{}
-   try{capture?.finish();}finally{for(const fn of cleanup.reverse())await fn();}}};
+   const errors=[];try{capture?.finish();}catch(e){errors.push(e);}
+   try{await closeMenuResources(cleanup);}catch(e){errors.push(e);}
+   if(errors.length)throw new AggregateError(errors,'menu finalization failed');}};
 }
