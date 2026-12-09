@@ -20243,8 +20243,8 @@
   },
   "ops/report/projected-result.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "b8a1bf4aa3089e1591b217e5da397d4ba180a1559df3dba5f5f21f4e65c20bf3",
-    "callsSignature": "9d2ad395efea90407ffd7d5fbc150c26286cc798b74f691f2148968bda9fdf11",
+    "executableSignature": "e08ecec3427beb2bc554c83ae0e1fccf73c749ecc61129138f768c44fdc627c8",
+    "callsSignature": "320a92533a78047ac213d7ce23eb78d95d49c44a60b3250492ebf1e691f05fdc",
     "callCount": 56,
     "sendSites": [],
     "imports": [
