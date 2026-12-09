@@ -23,7 +23,6 @@
 
 - AIDE0.6/FL-1: `connector/README.md`; UUID notices/sense, host-pinned chat/no replay; catalog hello retains subscriptions, presence resets. Follow starts bind task/route; observation≠receipt. V4: `AIDE2_HARNESS_V4=$PWD/../aide-harness node --test connector/test/aide2-v4.test.mjs` (Node24.12, a95c881; no Paper/inference). Legacy `AIDE2_HARNESS`: aed968b relay/parser only.
 - FL-3: `examples/aide-fast-loop/README.md`: owned Paper/pinned FL-2 daemon; local transport, no inference; per-op p95/300s idle gates.
-- Legacy AIDE shim (partial #42): `connector/runtime/aide-shim.md`; stateless mapping/bounded session, real backend/Paper two-action block move. Guest/adapter-kill boxes open.
 - **Menu jobs (#59):** `minds/menu/README.md`; fixed labels, capability/page/owner gates, typed skill dispatch. Paper US-OWN-08 is click-only; trusted immutable body acts/claim/materials/delivery bindings, not production discovery.
 
 - **Villager (#61):** `minds/villager/README.md`; pure reducer/bounded host, class budgets, body/pack binding, quest projection. Deadline silence preserves server fallback; no production host.
