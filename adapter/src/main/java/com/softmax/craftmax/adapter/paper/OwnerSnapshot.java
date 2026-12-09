@@ -10,6 +10,11 @@ import org.bukkit.util.Vector;
 /** Main-thread, owner-only observations. Never accepts a client-claimed pose. */
 final class OwnerSnapshot {
     private OwnerSnapshot() {}
+    static Map<String,Object> legacyLookingAt(Player speaker) {
+        var ray = legacyRay(speaker); var hit = ray == null ? null : ray.getHitBlock();
+        if (hit == null) return null;
+        return Map.of("x",hit.getX(),"y",hit.getY(),"z",hit.getZ(),"block",hit.getType().getKey().toString());
+    }
     static Map<String,Object> command(Player player,String owner,String dataClass,Map<String,Object> snapshot) {
         var data=new LinkedHashMap<String,Object>();var pos=player.getLocation();
         data.put("player",owner);data.put("data_class",dataClass);
