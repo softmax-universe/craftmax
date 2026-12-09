@@ -43,6 +43,20 @@ test('Stop while default consume is paced prevents consume and revokes only its 
  const rejected=assert.rejects(start,/cancelled/);await jobs.stop(body);await rejected;
  assert.deepEqual(calls.filter(c=>c.op==='mc.preview').map(c=>c.args),[{op:'cancel',approval:request.approval}]);assert.ok(calls.some(c=>c.op==='mc.stop'&&c.options.safetyStop));jobs.close();
 });
+test('pending Stop clears native draft before scoped cleanup and preserves stopped receipt',async()=>{
+ const {c,calls}=fixture();let grant=request.approval,finish;
+ c.options.now=()=>Date.now();c.servers.get('s').lastSend=Date.now();c.servers.get('s').connectionGap=40;
+ const original=c.act;c.act=async(...a)=>{
+  if(a[0]==='mc.stop'){calls.push({op:a[0],args:a[2],options:a[3]});grant=null;return {source:'adapter',result:{status:'done',code:'stopped'}};}
+  if(a[2].op==='cancel'){assert.equal(grant,null,'Stop really revoked the native draft');return original(...a);}
+  return new Promise(r=>finish=r);
+ };
+ const jobs=new CreativeBuilds(c,previewApproval(c));
+ const start=jobs.start({body,source:request.source,design:{revision:'v1',origin:{x:0,y:0,z:0},cells:request.placements},approval:request.approval});
+ const rejected=assert.rejects(start,/cancelled/);const out=await jobs.stop(body);await rejected;
+ assert.equal(out.result.code,'stopped');assert.equal(jobs.active(body),false);assert.equal(finish,undefined);
+ assert.deepEqual(calls.filter(c=>c.op==='mc.preview').map(c=>c.args),[{op:'cancel',approval:request.approval}]);jobs.close();
+});
 test('late consumed grant is released after Stop',async()=>{
  const {c,calls}=fixture(),port=previewApproval(c);let finish;
  const original=c.act;c.act=(...a)=>a[2].op==='consume'?new Promise(r=>finish=()=>original(...a).then(r)):original(...a);

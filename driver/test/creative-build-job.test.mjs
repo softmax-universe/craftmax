@@ -80,6 +80,15 @@ test('design translation/normalization matches placements; invalid and mixed for
     {source,placements:Array(4097).fill(placements[0]),approval:'a'},{source,placements,approval:'x y'},
     {source,placements:[{...placements[0],block:'minecraft:door'}],approval:'a'}])assert.throws(()=>buildRequest(args),/invalid/);
 });
+test('consent uses one canonical world origin/extents, independent of local coordinate encoding',()=>{
+ const cells=[{x:0,y:0,z:0,block:'minecraft:stone'},{x:2,y:1,z:3,block:'minecraft:oak_planks'}];
+ const design={revision:'canonical',origin:{x:1,y:78,z:2},cells};
+ const a=buildRequest({source,design,approval:'a'});
+ const alias=buildRequest({source,design:{...design,origin:{x:11,y:88,z:12},cells:cells.map(p=>({...p,x:p.x-10,y:p.y-10,z:p.z-10}))},approval:'b'});
+ assert.deepEqual(a.origin,{x:1,y:78,z:2});assert.deepEqual(a.dimensions,{x:3,y:2,z:4});assert.equal(a.digest,alias.digest);
+ for(const changed of [{...design,origin:{x:2,y:78,z:2}},{...design,revision:'next'},{...design,cells:[...cells,{x:3,y:1,z:3,block:'minecraft:stone'}]}])
+  assert.notEqual(buildRequest({source,design:changed,approval:'a'}).digest,a.digest);
+});
 test('expiry dispatches reserved Stop before a held native movement receipt is released',{timeout:4000},async()=>{
  const w=world(),leg=deferred(),stop=deferred();let entered=false,stopping=false;
  const j=w.job({deadline_s:1,deliver:async(a,admit)=>{

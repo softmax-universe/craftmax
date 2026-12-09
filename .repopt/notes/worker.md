@@ -1,8 +1,8 @@
 # Worker notes
-- Deck `connector/paper/command-deck.md`: close setup driver; recorded Pi replaces inference, not effects/receipts/world.
+
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
-- Deck `examples/aide-command-deck/outcome.mjs`: admission/follow≠done; visible code/note.
+
 - Deck: shared `examples/aide-command-deck/outcome.mjs`; inner adapter status controls success, not RPC admission/follow observations. Keep code/note visible; test streamed/boot-replay chips in `examples/aide-command-deck/test/`.
 
 ## Required invariants
@@ -56,7 +56,7 @@
 
 - Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
-- CB-5 `adapter/preview.md`: show/chunks256, frame64KiB; draft4096/shared32 entries/8192 cells, strict offsets, atomic commit/fixed expiry. Ghost/lease custody, paged status, positive shared release receipt; never replay uncertainty. Exclude ghost exams from kits. Native codec tests cover4096/worst frames.
+- CB-5 `adapter/preview.md`: chunks256/frame64KiB/draft4096/shared32/8192; atomic commit/fixed expiry. Confirm+consume require current support. Hash canonical world-min origin/extents, not local encoding. Scoped cancel proves exact-token absence without touching successors; shared positive release/no uncertainty replay. State-closed receipts; ghost exams excluded from kits.
 
 ## Suggested mechanisms
 

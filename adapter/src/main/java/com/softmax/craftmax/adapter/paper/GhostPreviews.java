@@ -64,6 +64,11 @@ final class GhostPreviews {
             if(!c.block().startsWith("minecraft:")||!BuildPalette.allows(Material.matchMaterial(c.block())))throw new IllegalArgumentException("preview palette");
         }
     }
+    private static boolean supported(Host h,Preview p) {
+        return GhostPreviewSupport.supported(p.cells(),at ->
+                at.y()<h.world().getMinHeight()||at.y()>=h.world().getMaxHeight()
+                ? null : h.world().getBlockAt(at.x(),at.y(),at.z()).getType());
+    }
     private static List<Cell> order(Pos source,List<Cell> cells) {
         var pending=new ArrayList<>(cells);var out=new ArrayList<Cell>();Pos at=source;
         while(!pending.isEmpty()) {
@@ -77,6 +82,11 @@ final class GhostPreviews {
         try {
             var root=new LinkedHashMap<String,Object>();var s=new LinkedHashMap<String,Object>();s.put("x",source.x());s.put("y",source.y());s.put("z",source.z());root.put("source",s);
             root.put("placements",cells.stream().map(GhostPreviews::cell).toList());root.put("revision",revision);
+            var origin=new LinkedHashMap<String,Object>();var dimensions=new LinkedHashMap<String,Object>();
+            int[] xs=cells.stream().mapToInt(Cell::x).toArray(),ys=cells.stream().mapToInt(Cell::y).toArray(),zs=cells.stream().mapToInt(Cell::z).toArray();
+            int[][] axes={xs,ys,zs};String[] keys={"x","y","z"};
+            for(int i=0;i<3;i++){int min=Arrays.stream(axes[i]).min().orElseThrow(),max=Arrays.stream(axes[i]).max().orElseThrow();origin.put(keys[i],min);dimensions.put(keys[i],(long)max-min+1);}
+            root.put("origin",origin);root.put("dimensions",dimensions);
             byte[] bytes=new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsBytes(root);
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
         }catch(Exception e){throw new IllegalStateException(e);}
@@ -102,9 +112,11 @@ final class GhostPreviews {
             if(op.equals("cancel")){
                 Lease l=leases.get(a.body());Approval grant=approvals.get(a.body());
                 Upload u=core.upload(a.body()).orElse(null);
-                if(a.args().containsKey("upload")&&(u==null||!u.binding().equals(h.binding())||!u.id().equals(a.args().get("upload"))))return Result.rejected("authority_revoked","stale upload");
-                if(a.args().containsKey("lease")&&(l==null||!l.id().equals(a.args().get("lease"))))return Result.rejected("authority_revoked","stale lease");
-                if(a.args().containsKey("approval")&&(grant==null||!grant.token().equals(a.args().get("approval"))))return Result.rejected("authority_revoked","stale approval");
+                // A scoped cancellation proves this exact grant is absent, not that
+                // the body's current draft is absent. Never touch a successor.
+                if(a.args().containsKey("upload")&&(u==null||!u.binding().equals(h.binding())||!u.id().equals(a.args().get("upload"))))return result(Map.of("state","cancelled"));
+                if(a.args().containsKey("lease")&&(l==null||!l.binding().equals(h.binding())||!l.id().equals(a.args().get("lease"))))return result(Map.of("state","cancelled"));
+                if(a.args().containsKey("approval")&&(grant==null||!grant.binding().equals(h.binding())||!grant.token().equals(a.args().get("approval"))))return result(Map.of("state","cancelled"));
                 cancel(a.body());return result(Map.of("state","cancelled"));
             }
             if(op.equals("begin")) {
@@ -138,6 +150,8 @@ final class GhostPreviews {
             Preview p=core.current(a.body()).orElse(null);
             if(p==null || !p.binding().equals(h.binding())){cancel(a.body());return Result.rejected("authority_revoked","preview expired or replaced");}
             if(op.equals("consume")) {
+                // Approval is not a support snapshot: terrain may change after the owner clicks.
+                if(!supported(h,p))return Result.rejected("no_support","unsupported or obstructed draft; edit the preview before building");
                 String token=(String)a.args().get("approval"),hash=(String)a.args().get("digest");
                 Lease l=core.consume(token,h.binding(),hash,3600000).orElse(null);
                 if(l==null)return Result.rejected("authority_revoked","exact owner approval required");
@@ -164,7 +178,12 @@ final class GhostPreviews {
             Preview p=core.current(body).orElse(null);Host h=hosts.apply(body);
             if(p==null||!p.id().equals(args[1])||h==null||!h.owner().equals(player)||!p.binding().equals(h.binding()))continue;
             try {
-                if(args[2].equals("confirm")&&args.length==3){core.confirm(player.getUniqueId().toString(),p.id()).ifPresent(a->approvals.put(body,a));player.sendMessage("helper: preview confirmed");return true;}
+                if(args[2].equals("confirm")&&args.length==3){
+                    if(!supported(h,p)){player.sendMessage("helper: unsupported draft; preview remains viewable but cannot be confirmed");return true;}
+                    var approval=core.confirm(player.getUniqueId().toString(),p.id());
+                    approval.ifPresent(a->approvals.put(body,a));
+                    player.sendMessage(approval.isPresent()?"helper: preview confirmed":"helper: preview already confirmed or expired");return true;
+                }
                 if(args[2].equals("cancel")&&args.length==3){cancel(body);player.sendMessage("helper: preview cancelled");return true;}
                 if(leases.containsKey(body))return false;
                 List<Cell> cells;

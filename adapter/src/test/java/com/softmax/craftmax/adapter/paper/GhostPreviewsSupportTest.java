@@ -1,0 +1,169 @@
+package com.softmax.craftmax.adapter.paper;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import com.softmax.craftmax.adapter.core.Action;
+import com.softmax.craftmax.adapter.core.Result;
+import com.softmax.craftmax.adapter.core.BuildPreview.*;
+import java.util.*;
+import java.util.function.Consumer;
+import org.bukkit.*;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.*;
+import org.junit.jupiter.api.*;
+
+/** Real ghost command/approval path; only the Paper platform is mocked. */
+class GhostPreviewsSupportTest {
+    private final Map<Pos,Material> terrain = new HashMap<>();
+    private final List<BlockDisplay> displays = new ArrayList<>();
+    private final Pos source = new Pos(-6,78,7);
+    private final List<Cell> cells = List.of(new Cell(0,78,0,"minecraft:oak_planks"),
+            new Cell(1,78,0,"minecraft:oak_planks"));
+    private Player owner;
+    private GhostPreviews previews;
+
+    @BeforeEach @SuppressWarnings("unchecked") void setup() {
+        PaperAttributes.initialize();
+        // Paper 1.21 material predicates delegate to its native block registry.
+        // Supply only platform facts; the readiness/approval implementation stays real.
+        for (Material material : List.of(Material.AIR,Material.WATER,Material.STONE,Material.OAK_PLANKS,Material.CHEST)) {
+            var type = mock(org.bukkit.block.BlockType.class);
+            when(type.isAir()).thenReturn(material==Material.AIR);
+            when(type.isSolid()).thenReturn(material!=Material.AIR&&material!=Material.WATER);
+            when(Registry.BLOCK.get(material.getKey())).thenReturn(type);
+        }
+        AdapterPlugin plugin = mock(AdapterPlugin.class);
+        when(plugin.getConfig()).thenReturn(new YamlConfiguration());
+        World world = mock(World.class);
+        when(world.getUID()).thenReturn(UUID.randomUUID());
+        when(world.getMinHeight()).thenReturn(-64);
+        when(world.getMaxHeight()).thenReturn(320);
+        when(world.getBlockAt(anyInt(),anyInt(),anyInt())).thenAnswer(call -> {
+            var p = new Pos(call.getArgument(0),call.getArgument(1),call.getArgument(2));
+            var block = mock(org.bukkit.block.Block.class);
+            when(block.getType()).thenReturn(material(p));
+            return block;
+        });
+        when(world.spawn(any(Location.class),eq(BlockDisplay.class),any(Consumer.class))).thenAnswer(call -> {
+            BlockDisplay display = mock(BlockDisplay.class);
+            displays.add(display);
+            return display;
+        });
+        owner = mock(Player.class);
+        when(owner.getUniqueId()).thenReturn(UUID.randomUUID());
+        var binding = new Binding("body",owner.getUniqueId().toString(),"session","claim");
+        var host = new GhostPreviews.Host(binding,owner,world,Map.of(),p -> true);
+        previews = new GhostPreviews(plugin,body -> host);
+        terrain.put(new Pos(0,77,0),Material.STONE);
+    }
+
+    private Material material(Pos p) { return terrain.getOrDefault(p,Material.AIR); }
+    private Result act(Map<String,Object> args) {
+        return previews.act(new Action(UUID.randomUUID().toString(),"mc.preview","body",10,args));
+    }
+    @SuppressWarnings("unchecked") private Map<String,Object> preview(Map<String,Object> args) {
+        Result result = act(args);
+        assertEquals("done",result.status(),result.toString());
+        return (Map<String,Object>)result.evidence().get("preview");
+    }
+    private Map<String,Object> show() {
+        return preview(Map.of("op","show","source",Map.of("x",source.x(),"y",source.y(),"z",source.z()),
+                "revision","support-v1","placements",cells.stream().map(c -> Map.of(
+                        "x",c.x(),"y",c.y(),"z",c.z(),"block",c.block())).toList()));
+    }
+    private void command(Map<String,Object> p,String... edit) {
+        var args = new ArrayList<>(List.of("preview",(String)p.get("id")));
+        args.addAll(List.of(edit));
+        assertTrue(previews.command(owner,args.toArray(String[]::new)));
+    }
+    private Map<String,Object> status() { return preview(Map.of("op","status")); }
+
+    @Test void scopedCancellationAfterNativeStopProvesAbsenceAndPreservesSuccessor() {
+        var first = show();command(first,"confirm");var grant = status();
+        previews.stopDraft("body");
+        assertEquals("cancelled",preview(Map.of("op","cancel","approval",grant.get("approval"))).get("state"));
+        var next = show();command(next,"confirm");var successor = status();
+        assertEquals("cancelled",preview(Map.of("op","cancel","approval",grant.get("approval"))).get("state"));
+        assertEquals(successor,status());
+        var lease = preview(Map.of("op","consume","approval",successor.get("approval"),"digest",successor.get("digest")));
+        previews.cancel("body");
+        assertEquals("cancelled",preview(Map.of("op","cancel","lease",lease.get("lease"))).get("state"));
+        var third = show();
+        assertEquals("cancelled",preview(Map.of("op","cancel","lease",lease.get("lease"))).get("state"));
+        assertEquals(third,status());
+        var upload = preview(Map.of("op","begin","source",Map.of("x",-6,"y",78,"z",7),"revision","upload","count",1));
+        previews.stopDraft("body");show();var before = status();
+        assertEquals("cancelled",preview(Map.of("op","cancel","upload",upload.get("upload"))).get("state"));
+        assertEquals(before,status());
+    }
+
+    @Test void movedSupportedDraftStaysVisibleWithoutApprovalOrLease() {
+        var supported = show();
+        command(supported,"confirm");
+        var oldGrant = status();
+        assertEquals("confirmed",oldGrant.get("state"));
+        command(supported,"move","0","4","0");
+        var floating = status();
+        assertNotEquals(supported.get("id"),floating.get("id"));
+        assertEquals("draft",floating.get("state"));
+        command(floating,"confirm");
+        verify(owner).sendMessage(contains("unsupported draft"));
+        assertEquals("draft",status().get("state"));
+        assertFalse(status().containsKey("approval"));
+        var denied = act(Map.of("op","consume","approval",oldGrant.get("approval"),"digest",floating.get("digest")));
+        assertEquals("no_support",denied.code());
+        assertEquals("draft",status().get("state"));
+        assertEquals(4,displays.size());
+        for (BlockDisplay display : displays.subList(2,4)) verify(display,never()).remove();
+    }
+
+    @Test void freshSupportIsRequiredAgainAtConsumption() {
+        var p = show();
+        command(p,"confirm");
+        var grant = status();
+        assertTrue(grant.containsKey("approval"));
+        terrain.clear();
+        var denied = act(Map.of("op","consume","approval",grant.get("approval"),"digest",grant.get("digest")));
+        assertEquals("no_support",denied.code());
+        assertFalse(status().containsKey("lease"));
+        for (BlockDisplay display : displays) verify(display,never()).remove();
+    }
+
+    @Test void internallyConnectedCellsCanConsumeFromOneActualWorldFrontier() {
+        var p = show();
+        command(p,"confirm");
+        var grant = status();
+        var lease = preview(Map.of("op","consume","approval",grant.get("approval"),"digest",grant.get("digest")));
+        assertEquals("leased",lease.get("state"));
+        for (BlockDisplay display : displays) verify(display).remove();
+    }
+
+    @Test void floatingCyclesAndDisconnectedComponentsCannotSeedThemselves() {
+        terrain.clear();
+        var square = new ArrayList<>(cells);
+        square.add(new Cell(0,79,0,"minecraft:stone"));
+        square.add(new Cell(1,79,0,"minecraft:stone"));
+        assertFalse(GhostPreviewSupport.supported(square,this::material));
+        terrain.put(new Pos(0,77,0),Material.STONE);
+        assertTrue(GhostPreviewSupport.supported(square,this::material));
+        square.add(new Cell(4,78,0,"minecraft:stone"));
+        assertFalse(GhostPreviewSupport.supported(square,this::material));
+    }
+
+    @Test void onlySolidFaceNeighborsAndCorrectExistingCellsCount() {
+        terrain.clear();
+        terrain.put(new Pos(-1,77,0),Material.STONE); // Diagonal is not a placement face.
+        assertFalse(GhostPreviewSupport.supported(cells,this::material));
+        terrain.put(new Pos(-1,78,0),Material.WATER);
+        assertFalse(GhostPreviewSupport.supported(cells,this::material));
+        terrain.put(new Pos(-1,78,0),Material.STONE);
+        assertTrue(GhostPreviewSupport.supported(cells,this::material));
+        terrain.clear();
+        terrain.put(cells.getFirst().pos(),Material.OAK_PLANKS);
+        assertTrue(GhostPreviewSupport.supported(cells,this::material));
+        terrain.put(cells.getFirst().pos(),Material.CHEST);
+        assertFalse(GhostPreviewSupport.supported(cells,this::material));
+    }
+}

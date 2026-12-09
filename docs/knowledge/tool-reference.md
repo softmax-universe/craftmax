@@ -1955,6 +1955,127 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           "properties": {
             "preview": {
               "additionalProperties": false,
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "count": {},
+                    "received": {},
+                    "revision": {},
+                    "source": {},
+                    "state": {
+                      "const": "uploading"
+                    },
+                    "upload": {}
+                  },
+                  "required": [
+                    "state",
+                    "upload",
+                    "revision",
+                    "source",
+                    "count",
+                    "received"
+                  ]
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cells": {},
+                    "count": {},
+                    "cursor": {},
+                    "digest": {},
+                    "id": {},
+                    "next_cursor": {},
+                    "revision": {},
+                    "source": {},
+                    "state": {
+                      "const": "draft"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "id",
+                    "digest",
+                    "revision",
+                    "source",
+                    "count",
+                    "cells",
+                    "cursor",
+                    "next_cursor"
+                  ]
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "approval": {},
+                    "cells": {},
+                    "count": {},
+                    "cursor": {},
+                    "digest": {},
+                    "id": {},
+                    "next_cursor": {},
+                    "revision": {},
+                    "source": {},
+                    "state": {
+                      "const": "confirmed"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "id",
+                    "digest",
+                    "revision",
+                    "source",
+                    "count",
+                    "cells",
+                    "cursor",
+                    "next_cursor",
+                    "approval"
+                  ]
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cells": {},
+                    "context": {},
+                    "count": {},
+                    "cursor": {},
+                    "digest": {},
+                    "id": {},
+                    "lease": {},
+                    "next_cursor": {},
+                    "revision": {},
+                    "source": {},
+                    "state": {
+                      "const": "leased"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "id",
+                    "digest",
+                    "revision",
+                    "source",
+                    "count",
+                    "cells",
+                    "cursor",
+                    "next_cursor",
+                    "lease",
+                    "context"
+                  ]
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "state": {
+                      "const": "cancelled"
+                    }
+                  },
+                  "required": [
+                    "state"
+                  ]
+                }
+              ],
               "properties": {
                 "approval": {
                   "maxLength": 128,

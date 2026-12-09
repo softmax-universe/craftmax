@@ -27,8 +27,15 @@ export function buildRequest(args) {
   if(!Array.isArray(placements)||placements.length>4096)throw fail('invalid');
   try{placements=expandBuild({source:args.source,placements}).map(p=>({...cell(p),block:p.block}));}catch{throw fail('invalid');}
   const source=cell(args.source);
-  const digest=createHash('sha256').update(JSON.stringify({source,placements,revision})).digest('hex');
-  return {source,placements,revision,digest,approval:args.approval};
+  // Approval uses the single world-space bounding box, never an arbitrary
+  // local-coordinate encoding's origin (which can be offset against its cells).
+  const origin={},dimensions={};
+  for(const k of ['x','y','z']) {
+    origin[k]=Math.min(...placements.map(p=>p[k]));
+    dimensions[k]=Math.max(...placements.map(p=>p[k]))-origin[k]+1;
+  }
+  const digest=createHash('sha256').update(JSON.stringify({source,placements,revision,origin,dimensions})).digest('hex');
+  return {source,placements,revision,origin,dimensions,digest,approval:args.approval};
 }
 
 export class CreativeBuildJob {

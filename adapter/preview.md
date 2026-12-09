@@ -8,6 +8,12 @@ translucent light-blue glass block-display mask, slightly inset from block edges
 Vanilla solid block displays do not have a general opacity property: this mask
 shows exact occupied cells, not the original material colours or finished blocks.
 The source/cells/revision digest remains bound to the original material bill.
+Its single canonical origin is the component-wise minimum world cell; dimensions
+are the inclusive world-cell extents (`x`, `y`, `z`). Both are hashed after
+revision in that key order. A design's input origin is only a local-to-world
+translation encoding, not a second consent-bound site: compensating local
+offsets normalize to the same canonical artifact. Changing the actual site,
+extents, revision or material assignment changes consent.
 Unsupported support/reach/occupied geometry remains a draft, not a ready-to-build
 promise. Every real placement still passes ordinary adapter checks.
 
@@ -46,7 +52,9 @@ need a lease. Ordinary controller Stop barriers retain a consumed lease for
 material-wait recovery; explicit owner/menu Stop and terminal connector settlement
 revoke it. Wire cancel can carry an expected approval or lease so late cleanup
 cannot revoke a successor preview. Pending approval Stop fences an unsent consume
-and revokes a consumed grant. A consumed token cannot admit a second job. No
+and revokes a consumed grant. Scoped cancel also succeeds without mutation when
+the exact expected token is already absent, including after native Stop; it never
+cancels a successor. A consumed token cannot admit a second job. No
 uncertain operation is retried.
 
 ## Suggested embedding mechanism

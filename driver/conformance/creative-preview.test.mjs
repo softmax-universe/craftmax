@@ -111,6 +111,43 @@ test('CB-5 Paper: owner-only ghost, exact approval/edit fences, confirmed surviv
  t.diagnostic('ghost N=2; foreign visibility=0; edit N=16; stale/foreign/duplicate grants refused; confirmed build=2/2; source2+hand0+world0+drops0 -> source0+hand0+world2+drops0; cancel/transport/owner cleanup=0');
 });
 
+test('CB-5 Paper: supported draft moved into air stays visible but cannot approve or consume',{timeout:60000},async t=>{
+ const f=await fixture(t);
+ await f.r.run('setblock -6 78 7 chest');
+ await f.r.run('data merge block -6 78 7 {Items:[{Slot:0b,id:"minecraft:oak_planks",count:2}]}');
+ const inventory=async()=>{const r=await f.c.act('mc.query',f.body,{what:'inventory'});assert.equal(r.result.status,'done');return r.result.evidence.inventory;};
+ const before=await inventory();
+ const p=await preview(f,{op:'show',...args});await displays(f,2);
+ await command(f.o,`/helper preview ${p.id} confirm`,'confirmed');
+ const grant=await preview(f,{op:'status'});assert.equal(grant.state,'confirmed');
+ await command(f.o,`/helper preview ${p.id} move 0 4 0`,'Ghost draft');
+ const floating=await preview(f,{op:'status'});assert.notEqual(floating.id,p.id);assert.equal(floating.state,'draft');
+ await displays(f,2);
+ await command(f.o,`/helper preview ${floating.id} confirm`,'unsupported draft');
+ const refused=await preview(f,{op:'status'});assert.equal(refused.state,'draft');assert.equal(refused.approval,undefined);
+ const denied=await f.c.act('mc.preview',f.body,{op:'consume',approval:grant.approval,digest:floating.digest});
+ assert.equal(denied.result.code,'no_support');await displays(f,2);
+ for(const c of placements){await blockViews(f,c,'minecraft:air');await blockViews(f,{...c,y:c.y+4},'minecraft:air');}
+ await stock(f,2);assert.deepEqual(await inventory(),before);
+ // Current support is checked again after a legitimate confirmation, not cached at the click.
+ await command(f.o,`/helper preview ${floating.id} move 0 -4 0`,'Ghost draft');
+ const grounded=await preview(f,{op:'status'});
+ await command(f.o,`/helper preview ${grounded.id} confirm`,'confirmed');
+ const fresh=await preview(f,{op:'status'});
+ try {
+  await f.r.run('fill 0 77 0 1 77 0 air');
+  const changed=await f.c.act('mc.preview',f.body,{op:'consume',approval:fresh.approval,digest:fresh.digest});
+  assert.equal(changed.result.code,'no_support');await displays(f,2);
+  assert.equal((await preview(f,{op:'status'})).lease,undefined);
+  for(const c of placements)await blockViews(f,c,'minecraft:air');
+  await stock(f,2);assert.deepEqual(await inventory(),before);
+ } finally {
+  await f.r.run('fill 0 77 0 1 77 0 stone');
+  await preview(f,{op:'cancel'});await displays(f,0);
+ }
+ t.diagnostic('unsupported transformed draft remains2 visible cells; no approval/lease, terrain or stock effects; terrain support rechecked at consume');
+});
+
 test('CB-5 Paper: refused overflow edits and native menu Stop revoke confirmed consent',{timeout:30000},async t=>{
  const f=await fixture(t);
  for(const control of ['overflow','menu-stop']) {

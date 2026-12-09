@@ -410,7 +410,76 @@
                   "minimum": 0,
                   "maximum": 4096
                 }
-              }
+              },
+              "oneOf": [
+                {
+                  "properties": {
+                    "state": { "const": "uploading" },
+                    "upload": {},
+                    "revision": {},
+                    "source": {},
+                    "count": {},
+                    "received": {}
+                  },
+                  "required": ["state", "upload", "revision", "source", "count", "received"],
+                  "additionalProperties": false
+                },
+                {
+                  "properties": {
+                    "state": { "const": "draft" },
+                    "id": {},
+                    "digest": {},
+                    "revision": {},
+                    "source": {},
+                    "count": {},
+                    "cells": {},
+                    "cursor": {},
+                    "next_cursor": {}
+                  },
+                  "required": ["state", "id", "digest", "revision", "source", "count", "cells", "cursor", "next_cursor"],
+                  "additionalProperties": false
+                },
+                {
+                  "properties": {
+                    "state": { "const": "confirmed" },
+                    "id": {},
+                    "digest": {},
+                    "revision": {},
+                    "source": {},
+                    "count": {},
+                    "cells": {},
+                    "cursor": {},
+                    "next_cursor": {},
+                    "approval": {}
+                  },
+                  "required": ["state", "id", "digest", "revision", "source", "count", "cells", "cursor", "next_cursor", "approval"],
+                  "additionalProperties": false
+                },
+                {
+                  "properties": {
+                    "state": { "const": "leased" },
+                    "id": {},
+                    "digest": {},
+                    "revision": {},
+                    "source": {},
+                    "count": {},
+                    "cells": {},
+                    "cursor": {},
+                    "next_cursor": {},
+                    "lease": {},
+                    "context": {}
+                  },
+                  "required": ["state", "id", "digest", "revision", "source", "count", "cells", "cursor", "next_cursor", "lease", "context"],
+                  "additionalProperties": false
+                },
+                {
+                  "properties": {
+                    "state": { "const": "cancelled" }
+                  },
+                  "required": ["state"],
+                  "additionalProperties": false
+                }
+              ]
             }
           }
         }
