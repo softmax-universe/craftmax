@@ -31,11 +31,25 @@ export function blockDiff(before,after) {
       : [{...p,before:old.block,after:next.block,beforeProperties:old.properties??{},afterProperties:next.properties??{}}];
   });
 }
+export function hudLatency(trace,at) {
+  if(trace.findLast(e=>e.type==='hud'&&e.at<=at)?.busy===true)return 0;
+  const busy=trace.find(e=>e.type==='hud'&&e.at>=at&&e.busy===true);
+  return busy?busy.at-at:null;
+}
+export function hudCompleted(trace,at) {
+  const latency=hudLatency(trace,at);
+  const latest=trace.findLast(e=>e.type==='hud');
+  return latency!==null&&latest?.at>=at+latency&&latest.busy===false;
+}
+export function movedCloser(trace,body,target,initialDistance,at) {
+  const row=trace.findLast(e=>e.type==='body_state'&&e.params?.body===body&&e.at>=at);
+  const pos=row?.params?.data?.pos;
+  return pos&&Math.hypot(pos.x-target.x,pos.y-target.y,pos.z-target.z)<initialDistance-1;
+}
 export function measure(trace,usage) {
   const sent=trace.filter(e=>e.type==='prompt_sent');
   const latencies=sent.map(p=>{
-    const transition=trace.find(e=>e.type==='hud' && e.at>=p.at && e.busy===true);
-    return transition ? transition.at-p.at : null;
+    return hudLatency(trace,p.at);
   });
   return {disconnects:trace.filter(e=>e.type==='disconnect').length,
     hudLatencyMs:latencies.length && latencies.every(x=>x!==null) ? Math.max(...latencies) : null,

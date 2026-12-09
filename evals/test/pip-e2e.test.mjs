@@ -20,7 +20,7 @@ test('all six scenarios execute the explicit fixture capture path, preserving pr
 });
 test('missing spend and HUD remain unknown, disconnects count, latency covers all prompts',()=>{
   assert.deepEqual(measure([],null),{disconnects:0,hudLatencyMs:null,tokens:null,usd:null});
-  const trace=[{type:'prompt_sent',at:1},{type:'hud',at:10,busy:true},{type:'disconnect',at:11},{type:'prompt_sent',at:12}];
+  const trace=[{type:'prompt_sent',at:1},{type:'hud',at:10,busy:true},{type:'disconnect',at:11},{type:'hud',at:11.5,busy:false},{type:'prompt_sent',at:12}];
   assert.equal(measure(trace,{tokens:0,usd:0}).hudLatencyMs,null);
   trace.push({type:'hud',at:15,busy:true});
   assert.deepEqual(measure(trace,{tokens:0,usd:0}),{disconnects:1,hudLatencyMs:9,tokens:0,usd:0});

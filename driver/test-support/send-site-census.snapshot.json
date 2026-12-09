@@ -10776,9 +10776,9 @@
   },
   "evals/pip-e2e/evidence.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "3627a331f44e32abd3a8d711f8e022f9e487f1f8cdb987df30955dbe75c3539a",
-    "callsSignature": "009fb98a83ed63bc7ec24b8993643e3d127f278aeaeaa83df11f5bf831b31a6c",
-    "callCount": 80,
+    "executableSignature": "1f49c61ba8dceed2ce1984ce4373543bd7eb18b5252a591e775c6522dbffd1d5",
+    "callsSignature": "c6e870cfd74768aa39fd9dbc3afd9247fc55de1586db174af1761655ecfb1641",
+    "callCount": 86,
     "sendSites": [
       {
         "context": "<module>/runScenarios",
@@ -10866,9 +10866,9 @@
   },
   "evals/pip-e2e/live.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "82eb4667daac70a1d52d2b2ceecc22d10fd1fb5f00eef4943b0ebe92a2f7dbaf",
-    "callsSignature": "27baa674130a60ef50e182b6e057b9d739133a6d1f687e064e395f8500f635f9",
-    "callCount": 182,
+    "executableSignature": "4aa4c54d5516078671edd80297d730f9824b6cbab7c2f6b19b42494fb4d55311",
+    "callsSignature": "586e5d9b2d49b29a8856d3ff72da3f5dfc00d86b85b873ae09fd85e05e76a54e",
+    "callCount": 187,
     "sendSites": [
       {
         "context": "<module>/openLiveSession",
@@ -10942,7 +10942,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./evidence.mjs",
         "target": "evals/pip-e2e/evidence.mjs",
-        "signature": "02fb06bb4ba22df8ca9f5e052f513905a77cddbe91e70193bd6b5f70ebce28e2"
+        "signature": "439209d8ad33e55376052038ff2827fe081cb2f3e34f9be40f4987c6a56f37c7"
       },
       {
         "kind": "ImportDeclaration",

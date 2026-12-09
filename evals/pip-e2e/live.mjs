@@ -7,7 +7,7 @@ import { createServer, createConnection } from 'node:net';
 import { once } from 'node:events';
 import { execFileSync } from 'node:child_process';
 import { commandRunner } from '../../examples/aide-fast-loop/processes.mjs';
-import { cells, sleep, until, clearInFlight, blockDiff } from './evidence.mjs';
+import { cells, sleep, until, clearInFlight, blockDiff, hudCompleted, movedCloser } from './evidence.mjs';
 import { commandDeck } from './deck.mjs';
 import { observeConnector } from './observe.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -156,7 +156,17 @@ export async function openLiveSession(definition,arena,signal,{host}) {
         if(!monitoring){monitoring=true;add('body_identity',{body:body.body,owner:body.owner.player});}
         lastPrompt=performance.now();add('prompt_sent',{text});await request('chat.send',{text});
       },
-      async moveOwner(p){await rcon.run(`tp Owner ${p.x} ${p.y} ${p.z}`); await until(()=>owner.bot.entity.position.distanceTo(p)<0.2,10000,signal);add('owner_moved',{position:p});},
+      async moveOwner(p){
+        const initial=bridge.states.get(body.body)?.data?.pos;
+        if(!initial)throw Error('Missing physical follow baseline');
+        const distance=Math.hypot(initial.x-p.x,initial.y-p.y,initial.z-p.z);
+        await rcon.run(`tp Owner ${p.x} ${p.y} ${p.z}`);
+        await until(()=>owner.bot.entity.position.distanceTo(p)<0.2,10000,signal);
+        const at=performance.now();add('owner_moved',{position:p,initialHelperPosition:initial});
+        // A conversational start ACK/idle may precede physical follow motion.
+        await until(()=>movedCloser(trace,body.body,p,distance,at),definition.timeoutMs,signal);
+        add('follow_motion_observed',{body:body.body});
+      },
       async awaitClearInFlight(timeoutMs,waitSignal){
         let witness;
         await until(()=>{
@@ -168,8 +178,7 @@ export async function openLiveSession(definition,arena,signal,{host}) {
       async wait(timeoutMs,waitSignal){
         await until(()=>{
           if(!deck.healthy())throw Error('AIDE disconnected');
-          const hud=trace.filter(e=>e.type==='hud'&&e.at>=lastPrompt);
-          return hud.some(e=>e.busy===true)&&hud.at(-1)?.busy===false;
+          return hudCompleted(trace,lastPrompt);
         },timeoutMs,waitSignal);
         if(trace.some(e=>e.type==='hud'&&e.error))throw Error('AIDE reported task error');
       },
