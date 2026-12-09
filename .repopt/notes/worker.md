@@ -7,7 +7,7 @@
 
 
 - Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
-- Fabric callback fences: `adapter/fabric/README.md`.
+- Fabric fixture/bridge: `demo/fabric-server.md` (never log env).
 
 - Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
@@ -56,11 +56,11 @@
 
 ## Clients and minds
 
-- Merchant: closed MCP unions; clone Vec3 snapshots.
-- Gate/portal: `client-adapter/README.md`; preserve gravity, raw states and pending-look retirement.
+- Native merchant/gate/portal: `client-adapter/README.md`; closed unions, Vec3 snapshots, raw states, gravity and pending-look retirement.
 - **Client adapter (`client-adapter/README.md`):**
   - `startEndpoint`: shared `reference-limits.json` budgets/state caps; replay before admission; `afterResult` observes refusals without execution; cleanup failure/>5s fences permanently.
   - LAB≠claims; await release/unwind, never reopen quarantine; stale bridges must not release new ownership. Require server target updates, not predicted air; gate actual windows before clicks; raycast pickup targets; read scalar per-slot RCON paths (`inventory[0]` ≠ selected hand).
+- Survival: `client-adapter/survival-skills.md`.
 - Discovery: `minds/core/discovery.README.md`; test resume budgets, walked edges, fresh inventory/LOS, exhausted returns.
 - Upkeep: `minds/away/upkeep.README.md` (reference).
 - Survey/roads: core/build-survey.README.md.
@@ -81,7 +81,7 @@
 
 ## Operators and replay
 
-- Operator: README/tags≠delivery; dry-run release default. Java tests need driver+connector deps. Setup/landing: `session-gotchas.md`.
+- Operator: README/tags≠delivery; dry-run release default; private assets≠certification. Java tests need driver+connector deps. Setup/landing: `session-gotchas.md`.
 - **AIDE & MCP:**
   - AIDE0.6/FL-1: method-first UUID notices/sense; catalog hello retains subscriptions, presence resets. Strict flat schemas. V4/idle: `connector/README.md`.
   - Scale: `ops/aide-scale/README.md`; `surface.event` ack=start≠completion. Cgroup CPU includes bwrap descendants; retain failures/stops.
@@ -97,7 +97,7 @@
 
 
 
-- Reports: `ops/report/README.md`; retain private joins/escaping/full36k gate.
+- Reports: `ops/report/README.md`; private joins/escaping/full36k gate.
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).

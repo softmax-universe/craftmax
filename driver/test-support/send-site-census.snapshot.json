@@ -336,9 +336,9 @@
   },
   "client-adapter/player.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "aa496d2c5639e125152eefaedfca2fe1065e930f575365deaf13d6d690e8e97a",
-    "callsSignature": "bdd8b570d2bd2cd2e0cf419accdbf68049ab9a9cf1ae615f329aab08619650fc",
-    "callCount": 66,
+    "executableSignature": "fb784fb87c20ce9dc6c385d3a5592259898b3de21848fa5326d8654199f99fce",
+    "callsSignature": "ea3d064faedd448cb4f3d18a7b4c3b744b29937143cb6836bbb679e5b9d9c10e",
+    "callCount": 113,
     "sendSites": [],
     "imports": [
       {
@@ -364,6 +364,12 @@
         "specifier": "./survival-profiles.mjs",
         "target": "client-adapter/survival-profiles.mjs",
         "signature": "71d90c2037a25c07f7d928847d6e6944c23f7c8ecf323b9f4448eec31bb0396d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-observer.mjs",
+        "target": "client-adapter/survival-observer.mjs",
+        "signature": "1dd96870f22b68b6b14e3b541c1fa0b9f8df39b96c363e1cf2c444394f35eedb"
       },
       {
         "kind": "ImportExpression",
@@ -728,6 +734,27 @@
       }
     ]
   },
+  "client-adapter/survival-observer.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "fb3b24868b73e227b0ae9da3cf246e290ba59adc5464ef7947adf66a9e2ec020",
+    "callsSignature": "133a0d163c5118251a10954ff8db52a10f8f693aa0a4c21ce32610407d5843e4",
+    "callCount": 52,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./items.mjs",
+        "target": "client-adapter/items.mjs",
+        "signature": "d855923ea57fcc487539a781609dbd58da8a76a37b97774b4c55ad7ca6eb8d11"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../minds/survival/verify.js",
+        "target": "minds/survival/verify.js",
+        "signature": "08b658ebb080409ddf1f98c71fe2ea31b790fe9bd408fd07cec5dc17134b491a"
+      }
+    ]
+  },
   "client-adapter/survival-profiles.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "3e01dc2b63eea8499e59d422c10b753f7eb998a6990b5e8e04f818d9756fe6db",
@@ -778,6 +805,46 @@
         "specifier": "./survival-till-sow.mjs",
         "target": "client-adapter/survival-till-sow.mjs",
         "signature": "8d3135aed4b52109e41a4e11901e03ca5c091b7aa3711bb7746e57c593435c6e"
+      }
+    ]
+  },
+  "client-adapter/survival-skills.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "ff1610742485ec51988339fb573bf178770668d1035a07286cff7eb0b971f835",
+    "callsSignature": "adadba23f9f1efe08435cae0368e14d67f68629c1a2a49b949aeeaa35b29a704",
+    "callCount": 259,
+    "sendSites": [
+      {
+        "context": "<module>/createSurvivalSkills/act/r",
+        "callee": "current.act",
+        "type": "CallExpression",
+        "signature": "007688677690aec3608a8d36618ce3f2b8a513f13ad25bcb84297a7a79abb848"
+      },
+      {
+        "context": "<module>/createSurvivalSkills/run",
+        "callee": "CallExpression.act",
+        "type": "CallExpression",
+        "signature": "6990bd72f8c9c81ffc52d970e6a1382ea7a57ed2e69d75306357b82061e70c67"
+      },
+      {
+        "context": "<module>/createSurvivalSkills/results",
+        "callee": "CallExpression.act",
+        "type": "CallExpression",
+        "signature": "323e61a14ea16a67c1cd625d604dddc878a8b9ce3db0948b361f532b1881f913"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:perf_hooks",
+        "target": null,
+        "signature": "e1ed67f2811f4ecacd7b54d665ef5b8c878a69c71cc0dc0db54f54bcce1fa97c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../minds/survival/verify.js",
+        "target": "minds/survival/verify.js",
+        "signature": "099afd727f4a991d9f6089cc54d57d7dac2d5d9626ee1e684d74595c72796210"
       }
     ]
   },
@@ -17036,6 +17103,14 @@
         "signature": "cbd26386faf20e082cc6a145a6d9062c8178d7d888f1aea0cc14d0e370c96e4b"
       }
     ]
+  },
+  "minds/survival/verify.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "ee390154dc0e33e1115a52262a5691a6c2e0677de6b9cb90c5028a5dc4e7a7e7",
+    "callsSignature": "02c4cb318bb9068a214935205e3e4530cf71070fd2cfd91c507bb9de44ed01bf",
+    "callCount": 141,
+    "sendSites": [],
+    "imports": []
   },
   "minds/test-support/core-harness.js": {
     "classification": "fixture-only",
