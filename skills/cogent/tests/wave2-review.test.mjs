@@ -6,10 +6,27 @@ import { skillRequest } from '../skill-recall.js';
 import { validateOptionalReceipt } from '../survival-contract.mjs';
 import { SurvivalAide, fullConfig } from './survival-fixture.mjs';
 const make = (io, skill, params = {}) => new MinecraftRunner({ io, config: fullConfig, task: { id: 'review-regression', skill, params } });
+for (const [op, item, output, code] of [
+  ['mc.craft', 'minecraft:oak_planks', 'minecraft:oak_planks', 'crafted'],
+  ['mc.smelt', 'minecraft:raw_iron', 'minecraft:iron_ingot', 'smelted'],
+]) for (const malformed of [false, true]) test(`runner validates canonical ${op} receipts and never replays contradictions (${malformed})`, async () => {
+  const io = new SurvivalAide();
+  const count = op === 'mc.craft' ? 8 : 2; // Two recipe executions can produce eight planks.
+  io.failures.push({ status: 'done', code, note: '', evidence: { item: malformed ? 'minecraft:diamond' : output, count } });
+  const definition = { params: { type: 'object' }, policy: (_obs, mem) => mem.sent ? { done: true } : (mem.sent = true, { act: { kind: op.slice(3), item, count: 2 } }) };
+  const r = new MinecraftRunner({ io, config: fullConfig, task: { id: 'canonical', skill: 'canonical' }, skillLibrary: { canonical: definition } });
+  const first = await r.tick();
+  assert.equal(first.status, malformed ? 'outcome_unknown' : 'running');
+  if (malformed) assert.equal(r.state.intent.op, op);
+  else assert.equal(r.state.last.code, code);
+  await r.tick();
+  assert.equal(io.calls.filter(c => c.method === 'act').length, 1);
+});
+
 async function finish(r) { for (let i = 0; i < 100; i++) { const out = await r.tick(); if (out.status !== 'running') return out; } throw new Error('did not terminate'); }
 for (const status of ['done', 'failed', 'timed_out']) for (const op of ['mc.smelt', 'mc.harvest']) test(`${status} ${op} wrong output retains custody without further dispatch`, async () => {
   const io = new SurvivalAide(); io.items['minecraft:stone_pickaxe'] = 1; io.items['minecraft:raw_iron'] = 3;
-  io.failures.push({ status, code: op.slice(3), note: '', evidence: { item: 'minecraft:diamond', count: 3 } });
+  io.failures.push({ status, code: op === 'mc.smelt' ? ({ done: 'smelted', failed: 'interrupted', timed_out: 'deadline' })[status] : op.slice(3), note: '', evidence: { item: 'minecraft:diamond', count: 3 } });
   const r = op === 'mc.smelt' ? make(io, 'mine-iron', { count: 3, smelt: true }) : make(io, 'get-food', { count: 3 });
   assert.equal((await r.tick()).status, 'outcome_unknown');
   assert.equal(r.state.intent.op, op);
@@ -18,7 +35,7 @@ for (const status of ['done', 'failed', 'timed_out']) for (const op of ['mc.smel
   assert.equal(io.calls.filter(c => c.method === 'act').length, count);
 });
 for (const status of ['done', 'failed', 'timed_out']) test(`valid partial ${status} smelt has recipe-bound evidence`, () => {
-  const r = { status, code: 'smelt', note: '', evidence: { item: 'minecraft:iron_ingot', count: 2 } };
+  const r = { status, code: ({ done: 'smelted', failed: 'interrupted', timed_out: 'deadline' })[status], note: '', evidence: { item: 'minecraft:iron_ingot', count: 2 } };
   assert.equal(validateOptionalReceipt(r, 'mc.smelt', { args: { item: 'minecraft:raw_iron', count: 3 } }), r);
 });
 test('bed appearing cannot bypass a nested rejected blueprint terminal receipt', async () => {

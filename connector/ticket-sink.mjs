@@ -108,6 +108,7 @@ async function fileSubmit(filename, ticket) {
  * GitHub list/create is serialized here, not an atomic distributed transaction.
  */
 export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) {
+  if (config?.type === 'webhook') throw Error('legacy Factory webhook requires migration: replace type with kind and use the canonical ticket request and ticket_id/url/status receipt');
   if (!object(config) || !['file', 'webhook', 'github'].includes(config.kind)) throw Error('invalid ticket sink kind');
   const { kind, timeoutMs = 10000 } = config;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000) throw Error('invalid ticket timeout');

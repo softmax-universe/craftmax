@@ -1,5 +1,5 @@
 // Synthetic survival profile. This is not a live CraftMax connector fixture.
-import { FixtureAide, config as minimalConfig } from './fixture.mjs';
+import { FixtureAide, config as minimalConfig, expandSchema } from './fixture.mjs';
 import { OPTIONAL_OPERATIONS, optionalPayload, survivalStateSchema } from '../survival-contract.mjs';
 import { validate } from '../schema.mjs';
 export const fullConfig = { ...structuredClone(minimalConfig), survival: 'fixture_survival', operations: { ...minimalConfig.operations, ...Object.fromEntries(OPTIONAL_OPERATIONS.map(op => [op, `fixture_${op.slice(3)}`])) } };
@@ -15,7 +15,7 @@ export class SurvivalAide extends FixtureAide {
     }
     this.reg.apps[0].kind = 'player';
     this.reg.apps[0].sensors.push({ name: fullConfig.survival, pull: { args: { type: 'object', required: ['body'], additionalProperties: false, properties: { body: { const: fullConfig.body } } } } });
-    for (const op of OPTIONAL_OPERATIONS) this.reg.apps[0].actuators.push({ name: fullConfig.operations[op], args: inline(optionalPayload(op)) });
+    for (const op of OPTIONAL_OPERATIONS) this.reg.apps[0].actuators.push({ name: fullConfig.operations[op], args: expandSchema(optionalPayload(op), `ops/${op}.json`) });
   }
   state() { const s = super.state(); s.data.hp = this.hp; s.data.entities.push(...structuredClone(this.mobs)); return s; }
   async pull(name, payload, app) {
@@ -44,7 +44,7 @@ export class SurvivalAide extends FixtureAide {
       }
       return super.act(name, payload, app);
     }
-    validate(payload, inline(optionalPayload(op)));
+    validate(payload, expandSchema(optionalPayload(op), `ops/${op}.json`));
     this.calls.push({ method: 'act', name, payload: structuredClone(payload), app });
     await this.beforeAct?.(name, payload);
     const failure = this.failures.shift(); if (failure instanceof Error) throw failure; if (failure) return failure;
@@ -75,12 +75,7 @@ export class SurvivalAide extends FixtureAide {
     else if (op === 'mc.attack') { this.mobs = this.mobs.filter(e => e.kind !== a.mob); evidence.mob = a.mob; }
     else if (op === 'mc.explore') { if (a.goal === 'descend') this.position.y = Math.max(a.y, this.position.y - a.distance); else this.position.x += a.distance; evidence.pos = { ...this.position }; }
     else if (op === 'mc.sleep') { this.slept = true; evidence.pos = { x: a.x, y: a.y, z: a.z }; }
-    return { status: 'done', code: op.slice(3), note: '', evidence };
+    return { status: 'done', code: ({ 'mc.craft': 'crafted', 'mc.smelt': 'smelted' })[op] ?? op.slice(3), note: '', evidence };
   }
 }
-function inline(s) {
-  if (!s || typeof s !== 'object') return s;
-  if (Array.isArray(s)) return s.map(inline);
-  if (s.$ref) throw new Error('optional fixture schema must be inline');
-  return Object.fromEntries(Object.entries(s).map(([k,v]) => [k, inline(v)]));
-}
+

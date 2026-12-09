@@ -26,6 +26,14 @@ const source = `export default { id:'cg-two-marker', description:'Visit marker',
 const simulator = async () => ({ io: new FixtureAide(), config: structuredClone(config), verify: ({ io }) => io.position.x === 7 && io.position.z === 3 });
 const json = async file => JSON.parse(await readFile(file, 'utf8'));
 
+test('policy refuses legacy webhook configuration before preparing a request or delivery', async t => {
+  const s = await setup(t, request('legacy', 'trade'));
+  s.config.factory = { sink: { type: 'webhook', url: 'https://fixture.invalid/intake' } };
+  await assert.rejects(runPolicy(s), /legacy Factory webhook requires migration/);
+  for (const file of ['requests.json', 'pending-tickets.json']) await assert.rejects(readFile(join(s.dataDir, file)), { code: 'ENOENT' });
+  assert.equal(s.io.calls.filter(c => ['act', 'chat'].includes(c.method)).length, 0);
+});
+
 test('CG-2 matched path executes existing skill and restart never replays', async t => {
   const s = await setup(t, request('matched', 'gather wood 4'));
   let generated = 0; s.provider = async () => { generated++; throw new Error('not expected'); };
@@ -183,7 +191,7 @@ test('CG-2 unavailable saved skill does not block unrelated ticketing or capabil
 test('Factory webhook includes structured payload/idempotency, persists receipt and suppresses delivery after restart', async t => {
   const s = await setup(t, request('a', 'trade')), stateFile = join(s.dir, 'pending.json');
   let calls = 0;
-  const options = { gap, request: 'trade', advertisedOps: ['mc.goto'], worldSummary: { body: config.body }, stateFile, sink: { type: 'webhook', url: 'https://factory.invalid/intake' }, fetchImpl: async (url, opts) => {
+  const options = { gap, request: 'trade', advertisedOps: ['mc.goto'], worldSummary: { body: config.body }, stateFile, sink: { kind: 'webhook', url: 'https://factory.invalid/intake' }, fetchImpl: async (url, opts) => {
     calls++; assert.equal(opts.method, 'POST'); assert.equal(opts.headers['Idempotency-Key'], createHash('sha256').update('craftmax:gap:mc.trade').digest('hex'));
     assert.equal(JSON.parse(opts.body).gap_kind, 'missing_capability');
     return Response.json({ ticket_id: 'factory-123', url: 'https://factory.invalid/123', status: 'created' });
@@ -213,7 +221,7 @@ test('Factory github sink creates issue with canonical key and configured target
 test('Factory lost reply retains unknown delivery and never retries non-idempotent sink', async t => {
   const s = await setup(t, request('a', 'trade'));
   let calls = 0;
-  const options = { gap, request: 'trade', stateFile: join(s.dir, 'unknown.json'), sink: { type: 'webhook', url: 'https://fixture.invalid' }, fetchImpl: async () => { calls++; throw new Error('lost reply'); } };
+  const options = { gap, request: 'trade', stateFile: join(s.dir, 'unknown.json'), sink: { kind: 'webhook', url: 'https://fixture.invalid' }, fetchImpl: async () => { calls++; throw new Error('lost reply'); } };
   await assert.rejects(fileFactoryTicket(options), /outcome may be uncertain/);
   await assert.rejects(fileFactoryTicket(options), /outcome unknown/); assert.equal(calls, 1);
 });

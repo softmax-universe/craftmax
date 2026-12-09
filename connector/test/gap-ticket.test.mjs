@@ -28,6 +28,17 @@ test('gap uses canonical sink receipts and duplicate status across restart and l
   assert.equal(rows[0].dedupe_key, 'craftmax:gap:mc.trade');
 });
 
+test('legacy webhook config requires explicit migration before any POST or unknown-write fence', async t => {
+  const options = await setup(t);
+  let calls = 0;
+  options.sink = { type: 'webhook', url: 'https://fixture.invalid/intake' };
+  options.fetchImpl = async () => { calls++; return Response.json({ id: 'legacy-42' }); };
+  await assert.rejects(fileFactoryTicket(options), /legacy Factory webhook requires migration/);
+  await assert.rejects(readFile(options.stateFile), { code: 'ENOENT' });
+  assert.equal(calls, 0);
+  assert.throws(() => createTicketSink({ ...options.sink, kind: 'webhook' }), /requires migration/);
+});
+
 test('invalid delivery receipt retains pre-POST fence and never sends again after restart', async t => {
   const options = await setup(t);
   let calls = 0;

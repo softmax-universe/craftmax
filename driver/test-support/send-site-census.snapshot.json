@@ -2664,9 +2664,9 @@
   },
   "connector/ticket-sink.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a083893050eded7b8095365134e1d8722dfcb821a8b7eca8f13d6e1a3a18e526",
-    "callsSignature": "e4c6e1ef9913e77ff033104894883a9ffb68ab2a7b85b0c7972e7440c7ae4fcb",
-    "callCount": 222,
+    "executableSignature": "aca718ecd81be7f669f51c29c3dae8d8e49c6000430c43b1d2e024ae01496cf7",
+    "callsSignature": "f972125f2f43806b49ca2385949f07ec5cb1116de15be8712541308c4015fed1",
+    "callCount": 223,
     "sendSites": [
       {
         "context": "<module>/jsonRequest",
@@ -21087,8 +21087,8 @@
   },
   "skills/cogent/survival-contract.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "07b34a446c5529d7fc4e269d3673829f392a369cef7ab5848a6d09e11d72d767",
-    "callsSignature": "e5b2d627a98441e6adcb15a0e4629dc696911d106d12b706ae400d26b495752e",
+    "executableSignature": "c4513d5838ba812147b1e0bfd7a4b38cdb590427af84de5691b5d2ffdd5f910f",
+    "callsSignature": "cd18cfe7fb4be96860259c4215a30a0cc5a65ca56c4828377165ec1516081840",
     "callCount": 44,
     "sendSites": [],
     "imports": [
@@ -21096,7 +21096,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./schema.mjs",
         "target": "skills/cogent/schema.mjs",
-        "signature": "14bf55f52feb701966154cdee8b2afe6115046e2e92980165990167f96cb6d8a"
+        "signature": "50e18ab22eca0b2dced5f1b0cc2af5c611d205284ce56d3dcfb65de374217141"
       }
     ]
   },
@@ -21222,9 +21222,9 @@
   },
   "skills/cogent/tests/survival-fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "2b3208387c91f245e6df53ef81084619bbd9fdbe7255c01c9ccc692d36f61d39",
-    "callsSignature": "d0629057875ca56fd92099b600974bf590fb88442b4a58815c9b05904eccf3f1",
-    "callCount": 66,
+    "executableSignature": "5b04f0fd6aebfbd9fbe16f7d494c6767ddda1bba502b834fc7e73b029c52f199",
+    "callsSignature": "baf8eeb751dd9af19f176ef1aa95f89868b726b357bbd8abf7aa047c6c4032da",
+    "callCount": 59,
     "sendSites": [
       {
         "context": "<module>/SurvivalAide/act/r",
@@ -21244,7 +21244,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./fixture.mjs",
         "target": "skills/cogent/tests/fixture.mjs",
-        "signature": "3bf84d9d69a1adae46d8b453854adc6211e0c6e8701f90770e2734f96725f051"
+        "signature": "7b5b4888054376116faa0faef65e2b81141babc831768439ca90165e8b947caf"
       },
       {
         "kind": "ImportDeclaration",

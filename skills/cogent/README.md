@@ -86,6 +86,12 @@ world summaries locally and reports the returned ticket ID/URL in chat. Network 
 are opt-in host-side Factory adapters, not generated-skill capabilities; the AIDE
 world boundary still uses only `aide`.
 
+Migration: legacy Factory webhook configurations using `type:"webhook"` are
+rejected before any request or durable delivery fence. Migrate the receiver to
+the canonical ticket body, hashed idempotency key and `{ticket_id,url,status}`
+receipt first, then replace `type` with `kind`. An old `{id}` response is not a
+canonical receipt; never discover that mismatch by sending a production ticket.
+
 Pending tickets and immutable request IDs persist under the policy data directory.
 Repeated asks deduplicate by missing ops (sorted) or normalized semantic request,
 not command ID. A lost sink reply retains `submitting` and fails closed: reconcile
