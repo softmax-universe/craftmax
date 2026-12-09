@@ -138,13 +138,66 @@ test('malformed boot and failed action preserve local diagnostics',async()=>{
   await h.$('action-stop').fire('click');assert.match(h.$('errors').textContent,/Direct action failed/);assert.match(h.$('action-notice').textContent,/Unavailable/);
   assert.equal(h.$('action-stop').disabled,false);
 });
+const groups = h => walk(h.$('chat-list')).filter(n=>n.className==='action-group');
+const chips = node => walk(node).filter(n=>/^action(?: bad)?$/.test(n.className));
+const chatMessage = (id,role,text,seq) => ({id,role,text,seq,time:seq*1000});
+const actionEvent = (id,message_id,status='done',op='mc.follow') => ({type:'action.result',id:'event-'+id,data:{id,message_id,op,receipt:{source:'adapter',result:{status,code:'receipt_code',note:'receipt note'}}}});
+
+test('turn actions form one closed group below the cogent response, never inside user bubbles',()=>{
+  const boot=fixture();boot.chat=[chatMessage('u','user','Follow me',1),chatMessage('r','cogent','Following.',2)];
+  boot.recent_events=[actionEvent('a','u'),actionEvent('b','u','rejected','mc.goto'),actionEvent('c','r')];
+  const h=harness({boot}), rows=h.$('chat-list').children, [group]=groups(h);
+  assert.equal(groups(h).length,1);assert.equal(group.tagName,'DETAILS');assert.equal(group.open,false);
+  assert.equal(chips(rows[0]).length,0);assert.equal(rows[1].children.at(-1),group);
+  assert.equal(rows[1].children[1].textContent,'Following.');assert.equal(chips(group).length,3);
+  assert.equal(group.children[0].textContent,'3 ops · 2 done · 1 failed');
+  assert.equal(chips(group)[1].className,'action bad');assert.match(chips(group)[1].textContent,/receipt_code/);
+  assert.equal(chips(group)[1].title,'receipt note');assert.match(chips(group)[1].children[1].textContent,/"receipt"/);
+});
+test('pending actions have a standalone cogent working block that moves under the streamed reply',()=>{
+  const boot=fixture();boot.chat=[chatMessage('u','user','Come here',1)];
+  const h=harness({boot});h.event('action.start',{id:'a',message_id:'u',op:'mc.goto',status:'running'},'start');
+  let [group]=groups(h);assert.equal(group.open,false);
+  assert.equal(group.children[0].textContent,'Working: mc.goto · 1 ops (0 ok, 0 failed)');
+  assert.match(h.$('chat-list').children[1].className,/cogent/);assert.equal(chips(h.$('chat-list').children[0]).length,0);
+  group.open=true;chips(group)[0].open=true;
+  h.event('chat.message',chatMessage('r','assistant','On my way.',2),'reply');
+  [group]=groups(h);assert.equal(groups(h).length,1);assert.equal(group.open,true);assert.equal(chips(group)[0].open,true);
+  assert.equal(h.$('chat-list').children[1].children.at(-1),group);
+  h.event('action.result',actionEvent('a','u').data,'result');
+  assert.equal(groups(h)[0].children[0].textContent,'1 ops · 1 done · 0 failed');
+});
+test('multiple turns retain their own action group including delayed results and multiple replies',()=>{
+  const boot=fixture();boot.chat=[chatMessage('u1','user','First',1),chatMessage('r1','cogent','First reply',2),chatMessage('r2','cogent','First finished',3),chatMessage('u2','user','Second',4)];
+  boot.recent_events=[actionEvent('a','u1'),actionEvent('b','u2','failed')];
+  const h=harness({boot});assert.equal(groups(h).length,2);
+  assert.equal(h.$('chat-list').children[2].children.at(-1),groups(h)[0]);
+  assert.equal(chips(h.$('chat-list').children[0]).length,0);assert.equal(chips(h.$('chat-list').children[3]).length,0);
+  h.event('action.result',actionEvent('a','u1','stuck').data,'late');
+  h.event('chat.message',chatMessage('r3','cogent','Second reply',5),'reply');
+  assert.equal(groups(h).length,2);assert.equal(h.$('chat-list').children[4].children.at(-1),groups(h)[1]);
+  assert.equal(groups(h)[0].children[0].textContent,'1 ops · 0 done · 1 failed');
+});
+test('orphaned and unlinked actions stay visible in collapsed cogent blocks without entering a user bubble',()=>{
+  const boot=fixture();boot.chat=[chatMessage('u','user','New turn',1)];
+  boot.recent_events=[actionEvent('a','evicted'),actionEvent('b','evicted'),actionEvent('c',undefined)];
+  const h=harness({boot});assert.equal(groups(h).length,2);assert.equal(chips(h.$('chat-list')).length,3);
+  assert.equal(chips(h.$('chat-list').children[0]).length,0);
+  for(const row of h.$('chat-list').children.slice(1)) {assert.match(row.className,/cogent/);assert.equal(row.children.at(-1).open,false);}
+});
+test('group counts only authoritative done receipts and all inner failure statuses',()=>{
+  const boot=fixture();boot.recent_events=['done','rejected','failed','stuck','cancelled'].map((status,i)=>actionEvent(String(i),'missing',status));
+  boot.recent_events.push({type:'action.result',id:'unknown',data:{id:'unknown',message_id:'missing',receipt:{accepted:true}}});
+  const h=harness({boot});assert.equal(groups(h)[0].children[0].textContent,'6 ops · 1 done · 4 failed');
+});
+
 test('action chips use inner receipt status, code and note on stream and boot replay',()=>{
   for(const status of ['done','rejected','failed','stuck','cancelled']) {
     const data={id:'act1',op:'mc.follow',status:'done',latency_ms:48,receipt:{result:{result:{source:'adapter',result:{status,code:'not_in_claim',note:'only the owner may be followed',evidence:{}}}}}};
     for(const replay of [false,true]) {
       const boot=fixture();if(replay)boot.recent_events=[{type:'action.result',id:1,data}];
       const h=harness({boot});if(!replay){h.event('action.start',{id:'act1',op:'mc.follow',status:'running'},'start');h.event('action.result',data,'end');}
-      const chip=walk(h.$('chat-list')).find(n=>n.tagName==='DETAILS');
+      const chip=chips(h.$('chat-list'))[0];
       assert.match(chip.children[0].textContent,new RegExp(status+' · not_in_claim · 48ms'));
       assert.equal(chip.className,status==='done'?'action':'action bad');assert.equal(chip.title,'only the owner may be followed');
       assert.match(chip.textContent,/only the owner may be followed/);
