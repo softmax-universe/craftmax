@@ -115,6 +115,37 @@ test('recorded deictic decisions receive exact command snapshots through game an
   }
 });
 
+test('online owner with away off sees the actual clear task, not an away-mode blocker', async t => {
+  const {e,r,b,c} = await setup(t);
+  e.hold = true;
+  event(e, 'body.appeared', p => { p.data.capabilities.ops.push('mc.clear_area'); });
+  await until(() => c.routes.get(bodyId(1)).capabilities.ops.includes('mc.clear_area') && b.ready && !b.registering);
+  const work = r.request('act', {actuator:'mc_clear_area',args:args({
+    x:0,y:76,z:0,x2:1,y2:76,z2:1
+  })});
+  await until(() => e.applications.some(m => m.method === 'mc.clear_area'));
+  const action = e.applications.find(m => m.method === 'mc.clear_area');
+  event(e,'mc.state',p=>{p.data.task=action.id;p.data.owner={online:true,away_work:'off'};});
+  await until(() => b.states.get(bodyId(1))?.data.task === action.id);
+  let state = (await r.request('pull',{sensor:'mc_state',args:{body:bodyId(1)}})).result.value.bodies[0];
+  assert.deepEqual(state.activity,{task_id:action.id,operation:'mc.clear_area'});
+  assert.deepEqual(state.data.owner,{online:true,away_work:'off'});
+  assert.equal(c.pendingTask(bodyId(2),action.id),undefined,'no cross-body attribution');
+  event(e,'mc.state',p=>{p.data.task='unknown-task';delete p.data.owner.away_work;});
+  await until(() => b.states.get(bodyId(1))?.data.task === 'unknown-task');
+  state = (await r.request('pull',{sensor:'mc_state',args:{}})).result.value.bodies[0];
+  assert.deepEqual(state.activity,{task_id:'unknown-task'});
+  assert.equal(Object.hasOwn(state.data.owner,'away_work'),false,'do not invent an observed setting');
+  e.latest.send(JSON.stringify({jsonrpc:'2.0',id:action.id,result:{status:'done',code:'area_cleared',note:'',evidence:{changed:[],skipped:[],completed:0}}}));
+  await work;
+  event(e,'mc.state',p=>{p.data.task=action.id;});
+  await until(() => b.states.get(bodyId(1))?.data.task === action.id);
+  assert.deepEqual(b.states.get(bodyId(1)).activity,{task_id:action.id},'settled receipt is not active operation proof');
+  event(e,'mc.state',p=>{p.data.task=null;});
+  await until(() => b.states.get(bodyId(1))?.data.task === null);
+  assert.equal(b.states.get(bodyId(1)).activity,undefined);
+});
+
 test('recorded whole-clear tool reply starts one job, polls real progress and preempts through public bridge', async t => {
   const {r,e,b}=await setup(t);
   // Recorded tool selection, no live model and no intent regex. The discovered
