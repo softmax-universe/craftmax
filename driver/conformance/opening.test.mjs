@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { fixture, command, until, sleep, serverPos, agree, distance, restart } from './fixture.mjs';
-import { owner } from './fixture.mjs';
+import { fixture, command, until, sleep, serverPos, agree, distance, restart, rcon, owner } from './fixture.mjs';
+import {restoreOpening} from './opening-cleanup.mjs';
 
 const bucket = uuid => createHash('sha256').update(uuid).digest().readUInt32BE(0) % 10000;
 async function open(f, setting) {
@@ -25,7 +25,7 @@ async function refused(f, body=f.body) {
 
 test('opening list, none, all: persistent identity, no excluded observations or actions, permission and validation fences',async t=>{
   let f;
-  t.after(async()=>{if(f) await open(f,'all');});
+  t.after(async()=>{if(f) await restoreOpening(rcon);});
   f=await fixture(t);
   const id=f.o.bot.player.uuid, other='00000000-0000-0000-0000-000000000001';
   await open(f,`list ${other}`); await gone(f); await refused(f);
@@ -66,7 +66,10 @@ test('opening list, none, all: persistent identity, no excluded observations or 
 
 test('share up/down mid-task cancels only dropped owner within one second, retains other task and survives restart',async t=>{
   let f,second;
-  t.after(async()=>{if(f) await open(f,'all'); if(second) {second.bot.chat('/helper dismiss');await sleep(250);second.quit();}});
+  t.after(async()=>{
+    try {if(f) await restoreOpening(rcon);}
+    finally {if(second) {try {second.bot.chat('/helper dismiss');await sleep(250);} finally {second.quit();}}}
+  });
   f=await fixture(t);
   second=await owner({username:'OpeningPeer'});
   await f.r.run('gamemode creative OpeningPeer'); await f.r.run('tp OpeningPeer 5 78 0');

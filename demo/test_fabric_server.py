@@ -93,6 +93,9 @@ class FixtureTests(unittest.TestCase):
             properties = (state / 'fabric/config/craftmax/adapter.properties').read_text()
             self.assertIn('demo-overlapping-claims=true\n', properties)
             self.assertIn('bind=127.0.0.1\n', properties)
+            proxy_command = launch.call_args_list[1].args[1]
+            self.assertEqual(proxy_command[proxy_command.index('--compression-threshold') + 1], '-1',
+                             'loopback owner bridge must avoid ViaProxy compression/login auto-read race')
             for name in ['adapter.token', 'rcon.secret']:
                 self.assertEqual((state / name).stat().st_mode & 0o777, 0o600)
                 self.assertNotIn((state / name).read_text(), output.getvalue())

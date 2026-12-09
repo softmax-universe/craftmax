@@ -154,9 +154,22 @@ public final class TaskRunner {
         }
         if(body.walks()) body.navigate(target,radius,now,() -> permitted(t) && clock.getAsLong()<t.deadline);
         else {
-            if (t.flight == null || t.flight.target().distance(target) > 0.25)
-                t.flight = new FlightStepper(target, 0.4, radius, 60);
-            body.move(t.flight.step(body.position(), body::blocked));
+            boolean toOwner = t.action.args().containsKey("player");
+            double dist = body.position().distance(target);
+            if (toOwner && (dist > 32.0 || (t.stuck && now - t.lastProgress >= 3000))) {
+                Vec3 spot = findOpenNear(target);
+                if (spot != null) {
+                    body.move(spot);
+                    t.flight = null;
+                }
+            }
+            if (task != t) return;
+            if (body.position().distance(target) > radius) {
+                double speed = toOwner && body.position().distance(target) > 12.0 ? 0.8 : 0.4;
+                if (t.flight == null || t.flight.target().distance(target) > 0.25)
+                    t.flight = new FlightStepper(target, speed, radius, 60);
+                body.move(t.flight.step(body.position(), body::blocked));
+            }
         }
         if (task != t) return; // A host border handoff may synchronously cancel during move.
         if (body.position().distance(t.progressPos) > 0.05) {
@@ -169,15 +182,23 @@ public final class TaskRunner {
         if (body.position().distance(target) <= radius) {
             if (!follow) finish("done", "arrived");
             else t.flight = null;
-        } else if (!body.walks() && t.flight.phase() == FlightStepper.Phase.NO_PATH) {
+        } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.NO_PATH) {
             // FlightStepper's retry budget is ticks, not elapsed time. Catch-up ticks
             // may exhaust it before three monotonic seconds; only the clock gate above
             // may publish stuck. Retry navigation without inventing elapsed time.
             // A stuck notification is not a result. Retry in case the obstruction is removed.
             t.flight = null;
-        } else if (!body.walks() && t.flight.phase() == FlightStepper.Phase.ARRIVED) {
+        } else if (!body.walks() && t.flight != null && t.flight.phase() == FlightStepper.Phase.ARRIVED) {
             t.flight = null; // proposed arrival was refused by the platform; retry until the deadline
         }
+    }
+    private Vec3 findOpenNear(Vec3 target) {
+        double[][] offsets = {{0, 1, 0}, {1, 1, 0}, {-1, 1, 0}, {0, 1, 1}, {0, 1, -1}, {0, 2, 0}, {1, 0, 0}, {-1, 0, 0}};
+        for (double[] o : offsets) {
+            Vec3 c = target.add(o[0], o[1], o[2]);
+            if (!body.blocked(c) && body.canRoam(c)) return c;
+        }
+        return null;
     }
     private boolean permitted(Task t) {
         if (task != t) return false;

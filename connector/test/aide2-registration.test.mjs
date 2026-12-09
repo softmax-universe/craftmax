@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
+import { registration, registrationDigest } from '../aide2.mjs';
+import { actionSchema, opNames, schemas } from '../../driver/src/schema.mjs';
+
+const connector = (ops = opNames()) => ({ routes: new Map([['fixture', { capabilities: { ops } }]]) });
+const sensor = (reg, name) => reg.sensors.find(s => s.name === name);
+const actuator = (reg, name) => reg.actuators.find(a => a.name === name);
+const contains = (text, fragments) => {
+  for (const fragment of fragments) assert.ok(text.includes(fragment), `missing registration instruction: ${fragment}`);
+};
+
+test('hello alone teaches generic consumers grounding, sensor access and receipt custody', () => {
+  const reg = registration(connector());
+  contains(reg.guide, ['Never guess body or player IDs', 'mc_state / body_appeared',
+    'mc_bodies only if advertised', 'owner.player', 'not display names or account UUIDs',
+    'Ask for clarification', 'subscribe-only unless this hello explicitly advertises pull',
+    'cached state, not a fresh world query', '{body, deadline_s, args: {what: "inventory"}}',
+    'mc_query is a pull sensor, not an actuator', 'no default deadline',
+    'selected body must advertise the operation', 'source: "adapter"', 'result.status/code',
+    'source: "local" or "protocol" is not world success', 'without replaying actions']);
+  contains(sensor(reg, 'mc_state').description, ['Subscribe to mc_state', 'unless this hello explicitly advertises pull', 'not the owner player ID']);
+  contains(sensor(reg, 'body_appeared').description, ['owner.player', 'Never guess', 'ambiguous']);
+  contains(sensor(reg, 'mc_bodies').description, ['Pull {}', 'owner.player (p_...)', 'capabilities']);
+  assert.equal(sensor(reg, 'mc_state').subscribe.reports, 'state');
+  assert.ok(sensor(reg, 'mc_state').pull, 'preserve explicitly advertised cached pull compatibility');
+  assert.equal(sensor(reg, 'body_appeared').pull, undefined);
+  assert.equal(sensor(reg, 'mc_query').subscribe, undefined);
+  assert.equal(actuator(reg, 'mc_query'), undefined);
+  contains(sensor(reg, 'mc_query').description, ['{body, deadline_s, args: {what: "inventory"}}']);
+  for (const item of reg.actuators) {
+    contains(item.description, ['discovered live body', 'advertises this operation', 'never guess IDs']);
+    for (const branch of item.args.anyOf ?? [item.args]) {
+      contains(branch.properties.body.description, ['h_...', 'Never guess', 'ambiguous']);
+      contains(branch.properties.deadline_s.description, ['maximum 60', 'advertised limits']);
+    }
+  }
+});
+
+test('follow and reply descriptions teach start versus completion and actual shown text', () => {
+  const reg = registration(connector());
+  const follow = actuator(reg, 'mc_follow'), reply = actuator(reg, 'mc_reply');
+  for (const text of [reg.guide, follow.description]) contains(text, [
+    '{player, dist, seconds}', 'not duration_s', 'deadline_s >= seconds', 'maximum 60',
+    'source: "observation", status: "started"', 'not completion',
+    'wait_for: "completed"', 'terminal Connector outcome', 'mc_stop with args: {}']);
+  for (const text of [reg.guide, reply.description]) contains(text, [
+    '{text}', 'Minecraft chat', 'distinct from AIDE conversation send_message',
+    'do not duplicate', 'OwnerTextGate and moderation', 'suppress, drop or rewrite',
+    'result.evidence.shown', 'result.evidence.moderation', 'passed or rewritten',
+    'uncertain actions or chat must not be replayed']);
+  contains(actuator(reg, 'mc_stop').description, ['args: {}', 'terminal receipt']);
+  for (const branch of follow.args.anyOf) {
+    const fields = branch.properties.args?.properties ?? branch.properties;
+    contains(fields.player.description, ['Observed owner.player p_...', 'never a name or guessed ID']);
+    contains(fields.seconds.description, ['1..60', 'not duration_s', 'deadline_s >= seconds']);
+    contains(fields.dist.description, ['2..8']);
+    contains(branch.properties.wait_for.description, ['not completion', 'terminal outcome', 'Neither permits replay']);
+  }
+  for (const branch of reply.args.anyOf) {
+    const fields = branch.properties.args?.properties ?? branch.properties;
+    contains(fields.text.description, ['owner-only Minecraft chat', 'suppress or rewrite', 'evidence.shown']);
+  }
+});
+
+test('descriptive schemas retain strict nested/flat validation and query envelope requirements', () => {
+  const reg = registration(connector()), ajv = new Ajv({ strict: false });
+  const body = 'h_00000001', player = 'p_00000001';
+  const follow = ajv.compile(actuator(reg, 'mc_follow').args);
+  for (const args of [{ player, dist: 3, seconds: 60 }, { player, dist: 2, seconds: 1 }]) {
+    assert.equal(follow({ body, deadline_s: 60, args }), true);
+    assert.equal(follow({ body, deadline_s: 60, ...args, wait_for: 'started' }), true);
+  }
+  for (const args of [
+    { body, player, dist: 3, duration_s: 10 }, { body, player, dist: 1, seconds: 10 },
+    { body, player, dist: 3, seconds: 61 }, { body, player, dist: 3, seconds: 10, deadline_s: 61 },
+    { body, player, dist: 3, seconds: 10, wait_for: 'accepted' },
+    { body, args: { player, dist: 3, seconds: 10 }, seconds: 10 },
+  ]) assert.equal(follow(args), false, JSON.stringify(args));
+  const query = ajv.compile(sensor(reg, 'mc_query').pull.args);
+  const full = { body, deadline_s: 10, args: { what: 'inventory' } };
+  assert.equal(query(full), true);
+  for (const args of [{ body, args: full.args }, { body, deadline_s: 10, what: 'inventory' },
+    { ...full, args: { what: 'xray' } }]) assert.equal(query(args), false);
+  const reply = ajv.compile(actuator(reg, 'mc_reply').args);
+  assert.equal(reply({ body, text: 'Hello' }), true);
+  assert.equal(reply({ body, args: { text: 'Hello' } }), true);
+  assert.equal(reply({ body, text: '' }), false);
+  assert.equal(reply({ body, text: 'Hello', player }), false);
+});
+
+test('registration is deterministic, isolated from caller mutation and free of internal runtime names', () => {
+  const before = JSON.stringify([...schemas]);
+  const first = registration(connector());
+  const reordered = { routes: new Map([
+    ['other', { capabilities: { ops: ['mc.stop', 'mc.follow'] } }],
+    ['fixture', { capabilities: { ops: [...opNames()].reverse() } }],
+  ]) };
+  assert.deepEqual(registration(reordered), first);
+  assert.equal(registrationDigest(registration(reordered)), registrationDigest(first));
+  const sorted = v => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object'
+    ? Object.fromEntries(Object.entries(v).reverse().map(([k, val]) => [k, sorted(val)])) : v;
+  assert.equal(registrationDigest(sorted(first)), registrationDigest(first));
+  first.guide = 'mutated'; actuator(first, 'mc_follow').args.anyOf[0].properties.args.properties.seconds.maximum = 999;
+  assert.deepEqual(registration(connector()), registration(reordered));
+  assert.equal(JSON.stringify([...schemas]), before, 'descriptions never mutate the shared wire schemas');
+  assert.equal(actionSchema('mc.follow').properties.args.properties.seconds.maximum, 60);
+  const encoded = JSON.stringify(registration(connector()));
+  assert.doesNotMatch(encoded, /aide-harness|coglet|coworld|softmax|speaker\/workspace|registration\.changed/i);
+  assert.doesNotMatch(encoded, /"\$ref"/);
+  const offline = registration({ routes: new Map() });
+  assert.deepEqual(offline.actuators, []);
+  assert.equal(offline.guide, registration(connector()).guide);
+  assert.ok(sensor(offline, 'mc_query').pull);
+});

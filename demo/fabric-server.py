@@ -229,10 +229,13 @@ def up():
             time.sleep(.5)
         else:
             raise RuntimeError('Fabric readiness timed out')
+        # ViaProxy 3.4.14 compression and login callbacks race while restoring
+        # backend auto-read, occasionally stranding owners in CONFIGURATION.
+        # This bridge is loopback-only: omit frontend compression, not checks/retries.
         proxy = launch('proxy', [java, '-Xms128M', '-Xmx512M', '-jar', str(artifacts['proxy']), 'cli',
                                 '--bind-address', f'127.0.0.1:{p["MC_PORT"]}', '--target-address', f'127.0.0.1:{p["FABRIC_MC_PORT"]}',
                                 '--target-version', '26.3', '--auth-method', 'NONE', '--proxy-online-mode', 'false',
-                                '--chat-signing', 'false'], PROXY)
+                                '--chat-signing', 'false', '--compression-threshold', '-1'], PROXY)
         deadline = time.monotonic() + 45
         while time.monotonic() < deadline:
             if proxy.poll() is not None:
