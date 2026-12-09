@@ -102,7 +102,7 @@ test('local chat refusal reaches HTTP without claiming admission; noninventory q
   const store=new Sidecar();store.pinThread('one');let finish;
   const old={body:'h',seq:1,data:{inventory:['dirt']}};
   const bridge={ready:true,bodies:new Map([['h',{owner:{player:'p'}}]]),states:new Map([['h',old]])};
-  const connector={routes:new Map([['h',{}]]),act:()=>new Promise(r=>{finish=r;})};
+  const connector={routes:new Map([['h',{}]]),act:(op,body,args)=>args.what==='owner'?Promise.resolve({source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:null}}}):new Promise(r=>{finish=r;})};
   const relay={ready:true,request:()=>{throw Error('Chat request capacity reached');}};
   const controls=deckControls({sidecar:store,relay,connector,bridge,body:'h',owner:'p'});
   const origin=await serve(t,store,controls);
@@ -111,16 +111,16 @@ test('local chat refusal reaches HTTP without claiming admission; noninventory q
   controls.action('mc.query',{what:'nearby'});finish({source:'adapter',result:{status:'done',evidence:{nearby:['stone']}}});
   await new Promise(r=>setImmediate(r));assert.deepEqual(controls.projectState().data.inventory,['dirt']);
 });
-test('chat admission <15ms and direct action admission <50ms with pending turns/receipts',async t=>{
+test('chat awaits fresh pose but not pending turns; direct action admission stays nonblocking',async t=>{
   const store=new Sidecar();store.pinThread('thread');
   const calls=[],chat=[];
   const bridge={ready:true,bodies:new Map([['h_body',{owner:{player:'p_owner'}}]]),states:new Map([['h_body',{data:{owner:{pos:{x:1,y:2,z:3}}}}]])};
   let finish;
-  const connector={routes:new Map([['h_body',{}]]),act:(...args)=>{calls.push(args);return new Promise(resolve=>{finish=resolve;});}};
+  const connector={routes:new Map([['h_body',{}]]),act:(...args)=>{if(args[2].what==='owner')return Promise.resolve({source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:null}}});calls.push(args);return new Promise(resolve=>{finish=resolve;});}};
   const relay={ready:true,thread:'thread',request:(...args)=>{chat.push(args);return new Promise(()=>{});}};
   const controls=deckControls({sidecar:store,relay,connector,bridge,body:'h_body',owner:'p_owner'});
-  let start=performance.now();assert.equal(controls.chat('first').accepted,true);assert.ok(performance.now()-start<15);
-  controls.chat('steer now');controls.cancel();assert.deepEqual(chat.map(c=>c[0]),['chat.send','chat.send','chat.cancel']);
+  let start=performance.now();assert.equal((await controls.chat('first')).accepted,true);
+  await controls.chat('steer now');controls.cancel();assert.deepEqual(chat.map(c=>c[0]),['chat.send','chat.send','chat.cancel']);
   const origin=await serve(t,store,controls);
   // Warm HTTP connection before timing the handler+loopback path.
   await fetch(origin+'/api/overview');

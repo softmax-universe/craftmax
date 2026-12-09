@@ -1,6 +1,7 @@
 // Trusted host-pinned controls. Admission is not world success; receipts stream separately.
 import { randomUUID } from 'node:crypto';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
+import { validateResult } from '../../driver/src/schema.mjs';
 export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
   let inventory;
   const live = () => {
@@ -22,7 +23,21 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
   };
   return {
     projectState,
-    chat:text=>admit('chat.send',{text,context:{body,owner}}),
+    async chat(text) {
+      live();if(!relay.ready)throw Error('CraftMax conversation not ready');
+      const route=connector.routes.get(body), epoch=bridge.epoch, thread=relay.thread;
+      // Query at submission, never accept a browser pose or reuse state cache.
+      const receipt=await connector.act('mc.query',body,{what:'owner'},{deadline_s:10});
+      live();
+      if(connector.routes.get(body)!==route || bridge.epoch!==epoch || relay.thread!==thread)
+        throw Error('Owner context changed during command; not delivered');
+      const result=receipt?.result;
+      if(receipt?.source!=='adapter' || result?.status!=='done' || !validateResult('mc.query',result).ok ||
+          result.evidence.what!=='owner' || !Object.hasOwn(result.evidence,'owner_snapshot'))
+        throw Error('Fresh owner context unavailable; command not delivered');
+      return admit('chat.send',{text,context:{body,owner,server:route.server,
+        owner_snapshot:structuredClone(result.evidence.owner_snapshot)}});
+    },
     cancel:()=>admit('chat.cancel',{}),
     history:async()=>{
       let after_seq=0,result,messages=[];

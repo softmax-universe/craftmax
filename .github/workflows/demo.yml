@@ -321,6 +321,8 @@ jobs:
   # Fast PR Paper smoke (~90s): verifies real Paper boot + core wire contract on PRs.
   # Full sharded conformance, proxy faults, stories, scale bridge, and 60s soak run on main/schedule/dispatch.
   paper-smoke:
+    env:
+      CRAFTMAX_FILL_AREA: 'true'
     needs: changes
     if: needs.changes.outputs.full_suite != 'true' && needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
@@ -360,6 +362,11 @@ jobs:
           eval "$(demo/server.sh env)"
           npm --prefix driver run conformance -- --config conformance/config.demo.json \
             --suite connection --suite bodies --suite kill --suite menu --suite villager
+      - name: Command-time owner grounding (recorded replies only)
+        run: |
+          npm --prefix connector ci --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          node --test connector/paper/owner-grounding.test.mjs
       - name: Extracted conformance kit preview (not isolated self-test)
         run: |
           demo/kit.sh
