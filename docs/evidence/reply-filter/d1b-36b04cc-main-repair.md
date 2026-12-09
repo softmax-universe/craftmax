@@ -60,3 +60,25 @@ Roof200 blocks/min at150ms added RTT:
 Required>=120 and optional>=150 floors, exact cells, stock conservation, private
 shown receipts and matching audit checks remain unchanged. This is disposable
 reference Paper evidence, not production-host or launch-scale qualification.
+
+## Requalification after main advanced to 8df91b2c
+
+Before landing, main's #166 changed `AreaWork.java` and `HelperBodies.java`,
+invalidating the prior manifest. Rebuilt the integrated adapter and protection
+fixture, started fresh isolated loopback Paper on the same ports, and reran all
+six public commands above. Each subprocess exited 0 with empty stderr and a
+passed story. The replacement records retain actual stdout and the complete
+638-path manifest, verified unchanged after every execution. Paper was stopped.
+The prior records remain in Git at `4cb7cb25`.
+
+The subsequent integration of main `c57670c8` changed no watched manifest path.
+Fresh Roof200 measurements at 150ms added RTT (blocks/min):
+
+| Class | Required | Optional |
+| --- | ---: | ---: |
+| minor | 140.51870685438556 | 195.3028750013208 |
+| adult | 143.35587331033614 | 196.97804422694912 |
+
+No threshold, source check, suite or safety limit changed. Main also exceeded
+its worker-note hygiene budget after new notes landed; redundant entries were
+removed while retaining their fuller canonical guidance in the same file.
