@@ -1,0 +1,9 @@
+{
+  "durationMs": 10475.481673999999,
+  "jobs": 1,
+  "oversizedRefusals": 2,
+  "generation": 1,
+  "finalGeneration": 1,
+  "closes": [],
+  "backoffs": []
+}
