@@ -65,6 +65,35 @@ negative capture is expected to exit nonzero; never call it a passing acceptance
 `before/` preserves that physical failure; `before-unit.xml` preserves both Java
 regressions failing before the production fix. `short-fixed/` is diagnostic only.
 
+The original operator setting was observed as `area-max-cells: 1024` during the
+read-only incident investigation (only that scalar was read, no credentials).
+
+## Completed ten-minute qualification
+
+`ten-minute-summary.json` and `ten-minute.tar.gz` retain a fresh integrated-source
+run on `f223054912eb1e83981984c60931259d9eaadcdc`: 606,153.907554ms, 58 actual
+Paper follow jobs with matching observed task IDs, 59 oversized refusals, 58 small
+clears, 175 unique actions. Every returned result equals both its actual inbound
+wire receipt and independent adapter audit result. Generation stayed 1 throughout;
+zero measured closes/backoffs. The Paper log has only the fixture setup switch
+and final teardown close, outside the measured window. The scripted peer uses no
+model. This proves ten-minute transport/job custody on real Paper, not the full
+private Command Deck UI or production supervision.
+
+The archive contains the test TAP, status/close/wire/outcome rows, privacy-projected
+audit, source/JAR provenance and filtered Paper connection log. Archive members
+were byte-verified after compression; per-file and archive SHA-256 are in the
+summary. Capture-time source identity is deliberately not relabeled as a later
+documentation/evidence commit. The original MBP runtime/server was not modified.
+
+Local complete runs: adapter tests passed; Connector 312 passed/5 optional skips;
+driver independent review run 1,806 passed/1 skip; doctor 146 checks passed.
+Initial loaded local runs retained two Python-runtime Connector failures and a
+client guard cancellation failure; isolated/independent reruns passed. This does
+not classify those failures as infrastructure noise or repair their unrelated
+paths. The first PR CI Connector Python runtime job also failed; final exact-head
+required CI remains a separate merge gate, without waivers.
+
 Offline regression commands:
 
     node --test connector/test/area-cap-incident.test.mjs
