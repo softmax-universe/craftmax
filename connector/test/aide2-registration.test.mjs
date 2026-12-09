@@ -38,6 +38,17 @@ test('hello alone teaches generic consumers grounding, sensor access and receipt
   }
 });
 
+test('box composites teach part plans for figures and honest partial-build reports', () => {
+  const reg = registration(connector());
+  for (const name of ['mc_fill_area', 'mc_blueprint', 'mc_clear_area']) {
+    for (const text of [reg.guide, actuator(reg, name).description]) contains(text, [
+      'one axis-aligned box of at most 96 cells', 'no shape or likeness primitive', 'part plan',
+      'longer than it is tall', 'four one-block legs', 'head box at one end',
+      'receipt is not done', 'skipped cells', 'never describe the result as the requested figure']);
+  }
+  assert.ok(!actuator(reg, 'mc_goto').description.includes('part plan'), 'build guidance stays on box composites');
+});
+
 test('follow and reply descriptions teach start versus completion and actual shown text', () => {
   const reg = registration(connector());
   const follow = actuator(reg, 'mc_follow'), reply = actuator(reg, 'mc_reply');
