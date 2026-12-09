@@ -224,7 +224,9 @@ only the pinned original Allay and IronGolem identities. All equipment/PDC/selec
 world resources depend on this plan in the same production candidate supplier.
 Unknown/malformed/missing lookup alternatives refuse the entire candidate.
 
-This closes two lookup alternatives, not complete admission: server/plugin/world
+This projects storage for two lookup alternatives, not complete admission:
+ConcurrentHashMap view/iterator/MapEntry owner resolution is still missing (see
+`evidence/entity-registration-scope.md`), as are server/plugin/world
 registration, spatial/enumeration lookup, normal item/palette interpretation,
 containers, instruction association and native writer qualification remain open.
 The production predicate and native writer policy still refuse. Modeled layout
