@@ -2,7 +2,6 @@
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay; its tests + `quickstart-usage-package.test.mjs`; Docker allowlist/writable `/usage`.
 
-- Deck outcome.mjs: adapter status, not RPC admission/follow observations, controls success. Keep code/note visible; test streamed/boot chips.
 
 ## Required invariants
 
@@ -61,7 +60,6 @@
 - Preemption: `connector/owner-preemption.README.md`; cancel goal/tasks → producer fence → terminal Stop → replacement.
 
 
-- CB-1 commands/goldens: `judge.md`.
 
 
 ## Suggested mechanisms
