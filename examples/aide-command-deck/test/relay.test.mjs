@@ -73,6 +73,9 @@ test('authenticated local relay shares real bridge thread for UI and mc.heard, i
   await wait(()=>frames.filter(f=>f.message.method==='chat.send').length===2);
   const chats=frames.filter(f=>f.message.method==='chat.send');
   assert.equal(chats[0].frontend_id,chats[1].frontend_id);
+  // Arrival at the backend is not settlement. Drain its ACK/notice before
+  // deliberately filling all 64 pending slots (otherwise only 63 are free).
+  await wait(()=>relay.notices.some(n=>n.params?.message?.text==='in-game steering'));
   const prior=bridge.grounding.latest.get(bodyId(1));
   const pending=Array.from({length:64},()=>relay.request('chat.history'));
   connector.emit('notification',{server:e.config.id,message:{method:'mc.heard',params:{body:bodyId(1),at:Date.now(),data:{player:owner,text:'refused game'}}}});

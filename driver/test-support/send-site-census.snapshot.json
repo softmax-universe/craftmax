@@ -1123,9 +1123,9 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "823d6ba9c3946a59b910eef28c730de7c5b4e0d252147eeea8f6a780d8793b98",
-    "callsSignature": "11a847b462cfa60254ae7b70c71d947e65d92ac8f0ce4a2fd45c8eb1bcc6c7e7",
-    "callCount": 438,
+    "executableSignature": "465048dc92cd215f5c2135eaade207ffe7f865df0c869df1f66fec9f22219b19",
+    "callsSignature": "1394bc1187dad688be8608afd17b18f5ce2923c7b2e789be7803e4cf0306ba6e",
+    "callCount": 440,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -1571,8 +1571,8 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e2c9c699571ba4955fc2116f902bdb383fe2f9fe139f41c4fd1a6283dc00e7b0",
-    "callsSignature": "79816786b2cae2ca80d675ac03c793d9f993ee85f9520f11fe09f20b7770e07b",
+    "executableSignature": "918409597203a1c4e971913a0a16ad2c83dab753a2958c3a185f772cd2849469",
+    "callsSignature": "ea2927af637bedbf429f846fb476ee54b7f22dd98bfbf1920b16d3e8dd61377b",
     "callCount": 303,
     "sendSites": [
       {
@@ -1609,7 +1609,7 @@
         "context": "<module>/Connector/#act/checked",
         "callee": "gate.send",
         "type": "CallExpression",
-        "signature": "a00b4c6154f20f8b4e2bf7f9ad93087b6eff075ec343fce740f03296dcc665b6"
+        "signature": "07a62795fd792c3a6ce892cde95bf086ec4e41d2a7548e53fac69cce2138f038"
       },
       {
         "context": "<module>/Connector/#act/checked",
@@ -1803,8 +1803,8 @@
   },
   "connector/owner-grounding.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "527e598152cf1244e7dbe0ba2840f1c86951c97754e454264ab379c33e5a55c3",
-    "callsSignature": "73323cef12c69f60ff4caf164101cc9829540677df7e20742f3d8530177ebe85",
+    "executableSignature": "b9052e17855c0d1aa0374aa2c0dfaca4073cc0a50b256154513303c74fc8d8f6",
+    "callsSignature": "30cfc19bab362e211623a6d79b9c3bf5d13068020a59175021ba6d3c5786bd28",
     "callCount": 75,
     "sendSites": [
       {

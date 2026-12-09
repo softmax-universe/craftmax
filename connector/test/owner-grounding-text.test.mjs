@@ -21,7 +21,7 @@ async function setup(t,data_class='minor',log) {
   const c=new Connector({servers:[e.config],minIntervalMs:1,log,textSafety:{root,context:()=>context.available?context:null}});
   t.after(()=>{c.stop();rmSync(root,{recursive:true,force:true});});c.start();await until(()=>c.routes.has(body));
   const commands=new GroundingCommands(c);let live=true;
-  const capture=s=>commands.capture(body,owner,s,()=>live,{presenceEpoch:snapshot.presence_epoch});
+  const capture=s=>commands.capture(body,owner,s,()=>live,{presenceEpoch:snapshot.presence_epoch,stopEpoch:snapshot.stop_epoch});
   const reply=(id,selection)=>commands.reply({body,command_id:id,selection});
   const pace=()=>new Promise(r=>setTimeout(r,120));
   return {e,c,commands,context,capture,reply,pace,revoke:()=>live=false};
@@ -37,6 +37,7 @@ for(const dataClass of ['minor','adult'])test(`bounded host grounding uses intac
     assert.equal(result.source,'adapter',JSON.stringify(result));assert.equal(result.result.evidence.shown,expected);
     assert.equal(f.e.applications.at(-1).params.args.text,expected);
     assert.equal(f.e.applications.at(-1).params.args.owner_presence_epoch,snapshot.presence_epoch);
+    assert.equal(f.e.applications.at(-1).params.args.owner_stop_epoch,snapshot.stop_epoch);
     await assert.rejects(f.reply(id,selection),/stale/);
   }
   await f.pace();
@@ -55,6 +56,18 @@ for(const dataClass of ['minor','adult'])test(`exact native block/entity identit
   await f.pace();
   const raw=await f.c.act('mc.reply',body,{text:'Target entity minecraft:pig (e_target).'});
   assert.notEqual(raw.result.evidence?.shown,'Target entity minecraft:pig (e_target).','model prose does not gain native host authority');
+});
+test('missing native custody fails closed; explicit ordinary reply fences survive filtering',async t=>{
+  const f=await setup(t);
+  for(const field of ['presence_epoch','stop_epoch']) {
+    const s=structuredClone(snapshot);delete s[field];
+    const id=f.commands.capture(body,owner,s,()=>true);
+    await assert.rejects(f.reply(id,'block'),/unavailable owner custody/);
+  }
+  assert.equal(f.e.applications.length,0);
+  const result=await f.c.act('mc.reply',body,{text:'Hello',owner_presence_epoch:'presence',owner_stop_epoch:'stop'});
+  assert.equal(result.result.code,'shown');
+  assert.deepEqual(f.e.applications.at(-1).params.args,{text:'I can help with Minecraft jobs inside your claim.',owner_presence_epoch:'presence',owner_stop_epoch:'stop'});
 });
 test('grounding advertisement requires both pinned command ingress and host text authority',async t=>{
   const f=await setup(t);

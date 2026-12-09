@@ -53,8 +53,9 @@ export class GroundingCommands {
     if(!text)throw Error('unresolved command grounding; ask instead');
     r.used=true; // No replay after pacing, drop, uncertainty or a rejected admission.
     const presenceEpoch=r.snapshot?.presence_epoch??r.custody?.presenceEpoch;
-    if(typeof presenceEpoch!=='string' || !presenceEpoch)throw Error('unavailable owner custody');
-    const effect={};effects.set(effect,{body:r.body,owner:r.owner,text,live,presenceEpoch});
+    const stopEpoch=r.snapshot?.stop_epoch??r.custody?.stopEpoch;
+    if(typeof presenceEpoch!=='string' || !presenceEpoch || typeof stopEpoch!=='string' || !stopEpoch)throw Error('unavailable owner custody');
+    const effect={};effects.set(effect,{body:r.body,owner:r.owner,text,live,presenceEpoch,stopEpoch});
     const result=await this.connector.act('mc.reply',r.body,{text},{hostGrounding:effect,admit:()=>live()?live:false});
     if(live())onResult({body:r.body,command_id:r.command_id,custody:r.custody,result});
     return result;
