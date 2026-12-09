@@ -1,0 +1,100 @@
+name: pip-e2e
+
+# Opt-in only: register a dedicated Linux x64 self-hosted runner labelled
+# `pip-e2e`, set PIP_E2E_ENABLED=true and PIP_E2E_EULA=TRUE repository variables.
+# TRUE is explicit operator acceptance of the Minecraft EULA; never default it.
+# Runner prerequisites (provision OUTSIDE Actions): Java 21/Paper assets, the
+# AIDE/Coglet executable and its private config, authenticated Hermes/pool judge
+# CLI on PATH (hermes-pool-llm or pool-llm), network/model quota, and an isolated
+# disposable Minecraft allocation. Export the live harness config/paths in the
+# runner service environment. No provider secrets/configs are copied from Actions
+# secrets, artifacts or caches. Never run on a shared production Minecraft world.
+# Git, npm, gh and Node 22 are required. The loop installs driver/connector deps
+# again inside its detached latest-main worktree; caller checkout is never reset.
+# Raw evidence stays private in RUNNER_TEMP; operators own local retention/cleanup.
+# Only numeric score/evidence-digest projections may leave the runner.
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: pip-e2e-live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    if: ${{ github.ref == 'refs/heads/main' && vars.PIP_E2E_ENABLED == 'true' && vars.PIP_E2E_EULA == 'TRUE' }}
+    runs-on: [self-hosted, linux, x64, pip-e2e]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify opt-in runner prerequisites (do not print private config)
+        env:
+          EULA: ${{ vars.PIP_E2E_EULA }}
+        run: |
+          test "$EULA" = TRUE
+          command -v git >/dev/null
+          command -v gh >/dev/null
+          command -v java >/dev/null
+          command -v hermes-pool-llm >/dev/null || command -v pool-llm >/dev/null
+      - name: Install public transport dependencies
+        run: |
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+      - name: Verify loop custody and feedback unit tests (no live models)
+        run: node --test evals/test/pip-e2e-loop.test.mjs
+      - name: Restore prior non-secret scorecard only
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/pip-e2e-baseline/live-previous.json
+          key: pip-e2e-scorecard-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            pip-e2e-scorecard-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Run live latest-main feedback loop
+        id: loop
+        env:
+          # This ephemeral repository token is for gh issues, NOT model auth.
+          GH_TOKEN: ${{ github.token }}
+          EULA: ${{ vars.PIP_E2E_EULA }}
+        run: |
+          output="$RUNNER_TEMP/pip-e2e-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$output"
+          if test -f "$RUNNER_TEMP/pip-e2e-baseline/live-previous.json"; then
+            cp "$RUNNER_TEMP/pip-e2e-baseline/live-previous.json" "$output/live-previous.json"
+          fi
+          status=0
+          node evals/pip-e2e/loop.mjs --output-dir "$output" --file-issues || status=$?
+          # Valid failing judge verdicts still advance the baseline. Operational
+          # errors preserve the previous baseline; caching that copy is harmless.
+          if test -f "$output/live-previous.json"; then
+            mkdir -p "$RUNNER_TEMP/pip-e2e-baseline"
+            cp "$output/live-previous.json" "$RUNNER_TEMP/pip-e2e-baseline/live-previous.json"
+            printf 'baseline_ready=true\n' >> "$GITHUB_OUTPUT"
+          fi
+          exit "$status"
+      - name: Save non-secret baseline even when evaluated scenarios failed
+        if: ${{ always() && steps.loop.outputs.baseline_ready == 'true' && !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/pip-e2e-baseline/live-previous.json
+          key: pip-e2e-scorecard-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Upload sanitized scores and evidence digests only
+        if: ${{ always() && !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pip-e2e-sanitized-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pip-e2e-${{ github.run_id }}-${{ github.run_attempt }}/sanitized-summary.json
+          if-no-files-found: warn
+          retention-days: 14
