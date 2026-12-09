@@ -288,9 +288,13 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private void appeared(Body b) {
         if (!terrainReady()) return;
         if (kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy()) return;
+        Map<String, Object> caps = new LinkedHashMap<>();
+        caps.put("moves", b.walker() ? "walk" : "fly"); caps.put("inventory_stacks", b.walker() ? 9 : 1);
+        caps.put("ops", advertisedOps(b)); caps.put("handoff", mesh != null); caps.put("data_class", true);
+        if (plugin.getConfig().getBoolean("creative-helper", false)) caps.put("creative", true);
         emit("body.appeared", b, Map.of("kind", b.kind(), "name", "[AI] " + b.name,
             "owner", Map.of("player", b.ownerId(), "data_class", dataClass(b.owner), "online", b.away.online(), "away_work", b.away.setting(), "delegates", delegation.roster(b.owner,this::playerId), "delegation_epoch", delegation.epoch(b.owner)), "pos", b.wirePos(),
-            "capabilities", Map.of("moves", b.walker()?"walk":"fly", "inventory_stacks", b.walker()?9:1, "ops", advertisedOps(b), "handoff", mesh != null, "data_class", true)));
+            "capabilities", caps));
     }
     private void state(Body b) {
         if (!terrainReady()) return;

@@ -4375,6 +4375,10 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
               ],
               "type": "string"
             },
+            "creative": {
+              "description": "True when the host enables opt-in creative-helper mode (infinite block palette without inventory consumption).",
+              "type": "boolean"
+            },
             "data_class": {
               "type": "boolean"
             },
