@@ -48,13 +48,8 @@ class RecipeWorldTest {
     RecipeWorld port;
 
     @BeforeAll static void initializeInventoryTypesWithoutServerRegistry() {
-        // Paper's enum initialization resolves menu registries even for detached event views.
-        var access = mock(io.papermc.paper.registry.RegistryAccess.class,
-            invocation -> mock(Registry.class));
-        try (var registries = mockStatic(io.papermc.paper.registry.RegistryAccess.class)) {
-            registries.when(io.papermc.paper.registry.RegistryAccess::registryAccess).thenReturn(access);
-            InventoryType.values();
-        }
+        PaperAttributes.initialize(); // Preserve the shared Attribute registry before menu initialization.
+        InventoryType.values();
     }
 
     @BeforeEach void setup() {
