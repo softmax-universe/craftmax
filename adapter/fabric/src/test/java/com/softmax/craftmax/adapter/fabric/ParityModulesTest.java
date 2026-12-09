@@ -158,6 +158,11 @@ class ParityModulesTest {
         String initial=b.presenceEpoch;long generation=b.generation();
         r.ownerLeft(p);
         assertNotEquals(initial,b.presenceEpoch);assertEquals(generation,b.generation());
+        clearInvocations(p);
+        assertEquals("no_owner_online",act("mc.reply",Map.of("text","Hello","owner_presence_epoch",initial)).code());
+        verify(p,never()).sendSystemMessage(any());
+        assertEquals("shown",act("mc.reply",Map.of("text","Hello","owner_presence_epoch",b.presenceEpoch)).code());
+        verify(p).sendSystemMessage(any());
         var state=b.state();assertEquals(true,((Map<?,?>)state.get("owner")).get("online"));
         assertEquals(b.presenceEpoch,((Map<?,?>)state.get("owner")).get("presence_epoch"));
         verify(r.endpoint,never()).event(eq("body.stopped"),anyString(),anyMap());

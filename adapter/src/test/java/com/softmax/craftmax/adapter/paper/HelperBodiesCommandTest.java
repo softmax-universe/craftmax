@@ -142,6 +142,15 @@ class HelperBodiesCommandTest {
         var quit=mock(org.bukkit.event.player.PlayerQuitEvent.class);when(quit.getPlayer()).thenReturn(owner);helpers.quit(quit);
         var join=mock(org.bukkit.event.player.PlayerJoinEvent.class);when(join.getPlayer()).thenReturn(owner);helpers.joined(join);
         assertEquals(1,events.size(),"quit/join are coalesced by the existing limiter");
+        var moderator=mock(com.softmax.craftmax.adapter.core.DemoModerator.class);
+        when(moderator.moderate(anyString(),any())).thenReturn(new com.softmax.craftmax.adapter.core.Moderator.Decision("Hello","passed"));
+        field(helpers,"moderator",moderator);var result=new AtomicReference<Result>();clearInvocations(owner);
+        helpers.handle(new Action("stale-presence","mc.reply",id,5,Map.of("text","Hello","owner_presence_epoch",epoch)),result::set);
+        assertEquals("no_owner_online",result.get().code());verify(owner,never()).sendMessage(any(net.kyori.adventure.text.Component.class));
+        String fresh=(String)field(body,"presenceEpoch");
+        helpers.handle(new Action("fresh-presence","mc.reply",id,5,Map.of("text","Hello","owner_presence_epoch",fresh)),result::set);
+        assertEquals("shown",result.get().code());verify(owner).sendMessage(any(net.kyori.adventure.text.Component.class));
+        assertEquals(1,events.size(),"native final admission works before updated state publication");
         now.set(1_000_000_000L);publish.invoke(helpers,body);assertEquals(2,events.size());
         Map<?,?> returned=(Map<?,?>)events.getLast().get("owner");assertEquals(true,returned.get("online"));
         assertNotEquals(epoch,returned.get("presence_epoch"));
