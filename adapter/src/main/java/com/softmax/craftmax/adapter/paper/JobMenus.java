@@ -113,10 +113,13 @@ final class JobMenus implements Listener {
     }
     // On loss of runtime keep Stop usable, but never queue/replay a job to a later session.
     void disconnected() { custody.clear(); for (Menu menu : menus.values()) menu.enabled = false; }
-    void close(UUID owner) { close(owner,false); }
-    private void close(UUID owner, boolean retainView) {
+    void close(UUID owner) {
+        views.remove(owner);
+        if(opening.containsKey(owner))revisions.merge(owner,1L,Long::sum);else revisions.remove(owner);
+        detach(owner);
+    }
+    private void detach(UUID owner) {
         Menu menu = menus.remove(owner);
-        if(menu!=null && !retainView)releaseView(owner,menu.view);
         Player p = Bukkit.getPlayer(owner);
         if (menu != null && p != null && p.getOpenInventory().getTopInventory() == menu.inventory) p.closeInventory();
     }
@@ -147,7 +150,7 @@ final class JobMenus implements Listener {
                 if (!menu.live.getAsBoolean() || menus.get(menu.owner) != menu || !menu.enabled || !port.valid(menu.body, menu.owner)
                     || p.getOpenInventory().getTopInventory() != menu.inventory) return;
                 try {
-                    close(menu.owner,true);
+                    detach(menu.owner);
                     if (menu.live.getAsBoolean() && port.valid(menu.body,menu.owner)) port.chosen(menu.body, choice.job(), choice.params());
                 } finally { releaseView(menu.owner,menu.view); }
             });

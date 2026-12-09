@@ -187,15 +187,17 @@ class ParityModulesTest {
         assertEquals("shown",act("mc.reply",Map.of("text","Hello","owner_stop_epoch",b.stopEpoch)).code());verify(p).sendSystemMessage(any());
     }
     @Test void nestedOpenCloseCannotRestoreAnOuterEmptyView() throws Exception {
-        for(boolean existing:List.of(false,true)) {
+        for(String mode:List.of("nested","existing","pending","replace")) {
+        boolean existing=Set.of("existing","replace").contains(mode);doNothing().when(p).closeContainer();
         if(existing)menu();
+        if(mode.equals("replace"))doAnswer(c->{r.menus.close(p.getUUID());return null;}).when(p).closeContainer();
         doAnswer(call->{var provider=(net.minecraft.world.MenuProvider)call.getArgument(0);
             p.containerMenu=provider.createMenu(2,mock(net.minecraft.world.entity.player.Inventory.class),p);return OptionalInt.of(2);}).when(p).openMenu(any());
         var moderator=mock(Moderator.class);var field=FabricRuntime.class.getDeclaredField("moderator");field.setAccessible(true);field.set(r,moderator);
         var nested=new AtomicBoolean();
         when(moderator.moderate(anyString(),any())).thenAnswer(call->{
-            if(nested.compareAndSet(false,true)) {
-                if(!existing)assertEquals("menu_opened",act("menu.open",Map.of("title","Jobs","items",List.of())).code());r.menus.close(p.getUUID());
+            if(!mode.equals("replace") && nested.compareAndSet(false,true)) {
+                if(mode.equals("nested"))assertEquals("menu_opened",act("menu.open",Map.of("title","Jobs","items",List.of())).code());r.menus.close(p.getUUID());
             }
             return new Moderator.Decision("Jobs","passed");
         });

@@ -60,7 +60,7 @@ final class FabricMenus {
         ItemStack stop=new ItemStack(Items.BARRIER);stop.set(DataComponents.CUSTOM_NAME,Component.literal("Stop"));contents.setItem(26,stop);
         if(!Objects.equals(revisions.get(player.getUUID()),revision) || views.get(player.getUUID())!=previous || body.generation()!=generation || !valid(body,player,session)) return Result.rejected("unsupported","menu custody lost during moderation");
         Object view=new Object();views.put(player.getUUID(),view);
-        close(player.getUUID());
+        detach(player.getUUID());
         if(views.get(player.getUUID())!=view || body.generation()!=generation || !valid(body,player,session)) {releaseView(player.getUUID(),view);return Result.rejected("unsupported","menu custody lost during close");}
         var opened=player.openMenu(new SimpleMenuProvider((id,inventory,owner)->{
             if(views.get(player.getUUID())!=view || body.generation()!=generation || !valid(body,player,session))return null;
@@ -73,10 +73,13 @@ final class FabricMenus {
         }
         return new Result("done","menu_opened","",Map.of("slots",choices.size()));
     }
-    void close(UUID owner) {close(owner,false);}
-    private void close(UUID owner,boolean retainView) {
+    void close(UUID owner) {
+        views.remove(owner);
+        if(opening.containsKey(owner))revisions.merge(owner,1L,Long::sum);else revisions.remove(owner);
+        detach(owner);
+    }
+    private void detach(UUID owner) {
         JobMenu menu=menus.remove(owner);
-        if(menu!=null && !retainView)releaseView(owner,menu.view);
         if(menu!=null) { menu.enabled=false; if(menu.player.containerMenu==menu) menu.player.closeContainer(); }
     }
     void disconnected() {menus.values().forEach(menu->menu.enabled=false);}
@@ -111,7 +114,7 @@ final class FabricMenus {
             long generation=body.generation();
             consumed=true;
             try {
-            close(this.player.getUUID(),true);
+            detach(this.player.getUUID());
             var data=new LinkedHashMap<String,Object>();data.put("job",choice.job());data.put("params",choice.params());
             data.put("player",body.ownerId());data.put("data_class",runtime.dataClass(body.helper.owner()));
             // The class provider may revoke session/body custody synchronously.

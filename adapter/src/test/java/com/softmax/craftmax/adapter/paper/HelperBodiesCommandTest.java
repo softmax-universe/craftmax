@@ -321,7 +321,8 @@ class HelperBodiesCommandTest {
     }
 
     @Test void nestedOpenCloseCannotRestoreAnOuterEmptyMenuView() throws Exception {
-        for(boolean existing:List.of(false,true)) {
+        for(String mode:List.of("nested","existing","pending","replace")) {
+        boolean existing=Set.of("existing","replace").contains(mode);doNothing().when(owner).closeInventory();
         var port=mock(JobMenus.Port.class);when(port.valid(anyString(),any())).thenReturn(true);when(port.custody(anyString())).thenReturn(()->true);
         var moderator=mock(com.softmax.craftmax.adapter.core.DemoModerator.class);var menus=new JobMenus(plugin,moderator,port);
         var inventory=mock(org.bukkit.inventory.Inventory.class);var view=mock(org.bukkit.inventory.InventoryView.class);
@@ -332,10 +333,11 @@ class HelperBodiesCommandTest {
         when(moderator.moderate(anyString(),any())).thenReturn(new com.softmax.craftmax.adapter.core.Moderator.Decision("Jobs","passed"));
         try(var stacks=mockConstruction(org.bukkit.inventory.ItemStack.class,(stack,context)->when(stack.getItemMeta()).thenReturn(mock(org.bukkit.inventory.meta.ItemMeta.class)))) {
         if(existing)menus.open(new Action("initial","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("menu_opened",r.code()));
+        if(mode.equals("replace"))doAnswer(c->{menus.close(owner.getUniqueId());return null;}).when(owner).closeInventory();
         clearInvocations(owner);
         when(moderator.moderate(anyString(),any())).thenAnswer(call->{
-            if(nested.compareAndSet(false,true)) {
-                if(!existing)menus.open(new Action("inner","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("menu_opened",r.code()));
+            if(!mode.equals("replace") && nested.compareAndSet(false,true)) {
+                if(mode.equals("nested"))menus.open(new Action("inner","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("menu_opened",r.code()));
                 menus.close(owner.getUniqueId());
             }
             return new com.softmax.craftmax.adapter.core.Moderator.Decision("Jobs","passed");
@@ -343,7 +345,7 @@ class HelperBodiesCommandTest {
             menus.open(new Action("outer","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("unsupported",r.code()));
         }
         assertTrue(((Map<?,?>)field(menus,"menus")).isEmpty());assertTrue(((Map<?,?>)field(menus,"views")).isEmpty());assertTrue(((Map<?,?>)field(menus,"opening")).isEmpty());
-        assertTrue(((Map<?,?>)field(menus,"revisions")).isEmpty());verify(owner,times(existing?0:1)).openInventory(inventory);
+        assertTrue(((Map<?,?>)field(menus,"revisions")).isEmpty());verify(owner,times(mode.equals("nested")?1:0)).openInventory(inventory);
         }
     }
     @Test void menuChoiceRetainsOriginCustodyThroughReentrantInventoryClose() throws Exception {
