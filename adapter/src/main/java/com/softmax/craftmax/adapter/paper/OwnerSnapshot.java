@@ -27,7 +27,7 @@ final class OwnerSnapshot {
         Map<String,Object> result = new LinkedHashMap<>();
         result.put("version",1); result.put("captured_at",System.currentTimeMillis());
         result.put("pos",xyz(feet.getX(),feet.getY(),feet.getZ()));
-        result.put("yaw",((feet.getYaw()%360+540)%360)-180);
+        result.put("yaw",(((double)feet.getYaw()%360+540)%360)-180);
         result.put("pitch",(double)feet.getPitch());
         result.put("look",xyz(look.getX(),look.getY(),look.getZ()));
         var ray = player.rayTraceBlocks(6,FluidCollisionMode.NEVER);

@@ -98,6 +98,10 @@ class NativePortTest {
         assertEquals("minecraft:short_grass",((Map<?,?>)snapshot.get("looking_at")).get("block"));
         var look=(Map<?,?>)snapshot.get("look");
         assertEquals(1.0,Math.sqrt(look.values().stream().mapToDouble(v->Math.pow(((Number)v).doubleValue(),2)).sum()),1e-12);
+        for(float yaw:new float[]{Math.nextDown(180f),Math.nextUp(-180f)}) {
+            when(body.owner().getYRot()).thenReturn(yaw);
+            assertEquals((double)yaw,((Number)body.ownerSnapshot().get("yaw")).doubleValue());
+        }
     }
     @Test void ownerRayUsesPaperEmptyShapeContextForScaffolding() {
         var pos=new BlockPos(3,65,1);
@@ -131,7 +135,7 @@ class NativePortTest {
         var front=mock(net.minecraft.world.entity.LivingEntity.class);
         when(behind.getBoundingBox()).thenReturn(new AABB(-1,64,-.3,0,66,.3));
         when(front.getBoundingBox()).thenReturn(new AABB(2,64,-.3,2.5,66,.3));
-        when(front.getType()).thenReturn(net.minecraft.world.entity.EntityType.COW);
+        doReturn(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(net.minecraft.resources.Identifier.parse("minecraft:cow"))).when(front).getType();
         when(level.getEntities(eq(body.owner()),any(AABB.class),any())).thenReturn(List.of(behind,front));
         var snapshot=FabricOwnerSnapshot.capture(body.owner(),e->"e_visible");
         assertEquals(Map.of("id","e_visible","type","minecraft:cow","distance",0.5),snapshot.get("entity"));
@@ -624,7 +628,7 @@ class NativePortTest {
             assertTrue(ray.getFluidShape(net.minecraft.world.level.material.Fluids.WATER.defaultFluidState(),level,target).isEmpty());
             return new BlockHitResult(new net.minecraft.world.phys.Vec3(1,64,0),net.minecraft.core.Direction.UP,target,false);
         });
-        FabricRuntime observed=spy(runtime); observed.bodies.put(body.helper.id(),body);
+        FabricRuntime observed=spy(runtime); observed.bodies.put(body.helper.id(),body);observed.state.helpers.put(body.helper.id(),body.helper);
         var schemas=com.softmax.craftmax.adapter.wire.Schemas.load(); var codec=new com.softmax.craftmax.adapter.wire.Codec(schemas);
         var emitted=new ArrayList<com.fasterxml.jackson.databind.JsonNode>();
         doAnswer(i->{ emitted.add(codec.event(i.getArgument(0),1,1,body.helper.id(),i.getArgument(2))); return null; }).when(observed).emit(eq("mc.heard"),eq(body),anyMap());
@@ -636,5 +640,15 @@ class NativePortTest {
     @Test void nativeThreadGuardRejectsOffThreadMutation() {
         when(runtime.server.isSameThread()).thenReturn(false);
         assertThrows(IllegalStateException.class,()->body.commit(action("mc.take"),()->true));
+    }
+    @Test void ownerWorldChangeDuringAgeCallbackCannotEmitNullPoseCommand() {
+        var player=body.owner();when(player.getUUID()).thenReturn(body.helper.owner());
+        var observed=spy(runtime);observed.bodies.put(body.helper.id(),body);observed.state.helpers.put(body.helper.id(),body.helper);
+        var other=mock(ServerLevel.class);
+        doAnswer(c->{when(player.level()).thenReturn(other);return "minor";}).when(observed).dataClass(body.helper.owner());
+        observed.heard(player,"Pip, break that");
+        verify(observed,never()).emit(eq("mc.heard"),eq(body),anyMap());
+        when(player.level()).thenReturn(level);observed.clicked(player,entity);
+        verify(observed,never()).emit(eq("mc.clicked"),eq(body),anyMap());
     }
 }

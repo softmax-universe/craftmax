@@ -46,6 +46,9 @@ class OwnerSnapshotTest {
         assertEquals("east",target.get("face")); // Fresh capture never mutates earlier command context.
         feet.setY(2050);var high=OwnerSnapshot.capture(p,e->"e_target");assertNull(high.get("under_feet"));
         assertEquals(List.of(),schemas.validate("defs.json#/$defs/owner_snapshot",mapper.valueToTree(high)));
+        for(float yaw:new float[]{Math.nextDown(180f),Math.nextUp(-180f)}) {
+            feet.setYaw(yaw);assertEquals((double)yaw,((Number)OwnerSnapshot.capture(p,e->"e_target").get("yaw")).doubleValue());
+        }
     }
     @Test void entityRayIsCappedByOccludingBlockAndContainsOnlyIdentityTypeDistance() {
         Player p=mock(Player.class);World w=mock(World.class);var at=new Location(w,0,77,0,0,0);

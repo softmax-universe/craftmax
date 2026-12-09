@@ -34,7 +34,7 @@ final class FabricOwnerSnapshot {
         }
         Map<String,Object> result=new LinkedHashMap<>();
         result.put("version",1); result.put("captured_at",System.currentTimeMillis());
-        result.put("pos",xyz(player.position())); result.put("yaw",((player.getYRot()%360+540)%360)-180);
+        result.put("pos",xyz(player.position())); result.put("yaw",(((double)player.getYRot()%360+540)%360)-180);
         result.put("pitch",(double)player.getXRot()); result.put("look",xyz(look)); result.put("looking_at",target);
         result.put("entity",selected==null?null:Map.of("id",entityId.apply(selected),
             "type",BuiltInRegistries.ENTITY_TYPE.getKey(selected.getType()).toString(),"distance",Math.min(6,nearest)));
