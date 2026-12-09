@@ -71,7 +71,7 @@ initial bounded assembled driver retry timed out without a final TAP summary.
 Neither was counted as successful qualification. The fresh assembled proof below
 resolves this evidence gap without relabelling historical outputs or changing test expectations.
 
-## Fresh assembled-source qualification
+## Assembled-source qualification before owner-follow integration
 
 After integrating main through `5fd43fa7` into `bdf42629`, using Node 22 and Java
 21, the following were exercised against the assembled implementation:
@@ -120,3 +120,35 @@ independent approval and all six required CI checks remain mandatory before merg
 No live model/provider,
 production-host, staging, load or launch claim is made. No runtime source, corpus
 expectations or acceptance thresholds were changed for this requalification.
+
+## Latest main integration: current-source qualification incomplete
+
+Independent exact-`cbd93385` cold review passed palette fidelity/impact and the
+real packaged-jar checks, but requested changes for the assembled merge tree:
+newer main `36b04cca` changed `TaskRunner.java`, so Actions correctly rejected
+branch-valid D1b hashes at `evals/test/d1b-product-evidence.test.mjs:67`.
+Main through `763ef6cd` has now been integrated without conflict. The six real
+641-path captures retained above remain historical in `cbd93385`, not proof of
+this latest tree. They have not been relabelled or rehashed.
+
+Against this latest integration:
+
+- Adapter test/jar: 668 tests, zero failures/errors/skips.
+- Affected driver palette/packaging/schema/interface/census: 448 passed, no skips.
+- Exact allowlisted-layout shaded jar again initializes all 111 palette entries.
+- Doctor passes after compacting only our palette worker-note entry to keep the
+  merged note under its unchanged 4000-token cap; section advisories remain.
+- The earlier bounded full minds run completed 1471/1471, no skips, and full
+  driver 1810 passed/one optional skip; those precede this latest main merge.
+- Two genuine fresh D1b attempts each stopped at the first US-OWN-05/minor gate:
+  required roof measured 98.607 and 102.832 blocks/min against unchanged >=120.
+  Both returned exit 1, empty stderr and a failed story/summary, not six passes.
+  The execution host measured load average 73.90 on 16 CPUs between attempts;
+  this observation is not proof of the cause. No threshold, controller rule or
+  unrelated process was changed. Owned Paper was stopped after both attempts.
+
+Required invariant: six genuinely successful current-source captures, exact-head
+independent approval and all six required green CI checks before matched-head
+squash merge. These remain outstanding; PR148 is not merged. Suggested next
+mechanism: retry on available disposable compute and retain actual stdout/stderr,
+then rerun the unchanged evidence checks. Never refresh hashes on old outputs.
