@@ -293,10 +293,13 @@ export class Connector extends EventEmitter {
     }
     p.resolve(result);
     queueMicrotask(() => this.#completeDrain(s));
+
   }
 
   #disconnect(s, retry, expected = s.ws, { cause = 'transport', closeCode, actionId } = {}) {
     if (s.ws !== expected) return;
+    const lost = s.ready && s.ws ? { server: s.id, generation: s.generation,
+      intentional: !this.running || s.draining || s.rotating, disabled: s.disabled } : null;
     // Snapshot before settling pending work. Do not expose peer close/error text,
     // arguments, body/owner identities or credentials through diagnostics.
     const at = performance.now();
@@ -331,12 +334,25 @@ export class Connector extends EventEmitter {
       // cancellable retry exists; no lifecycle mutation follows the callback.
       this.emit('status', { server: s.id, state: 'backoff', delayMs, ...diagnostic });
     }
+    // One event per authenticated generation, including terminal close codes.
+    // All lifecycle mutation is complete before this reentrant observer runs.
+    if (lost) this.emit('transport-closed', lost);
   }
 
   /** No hidden queue or replay. Pacing rejection means nothing was sent.
    * Each call receives a fresh transport ID; caller correlations belong to the host.
    */
-  async act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, admit = () => true, safetyStop = false } = {}) {
+  async act(op, body, args = {}, options = {}) {
+    const route = this.routes.get(body);
+    const scope = { server: route?.server, generation: route?.generation, body, op };
+    const outcome = await this.#act(op, body, args, options);
+    // Exactly the outcome returned to the caller, including pre-send refusals and
+    // text-gate dispositions. Never label a local result an adapter receipt.
+    this.emit('action-outcome', { ...scope, ...structuredClone(outcome) });
+    return outcome;
+  }
+
+  async #act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, admit = () => true, safetyStop = false } = {}) {
     const route = this.routes.get(body);
     const s = this.servers.get(route?.server);
     const id = `action-${randomUUID()}`;

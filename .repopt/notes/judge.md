@@ -24,6 +24,8 @@
 
 ## Physical and native proof
 
+- Pip E2E: fixture captures cannot pass live acceptance. Verify every scenario ID, trace provenance, lossless sparse-air coverage, ground/roof/door geometry and terminal adapter receipts; busy-to-idle is not world success. Reject unknown HUD/spend and malformed Claude output. Offline bridge tests are not a full Paper/AIDE run.
+
 - Fabric: full13 on real `demo/fabric-server.sh`; require protection jar/replacement-position proof, physics-enabled owners. Unload/cross-half/snapshot fences stay native; max Y inclusive.
 
 - OWN17 capture: distinguish current `product-away` full volatile checkpoints from historical `reference-away` durable projection. Require both classes, real return summary, then stopped ports and exact guarded commands; matching failed prefixes are not story passes.
