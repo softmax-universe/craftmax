@@ -1,6 +1,7 @@
 package com.softmax.craftmax.adapter.paper;
 
 import com.softmax.craftmax.adapter.core.Action;
+import com.softmax.craftmax.adapter.core.TaskRunner;
 import java.util.Arrays;
 import java.util.Map;
 import net.kyori.adventure.text.Component;
@@ -22,7 +23,7 @@ final class HelperHud {
         Map<String, Object> args = a.args();
         return switch (a.op()) {
             case "mc.follow" -> "Following you";
-            case "mc.goto" -> args.containsKey("player") ? "Coming to you"
+            case "mc.goto" -> TaskRunner.targetsOwner(a) ? "Coming to you"
                 : "Moving to (" + args.get("x") + ", " + args.get("y") + ", " + args.get("z") + ")";
             case "mc.blueprint" -> "Building " + (args.get("shape") != null ? args.get("shape") : "structure");
             case "mc.fill_area" -> "Filling area with " + shortItem(args.get("block"));

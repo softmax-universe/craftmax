@@ -1,0 +1,30 @@
+{
+  "durationMs": 606153.907554,
+  "jobs": 58,
+  "oversizedRefusals": 59,
+  "generation": 1,
+  "finalGeneration": 1,
+  "closes": [],
+  "backoffs": [],
+  "captureSourceHead": "f223054912eb1e83981984c60931259d9eaadcdc",
+  "jarSha256": "b46496b8daed718c30a84b8fc4599f99b24b897b315e875b0c9bf53784472602",
+  "uniqueActions": 175,
+  "auditOutcomeWireEquality": true,
+  "archiveSha256": "02a6acc40d52bd0a015ae51eda5aa79f0f233c3daa3eb782f0900ebe6a7d0cb2",
+  "archiveBytes": 643522,
+  "files": {
+    "server-status.log": "e3dd7557a022ac180297e3b07a7f4e4a0f11fed39ec8a13a42939d6a556c80c1",
+    "build.log": "ec75efdfd649c0cefd5d66ade471742effd63cf329a72546c9d792f3b7718df2",
+    "source-head.txt": "7105b15894f108207fce1d8f28d558843515b94e047bd07f3711b19f013d603b",
+    "test.tap": "aa4dcdbc4ed477343b2b53556a848ebfd9aea4851fb9193c20609348b36ca75c",
+    "jar.sha256": "b5a0d1b9a4573deeecf23cd0f7382a45ca7ae44464c97edace5453cf94ea3a39",
+    "paper-connections.log": "479eaf16489d01a909fa0c18f938b1b398fbcb085e088707ff6c9716a96c8c94",
+    "exit.json": "982b9e9bfb10ffe83cad665807abcfd3fa97b37822db5ab7831157a499548a9e",
+    "capture/summary.json": "22bb6d2f1d2337b158a3a31591ca24cb3e7058a00b4585fc456bbc9e7c196d2b",
+    "capture/outcomes.jsonl": "4b1d7783a8750d58346b1343b0202896b521daa6d88204790df2ca07eb9fcffc",
+    "capture/status.jsonl": "273095527031618a52a598bb78f19941b63f224a32b01019bb56a20510fffb81",
+    "capture/wire.jsonl": "46694c0153e55e7e82ab3a05e9184cdbb7d822524644b1415a12a14e23fe8c1d",
+    "capture/audit.json": "e177ebac157c988c07399899289d5e7620876ce9ad3165be017dd71b3654b9f0",
+    "capture/close.jsonl": "9a7291d532e954a11d76ef3506347dcdba64cdedbce1c53b75e86f8f59edabda"
+  }
+}
