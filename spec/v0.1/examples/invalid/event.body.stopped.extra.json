@@ -1,0 +1,19 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "body.stopped",
+    "params": {
+      "seq": 4,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "reason": "owner_stop",
+        "stop_epoch": "4e37da7e-133d-48da-8dcc-b64a649bc044",
+        "job": "stop"
+      }
+    }
+  },
+  "why": "Owner-menu Stop requires owner_stop and a nonempty epoch of at most 36 characters; no extra data."
+}

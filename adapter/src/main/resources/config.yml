@@ -26,6 +26,8 @@ voice:
 delegation:
   enabled: false
   allow-minors: false
+# Reference plot half-width, clamped to 8..64. Default remains a 16x16 claim.
+claim-radius: 8
 roam-margin: 16
 reach: 4
 break-time-multiplier: 1.0

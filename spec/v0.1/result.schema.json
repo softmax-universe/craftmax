@@ -103,7 +103,10 @@
           "$ref": "ops/menu.open.json#/$defs/done/properties/evidence/properties/slots"
         },
         "skipped": {
-          "$ref": "defs.json#/$defs/skipped"
+          "anyOf": [
+            {"$ref": "defs.json#/$defs/skipped"},
+            {"$ref": "ops/mc.clear_area.json#/$defs/done/properties/evidence/properties/skipped"}
+          ]
         },
         "completed": {
           "$ref": "defs.json#/$defs/completed"
