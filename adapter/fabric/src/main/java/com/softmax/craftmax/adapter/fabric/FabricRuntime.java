@@ -249,7 +249,7 @@ final class FabricRuntime implements ActionHandler {
             try { decision=moderator.moderate((String)a.args().get("text"),dataClass(b.helper.owner())); }
             catch(RuntimeException e) { terminal.accept(Result.rejected("moderation_dropped","moderator unavailable")); return; }
             if(decision==null || decision.dropped()) { terminal.accept(Result.rejected("moderation_dropped","line refused")); return; }
-            if(!b.custody(originGeneration,originSession) || b.owner()!=owner || a.args().containsKey("owner_presence_epoch") && !b.presenceEpoch.equals(a.args().get("owner_presence_epoch")) || a.args().containsKey("owner_stop_epoch") && !Long.toString(b.generation()).equals(a.args().get("owner_stop_epoch"))){terminal.accept(Result.rejected("no_owner_online","custody lost during moderation"));return;}
+            if(!b.custody(originGeneration,originSession) || b.owner()!=owner || a.args().containsKey("owner_presence_epoch") && !b.presenceEpoch.equals(a.args().get("owner_presence_epoch")) || a.args().containsKey("owner_stop_epoch") && !b.stopEpoch.equals(a.args().get("owner_stop_epoch"))){terminal.accept(Result.rejected("no_owner_online","custody lost during moderation"));return;}
             // Private system message only; never broadcast helper replies.
             owner.sendSystemMessage(Component.literal("[AI] "+b.helper.name()+": "+decision.text()));
             terminal.accept(new Result("done","shown","",Map.of("shown",decision.text(),"moderation",decision.status()))); return;
