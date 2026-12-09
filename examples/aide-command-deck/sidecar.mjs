@@ -71,7 +71,7 @@ export class Sidecar {
       v.chat = v.chat.slice(-this.limit);
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    v.recent_events = [...v.recent_events,event].slice(-this.limit);
+    if (type !== 'state.update') v.recent_events = [...v.recent_events,event].slice(-this.limit);
     const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
     for (const res of this.clients) this.write(res,frame);
     return event;
