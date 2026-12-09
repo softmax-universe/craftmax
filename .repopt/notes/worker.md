@@ -1,10 +1,10 @@
 # Worker notes
-- Clear floors: filter before allocation/approach/read; retain caps/fallback. Optional suite compares recorded structures/full-depth floors.
-- Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay; its tests + `quickstart-usage-package.test.mjs`; Docker allowlist/writable `/usage`.
+- Clear floors: filter before allocation/approach/read; retain caps/fallback. Optional: structures/full-depth floors.
+- Usage: `minds/model-port/USAGE.md`; metering/replies/replay + tests/`quickstart-usage-package.test.mjs`; Docker allowlisted writable `/usage`.
 
 ## Required invariants
 
-- Boundaries `project.md`; acceptance `judge.md`; setup/resume/unknown-write reconciliation and failure triage: `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
+- Boundaries: `project.md`; acceptance: `judge.md`; setup/resume/unknown writes/triage: `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
 - Synthesis contract: `docs/specs/active/2026-12-06-cogent-skill-synthesis-loop.md` owns classifier/sandbox/hot-reload/tickets; pack path `skills/cogent/`, shared sink `connector/ticket-sink.mjs`. Docs-only consolidation acceptance does not prove skill import or physical execution.
 - `docs/adr/001-connector-security.md`: redact credentials/no env logs. `spec/v0.1/` schemas/examples/codes together (Node22+/networknt draft2020-12 subset). Product `act/request/sendRaw`: trusted `textSafety`; raw probes fixture-client. Client/import proof: extracted-kit + `driver/test/text-safety.test.mjs`; AST before census refresh, never refresh in tests.
 - Text #71 (policy in `project.md`): shared `~/.craftmax-text-safety`, no tool templates; validate before next()/last-hop, session/body ABA fences. Logical≠wire IDs; click≠revocation lease; `too_late` terminal/no retry. Facts only, live recovery producer, non-demo packs/vocabulary fail closed. `product-owner-wall` pre-effect clarification/receipts/nested core; receive faults latch flush.
@@ -80,8 +80,7 @@
 - Whole-clear: `connector/area-clear.README.md`; authorize reads, validate generic + operation receipts, retry bounded access poses (collision-free≠LOS). Eight-cell strips retain receipts/break time. Paper20x10x20 needs claim radius16; reinstall driver SDK after schema edits.
 - Fabric heap≠server; isolated≠full pass.
 - CI ws/build30m, others15m; retain tests/artifacts.
-- Fabric heap2GiB≠server heaps; isolated pass≠full clearance.
-- CI build30m/others15m. CB-5 uses CB-3's verified encrypted bridge; no skips.
+- CB-5: CB-3's verified encrypted bridge; no skips.
 
 ## Deck voice
 

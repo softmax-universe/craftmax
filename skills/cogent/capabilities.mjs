@@ -40,7 +40,9 @@ export function skillAvailability(skill, { registry, config, params = {} } = {})
   // Presence alone cannot make surface exploration into safe descent or make
   // body-selected torch placement satisfy a coordinate-targeted strategy.
   for (const [op, args] of [['mc.explore', { goal: 'descend', y: 16, distance: 8 }], ['mc.torch', { x: 0, y: 64, z: 0 }]]) {
-    if (op === 'mc.explore' && !['mine-iron', 'mine-down-safely', 'delve', 'tech-tree'].includes(skill)) continue;
+    // Mixed mining/crafting strategies may finish using current inventory and
+    // canonical acts. Their unrepresentable search branch is gated at dispatch.
+    if (op === 'mc.explore' && !['mine-down-safely', 'delve'].includes(skill)) continue;
     if (op === 'mc.torch' && skill !== 'delve') continue;
     if (!required.includes(op) || missing.includes(op)) continue;
     try { capability(app, 'act', config.operations[op], { body: config.body, deadline_s: 60, args }); }

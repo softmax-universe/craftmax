@@ -29,11 +29,27 @@ for (const crop of [undefined, 'minecraft:carrot', 'minecraft:wheat', 'minecraft
   assert.equal(act.payload.args.crop, ({ 'minecraft:wheat': 'wheat', 'minecraft:carrot': 'carrots', 'minecraft:potato': 'potatoes', 'minecraft:beetroot': 'beetroots' })[crop ?? 'minecraft:carrot']);
   assert.equal(io.items[crop ?? 'minecraft:carrot'], 2);
 });
-for (const skill of ['mine-down-safely', 'mine-iron', 'delve', 'tech-tree']) test(`canonical discovery does not promise legacy ${skill} descent intent`, async () => {
+for (const skill of ['mine-down-safely', 'delve']) test(`canonical discovery does not promise legacy ${skill} descent intent`, async () => {
   const io = new SurvivalAide();
   assert.equal(skillAvailability(skill, { registry: io.reg, config: fullConfig }).supported, false);
   const runner = new MinecraftRunner({ io, config: fullConfig, task: { id: 'unsupported', skill, params: {} } });
   assert.equal((await runner.tick()).status, 'failed');
+  assert.equal(io.calls.filter(c => c.method === 'act').length, 0);
+});
+test('mixed mine-iron strategy can smelt current stock using canonical registrations', async () => {
+  const io = new SurvivalAide(); io.items['minecraft:stone_pickaxe'] = 1; io.items['minecraft:raw_iron'] = 3;
+  assert.equal(skillAvailability('mine-iron', { registry: io.reg, config: fullConfig }).supported, true);
+  const runner = new MinecraftRunner({ io, config: fullConfig, task: { id: 'smelt-stock', skill: 'mine-iron', params: { smelt: true, count: 2 } } });
+  for (let i = 0; i < 10 && runner.state.status === 'running'; i++) await runner.tick();
+  assert.equal(runner.state.status, 'done', runner.state.error);
+  const acts = io.calls.filter(c => c.method === 'act');
+  assert.equal(acts.length, 1); assert.equal(acts[0].name, fullConfig.operations['mc.smelt']);
+});
+test('mixed mine-iron strategy still refuses unrepresentable descent before dispatch', async () => {
+  const io = new SurvivalAide(); io.blocks.clear(); io.items['minecraft:stone_pickaxe'] = 1;
+  const runner = new MinecraftRunner({ io, config: fullConfig, task: { id: 'need-descent', skill: 'mine-iron', params: { smelt: true, count: 2 } } });
+  assert.equal((await runner.tick()).status, 'failed');
+  assert.match(runner.state.error, /unsupported mc.explore argument/);
   assert.equal(io.calls.filter(c => c.method === 'act').length, 0);
 });
 test('capability revocation during awaited pre-dispatch save sends nothing and never replays', async () => {

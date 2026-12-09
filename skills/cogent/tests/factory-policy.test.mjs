@@ -103,7 +103,7 @@ test('CG-2 missing capability duplicate suppression and live refresh wakeup with
 });
 
 test('CG-2 pending tickets survive restart, require every missing op and do not auto-replay', async t => {
-  const s = await setup(t, request('compose', 'trade with villagers and ride a horse'));
+  const s = await setup(t, { ...request('compose', 'perform equestrian trading'), requiredOps: ['mc.trade', 'mc.ride'] });
   s.config.factory = { capabilityMappings: { 'mc.trade': 'fixture_trade', 'mc.ride': 'fixture_ride' } };
   const filed = await runPolicy(s);
   assert.deepEqual(filed.gap.missingOps, ['mc.ride', 'mc.trade']);
@@ -139,7 +139,7 @@ test('CG-2 structured stop uses mc.stop only, not prose follow requirements', as
 test('CG-2 owner/control fences run before provider, ticket or act', async t => {
   const s = await setup(t, request('auth', 'trade'));
   let calls = 0; s.provider = async () => { calls++; return source; };
-  for (const command of [{ ...request('other', 'trade'), requester: 'p_other' }, request('stop', 'stop following'), request('no', 'do not trade'), request('negative', 'no gathering wood'), request('or', 'gather wood or mine stone'), request('avoid', 'avoid gathering wood'), request('invalid', 'gather wood 999999')]) {
+  for (const command of [{ ...request('other', 'trade'), requester: 'p_other' }, request('stop', 'stop following'), request('no', 'do not trade'), request('negative', 'no gathering wood'), request('and', 'gather wood and go to 1 64 0'), request('then', 'gather wood then go to 1 64 0'), request('unknown-compound', 'trade with villagers and ride a horse'), request('or', 'gather wood or mine stone'), request('avoid', 'avoid gathering wood'), request('invalid', 'gather wood 999999')]) {
     await writeFile(s.taskFile, JSON.stringify(command));
     await assert.rejects(runPolicy(s), /owner|control|malformed/);
   }
