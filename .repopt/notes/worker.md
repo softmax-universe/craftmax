@@ -51,6 +51,7 @@
 
 ## Suggested mechanisms
 
+- Coglet village CI runs only for `coglets/`, `driver/`, `connector/`, `minds/`, `spec/` or its workflow; use manual dispatch for other changes. Keep Rust cache targets aligned with `check.py` (local-runtime and the SDK qualifier share `host/target`).
 - CB-3 local `mc_build`: `connector/creative-build.README.md` owns approval/digest/lease and paginated receipt semantics. Configure trusted `buildApproval`; never admit model-minted approvals. Reserve saturated-cache Stop per body; retain failed IDs but permit bounded fresh recovery. Serialize ordinary endpoint deliveries across bodies; Stop bypasses held work. Run connector/driver creative-build tests and owned Paper `--suite build`; fixture queries also respect Connector pacing.
 
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).

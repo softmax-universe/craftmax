@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.follow.json",
   "title": "mc.follow params",
-  "description": "Follow the owner for seconds at distance dist; end done at duration, or timed_out if deadline passes first.",
+  "description": "Follow the owner (player may be omitted to select the body owner) for seconds at distance dist; end done at duration, or timed_out if deadline passes first.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -37,7 +37,6 @@
         }
       },
       "required": [
-        "player",
         "dist",
         "seconds"
       ]

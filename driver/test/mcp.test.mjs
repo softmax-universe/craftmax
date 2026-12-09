@@ -34,12 +34,12 @@ test('MCP tools are generated for every action, fully inline, and retain wire ar
   assert.ok(!JSON.stringify(tools).includes('$ref'));
   const ajv = new Ajv({ strict: false });
   const goto = ajv.compile(tools.find(t => t.name === 'mc_goto').inputSchema);
-  for (const input of [{x:1,y:2,z:3}, {player:'p_owner'}, {x:1,y:2,z:3,r:8,body,deadline_s:60}]) {
+  for (const input of [{}, {r:2}, {x:1,y:2,z:3}, {player:'p_owner'}, {x:1,y:2,z:3,r:8,body,deadline_s:60}]) {
     assert.ok(goto(input), ajv.errorsText(goto.errors));
     const {body: id=body,deadline_s=10,...args}=input;
     assert.ok(validateParams('mc.goto',{body:id,deadline_s,args}).ok);
   }
-  for (const input of [{}, {x:1,y:2}, {x:1.5,y:2,z:3}, {x:1,y:2,z:3,player:'p_owner'},
+  for (const input of [{x:1,y:2}, {x:1.5,y:2,z:3}, {x:1,y:2,z:3,player:'p_owner'},
     {player:'p_owner',extra:1}, {player:'p_owner',deadline_s:61}, {player:'p_owner',body:'bad'}]) assert.equal(goto(input),false);
   // No hard-coded action table: a new schema immediately projects to a tool.
   const source = { $id: 'https://example.test/action', description: 'future', properties: {
