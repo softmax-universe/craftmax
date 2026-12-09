@@ -28,6 +28,21 @@ test('gap uses canonical sink receipts and duplicate status across restart and l
   assert.equal(rows[0].dedupe_key, 'craftmax:gap:mc.trade');
 });
 
+test('legacy file gaps dedupe while active but start a new ticket after resolution', async t => {
+  const options = await setup(t);
+  // Keep the same sink instance too: its in-process cache must honor resolution.
+  options.sink = createTicketSink({ type: 'file', path: options.sink.path });
+  const first = await fileFactoryTicket(options);
+  assert.equal((await fileFactoryTicket(options)).id, first.id);
+  await refreshFactoryTickets({ stateFile: options.stateFile, advertisedOps: ['mc.trade'], notify: async () => {} });
+  const second = await fileFactoryTicket(options);
+  assert.notEqual(second.id, first.id);
+  assert.equal(second.receipt.status, 'created');
+  assert.equal((await fileFactoryTicket(options)).id, second.id);
+  const rows = (await readFile(join(options.stateFile, '..', 'tickets.jsonl'), 'utf8')).trim().split('\n').map(JSON.parse);
+  assert.deepEqual(rows.map(r => r.id), [first.id, second.id]);
+});
+
 test('legacy webhook preserves Factory record, headers and receipt through canonical sink', async t => {
   const options = await setup(t);
   let calls = 0;

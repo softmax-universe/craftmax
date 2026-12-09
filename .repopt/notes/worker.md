@@ -47,9 +47,7 @@
 
 - Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`; reports in `project.md`. Trusted journals/digests, refusals≠job failures; withhold prose, roof capture≠operator/world replay. Fleet roster/route/generation fences, watchdog<=10s/1s;1,000 simulated≠Paper/model. Fixed load stops≠jobs/halt, short≠24h. On-call reference/staging owner-descoped/proposal unagreed; never auto-release incidents. README/tags/assets≠certification; release dry-run default; Java tests need driver+connector deps.
 
-## Cogent skills
-
-- `skills/cogent/README.md`: AIDE pack/canonical schemas/recipe registry. Retain legacy file/webhook contracts. Fence POSTs, not GitHub reads; never replay uncertainty.
+- Cogent pack: `skills/cogent/README.md`.
 - Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
 ## Suggested mechanisms

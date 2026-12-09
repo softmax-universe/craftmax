@@ -23,6 +23,12 @@ export function gates(report) {
   assert.ok(report.idle_elapsed_ms >= report.idle_required_ms, 'Idle window incomplete');
 }
 
+export async function waitIdle(duration, { now = () => performance.now(), sleep = delay } = {}) {
+  const start = now();
+  while (now() - start < duration) await sleep(Math.ceil(duration - (now() - start)));
+  return now() - start;
+}
+
 export async function benchmark({ offline = false, count = 20, output, live } = {}) {
   assert.ok(Number.isSafeInteger(count) && count >= 20 && count <= 1000, 'Use 20..1000 samples per command');
   let endpoint, session, current;
@@ -75,9 +81,8 @@ export async function benchmark({ offline = false, count = 20, output, live } = 
     }
     const beforeIdle = { ...session.metrics }, sensesBefore = session.metrics.senses;
     const idleRequired = offline ? 1200 : 300000;
-    const idleAt = performance.now(), applications = endpoint?.applications;
-    await delay(idleRequired);
-    const idleElapsed = performance.now() - idleAt;
+    const applications = endpoint?.applications;
+    const idleElapsed = await waitIdle(idleRequired);
     assert.ok(session.healthy() && session.latest.has(session.selected.body), 'Idle discovery/state lost');
     const idlePull = await session.call('pull', { sensor: 'mc_state', args: { body: session.selected.body } });
     assert.equal(idlePull.value.bodies.length, 1);

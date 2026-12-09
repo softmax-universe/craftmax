@@ -2764,9 +2764,9 @@
   },
   "connector/ticket-sink.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "33862f65a3461e156af0f3e981016927290e79218d2f78a6f7cd458c81e09b29",
-    "callsSignature": "468902d4eb534370b606352bf1d6465c96759e5c4ae4d738112af827cd89cbf0",
-    "callCount": 258,
+    "executableSignature": "adac0831497e8a4da2b4368913655831610880f1ad3233dc9d267e1852e7be22",
+    "callsSignature": "a60a204ed46e322b07c1c57dd6bb3dd7969e66eec80869f5fa99b816d52980eb",
+    "callCount": 264,
     "sendSites": [
       {
         "context": "<module>/jsonRequest",
@@ -2778,7 +2778,7 @@
         "context": "<module>/createTicketSink/result",
         "callee": "send",
         "type": "CallExpression",
-        "signature": "af3c476efb3fbe4f0f431defd9bb7f540cbcaf0f055e99872208d17550039bf6"
+        "signature": "6fbb5ab421832e7ca424b27631c185e26c5527f1421415b5e7b9a34521772e01"
       },
       {
         "context": "<module>/fileFactoryTicket",
@@ -2790,7 +2790,7 @@
         "context": "<module>/fileFactoryTicket",
         "callee": "delivery.submit",
         "type": "CallExpression",
-        "signature": "98135df47b2b00a59e2bbb3529d77f35ad5c52a3624cf8983630ade18758beb2"
+        "signature": "c9566788c0c7ba7d30a8fd6fe3fa89c8bf520b413402316bfacf81abfd7d9d41"
       }
     ],
     "imports": [
@@ -14926,9 +14926,9 @@
   },
   "examples/aide-fast-loop/bench.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "d1e3099b808cf03b38cfdd5f8876f2cd27f7cd324691e8b416479cfebd768f97",
-    "callsSignature": "26b1646d1d517f342b3b7f4de12167e73e918ed1c1a64f38acb86fadad9f54de",
-    "callCount": 75,
+    "executableSignature": "49257063b7c6bb9d165b0bc17f4db70dfe6930d88e939e48ff8f80d66a81ebfc",
+    "callsSignature": "b9c7a82a52626d61b18350cf3ad533364bed847b339634b7a04229fed19d0cff",
+    "callCount": 80,
     "sendSites": [],
     "imports": [
       {
@@ -21639,7 +21639,7 @@
     ]
   },
   "skills/cogent/tests/fixture.mjs": {
-    "classification": "fixture-only",
+    "classification": "reviewed-simulation",
     "executableSignature": "60e284f14bab7dc7b5581168bffcca306bfdb4fb0a2344a1b571567dd4d05011",
     "callsSignature": "3ea8155ef717709c50220c6a7eb20a63c6b6bf7a70dc59f8467301b6d1734849",
     "callCount": 90,
@@ -21666,7 +21666,7 @@
     ]
   },
   "skills/cogent/tests/survival-fixture.mjs": {
-    "classification": "fixture-only",
+    "classification": "reviewed-simulation",
     "executableSignature": "674a5529425ec0a29d3cbb47de629ece815c15baf36fe7003335fe7276f5826d",
     "callsSignature": "424f056154b497726f801547f9757a6669da30a00d70702caeea19f419dee125",
     "callCount": 60,

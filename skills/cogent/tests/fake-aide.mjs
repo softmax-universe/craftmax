@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Test-only executable: substitutes for aide, never talks to a server.
-import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, appendFileSync } from 'node:fs';
 import { FixtureAide } from './fixture.mjs';
 import { SurvivalAide } from './survival-fixture.mjs';
 const [verb, ...args] = process.argv.slice(2);
@@ -36,6 +36,10 @@ else if (verb === 'subscribe') {
   process.on('SIGTERM', () => process.exit(0));
 } else throw new Error('unknown fake aide verb');
 if (verb !== 'subscribe') {
-  if (file) writeFileSync(file, JSON.stringify({ items: io.items, position: io.position, blocks: [...io.blocks], chests: [...io.chests], seq: io.seq, food: io.food, hp: io.hp, mobs: io.mobs }));
+  if (file) {
+    const temporary = `${file}.${process.pid}.tmp`;
+    writeFileSync(temporary, JSON.stringify({ items: io.items, position: io.position, blocks: [...io.blocks], chests: [...io.chests], seq: io.seq, food: io.food, hp: io.hp, mobs: io.mobs }));
+    renameSync(temporary, file); // Concurrent subscribe readers never see truncated JSON.
+  }
   console.log(JSON.stringify(result));
 }

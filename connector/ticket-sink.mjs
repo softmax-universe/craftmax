@@ -72,7 +72,7 @@ function factoryRecordFor(ticket, record) {
     request: ticket.player_request, worldSummary: {}, advertisedOps: ticket.advertised_ops,
     missingOps: ticket.missing_ops, status: 'submitting' };
 }
-async function fileSubmit(filename, ticket, factoryRecord) {
+async function fileSubmit(filename, ticket, factoryRecord, resolvedTicketIds = []) {
   await mkdir(path.dirname(filename), { recursive: true });
   const lock = `${filename}.lock`, deadline = performance.now() + 10000;
   while (true) {
@@ -90,7 +90,8 @@ async function fileSubmit(filename, ticket, factoryRecord) {
     if (contents && !contents.endsWith('\n')) throw Error('incomplete ticket JSONL record');
     for (const line of contents.split('\n').filter(Boolean)) {
       const row = JSON.parse(line);
-      if (row.dedupe_key === (factoryRecord?.dedupe_key ?? ticket.dedupe_key)) {
+      if (row.dedupe_key === (factoryRecord?.dedupe_key ?? ticket.dedupe_key)
+          && !resolvedTicketIds.includes(String(row.id ?? row.ticket_id))) {
         // Pre-consolidation file journals used id/missingOps/request. Preserve
         // their identity without rewriting the journal or dispatching again.
         if (row.ticket_id === undefined && ['string', 'number'].includes(typeof row.id)
@@ -124,7 +125,8 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
   if (kind === 'file') {
     if (!text(config.path, 4096)) throw Error('ticket file path required');
     destination = path.resolve(config.path);
-    send = (ticket, record) => fileSubmit(destination, ticket, legacyFile ? factoryRecordFor(ticket, record) : undefined);
+    send = (ticket, record, _beforeWrite, resolvedTicketIds) => fileSubmit(destination, ticket,
+      legacyFile ? factoryRecordFor(ticket, record) : undefined, legacyFile ? resolvedTicketIds : []);
   } else if (kind === 'webhook') {
     destination = endpoint(config.url);
     if (config.bearerEnv !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(config.bearerEnv)) throw Error('invalid bearer env name');
@@ -188,13 +190,13 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     if (kind === 'github') new Headers(credential(config.tokenEnv ?? 'GITHUB_TOKEN'));
     preflight(ticket, factoryRecord);
     return ticket;
-  }, submit(input, factoryRecord, { beforeWrite = async () => {} } = {}) {
+  }, submit(input, factoryRecord, { beforeWrite = async () => {}, resolvedTicketIds = [] } = {}) {
     const ticket = validateInput(input);
     return serial(`${kind}:${destination}`, async () => {
       const prior = completed.get(ticket.dedupe_key);
-      if (prior) return { ...prior, status: 'duplicate' };
+      if (prior && !(legacyFile && resolvedTicketIds.includes(prior.ticket_id))) return { ...prior, status: 'duplicate' };
       if (kind !== 'github') await beforeWrite();
-      const result = await send(ticket, factoryRecord, beforeWrite);
+      const result = await send(ticket, factoryRecord, beforeWrite, resolvedTicketIds);
       completed.set(ticket.dedupe_key, result);
       return { ...result };
     });
@@ -266,7 +268,8 @@ export async function fileFactoryTicket({ gap, request, worldSummary = {}, adver
       // Canonical GitHub delivery performs its read-only dedupe lookup first.
       // Unknown custom sinks retain the conservative pre-submit fence.
       if (!delivery.supportsWriteFence) await beforeWrite();
-      result = receipt(await delivery.submit(ticket, record, { beforeWrite }));
+      const resolvedTicketIds = state.tickets.filter(t => t.status === 'resolved' && t.dedupe_key === dedupe_key).map(t => String(t.id));
+      result = receipt(await delivery.submit(ticket, record, { beforeWrite, resolvedTicketIds }));
     } catch (error) {
       if (!fenced) error.ticketNotSent = true;
       throw error;

@@ -64,6 +64,9 @@ const legacy = new Set(['minds/memory/index.js', 'minds/memory/recovery.js', 'mi
 const pureDirs = ['minds/core/', 'minds/programs/', 'minds/instructions/', 'minds/replies/', 'minds/menu/', 'minds/basement-owner/', 'minds/basement-mesh/'];
 const pureExceptions = new Set(['minds/programs/measure.js']);
 export function classification(file) {
+  // Exact I/O-free world models used by runtime synthesis, not test runners or
+  // privileged fixture hosts. Their AST/calls/imports remain fully snapshotted.
+  if (['skills/cogent/tests/fixture.mjs', 'skills/cogent/tests/survival-fixture.mjs'].includes(file)) return 'reviewed-simulation';
   if (/(?:^|\/)(?:test|test-support|conformance|spike|bench|demo|paper)(?:\/|$)/.test(file)
       || /\.test\.[cm]?js$/.test(file)
       || /(?:^|\/)[^/]*fixture[^/]*\.[cm]?js$/.test(file)
@@ -79,7 +82,8 @@ function entry(file) {
   return classification(file) !== 'fixture-only' && (
     /^driver\/(?:src|bin|examples)\//.test(file) || /^examples\//.test(file)
     || /^connector\/[^/]+\.[cm]?js$/.test(file)
-    || /^connector\/(?:runtime|voice)\//.test(file));
+    || /^connector\/(?:runtime|voice)\//.test(file)
+    || file === 'skills/cogent/policy.mjs');
 }
 export function collectSources(root) {
   const sources = new Map();

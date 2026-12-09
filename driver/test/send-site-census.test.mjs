@@ -32,12 +32,23 @@ test('AST census admits only exact reviewed module, invocation and import identi
 test('cogent pack and exact vendored parser bytes stay inventoried without admitting new senders', () => {
   for (const file of ['skills/cogent/policy.mjs', 'skills/cogent/runner.mjs', 'skills/cogent/schema.mjs']) {
     assert(reviewed[file], `missing in-repo pack inventory: ${file}`);
-    assert(!census.reachable.has(file), 'pack is not a product host entrypoint');
+    assert(census.reachable.has(file), 'standalone policy CLI must root its runtime closure');
   }
   const vendor = 'skills/cogent/vendor/acorn.mjs';
   assert.equal(census.modules.get(vendor).classification, 'reviewed-dependency');
   rejected(mutate({[vendor]: 'export const escaped = socket => socket.send("raw");'}), /unreviewed executable AST: skills\/cogent\/vendor\/acorn.mjs/);
   rejected(mutate({'skills/cogent/runner.mjs': 'export const escaped = socket => socket.send("raw");'}), /unreviewed calls: skills\/cogent\/runner.mjs/);
+});
+
+test('standalone cogent policy rejects privileged fixtures even after snapshot refresh', () => {
+  for (const file of ['skills/cogent/policy.mjs', 'skills/cogent/tests/fixture.mjs', 'skills/cogent/tests/survival-fixture.mjs']) {
+    const changed = mutate({ [file]: 'import "' + (file.includes('/tests/') ? '../../../' : '../../') + 'driver/src/rcon.mjs";' });
+    assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
+  }
+  for (const file of ['skills/cogent/tests/fixture.mjs', 'skills/cogent/tests/survival-fixture.mjs']) {
+    assert.equal(census.modules.get(file).classification, 'reviewed-simulation');
+    assert(census.reachable.has(file));
+  }
 });
 
 test('vendored parser digest distinguishes original bytes with identical UTF-8 decoding', () => {
