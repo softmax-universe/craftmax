@@ -620,13 +620,16 @@ class NativePortTest {
             body.runner.tick(); assertEquals(1,results.size()); assertEquals(12,barrel.getItem(0).getCount());
         } finally {client.closeBlocking();}
     }
-    @Test void nativePointedOwnerChatSerializesAgainstHeardSchema() {
+    @Test void nativePointedOwnerChatSerializesAgainstHeardSchema() throws Exception {
         ServerPlayer player=body.owner(); when(player.getUUID()).thenReturn(body.helper.owner()); when(player.blockPosition()).thenReturn(target);
         when(player.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(3,65.5,.5));
         when(level.getBlockState(new BlockPos(1,65,0))).thenReturn(Blocks.SHORT_GRASS.defaultBlockState());
         // Real native traversal: outline selects grass, legacy collider passes it to stone.
         when(level.getBlockState(new BlockPos(0,65,0))).thenReturn(Blocks.STONE.defaultBlockState());
         FabricRuntime observed=spy(runtime); observed.bodies.put(body.helper.id(),body);observed.state.helpers.put(body.helper.id(),body.helper);
+        var endpoint=mock(com.softmax.craftmax.adapter.wire.Endpoint.class);when(endpoint.connected(any())).thenReturn(true);
+        var endpointField=FabricRuntime.class.getDeclaredField("endpoint");endpointField.setAccessible(true);endpointField.set(observed,endpoint);
+        observed.connection=new Object();
         var schemas=com.softmax.craftmax.adapter.wire.Schemas.load(); var codec=new com.softmax.craftmax.adapter.wire.Codec(schemas);
         var emitted=new ArrayList<com.fasterxml.jackson.databind.JsonNode>();
         doAnswer(i->{ emitted.add(codec.event(i.getArgument(0),1,1,body.helper.id(),i.getArgument(2))); return null; }).when(observed).emit(eq("mc.heard"),eq(body),anyMap());

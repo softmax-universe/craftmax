@@ -109,7 +109,7 @@ class ConformanceCustodyTest {
         when(player.blockPosition()).thenReturn(new BlockPos(3,64,0));doReturn(net.minecraft.world.entity.EntityTypes.PLAYER).when(player).getType();
         when(f.level.getEntities(eq(f.entity),any(net.minecraft.world.phys.AABB.class),any(java.util.function.Predicate.class))).thenReturn(List.of(player));
         when(f.entity.chunkPosition()).thenReturn(new net.minecraft.world.level.ChunkPos(0,0));
-        var endpoint=mock(com.softmax.craftmax.adapter.wire.Endpoint.class);when(endpoint.statePerSMax()).thenReturn(20);
+        var endpoint=mock(com.softmax.craftmax.adapter.wire.Endpoint.class);when(endpoint.statePerSMax()).thenReturn(20);when(endpoint.connected(any())).thenReturn(true);
         var field=FabricRuntime.class.getDeclaredField("endpoint");field.setAccessible(true);field.set(integrated,endpoint);
         integrated.bodies.put(body.helper.id(),body);integrated.state.helpers.put(body.helper.id(),body.helper);
         integrated.connection=new Object();
@@ -133,6 +133,9 @@ class ConformanceCustodyTest {
         when(f.body.owner().getUUID()).thenReturn(f.body.helper.owner());
         when(f.body.owner().blockPosition()).thenReturn(new BlockPos(0,64,0));
         doNothing().when(integrated).emit(anyString(),any(),anyMap());
+        var endpoint=mock(com.softmax.craftmax.adapter.wire.Endpoint.class);when(endpoint.connected(any())).thenReturn(true);
+        var field=FabricRuntime.class.getDeclaredField("endpoint");field.setAccessible(true);field.set(integrated,endpoint);
+        integrated.connection=new Object();
         integrated.clicked(f.body.owner(),f.entity);
         verify(integrated).emit(eq("mc.clicked"),eq(f.body),argThat(data->"minor".equals(data.get("data_class"))));
     }
