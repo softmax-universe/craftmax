@@ -12,6 +12,7 @@ import {createOffline} from './offline.mjs';
 import {runDemo} from './run.mjs';
 import {renderChat,ticketAlias} from './demo-scenarios.mjs';
 import {until} from './support.mjs';
+import {refreshWithOwner} from './live.mjs';
 const exec=promisify(execFile);
 const cogletDir=resolve(process.env.COGLET_DIR??'../coglet');
 const {FixtureAide,config:fixtureConfig}=await import(pathToFileURL(join(cogletDir,'skills/minecraft/tests/fixture.mjs')));
@@ -110,6 +111,26 @@ for(const control of ['/quit','stop'])test(`interactive ${control} exits and rem
   assert.equal(await exited,control==='/quit'?0:1,stderr);
   if(control==='stop')assert.match(stderr,/ambiguous or control request/);
   await assert.rejects(access(join(out,'policy/policy.lock')),{code:'ENOENT'});
+});
+
+test('Paper refresh publishes capabilities only after owner rejoin, and stays stopped on failure',async()=>{
+  for(const fail of [false,true]){
+    const calls=[];
+    let release;
+    const joined=new Promise(resolve=>{release=resolve;});
+    const connector={stop(){calls.push('stop');},start(){calls.push('start');}};
+    const refreshing=refreshWithOwner(connector,{
+      leave(){calls.push('leave');},
+      async down(){calls.push('down');},
+      async up(){calls.push('up');},
+      async join(){calls.push('join');await joined;if(fail)throw Error('owner absent');},
+    });
+    await until(()=>calls.includes('join'));
+    assert.deepEqual(calls,['stop','leave','down','up','join']);
+    release();
+    if(fail){await assert.rejects(refreshing,/owner absent/);assert.ok(!calls.includes('start'));}
+    else{await refreshing;assert.equal(calls.at(-1),'start');}
+  }
 });
 
 test('chat renderer refuses arbitrary prose and preserves exact ticket alias',()=>{
