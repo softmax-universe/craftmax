@@ -18,8 +18,13 @@ export function nextBatch(cells,index) {
 export function creditBatch(batch,outcome,blocks) {
   const r=outcome.result,e=r?.evidence;
   const unknown=()=>{for(const c of batch)c.outcome='unknown';return 'invalid_receipt';};
+  if(r?.status==='rejected') {
+    if(!e||(e.changed?.length??0)||(e.skipped?.length??0)||(e.completed??0))return unknown();
+    for(const c of batch)c.outcome='unknown';
+    return r.code??'failed';
+  }
   if(!e||!Array.isArray(e.changed)||!Array.isArray(e.skipped)||e.completed!==e.changed.length
-    ||e.changed.length+e.skipped.length!==batch.length)return unknown();
+    ||e.changed.length+e.skipped.length>batch.length)return unknown();
   const expected=new Map(batch.map(c=>[key(c),c])),updates=[];
   for(const [kind,rows] of [['removed',e.changed],['skipped',e.skipped]])for(const row of rows){
     const p=row?.pos;
@@ -29,13 +34,13 @@ export function creditBatch(batch,outcome,blocks) {
     if(kind==='skipped'&&!['already_air','filtered','not_in_claim'].includes(row.code))return unknown();
     updates.push({c,kind,code:row.code});
   }
-  if(r.status!=='done'||r.code!=='area_cleared'){
-    for(const c of batch)c.outcome='unknown';return r.code??'failed';
-  }
+  if(batch.slice(0,updates.length).some(c=>expected.has(key(c)))
+    ||r.status==='done'&&(r.code!=='area_cleared'||updates.length!==batch.length))return unknown();
+  for(const c of expected.values())c.outcome='unknown';
   for(const {c,kind,code} of updates){
     c.receipt={id:outcome.id,op:'mc.clear_area',status:r.status,code:r.code};
     c.outcome=code==='not_in_claim'?'refused':kind;
     if(code)c.code=code;
   }
-  return updates.some(u=>u.code==='not_in_claim')?'not_in_claim':null;
+  return updates.some(u=>u.code==='not_in_claim')?'not_in_claim':r.status==='done'?null:r.code??'failed';
 }

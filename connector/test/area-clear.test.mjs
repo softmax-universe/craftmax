@@ -67,6 +67,28 @@ function setup(t) {
   return {c,m,start};
 }
 
+test('partial terminal receipts retain confirmed prefix and original refusal codes',async t=>{
+  for(const refused of [false,true]) {
+    const {c,start}=setup(t);
+    c.handler=a=>a.op==='mc.stop'?adapter(a,stopResult):adapter(a,refused
+      ?{status:'rejected',code:'invalid_region',evidence:{}}
+      :{status:'failed',code:'interrupted',evidence:{changed:[{pos:pos(a.args.x,a.args.y,a.args.z),from:'minecraft:dirt',to:'minecraft:air'}],skipped:[],completed:1}});
+    const {status}=start({min:pos(0,1,0),max:pos(19,10,19)});
+    await until(()=>!status().stop_unconfirmed&&status().status!=='running');
+    assert.equal(status().code,refused?'invalid_region':'interrupted');
+    assert.equal(status().cells_done,refused?0:1);
+    if(!refused)assert.equal(status().cells[0].receipt.status,'failed');
+    assert.equal(c.calls.filter(a=>a.op==='mc.clear_area').length,1);
+  }
+});
+test('negotiated deadline caps constrain child and emergency Stop deadlines',async t=>{
+  const {c,m,start}=setup(t);c.servers.get('s').hello={limits:{deadline_s_max:5}};
+  c.handler=a=>{assert.ok(a.options.deadline_s<=5);return a.op==='mc.stop'?adapter(a,stopResult):adapter(a,{status:'rejected',code:'invalid_region',evidence:{}});};
+  const {status}=start();await until(()=>status().status!=='running'&&!status().stop_unconfirmed);
+  assert.equal(status().code,'invalid_region');assert.ok(c.calls.some(a=>a.op==='mc.stop'));
+  assert.doesNotThrow(()=>m.start(envelope()));
+});
+
 test('native owner Stop fences between children and its epoch survives reconnect',async t=>{
   for(const disconnected of [false,true]) {
     const {c,m,start}=setup(t);c.appear(body,true,{owner:{player:'p_00000001',online:true,stop_epoch:'before'}});
@@ -177,10 +199,10 @@ test('not_in_claim is a refusal, never credited as completion',async t=>{
   assert.equal(out.cells[0].receipt.id,c.calls[0].id);assert.equal(out.stop_unconfirmed,false);
 });
 
-test('reject malformed, incomplete, foreign, duplicate or non-terminal cell receipts',async t=>{
+test('reject malformed, incomplete, foreign or duplicate cell receipts',async t=>{
   for(const alter of [r=>{r.evidence.changed=[];},r=>{r.evidence.changed.push(r.evidence.changed[0]);r.evidence.completed=2;},
     r=>{r.evidence.changed[0].pos.x=99;},r=>{r.evidence.completed=0;},r=>{r.evidence.changed[0].from='minecraft:diamond_block';},
-    r=>{r.evidence.changed[0].to='minecraft:stone';},r=>{r.status='failed';r.code='interrupted';},r=>{r.evidence.skipped=[r.evidence.changed[0]];}]) {
+    r=>{r.evidence.changed[0].to='minecraft:stone';},r=>{r.evidence.skipped=[r.evidence.changed[0]];}]) {
     const {c,m,start}=setup(t);c.handler=a=>{if(a.op==='mc.stop')return adapter(a,stopResult);const r=changed(a);alter(r.result);return r;};
     const {status}=start();await until(()=>!m.active(body));
     assert.equal(status().done,false);assert.equal(status().cells_done,0);assert.equal(status().pending,8);

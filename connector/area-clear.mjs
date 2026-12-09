@@ -193,7 +193,7 @@ export class AreaClears {
     const version=j.version;
     j.stopRoute=route;
     const task=Promise.resolve().then(()=>this.#connector.act('mc.stop',j.body,{}, {
-      deadline_s:10,safetyStop:true,admit:()=>j.active&&this.#connector.routes.get(j.body)===route
+      deadline_s:Math.min(10,this.#connector.servers.get(route.server)?.hello?.limits?.deadline_s_max??60),safetyStop:true,admit:()=>j.active&&this.#connector.routes.get(j.body)===route
     })).catch(()=>local('uncertain')).then(outcome=>{
       if(!stopped(outcome)||this.#connector.routes.get(j.body)!==route||!j.active)return outcome;
       // Explicit cancellation can supersede an in-flight recovery barrier.
@@ -231,7 +231,7 @@ export class AreaClears {
         j.inflight={batch,version};
         const pending=this.#connector.act('mc.clear_area',j.body,{
           x:cell.x,y:cell.y,z:cell.z,x2:last.x,y2:last.y,z2:last.z,blocks:[...j.request.blocks]
-        },{deadline_s:Math.max(1,Math.min(60,Math.ceil((j.deadline-performance.now())/1000))),
+        },{deadline_s:Math.max(1,Math.min(60,s.hello?.limits?.deadline_s_max??60,Math.ceil((j.deadline-performance.now())/1000))),
           admit:()=>this.#current(j,version,route)});
         // Connector's non-text act dispatches synchronously up to send custody.
         // Do not hold the send lane for a receipt, which may be lost forever.
