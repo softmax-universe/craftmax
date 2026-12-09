@@ -56,7 +56,8 @@ final class WriteBoundary {
                 throw new IllegalStateException("native field binding capacity exhausted");
             owners = fixedMapOwners;
             if (owners == null && storage.keySet().stream().anyMatch(value ->
-                    value.getClass()==HashMap.class || value.getClass()==LinkedHashMap.class)) {
+                    value.getClass()==HashMap.class || value.getClass()==LinkedHashMap.class
+                    || value.getClass()==java.util.concurrent.ConcurrentHashMap.class)) {
                 try { owners = new JdkMapOwners(); }
                 catch (ReflectiveOperationException e) { throw new IllegalArgumentException("unsupported fixed map alias layout",e); }
             }

@@ -28,6 +28,16 @@ final class CustodyEntityRegistrationProbe {
             support.getMethod("requireLost").invoke(null);log(plugin,support,alias[2]+"-identical");support.getMethod("disarm").invoke(null);
             if(!Objects.equals(original,f.get(owner))) throw new AssertionError("probe changed field content");
         }
+        @SuppressWarnings("unchecked") Map<UUID,Object> uuidMap=(Map<UUID,Object>)support.getMethod("entityUuidMap",Object.class).invoke(null,helper);
+        UUID key=helper.getUniqueId(); Object originalValue=uuidMap.get(key);
+        Map.Entry<UUID,Object> retained=uuidMap.entrySet().stream().filter(e->e.getKey().equals(key)).findFirst().orElseThrow();
+        support.getMethod("arm").invoke(null);
+        uuidMap.put(key,originalValue);
+        support.getMethod("requireLost").invoke(null);log(plugin,support,"uuid-map-put-identical");support.getMethod("disarm").invoke(null);
+        support.getMethod("arm").invoke(null);
+        retained.setValue(originalValue);
+        support.getMethod("requireLost").invoke(null);log(plugin,support,"uuid-entry-setValue-identical");support.getMethod("disarm").invoke(null);
+        if(uuidMap.get(key)!=originalValue)throw new AssertionError("equal alias attempts changed registration");
         support.getMethod("arm").invoke(null);support.getMethod("requireHeld").invoke(null);
         log(plugin,support,"original-helper-and-lookup-retained");support.getMethod("disarm").invoke(null);
     }

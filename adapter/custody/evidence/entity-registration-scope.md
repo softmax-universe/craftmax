@@ -28,16 +28,39 @@ replacement is claimed. The existing historical native artifacts are unchanged.
 Full evals run failed on D1b exact-source evidence drift; its old rows were not
 relabeled. Production admission and native writer policy remain denying.
 
+## Executed CHM alias follow-through
+
+The subsequent change fixes the whole original ConcurrentHashMap identity and
+installs the exact bootstrap CollectionView/BaseIterator/MapEntry owner resolver
+in the same fixed-stage admission/publication transaction. Detached MapEntry
+objects carry a map backlink and are not raw table Nodes. Seven new maintained
+controls execute actual transformed equal map/entry stores, preexisting
+view/iterator removals, both independent consumers, helper fixed denial, retained
+aliases after reregistration, unrelated readers/writes, unbound pending admission
+and first-resolver publication. A scoped independent review found no concrete
+alias defect; it is not whole-card cold approval.
+
+`native-entity-registration-paper.json` is now an ACTUAL disposable pinned Paper
+execution on main3e9dbada integrated via240abb1d plus the alias implementation:
+272 observations, 20 entity-registration operations, all 119 captured source
+SHA256 values recomputed successfully. Both ProtectionFixture chest identities
+were replaced with equal contents. Original helper ID/UUID readers stayed HELD;
+all 16 original registration/UUID field attempts and both actual equal
+Map.put/MapEntry.setValue attempts lost custody synchronously. Original native
+helper/map content was retained. The three owned ports 54427/57343/47215 were
+independently closed after cleanup. Paper logged its slow-tick warning during the
+bounded instrumented fixture; no performance/soak acceptance is claimed.
+
+This capture is a PARTIAL TEST ledger with productionGrants=false. It does not
+qualify every bootstrap writer, spatial/enumeration registries or complete
+production admission. Historical artifacts are unchanged; the earlier incomplete
+execution statement above describes its original run, not this new capture.
+
 Remaining work includes complete server/plugin/world registration, spatial and
 iteration lookup alternatives, normal item/palette interpretation, containers,
 instruction/action association and qualified private native writer anchors.
-In addition, the new UUID projection does NOT yet qualify ConcurrentHashMap
-view/iterator/MapEntry mutation: JdkMapOwners currently resolves HashMap and
-LinkedHashMap aliases only, and FixedStage's resolver installation likewise omits
-ConcurrentHashMap. Add exact bootstrap CHM CollectionView/BaseIterator/MapEntry
-backlinks, atomic pending-alias checks and transformed real API tests before
-claiming complete UUID registration coverage. Do not promote the predicate or
-TEST ledger to bypass this gap.
+Production admission and native writer policy remain denying. Do not promote the
+predicate or TEST ledger to bypass those gaps.
 
 This is not complete production-ledger grant/deny proof, final cold approval,
 required green CI or main merge. Keep PR80 draft and the dependent unreleased.

@@ -28,6 +28,13 @@ final class JdkMapOwners {
         link("Collections$CheckedMap$CheckedEntrySet$CheckedEntry","Collections$CheckedMap$CheckedEntrySet$CheckedEntry","e",Map.Entry.class);
         link("Collections$SetFromMap","Collections$SetFromMap","m",Map.class);
         link("Collections$SequencedSetFromMap","Collections$SetFromMap","m",Map.class);
+        // These aliases can predate admission. CHM entries are detached wrappers,
+        // not table Nodes: setValue writes through their original map backlink.
+        for (String suffix:List.of("KeySetView","ValuesView","EntrySetView"))
+            link("concurrent.ConcurrentHashMap$"+suffix,"concurrent.ConcurrentHashMap$CollectionView","map",java.util.concurrent.ConcurrentHashMap.class);
+        for (String suffix:List.of("KeyIterator","ValueIterator","EntryIterator"))
+            link("concurrent.ConcurrentHashMap$"+suffix,"concurrent.ConcurrentHashMap$BaseIterator","map",java.util.concurrent.ConcurrentHashMap.class);
+        link("concurrent.ConcurrentHashMap$MapEntry","concurrent.ConcurrentHashMap$MapEntry","map",java.util.concurrent.ConcurrentHashMap.class);
     }
     private void link(String name,String declaring,String field,Class<?> type) throws ReflectiveOperationException {
         Class<?> exact=Class.forName("java.util."+name,false,null), owner=Class.forName("java.util."+declaring,false,null);

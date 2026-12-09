@@ -23,6 +23,10 @@ class JdkUuidRegistryPlanTest {
     public static class Writer {
         public void field(Field f,Object owner,Object data) throws Exception { f.set(owner,data); }
         public void array(Object[] a,int at) { a[at]=a[at]; }
+        public void put(Map<UUID,Object> map,UUID key,Object value) { map.put(key,value); }
+        public void setEntry(Map.Entry<UUID,Object> entry,Object value) { entry.setValue(value); }
+        public void remove(Iterator<?> iterator) { iterator.remove(); }
+        public void clear(Collection<?> view) { view.clear(); }
     }
     public static class ForeignMap extends ConcurrentHashMap<UUID,Object> {
         @Override public Object get(Object key) { throw new AssertionError("foreign map callback"); }

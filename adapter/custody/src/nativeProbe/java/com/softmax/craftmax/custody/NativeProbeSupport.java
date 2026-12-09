@@ -308,6 +308,15 @@ public final class NativeProbeSupport {
         for(String name:List.of("mostSigBits","leastSigBits")) { var f=UUID.class.getDeclaredField(name);f.setAccessible(true);result.add(new Object[]{uuid,f,name}); }
         return result;
     }
+    /** Original authoritative map only for disposable TEST fixture equal writes. */
+    public static Object entityUuidMap(Object helper) throws Exception {
+        ClassLoader loader=helper.getClass().getClassLoader();
+        var handle=Class.forName("org.bukkit.craftbukkit.entity.CraftEntity",false,loader).getDeclaredField("entity");handle.setAccessible(true);
+        var level=Class.forName("net.minecraft.world.entity.Entity",false,loader).getDeclaredField("level");level.setAccessible(true);
+        var lookup=Class.forName("net.minecraft.world.level.Level",false,loader).getDeclaredField("entityLookup");lookup.setAccessible(true);
+        var map=Class.forName("ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup",false,loader).getDeclaredField("entityByUUID");map.setAccessible(true);
+        return map.get(lookup.get(level.get(handle.get(helper))));
+    }
     public static void bindBlock(Object block) { retryBinding(() -> BOUNDARY.bindBlock(block, List.of(API_RESOURCE))); }
     public static void bindIdentity(Object storage) { retryBinding(() -> BOUNDARY.bind(storage, List.of(API_RESOURCE))); }
     private static void retryBinding(Runnable binding) {

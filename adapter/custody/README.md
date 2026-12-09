@@ -123,6 +123,16 @@ attempts, exact-helper denial, legitimate native String publication consuming it
 original receipt, stale denial and removed/new backing aliases. Like the other
 fixtures it uses a partial TEST ledger, not MonitorRuntime's production ledger.
 
+The UUID registration projection fixes the original Java21 ConcurrentHashMap
+object as well as its raw table/node/key interpretation. `JdkMapOwners` resolves
+exact bootstrap CollectionView, BaseIterator and detached MapEntry backlinks;
+entries are NOT table Nodes. Retained views/iterators/entries and equal map puts
+must invalidate every consuming resource, even under a helper permit. The fixed
+resolver is staged for this map family during admission and first publication,
+including aliases whose operations were already pending before installation.
+Transformed real-library controls exercise these paths and retain the original
+receipt; they do not qualify all native bootstrap writers or production custody.
+
 ### Original empty attribute and tooltip defaults
 
 `PaperEmptyComponentPlan` projects the pinned `ItemAttributeModifiers.modifiers`

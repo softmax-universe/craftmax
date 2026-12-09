@@ -179,7 +179,8 @@ def main():
                 if len(matches) != 1:
                     raise AssertionError("missing/duplicate native membership proof: " + membership_case)
             for category, cases in {
-                "entity-registration": ("original-id-uuid-readers-held", "original-helper-and-lookup-retained") + tuple(
+                "entity-registration": ("original-id-uuid-readers-held", "original-helper-and-lookup-retained",
+                                        "uuid-map-put-identical", "uuid-entry-setValue-identical") + tuple(
                     f"{field}-identical" for field in ("entity", "bukkitEntity", "level", "id", "uuid", "valid", "removalReason",
                     "chunkStatus", "updatingSectionStatus", "entityLookup", "world", "entityById", "entityByUUID", "serverWorld", "mostSigBits", "leastSigBits")),
                 "resource-location": tuple(

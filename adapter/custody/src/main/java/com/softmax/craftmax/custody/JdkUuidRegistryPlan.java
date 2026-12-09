@@ -48,6 +48,10 @@ final class JdkUuidRegistryPlan {
         List<BindingPlan.Edge> edges = new ArrayList<>();
         for (Field f : List.of(table,nextTable,sizeCtl,transferIndex)) edges.add(new BindingPlan.Edge(map,f,resources,null));
         List<BindingPlan.FixedStorage> fixed = new ArrayList<>();
+        // Whole-map attempts include equal puts and preexisting bootstrap
+        // views/iterators/MapEntry.setValue; terminal table edges alone cannot
+        // observe those uninstrumented JDK method bodies.
+        fixed.add(new BindingPlan.FixedStorage(map,resources));
         fixed.add(new BindingPlan.FixedStorage(buckets,resources));
         Set<Object> uuids = Collections.newSetFromMap(new IdentityHashMap<>());
         uuids.add(expectedKey); fixed.add(new BindingPlan.FixedStorage(expectedKey,resources));
