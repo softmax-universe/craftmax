@@ -12,7 +12,9 @@ public final class AreaWork {
         return Set.of("mc.clear_area","mc.fill_area","mc.blueprint","mc.collect").contains(op);
     }
     private static int n(Map<String,Object> a,String k) { return ((Number)a.get(k)).intValue(); }
-    public static List<Cell> plan(Action action) {
+    public static List<Cell> plan(Action action) { return plan(action, 96); }
+    public static List<Cell> plan(Action action, int maxCells) {
+        int cap = Math.max(96, maxCells);
         Map<String,Object> a=action.args();
         long x=n(a,"x"),y=n(a,"y"),z=n(a,"z"),xx,yy,zz;
         boolean hollow=Boolean.TRUE.equals(a.get("hollow"));
@@ -28,8 +30,8 @@ public final class AreaWork {
         long maxX=Math.max(x,xx),maxY=Math.max(y,yy),maxZ=Math.max(z,zz);
         // Check each extent before multiplying; hostile coordinates cannot overflow volume.
         long dx=maxX-minX+1,dy=maxY-minY+1,dz=maxZ-minZ+1;
-        if(dx>96 || dy>96 || dz>96 || dx*dy*dz>96 || maxX>30000000 || maxZ>30000000 || maxY>2047)
-            throw new IllegalArgumentException("invalid 96-cell envelope");
+        if(dx>cap || dy>cap || dz>cap || dx*dy*dz>cap || maxX>30000000 || maxZ>30000000 || maxY>2047)
+            throw new IllegalArgumentException("invalid " + cap + "-cell envelope");
         List<Cell> cells=new ArrayList<>();
         for(long cy=minY;cy<=maxY;cy++) for(long cx=minX;cx<=maxX;cx++) for(long cz=minZ;cz<=maxZ;cz++)
             if(!hollow || cx==minX || cx==maxX || cy==minY || cy==maxY || cz==minZ || cz==maxZ)
@@ -44,11 +46,12 @@ public final class AreaWork {
     private final List<Object> changed=new ArrayList<>(),skipped=new ArrayList<>();
     private int cursor;
     private BlockWork block;
+    private FlightStepper approach;
     private Object held;
     private boolean hasHeld;
     public AreaWork(BodyPort body,Action action) {
         this.body=body;this.action=action;
-        cells=action.op().equals("mc.collect")?null:plan(action);
+        cells=action.op().equals("mc.collect")?null:plan(action, body.maxAreaCells());
     }
     /** Same visible, bounded snapshot as required mc.query; no hidden search/navigation. */
     @SuppressWarnings("unchecked")
@@ -57,7 +60,7 @@ public final class AreaWork {
         cells=blocks.stream().filter(b->action.args().get("block").equals(b.get("block")))
             .map(b->{var p=(Map<String,Object>)b.get("pos");return new Cell(n(p,"x"),n(p,"y"),n(p,"z"));})
             .distinct().sorted(Comparator.comparingInt(Cell::y).reversed().thenComparingInt(Cell::x).thenComparingInt(Cell::z))
-            .limit(96).toList();
+            .limit(body.maxAreaCells()).toList();
     }
     public Map<String,Object> evidence() {
         Map<String,Object> e=new LinkedHashMap<>();
@@ -65,7 +68,7 @@ public final class AreaWork {
         if(hasHeld) e.put("held",held);
         return e;
     }
-    public void cancel() { if(block!=null) block.cancel(); }
+    public void cancel() { if(block!=null) block.cancel(); approach=null; }
     private Result completion() {
         boolean collect=action.op().equals("mc.collect");
         int requested=collect?n(action.args(),"count"):Integer.MAX_VALUE;
@@ -79,31 +82,95 @@ public final class AreaWork {
         skipped.add(Map.of("pos",c.wire(),"code",code));cursor++;
         return completion();
     }
+    private Vec3 findApproachSpot(Cell cell) {
+        int[][] offsets = {
+            {0,2,0},{0,1,0},{1,1,0},{-1,1,0},{0,1,1},{0,1,-1},
+            {2,1,0},{-2,1,0},{0,1,2},{0,1,-2},{1,2,0},{-1,2,0},{0,2,1},{0,2,-1},
+            {2,0,0},{-2,0,0},{0,0,2},{0,0,-2},{0,-2,0}
+        };
+        for (int[] o : offsets) {
+            Vec3 p = new Vec3(cell.x() + 0.5 + o[0], cell.y() + 0.1 + o[1], cell.z() + 0.5 + o[2]);
+            if (body.canRoam(p) && !body.blocked(p)) return p;
+        }
+        return null;
+    }
     public Result tick(long now,BooleanSupplier active) {
         if(cells==null) collectSnapshot();
         if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
         if(completion()!=null) return completion();
-        Cell cell=cells.get(cursor);
-        // Recheck authorization on every tick, before any block read (including skip decisions).
-        if(!body.claimedBlock(cell)) { if(block!=null) {block.cancel();block=null;} return skip(cell,"not_in_claim",active); }
-        if(block==null) {
+        // If flying into reach of the current cell, step the approach first.
+        if (approach != null) {
+            Vec3 at = body.position();
+            Vec3 next = approach.step(at, p -> !body.canRoam(p) || body.blocked(p));
+            if (!next.equals(at)) body.move(next);
+            if (approach.phase() == FlightStepper.Phase.MOVING) return null;
+            FlightStepper.Phase donePhase = approach.phase();
+            approach = null;
+            if (donePhase == FlightStepper.Phase.NO_PATH) {
+                return new Result("failed", "interrupted", "out_of_reach", evidence());
+            }
+        }
+        if (block != null && !body.claimedBlock(cells.get(cursor))) {
+            block.cancel(); block = null;
+            return skip(cells.get(cursor), "not_in_claim", active);
+        }
+        // Skip up to 64 already_air / occupied / not_in_claim cells per tick so empty space costs zero ticks.
+        int fastSkips = 0;
+        while (block == null && fastSkips < 64) {
+            if (completion() != null) return completion();
+            Cell cell = cells.get(cursor);
+            // Recheck authorization on every tick, before any block read (including skip decisions).
+            if(!body.claimedBlock(cell)) {
+                Result r = skip(cell,"not_in_claim",active);
+                if (r != null) return r;
+                fastSkips++; continue;
+            }
             boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
             Map<String,Object> args=new LinkedHashMap<>(cell.wire());
             Action primitive=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
             String observationGate=body.blocks().observeCheck(primitive);
+            if ("out_of_reach".equals(observationGate) && !body.walks()) {
+                Vec3 cellCenter = new Vec3(cell.x() + 0.5, cell.y() + 0.5, cell.z() + 0.5);
+                if (body.position().distance(cellCenter) > 4.0) {
+                    Vec3 spot = findApproachSpot(cell);
+                    if (spot != null) {
+                        approach = new FlightStepper(spot, 0.8, 1.5, 40);
+                        return null;
+                    }
+                }
+            }
             if(observationGate!=null) return new Result("failed","interrupted",observationGate,evidence());
             String current=body.blocks().block(primitive);
             if(action.op().equals("mc.collect") && !action.args().get("block").equals(current))
                 return new Result("failed","interrupted","target_changed",evidence());
             boolean air=Set.of("minecraft:air","minecraft:cave_air","minecraft:void_air").contains(current);
-            if(dig && air) {return skip(cell,"already_air",active);}
-            if(!dig && !air) {return skip(cell,"occupied",active);}
+            if(dig && air) {
+                Result r = skip(cell,"already_air",active);
+                if (r != null) return r;
+                fastSkips++; continue;
+            }
+            if(!dig && !air) {
+                Result r = skip(cell,"occupied",active);
+                if (r != null) return r;
+                fastSkips++; continue;
+            }
             args.put(dig?"expectedBlock":"block",dig?current:action.args().get("block"));
             primitive=new Action(action.id(),primitive.op(),action.body(),action.deadlineS(),args);
             String gate=body.blocks().check(primitive,null);
+            if ("out_of_reach".equals(gate) && !body.walks()) {
+                Vec3 cellCenter = new Vec3(cell.x() + 0.5, cell.y() + 0.5, cell.z() + 0.5);
+                if (body.position().distance(cellCenter) > 4.0) {
+                    Vec3 spot = findApproachSpot(cell);
+                    if (spot != null) {
+                        approach = new FlightStepper(spot, 0.8, 1.5, 40);
+                        return null;
+                    }
+                }
+            }
             if(gate!=null) return new Result("failed","interrupted",gate,evidence());
             block=new BlockWork(body.blocks(),primitive,now);
         }
+        if (block == null) return null;
         Result result=block.tick(now,active);
         if(result==null) return null;
         if(!result.status().equals("done")) return new Result("failed","interrupted",result.note(),evidence());
