@@ -1,6 +1,6 @@
 # Worker notes
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
-- Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay; its tests + `quickstart-usage-package.test.mjs`; Docker allowlist/writable `/usage`.
+- Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay; `quickstart-usage-package.test.mjs`; Docker `/usage` allowlist.
 
 
 ## Required invariants
@@ -73,7 +73,7 @@
 - Coglet village CI: `coglets/`, `driver/`, `connector/`, `minds/`, `spec/`, own workflow; otherwise manual dispatch. Align Rust caches with `check.py`; local-runtime/SDK qualifier share `host/target`.
 - CB-3: `connector/creative-build.README.md`. Trusted preview/digest/lease approval, paginated receipts; saturated-cache Stop reserve. Failed IDs retained, bounded fresh recovery. Serialize deliveries; Stop bypasses held work. Test connector/driver and owned Paper build; fixture queries paced.
 
-- `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).
+- `scripts/check.sh fast|full|secrets IMAGE.tar`; connector fuzz: `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`.
 - `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`; `node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/`; `node evals/villager/run.mjs` (minds deps/offline guard), coordinate-backed directions/citations required.
 - `npm --prefix evals ci`; `npm --prefix connector run paper:restart`; `node evals/stories/run.mjs --id US-VIL-01` through `04`; `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation.
 - MCP: `driver/test/mcp.test.mjs`, `--suite mcp --suite examples`; real SDK stdio/schema constraints/text gate; close fixture connector before mutation, verify Mineflayer/RCON separately. AIDE/FL-3 + scale: `project.md`, `ops/aide-scale/README.md`; ack≠completion, cgroup includes bwrap children, retain failures/stops.
@@ -85,7 +85,8 @@
 - small-jobs-product captures follow/collect/give before effects; receive observer faults latch for flush, and close fences late receipts. Current-source D1b drift needs six real CLI executions, never hash-only refresh.
 - Fast-loop daemon: `examples/aide-fast-loop/DAEMON.md`; imported tests read canonical spec. One command owner/body; reserve before discovery and refuse concurrent commands (including Stop), never queue. Idle Stop tolerates stale observations. Reports hash the local daemon, no external checkout.
 - Whole-clear: `connector/area-clear.README.md`; authorize reads, validate generic + operation receipts, retry bounded access poses (collision-free≠LOS). Eight-cell strips retain receipts/break time. Paper20x10x20 needs claim radius16; reinstall driver SDK after schema edits.
-- Fabric test heap2GiB is separate from daemon/server heaps; isolated pass≠full-suite clearance.
+- Fabric heap2GiB≠server heaps; isolated pass≠full clearance.
+- CI ws/build30m, others15m; retain tests/artifacts.
 
 ## Deck voice
 
