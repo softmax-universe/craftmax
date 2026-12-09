@@ -1,5 +1,5 @@
 # Private endpoint-service foundation, not the reference adapter or a game server.
-FROM node:22-bookworm@sha256:452a97b71465cc1dfb61eddf8e5f3b6f156bab7de21f37d25d8a61eaccc24844 AS runtime
+FROM node:24.12.0-bookworm@sha256:929c026d5a4e4a59685b3c1dbc1a8c3eb090aa95373d3a4fd668daa2493c8331 AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv \
     && rm -rf /var/lib/apt/lists/* \
     && python3 -m venv /opt/runtime
@@ -16,7 +16,7 @@ COPY sdk/js/src/ /app/node_modules/@softmax/craftmax-client/src/
 COPY spec/ /app/node_modules/@softmax/craftmax-client/spec/
 COPY driver/src/schema.mjs driver/src/text-authority.mjs /app/driver/src/
 COPY connector/*.mjs /app/connector/
-COPY connector/runtime/binding.py connector/runtime/runtime_transport.py connector/runtime/aide_shim.py connector/runtime/aide_session.py connector/runtime/endpoint.mjs connector/runtime/upstream.json /app/connector/runtime/
+COPY connector/runtime/binding.py connector/runtime/runtime_transport.py connector/runtime/endpoint.mjs connector/runtime/upstream.json /app/connector/runtime/
 COPY connector/runtime/event_numbers.py connector/runtime/event-numbers.mjs /app/connector/runtime/
 COPY connector/runtime/vendor/ /app/connector/runtime/vendor/
 COPY connector/runtime/upstream/ /app/connector/runtime/upstream/
@@ -34,6 +34,7 @@ ENTRYPOINT ["python3", "/app/ops/image/service.py"]
 CMD ["version"]
 
 FROM runtime AS verification
+COPY connector/runtime/aide_shim.py connector/runtime/aide_session.py /app/connector/runtime/
 COPY connector/test/endpoint.mjs /app/connector/test/endpoint.mjs
 COPY connector/runtime/test_*.py connector/runtime/fixture.mjs /app/connector/runtime/
 COPY connector/runtime/numbers_ws_fixture.mjs /app/connector/runtime/
@@ -46,7 +47,7 @@ USER root
 RUN apt-get update && apt-get install -y --no-install-recommends bubblewrap git ca-certificates \
     && rm -rf /var/lib/apt/lists/* && mkdir -p /opt/node-compile-cache
 COPY product-backend/ /opt/aide/
-RUN cd /opt/aide && npm ci --ignore-scripts --no-audit --no-fund && npm cache clean --force
+RUN cd /opt/aide/controller && npm ci --ignore-scripts --no-audit --no-fund && npm cache clean --force
 COPY connector/runtime/product/ /app/connector/runtime/product/
 COPY ops/image/launch.py ops/image/product-version.json /app/ops/image/
 LABEL org.opencontainers.image.title="Private recorded helper job service" \

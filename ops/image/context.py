@@ -59,19 +59,23 @@ def main():
             archive.add(path, arcname=name, recursive=False)
         if os.environ.get('AIDE_SOURCE'):
             source = Path(os.environ['AIDE_SOURCE']).resolve()
-            pin = 'c0e0b2830e883209122df6639c81f1424459fea2'
+            pin = 'a95c88151e4b7ad1cbe33f611f37be59cb43a2a1'
             head = subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD']).decode().strip()
             dirty = subprocess.check_output(['git', '-C', str(source), 'status', '--porcelain', '--untracked-files=no'])
             if head != pin or dirty:
                 raise RuntimeError('clean pinned backend source required')
             files = subprocess.check_output(['git', '-C', str(source), 'ls-files', '-z']).decode().split('\0')
             hashes = {}
-            for name in sorted(n for n in files if n and not n.startswith(('.', 'tests/', 'image/'))):
+            for name in sorted(n for n in files if n and (n == 'registry.json' or
+                    n.startswith(('controller/', 'aide-interface/', 'message-router/')))
+                    and '/test/' not in n and '/node_modules/' not in n):
                 path = source / name
-                if path.is_symlink() or not path.is_file():
+                if not path.is_file() or not path.resolve().is_relative_to(source):
                     raise RuntimeError('regular backend source required')
                 hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest()
-                archive.add(path, arcname='product-backend/'+name, recursive=False)
+                info = archive.gettarinfo(str(path.resolve()), arcname='product-backend/'+name)
+                with path.open('rb') as payload:
+                    archive.addfile(info, payload)
             raw = json.dumps(dict(revision=pin, files=hashes), sort_keys=True).encode()
             info = tarfile.TarInfo('product-backend/product-source.json')
             info.size = len(raw)

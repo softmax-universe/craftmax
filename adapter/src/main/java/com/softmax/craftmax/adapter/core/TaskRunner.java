@@ -21,6 +21,7 @@ public final class TaskRunner {
         BlockWork blocks;
         AreaWork area;
         SurvivalWork survival;
+        RecipeWork recipe;
         boolean container;
         boolean stuck;
         Vec3 progressPos;
@@ -57,10 +58,15 @@ public final class TaskRunner {
         boolean areaAction = AreaWork.supports(a.op()) && body.blocks() != null;
         boolean containerAction = ContainerWork.supports(a.op()) && body.containers() != null;
         boolean survivalAction = SurvivalWork.OPS.contains(a.op()) && body.survival() != null;
-        if (!a.op().equals("mc.goto") && !a.op().equals("mc.follow") && !(blockAction && body.blocks() != null) && !containerAction && !areaAction && !survivalAction) {
+        boolean recipeAction = RecipeWork.OPS.contains(a.op()) && body.recipes() != null;
+        if (!a.op().equals("mc.goto") && !a.op().equals("mc.follow") && !(blockAction && body.blocks() != null) && !containerAction && !areaAction && !survivalAction && !recipeAction) {
             done.accept(Result.rejected("unsupported", "operation not advertised")); return;
         }
         if (task != null) { done.accept(Result.rejected("busy", "one task per body")); return; }
+        if (recipeAction) {
+            task = new Task(a, done, clock.getAsLong());
+            task.recipe = body.recipes().start(a); return;
+        }
         if (survivalAction) {
             task = new Task(a, done, clock.getAsLong());
             task.survival = new SurvivalWork(body, a, clock.getAsLong()); return;
@@ -111,6 +117,14 @@ public final class TaskRunner {
         // Equal duration/deadline means a completed follow, not a spurious timeout.
         if (follow && now >= t.until && t.until <= t.deadline) { finish("done", "deadline_reached"); return; }
         if (now >= t.deadline) { finish("timed_out", "deadline"); return; }
+        if (t.recipe != null) {
+            Result result = t.recipe.tick(now, () -> permitted(t) && clock.getAsLong() < t.deadline);
+            if (result != null && task == t) {
+                if (!result.status().equals("done") && clock.getAsLong() >= t.deadline) finish("timed_out", "deadline");
+                else { body.stopNavigation(); task = null; t.done.accept(result); }
+            }
+            return;
+        }
         if (t.survival != null) {
             Result result = t.survival.tick(now, () -> permitted(t) && clock.getAsLong() < t.deadline);
             if (result != null && task == t) {
@@ -213,6 +227,7 @@ public final class TaskRunner {
         if (t.blocks != null) t.blocks.cancel();
         if (t.area != null) t.area.cancel();
         if (t.survival != null) t.survival.cancel();
-        t.done.accept(new Result(status, code, "", t.survival != null ? t.survival.evidence() : t.area == null ? Map.of("pos", pos(body.position())) : t.area.evidence()));
+        if (t.recipe != null) t.recipe.cancel();
+        t.done.accept(new Result(status, code, "", t.recipe != null ? t.recipe.evidence() : t.survival != null ? t.survival.evidence() : t.area == null ? Map.of("pos", pos(body.position())) : t.area.evidence()));
     }
 }

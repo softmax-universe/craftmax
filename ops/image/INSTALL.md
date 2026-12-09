@@ -142,8 +142,6 @@ The public command is `product --config /config/service.json`:
 
     docker run --name helper-product --read-only --user 10001:10001 --cap-drop ALL \
       --security-opt no-new-privileges \
-      --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
-      --security-opt systempaths=unconfined \
       --tmpfs /tmp:rw,noexec,nosuid,mode=1777 \
       --tmpfs /run/helper:rw,noexec,nosuid,uid=10001,gid=10001,mode=0700 \
       -v /srv/helper/config.json:/config/service.json:ro \
@@ -151,14 +149,11 @@ The public command is `product --config /config/service.json`:
       -v /srv/helper/state:/state \
       "$IMAGE" product --config /config/service.json
 
-The explicit namespace profile above is required for the included sandbox to
-mount its private process filesystem. It removes default syscall/process-path
-filters but does NOT grant capabilities or privileged mode. The actual backend
-still has its private process namespace. Review this profile locally before
-operating it; default Docker security profiles do not qualify. Configure verified
+The live-job service uses the ordinary container syscall/process-path profiles;
+no privileged mode or namespace-profile relaxation is required. Configure verified
 TLS URLs reachable from this container; no host network or insecure TLS override
 is required for an ordinary deployment. The loopback test fixture uses host
-networking so it can reach its disposable server and recorded endpoint.
+networking to reach its disposable server and recorded endpoint.
 
 The configured loopback health port must differ from 8080, which is reserved for
 internal binding readiness. `/ready` requires the live backend, grants and route;

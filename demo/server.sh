@@ -156,6 +156,8 @@ optional-acts:
   harvest: ${CRAFTMAX_HARVEST:-false}
   till_sow: ${CRAFTMAX_TILL_SOW:-false}
   explore: ${CRAFTMAX_EXPLORE:-false}
+  craft: ${CRAFTMAX_CRAFT:-false}
+  smelt: ${CRAFTMAX_SMELT:-false}
 EOF
   printf '%s\n%s\n' "$TRANSPORT" "$AUTH" > "$DIR/transport"
   ( cd "$DIR/paper" && exec nice -n 10 "$JAVA" -Xms1G "-Xmx${PAPER_XMX:-2G}" -XX:+UseG1GC -jar "$PAPER_JAR" --nogui > "$DIR/paper.log" 2>&1 ) &
