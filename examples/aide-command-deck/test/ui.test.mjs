@@ -138,12 +138,45 @@ test('malformed boot and failed action preserve local diagnostics',async()=>{
   await h.$('action-stop').fire('click');assert.match(h.$('errors').textContent,/Direct action failed/);assert.match(h.$('action-notice').textContent,/Unavailable/);
   assert.equal(h.$('action-stop').disabled,false);
 });
+test('action chips use inner receipt status, code and note on stream and boot replay',()=>{
+  for(const status of ['done','rejected','failed','stuck','cancelled']) {
+    const data={id:'act1',op:'mc.follow',status:'done',latency_ms:48,receipt:{result:{result:{source:'adapter',result:{status,code:'not_in_claim',note:'only the owner may be followed',evidence:{}}}}}};
+    for(const replay of [false,true]) {
+      const boot=fixture();if(replay)boot.recent_events=[{type:'action.result',id:1,data}];
+      const h=harness({boot});if(!replay){h.event('action.start',{id:'act1',op:'mc.follow',status:'running'},'start');h.event('action.result',data,'end');}
+      const chip=walk(h.$('chat-list')).find(n=>n.tagName==='DETAILS');
+      assert.match(chip.children[0].textContent,new RegExp(status+' · not_in_claim · 48ms'));
+      assert.equal(chip.className,status==='done'?'action':'action bad');assert.equal(chip.title,'only the owner may be followed');
+      assert.match(chip.textContent,/only the owner may be followed/);
+    }
+  }
+});
+test('admission, observation and bare transport success never render done',()=>{
+  const h=harness();
+  for(const [index,receipt] of [{accepted:true},{status:'done'},{result:{status:'done'}},{source:'local',result:{status:'done'}},{source:'observation',status:'started'}].entries()) {
+    h.event('action.result',{id:'a'+index,op:'mc.follow',status:'done',receipt},'e'+index);
+  }
+  assert.doesNotMatch(h.$('chat-list').textContent,/ · done/);
+  assert.match(h.$('chat-list').textContent,/ · started/);
+});
+test('direct HTTP inner refusal shows code and note instead of accepted or done',async()=>{
+  const h=harness({fetcher:async()=>({ok:true,text:async()=>JSON.stringify({result:{result:{source:'adapter',result:{status:'rejected',code:'not_in_claim',note:'only the owner may be followed'}}}})})});
+  await h.$('action-follow').fire('click');
+  assert.equal(h.$('action-notice').textContent,'rejected · not_in_claim · only the owner may be followed');
+});
+test('telemetry counts calls and active factory tasks, not completed Minecraft actions',()=>{
+  const h=harness(), before=h.$('factory-status').textContent;
+  h.event('action.result',{id:'r',op:'mc.follow',receipt:{source:'adapter',result:{status:'rejected',code:'not_in_claim'}}},'r');
+  assert.equal(h.$('factory-status').textContent,before);
+  assert.match(before,/1 active/);
+});
 test('standalone source is under 1000 physical lines; no HTML injection APIs or external resources',()=>{
   const source=readFileSync(new URL('../ui.mjs',import.meta.url),'utf8');
   const directory=new URL('../',import.meta.url);
   const physicalLines=readdirSync(directory).filter(name=>name.endsWith('.mjs')).reduce((sum,name)=>sum+readFileSync(new URL(name,directory),'utf8').trimEnd().split('\n').length,0);
   assert.ok(physicalLines<1000,'demo production source must remain under 1000 physical lines, got '+physicalLines);
   assert.doesNotMatch(source,/innerHTML|outerHTML|insertAdjacentHTML|document\.write|https?:\/\/|@import|<link\b|<script[^>]+src=/i);
+  assert.match(html,/\.action\.bad summary \{ color:var\(--danger\); \}/);
   assert.match(html,/@media\(max-width:859px\)/);assert.match(html,/@media\(min-width:860px\) and \(max-width:1100px\)/);
   assert.match(html,/grid-template-columns:320px minmax\(0,1fr\)/);assert.match(html,/background:#191f20; transform:translateX/);
   const mission=html.indexOf('id="mission-strip"'), chat=html.indexOf('id="panel-chat"');assert.ok(mission<chat);

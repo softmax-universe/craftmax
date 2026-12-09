@@ -133,6 +133,7 @@ token-file: $DIR/adapter.token
 server-name: ${SERVER_NAME:-demo-a}
 max-helpers-per-owner: ${CRAFTMAX_MAX_HELPERS_PER_OWNER:-1}
 claim-radius: ${CRAFTMAX_CLAIM_RADIUS:-8}
+area-max-cells: ${CRAFTMAX_AREA_MAX_CELLS:-96}
 mesh:
   registry: '${CRAFTMAX_MESH_REGISTRY:-}'
   fixture-terrain: '${CRAFTMAX_FIXTURE_TERRAIN:-}'

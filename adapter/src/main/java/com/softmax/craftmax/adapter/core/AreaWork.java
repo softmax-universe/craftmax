@@ -5,6 +5,9 @@ import java.util.function.BooleanSupplier;
 
 /** Bounded composite of the same protected BlockWork used by single-step actions. */
 public final class AreaWork {
+    // v0.1 changed/skipped/completed receipts cannot represent larger composites.
+    public static final int MAX_CELLS = 96;
+    public static int cellLimit(int configured) { return Math.max(1, Math.min(MAX_CELLS, configured)); }
     public record Cell(int x, int y, int z) {
         public Map<String,Object> wire() { return Map.of("x",x,"y",y,"z",z); }
     }
@@ -12,9 +15,9 @@ public final class AreaWork {
         return Set.of("mc.clear_area","mc.fill_area","mc.blueprint","mc.collect").contains(op);
     }
     private static int n(Map<String,Object> a,String k) { return ((Number)a.get(k)).intValue(); }
-    public static List<Cell> plan(Action action) { return plan(action, 96); }
+    public static List<Cell> plan(Action action) { return plan(action, MAX_CELLS); }
     public static List<Cell> plan(Action action, int maxCells) {
-        int cap = Math.max(96, maxCells);
+        int cap = cellLimit(maxCells);
         Map<String,Object> a=action.args();
         long x=n(a,"x"),y=n(a,"y"),z=n(a,"z"),xx,yy,zz;
         boolean hollow=Boolean.TRUE.equals(a.get("hollow"));
@@ -70,7 +73,7 @@ public final class AreaWork {
         cells=blocks.stream().filter(b->action.args().get("block").equals(b.get("block")))
             .map(b->{var p=(Map<String,Object>)b.get("pos");return new Cell(n(p,"x"),n(p,"y"),n(p,"z"));})
             .distinct().sorted(Comparator.comparingInt(Cell::y).reversed().thenComparingInt(Cell::x).thenComparingInt(Cell::z))
-            .limit(body.maxAreaCells()).toList();
+            .limit(cellLimit(body.maxAreaCells())).toList();
     }
     public Map<String,Object> evidence() {
         Map<String,Object> e=new LinkedHashMap<>();
