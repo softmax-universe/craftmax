@@ -54,6 +54,19 @@ test('D1b preserves pre-merchant executions at their original exact source ident
   }
  }
 });
+test('D1b preserves pre-creative executions at their original exact source identity',()=>{
+ const revision='56515e148631ce8616c5ed05b1bdebe98150a1b0';
+ const rows=execFileSync('git',['show',`${revision}:docs/evidence/reply-filter/d1b-product-stories.jsonl`],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').map(JSON.parse);
+ assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
+ const hashes=new Map();
+ for(const r of rows){
+  assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
+  for(const [p,hash] of Object.entries(r.sourceSha256)){
+   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${revision}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
+   assert.equal(hashes.get(p),hash,p);
+  }
+ }
+});
 test('D1b retains exact-source product executions for all three IDs and both authenticated classes',()=>{
  const manifest=execFileSync('git',['ls-files','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
@@ -64,7 +77,10 @@ test('D1b retains exact-source product executions for all three IDs and both aut
   assert.equal(r.stderr,'');checkStoryExecution(id,dataClass,r);
   for(const p of ['driver/src/agent-session.mjs','driver/src/roof-host.mjs','driver/src/small-jobs-host.mjs','minds/core/small-jobs.js','spec/v0.1/ops/mc.give.json','adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerWorld.java'])assert.ok(r.sourceSha256[p],p);
   assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete reviewed source manifest');
-  for(const [p,hash] of Object.entries(r.sourceSha256))assert.equal(createHash('sha256').update(fs.readFileSync(new URL(p,root))).digest('hex'),hash,p);
+  for(const [p,hash] of Object.entries(r.sourceSha256))assert.equal(
+   createHash('sha256').update(fs.readFileSync(new URL(p,root))).digest('hex'),hash,
+   `${p}: D1b source drift; recapture all six public CLI executions on current source, never refresh hashes alone`,
+  );
   if(id==='US-OWN-05'){
    const result=r.stdout.trim().split('\n').map(JSON.parse).find(s=>s.id===id);
    const m=result.transcript.find(t=>t.view==='wire').observed.measurements;
