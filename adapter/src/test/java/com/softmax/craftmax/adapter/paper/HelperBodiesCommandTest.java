@@ -213,6 +213,18 @@ class HelperBodiesCommandTest {
     private static void field(Object target, String name, Object value) throws Exception {
         var f=target.getClass().getDeclaredField(name);f.setAccessible(true);f.set(target,value);
     }
+    @Test void unloadedPersistedHelperRefusesScopedStopButKeepsBareEmergencyReceipt() throws Exception {
+        HelperBodies helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        helpers.unloaded(new EntitiesUnloadEvent(mock(Chunk.class),new ArrayList<Entity>(spawned)));
+        var result=new AtomicReference<Result>();
+        helpers.handle(new Action("old-scoped","mc.stop",body,10,Map.of(),Map.of(),"old-lease"),result::set);
+        assertEquals("rejected",result.get().status());assertEquals("authority_revoked",result.get().code());
+        helpers.handle(new Action("bare-emergency","mc.stop",body,10,Map.of()),result::set);
+        assertEquals("done",result.get().status());assertEquals("stopped",result.get().code());
+        assertTrue(result.get().evidence().containsKey("cancelled"));assertNull(result.get().evidence().get("cancelled"));
+    }
+
     @Test @SuppressWarnings("unchecked")
     void scopedPreviewStopCannotCancelAnUnrelatedOrdinaryFollow() throws Exception {
         HelperBodies helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
