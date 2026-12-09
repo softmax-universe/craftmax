@@ -9,7 +9,17 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /** Reuses the real native registry fixture; no live model or server required. */
-class GroundQueryFabricTest extends NativePortTest {
+class GroundQueryFabricTest {
+    @org.junit.jupiter.api.io.TempDir java.nio.file.Path dir;
+    NativePortTest fixture;
+    net.minecraft.server.level.ServerLevel level;
+    FabricBody body;
+    @org.junit.jupiter.api.BeforeAll static void bootstrap() { NativePortTest.bootstrap(); }
+    @org.junit.jupiter.api.BeforeEach void setup() throws Exception {
+        fixture=new NativePortTest(); fixture.dir=dir; fixture.setup();
+        level=fixture.level; body=fixture.body;
+    }
+    @org.junit.jupiter.api.AfterEach void cleanup() throws Exception { fixture.cleanup(); }
     @Test void groundReportsLocalRoofAndNeverTheTerrainBelow() {
         BlockPos roof=new BlockPos(0,63,0);
         when(level.getBlockState(roof)).thenReturn(Blocks.OAK_PLANKS.defaultBlockState());
