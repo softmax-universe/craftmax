@@ -50,14 +50,17 @@ export class SmallJobsHost {
   receive(message,custody) {
     if(message.params?.body!==this.#body||this.#closed)return;
     if(custody!==this.#custody||['body.gone','body.appeared'].includes(message.method)){this.close();return;}
-    if(message.method==='mc.state')this.#feed({kind:'mc.state',body:this.#body,payload:clone(message.params.data)});
+    // Receive runs inside the transport callback. Own observer failures here;
+    // flush()/snapshot() report the latched fault without escaping the socket.
+    if(message.method==='mc.state')try{this.#feed({kind:'mc.state',body:this.#body,payload:clone(message.params.data)});}
+    catch(error){this.#fault=error;this.close();}
     // Raw task IDs are wire IDs, not private reducer correlations. Stuck task
     // notifications cannot advance private state; correlated terminal results do.
   }
   start(job) {
     this.#check();
     if(this.#memory.seenJobs.length>=128)throw Error('small-job admission capacity exhausted');
-    if(this.#observeTransition&&job?.kind!=='follow')throw Error('small-job capture supports follow only');
+    if(this.#observeTransition&&!['follow','collect','give'].includes(job?.kind))throw Error('small-job capture supports follow, collect and give only');
     if(!['follow','collect','give','come','wait'].includes(job?.kind))throw Error('unsupported small job');
     if(job.kind==='collect'&&job.params?.block!=='minecraft:oak_log')throw Error('no reviewed collection material');
     if(job.kind==='give'&&!['minecraft:cobblestone','minecraft:oak_log'].includes(job.params?.item))throw Error('no reviewed transfer material');
