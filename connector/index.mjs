@@ -125,6 +125,17 @@ export class Connector extends EventEmitter {
       ({ id, ready, disabled, draining, rotating, generation, pending: pending.size }));
   }
 
+  /** Read-only correlation for an observed task ID, never evidence of completion.
+   * No args, owner text, credentials or unrelated pending requests are exposed.
+   */
+  pendingTask(body, id) {
+    const route = this.routes.get(body), s = this.servers.get(route?.server);
+    const task = s?.pending.get(id);
+    if (!this.running || !s?.ready || route.generation !== s.generation ||
+        !task || task.body !== body || task.route !== route) return undefined;
+    return Object.freeze({task_id:id, operation:task.op});
+  }
+
   #record(s, direction, message, trace) {
     try {
       // Endpoint IDs, like helper IDs, are causal scope. Never rewrite them or

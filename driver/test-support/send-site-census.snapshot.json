@@ -1199,9 +1199,9 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0a5eaa6d151bb2d9859651bdd91dc103c677f9788a59e3c462fa8633b056b2f1",
-    "callsSignature": "f8d1c099b28303438599c5430fd36cd1b459018c5d5bd5eb30f09f4cc3c02dc6",
-    "callCount": 392,
+    "executableSignature": "8f88aefcb89ec15c2c921779d632b0e9f5b00eb58d3dbf5d18fc0d773bd1e9eb",
+    "callsSignature": "fb5036d973995e6820330091820772adbbaacdf8aad22d893e2e58ff51bdf0ae",
+    "callCount": 394,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -1587,9 +1587,9 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9ff009adb4636104140213e44a37c46cbc48ae2e395f9fd597fcbe4aa5ba9e55",
-    "callsSignature": "a45d62680e611321f660e5efda4b26f06ae73c3a0a60c5437cf08172a5397f99",
-    "callCount": 283,
+    "executableSignature": "167783506f0965f97b9ac316427c954389ac641e1e4f6601929a502b7b074c38",
+    "callsSignature": "448be5ba3aab253c891804f4e6a37292af07f249724052cadefb9b9ffad98ccd",
+    "callCount": 287,
     "sendSites": [
       {
         "context": "<module>/Connector/#send",
@@ -21742,6 +21742,87 @@
         "specifier": "node:path",
         "target": null,
         "signature": "d8d7599739025cce7c268d174f2fcdc42a190f1391b3b883a64ecff7f787f6a8"
+      }
+    ]
+  },
+  "evals/blockers/author-recordings.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "bbc909e5f182ac47ce5e80fc4e25a1f321cdde4cf901c749a55923d36c1b5c87",
+    "callsSignature": "180b9afe0d7c65f0bef39ee0537e9af3fd9b1ad3ac26c6da2bd8a77f18b42461",
+    "callCount": 11,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "012c6b819db0ddac6618dcb5bf2cb6719ba3ab70877c96e9e7320923b91ede4c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/model-port/index.js",
+        "target": "minds/model-port/index.js",
+        "signature": "8b7da874b0c106dd407b8fc64de68876ed961d7438efa03539efddc8145981b5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./cases.mjs",
+        "target": "evals/blockers/cases.mjs",
+        "signature": "9f9ba0188f215aa40687f908ab5c992fb4cad3492a9a192652636c1806505d89"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./run.mjs",
+        "target": "evals/blockers/run.mjs",
+        "signature": "a81a5f2826028c5cfe5609d2bcb164e62bef450aa551d1b5dd9405a199a749cb"
+      }
+    ]
+  },
+  "evals/blockers/cases.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "b342baa114f8ed9c0594e2560c048136d661f501da9c543c974f64e3029f1120",
+    "callsSignature": "2dadb5283a8e404a6242d5d8f37d6bd7bbf75b77299500b1baed98235069b1e9",
+    "callCount": 8,
+    "sendSites": [],
+    "imports": []
+  },
+  "evals/blockers/run.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "7cd49300f5337e336c544bb2f5897c1b5de441c6d6772b4116434e57838e15a2",
+    "callsSignature": "240591550ef24971f3f1586db5fcb3e6471d782538b7241935f844956f922653",
+    "callCount": 21,
+    "sendSites": [
+      {
+        "context": "<module>/run/event",
+        "callee": "port.dispatch",
+        "type": "CallExpression",
+        "signature": "e30ace677b47f1dc317fb54c4929c1debc2e94b03d3806a22bb5fea902c8b14b"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/aide2.mjs",
+        "target": "connector/aide2.mjs",
+        "signature": "c7eed79d75ef0a37b600534ca8cb505e8e4539e6926d850137d0245f794285b3"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/model-port/index.js",
+        "target": "minds/model-port/index.js",
+        "signature": "4e53a448b55d8e01d3c96b427ebca5e6e05a0f0377c825c7fee9da79435b5d06"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./cases.mjs",
+        "target": "evals/blockers/cases.mjs",
+        "signature": "db09f036426b7ceec996681cc755b97676a66b4814de2af3632a23363aaa492e"
       }
     ]
   }
