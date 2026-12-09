@@ -84,7 +84,16 @@ async function fileSubmit(filename, ticket) {
     if (contents && !contents.endsWith('\n')) throw Error('incomplete ticket JSONL record');
     for (const line of contents.split('\n').filter(Boolean)) {
       const row = JSON.parse(line);
-      if (row.dedupe_key === ticket.dedupe_key) return receipt({ ...row, status: 'duplicate' });
+      if (row.dedupe_key === ticket.dedupe_key) {
+        // Pre-consolidation file journals used id/missingOps/request. Preserve
+        // their identity without rewriting the journal or dispatching again.
+        if (row.ticket_id === undefined && ['string', 'number'].includes(typeof row.id)
+            && Object.hasOwn(row, 'request') && Array.isArray(row.missingOps)
+            && ['missing_capability', 'synthesis_failed'].includes(row.gap_kind)) {
+          return receipt({ ticket_id: String(row.id), url: row.url ?? null, status: 'duplicate' });
+        }
+        return receipt({ ...row, status: 'duplicate' });
+      }
     }
     const result = { ticket_id: randomUUID(), url: pathToFileURL(filename).href, status: 'created' };
     const fd = await open(filename, 'a', 0o600);
@@ -140,9 +149,13 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     };
   }
   const completed = new Map();
-  return { submit(input) {
+  function validateInput(input) {
     const ticket = validateTicket(input);
     if (kind === 'github' && ticket.target_repo !== config.repo) throw Error('ticket target_repo differs from sink repo');
+    return ticket;
+  }
+  return { targetRepo: kind === 'github' ? config.repo : null, validate: validateInput, submit(input) {
+    const ticket = validateInput(input);
     return serial(`${kind}:${destination}`, async () => {
       const prior = completed.get(ticket.dedupe_key);
       if (prior) return { ...prior, status: 'duplicate' };
@@ -197,17 +210,18 @@ export async function fileFactoryTicket({ gap, request, worldSummary = {}, adver
       return { ...existing, duplicate: true, receipt: { ...existing.receipt, status: 'duplicate' } };
     }
     const ticket = validateTicket({ dedupe_key, gap_kind: gap.kind ?? gap.gap_kind,
-      target_repo: gap.targetRepo ?? 'softmax-universe/craftmax',
+      target_repo: delivery.targetRepo ?? gap.targetRepo ?? 'softmax-universe/craftmax',
       player_request: typeof request === 'string' ? request : request?.text ?? JSON.stringify(request),
       missing_ops: [...new Set(gap.missingOps ?? [])], advertised_ops: [...new Set(advertisedOps)],
       body_kind: bodyKind, summary: `[CraftMax gap] ${dedupe_key}`.slice(0, 256), created_at: new Date().toISOString() });
+    delivery.validate?.(ticket); // Local admission cannot leave a false unknown-write fence.
     const record = { id: `gap-${hash(dedupe_key).slice(0, 20)}-${state.tickets.length + 1}`, dedupe_key,
       gap_kind: ticket.gap_kind, gap, request, worldSummary, advertisedOps: ticket.advertised_ops,
       missingOps: ticket.missing_ops, status: 'submitting' };
     state.tickets.push(record); await save(stateFile, state);
     const result = receipt(await delivery.submit(ticket));
     record.id = result.ticket_id;
-    if (result.url) record.url = result.url;
+    if (result.url && !result.url.startsWith('file:')) record.url = result.url;
     record.receipt = result;
     record.status = 'pending'; await save(stateFile, state);
     return { ...record, duplicate: result.status === 'duplicate' };

@@ -2664,9 +2664,9 @@
   },
   "connector/ticket-sink.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "237152218eacea2434ceaa82b37a839eab06947da7e1d7d12e98b9e3445a4448",
-    "callsSignature": "78e448f00ef9a62b1709d36d9ecfbc645499a54f656f2a634976419a92a0e65c",
-    "callCount": 213,
+    "executableSignature": "a083893050eded7b8095365134e1d8722dfcb821a8b7eca8f13d6e1a3a18e526",
+    "callsSignature": "e4c6e1ef9913e77ff033104894883a9ffb68ab2a7b85b0c7972e7440c7ae4fcb",
+    "callCount": 222,
     "sendSites": [
       {
         "context": "<module>/jsonRequest",
@@ -2679,6 +2679,12 @@
         "callee": "send",
         "type": "CallExpression",
         "signature": "7b68a25a2df9647bed7da74bb3204fdfa829b6c09372d097e10da9c3a3495f93"
+      },
+      {
+        "context": "<module>/fileFactoryTicket",
+        "callee": "delivery.validate",
+        "type": "CallExpression",
+        "signature": "87b44afd20a5fc88d400ce2409aabb937d57e515387016ba0f59e88de8eecc7b"
       },
       {
         "context": "<module>/fileFactoryTicket/result",

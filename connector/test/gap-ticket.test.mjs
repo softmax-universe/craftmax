@@ -51,3 +51,41 @@ test('canonical webhook duplicate receipt keeps actual ticket ID and URL', async
   assert.equal(result.duplicate, true);
   assert.equal(result.receipt.status, 'duplicate');
 });
+test('legacy Factory file rows dedupe after local resolution without exposing local paths', async t => {
+  const options = await setup(t);
+  const { writeFile } = await import('node:fs/promises');
+  await writeFile(options.sink.path, JSON.stringify({ id: 'legacy-42', dedupe_key: 'craftmax:gap:mc.trade',
+    gap_kind: 'missing_capability', request: 'trade', missingOps: ['mc.trade'], status: 'submitting' }) + '\n');
+  const first = await fileFactoryTicket(options);
+  assert.equal(first.id, 'legacy-42');
+  assert.equal(first.duplicate, true);
+  assert.equal(first.url, undefined);
+  await refreshFactoryTickets({ stateFile: options.stateFile, advertisedOps: ['mc.trade'], notify: async () => {} });
+  assert.equal((await fileFactoryTicket(options)).id, 'legacy-42');
+  assert.equal((await readFile(options.sink.path, 'utf8')).trim().split('\n').length, 1);
+  const fresh = await fileFactoryTicket({ ...options, request: 'dance', gap: { kind: 'synthesis_failed' } });
+  assert.match(fresh.receipt.url, /^file:/);
+  assert.equal(fresh.url, undefined, 'local receipt stays local, not in player chat');
+});
+
+test('configured GitHub destination is resolved before journaling and local refusal creates no fence', async t => {
+  const options = await setup(t);
+  let creates = 0;
+  const sink = createTicketSink({ kind: 'github', repo: 'fixture/craftmax' }, {
+    fetchImpl: async (url, init) => {
+      assert.match(url, /repos\/fixture\/craftmax\/issues/);
+      if (!init.method) return Response.json([]);
+      creates++;
+      assert.equal(JSON.parse(JSON.parse(init.body).body.split('Capability-gap ticket:\n\n')[1]).target_repo, 'fixture/craftmax');
+      return Response.json({ number: 42, html_url: 'https://github.invalid/42' });
+    },
+  });
+  const previous = process.env.GITHUB_TOKEN; process.env.GITHUB_TOKEN = 'fixture-only';
+  t.after(() => { if (previous === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = previous; });
+  const result = await fileFactoryTicket({ ...options, sink });
+  assert.equal(result.id, '42'); assert.equal(creates, 1);
+  const refused = { ...options, stateFile: join(options.stateFile, '..', 'refused.json'),
+    sink: { validate() { throw Error('local refusal'); }, submit() { throw Error('must not send'); } } };
+  await assert.rejects(fileFactoryTicket(refused), /local refusal/);
+  await assert.rejects(readFile(refused.stateFile), { code: 'ENOENT' });
+});
