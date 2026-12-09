@@ -121,7 +121,7 @@ No live model/provider,
 production-host, staging, load or launch claim is made. No runtime source, corpus
 expectations or acceptance thresholds were changed for this requalification.
 
-## Latest main integration: current-source qualification incomplete
+## Owner-follow integration: historical failed requalification
 
 Independent exact-`cbd93385` cold review passed palette fidelity/impact and the
 real packaged-jar checks, but requested changes for the assembled merge tree:
@@ -147,8 +147,34 @@ Against this latest integration:
   this observation is not proof of the cause. No threshold, controller rule or
   unrelated process was changed. Owned Paper was stopped after both attempts.
 
-Required invariant: six genuinely successful current-source captures, exact-head
-independent approval and all six required green CI checks before matched-head
-squash merge. These remain outstanding; PR148 is not merged. Suggested next
-mechanism: retry on available disposable compute and retain actual stdout/stderr,
-then rerun the unchanged evidence checks. Never refresh hashes on old outputs.
+These failures were not counted as passes or relabelled. The later captures below
+resolve the current-source recording gap without changing acceptance thresholds.
+
+## Current assembled qualification
+
+Main `fab8928d` is integrated in `8be45686`; both census additions were retained.
+Merged worker notes were compacted under the unchanged token cap, preserving
+their linked contracts. No controller, fixture threshold or runtime policy was
+changed for requalification.
+
+- Adapter `./gradlew --no-daemon --max-workers=2 test jar`: 670 tests, zero
+  failures/errors/skips.
+- Guarded build/core/palette: 151/151 passed, no skips.
+- Affected driver palette/packaging/kit/census: 84/84 passed, no skips.
+- Doctor: 148 checks pass, three existing untouched note-section advisories.
+- All six public CLI executions listed above were genuinely rerun serially on
+  fresh owned Paper with the current jar. Every execution exited 0 with empty
+  stderr. The current JSONL contains their exact outputs and complete 641-path
+  manifests, checked before and after every execution. The unchanged D1b tests
+  pass 5/5. Prior successful and failed qualification remains in Git/documented
+  history, not substituted for this run.
+- Before recording, the PR merge-ref and branch source manifests were compared;
+  they agreed. Main was still `fab8928d` after recording.
+- Product roof at 150 ms added RTT: minor required 135.477, optional 190.198;
+  adult required 133.641, optional 188.482 blocks/min. All unchanged >=120/150
+  product gates pass. These are not the separate engineering/launch gate.
+- Owned Paper was stopped after capture; no live model/provider was used.
+
+Required invariant: exact-head independent approval and all six required green
+CI checks before matched-head squash merge. Those landing gates remain mandatory;
+local qualification is not permission to bypass them.
