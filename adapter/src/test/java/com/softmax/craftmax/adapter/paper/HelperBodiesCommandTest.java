@@ -357,6 +357,8 @@ class HelperBodiesCommandTest {
         ((com.softmax.craftmax.adapter.core.AwayWork)away.get(b)).returned();
         when(owner.isOnline()).thenReturn(true);
         bukkit.when(()->Bukkit.getPlayer(id)).thenReturn(owner);
+        helpers.handle(new Action("delegate-private-pose","mc.query",body,5,Map.of("what","owner"),grant),result::set);
+        assertEquals("authority_revoked",result.get().code());assertFalse(result.get().evidence().containsKey("owner_snapshot"));
         var movement=new AtomicReference<Result>();
         helpers.handle(new Action("delegate-move","mc.goto",body,5,Map.of("x",0,"y",77,"z",0),grant),movement::set);
         assertEquals("delegate-move",active.activeId(),String.valueOf(movement.get()));

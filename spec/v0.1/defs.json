@@ -311,8 +311,8 @@
         },
         "y": {
           "type": "number",
-          "minimum": -2048,
-          "maximum": 2047
+          "minimum": -30000000,
+          "maximum": 30000000
         },
         "z": {
           "type": "number",
@@ -445,7 +445,7 @@
         "yaw": {
           "type": "number",
           "minimum": -180,
-          "maximum": 180
+          "exclusiveMaximum": 180
         },
         "pitch": {
           "type": "number",
@@ -514,6 +514,33 @@
         }
       },
       "description": "Adapter-captured owner-only command context, version 1. Six-block selectable outline ray; entity is occluded by the first block. No custom names/prose."
+    },
+    "owner_cell": {
+      "description": "Integer cell containing owner feet, including flight outside build height.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "z": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        }
+      }
     }
   }
 }
