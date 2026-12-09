@@ -15,7 +15,6 @@ const bodySchema={type:'string',pattern:'^h_[0-9A-Za-z_-]+$',maxLength:72};
 const blockPattern='^[a-z0-9_.-]+:[a-z0-9_./-]+$';
 const resource=new RegExp(blockPattern);
 const point=p=>keys(p,axes)&&axes.every(k=>Number.isInteger(p[k])&&p[k]>=pointSchema.properties[k].minimum&&p[k]<=pointSchema.properties[k].maximum);
-const same=(a,b)=>point(a)&&axes.every(k=>a[k]===b[k]);
 const receipt=r=>r?.source==='adapter'&&typeof r.id==='string'&&r.id.length>0&&r.id.length<=256;
 const stopped=r=>receipt(r)&&r.result?.status==='done'&&r.result.code==='stopped';
 const resolved=c=>c.outcome==='removed'||c.outcome==='skipped';
@@ -46,23 +45,18 @@ function request(e) {
   return {...structuredClone(e),deadline_s:deadline};
 }
 function plan(e,origin) {
-  // Prefer the nearest remaining grid neighbour, not successive radial rings
-  // around the owner (rings repeatedly fly across an already-cleared layer).
-  // A full nearest search is needed only when a visited strip separates wings.
-  const remaining=new Map();
-  for(let x=e.min.x;x<=e.max.x;x++)for(let z=e.min.z;z<=e.max.z;z++)remaining.set(`${x},${z}`,{x,z});
-  let at=origin;const columns=[];
-  const compare=(a,b)=>(a.x-at.x)**2+(a.z-at.z)**2-((b.x-at.x)**2+(b.z-at.z)**2)||a.x-b.x||a.z-b.z;
-  while(remaining.size){
-    const adjacent=[[at.x,at.z],[at.x-1,at.z],[at.x+1,at.z],[at.x,at.z-1],[at.x,at.z+1]]
-      .map(([x,z])=>remaining.get(`${x},${z}`)).filter(Boolean);
-    const next=adjacent.length?adjacent.sort(compare)[0]:[...remaining.values()].reduce((a,b)=>compare(a,b)<=0?a:b);
-    columns.push(next);remaining.delete(`${next.x},${next.z}`);at=next;
-  }
-  const cells=[];
+  const cells=[];let at=origin;
   for(let y=e.max.y;y>e.floor;y--){
-    const layer=(e.max.y-y)%2?[...columns].reverse():columns;
-    for(const {x,z} of layer)cells.push({x,y,z,outcome:'pending',receipt:null});
+    const remaining=new Map();
+    for(let x=e.min.x;x<=e.max.x;x++)for(let z=e.min.z;z<=e.max.z;z++)remaining.set(`${x},${z}`,{x,z});
+    const compare=(a,b)=>(a.x-at.x)**2+(a.z-at.z)**2-((b.x-at.x)**2+(b.z-at.z)**2)||a.x-b.x||a.z-b.z;
+    while(remaining.size){
+      const adjacent=[[at.x,at.z],[at.x-1,at.z],[at.x+1,at.z],[at.x,at.z-1],[at.x,at.z+1]]
+        .map(([x,z])=>remaining.get(`${x},${z}`)).filter(Boolean);
+      const next=adjacent.length?adjacent.sort(compare)[0]:[...remaining.values()].reduce((a,b)=>compare(a,b)<=0?a:b);
+      cells.push({...next,y,outcome:'pending',receipt:null});
+      remaining.delete(`${next.x},${next.z}`);at=next;
+    }
   }
   return cells;
 }

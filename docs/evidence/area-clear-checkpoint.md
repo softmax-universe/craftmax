@@ -1,5 +1,62 @@
 # Whole-area clear qualification checkpoint (incomplete)
 
+## Second-run findings (not acceptance)
+
+Current work retains PR #174 and integrates main through `5837c19c`.
+
+- Bounded strips (at most eight contiguous same-layer cells) replace 4000 wire
+  round trips; the new 4000-cell regression failed before batching (4000 calls).
+- Found the prior 2300-cell stall: `filtered` was accepted by the operation
+  schema but rejected by the generic result schema, causing protocol reconnect
+  loops. `driver/test/clear-filter-wire.test.mjs` reproduced this failure and
+  now passes; generic evidence accepts the clear-specific skipped alternative
+  without widening fill/blueprint done evidence.
+- A taller preserved column exposed native approach-radius/occlusion refusal.
+  Added a failing-then-passing native side-approach regression and tightened
+  arrival radius, but this is NOT a complete physical fix: the latest creative
+  run still refused a later occluded air cell after filtering the column.
+- The survival run reached the bottom layer and refused `inventory_full` (the
+  fixture contains 66 dirt blocks; an Allay holds one 64-stack). This is honest
+  enforcement, not completion. The physical fixture now explicitly opts into
+  creative helpers; native break times/claim/reach/rate enforcement stay intact.
+  Neither this fixture nor the controller claims automatic survival unloading.
+- Raw unsuccessful commands are retained under `docs/evidence/area-clear/`.
+  `survival-inventory-refusal.tap.gz` and `creative-occlusion-refusal.tap.gz`
+  are failures, NOT passing or throughput evidence. No final scan/cancellation
+  or comparative 100-block benchmark has completed.
+- Independent cold review on `3f2daab4` returned REQUEST_CHANGES: unrelated
+  owner-follow recording drift, reversed native partial-receipt validation,
+  and later-layer nearest ordering. All three have edits/regressions now:
+  capability-scoped clear guide preserves owner-follow prompts, driver planning
+  matches native first-corner order, every layer recomputes nearest-first.
+  These edits still require new exact-head independent review. Judge telemetry
+  was submitted best-effort by the reviewer.
+- `repopt doctor . --run-probes`: 149 checks passed, three pre-existing section
+  warnings. Focused latest registration/controller/reverse-receipt: 29/29 pass.
+  Adapter full suite passed after exporting JAVA_HOME; later targeted AreaWork
+  suite passed. Guarded minds aggregate: 1468 tests, 1466 pass, one tool-docs
+  failure and one build-recovery timeout/cancel. Generated tool docs refreshed;
+  exact failed build/tool-doc cases reran successfully (see local TAP).
+- Full connector before the last offline-guide assertion update: 341 discovered,
+  334 pass, one stale guide equality assertion failed, six skipped. The stale
+  assertion is now replaced by capability-aware checks and passes focused.
+  Do not call this an all-green final aggregate. Driver full aggregate remains
+  unverified; previous review attempt timed out without a final summary.
+- GitHub PR checks and branch run listing returned only GitGuardian / no Actions
+  runs even after ready-for-review and push. Required protection still includes
+  regression-gate, regression-gate-physical, demo, repopt-hygiene, villager-pack,
+  require-job-timeouts; effective branch rules endpoint returned no extra rules.
+  Investigate missing PR-triggered runs; never manually dispatch full-soak PR CI.
+
+Required invariant: native authorized positive observations, honest progress,
+no uncertain replay, confirmed Stop before reuse. Suggested mechanism: bounded
+strip receipts/current-world reconciliation; improve native access planning
+rather than weakening LOS or pretending sparse omissions are air.
+
+Owned Paper stopped; MC/RCON/adapter ports verified closed before release.
+
+## Earlier run (historical, incomplete)
+
 Implementation source: `1526e7075129d5e4064c70fa12b1f3c04ec7080b`.
 PR: https://github.com/softmax-universe/craftmax/pull/174 (draft).
 

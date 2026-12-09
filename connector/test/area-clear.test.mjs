@@ -100,9 +100,9 @@ test('immediate snapshot, top-down nearest-column order, preserved floor and pag
   assert.ok(c.calls.every(a=>a.args.blocks[0]==='minecraft:dirt'));
   for(let i=1;i<cells.length;i++) {
     assert.ok(cells[i].y<=cells[i-1].y);
-    if(cells[i].y===6&&cells[i-1].y===6){
+    if(cells[i].y===cells[i-1].y){
       const distance=p=>(p.x-cells[i-1].x)**2+(p.z-cells[i-1].z)**2;
-      assert.equal(distance(cells[i]),Math.min(...cells.slice(i).filter(p=>p.y===6).map(distance)));
+      assert.equal(distance(cells[i]),Math.min(...cells.slice(i).filter(p=>p.y===cells[i].y).map(distance)));
     }
   }
   assert.throws(()=>m.status({body:other,job_id:initial.job_id}),{code:'not_found'});

@@ -18,8 +18,8 @@ capability must be enabled; `mc.stop` and `mc.query` must also be advertised.
   Native filtering happens only after the observation authorization gate.
 - Layers run top-down, beginning at the column nearest the fresh observed helper
   position. Within the first layer the next remaining nearest column is chosen
-  deterministically (x,z ties); later layers reverse that route to avoid a
-  return flight. Large jobs group up to eight contiguous same-layer cells per
+  deterministically (x,z ties); each later layer recomputes nearest-first
+  from the previous layer endpoint to avoid a return flight. Large jobs group up to eight contiguous same-layer cells per
   native child (small jobs remain single-cell). Each cell is matched by position
   to exactly one entry in its receipt; duplicate/foreign/missing entries fail closed.
 - The controller owns its body. Other bridge actions refuse busy, except
@@ -54,13 +54,15 @@ Offline:
     npm --prefix connector ci
     node --test connector/test/area-clear.test.mjs connector/test/aide2.test.mjs
 
-Owned disposable Paper (no live model): enable `CRAFTMAX_CLEAR_AREA=true` and
-`CRAFTMAX_CLAIM_RADIUS=16` when starting `demo/server.sh`, load its environment,
+Owned disposable Paper (no live model): enable `CRAFTMAX_CLEAR_AREA=true`,
+`CRAFTMAX_CREATIVE_HELPER=true` and `CRAFTMAX_CLAIM_RADIUS=16` when starting `demo/server.sh`, load its environment,
 then run `node --test connector/paper/area-clear.test.mjs`. The reference claim
 radius defaults to 8 (the unchanged 16x16 plot); the host can configure 8..64.
 A larger region is not permission to exceed a smaller configured claim.
 
-The physical test uses a 20x10x20 region containing dirt structures and stone
+The physical test explicitly uses creative helpers (not survival stock capacity
+acceptance). Survival Allays stop honestly when their single stack fills; there
+is no implicit unload/discard. The 20x10x20 region contains dirt structures and stone
 landmarks, real socket reconnect, an independent owner-packet scan and final
 RCON no-remaining-dirt check, then cancels a fresh solid patch during execution.
 The native break-time multiplier is not reduced. A same-server 100-dirt-cell

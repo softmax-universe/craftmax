@@ -33,7 +33,8 @@ export function planOptional(op, args) {
   for (let y = min.y; y <= max.y; y++) for (let x = min.x; x <= max.x; x++) for (let z = min.z; z <= max.z; z++) {
     if (!hollow || x === min.x || x === max.x || y === min.y || y === max.y || z === min.z || z === max.z) cells.push({ x, y, z });
   }
-  return cells.sort((a, b) => (op === 'mc.clear_area' ? b.y - a.y : a.y - b.y) || a.x - b.x || a.z - b.z);
+  const distance=p=>(p.x-args.x)**2+(p.z-args.z)**2;
+  return cells.sort((a, b) => (op === 'mc.clear_area' ? b.y-a.y || distance(a)-distance(b) : a.y-b.y) || a.x-b.x || a.z-b.z);
 }
 
 export function validateCompositeReceipt(op, args, cells, r) {

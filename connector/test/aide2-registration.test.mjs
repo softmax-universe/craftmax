@@ -122,6 +122,7 @@ test('registration is deterministic, isolated from caller mutation and free of i
   assert.doesNotMatch(encoded, /"\$ref"/);
   const offline = registration({ routes: new Map() });
   assert.deepEqual(offline.actuators, []);
-  assert.equal(offline.guide, registration(connector()).guide);
+  assert.doesNotMatch(offline.guide,/mc_clear ONCE/);
+  assert.match(registration(connector()).guide,/mc_clear ONCE/);
   assert.ok(sensor(offline, 'mc_query').pull);
 });

@@ -148,6 +148,7 @@ tls:
 away-work:
   minutes: ${CRAFTMAX_AWAY_MINUTES:-15}
   actions: ${CRAFTMAX_AWAY_ACTIONS:-100}
+creative-helper: ${CRAFTMAX_CREATIVE_HELPER:-false}
 optional-acts:
   clear_area: ${CRAFTMAX_CLEAR_AREA:-false}
   fill_area: ${CRAFTMAX_FILL_AREA:-false}
