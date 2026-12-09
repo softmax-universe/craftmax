@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: shipped
 priority: medium
 created: 2026-12-07
 source: monofuel/wayfolk@0db23d9 (goal.md, native/pasture_skills/, native/trade_skills/, native/structure_skills/portals.nim)
