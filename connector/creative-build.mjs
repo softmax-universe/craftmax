@@ -86,6 +86,13 @@ export class CreativeBuilds {
     if(error)throw error;
     return out;
   }
-  gone(body){const p=this.#pending.get(body);this.#pending.delete(body);void Promise.resolve(p?.cancel?.()).catch(()=>{});this.#bodies.get(body)?.halt('disconnected');}
+  gone(body){
+    const p=this.#pending.get(body),job=this.#bodies.get(body);
+    this.#pending.delete(body);this.#bodies.delete(body);
+    // Retain the old job's honest history, not its reservation on a new route.
+    // In particular, an unconfirmed scoped Stop must not trap emergency Stop
+    // behind the retired route's admission guard after this body reappears.
+    job?.halt('disconnected');void Promise.resolve(p?.cancel?.()).catch(()=>{});
+  }
   close(){this.#closed=true;for(const b of this.#pending.keys())this.gone(b);for(const j of this.#jobs.values()){j.halt('disconnected');void Promise.resolve(j.release?.()).catch(()=>{});}}
 }

@@ -179,6 +179,40 @@ test('settling cleanup never swallows or delays the native explicit Stop receipt
   assert.ok(e.applications.some(a=>a.method==='mc.stop'));
   assert.equal(b.builds.active(body),false);finish();
 });
+test('replacement retires refused scoped Stop custody but retains history and current-route emergency Stop',async t=>{
+  let approvals=0;
+  const lease='12345678-1234-1234-1234-123456789012';
+  const {start,status,w,b,e,c,relay}=await setup(t,{approve:()=>{
+    const first=++approvals===1;
+    return {previewLease:lease,context:contextFor(placements),valid:()=>true,refresh:async()=>!first};
+  }});
+  const respond=e.respond;
+  e.respond=async(ws,m)=>{
+    if(m.method==='mc.stop'&&m.params.preview_lease) {
+      ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'authority_revoked',note:'retired lease',evidence:{}}}));return;
+    }
+    return respond(ws,m);
+  };
+  const old=(await start()).result.result;
+  await until(()=>b.builds.status({body,job_id:old.job_id}).stop_unconfirmed&&e.applications.some(a=>a.method==='mc.stop'));
+  assert.equal(b.builds.active(body),true,'unconfirmed Stop still fences its original live route');
+  const previous=c.routes.get(body);
+  e.announce(e.latest,body);
+  await until(()=>c.routes.get(body)!==previous);
+  assert.equal(b.builds.active(body),false,'retired route cannot reserve the replacement body');
+  const retained=(await status(old.job_id)).result.value;
+  assert.equal(retained.done,false);assert.equal(retained.stop_unconfirmed,true,'history never fabricates a confirmed Stop');
+  const before=e.applications.filter(a=>a.method==='mc.stop').length;
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(stopped.result.result.source,'adapter');assert.equal(stopped.result.result.result.code,'stopped');
+  assert.equal(e.applications.filter(a=>a.method==='mc.stop').length,before+1);
+  assert.equal(e.applications.at(-1).params.preview_lease,undefined);
+  assert.equal(b.builds.status({body,job_id:old.job_id}).stop_unconfirmed,true);
+  w.stock['minecraft:oak_planks']=0;
+  const successor=(await start()).result.result;assert.notEqual(successor.job_id,old.job_id);
+  await until(()=>b.builds.status({body,job_id:successor.job_id}).status==='waiting-material');
+  assert.equal(b.builds.active(body),true);
+});
 test('route replacement invalidates approval lease and no pending continuation crosses generations',async t=>{
   const {start,w,b,e,c}=await setup(t);w.stock['minecraft:oak_planks']=0;
   const r=(await start()).result.result;await until(()=>b.builds.status({body,job_id:r.job_id}).status==='waiting-material');
