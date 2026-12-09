@@ -23,6 +23,9 @@
 - Adapter persistence: plugin `bodies.yml/classes.yml/safety.yml/opening.txt/actions.jsonl/villagers.yml/moderation.yml`. Never bypass moderation/owner-only delivery/killed latches; disconnect cancels without replay. Menu slot26 adapter Stop; villager click/say session-bound monotonic tokens; `/helper open` exclusion cancels in place (`switched_off`).
 - Owner-menu Stop: emit `body.stopped` (`owner_stop`, UUID `stop_epoch`) before runner cancellation receipts; rotate even idle/disconnected. `owner.stop_epoch` in appeared/state is stable across reconnect, new on body incarnation; runtime `mc.stop` does not rotate it.
 - Helper UX: permission-aware `/helper help`/Tab, configured spawn spelling/empty allowlist rejects; `HelperBodies` authorization/staff-only. `./gradlew test --tests '*HelperCommandTest'`.
+
+## Fixture profiles
+
 - Setup `AGENTS.md`, `docs/demo/`; conformance `driver/conformance/`, proxy `driver/src/faultproxy.mjs`; Fabric `adapter/fabric/README.md`, `demo/fabric-server.md`; survival `docs/survival-body-ops.md`; kit `demo/kit-selftest.md`.
 - Away: `minds/away/README.md`; current OWN17 `product-away` full replay, historical `reference-away` durable projection. Stop/summary/no stale outbox; product custody #296/#71. Fixture #30 `/helper away on|off` persistent opt-in; disconnect/tick/protection fences, offline claim-only movement,15min/100admissions. Restart without live protection actor fails closed until owner returns; no fixture job-resume/summary claim (#56/#57).
 - Border: `demo/mesh.md`, `demo/server.sh up|down|env|status --mesh`; two loopback Paper+Velocity (`--suite border`), release source before destination accepts; preserve wire ID/serialized hand, not entity UUID. No discovery/drain/crash-recovery claim.
@@ -36,6 +39,9 @@
 
 - Connector: `connector/README.md` (#41): multi-server WS, jitter reconnect/no uncertain replay/generation-fenced routes; `npm --prefix connector test`. Tickets/CM-1 sinks/digest same README. `connector/runtime/README.md` #41-A: pinned coglet surface-0.1 SDK/authenticated UID+PID Unix CBOR/durable receipts+grant epochs/local kill; this local reference binding does not change partner placement.
 - Product image: `ops/image/PRODUCT.md`, `connector/runtime/product/CONTRACT.md`: configVersion2/job schemaVersion1, pinned backend/recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements, drain-only updates. Foundation partial#46: `ops/image/README.md` owns packaging/identity/ledger/kill/manifest/install; fresh `IMAGE_EVIDENCE_DIR`, fake endpoints≠Paper/resume; hosted cutover is release work.
+
+## Product programs and contracts
+
 - Programs #88: opt-in `minds/programs/owner.js` reuses #54, trusted context `acts`; recorded owner move-block/come, come waits for real place receipt; exact Stop bypasses model/gate, only fresh world closes goals (`minds/programs/README.md`). Paper holds receipt delivery, not mutation; production/golem/#139 measurements separate. Learning reference: `minds/programs/LEARNING.md`; forestry `minds/core/forestry.README.md`.
 - Memory: `minds/memory/README.md` (atomic/fencing/dedupe/privacy); `evals/jobs/storage-paper.test.mjs`≠production reconciliation. Model-port cache: canonical schema snapshots only, never caller identity; retain mutation/overlap/boolean-schema regressions (`minds/test/model-port.test.js`), no recording refresh.
 - Reference recovery only: `docs/ideas/resume-from-state.md`, `minds/core/haul-resume.README.md`; fixed baseline, fresh stop+container/hand conservation, host-enforced exclusive inventories/immutable custody+claim revisions. No production #296/#71, T-LOAD pass, lease/SIGKILL/fleet claim.
@@ -55,6 +61,7 @@
 - Regression #70 `evals/gate/README.md`: `bash scripts/check.sh fast` offline always; full384 fresh owned Paper on non-prose/unknown diffs; known prose-only cheap success, main protection/demo require physical gate. `demo/kit.sh --selftest`: fixture outside archive; border external `CRAFTMAX_MESH_MANIFEST`, warm Velocity assets at image build/fresh mesh worlds from asset-only caches per variant/retain logs; never package launchers or excuse extra failing suite.
 - `bash coglets/minecraft-helper/check.sh` (`coglets/minecraft-helper/README.md`, isolated WASI/command-seat+actuator); `bash ops/image/check.sh`; `node --test ops/report/report.test.mjs`; owned Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs` (driver/Connector/minds deps).
 - Offline Wasm packaging only: `minds/wasm/README.md`, `docs/evidence/wasm-spike/`; deterministic/sibling-policy Cogent E2E `examples/cogent-e2e/`; SDK ws/ajv only `sdk/js/README.md`; voice `examples/voice-companion/`; quickstart `EULA=TRUE docker compose up --build`, disposable loopback/mandatory text gate.
+- Write-boundary custody: `adapter/custody/README.md` owns invariant/mechanisms/proof limits. Registered adapter candidate entry is wired; production grants/writers remain OFF. Partial native or sealed-mode modeled tests do not admit recovery. Full default/container/registration custody and instruction-to-action generation association remain unfinished; selected events cannot auto-grant successors. Original receipts, both chest halves and aliases remain mandatory. No schema/deploy/signing/soak change.
 
 - Legacy shim retired; native/WAMR guest and binding/adapter-kill coverage: `connector/runtime/`.
 - Retained-goal controls: `minds/memory/custody.README.md`; reference host/API, not production #296. Public custody lifecycle is separate from family reducer phases.

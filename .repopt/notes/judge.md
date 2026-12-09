@@ -19,8 +19,13 @@
 - Scoped memory: verify projection before tag removal, author-only private reads (including delegates), legacy authorless quarantine and exact shared scope matching. Reflection consolidation must not mix authors or promote visibility; checkpoints are not prompt APIs.
 - Fabric: require physical Allay conformance, not startup/mock proof; generic-use translation must still reach native callback/reach checks. Require private relocated dependencies and jar-only schema load; no copied core/wire. Fence exact originating Endpoint session during transport/server callback gaps, including after protection callbacks; validate stuck reason and state cadence. Fabric callbacks supplement, not replace, native owner-attributed mayInteract/spawn protection (target + placement support, before/after callbacks). Defer orphan discard beyond native tracking traversal and recheck custody; Stop must respect kill/opening latches. Native mock-port tests and packaged boot/hello are not physical Allay conformance (FB-4).
 
+- FL-1: preserve live metadata; flat registration schemas must accept dispatch's forms without dropping constraints.
 
 - Learning: test scope-preserving reflection reopen, shared owner scan caps, busy/away refusal and exact demo confirmation revocation; synthetic attestations are not native owner-edit proof.
+
+## Runtime and prompt review
+
+- Custody: `adapter/custody/README.md`. Listener/token/equality proof is insufficient. Refusal spares enforcement; coverage loss revokes. Grants stay OFF until full native/resume qualification. Registered-entry authentication is not continuous registry custody. Require one atomic candidate, no ledger→session cleanup, stable weak identities and non-loading native lookup. Incoming delayed actions must bind the instruction generation; selected events cannot auto-grant successors. Modeled sealed-ledger grants are not Paper acceptance.
 
 - Prompt hygiene: test schema/action/shared-def/catalog drift, hint routing plus legacy/new recording separation, and reflection disk reopen/world-prose projection. Reflection hints may evict; never clear controller bans/dedupe to manufacture repeated-failure tests. Mechanics sources must exclude later-version copper tools.
 
@@ -62,7 +67,7 @@
 - **Partner & boundary audit:**
   1. Reject any change that leaks internal architecture into `docs/integration.md`, `docs/interface.md`, or `docs/demo/wire.md`, re-adds the host server-facing duplicates to `docs/design.md`, or copies partner-confidential text without authorization.
   2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.
-  3. Verify `repopt doctor . --run-probes --quiz` passes with zero errors and zero warnings (`docs/ideas/README.md` index in sync, valid YAML frontmatter, `.repopt/notes/*.md <= 4,000` tokens, and dead ends preserved as `passed`, `weak-evidence`, or `rejected` with rationale), and verify 1-PR leaf decomposition (never 3–6 sequential PRs/reviews/deploys bundled onto one worker card; leaf `max_runs = 6–10`, thin rollup/cutover `max_runs = 16–20` only when unavoidable), native `merge_queue` waits with a `>= 3h` backstop when queued (never 30–60m `timer` polls), and leaf completion on `main` merge without coupling to live daemon/release deploys.
+  3. Require `repopt doctor . --run-probes --quiz` with zero errors/warnings: ideas index/frontmatter, notes<=4,000 tokens, dead-end rationales. One-PR leaves use6–10 runs; unavoidable rollups16–20. Queued merges use native `merge_queue` waits with>=3h backstop, never short timer polls. Close on main merge, independently of live deployment.
 
 
 ## Packaging and replay
@@ -82,6 +87,9 @@
 
 - Creative figures: use `minds/test/creative-design.test.js`; reject one-box/all-one-material cow and deleted legs/head/wings/canopy/back, not just changed render hashes. Draft palette IDs do not imply executor acceptance, stock or approval; verify explicit-origin conversion and revision/bill tamper controls.
 
+## Custody boundary qualification
+
+- Custody: `adapter/custody/README.md`. Retain map views/iterators/decorators BEFORE admission; execute actual removals/equal entry writes. Resolve fixed AND terminal owner resources without binding entity values. Test unbound/late publication, pre-super/static identity, exceptions/hidden callbacks. Opaque scopes fence finally/returns and stop epochs on binding overlap. Scoped fences spare detached snapshots/unrelated owners and target copy destinations. Authenticate pinned definitions by transformer input + defining-loader identity, not inherited resources/namespaces. Require retained pre-lease method-reference/reflected bulk-writer negatives, with loss before callbacks. Palette/owning-edge proof needs actual Paper; stripped layouts are not native execution. Project ancestry without leasing moving entities; fixed edges cannot borrow terminal helper permits. Counts controlling AIR shortcuts are authoritative. Failed multi-root preflight/admission publishes nothing; completed reentrant writes/binding changes must reject stale plans. Boxed primitive reflection/VarHandles are not references; symbolic field lookup must not resolve unrelated optional types. Registry proof must pin hash helpers and validate bucket placement, complete chains and both native identities; deny resize/markers/cycles. Partial-native grants are not complete lifecycle/resume custody. Model IDs must fence namespace/path, String caches/full backing and static interpretation, with independent consumers and publication/removed-alias controls.
 ## Required owner delivery
 
 - Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring is not real Paper proof; no partner approval prerequisite (David authorization).

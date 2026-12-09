@@ -1,0 +1,50 @@
+{
+  "result": "event-only-custody-disproved",
+  "productionGrants": false,
+  "serverSha256": "c64fb7dbc95cd15aa0b7460a5b1e117eef5ee91c4e6fa7a8f1fe6487b6c31507",
+  "operations": [
+    [
+      "fixture-replace-left",
+      "{}"
+    ],
+    [
+      "fixture-replace-right",
+      "{}"
+    ],
+    [
+      "equipment-identical",
+      "{}"
+    ],
+    [
+      "pdc-identical",
+      "{}"
+    ],
+    [
+      "pdc-remove",
+      "{}"
+    ],
+    [
+      "pdc-copyTo",
+      "{}"
+    ]
+  ],
+  "observations": [
+    "control=InventoryMoveItemEvent cancelled=true observed=1",
+    "operation=fixture-replace-left events={}",
+    "identity-replaced=left contents-identical=true",
+    "operation=fixture-replace-right events={}",
+    "identity-replaced=right contents-identical=true",
+    "operation=equipment-identical events={}",
+    "operation=pdc-identical events={}",
+    "operation=pdc-remove events={}",
+    "operation=pdc-copyTo events={}",
+    "PASS negative-qualification eventClasses=421 handlerLists=363 server=1.21.8-60-29c8822 (MC: 1.21.8) productionGrants=false"
+  ],
+  "cleanupVerified": true,
+  "scope": "Fresh disposable loopback Paper; stopped after probe; not a custody grant or production qualification.",
+  "sourceSha256": {
+    "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEventProbe.java": "3b26ee16f34650c52bd15366f23bec68813b5af87f9cc03e0978fe10938e3423",
+    "adapter/src/conformance/java/com/softmax/craftmax/fixture/ProtectionFixture.java": "979864c1c9cf92dd60d11d0a173e0696d2e7ab5bb2284809dbdea0ea12c0a191",
+    "adapter/custody/probe_events.py": "cef9db8898bc6cae1c8e5f18bf3cb012ef9b054214f7d32f08f444c4b7f57c95"
+  }
+}

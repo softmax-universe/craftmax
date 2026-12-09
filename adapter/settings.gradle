@@ -1,1 +1,3 @@
 rootProject.name = 'craftmax-adapter'
+// Test-only linkage to the optional bootstrap monitor; never shaded into the plugin.
+include ':custody'

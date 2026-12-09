@@ -134,7 +134,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 Body b = bodies.get(id);
                 if (b == null || !valid(id, b.owner)) return;
                 Map<String,Object> data = grounding(b); data.put("job", job); data.put("params", params);
-                if (b.region != null) { data.put("region", b.region.wire()); b.region = null; }
+                if (b.region != null) { b.inventory.beginInstruction(); data.put("region", b.region.wire()); b.region = null; }
                 emit("menu.chosen", b, data);
             }
             public void stop(String id) {
@@ -417,7 +417,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (a.op().equals("mc.stop")) { menus.closeBody(b.id); if (previews!=null) previews.stop(a); }
         // Never relabel an executing task with a rejected incoming action.
         if (a.op().equals("mc.stop") || b.runner.activeId()==null) { b.delegatedAction=a.delegation(); b.previewLease=a.previewLease(); }
-        b.runner.submit(a, audited);
+        HelperTaskCustody.submit(b.inventory, b.runner, a, audited);
         if (a.id().equals(b.runner.activeId())) {
             b.visualAction = a.op();
             b.statusText = HelperHud.describeAction(a);
@@ -816,7 +816,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             data.put("owner_pos", point(speaker.getLocation()).wire());
             // Delegates retain legacy speaker grounding, never receive the owner's gaze.
             if (!b.owner.equals(owner)) data.put("looking_at",OwnerSnapshot.legacyLookingAt(speaker));
-            if (b.owner.equals(owner) && b.region != null) { data.put("region", b.region.wire()); b.region = null; }
+            if (b.owner.equals(owner) && b.region != null) { b.inventory.beginInstruction(); data.put("region", b.region.wire()); b.region = null; }
             emit("mc.heard", b, data);
         }
     }

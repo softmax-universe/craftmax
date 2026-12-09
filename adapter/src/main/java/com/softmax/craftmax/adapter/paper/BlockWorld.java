@@ -190,20 +190,28 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                 p.sendBlockDamage(at(a).getLocation(),fraction,entity.getEntityId());
     }
     public Result commit(Action a,String original, BooleanSupplier active) {
-        if (terrain == null) return commitLocal(a, original, active);
-        try { return terrain.commit(a, terrainPort, () -> commitLocal(a, original, active)); }
+        CustodyTransaction transaction=inventory.transaction();
+        if (terrain == null) return commitLocal(a, original, active,transaction);
+        try { return terrain.commit(a, terrainPort, () -> commitLocal(a, original, active,transaction)); }
         catch (RuntimeException e) {
             terrainFailure.accept(e);
             return new Result("failed", "interrupted", "disposable terrain uncertainty; discard run", Map.of());
         }
     }
-    private Result commitLocal(Action a,String original, BooleanSupplier active) {
+    private Result commitLocal(Action a,String original,BooleanSupplier active,CustodyTransaction transaction) {
+        try { return commitObserved(a,original,active,transaction); }
+        catch(CustodyGuard.Refused refused) {
+            return new Result("failed","interrupted","exclusive custody lost",Map.of());
+        }
+    }
+    private Result commitObserved(Action a,String original,BooleanSupplier active,CustodyTransaction transaction) {
+        transaction.requireValid();
         String refusal=check(a,original);
         if(refusal!=null) return new Result("failed","interrupted",refusal,Map.of());
         Block b=at(a); Player p=owner.get();
         boolean dig=a.op().equals("mc.dig");
         boolean creativeMode = creative();
-        ItemStack[] before=inventory.snapshot(); BlockState old=b.getState();
+        ItemStack[] before=inventory.snapshot(), observed=HelperInventory.cloneSlots(before); BlockState old=b.getState();
         Material material=dig ? Material.AIR : Material.matchMaterial((String)a.args().get("block"));
         ItemStack used=dig ? new ItemStack(b.getType())
             : (creativeMode ? new ItemStack(material, 1) : before[HelperInventory.find(before, material, true)].clone());
@@ -216,26 +224,41 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                 // Normal placement listeners inspect the proposed block during their callback.
                 Block against = support(a, b);
                 if (against == null) against = b.getRelative(BlockFace.DOWN);
-                if(dig) b.setType(material,false);
-        else if(creativeMode) b.setBlockData(orientedData(material, a), false);
-        else b.setType(material,false);
+                // Build/orient outside the permit; the exact transaction still
+                // rejects a callback or preparation-time custody change.
+                var previewData=creativeMode ? orientedData(material,a) : null;
+                transaction.commit(()->{
+                    if(creativeMode) applyData(b,previewData);
+                    else applyType(b,material);
+                });
                 var proposed=b.getBlockData();
                 BlockPlaceEvent event=new BlockPlaceEvent(b,old,against,used,p,true,EquipmentSlot.HAND);
                 try { Bukkit.getPluginManager().callEvent(event); }
-                finally { if(b.getBlockData().equals(proposed)) old.update(true,false); }
+                finally {
+                    // Equality cannot restore authority over a foreign replacement.
+                    transaction.requireValid();
+                    if(b.getBlockData().equals(proposed)) transaction.commit(()->restore(old));
+                }
                 if(event.isCancelled() || !event.canBuild()) return new Result("failed","interrupted","protection refused",Map.of());
             }
         }
         // Protection callbacks can move the owner/body, edit claims, blocks or the hand.
         refusal=check(a,original);
         if(!active.getAsBoolean() || !entity.isValid() || refusal!=null || !Arrays.equals(before,inventory.snapshot())) return new Result("failed","interrupted","world changed during callback",Map.of());
-        if(dig) b.setType(material,false);
-        else if(creativeMode) b.setBlockData(orientedData(material, a), false);
-        else b.setType(material,false);
-        if(!creativeMode) {
+        if(creativeMode) {
+            var finalData=dig ? null : orientedData(material,a);
+            transaction.commit(()->{
+                if(dig) applyType(b,material);
+                else applyData(b,finalData);
+            });
+        } else {
             if(dig) HelperInventory.receive(before,new ItemStack(old.getType()),1);
             else HelperInventory.remove(before,used,1);
-            inventory.write(before);
+            HelperInventory.Prepared prepared=inventory.prepare(before);
+            if(!active.getAsBoolean() || !entity.isValid() || check(a,original)!=null || !Arrays.equals(observed,inventory.snapshot()))
+                return new Result("failed","interrupted","world changed during preparation",Map.of());
+            inventory.commitNative(prepared,transaction,()->applyType(b,material));
+            inventory.publishEquipment();
         }
         rememberMutation(b);
         // Vanilla equipment detection ignores count-only differences. Publish the actual
@@ -247,6 +270,11 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         evidence.put("changed",List.of(Map.of("pos",Map.of("x",b.getX(),"y",b.getY(),"z",b.getZ()),"from",old.getType().getKey().toString(),"to",material.getKey().toString())));
         evidence.put("held",held()); return new Result("done",dig?"broken":"placed","",evidence);
     }
+    // Exact private native anchors. No protection, preparation or publication
+    // callback belongs between these setters and their corresponding permit.
+    private static void applyType(Block block,Material material) { block.setType(material,false); }
+    private static void applyData(Block block,org.bukkit.block.data.BlockData data) { block.setBlockData(data,false); }
+    private static void restore(BlockState old) { old.update(true,false); }
     void rememberMutation(Block block) {
         Location target = block.getLocation();
         recentTargets.remove(target);
@@ -386,8 +414,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             case POTATOES -> Material.POTATO; case BEETROOTS -> Material.BEETROOT_SEEDS; default -> null; };
     }
     /** Standard protection events see the proposed block, then exact snapshots are rechecked. */
-    private String survivalChange(Block b, org.bukkit.block.data.BlockData desired, ItemStack used,
-                                  ItemStack[] before, ItemStack[] after, boolean dig, BooleanSupplier active) {
+    private String survivalChange(CustodyTransaction transaction,Block b,org.bukkit.block.data.BlockData desired,ItemStack used,
+                                  ItemStack[] before,ItemStack[] after,boolean dig,BooleanSupplier active) {
+        transaction.requireValid();
         if(!active.getAsBoolean()) return "interrupted";
         Block current=survivalBlock(b.getX(),b.getY(),b.getZ(),active);
         Player p=owner.get();
@@ -402,10 +431,13 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         } else {
             Block support=survivalBlock(b.getX(),b.getY()-1,b.getZ(),active);
             if(support==null) return "not_in_claim";
-            b.setBlockData(desired,false);
+            transaction.commit(()->applyData(b,desired));
             BlockPlaceEvent event=new BlockPlaceEvent(b,old,support,used,p,true,EquipmentSlot.HAND);
             try { Bukkit.getPluginManager().callEvent(event); }
-            finally { if(b.getBlockData().equals(desired)) old.update(true,false); }
+            finally {
+                transaction.requireValid();
+                if(b.getBlockData().equals(desired)) transaction.commit(()->restore(old));
+            }
             if(event.isCancelled() || !event.canBuild()) return "protected";
         }
         // Callbacks can stop/kill, edit either cell, revoke the claim or change inventory.
@@ -416,7 +448,12 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
            !b.getBlockData().equals(original) || !survivalVisible(b,reach()) ||
            !Arrays.equals(before,inventory.snapshot())) return "target_changed";
         if(!active.getAsBoolean()) return "interrupted";
-        b.setBlockData(desired,false); inventory.write(after);
+        HelperInventory.Prepared prepared=inventory.prepare(after);
+        if(!active.getAsBoolean() || !entity.isValid() || owner.get()!=p || !p.isOnline() || p.getWorld()!=entity.getWorld() ||
+           survivalBlock(b.getX(),b.getY(),b.getZ(),active)==null || !b.getBlockData().equals(original) ||
+           !survivalVisible(b,reach()) || !Arrays.equals(before,inventory.snapshot())) return "target_changed";
+        inventory.commitNative(prepared,transaction,()->applyData(b,desired));
+        inventory.publishEquipment();
         rememberMutation(b);
         return null;
     }
@@ -426,7 +463,12 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         return a==survivalAction && a.op().equals("mc.harvest") ? Map.of("changed",survivalHarvested,"replanted",survivalReplanted) : Map.of();
     }
     public Result commit(Action a,BooleanSupplier active) {
+        try { return commitSurvival(a,active,inventory.transaction()); }
+        catch(CustodyGuard.Refused refused) { return survivalRefusal("interrupted"); }
+    }
+    private Result commitSurvival(Action a,BooleanSupplier active,CustodyTransaction transaction) {
         survivalAction=a; survivalHarvested=0; survivalReplanted=0;
+        transaction.requireValid();
         if(!active.getAsBoolean()) return null;
         if(a.op().equals("mc.torch")) {
             List<Block> nearby=survivalNearby(active);
@@ -446,7 +488,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                 var floorData=floor.getBlockData();
                 ItemStack[] after=HelperInventory.cloneSlots(before);
                 if(!creativeMode) HelperInventory.remove(after,new ItemStack(Material.TORCH),1);
-                String refusal=survivalChange(b,Material.TORCH.createBlockData(),new ItemStack(Material.TORCH),before,after,false,
+                String refusal=survivalChange(transaction,b,Material.TORCH.createBlockData(),new ItemStack(Material.TORCH),before,after,false,
                     ()->active.getAsBoolean() && survivalBlock(floor.getX(),floor.getY(),floor.getZ(),active)!=null && floor.getBlockData().equals(floorData) &&
                         entity.getWorld().getNearbyEntities(box,e->e.getBoundingBox().overlaps(box)).isEmpty());
                 if(refusal!=null) return survivalRefusal(refusal);
@@ -486,14 +528,14 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                     if(next>=worn[hoe].getType().getMaxDurability()) worn[hoe]=null;
                     else { damage.setDamage(next); worn[hoe].setItemMeta(damage); }
                 }
-                String refusal=survivalChange(soil,Material.FARMLAND.createBlockData(),before[hoe],before,worn,false,
+                String refusal=survivalChange(transaction,soil,Material.FARMLAND.createBlockData(),before[hoe],before,worn,false,
                     ()->active.getAsBoolean() && survivalBlock(x,y+1,z,active)!=null && plant.getBlockData().equals(plantBefore));
                 if(refusal!=null) return survivalRefusal(refusal);
                 before=inventory.snapshot();
             }
             if(!plant.getType().isAir()) return survivalRefusal("target_changed");
             ItemStack[] after=HelperInventory.cloneSlots(before); HelperInventory.remove(after,new ItemStack(seed),1);
-            String refusal=survivalChange(plant,crop.createBlockData(),new ItemStack(seed),before,after,false,
+            String refusal=survivalChange(transaction,plant,crop.createBlockData(),new ItemStack(seed),before,after,false,
                 ()->active.getAsBoolean() && survivalBlock(x,y,z,active)!=null && soil.getType()==Material.FARMLAND && plant.getType().isAir());
             if(refusal!=null) return new Result("failed","interrupted",refusal,Map.of());
             return new Result("done","sown","",Map.of("pos",Map.of("x",x,"y",y,"z",z),"seed",seed.getKey().toString()));
@@ -515,14 +557,14 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                     if(HelperInventory.receive(after,drop,drop.getAmount())!=drop.getAmount())
                         return new Result(changed==0?"rejected":"failed",changed==0?"inventory_full":"interrupted","crop drops do not fit",Map.of("changed",changed,"replanted",replanted));
                 }
-                String refusal=survivalChange(b,Material.AIR.createBlockData(),new ItemStack(Material.AIR),before,after,true,active);
+                String refusal=survivalChange(transaction,b,Material.AIR.createBlockData(),new ItemStack(Material.AIR),before,after,true,active);
                 if(refusal!=null) return new Result(changed==0?"rejected":"failed",changed==0?refusal:"interrupted","harvest refused",Map.of("changed",changed,"replanted",replanted));
                 changed++; survivalHarvested=changed;
                 if(!active.getAsBoolean()) return null;
                 before=inventory.snapshot(); after=HelperInventory.cloneSlots(before);
                 if(HelperInventory.remove(after,new ItemStack(seed),1)!=1)
                     return new Result("failed","interrupted","harvested but missing seed for replant",Map.of("changed",changed,"replanted",replanted));
-                refusal=survivalChange(b,crop.createBlockData(),new ItemStack(seed),before,after,false,
+                refusal=survivalChange(transaction,b,crop.createBlockData(),new ItemStack(seed),before,after,false,
                     ()->active.getAsBoolean() && survivalBlock(soil.getX(),soil.getY(),soil.getZ(),active)!=null && soil.getType()==Material.FARMLAND);
                 if(refusal!=null) return new Result("failed","interrupted","harvested but replant refused",Map.of("changed",changed,"replanted",replanted));
                 replanted++; survivalReplanted=replanted;

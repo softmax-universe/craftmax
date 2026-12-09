@@ -1,0 +1,74 @@
+plugins {
+    id 'java'
+    id 'com.gradleup.shadow' version '8.3.9'
+}
+group = 'com.softmax.craftmax'
+version = '0.1.0'
+repositories { mavenCentral() }
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }
+dependencies {
+    implementation 'org.ow2.asm:asm:9.7.1'
+    implementation 'org.ow2.asm:asm-commons:9.7.1'
+    implementation 'org.ow2.asm:asm-tree:9.7.1'
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'it.unimi.dsi:fastutil:8.5.15'
+    testImplementation 'org.apache.commons:commons-lang3:3.17.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+test {
+    useJUnitPlatform()
+    jvmArgs '--add-opens=java.base/java.util=ALL-UNNAMED', '--add-opens=java.base/java.lang=ALL-UNNAMED', '--add-opens=java.base/java.util.concurrent=ALL-UNNAMED'
+    testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat 'full' }
+}
+jar {
+    archiveFileName = 'craftmax-custody-monitor-plain.jar'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+shadowJar {
+    archiveFileName = 'craftmax-custody-monitor.jar'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    relocate 'org.objectweb.asm', 'com.softmax.craftmax.custody.shaded.asm'
+    manifest { attributes('Premain-Class': 'com.softmax.craftmax.custody.agent.CustodyAgent',
+        'Can-Redefine-Classes': 'false', 'Can-Retransform-Classes': 'true') }
+}
+test {
+    dependsOn shadowJar
+    systemProperty 'custody.agent', tasks.shadowJar.archiveFile.get().asFile.absolutePath
+    // TMPDIR is not guaranteed on hosted runners. Keep child-JVM logs in an
+    // owned test directory when the caller has not supplied a scratch root.
+    def scratch = System.getenv('TMPDIR') ?: layout.buildDirectory.dir('tmp/test').get().asFile.absolutePath
+    environment 'TMPDIR', scratch
+    doFirst { file(scratch).mkdirs() }
+}
+
+// Separate opt-in partial-native qualification harness. No test-support class
+// or granting test ledger is included in either production monitor jar.
+sourceSets {
+    nativeProbe {
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += sourceSets.main.output + configurations.runtimeClasspath
+    }
+}
+tasks.register('nativeProbeJar', Jar) {
+    dependsOn nativeProbeClasses, shadowJar
+    archiveFileName = 'craftmax-custody-native-probe.jar'
+    from sourceSets.nativeProbe.output
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    manifest { attributes('Premain-Class': 'com.softmax.craftmax.custody.probe.NativeProbeAgent',
+        'Can-Redefine-Classes': 'false', 'Can-Retransform-Classes': 'true') }
+}
+
+// Opt-in real pinned input; never download/run a server from unit tests.
+tasks.register('paperTransformProbe', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.softmax.craftmax.custody.PinnedPaperTransformProbe'
+    doFirst {
+        args providers.gradleProperty('paperJar').get(), providers.gradleProperty('paperLibraries').get()
+    }
+}

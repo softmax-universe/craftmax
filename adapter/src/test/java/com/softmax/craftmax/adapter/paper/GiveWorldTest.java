@@ -42,6 +42,9 @@ class GiveWorldTest {
         when(material.getKey()).thenReturn(NamespacedKey.minecraft("dirt"));
         when(item.getType()).thenReturn(material); when(item.getAmount()).thenReturn(12); when(item.clone()).thenReturn(item);
         when(helper.snapshot()).thenReturn(new ItemStack[]{item});
+        when(helper.transaction()).thenAnswer(i->new CustodyTransaction(helper,()->null));
+        doAnswer(i->{ ((Runnable)i.getArgument(2)).run(); return null; })
+            .when(helper).commitNative(any(),any(),any());
         when(recipient.getStorageContents()).thenReturn(new ItemStack[36]);
         when(bottom.getStorageContents()).thenReturn(Arrays.copyOf(new ItemStack[]{item},9));
         bukkit=mockStatic(Bukkit.class); bukkit.when(Bukkit::getPluginManager).thenReturn(plugins);
@@ -52,13 +55,13 @@ class GiveWorldTest {
         port=new ContainerWorld(body,helper,()->owner,l->claimed.get());
     }
     @AfterEach void close() { items.close(); bukkit.close(); materials.close(); }
-    void noWrites() { verify(recipient,never()).setStorageContents(any()); verify(helper,never()).write(any()); }
+    void noWrites() { verify(recipient,never()).setStorageContents(any()); verify(helper,never()).commitNative(any(),any(),any()); }
     @Test void commitOffersBothProtectionSurfacesAndReturnsGiven() {
         Result result=port.commit(action,active::get);
         assertEquals("given",result.code()); assertEquals(12,result.evidence().get("given"));
         verify(plugins).callEvent(isA(PlayerInteractEntityEvent.class));
         verify(plugins).callEvent(isA(InventoryOpenEvent.class)); verify(plugins).callEvent(isA(InventoryClickEvent.class));
-        verify(recipient).setStorageContents(any()); verify(helper).write(any());
+        verify(recipient).setStorageContents(any()); verify(helper).commitNative(any(),any(),any());
     }
     @Test void offlineCrossWorldReachAndBothClaimsRefuseWithoutWrites() {
         when(owner.isOnline()).thenReturn(false); assertEquals("no_owner_online",port.check(action));

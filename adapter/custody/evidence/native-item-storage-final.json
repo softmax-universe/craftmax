@@ -1,0 +1,102 @@
+{
+  "result": "partial-native-fences-with-pdc-graph",
+  "productionGrants": false,
+  "serverSha256": "c64fb7dbc95cd15aa0b7460a5b1e117eef5ee91c4e6fa7a8f1fe6487b6c31507",
+  "operations": [
+    [
+      "fixture-replace-left",
+      "{}"
+    ],
+    [
+      "fixture-replace-right",
+      "{}"
+    ],
+    [
+      "equipment-identical",
+      "{}"
+    ],
+    [
+      "pdc-identical",
+      "{}"
+    ],
+    [
+      "pdc-remove",
+      "{}"
+    ],
+    [
+      "pdc-copyTo",
+      "{}"
+    ]
+  ],
+  "observations": [
+    "control=InventoryMoveItemEvent cancelled=true observed=1",
+    "native-unrelated=detached-chest-snapshots state=HELD oldValid=true generation=1 sequence=0 attempts=0 reason=acquired",
+    "native-unrelated=other-world-cell state=HELD oldValid=true generation=2 sequence=0 attempts=0 reason=acquired",
+    "native-grant=fixture-replace-left state=HELD oldValid=true generation=3 sequence=0 attempts=0 reason=acquired",
+    "native-revoked=fixture-replace-left state=LOST oldValid=false generation=3 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/block/CraftBlock.setType(Lorg/bukkit/Material;Z)V:targetedSemantic",
+    "operation=fixture-replace-left events={}",
+    "identity-replaced=left contents-identical=true",
+    "native-grant=fixture-replace-right state=HELD oldValid=true generation=4 sequence=0 attempts=0 reason=acquired",
+    "native-revoked=fixture-replace-right state=LOST oldValid=false generation=4 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/block/CraftBlock.setType(Lorg/bukkit/Material;Z)V:targetedSemantic",
+    "operation=fixture-replace-right events={}",
+    "identity-replaced=right contents-identical=true",
+    "native-unrelated=other-equipment state=HELD oldValid=true generation=5 sequence=0 attempts=0 reason=acquired",
+    "native-grant=equipment-identical state=HELD oldValid=true generation=6 sequence=0 attempts=0 reason=acquired",
+    "native-revoked=equipment-identical state=LOST oldValid=false generation=6 sequence=1 attempts=1 reason=foreign write at net/minecraft/world/entity/EntityEquipment.set(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;:targetedSemantic",
+    "operation=equipment-identical events={}",
+    "native-grant=pdc-identical state=HELD oldValid=true generation=7 sequence=0 attempts=0 reason=acquired",
+    "native-revoked=pdc-identical state=LOST oldValid=false generation=7 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.set(Lorg/bukkit/NamespacedKey;Lorg/bukkit/persistence/PersistentDataType;Ljava/lang/Object;)V:targetedSemantic",
+    "operation=pdc-identical events={}",
+    "native-grant=pdc-remove state=HELD oldValid=true generation=8 sequence=0 attempts=0 reason=acquired",
+    "native-revoked=pdc-remove state=LOST oldValid=false generation=8 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.remove(Lorg/bukkit/NamespacedKey;)V:targetedSemantic",
+    "operation=pdc-remove events={}",
+    "native-grant=pdc-copyTo state=HELD oldValid=true generation=9 sequence=0 attempts=0 reason=acquired",
+    "native-revoked=pdc-copyTo state=LOST oldValid=false generation=9 sequence=1 attempts=1 reason=foreign write at org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer.copyTo(Lorg/bukkit/persistence/PersistentDataContainer;Z)V:targetedSemantic",
+    "operation=pdc-copyTo events={}",
+    "native-unrelated=other-pdc-and-copy-source state=HELD oldValid=true generation=10 sequence=0 attempts=0 reason=acquired",
+    "native-helper=exact-pdc-commit state=HELD oldValid=true generation=11 sequence=2 attempts=0 reason=helper write",
+    "native-alias-fenced=retained-pdc-byte-array-ABA state=LOST oldValid=false generation=12 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.run()V#28:array",
+    "native-alias-fenced=nested-int-array-identical state=LOST oldValid=false generation=13 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#31:array",
+    "native-alias-fenced=nested-long-array-identical state=LOST oldValid=false generation=14 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#32:array",
+    "native-alias-fenced=fastutil-key-backing-array-identical state=LOST oldValid=false generation=15 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#33:array",
+    "native-alias-fenced=fastutil-value-backing-array-identical state=LOST oldValid=false generation=16 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#33:array",
+    "native-alias-fenced=removed-old-nested-byte-array state=LOST oldValid=false generation=17 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#35:array",
+    "native-alias-fenced=retained-list-iterator-identical state=LOST oldValid=false generation=18 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#36:call:java/util/ListIterator.set(Ljava/lang/Object;)V",
+    "native-alias-fenced=retained-pdc-map-reference-identical state=LOST oldValid=false generation=19 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.$craftmax$custody$indirect$0(Ljava/util/Map;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;#0:call:java/util/Map.put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+    "native-alias-fenced=reflected-pdc-map-identical state=LOST oldValid=false generation=20 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#42:call:java/lang/reflect/Method.invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;",
+    "native-alias-fenced=raw-pdc-map-iterator-remove state=LOST oldValid=false generation=21 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeGraphChecks(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;)V#44:call:java/util/Iterator.remove()V",
+    "native-item=actual-empty-prototype-identical-count state=LOST oldValid=false generation=22 sequence=1 attempts=1 reason=foreign write at com/softmax/craftmax/fixture/CustodyEventProbe.nativeItemStorageChecks(Ljava/lang/Object;)V#3:call:java/lang/reflect/Field.setInt(Ljava/lang/Object;I)V",
+    "native-item=actual-empty-prototype-helper-and-stale-denial state=HELD oldValid=true generation=23 sequence=1 attempts=0 reason=helper write",
+    "native-transformed=[net/minecraft/core/NonNullList, net/minecraft/world/entity/EntityEquipment, net/minecraft/world/level/block/entity/BaseContainerBlockEntity, net/minecraft/world/level/block/entity/ChestBlockEntity, net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity, net/minecraft/world/level/chunk/LevelChunk, net/minecraft/world/level/chunk/LevelChunkSection, net/minecraft/world/level/chunk/PalettedContainer, org/bukkit/craftbukkit/block/CraftBlock, org/bukkit/craftbukkit/persistence/CraftPersistentDataContainer]",
+    "PASS negative-qualification eventClasses=421 handlerLists=363 server=1.21.8-60-29c8822 (MC: 1.21.8) productionGrants=false"
+  ],
+  "ownedState": "/tmp/hermes-work/c08bcc27-aedf-4fbb-9c20-78b795182ef6/tmp/custody-event-probe-zkqhe39c",
+  "sourceSha256": {
+    "adapter/custody/probe_events.py": "53b063ca02409a73141783a88fa6e546f28852e8de2b984fd768df04471677be",
+    "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEventProbe.java": "ed25d003ef0fc1745a433b6e19b3af592d28ac3f082e95ad39abf4582eafcd35",
+    "adapter/src/conformance/java/com/softmax/craftmax/fixture/ProtectionFixture.java": "90277aa4ce66998c6ae74a29b550aeacb5f6363ebf26095048651c01450821e3",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/BlockAddressIndex.java": "1f1e5884798fe21ec64f0809034ec6a9a60e0a5d31ab39e8b65b4a31c1aa6ef1",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/BoundaryHooks.java": "083ad5ebe705877834d003aa36bac0fd3e3922d30902f10ed1ee86a68e79dbd6",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/BytecodeHierarchy.java": "8de15aa3d167613b1c52287da9769a219b1f0ad133c44bb3d22e9c409d0eeade",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/CustodyLedger.java": "c8aa083e59ce987dc4315ce53b6bfc19a38e0b7cb34857ef87fe8f9e86973057",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/IndirectWriters.java": "d71401b0849c5bb62bfb155216b3b049754fac0f55125e17dc1f9df1bbf23807",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/JdkStorageGraph.java": "bceb57a728b196e5018961cf2f4fd758ab72285776f3f8b5f80a9b0635269925",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/MonitorRuntime.java": "a977cbc110b8ea403896c6b8f87cb75456f18ecc2ba87ce888ca204965955c43",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/NativeGraph.java": "3f88b43f027fe8cbdd1700d6580bd7be7020fbfeaef6f59a190fb8d9455d2420",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/NativeInputs.java": "c513d9759bc95bcbfca353a66d5d29b84c806b730bfa6ce766175a2f441f6c41",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/OpaqueMethod.java": "00205fe2864c5ac6c98604e1d0c9080b1f7e208ecaccb742df974da7cb953c8f",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/PaperItemGraph.java": "5eac7e23da1a72932dea54358fe1365b4abb0e3f1e0960dec6e3896b998f2e4a",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/PaperPdcGraph.java": "fff9e95bacd59c19cc2e1dfd52ceca9f660a3ce51cef23a9e824bbb1e09e88ef",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/PaperSemanticCatalogue.java": "9fa568dde9b5b1576c4755413d63828247832381e883b9830869a2a24ab496e4",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/PaperSemanticTransformer.java": "d34a8cb063b7ec17ae1c5203476c4521f4002202563858f7135c8ef7c2f54766",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/PinnedFastutilGraph.java": "06ea6ad8d6153bb7f3c8c41d18ce3e515cd8f732a8944311323d894186459e2c",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/StoreNames.java": "111b9c4a27e9e96a40d9b51687b0d597143ba4ceb187a3e245ca8ae29ed25526",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/StoreTransformer.java": "d48949d1d0ba1bc23176a0cccd67c4fa545b5b09dc92311db4a7a9d1f004d5c7",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/WriteBoundary.java": "bb286d2841f6045d8f7188e017c5960a3a7a78dccf0bf231775537b999a341e3",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/WriterProvenance.java": "86a18ed4720cd0c20b40764d208e6c6ff9101339250865344b629317527c64ee",
+    "adapter/custody/src/main/java/com/softmax/craftmax/custody/agent/CustodyAgent.java": "e1fef373b7b0f26f44828bba5f5eafd66eb5fe9c64301d451828663a3341e5e1",
+    "adapter/custody/src/nativeProbe/java/com/softmax/craftmax/custody/NativeProbeSupport.java": "97f49a08938ab18d4232bc0271f980e837d50881375aa0c992d0c434ab66db07",
+    "adapter/custody/src/nativeProbe/java/com/softmax/craftmax/custody/probe/NativeProbeAgent.java": "a95e142d56723f9e54fb2932c8a022645689c46cfee0d2abdb70b30bf7d4f62e"
+  },
+  "cleanupVerified": true
+}

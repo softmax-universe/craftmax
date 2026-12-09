@@ -1,0 +1,53 @@
+name: custody-tests
+
+on:
+  pull_request:
+    paths:
+      - 'adapter/custody/**'
+      - 'adapter/gradle/**'
+      - 'adapter/gradlew'
+      - '.github/workflows/custody.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'adapter/custody/**'
+      - 'adapter/gradle/**'
+      - 'adapter/gradlew'
+      - '.github/workflows/custody.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: custody-tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  custody-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            adapter/custody/*.gradle
+            adapter/gradle/wrapper/gradle-wrapper.properties
+      - name: Isolated custody tests (not production qualification)
+        env:
+          JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+        run: adapter/gradlew -p adapter/custody --no-daemon --max-workers=2 test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: custody-test-results
+          if-no-files-found: warn
+          path: |
+            adapter/custody/build/test-results/test/
+            adapter/custody/build/reports/tests/test/

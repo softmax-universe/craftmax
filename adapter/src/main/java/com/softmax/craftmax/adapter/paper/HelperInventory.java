@@ -12,6 +12,33 @@ import org.bukkit.persistence.PersistentDataType;
 final class HelperInventory {
     private final Mob body;
     private final NamespacedKey[] reserves;
+    private CustodyGuard custody;
+    private CustodyTransaction taskTransaction;
+    private CustodyGuard custody() {
+        custody=CustodyGuard.current(body,custody);
+        return custody;
+    }
+    /** Only the registered Body's explicit selected-region instruction calls
+     * this. Ordinary operations and reconnects never acquire or refresh custody. */
+    boolean beginInstruction() { return CustodyGuard.beginInstruction(this); }
+    /** Original server receipt, never a refreshed live snapshot. Null cannot resume. */
+    Object custodyReceipt() { CustodyGuard guard=custody(); return guard==null?null:guard.expected(); }
+    boolean resumeCustody(Object receipt) {
+        CustodyGuard guard=custody(); return guard!=null && guard.resume(receipt);
+    }
+    CustodyTransaction transaction() {
+        return taskTransaction==null?new CustodyTransaction(this,this::custody):taskTransaction;
+    }
+    CustodyTransaction beginTask() {
+        if(taskTransaction!=null) throw new IllegalStateException("custody task already active");
+        taskTransaction=new CustodyTransaction(this,this::custody);
+        return taskTransaction;
+    }
+    boolean taskValid(CustodyTransaction original) { return taskTransaction==original && original.valid(); }
+    void endTask(CustodyTransaction original) {
+        original.close();
+        if(taskTransaction==original) taskTransaction=null;
+    }
     HelperInventory(AdapterPlugin plugin, Mob body) {
         this.body=body;
         reserves=new NamespacedKey[body instanceof IronGolem ? 8 : 0];
@@ -29,14 +56,72 @@ final class HelperInventory {
         return slots;
     }
     void write(ItemStack[] slots) {
-        if(slots.length!=reserves.length+1) throw new IllegalArgumentException("inventory capacity mismatch");
-        body.getEquipment().setItemInMainHand(copy(slots[0]));
+        Prepared prepared=prepare(slots);
+        commitNative(prepared);
+        publishEquipment();
+    }
+    /** Copy/serialization may run Bukkit/plugin code. Never run this phase under
+     * a native-write permit. Capture the destination wrappers now rather than
+     * silently resolving equal replacements after a protection callback. */
+    Prepared prepare(ItemStack[] slots) {
+        if(slots==null || slots.length!=reserves.length+1) throw new IllegalArgumentException("inventory capacity mismatch");
+        CustodyGuard guard=custody(); Object expected=guard==null?null:guard.expected();
+        ItemStack[] copies=cloneSlots(slots);
+        byte[][] bytes=new byte[reserves.length][];
+        for(int i=0;i<bytes.length;i++) if(copies[i+1]!=null)
+            bytes[i]=Objects.requireNonNull(copies[i+1].serializeAsBytes(),"serialized reserve").clone();
+        return new Prepared(body.getEquipment(),body.getPersistentDataContainer(),copies[0],bytes,guard,expected);
+    }
+    /** Single-use exact-receipt consumer. No cloning, serialization or packets
+     * run under the permit. This method cannot create a custody grant. A failed
+     * native setter may have partial effects; consume before the first setter
+     * so callers cannot replay the proposal after any failure or reentrancy. */
+    void commitNative(Prepared prepared) {
+        commitNative(prepared,transaction(),()->{});
+    }
+    /** The world/container and equipment/PDC setters share ONE expected-receipt
+     * commit. Do not nest an inventory commit inside a world permit. */
+    void commitNative(Prepared prepared,CustodyTransaction transaction,Runnable worldMutation) {
+        Objects.requireNonNull(prepared,"prepared inventory");
+        Objects.requireNonNull(transaction,"custody transaction").requireOwner(this);
+        Objects.requireNonNull(worldMutation,"world mutation");
+        if(prepared.owner!=this) throw new IllegalArgumentException("foreign prepared inventory");
+        if(prepared.consumed) throw new IllegalStateException("prepared inventory already consumed");
+        prepared.consumed=true;
+        if(custody()!=prepared.custody || (prepared.custody!=null && !prepared.custody.resume(prepared.expected)))
+            throw new CustodyGuard.Refused("inventory custody changed during preparation");
+        transaction.commit(()->{
+            worldMutation.run();
+            applyPrepared(prepared);
+        });
+    }
+    /** Exact private native anchor for the binder's WriterProvenance policy. */
+    private void applyPrepared(Prepared prepared) {
+        prepared.equipment.setItemInMainHand(prepared.hand);
         for(int i=0;i<reserves.length;i++) {
-            if(empty(slots[i+1])) body.getPersistentDataContainer().remove(reserves[i]);
-            else body.getPersistentDataContainer().set(reserves[i],PersistentDataType.BYTE_ARRAY,slots[i+1].serializeAsBytes());
+            if(prepared.bytes[i]==null) prepared.pdc.remove(reserves[i]);
+            else prepared.pdc.set(reserves[i],PersistentDataType.BYTE_ARRAY,prepared.bytes[i]);
         }
+    }
+    void publishEquipment() {
         for(Player p:body.getWorld().getPlayers()) if(p.getLocation().distanceSquared(body.getLocation())<64*64)
             p.sendEquipmentChange(body,EquipmentSlot.HAND,body.getEquipment().getItemInMainHand());
+    }
+    final class Prepared {
+        private final HelperInventory owner=HelperInventory.this;
+        private final EntityEquipment equipment;
+        private final org.bukkit.persistence.PersistentDataContainer pdc;
+        private final ItemStack hand;
+        private final byte[][] bytes;
+        private final CustodyGuard custody;
+        private final Object expected;
+        private boolean consumed;
+        private Prepared(EntityEquipment equipment,org.bukkit.persistence.PersistentDataContainer pdc,ItemStack hand,byte[][] bytes,CustodyGuard custody,Object expected) {
+            this.equipment=Objects.requireNonNull(equipment,"helper equipment");
+            this.pdc=Objects.requireNonNull(pdc,"helper PDC");
+            this.hand=hand; this.bytes=bytes;
+            this.custody=custody; this.expected=expected;
+        }
     }
     static ItemStack[] cloneSlots(ItemStack[] slots) { return Arrays.stream(slots).map(HelperInventory::copy).toArray(ItemStack[]::new); }
     private static final StackSlots.Items<ItemStack> ITEMS=new StackSlots.Items<>() {

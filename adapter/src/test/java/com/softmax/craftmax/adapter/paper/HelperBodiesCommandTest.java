@@ -748,7 +748,7 @@ class HelperBodiesCommandTest {
         var runner = mock(com.softmax.craftmax.adapter.core.TaskRunner.class);
         when(runner.activeId()).thenAnswer(call -> active.get());
         doAnswer(call -> { active.set(((Action)call.getArgument(0)).id()); return null; })
-            .when(runner).submit(any(), any());
+            .when(runner).submit(any(), any(), any(), any());
         field(b, "runner", runner); pending.setBoolean(b, false);
         helpers.handle(new Action("follow-start", "mc.follow", body, 30,
             Map.of("player", "p_owner", "dist", 3, "seconds", 30)), result -> fail("accepted task is still active"));
@@ -759,7 +759,7 @@ class HelperBodiesCommandTest {
             Map.of("player", "p_owner", "dist", 3, "seconds", 30)), refused::set);
         assertEquals("busy", refused.get().code());
         assertFalse(pending.getBoolean(b), "a rejected request must not publish an invented task start");
-        verify(runner, times(1)).submit(any(), any());
+        verify(runner, times(1)).submit(any(), any(), any(), any());
     }
 
     @Test @SuppressWarnings("unchecked")
