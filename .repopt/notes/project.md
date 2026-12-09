@@ -1,11 +1,12 @@
 # CraftMax project notes
+- Usage: `minds/model-port/USAGE.md`; JSONL/metrics, null unknowns, no replay changes. Village zero/unknown/stale presence pauses.
 
 ## Required invariants
 
 - Mission: Paper helpers (allays/villagers/golems,18+). `docs/design.md`, `docs/{roadmap,stories,tests}.md`. David decides models/launch gates/host deliverables; launch=thousands of real players (`docs/launch.md`).
 - Publication: public `softmax-universe/craftmax`; verify identity/PR target. Never publish private predecessor material/change visibility/bypass holds. Exact-head/setup: `session-gotchas.md`.
 - Partner: host owns server adapter/Java pathfinding/economy/moderation/kill/minor-contact rules; Softmax owns helper runtime/connector/schemas/conformance worlds. Same WebSocket/TLS interface on Softmax or host machines; never co-located Unix socket, server-process runtime or Java SDK. Keep `docs/{integration,interface}.md` and `docs/demo/wire.md` free of internal runtime names.
-- `mc.*` wraps `coworld-minecraft` act kinds (`goto/dig/place/take/store/...`); collect/clear_area/fill_area/blueprint optional, disabled by default. Helpers launch on AIDE; next transition Wasm coglets (`softmax-universe/coglet`), pure fast-loop/model replies as events. Reuse `coworld-minecraft` (`bot/sdk/schema.js`, `docs/{OSS-SKILLS,CAPABILITIES}.md`), place product-neutral protocol/runtime in coglet. MIT/Apache-2.0 only; `adapter/core/`/`wire/` zero Bukkit/Paper imports (`./gradlew check`). Reference `adapter/` + `docs/demo/` disposable Paper1.21.8 fixture, never shipped to host.
+- `mc.*` wraps `coworld-minecraft` act kinds (`goto/dig/place/take/store/...`); collect/clear_area/fill_area/blueprint optional, disabled by default. Helpers launch on AIDE; next transition Wasm coglets (`softmax-universe/coglet`), pure fast-loop/model replies as events. `driver/test/fixtures/coworld-act-kinds.mjs` is a frozen naming reference: coworld `bot/` is retired for server-hosted worlds in favour of CraftMax (`docs/CRAFTMAX-MIGRATION.md` upstream); do not keep tracking it as a dependency. Consult upstream `docs/{OSS-SKILLS,CAPABILITIES}.md`; place product-neutral protocol/runtime in coglet. MIT/Apache-2.0 only; `adapter/core/`/`wire/` zero Bukkit/Paper imports (`./gradlew check`). Reference `adapter/` + `docs/demo/` disposable Paper1.21.8 fixture, never shipped to host.
 - Evidence: reference≠production, fixture≠physical/scale, census/coverage≠execution, replay/prefix≠world. Never regenerate recordings to mask drift. Operations `worker.md`; client proof `judge.md`, `docs/evidence/client-adapter/`.
 - Hello/tickets: `connector/README.md`; advertised pulls only.
 
@@ -47,6 +48,6 @@
 - `bash coglets/minecraft-helper/check.sh` (`coglets/minecraft-helper/README.md`, isolated WASI/command-seat+actuator); `bash ops/image/check.sh`; `node --test ops/report/report.test.mjs`; owned Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs` (driver/Connector/minds deps).
 - Offline Wasm packaging only: `minds/wasm/README.md`, `docs/evidence/wasm-spike/`; deterministic/sibling-policy Cogent E2E `examples/cogent-e2e/`; SDK ws/ajv only `sdk/js/README.md`; voice `examples/voice-companion/`; quickstart `EULA=TRUE docker compose up --build`, disposable loopback/mandatory text gate.
 
-- Product: `ops/image/PRODUCT.md`; AIDE2/v4; shim verification-only.
+- Product: `ops/image/PRODUCT.md`; AIDE2 0.6.0/v4; legacy shim retired. Native/WAMR guest and binding/adapter-kill coverage remain in `connector/runtime/`.
 - Retained-goal controls: `minds/memory/custody.README.md`; reference host/API, not production #296. Public custody lifecycle is separate from family reducer phases.
 - Transfer replay OWN07/20 uses actual small-jobs-product collect/give transitions, not helper-core. Historical aggregate excludes these hosts; no world-delivery claim.

@@ -58,8 +58,9 @@ unknown finish reasons fail closed even if the buffered JSON parses. No live mod
 ### App-owned registration boundary
 
 Required invariant: CraftMax's `hello` `guide`, sensor/actuator descriptions and
-self-contained JSON schemas supply all Minecraft operational semantics to a
-generic Speaker. No Minecraft standing prompt or harness tool description is
+self-contained JSON schemas, together with `coworld-minecraft-api`, supply all
+Minecraft operational semantics to a generic Speaker. App-specific guidance is
+never baked into the AIDE v4 harness. No Minecraft standing prompt or harness tool description is
 required. In `aide-harness-v4` PR #15 (`2e6b007c`), the Speaker alone owns hello
 registrations; `coworld.new` / `registration.changed` wakes no longer exist.
 PR #16 (`4fee46d7`) uses free-text `task_create` `reason`, not a fixed
@@ -94,22 +95,68 @@ with the first `{auth:{token}}` frame, waits for the relay binding and registers
 with `hello` on `/v2/workspaces/{workspace_id}/aide/2/frontend`. It follows
 `softmax-universe/aide-harness` commit
 `aed968bd6d28cd81dd81c54accaff313a32beb89` (`aide/contract.js`, `registration.js`,
-`client.html`, `aide/GUIDE.md`). The old Python surface-0.1 shim under `runtime/`
-is retained only for its frozen historical qualification; it is not this relay
-entrypoint and its legacy evidence is not AIDE 2 evidence.
+`client.html`, `aide/GUIDE.md`) for historical 0.5.x interop; the current contract
+is AIDE 2 `0.6.0`, as specified below. The AIDE 1.0.0 Python shim has been removed.
+Frozen legacy captures are historical evidence only, not AIDE 2 qualification.
 
 Required invariants:
 
 - Authorize every server/helper on this Connector for the target workspace.
   A registration is a capability union, NOT a new authorization grant. Never
   share one bridge/Connector with unrelated workspaces or a second lifecycle owner.
-- Every act, pull and cogent chat delivery uses `Connector.act`: advertised body
+- Every world query, act and cogent chat delivery uses `Connector.act`: advertised body
   capabilities, schema/length/deadline limits, pacing, `OwnerTextGate` and Paper
   moderation still apply. No raw adapter-send callback is exposed.
 - Never retry an uncertain action or chat automatically. Relay loss or backend
   presence replacement stops the owned Connector (and thus its adapter session),
   invalidates old replies and discards subscriptions. Reconnect registers fresh
   capabilities; the harness must subscribe again. Disconnect is not world rollback.
+
+### Offline recipe graph and material plans
+
+`mc_recipe` is a local read-only pull sensor, not an actuator or subscription.
+It needs no body and stays advertised without live helpers. Examples:
+
+    pull {sensor: "mc_recipe", args: {item: "stone_bricks"}}
+    pull {sensor: "mc_recipe", args: {item: "lantern", count: 12, mode: "plan"}}
+    pull {sensor: "mc_recipe", args: {recipe: "armor_dye"}}
+
+Item/recipe identifiers accept bare names or `minecraft:` names at this boundary;
+the response uses qualified names. Unknown identifiers fail `not_found`; invalid
+fields/counts fail `invalid`. Count is a total requested quantity, maximum 1,000,000.
+Recipe queries preserve every fixed-output alternative, exact shaped grids,
+resolved tag members, yields, workstations and cooking times. Recipe-ID queries
+also expose native dynamic/smithing definitions without inventing fixed outputs.
+The graph contains all 1,407 vanilla 1.21.8 recipe definitions and 37 referenced
+item tags; `minecraft-data` validates the versioned item registry. See
+[`data/README.md`](data/README.md) for provenance and reproducible generation.
+Server data packs and later game versions are not included.
+
+Required invariant: plans are advisory, not observations, access grants or crafting
+receipts. The sensor performs no adapter request or world mutation. The app-owned
+hello includes the architectural palette and creative-versus-survival guidance.
+Creative direct placement still requires confirmed mode, advertised capability,
+claim/reach and placement-state checks; recipes never imply an actuator exists.
+
+Suggested mechanism: `mode: "plan"` selects a deterministic bounded recipe DAG,
+then calls `minds/crafting/plan.js` with explicitly hypothetical base materials and
+required existing workstations. `plan.status: "planned"` returns dependency-ordered
+steps, `base_materials`, `workstations` and assumptions. It does not use inventory,
+build workstations, mine materials or execute a furnace controller. Whole batches,
+shared surplus and fresh coal per smelt step are conserved. Default plans use
+ordinary stick/torch/nugget and raw-metal recipes rather than equipment recycling;
+compression-cycle resources such as raw metals/coal/wheat are supplied base stock.
+This is neither an alternate-recipe search nor a global minimum-cost optimizer.
+Unsupported component/remainder transformations and unresolved cycles return
+`status: "blocked"`, a blocker and no partial steps.
+
+Override choices with `recipe_choices: {stone_brick_stairs:
+"stone_brick_stairs_from_stone_stonecutting"}` or `ingredient_choices:
+{smelts_to_glass: "red_sand"}` alongside `mode: "plan"`. Tag keys omit `#`;
+values must be real members, recipe outputs must match their keys, and cycles are
+rejected. Planning supports plain-stack crafting, furnace smelting and stonecutting;
+other recipe kinds remain queryable. The underlying planner still accepts only
+trusted snapshots and never normalizes its own literal item identifiers.
 
 Suggested embedding (the host supplies authenticated configuration and text context):
 
@@ -464,6 +511,23 @@ reported hello server name cannot replace its configured identity.
 - WebSocket ping/pong, handshake and silence timers bound dead transports.
   Invalid frames/sequence regressions fail closed. Completed duplicate responses
   cannot generate a second returned outcome. No completion history grows forever.
+- Capture the `status` event's `backoff` record to diagnose reconnect loops. Its
+  additive fields identify `cause` (result/silence/handshake timeout, peer close,
+  socket error, protocol failure, control rate limit, refused safety stop, or
+  generic transport), `receiveAgeMs`, pending count and, when present, one
+  `pendingAction` (`id`, `op`, monotonic `ageMs`, requested `deadlineMs`). For a
+  result timeout this is the exact expired action; otherwise it is the oldest
+  pending action. Peer-close records include only `closeCode`, not the peer's
+  untrusted reason text. Diagnostic fields are credential-redacted; they are not
+  wire receipts. The event still runs only after fencing and scheduling retry.
+  A 30s action deadline + 5s result grace can terminate with 1006 despite healthy
+  pongs: do not confuse receipt loss with silence or weaken cancellation/replay
+  fences based on a close code alone. Non-retrying shutdowns do not emit backoff.
+  With owned Paper and both optional builds enabled, `npm --prefix connector run
+  paper:build-liveness` checks 95s of repeated fill/blueprint/pull activity through
+  the real Aide2Bridge and a scripted relay. It runs in the main/scheduled/manual
+  `paper-stories-and-soak` matrix, not fast PR smoke. See the scoped, unreproduced
+  incident report in `docs/evidence/ws-build-investigation/`.
 - The synchronous log hook receives each session-valid inbound and every outbound
   JSON message with server/generation/direction. Token strings are redacted,
   including an echoed credential; sink failure disables the connection. A no-op

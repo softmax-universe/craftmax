@@ -49,7 +49,7 @@ test('village voice ingress is reviewed and cannot acquire disposable fixture ca
 
 test('hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable', () => {
   for (const file of ['driver/test-support/fixture-client.mjs', 'driver/conformance/talk.test.mjs',
-    'connector/runtime/fixture.mjs', 'connector/runtime/paper_echo.mjs', 'minds/memory/index.js', 'minds/memory/recovery.js',
+    'connector/runtime/fixture.mjs', 'minds/memory/index.js', 'minds/memory/recovery.js',
     'minds/memory/custody.js', 'connector/reference/job-custody.mjs', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']) {
     const module = census.modules.get(file);
     assert(module, `missing ${file}`);
@@ -86,7 +86,7 @@ test('staff village builder remains fixture-only and product-unreachable',()=>{
   assert(!census.reachable.has(file));
 });
 
-for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','examples/quickstart-sidecar.mjs'])
+for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','examples/quickstart-sidecar.mjs','examples/village-presence.mjs'])
   test(`disposable village host is graph-fenced even after snapshot refresh: ${file}`,()=>{
     assert.equal(census.modules.get(file).classification,'fixture-only');
     assert(!census.reachable.has(file));
@@ -106,6 +106,16 @@ test('Cogent demo files stay inventoried and product-unreachable even after snap
   assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
   const changedSender=mutate({'examples/cogent-e2e/aide-loopback.mjs':'export const escaped = socket => socket.send("unreviewed");'});
   rejected(changedSender,/unreviewed calls: examples\/cogent-e2e\/aide-loopback.mjs/);
+});
+
+test('fast-loop daemon and bridge verifier stay fixture-only even after snapshot refresh', () => {
+  for (const file of ['examples/aide-fast-loop/daemon.mjs', 'examples/aide-fast-loop/verify-minecraft-bridge.mjs']) {
+    assert.equal(census.modules.get(file)?.classification, 'fixture-only');
+    assert(!census.reachable.has(file));
+    assert(reviewed[file], `missing exact inventory: ${file}`);
+    const changed = mutate({ [host]: `import '../../${file}';` });
+    assert(audit(changed, snapshot(changed)).some(error => error.includes('product reaches fixture-only:')));
+  }
 });
 
 test('load capture and stop-probe send sites remain fixture-only and product-unreachable', () => {

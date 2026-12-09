@@ -28,9 +28,15 @@ class ProductPackagingTests(unittest.TestCase):
 
     def test_shipped_runtime_has_no_historical_shim_modules(self):
         docker = (HERE/'Dockerfile').read_text()
-        runtime = docker.split('FROM runtime AS verification', 1)[0]
-        for name in ['aide_shim.py', 'aide_session.py']:
-            self.assertNotIn(name, runtime)
+        root = HERE.parents[1]
+        for name in ['aide_shim.py', 'aide_session.py', 'test_aide_shim.py',
+                     'test_aide_session.py', 'aide_fixture.mjs', 'paper_host.py',
+                     'paper_echo.mjs', 'kill_host.py', 'kill_echo.mjs', 'kill.test.mjs']:
+            self.assertNotIn(name, docker)  # Includes the verification stage.
+            self.assertFalse((root/'connector/runtime'/name).exists(), name)
+        self.assertTrue((root/'connector/runtime/guest_host.py').is_file())
+        self.assertTrue((root/'connector/runtime/paper.test.mjs').is_file())
+        self.assertTrue((root/'connector/runtime/test_adapter_kill.py').is_file())
         supervisor = (HERE.parents[1]/'connector/runtime/product/supervisor.py').read_text()
         self.assertIn('from session import Session', supervisor)
         self.assertNotIn('from aide_shim', supervisor)

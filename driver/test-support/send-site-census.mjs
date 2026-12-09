@@ -36,7 +36,7 @@ const fixtureTools = new Set([
   'packs/demo-town/build-village.mjs',
   // Explicit opt-in disposable village host/provider, not a product mind host.
   'examples/demo-village.mjs', 'examples/village-model.mjs',
-  'examples/quickstart-sidecar.mjs',
+  'examples/quickstart-sidecar.mjs', 'examples/village-presence.mjs',
   // Explicit trusted local protocol demo and offline benchmark, never product ingress.
   'examples/aide-fast-loop/start.mjs', 'examples/aide-fast-loop/worker.mjs',
   'examples/aide-fast-loop/bench.mjs', 'examples/aide-fast-loop/offline.mjs',
@@ -45,6 +45,7 @@ const fixtureTools = new Set([
   // Owned FL-3 Paper/transport benchmark; never a product policy or inference backend.
   'examples/aide-fast-loop/launch.mjs', 'examples/aide-fast-loop/benchmark.mjs',
   'examples/aide-fast-loop/relay.mjs',
+  'examples/aide-fast-loop/daemon.mjs', 'examples/aide-fast-loop/verify-minecraft-bridge.mjs',
   'examples/aide-fast-loop/processes.mjs',
   // Opt-in disposable Coglet integration; dynamic sibling imports, local peer,
   // RCON setup/observation. Exact files only; product closure may not reach them.
@@ -52,7 +53,7 @@ const fixtureTools = new Set([
   'examples/cogent-e2e/offline.mjs', 'examples/cogent-e2e/aide-loopback.mjs',
   'examples/cogent-e2e/demo-scenarios.mjs', 'examples/cogent-e2e/support.mjs',
 
-  'connector/runtime/paper_echo.mjs', 'connector/runtime/kill_echo.mjs',
+
 ]);
 const legacy = new Set(['minds/memory/index.js', 'minds/memory/recovery.js', 'minds/memory/custody.js', 'connector/reference/job-custody.mjs', 'minds/away/runtime.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']);
 const pureDirs = ['minds/core/', 'minds/programs/', 'minds/instructions/', 'minds/replies/', 'minds/menu/', 'minds/basement-owner/', 'minds/basement-mesh/'];
