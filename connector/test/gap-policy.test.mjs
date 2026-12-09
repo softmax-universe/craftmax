@@ -30,6 +30,9 @@ test('policy delivers gaps to its host-configured GitHub repository and reports 
   const io = new FixtureAide();
   const options = { io, config: { ...config, factory: { sink: { kind: 'github', repo: 'fixture/adapter', apiUrl: `http://127.0.0.1:${server.address().port}` } } },
     taskFile, dataDir: join(dir, 'data'), synthesizedDir: join(dir, 'skills'), once: true };
+  process.env.GITHUB_TOKEN = '\u20ac'; // Actual header refusal precedes any request.
+  await assert.rejects(runPolicy(options), error => error instanceof TypeError && error.ticketNotSent === true);
+  process.env.GITHUB_TOKEN = 'fixture-only';
   await assert.rejects(runPolicy(options), error => error.ticketNotSent === true);
   assert.equal(creates, 0);
   failLookup = false;

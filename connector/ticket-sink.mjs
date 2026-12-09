@@ -246,7 +246,8 @@ export async function fileFactoryTicket({ gap, request, worldSummary = {}, adver
       player_request: typeof request === 'string' ? request : request?.text ?? JSON.stringify(request),
       missing_ops: [...new Set(gap.missingOps ?? [])], advertised_ops: [...new Set(advertisedOps)],
       body_kind: bodyKind, summary: `[CraftMax gap] ${dedupe_key}`.slice(0, 256), created_at: new Date().toISOString() });
-    delivery.validate?.(ticket); // Local admission cannot leave a false unknown-write fence.
+    try { delivery.validate?.(ticket); }
+    catch (error) { error.ticketNotSent = true; throw error; } // Local admission sent nothing.
     const record = { id: `gap-${hash(dedupe_key).slice(0, 20)}-${state.tickets.length + 1}`, dedupe_key,
       gap_kind: ticket.gap_kind, gap, request, worldSummary, advertisedOps: ticket.advertised_ops,
       missingOps: ticket.missing_ops, status: 'submitting' };
