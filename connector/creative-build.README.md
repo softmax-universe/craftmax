@@ -28,8 +28,10 @@ There is no model call, alternate block executor, free stock or overwrite path.
 - Material wait retains the body slot and polls the chest using the same core job.
   Whole-job deadline is 1..3600s (default 300); child acts are bounded at 10s.
   Stop, disconnect, presence replacement and body replacement fence continuation.
-  A failed Stop retains the slot until a successful explicit Stop; no automatic
-  reconnect/recovery or durable job-resume claim is made.
+  A failed Stop retains the slot until a successful explicit Stop. At saturated
+  AIDE replay capacity, at most eight fresh Stop IDs per body are retained; after
+  exhaustion the slot stays fenced and operator transport recovery is required.
+  No automatic reconnect/recovery or durable job-resume claim is made.
 - Cell progress is added only when the controller accepts the actual correlated
   adapter receipt. `placed` is confirmed mutation, `skipped` is observed already
   correct, `refused` counts failed target cells, and other cells remain pending.
@@ -42,9 +44,10 @@ There is no model call, alternate block executor, free stock or overwrite path.
 - There are at most 128 retained job IDs per bridge epoch and 32768 ordinary
   controller actions per job. No ID eviction or mutation replay is used to make
   room. A reserved safety Stop bypasses ordinary action capacity. At replay-cache
-  saturation AIDE retains immutable per-body emergency Stop IDs/results: a separate
-  reserve for all 128 possible active builds and 256 other bodies. Invalid/foreign
-  Stops consume no reserve; no new motion or ID eviction is allowed at saturation.
+  saturation AIDE retains up to eight immutable emergency Stop IDs/results per
+  body: a separate reserve for all 128 possible active builds and 256 other bodies.
+  Only settled failures allow another fresh Stop attempt, never pending or confirmed
+  Stops. Invalid/foreign Stops consume no reserve; no new motion or ID eviction.
   Per-cell evidence is paginated (64 cells), with a 32768-byte JSON-escaped result
   bound. Follow `next_cursor`; never treat only the first page as the whole job.
 
@@ -70,6 +73,10 @@ operation and at Connector's final admission, not just when prompting/admitting.
 CB-5 can implement that port from its authenticated preview confirmations; tests
 use explicitly arranged trusted approval fixtures. This port does not accept a
 model, raw receipt, server-rule override or arbitrary reducer event.
+
+Ordinary build deliveries share a bounded serial dispatch lane across bodies,
+rechecking endpoint pacing after each await. Emergency Stop bypasses that lane;
+no local rejection or uncertain sent effect is automatically retried.
 
 ## Public actions and progress
 

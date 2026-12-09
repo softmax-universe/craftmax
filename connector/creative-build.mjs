@@ -14,7 +14,7 @@ export const buildSensor={name:'mc_build_status',description:'Pull bounded typed
   pull:{args:{type:'object',additionalProperties:false,required:['body','job_id'],properties:{body,job_id:{type:'string',maxLength:36},cursor:{type:'integer',minimum:0,maximum:4096,default:0}}}}};
 export const supportsBuild=route=>BUILD_OPS.every(op=>route?.capabilities.ops.includes(op));
 export class CreativeBuilds {
-  #connector;#approve;#jobs=new Map();#bodies=new Map();#closed=false;
+  #connector;#approve;#jobs=new Map();#bodies=new Map();#closed=false;#dispatch=Promise.resolve();
   constructor(connector,approve){if(typeof approve!=='function')throw invalid('invalid');this.#connector=connector;this.#approve=approve;}
   active(body){return this.#bodies.get(body)?.active===true;}
   async start(envelope) {
@@ -33,13 +33,22 @@ export class CreativeBuilds {
     const valid=()=>!this.#closed&&this.#connector.routes.get(body)===route&&supportsBuild(route)&&lease.valid()===true;
     let job;
     const deliver=async(a,admit,safetyStop)=>{
-      // Respect advertised pacing BEFORE dispatch; never retry a disposition.
-      const s=this.#connector.servers.get(route.server),now=this.#connector.options.now();
-      const wait=safetyStop?0:Math.max(0,s.lastSend+s.connectionGap-now,(s.bodyNext.get(body)??0)-now);
-      if(wait>0)await new Promise(r=>setTimeout(r,Math.ceil(wait)+1));
-      if(!safetyStop&&(!valid()||!admit()))return {source:'local'};
-      return this.#connector.act(a.kind,body,a.payload,{deadline_s:10,safetyStop,
-        admit:safetyStop?()=>this.#connector.routes.get(body)===route:()=>valid()&&admit()});
+      // Serialize ordinary build deliveries across bodies, including awaited text
+      // admission. Stop bypasses this lane, including a held child receipt.
+      let release;
+      if(!safetyStop){const previous=this.#dispatch;this.#dispatch=new Promise(r=>{release=r;});await previous;}
+      try {
+        const s=this.#connector.servers.get(route.server);
+        while(!safetyStop) {
+          if(!valid()||!admit())return {source:'local'};
+          const now=this.#connector.options.now();
+          const wait=Math.max(0,s.lastSend+s.connectionGap-now,(s.bodyNext.get(body)??0)-now);
+          if(wait<=0)break;
+          await new Promise(r=>setTimeout(r,Math.ceil(wait)+1));
+        }
+        return await this.#connector.act(a.kind,body,a.payload,{deadline_s:10,safetyStop,
+          admit:safetyStop?()=>this.#connector.routes.get(body)===route:()=>valid()&&admit()});
+      } finally {release?.();}
     };
     job=new CreativeBuildJob({body,request,context:lease.context,valid,deliver,deadline_s});
     if(!valid())throw invalid('approval_required');

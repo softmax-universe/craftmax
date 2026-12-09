@@ -322,8 +322,10 @@ export class Aide2Bridge extends EventEmitter {
       const result = await this.#handle(m.method, m.params ?? {});
       return { jsonrpc: '2.0', id: m.id, result };
     }).catch(e => ({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: e.code ?? 'failed', data: { code: e.code ?? 'failed' } } }));
-    if(stop)this.emergency.set(m.id,{...stop,work});else this.answered.set(m.id, work);
+    const reserved=stop?{...stop,work,settled:false,confirmed:false}:null;
+    if(reserved)this.emergency.set(m.id,reserved);else this.answered.set(m.id, work);
     work.then(reply => {
+      if(reserved){reserved.settled=true;const out=reply.result?.result;reserved.confirmed=out?.source==='adapter'&&out.result?.status==='done'&&out.result?.code==='stopped';}
       if (this.ws !== ws || this.epoch !== epoch) return;
       try { this.#send(reply); if (m.method === 'subscribe' && reply.result) this.#push(m.params.sensor); }
       catch { this.#disconnect(ws); }
@@ -336,12 +338,13 @@ export class Aide2Bridge extends EventEmitter {
     const p=normalizeAct(action);
     if(!validateParams('mc.stop',p).ok || !this.connector.routes.get(p.body)?.capabilities.ops.includes('mc.stop'))return null;
     const entries=[...this.emergency.values()];
-    if(entries.some(e=>e.body===p.body))return null;
+    const prior=entries.filter(e=>e.body===p.body);
+    if(prior.some(e=>!e.settled||e.confirmed)||prior.length>=8)return null;
     const build=!!this.builds?.active(p.body);
-    // No new motion is admitted after saturation. Preserve one immutable Stop
-    // ID per body, including all 128 possible build jobs, independently of the
-    // ordinary 256-body Stop reserve. Malformed/foreign requests consume none.
-    if(entries.filter(e=>e.build===build).length >= (build ? 128 : 256))return null;
+    // No new motion after saturation. Retain up to eight immutable Stop attempts
+    // per body; only a settled failure permits another fresh ID. All 128 build
+    // bodies have independent capacity, separate from 256 ordinary bodies.
+    if(!prior.length&&new Set(entries.filter(e=>e.build===build).map(e=>e.body)).size >= (build ? 128 : 256))return null;
     return {body:p.body,build};
   }
   async #handle(method, params) {
