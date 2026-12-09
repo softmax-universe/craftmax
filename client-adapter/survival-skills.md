@@ -47,8 +47,9 @@ queue. Callback uncertainty is terminal rather than an automatic duplicate resum
 
 Default lifecycle behavior is unchanged: death/end is terminal. With explicit
 `deathRecovery`, physics observations cache the last live plain inventory and
-coordinates; death immediately closes the old session, awaits full executor
-release and durable capture, then waits for native Mineflayer respawn. There is
+coordinates; death immediately closes the old session and independently starts
+durable capture even if cleanup fails. Reuse awaits full executor release,
+durable capture and native Mineflayer respawn. There is
 no new respawn/control call. Missing snapshots, capture failure, bounded timeout,
 end, or cleanup failure fence/dispose the actor. After respawn the host obtains
 a fresh `player.createSession()` and replaces `current`; old sessions stay closed.

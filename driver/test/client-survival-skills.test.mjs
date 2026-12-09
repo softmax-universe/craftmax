@@ -154,6 +154,39 @@ test('bounded portal round-trip clears obligation only after actual dimension an
   assert.deepEqual(await h.skills.visitPortal({entry:p,axis:'x'}),{returned:true});
   assert.equal(legs,4);assert.equal(h.skills.checkpoint().returnTo,null);
 });
+for(const fault of ['neighbor-portal','short-budget'])test(`portal ${fault} retains the original obligation`,async()=>{
+  let legs=0,seq=0,waited=0,h;
+  h=harness({effect:async(req,f)=>{
+    if(req.method==='mc.goto') {
+      legs++;f.pos={x:req.params.args.x,y:req.params.args.y,z:req.params.args.z};
+      if(legs===1)f.dimension='minecraft:the_nether';
+      if(legs===3){f.dimension='minecraft:overworld';f.pos={...p,z:p.z+2};}
+      return {status:'done',code:'arrived',evidence:{}};
+    }
+  },options:{wait:async ms=>{waited+=ms;h.setTime(waited);},observe:async cells=>({
+    ...structuredClone(h.f),sequence:++seq,
+    blocks:cells.map(pos=>({pos,visible:true,block:pos.y===63?'minecraft:obsidian':pos.x>=p.x&&pos.x<=p.x+1?'minecraft:nether_portal':'minecraft:air',solid:pos.y===63}))
+  })}});
+  await assert.rejects(h.skills.visitPortal({entry:p,axis:'x',budget:fault==='short-budget'?1000:60000}),fault==='short-budget'?/deadline/:/wrong_return_portal/);
+  assert.ok(h.skills.checkpoint().returnTo);
+  assert.equal(legs,fault==='short-budget'?2:3);
+  if(fault==='short-budget')assert.equal(waited,0,'never start cooldown beyond the remaining budget');
+});
+test('death capture survives a failed native cleanup while actor reuse remains fenced',async()=>{
+  const bot=Object.assign(new EventEmitter(),{inventory:{slots:[]},player:{uuid:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},health:20,entity:{position:new Vec3(1,64,1),onGround:true},game:{dimension:'overworld'},entities:{},world:{raycast:()=>null},blockAt:()=>({name:'air'})});
+  let captured,quits=0;
+  const player=await createPlayerLifecycle({ownerUuid:'11111111-2222-3333-4444-555555555555',upstream:{},events:{},authorize:()=>true,
+    deathRecovery:{timeoutMs:1000,capture:async f=>{captured=f;}}},{
+    joinOwner:async()=>({bot,quit:()=>{quits++;}}),
+    createBridge:async()=>({observe:()=>({connected:true,own:{dead:false},inventory:[{slot:9,name:'dirt',count:3}]}),inspectDrops:()=>[],close:async()=>{}}),
+    createSession:()=>({close:async()=>{throw new Error('cleanup failed');}})
+  });
+  await player.createSession();bot.health=0;bot.emit('death');
+  await new Promise(r=>setImmediate(r));
+  assert.deepEqual(captured.inventory,[{...dirt,complex:false}]);assert.deepEqual(captured.pos,p);
+  await assert.rejects(player.createSession(),/cleanup failed|closed/);
+  await assert.rejects(player.close(),/cleanup failed/);assert.equal(quits,1);
+});
 test('blocked Nether return keeps obligation without attempting an unobserved escape',async()=>{
   const h=harness({effect:async(req,f)=>{if(req.method==='mc.goto'){f.dimension='minecraft:the_nether';exit(f);}}});
   h.f.blocks=portalCells(p,'x').interior.map(pos=>({pos,block:'minecraft:nether_portal',visible:true}));

@@ -52,6 +52,15 @@ test('pasture requires gate barrier alignment and refuses corner gates',()=>{
   Object.assign(f.blocks.find(b=>b.pos.x===0&&b.pos.z===0&&b.pos.y===64),{block:gate.block,open:false,facing:'north'});
   assert.throws(()=>verifyPen(pen,f,3),/orientation/);
 });
+for(const fault of ['air','hidden','hazard'])test(`pasture rejects ${fault} support beneath boundary fences and gates`,()=>{
+  const f=penFrame();
+  for(const b of f.blocks.filter(b=>b.pos.y===63&&(b.pos.x!==1||b.pos.z!==1))) {
+    if(fault==='air')Object.assign(b,{block:'minecraft:air',solid:false});
+    if(fault==='hidden')b.visible=false;
+    if(fault==='hazard')b.hazard=true;
+  }
+  assert.throws(()=>verifyPen(pen,f,3),/pen_unconfirmed/);
+});
 export const offer={index:0,give:[{item:'minecraft:wheat',count:3}],get:{item:'minecraft:emerald',count:1},remaining:5};
 test('merchant matches stack values independently of JSON property order',()=>{
   const reorder=({item,count})=>({count,item});

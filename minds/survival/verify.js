@@ -58,7 +58,7 @@ export function verifyPen(pen,frame,cap,{closed=true}={}) {
   for(let x=pen.min.x;x<=pen.max.x;x++)for(let z=pen.min.z;z<=pen.max.z;z++) {
     const p={x,y:pen.min.y,z},wall=x===pen.min.x||x===pen.max.x||z===pen.min.z||z===pen.max.z;
     const floor=at({...p,y:p.y-1}),foot=at(p),head=at({...p,y:p.y+1});
-    if(!wall && (floor?.solid!==true || floor.hazard) || !foot?.visible || !head?.visible || head.block!=='minecraft:air')throw new Error('pen_unconfirmed');
+    if(floor?.visible!==true || floor.solid!==true || floor.hazard || !foot?.visible || !head?.visible || head.block!=='minecraft:air')throw new Error('pen_unconfirmed');
     if(wall) {
       if(/^minecraft:(oak|spruce|birch|jungle|acacia|dark_oak|mangrove|cherry|bamboo|crimson|warped)_fence_gate$/.test(foot.block)) {
         if(typeof foot.open!=='boolean'||closed&&foot.open)throw new Error('gate_open');

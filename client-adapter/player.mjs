@@ -82,11 +82,16 @@ async function makePlayer({ connection, ownerUuid, upstream, events, authorize, 
     const onSpawn=()=>{if(bot.health>0)spawned();};
     bot.on('spawn',onSpawn);
     deathWait=()=>failed(new Error('death recovery closed'));
+    // Recording has no effect authority and must survive a failed native unwind
+    // or an already-fenced session factory. Never queue custody behind cleanup.
+    const captured=Promise.resolve().then(()=>deathRecovery.capture(snapshot));
+    captured.catch(()=>{});
     const cancellation=active?.close();
     queue(async()=>{
       try {
-        await cancellation;await release();nativeBridge=null;
-        await Promise.race([Promise.resolve().then(()=>deathRecovery.capture(snapshot)).then(()=>spawn),expiry]);
+        await Promise.race([Promise.all([captured,cancellation]).then(async()=>{
+          await release();nativeBridge=null;await spawn;
+        }),expiry]);
         if(stopped)throw new Error('player lifecycle closed');
         recovering=false;
       } catch(e){fence??=e;ended();throw e;}

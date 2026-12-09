@@ -191,11 +191,12 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
       await act(ctx,'mc.goto',{...out,r:1},'arrived');
       f=await read();if(f.dimension!=='minecraft:the_nether'||!same(f.pos,out))throw new Error('portal_not_exited');
       // Vanilla portal cooldown is 15s; retain one finite total operation budget.
+      check(ctx);if(ctx.end-now()<15500)throw new Error('deadline');
       await wait(15500);check(ctx);
       await act(ctx,'mc.goto',{...returnEntry,r:1},'arrived');
       f=await cross('minecraft:overworld');
       const obligation=state.returnTo;
-      if(Math.hypot(f.pos.x-obligation.portal.x,f.pos.y-obligation.portal.y,f.pos.z-obligation.portal.z)>3)throw new Error('wrong_return_portal');
+      if(!portalCells(obligation.portal,obligation.axis).interior.some(p=>same(p,f.pos)))throw new Error('wrong_return_portal');
       await act(ctx,'mc.goto',{...obligation.pos,r:1},'arrived');
       f=await read([obligation.pos,{...obligation.pos,y:obligation.pos.y-1},{...obligation.pos,y:obligation.pos.y+1}]);
       check(ctx);
