@@ -29,7 +29,7 @@ function event(name,dataClass,seq) {
 async function fixture(t,dataClass) {
   const home=fs.mkdtempSync(path.join(tmpdir(),'host-text-'));
   const server=new WebSocketServer({host:'127.0.0.1',port:0});await once(server,'listening');
-  const f={server,home,frames:[],sockets:[],seq:0};
+  const f={server,home,frames:[],frameTimes:[],sockets:[],seq:0};
   f.send=m=>{for(const ws of f.sockets)if(ws.readyState===1)ws.send(JSON.stringify(m));};
   server.on('connection',ws=>{f.sockets.push(ws);ws.on('message',raw=>{
     const m=JSON.parse(String(raw));
@@ -48,7 +48,7 @@ async function fixture(t,dataClass) {
       }
       return;
     }
-    f.frames.push(m);
+    f.frames.push(m);f.frameTimes.push(performance.now());
     if(f.onFrame?.(ws,m))return;
     if(f.respond) {ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:f.respond(m)}));return;}
     if(m.method==='mc.follow') {
@@ -87,6 +87,7 @@ async function mcp(t,f) {
 for(const dataClass of ['minor','adult'])test(`explicit product endpoints ${dataClass} keep authority, shared drop custody and route isolation`,async t=>{
  const a=await fixture(t,dataClass),b=await fixture(t,dataClass);
  a.serverId='endpoint-a';b.serverId='endpoint-b';a.refusal='moderation_dropped';
+ b.limits={actions_per_s_connection:10,actions_per_s_body:4};
  a.env.PRODUCT_PEER_URL=`ws://127.0.0.1:${b.server.address().port}`;
  const r=await subprocess(a,['--input-type=module','-e',`
   import assert from 'node:assert/strict';
@@ -105,9 +106,12 @@ for(const dataClass of ['minor','adult'])test(`explicit product endpoints ${data
    await b.request('mc.reply',b.body(),{text:'Point to a source block and name a destination inside your claim.'});
    // Arbitrary unsafe prose still cannot be supplied through an endpoint override.
    try{await b.request('mc.reply',b.body(),{text:${JSON.stringify(hostile)}});}catch(e){assert.match(e.message,/text_suppressed/);}
+   await Promise.all([b.request('mc.stop',b.body(),{}),b.request('mc.stop',b.body(),{})]);
   }finally{a.close();b.close();}
  `]);
  assert.equal(r.code,0,r.err);assert.equal(a.frames.length,1);
+ const stops=b.frames.flatMap((m,i)=>m.method==='mc.stop'?[b.frameTimes[i]]:[]);
+ assert.equal(stops.length,2);assert.ok(stops[1]-stops[0]>=200,`non-text negotiated 250ms cadence was bypassed: ${stops}`);
  assert.equal(a.frames[0].params.args.text,safe);
  assert.ok(b.frames.some(m=>m.params.args.text==='Point to a source block and name a destination inside your claim.'));
  assert.equal(b.frames.some(m=>[safe,hostile].includes(m.params.args.text)),false);

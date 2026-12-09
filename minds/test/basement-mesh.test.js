@@ -47,6 +47,14 @@ for(const mutation of ['wrong-text','wrong-endpoint','wrong-session','inner-id',
  assert.deepEqual(step(input,h.memory),{actions:[],memory:before});
 });
 
+for(const value of ['__proto__','constructor','toString',null,0,[],{}])test(`unsent retirement rejects malformed/inherited identity ${JSON.stringify(value)}`,()=>{
+ const h=harness(),[reply]=h.feed(ev('owner.instruction',{id:'status',player:owner,line:'Pip, status'})),before=cp(h.memory);
+ const event=ev('reply.unsent',{text:reply.action.payload.text});event.correlation_id=value;
+ assert.deepEqual(step({event,server:'a',session:endpoints.a},h.memory),{actions:[],memory:before});
+ event.correlation_id=[reply.action.correlation_id];
+ assert.deepEqual(step({event,server:'a',session:endpoints.a},h.memory),{actions:[],memory:before});
+});
+
 test('hub resumes a newly identified movement only after crossing terminal, departure, arrival, ready and full inventory reconciliation',()=>{
  const h=harness(),go=h.start(),probe=h.cross(go);assert.equal(h.memory.phase,'reconciling');assert.equal(probe.server,'b');assert.equal(probe.action.kind,'mc.query');
  assert.equal(dispatchable(go,h.memory),false);h.sent(probe);

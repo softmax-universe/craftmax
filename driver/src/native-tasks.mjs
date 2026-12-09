@@ -19,18 +19,30 @@ export class NativeTasks {
         this.on('message',raw=>tasks.#incoming(this,raw));
       }
       send(data,options=undefined,callback=undefined) {
-        // The SDK has already done final admission. Record commitment only after
-        // the real socket accepted the frame; trace/admit callbacks are too early.
-        const result=super.send(data,options,callback);
-        tasks.#committed(this,data);
-        return result;
+        // ws.send can return OPEN before compression/underlying write fails.
+        // Its successful write callback, not return/admission/trace, proves
+        // local acceptance of this frame. Still not a remote receipt.
+        if(typeof options==='function'){callback=options;options=undefined;}
+        const raw=String(data);
+        return super.send(data,options,error=>{
+          let failure=error;
+          try{if(!failure)tasks.#committed(this,raw);}
+          catch(error){failure=error;}
+          if(failure){tasks.close();this.terminate();}
+          callback?.(failure);
+        });
       }
     };
   }
   register({id,body,logical,custody,current,stuck,method='mc.goto',payload=undefined,committed=undefined}) {
+    if(committed!==undefined&&(typeof committed!=='function'||payload===undefined))
+      throw Error('commitment requires callback and exact expected payload');
+    // structuredClone may invoke accessors: perform reentrant work BEFORE the
+    // final insertion guard, never resurrect a closed/full/replaced registry.
+    const expected=structuredClone(payload);
     if(this.#closed || this.#pending.has(id) || this.#pending.size>=128)
       throw Error('native task correlation unavailable');
-    const entry={id,body,logical,custody,current,stuck,method,payload:structuredClone(payload),committed,socket:null};
+    const entry={id,body,logical,custody,current,stuck,method,payload:expected,committed,socket:null};
     this.#pending.set(id,entry);
     // Identity-bound retirement cannot erase a later binding with the same ID.
     return ()=>{
@@ -49,7 +61,7 @@ export class NativeTasks {
     // never remote receipt/authorization. Failure after send remains uncertain.
     e.socket=socket;
     try{
-      const observed=e.committed?.();
+      const callback=e.committed,observed=callback?.();
       if(observed&&typeof observed.then==='function'){
         Promise.resolve(observed).catch(()=>{});
         throw Error('native commitment observer must be synchronous');

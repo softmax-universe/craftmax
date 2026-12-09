@@ -78,11 +78,11 @@ export function step(input,memory){
  if(e.kind==='reply.unsent'){
   // Private queue cancellation uses the OUTER routed identity. Never forward
   // arbitrary inner IDs, retire sent uncertainty or manufacture a receipt.
-  const p=m.pending[e.correlation_id];
+  const key=e.correlation_id,p=typeof key==='string'&&Object.hasOwn(m.pending,key)?m.pending[key]:null;
   if(m.phase==='active'&&server===m.server&&p&&!p.sent&&p.effect.server===server
    &&p.inner.kind==='mc.reply'&&exact(e.payload,['text'])&&e.payload.text===p.inner.payload.text){
    const out=ownerStep({...e,correlation_id:p.inner.correlation_id},m.inner);
-   m.inner=out.memory;delete m.pending[e.correlation_id];
+   m.inner=out.memory;delete m.pending[key];
   }
   return {actions,memory:m};
  }
