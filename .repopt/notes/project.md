@@ -1,4 +1,5 @@
 # CraftMax project notes
+- Clearing: `mc.query ground` reports local visible support, not natural terrain; structure clears fix `floor_y` at the confirmed surface and begin at surface+1. Minecraft guidance stays in CraftMax hello, never the generic harness.
 - Usage: `minds/model-port/USAGE.md`; JSONL/metrics, null unknowns, no replay changes. Village zero/unknown/stale presence pauses.
 
 ## Required invariants

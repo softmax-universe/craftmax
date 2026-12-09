@@ -37,6 +37,19 @@ class AreaWorkTest {
         assertThrows(IllegalArgumentException.class,()->AreaWork.plan(action("mc.clear_area",box(-30000000,-2048,-30000000,30000000,2047,30000000))));
         assertEquals(96,AreaWork.plan(action("mc.clear_area",box(0,0,0,95,0,0))).size());
     }
+    @Test void protectedFloorNeverReadsOrDigsGroundEvenWithReversedCorners(){
+        World w=new World(){@Override public String block(Action a){
+            assertTrue(cell(a).y()>76,"floor must not even be read");return super.block(a);
+        }};
+        for(int y=75;y<=78;y++)w.world.put(new AreaWork.Cell(0,y,0),"minecraft:stone");
+        var args=new LinkedHashMap<String,Object>(box(0,78,0,0,75,0));args.put("floor_y",76);
+        w.submit(action("mc.clear_area",args));w.tick(12);
+        assertEquals("done",w.results.getFirst().status());assertEquals(2,w.count);
+        assertEquals("minecraft:stone",w.world.get(new AreaWork.Cell(0,76,0)));
+        assertEquals("minecraft:stone",w.world.get(new AreaWork.Cell(0,75,0)));
+        args.put("floor_y",78);assertTrue(AreaWork.plan(action("mc.clear_area",args)).isEmpty());
+        args.put("y2",-2048);assertThrows(IllegalArgumentException.class,()->AreaWork.plan(action("mc.clear_area",args)));
+    }
     @Test void allShapesAndHollowHaveExactCellCounts(){
         for(var shape:Map.of("floor",Map.of("x",3,"y",1,"z",3),"wall",Map.of("x",3,"y",3,"z",1),"pillar",Map.of("x",1,"y",3,"z",1),"hut",Map.of("x",3,"y",3,"z",3)).entrySet()){
             var p=AreaWork.plan(action("mc.blueprint",Map.of("x",0,"y",0,"z",0,"shape",shape.getKey(),"size",shape.getValue(),"block","minecraft:dirt")));

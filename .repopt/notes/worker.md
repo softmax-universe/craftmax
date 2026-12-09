@@ -1,4 +1,5 @@
 # Worker notes
+- Clear floors: enforce before AreaWork cell allocation/approaches/reads; retain original volume cap and driver fallback parity. `npm --prefix driver run conformance -- --suite optional` includes recorded structures/full-depth stone-floor comparison.
 - Usage: `minds/model-port/USAGE.md`; meter provider boundaries, preserve replies/replay. Run documented usage/Village/HTTP + `driver/test/quickstart-usage-package.test.mjs`; keep Docker allowlist and writable `/usage` volume aligned.
 
 ## Required invariants

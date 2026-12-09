@@ -32,6 +32,10 @@ public final class AreaWork {
         long dx=maxX-minX+1,dy=maxY-minY+1,dz=maxZ-minZ+1;
         if(dx>cap || dy>cap || dz>cap || dx*dy*dz>cap || maxX>30000000 || maxZ>30000000 || maxY>2047)
             throw new IllegalArgumentException("invalid " + cap + "-cell envelope");
+        // Keep the original volume bound; a floor cannot admit an oversized request.
+        // Exclude protected cells before reads, approaches, or primitive creation.
+        if(action.op().equals("mc.clear_area") && a.containsKey("floor_y"))
+            minY=Math.max(minY,(long)n(a,"floor_y")+1);
         List<Cell> cells=new ArrayList<>();
         for(long cy=minY;cy<=maxY;cy++) for(long cx=minX;cx<=maxX;cx++) for(long cz=minZ;cz<=maxZ;cz++)
             if(!hollow || cx==minX || cx==maxX || cy==minY || cy==maxY || cz==minZ || cz==maxZ)
