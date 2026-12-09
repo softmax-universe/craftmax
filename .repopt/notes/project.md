@@ -1,12 +1,12 @@
 # CraftMax project notes
 
-## Required invariants: authority and boundaries
+## Required invariants
 
 - Mission: Paper helpers (allays/villagers/golems,18+). `docs/design.md`, `docs/{roadmap,stories,tests}.md`. David decides models/launch gates/host deliverables; launch=thousands of real players (`docs/launch.md`).
 - Publication: public `softmax-universe/craftmax`; verify identity/PR target. Never publish private predecessor material/change visibility/bypass holds. Exact-head/setup: `session-gotchas.md`.
 - Partner: host owns server adapter/Java pathfinding/economy/moderation/kill/minor-contact rules; Softmax owns helper runtime/connector/schemas/conformance worlds. Same WebSocket/TLS interface on Softmax or host machines; never co-located Unix socket, server-process runtime or Java SDK. Keep `docs/{integration,interface}.md` and `docs/demo/wire.md` free of internal runtime names.
 - `mc.*` wraps `coworld-minecraft` act kinds (`goto/dig/place/take/store/...`); collect/clear_area/fill_area/blueprint optional, disabled by default. Helpers launch on AIDE; next transition Wasm coglets (`softmax-universe/coglet`), pure fast-loop/model replies as events. Reuse `coworld-minecraft` (`bot/sdk/schema.js`, `docs/{OSS-SKILLS,CAPABILITIES}.md`), place product-neutral protocol/runtime in coglet. MIT/Apache-2.0 only; `adapter/core/`/`wire/` zero Bukkit/Paper imports (`./gradlew check`). Reference `adapter/` + `docs/demo/` disposable Paper1.21.8 fixture, never shipped to host.
-- Evidence: reference≠production, fixture≠physical/scale, census/coverage≠execution, replay/prefix≠world delivery. Never regenerate recordings to mask drift. Operations: `worker.md`; client continuation proof: `judge.md`, `docs/evidence/client-adapter/`.
+- Evidence: reference≠production, fixture≠physical/scale, census/coverage≠execution, replay/prefix≠world. Never regenerate recordings to mask drift. Operations `worker.md`; client proof `judge.md`, `docs/evidence/client-adapter/`.
 
 ## Safety, bodies and fixtures
 
@@ -36,7 +36,7 @@
 - Required `mc.give` supersedes #180 unsupported-only deferral: implicit owner/count1..64/done+given `evidence.item`+given; David authorized public contract, Softmax owns it, physical qualification separate. Optional #26 `collect/clear/fill/blueprint` protected AreaWork/BlockWork, no auto-navigation; trusted claim/visibility reads for fallback, collect required query/dig. Owned Paper `--suite optional` restarts; do not conflate optional composites with required give.
 - Replay limits: full shard checkpoint pre-effect/recorded time+replies+receipts/no metrics key. OWN11 wall+nested core, not script; OWN18 parent spans killed children with real init/pre-effect fsync+ACK; OWN22 nested direct+alias/private tapes. None proves world delivery. `ops/report/README.md` owns private joins/digests/projected-result validation/bulk escaping/full36k latency; never unhash text.
 
-## Suggested mechanisms and canonical acceptance
+## Suggested mechanisms
 
 - Landing/CI/DAG: `OPTIMIZE.md`, `.repopt/repo-loop.yaml`; subsystem/milestone, one PR/leaf, frozen contracts/main ancestry, native check/queue waits (no timer polls). After loop/idea/spec edits: `repopt doctor . --run-probes --quiz`; no added governance here.
 - Regression #70 `evals/gate/README.md`: `bash scripts/check.sh fast` offline always; full384 fresh owned Paper on non-prose/unknown diffs; known prose-only cheap success, main protection/demo require physical gate. `demo/kit.sh --selftest`: fixture outside archive; border external `CRAFTMAX_MESH_MANIFEST`, warm Velocity assets at image build/fresh mesh worlds from asset-only caches per variant/retain logs; never package launchers or excuse extra failing suite.

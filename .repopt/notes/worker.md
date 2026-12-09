@@ -2,11 +2,11 @@
 
 ## Required invariants
 
-- Boundaries: `project.md`; physical/client acceptance: `judge.md`; setup/landing: `session-gotchas.md`. Never repair recordings/reconstruct tapes or count `notRun` as pass.
+- Boundaries `project.md`; acceptance `judge.md`; setup `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
 - `docs/adr/001-connector-security.md`: redact credentials/no env logs. `spec/v0.1/` schemas/examples/codes together (Node22+/networknt draft2020-12 subset). Product `act/request/sendRaw`: trusted `textSafety`; raw probes fixture-client. Client/import proof: extracted-kit + `driver/test/text-safety.test.mjs`; AST before census refresh, never refresh in tests.
 - Text #71 (policy in `project.md`): shared `~/.craftmax-text-safety`, no tool templates; validate before next()/last-hop, session/body ABA fences. Logical≠wire IDs; click≠revocation lease; `too_late` terminal/no retry. Facts only, live recovery producer, non-demo packs/vocabulary fail closed. `product-owner-wall` pre-effect clarification/receipts/nested core; receive faults latch flush.
 - Uncertain POST/transfers/text never retry (`connector/README.md`). Trusted delegation envelope + final admission, durable grants/immediate revocation; preserve parked work, never replay uncertainty (`docs/ideas/wayfolk-owner-delegation.md`).
-- Hygiene: `scripts/file_size_ratchet.py`, source<1000/minds500 LOC, shrink allowances. Model faults: trace→prompt/schema/grounding+eval, not regex intent routing; preserve safety/auth guards. Gate install driver/minds/evals, preserve ratchets, `CRAFTMAX_GATE_BASE`=base SHA; full needs fresh owned Paper/jobs consent. Prose-only physical skip; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
+- `scripts/file_size_ratchet.py`: source<1000/minds500 LOC/shrink allowances. Model faults: trace→prompt/schema/grounding+eval, not regex routing; retain safety/auth. Install driver/minds/evals, preserve ratchets, `CRAFTMAX_GATE_BASE`=base SHA; full needs fresh owned Paper/jobs consent. Prose-only physical skip; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
 
 ## Paper, transport and clients
 
@@ -28,7 +28,7 @@
 - Memory atomic IDs/caps/non-eviction/author+reader privacy: `minds/memory/README.md`, `scoped-memory-privacy.test.js`; model token refresh/no partial recordings: `minds/model-port/README.md`.
 - `evals/jobs/README.md`: disposable loopback/slots/leased-plot cleanup/drain/isolation. Driver links (`install-links=true`): reinstall after driver edits. Pre-login `bot.quit` may be absent (`joinOwner` closes socket). Bounded RCON chest polling/fresh `forcedMove` each teleport/open, no transfer retry. Legacy give unsupported; product `mc.give`/`ownerDelivery` custody.
 - Stories: coverage≠execution; completed-main pushes + `(stories)` owner only. Claims mutation only US-NBR-01 fails; 10m/catalog,35m CI,<=180s/story, retain timeout phase/output. `evals/counterfactual/README.md`: bad trials harmful, trusted errors invalidate/abort; trial/stock/rescue/late-receipt invariants remain binding.
-- Recovery: `project.md`, `minds/memory/recovery.README.md` (host/capture), `minds/core/storage-network.README.md`. Fixed goals/custody; hazard/invalidation/source-vantage fences; JSON≠SIGKILL. Discovery resume budgets/edges/fresh inventory+LOS/exhausted return: `minds/core/discovery.README.md`; upkeep `minds/away/upkeep.README.md`; survey `minds/core/build-survey.README.md`.
+- Recovery: `project.md`, `minds/memory/recovery.README.md`, `minds/core/storage-network.README.md`; fixed goals/custody/hazard/invalidation/source-vantage fences, JSON≠SIGKILL. Discovery budgets/edges/fresh inventory+LOS/exhausted return: `minds/core/discovery.README.md`; upkeep `minds/away/upkeep.README.md`; survey `minds/core/build-survey.README.md`.
 - Craft: `minds/crafting/{README,furnace.README}.md`; plain slots/intact metadata, durable pre-effect intents + fresh conservation; empty fuel may burn. Require old-writer quiescence, retain native fencing. Low-eye surface visibility≠action LOS: basement nearest-first cuts, bounded ground inspection for walking occlusion, never blind digs.
 
 ## Physical and replay acceptance
