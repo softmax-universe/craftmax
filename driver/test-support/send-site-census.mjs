@@ -52,6 +52,7 @@ const fixtureTools = new Set([
   'examples/aide-command-deck/run.mjs', 'examples/aide-command-deck/controls.mjs',
   'examples/aide-command-deck/relay.mjs', 'examples/aide-command-deck/sidecar.mjs',
   'examples/aide-command-deck/ui.mjs', 'examples/aide-command-deck/factory.mjs',
+  'examples/aide-command-deck/outcome.mjs',
   // Opt-in disposable Coglet integration; dynamic sibling imports, local peer,
   // RCON setup/observation. Exact files only; product closure may not reach them.
   'examples/cogent-e2e/run.mjs', 'examples/cogent-e2e/live.mjs',
@@ -79,7 +80,7 @@ function entry(file) {
   return classification(file) !== 'fixture-only' && (
     /^driver\/(?:src|bin|examples)\//.test(file) || /^examples\//.test(file)
     || /^connector\/[^/]+\.[cm]?js$/.test(file)
-    || /^connector\/(?:runtime|voice)\//.test(file));
+    || /^connector\/(?:runtime|voice|gateway)\//.test(file));
 }
 export function collectSources(root) {
   const sources = new Map();
