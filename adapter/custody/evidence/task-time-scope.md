@@ -5,6 +5,22 @@ equipment/PDC and source/destination inventory custody, including equal writes
 and retained aliases, with original epoch/generations/acknowledged sequence
 consumed by actual helper commit/resume. This increment does not complete it.
 
+## Verification source identity and concurrent rewrite
+
+The executions below describe source `7b18a725` in the original checkout,
+integrated onto main `44ce5a83`. While that checkout was source-frozen for product
+capture, another writer force-replaced the PR branch with `e2b66359`, squashing
+earlier work and integrating main `5badb1aa`. The final task corrections were
+cherry-picked as `596250b5` and duplicate notes removed in `651aa02d`, using only a
+normal fast-forward push. The rewritten-base head has NOT had full suites or
+current-source physical requalification certified here. Do not relabel the
+original-base passing counts as exact-head rewritten-base CI or acceptance.
+
+Current-source D1b capture was interrupted, not completed; no new six-row product
+artifact or native production grant is claimed. Owned servers were stopped and
+ports independently checked closed. Existing D1b rows must be requalified by six
+actual CLI executions after source integration stabilizes, never hash-refreshed.
+
 ## Connected adapter change
 
 Previously the adapter captured a `CustodyTransaction` only when a later block

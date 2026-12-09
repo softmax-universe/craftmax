@@ -216,17 +216,20 @@ class HelperBodiesCommandTest {
             var evidence=new HashMap<String,Object>();evidence.put("what","owner");evidence.put("owner_snapshot",null);
             done.accept(new Result("done",a.op().equals("mc.query")?"queried":"arrived","",evidence));return null;
         }).when(runner).submit(any(),any());
+        doAnswer(c->{Consumer<Result> done=c.getArgument(1);
+            done.accept(new Result("done","arrived","",Map.of()));return null;
+        }).when(runner).submit(any(),any(),any(),any());
         var result=new AtomicReference<Result>();
         for(int i=0;i<2;i++) {
             helpers.handle(new Action("observe-"+i,"mc.query",body,5,Map.of("what","owner")),result::set);
             assertEquals("queried",result.get().code());assertNull(result.get().evidence().get("owner_snapshot"));
         }
         helpers.handle(new Action("last-work","mc.goto",body,5,Map.of("x",1,"y",77,"z",0)),result::set);
-        assertEquals("arrived",result.get().code());verify(runner).submit(argThat(a->a.id().equals("last-work")),any());
+        assertEquals("arrived",result.get().code());verify(runner).submit(argThat(a->a.id().equals("last-work")),any(),any(),any());
         helpers.handle(new Action("spent","mc.query",body,5,Map.of("what","owner")),result::set);
         assertEquals("away_cap",result.get().code());
         helpers.handle(new Action("more-work","mc.goto",body,5,Map.of("x",2,"y",77,"z",0)),result::set);
-        assertEquals("away_cap",result.get().code());verify(runner,never()).submit(argThat(a->a.id().equals("more-work")),any());
+        assertEquals("away_cap",result.get().code());verify(runner,never()).submit(argThat(a->a.id().equals("more-work")),any(),any(),any());
     }
     @Test @SuppressWarnings("unchecked") void refusedDelegatedQueryAndCachedRetryCannotTriggerOwnerState() throws Exception {
         var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
