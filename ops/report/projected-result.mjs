@@ -14,7 +14,7 @@ const projectedKey = (key, path) => Object.keys(privatePayload({ [key]: null }, 
 function project(schema, base, key = 'result', path = '.result') {
   if (typeof schema === 'boolean') return schema;
   const supported = new Set(['$schema', '$id', '$ref', 'title', 'description', 'type', 'const', 'enum',
-    'minimum', 'maximum', 'minItems', 'maxItems', 'minProperties', 'maxProperties',
+    'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'minItems', 'maxItems', 'minProperties', 'maxProperties',
     'minLength', 'maxLength', 'pattern', 'additionalProperties', 'properties', 'required', 'items', 'oneOf', 'anyOf', 'allOf', 'not', 'if', 'then', 'else']);
   if (Object.keys(schema).some(k => !supported.has(k))) throw Error('unsupported result schema constraint');
   if (schema.$ref) {
@@ -40,7 +40,7 @@ function project(schema, base, key = 'result', path = '.result') {
     if (schema.type) out.type = schema.type;
     for (const name of ['minLength', 'maxLength', 'pattern']) if (Object.hasOwn(schema, name)) out[name] = schema[name];
   }
-  for (const name of ['minimum', 'maximum', 'minItems', 'maxItems', 'minProperties', 'maxProperties']) {
+  for (const name of ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'minItems', 'maxItems', 'minProperties', 'maxProperties']) {
     if (Object.hasOwn(schema, name)) out[name] = schema[name];
   }
   if (Object.hasOwn(schema, 'additionalProperties')) {

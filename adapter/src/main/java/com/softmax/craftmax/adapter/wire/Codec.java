@@ -162,8 +162,11 @@ public final class Codec {
     /** Cap the whole UTF-8 notification, including its real envelope. Input stays immutable.
      * Drop far scan first, then entities, near and optional owner snapshot; never mandatory observations. */
     public ObjectNode stateEvent(long seq, long at, String body, Map<String, Object> data, int cap) {
-        ObjectNode n = event("mc.state", seq, at, body, data);
+        return capState(event("mc.state", seq, at, body, data), cap);
+    }
+    private ObjectNode capState(ObjectNode n, int cap) {
         ObjectNode d = (ObjectNode)n.path("params").path("data");
+        ObjectNode originalData = d.deepCopy();
         if (bytes(n) <= cap) return n;
         d.put("truncated", true);
         var scan = (com.fasterxml.jackson.databind.node.ArrayNode)d.get("scan");
@@ -185,7 +188,10 @@ public final class Codec {
         }
         if (d.get("owner") instanceof ObjectNode owner && owner.has("snapshot")) {
             owner.remove("snapshot");
-            if (bytes(n) <= cap) return n;
+            // Retry the original observations with the space released by the pose.
+            // Snapshot removal must not leave needlessly emptied arrays behind.
+            for (String key : List.of("scan", "entities", "near")) d.set(key, originalData.get(key));
+            return capState(n, cap);
         }
         throw new IllegalArgumentException("mandatory state exceeds byte cap");
     }

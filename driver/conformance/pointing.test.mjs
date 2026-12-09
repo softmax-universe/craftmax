@@ -42,7 +42,9 @@ test('owner ray and position on chat, whisper and click agree with client and se
   assert.ok(['up','down','north','south','east','west'].includes(snapshot.looking_at.face));
   assert.ok(snapshot.looking_at.distance>0 && snapshot.looking_at.distance<=6);
   assert.equal(snapshot.under_feet.block,'minecraft:stone');
-  assert.ok(Math.abs(Math.hypot(...Object.values(snapshot.look))-1)<1e-12);
+  // Fabric's native view vector uses float trig; allow only its angle-conversion
+  // residue, not a different ray. Wire snapshot equality remains exact below.
+  assert.ok(Math.abs(Math.hypot(...Object.values(snapshot.look))-1)<1e-6);
   assert.ok(Math.abs(snapshot.pos.x-f.o.bot.entity.position.x)<.01);
   const before=Date.now();
   // Await the real server rotation before asking on the separate adapter socket.

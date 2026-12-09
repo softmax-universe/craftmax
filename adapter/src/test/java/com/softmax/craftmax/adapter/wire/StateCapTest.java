@@ -28,6 +28,29 @@ class StateCapTest {
         }
         assertTrue(exercised,"fixture must cross the actual whole-frame UTF-8 minimum cap");
     }
+    @Test void droppingSnapshotRestoresObservationsThatFitWithoutIt() {
+        var d=scene(3);
+        var owner=new LinkedHashMap<String,Object>();owner.put("online",true);
+        var delegates=new ArrayList<String>();
+        for(int i=0;i<16;i++)delegates.add("p_"+String.format("%064d",i));
+        owner.put("delegates",delegates);d.put("owner",owner);
+        var baseline=codec.stateEvent(1,1,"h_a",d,2048);
+        // A schema-valid maximal snapshot pushes even the empty-observation
+        // frame above the minimum cap. Compare with independent no-pose cap.
+        owner.put("snapshot",Map.of("version",1,"captured_at",Long.MAX_VALUE,
+            "pos",Map.of("x",123456.123456,"y",123456.123456,"z",123456.123456),
+            "yaw",123.123456,"pitch",12.123456,"look",Map.of("x",.123456,"y",.123456,"z",.123456),
+            "looking_at",Map.of("x",1,"y",80,"z",0,"block","minecraft:"+"s".repeat(118),"face","west","distance",1.123456),
+            "entity",Map.of("id","e_"+"s".repeat(70),"type","minecraft:"+"s".repeat(118),"distance",.123456),
+            "under_feet",Map.of("x",0,"y",79,"z",0,"block","minecraft:"+"s".repeat(118))));
+        var actual=codec.stateEvent(1,1,"h_a",d,2048);
+        var out=actual.path("params").path("data");
+        assertFalse(out.path("owner").has("snapshot"));
+        for(String key:List.of("scan","entities","near"))
+            assertEquals(baseline.path("params").path("data").get(key),out.get(key));
+        assertTrue(out.path("near").size()>0);
+        assertTrue(Schemas.load().validate("events/mc.state.json",actual.get("params")).isEmpty());
+    }
     final Codec codec=new Codec(Schemas.load());
     Map<String,Object> scene(int n) {
         Map<String,Object> d=new LinkedHashMap<>();
