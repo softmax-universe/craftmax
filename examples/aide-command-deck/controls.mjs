@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import { validateResult } from '../../driver/src/schema.mjs';
 export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
-  let inventory;
+  let inventory, submissionGeneration=0;
   const live = () => {
     if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('Pinned helper/owner is not live');
   };
@@ -25,11 +25,11 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
     projectState,
     async chat(text) {
       live();if(!relay.ready)throw Error('CraftMax conversation not ready');
-      const route=connector.routes.get(body), epoch=bridge.epoch, thread=relay.thread;
+      const route=connector.routes.get(body), epoch=bridge.epoch, thread=relay.thread, generation=submissionGeneration;
       // Query at submission, never accept a browser pose or reuse state cache.
       const receipt=await connector.act('mc.query',body,{what:'owner'},{deadline_s:10});
       live();
-      if(connector.routes.get(body)!==route || bridge.epoch!==epoch || relay.thread!==thread)
+      if(connector.routes.get(body)!==route || bridge.epoch!==epoch || relay.thread!==thread || submissionGeneration!==generation)
         throw Error('Owner context changed during command; not delivered');
       const result=receipt?.result;
       if(receipt?.source!=='adapter' || result?.status!=='done' || !validateResult('mc.query',result).ok ||
@@ -38,7 +38,11 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
       return admit('chat.send',{text,context:{body,owner,server:route.server,
         owner_snapshot:structuredClone(result.evidence.owner_snapshot)}});
     },
-    cancel:()=>admit('chat.cancel',{}),
+    cancel:()=>{
+      const admission=admit('chat.cancel',{});
+      submissionGeneration++; // Only an admitted Cancel fences pending submissions.
+      return admission;
+    },
     history:async()=>{
       let after_seq=0,result,messages=[];
       for(let page=0;page<1000;page++) {

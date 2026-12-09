@@ -321,8 +321,6 @@ jobs:
   # Fast PR Paper smoke (~90s): verifies real Paper boot + core wire contract on PRs.
   # Full sharded conformance, proxy faults, stories, scale bridge, and 60s soak run on main/schedule/dispatch.
   paper-smoke:
-    env:
-      CRAFTMAX_FILL_AREA: 'true'
     needs: changes
     if: needs.changes.outputs.full_suite != 'true' && needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
@@ -362,11 +360,6 @@ jobs:
           eval "$(demo/server.sh env)"
           npm --prefix driver run conformance -- --config conformance/config.demo.json \
             --suite connection --suite bodies --suite kill --suite menu --suite villager
-      - name: Command-time owner grounding (recorded replies only)
-        run: |
-          npm --prefix connector ci --no-audit --no-fund
-          eval "$(demo/server.sh env)"
-          node --test connector/paper/owner-grounding.test.mjs
       - name: Extracted conformance kit preview (not isolated self-test)
         run: |
           demo/kit.sh
@@ -395,6 +388,7 @@ jobs:
   paper-conformance-shard:
     env:
       CRAFTMAX_TRANSPORT: ${{ matrix.transport }}
+      CRAFTMAX_FILL_AREA: ${{ matrix.shard == 'interaction' && matrix.transport == 'ws' && 'true' || 'false' }}
       # Only the owner-team shard needs two persistent helpers.
       CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.shard == 'owner-team' && 2 || 1 }}
     needs: changes
@@ -473,6 +467,12 @@ jobs:
           echo "JAVA_TOOL_OPTIONS=-Dcraftmax.closeDiagnostic=true" >> "$GITHUB_ENV"
       - name: Start Paper with the adapter
         run: demo/server.sh up
+      - name: Command-time owner grounding (recorded replies only)
+        if: matrix.shard == 'interaction' && matrix.transport == 'ws'
+        run: |
+          npm --prefix connector ci --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          node --test connector/paper/owner-grounding.test.mjs
       - name: Run conformance shard (${{ matrix.shard }})
         if: matrix.suites != ''
         run: |

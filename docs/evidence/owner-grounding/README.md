@@ -13,6 +13,8 @@ Suggested reproduction on a fresh owned fixture:
     node --test connector/paper/owner-grounding.test.mjs
     demo/server.sh down
 
+Hosted execution is in the `paper-conformance-shard` interaction/ws lane (main, schedule or manual full-suite dispatch), not PR core-wire smoke. Only that lane enables optional fill and installs connector dependencies.
+
 Offline regression:
 
     node --test connector/test/aide2.test.mjs

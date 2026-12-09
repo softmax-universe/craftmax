@@ -37,3 +37,17 @@ for(const bad of ['local','refused','malformed','wrong-query'])test('Deck refuse
   if(bad==='wrong-query')r.result.evidence={what:'inventory',inventory:[]};
   f.finish(r);await assert.rejects(pending,/unavailable/);assert.equal(f.sends.length,0);
 });
+test('admitted Cancel fences pending pose query without blocking later commands',async()=>{
+  const f=fixture(),pending=f.controls.chat('break that');
+  assert.equal(f.controls.cancel().accepted,true);
+  f.finish(receipt());await assert.rejects(pending,/changed/);
+  assert.deepEqual(f.sends.map(([method])=>method),['chat.cancel']);
+  const next=f.controls.chat('come here');f.finish(receipt());await next;
+  assert.deepEqual(f.sends.map(([method])=>method),['chat.cancel','chat.send']);
+});
+test('refused Cancel does not fence pending pose query',async()=>{
+  const f=fixture(),pending=f.controls.chat('break that');
+  f.relay.ready=false;assert.throws(()=>f.controls.cancel(),/not ready/);f.relay.ready=true;
+  f.finish(receipt());await pending;
+  assert.deepEqual(f.sends.map(([method])=>method),['chat.send']);
+});
