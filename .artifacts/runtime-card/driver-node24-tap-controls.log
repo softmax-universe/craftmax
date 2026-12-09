@@ -1,0 +1,77 @@
+TAP version 13
+# Subtest: shared real connection suite against transport-only no-body session
+ok 1 - shared real connection suite against transport-only no-body session
+  ---
+  duration_ms: 41068.288992
+  type: 'test'
+  ...
+# CONFORMANCE SUITE PLAN - execution follows; this is not a test result\\nsuite policy: /tmp/hermes-work/650aa25b-4fb0-4dd9-9499-7ed149241f31/work/driver/conformance/client-skips.json\\nrequired client suites: connection, results, movement, blocks, containers, reconnect\\nselected suites (1): connection\\npolicy skips (20):\\nSKIP bodies: Optional reference lifecycle: /helper spawn, dismiss and persisted allay classes are not provided by the pinned player body and cogent-guard pair.\\nSKIP sight: Optional reference sight rig uses allay-specific observation and equipment fixtures; player-specific fixtures are not implemented.\\nSKIP talk: Optional full talk suite requires reference clicked/heard routing, persisted data classes and owner-only moderation fixtures not provided by this pair.\\nSKIP kill: Optional reference global and helper-ID persisted kill latches are not equivalent to cogent-guard freeze; no equivalent lifecycle fixture is implemented.\\nSKIP pointing: Optional reference stick selection and single-use claim-clipped region events are not provided by cogent-guard.\\nSKIP menu: Optional owner-only reference job menus and local Stop windows are not provided by the pinned player body and cogent-guard pair.\\nSKIP villager: Scripted NPC click windows are a server-side reference fixture, not provided by the pinned player adapter.\\nSKIP optional: Reference composites and per-operation restart toggles are not supplied by the pinned player adapter; required primitives remain mandatory.\\nSKIP haul: Optional typed-mind haul fixtures require reference allay equipment and owner commands; player inventory and protection integration is not implemented.\\nSKIP build: Optional typed-mind build fixtures require reference allay equipment, operator block observations and owner commands; equivalent player build fixtures are not implemented.\\nSKIP mine: Optional typed-mind mining fixtures require authoritative reference claim geometry, allay hand receipts and three-view owner checks; player integration is not implemented.\\nSKIP limits: Optional reference limits world rig uses allay owner-display and light-block fixtures; equivalent player world fixtures are not implemented. Client endpoint limit enforcement is checked separately by endpoint tests.\\nSKIP opening: Reference-only operator staged-opening controls; not implemented by client adapter.\\nSKIP away: Reference-only owner away-work policy, offline protection actor and chunk tickets are not supplied by the pinned player adapter.\\nSKIP border: Requires two mesh servers and a proxy; single player-body adapter has no mesh handoff.\\nSKIP golem: Reference iron-golem body and nine-slot storage; the client profile controls a player body.\\nSKIP faults: Optional reference fault rig requires owner-readable terminal audit and kill injection; equivalent player lifecycle fixtures are not implemented.\\nSKIP mcp: Optional MCP fixture requires reference helper discovery and allay equipment views; an actual player endpoint fixture is not implemented.\\nSKIP examples: Optional aggregate examples suite includes follow-owner and answer-owner reference fixtures; this does not waive the separate unchanged dual-adapter fetch-a-block acceptance check.\\nSKIP wire-log: Connector file-log acceptance requires the owned reference Paper audit and recorded model fixture, not player endpoint conformance.\\nnot selected by --suite (5): results, movement, blocks, reconnect, containers\\nSUBSET RUN - does not establish full configured conformance\\nTAP version 13\\n\# Subtest: hello answers the version, the server name and the limits\\nok 1 - hello answers the version, the server name and the limits\\n  ---\\n  duration_ms: 37.350253\\n  type: 'test'\\n  ...\\n\# Subtest: a wrong credential is refused before application access\\nok 2 - a wrong credential is refused before application access\\n  ---\\n  duration_ms: 11.639134\\n  type: 'test'\\n  ...\\n\# Subtest: an unsupported version is refused and the adapter closes 4002\\nok 3 - an unsupported version is refused and the adapter closes 4002\\n  ---\\n  duration_ms: 3.476489\\n  type: 'test'\\n  ...\\n\# Subtest: a request before hello is bad_message and the connection stays open\\nok 4 - a request before hello is bad_message and the connection stays open\\n  ---\\n  duration_ms: 5.035561\\n  type: 'test'\\n  ...\\n\# Subtest: malformed messages get protocol errors and the connection stays open\\nok 5 - malformed messages get protocol errors and the connection stays open\\n  ---\\n  duration_ms: 12.286921\\n  type: 'test'\\n  ...\\n\# Subtest: every action gets one result and a resent id gets the same result\\nok 6 - every action gets one result and a resent id gets the same result\\n  ---\\n  duration_ms: 515.122795\\n  type: 'test'\\n  ...\\n\# Subtest: a second hello replaces the first connection with 4003\\nok 7 - a second hello replaces the first connection with 4003\\n  ---\\n  duration_ms: 6.955346\\n  type: 'test'\\n  ...\\n\# Subtest: a frame over 64 KB closes the connection\\nok 8 - a frame over 64 KB closes the connection\\n  ---\\n  duration_ms: 5.994119\\n  type: 'test'\\n  ...\\n\# Subtest: a runtime that stops answering pings is dropped within 30 s plus a ping\\nok 9 - a runtime that stops answering pings is dropped within 30 s plus a ping\\n  ---\\n  duration_ms: 39336.649724\\n  type: 'test'\\n  ...\\n1..9\\n\# tests 9\\n\# suites 0\\n\# pass 9\\n\# fail 0\\n\# cancelled 0\\n\# skipped 0\\n\# todo 0\\n\# duration_ms 40480.82945\\n
+# Subtest: listener is loopback-only and factory is never called for invalid hello
+ok 2 - listener is loopback-only and factory is never called for invalid hello
+  ---
+  duration_ms: 21.509665
+  type: 'test'
+  ...
+# Subtest: in-flight duplicates run once; completed duplicates replay immutable first result even with changed args
+ok 3 - in-flight duplicates run once; completed duplicates replay immutable first result even with changed args
+  ---
+  duration_ms: 113.523608
+  type: 'test'
+  ...
+# Subtest: replacement waits for close AND in-flight unwind; queued actions cannot acquire old body
+ok 4 - replacement waits for close AND in-flight unwind; queued actions cannot acquire old body
+  ---
+  duration_ms: 37.912913
+  type: 'test'
+  ...
+# Subtest: racing valid hellos serialize factories and cleanup
+ok 5 - racing valid hellos serialize factories and cleanup
+  ---
+  duration_ms: 7.785353
+  type: 'test'
+  ...
+# Subtest: disconnect during factory creation closes its late session before next admission
+ok 6 - disconnect during factory creation closes its late session before next admission
+  ---
+  duration_ms: 36.085662
+  type: 'test'
+  ...
+# Subtest: failed cleanup permanently fences new factories and close reports failure
+ok 7 - failed cleanup permanently fences new factories and close reports failure
+  ---
+  duration_ms: 7.646527
+  type: 'test'
+  ...
+# Subtest: events are schema-checked, sequenced per connection and revoked on disconnect
+ok 8 - events are schema-checked, sequenced per connection and revoked on disconnect
+  ---
+  duration_ms: 6.989423
+  type: 'test'
+  ...
+# Subtest: cleanup timeout fences permanently, including late completion
+ok 9 - cleanup timeout fences permanently, including late completion
+  ---
+  duration_ms: 5010.116392
+  type: 'test'
+  ...
+# Subtest: factory failures and announcement failures fence; cleanup failure from act also fences
+ok 10 - factory failures and announcement failures fence; cleanup failure from act also fences
+  ---
+  duration_ms: 11.767381
+  type: 'test'
+  ...
+# Subtest: binary frames are refused without executing actions; invalid session results close without fake success
+ok 11 - binary frames are refused without executing actions; invalid session results close without fake success
+  ---
+  duration_ms: 8.141388
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 46941.93111

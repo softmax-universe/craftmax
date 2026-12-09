@@ -1,0 +1,28 @@
+✔ drive rejects missing body before connecting (1.606143ms)
+✔ drive rejects old wire name before connecting (0.305682ms)
+✔ drive rejects unknown field before connecting (0.755433ms)
+✔ drive rejects deadline before connecting (0.288564ms)
+✔ drive rejects bad JSON before connecting (0.151635ms)
+✔ drive validates current names and preserves exact body/args (1.551813ms)
+✔ tailnet validation rejects public, wildcard, unassigned and injected whitelist (47.808516ms)
+✔ run success stops the server it owns (81.060812ms)
+✔ run installs Connector before tests/build and the default conformance catalog (75.896637ms)
+✔ hold success retains server only after story passed (74.366965ms)
+✔ hold failure (suites) stops and preserves nonzero exit (66.342179ms)
+✔ hold failure (story) stops and preserves nonzero exit (72.331845ms)
+✔ hold failure (watchdog) stops and preserves nonzero exit (88.868816ms)
+✔ hold failure (story-watchdog) stops and preserves nonzero exit (89.952646ms)
+✔ shell-only SIGTERM reaps blocked story and tears down held server (91.288696ms)
+✔ shell-only SIGINT reaps blocked story and tears down held server (97.565927ms)
+✔ run fails before installs or startup on download of pinned JDK failed (20.439633ms)
+✔ run fails before installs or startup on checksum mismatch for pinned JDK (21.414197ms)
+✔ run refuses existing server and never stops it (19.430267ms)
+✔ run refuses unknown flags before launching anything (7.675355ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1295.705209

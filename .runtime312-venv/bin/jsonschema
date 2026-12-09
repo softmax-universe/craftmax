@@ -1,0 +1,6 @@
+#!/tmp/hermes-work/650aa25b-4fb0-4dd9-9499-7ed149241f31/work/.runtime312-venv/bin/python3.12
+import sys
+from jsonschema.cli import main
+if __name__ == '__main__':
+    sys.argv[0] = sys.argv[0].removesuffix('.exe')
+    sys.exit(main())

@@ -1,0 +1,12 @@
+PASS action-accept-outcome 
+PASS conflicting-id 
+PASS deadline-exclusive 
+PASS dedup-terminal 
+PASS grant-epoch-fence 
+PASS kill-latched 
+PASS per-coglet-denial 
+PASS read-config 
+SKIP runtime-no-common-version peer_role unsupported: surface
+SKIP runtime-version-selection peer_role unsupported: surface
+PASS unknown-stream 
+{"revision": "f185517c067632d71f07ec4ba89c442722587500", "harness": "/tmp/hermes-work/650aa25b-4fb0-4dd9-9499-7ed149241f31/work/connector/runtime/upstream/conformance/harness.py", "total": 11, "passed": 9, "failed": 0, "skipped": 2}

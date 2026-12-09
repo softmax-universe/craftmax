@@ -1,0 +1,92 @@
+Runtime adapter slice 3 — reconciliation and verification
+Card: t_f0a99e4ae3a242c4
+Repository: https://github.com/softmax-universe/craftmax
+Tested main commit: c57670c864b221a7b3ecdb6267cfc5e467dae255
+
+Disposition
+The requested implementation is already landed. No production source, protocol,
+provider/model, partner document, or host server-server change was made here.
+Do not create a duplicate runtime service or a replacement JSONL protocol.
+
+Implementation provenance
+- Public import: 97d7aa22f37592ac90576ea45fa552778308c00d includes the binding.
+- Latest binding change: PR #96, merged 2026-12-08T23:33:41Z as
+  22f0ebfae87adc3082e8cbc4cd5eaea72caae0a4. Verified ancestor of tested main.
+- PR #96 exact head: f7f4dcb801ecd8c3c68f944beb9d311eb000f4fe.
+  All six required checks were SUCCESS on that head: regression-gate,
+  regression-gate-physical, demo, repopt-hygiene, villager-pack,
+  require-job-timeouts. main branch protection and effective rules were read;
+  effective rules endpoint returned []; protection requires those six checks.
+- Runtime pin: coglet f185517c067632d71f07ec4ba89c442722587500, surface-0.1.
+  binding.verify_pin validates SHA-256 of the SDK/protocol/harness/cases.
+
+Contract map
+- connector/runtime/upstream.json:2-34: actual revision and byte hashes.
+- connector/runtime/binding.py:234-318: private configuration, UID/PID,
+  bound helpers/operations/events, exact game schemas, persisted binding identity.
+- connector/runtime/binding.py:339-350: negotiated persisted grant epoch and expiry.
+- connector/runtime/binding.py:324-337: bound-route/schema/deadline admission.
+- connector/runtime/binding.py:404-422: SDK terminal outcome custody.
+- connector/runtime/binding.py:425-461: independent child stop, durable kill marker,
+  SDK kill, peer-authenticated Unix listener and fail-closed session lifecycle.
+- connector/runtime/README.md:35-59: locked SQLite custody and no uncertain replay;
+  child IPC is not the runtime protocol. SDK owns framed deterministic CBOR.
+
+Executed verification
+- npm --prefix driver ci: PASS (dependency audit warnings retained).
+- npm --prefix connector ci: PASS. AIDE 0.6 package requires Node >=24;
+  later runtime tests used Node 24.12.0.
+- npm --prefix connector test: PASS, 328 passed / 6 optional skips / 0 failed.
+- npm --prefix connector run it: PASS, 17 passed / 0 skipped / 0 failed.
+- export JAVA_HOME="$(demo/jdk.sh home)"; adapter/./gradlew --no-daemon test:
+  PASS, BUILD SUCCESSFUL; 668 tests / 0 failures / 0 errors / 0 skips in
+  43 JUnit class files. Includes Java endpoint/actual Connector integration.
+- Second unmodified npm --prefix driver test on Node22:
+  PASS, 1809 passed / 1 skip / 0 failed (1810 total), 317956.357852 ms.
+- Python 3.12.16 locked runtime dependencies; Node 24.12.0:
+  python -m unittest discover -s connector/runtime -p 'test_*.py' -v:
+  PASS, 107 tests in 74.809s.
+- python connector/runtime/run_conformance.py: PASS, 9 adapter-role cases,
+  2 explicit opposite-role skips, 0 failed; actual byte-pinned upstream harness.
+
+Retained unsuccessful runs and limits
+- Initial Python3.14/Node22 runtime suite: 107 tests, 2 failures + 1 error:
+  socket-file/listen startup race, endpoint lost during ledger-restart fixture,
+  direct_binding startup bound. A later supported-environment run passed;
+  this does not establish a causal fix or claim arbitrary host timing immunity.
+- Initial Node22 driver suite: 1810 tests, 1808 pass, 1 failure, 1 skip:
+  driver/test/demo.test.mjs:98 observed R instead of Z immediately after SIGINT.
+  Isolated unchanged Node24 demo suite passed; original failure is retained.
+- Node24 default reporter driver run: 1810 tests, 1806 pass, 3 failures, 1 skip.
+  All three failures expect TAP text from nested test commands, but Node24
+  defaulted to spec output. Explicit NODE_OPTIONS=--test-reporter=tap passed
+  the affected client-endpoint/client-skips controls. Full TAP rerun still failed:
+  1808 pass / 1 fail / 1 skip. Its kit custom-reporter test rejects the inherited
+  reporter plus its own explicit reporter/destination count. These Node24
+  diagnostic runs do not substitute for the unmodified Node22 driver command.
+  The second standard Node22 driver run passed, without reporter overrides.
+  This is not evidence of a source fix for the retained initial SIGINT race.
+- Doctor at tested unchanged main: FAIL, 148 checks passed, worker.md estimated
+  4105 tokens exceeds 4000; four advisory section warnings. Existing sibling
+  PR #180 owns the note-budget repair. Its first merge-ref hosted hygiene run
+  also failed at 4087 tokens. Coordination comment verified at:
+  https://github.com/softmax-universe/craftmax/pull/180#issuecomment-7550249338
+- PR #180 was revised to 0042c7bc61b3551df958a82b31f40a04a7f3943e.
+  GitHub shared REST quota guard then refused further status reads (exit 75),
+  with reset at 2026-12-09T12:17:38Z. No quota bypass was attempted.
+
+Required invariant vs suggested mechanism
+Required: preserve the real pinned protocol/authentication/grant/receipt/kill
+contract and obtain green executable acceptance. Existing implementation is not
+a waiver for a red gate. Suggested: let already-open PR #180 repair its owned
+note budget; after merge refresh main and rerun doctor/probes, plus any affected
+acceptance checks. No duplicate note edit or new review/qualification card.
+All selected unit/integration tests now have passing runs; doctor is not green.
+The card is not marked complete. Resume on PR #180 merge, then verify current
+main, exact-head required checks of the prerequisite repair, and doctor/probes.
+
+Proof boundary
+These tests include authenticated live-time binding/Node Connector execution
+against fake game endpoints. They are not fresh physical Paper, native guest,
+100-helper dual-server restart, or real-hour measurements. No additional #41
+original acceptance box is claimed and no issue state was changed.

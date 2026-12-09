@@ -1,0 +1,6 @@
+[repopt doctor] FAIL — 148 checks passed (softmax-universe/craftmax)
+  WARN: .repopt/notes/project.md#Runtime, recovery and product contracts exceeds section token budget (1191 > 1000 est. tokens); consider pruning after human/retro review
+  WARN: .repopt/notes/judge.md#(preamble) exceeds section token budget (1113 > 1000 est. tokens); consider pruning after human/retro review
+  WARN: .repopt/notes/project.md#Safety, bodies and fixtures exceeds section token budget (1112 > 1000 est. tokens); consider pruning after human/retro review
+  WARN: .repopt/notes/worker.md#Paper, transport and clients exceeds section token budget (1030 > 1000 est. tokens); consider pruning after human/retro review
+  ERROR: .repopt/notes/worker.md exceeds token budget (4105 > 4000 est. tokens)
