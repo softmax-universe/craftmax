@@ -57,8 +57,7 @@ owns subscriptions, known-command policy, fast-model Speaker, chat UI and teleme
 Configure model/thinking in that harness, not here. For in-game chat pin BOTH
 `--body` and `--player` from trusted live discovery; otherwise chat is disabled.
 There is no local stub/UI/policy running alongside the external harness. Its
-launcher remains in its own distribution. No private harness code is imported,
-vendored, published or licensed by this example.
+launcher remains in its own distribution. The generic harness implementation stays outside this example.
 
 ## Benchmark: required invariant and proof boundary
 
@@ -107,13 +106,22 @@ is labelled `live-paper-protocol-stub`; never substitute offline numbers for it.
 
 ## Existing owner-chat benchmark
 
-The independently landed `launch.mjs` / `benchmark.mjs` / `relay.mjs` /
-`report.mjs` entrypoints remain available for users who already have their pinned
-external policy distribution. They are not prerequisites for `start.mjs` or
-`bench.mjs --offline`. That older launcher fetches an external policy repository
-unless `AIDE_HARNESS_REPO` supplies an unmodified checkout; repository access is a
-separate prerequisite. Its fixed glass workload and owner-chat timing boundary
-are different from the structured-command benchmark above. Do not mix reports.
+`launch.mjs` / `benchmark.mjs` / `relay.mjs` / `report.mjs` run the in-repo
+[daemon](DAEMON.md), without fetching another repository. Reports record its SHA-256
+as `sources.daemonSha256`; retained older reports keep their original provenance.
+The fixed glass workload and owner-chat timing boundary differ from the structured
+command benchmark above. Do not mix reports.
+
+One command owner per body:
+- `start.mjs` / `bench.mjs`: the structured-command `policy.mjs` owns dispatch.
+- `launch.mjs` / `benchmark.mjs`: `daemon.mjs` owns owner-chat dispatch; `policy.mjs`
+  is not started.
+- External-harness mode: provision exactly one policy (the daemon or the skill
+  runner), never both for the same body's commands. The daemon uses only the
+  harness HTTP policy API; it imports no harness code.
+
+The daemon refuses a second command (including Stop) while one is in flight,
+with a clear note and no queue/replay. When idle, Stop works with stale state.
 
 It uses fresh dynamic loopback ports and state under `$TMPDIR`, 20 addressed
 owner-chat commands per operation, exact task-start proof for follow, terminal

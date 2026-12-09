@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { resolve, join, dirname } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { runFastLoop } from './daemon.mjs';
 import { Connector } from '../../connector/index.mjs';
 import { Aide2Bridge } from '../../connector/aide2.mjs';
 import { joinOwner } from '../../driver/src/owner.mjs';
@@ -13,7 +13,6 @@ import { Rcon } from '../../driver/src/rcon.mjs';
 import { localPolicyRelay } from './relay.mjs';
 import { assess } from './report.mjs';
 
-export const HARNESS_PIN = 'd9473946eee39fbe59abaea057bb14d0b4f45618';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(fn, ms = 10_000) {
   const end = performance.now() + ms;
@@ -24,12 +23,12 @@ async function until(fn, ms = 10_000) {
 }
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
 
-export async function benchmark({ stateDir, harnessDir, mcPort, rconPort, adapterPort, output, idleMs = 301_000 }) {
+export async function benchmark({ stateDir, mcPort, rconPort, adapterPort, output, idleMs = 301_000 }) {
   const controller = new AbortController();
   let owner, rcon, relay, bridge, daemon;
   let daemonFailure;
   const report = { version: 1, startedAt: new Date().toISOString(),
-    scope: 'Real Paper 1.21.8 + Connector + Aide2Bridge + unmodified aide-harness FL-2 daemon policy. Local AIDE transport adapter; not the full harness server/speaker or live inference.',
+    scope: 'Real Paper 1.21.8 + Connector + Aide2Bridge + in-repo fast-loop daemon. Local AIDE transport adapter; not the full harness server/speaker or live inference.',
     latencyBoundary: 'owner Mineflayer chat send to policy pass after real follow task-start observation or terminal stop/dig receipt; includes Paper chat ingress and both WebSocket hops. Follow start is not completion.',
     workload: { commandsPerOperation: 20, digBlock: 'minecraft:glass', normalBreakMs: 450,
       note: 'Fixed in-reach glass workload at the default break multiplier, not a promise for harder blocks. Dirt alone takes 750ms; stone and many other blocks intrinsically exceed one second.' },
@@ -37,11 +36,7 @@ export async function benchmark({ stateDir, harnessDir, mcPort, rconPort, adapte
   const abort = () => controller.abort();
   process.once('SIGINT', abort); process.once('SIGTERM', abort);
   try {
-    assert.equal(execFileSync('git', ['-C', harnessDir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), HARNESS_PIN, 'use the pinned FL-2 harness checkout');
-    const policyPath = join(harnessDir, 'policies/minecraft-fast-loop.js');
-    assert.equal(execFileSync('git', ['-C', harnessDir, 'diff', 'HEAD', '--', 'policies/minecraft-fast-loop.js'], { encoding: 'utf8' }), '', 'policy must be unmodified');
-    const { runFastLoop } = await import(pathToFileURL(policyPath));
-    report.sources = { harnessCommit: HARNESS_PIN, policySha256: hash(policyPath),
+    report.sources = { daemonSha256: hash(new URL('./daemon.mjs', import.meta.url)),
       benchmarkSha256: hash(new URL('./benchmark.mjs', import.meta.url)),
       relaySha256: hash(new URL('./relay.mjs', import.meta.url)),
       reportSha256: hash(new URL('./report.mjs', import.meta.url)),
