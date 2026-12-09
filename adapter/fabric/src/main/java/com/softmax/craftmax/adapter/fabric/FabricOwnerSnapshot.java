@@ -21,27 +21,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 final class FabricOwnerSnapshot {
     private FabricOwnerSnapshot() {}
     static Map<String,Object> capture(ServerPlayer player, Function<Entity,String> entityId) {
-        var eye=player.getEyePosition(); var look=player.getViewVector(1); var end=eye.add(look.scale(6));
-        var blocks=new LoadedBlocks((ServerLevel)player.level());
-        // Level.clip reads through getBlockState/getChunk and can synchronously load.
-        // Find the known prefix without reading states; unknown space is not air or a hit.
-        double limit=BlockGetter.traverseBlocks(eye,end,blocks,
-            (view,p)->view.loaded(p)?null:entryDistance(eye,end,p),view->6.0);
-        var knownEnd=eye.add(look.scale(limit));
+        var eye=player.getEyePosition(); var look=player.getViewVector(1);
         // Bukkit's player.rayTraceBlocks uses OUTLINE with an empty shape context.
-        // Do not use a null Entity: native mappings require CollisionContext explicitly.
-        var context=new ClipContext(eye,knownEnd,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,CollisionContext.empty());
-        Ray ray=limit==0?new Ray(null,0):BlockGetter.traverseBlocks(eye,knownEnd,context,(c,p)->{
-            try {
-                var state=blocks.getBlockState(p);
-                var hit=blocks.clipWithInteractionOverride(eye,knownEnd,p,c.getBlockShape(state,blocks,p),state);
-                return hit==null?null:new Ray(hit,eye.distanceTo(hit.getLocation()));
-            } catch(UnknownCell unknown) {
-                // Shape implementations may consult adjacent cells. Guard those reads too;
-                // if their shape is unknowable, conservatively stop at this cell's entry.
-                return new Ray(null,Math.min(limit,entryDistance(eye,knownEnd,p)));
-            }
-        },c->new Ray(null,limit));
+        var ray=trace(player,ClipContext.Block.OUTLINE,CollisionContext.empty());
         Map<String,Object> target=null;
         double distance=ray.distance();
         if(ray.hit()!=null) {
@@ -66,7 +48,29 @@ final class FabricOwnerSnapshot {
         result.put("under_feet",player.level().isInWorldBounds(below)&&player.level().hasChunkAt(below)?block(player,below):null);
         return result;
     }
-    private record Ray(BlockHitResult hit,double distance) {}
+    record Ray(BlockHitResult hit,double distance) {}
+    /** Shared by the outline snapshot and legacy collider target; neither may load chunks. */
+    static Ray trace(ServerPlayer player,ClipContext.Block blockMode,CollisionContext collisionContext) {
+        var eye=player.getEyePosition(); var look=player.getViewVector(1); var end=eye.add(look.scale(6));
+        var blocks=new LoadedBlocks((ServerLevel)player.level());
+        // Level.clip reads through getBlockState/getChunk and can synchronously load.
+        // Find the known prefix without reading states; unknown space is not air or a hit.
+        double limit=BlockGetter.traverseBlocks(eye,end,blocks,
+            (view,p)->view.loaded(p)?null:entryDistance(eye,end,p),view->6.0);
+        var knownEnd=eye.add(look.scale(limit));
+        var context=new ClipContext(eye,knownEnd,blockMode,ClipContext.Fluid.NONE,collisionContext);
+        return limit==0?new Ray(null,0):BlockGetter.traverseBlocks(eye,knownEnd,context,(c,p)->{
+            try {
+                var state=blocks.getBlockState(p);
+                var hit=blocks.clipWithInteractionOverride(eye,knownEnd,p,c.getBlockShape(state,blocks,p),state);
+                return hit==null?null:new Ray(hit,eye.distanceTo(hit.getLocation()));
+            } catch(UnknownCell unknown) {
+                // Shape implementations may consult adjacent cells. Guard those reads too;
+                // if their shape is unknowable, conservatively stop at this cell's entry.
+                return new Ray(null,Math.min(limit,entryDistance(eye,knownEnd,p)));
+            }
+        },c->new Ray(null,limit));
+    }
     private static double entryDistance(Vec3 from,Vec3 to,BlockPos p) {
         double t=0;
         double[] start={from.x,from.y,from.z}, delta={to.x-from.x,to.y-from.y,to.z-from.z};
@@ -80,11 +84,20 @@ final class FabricOwnerSnapshot {
     }
     /** Guard shape-neighbour reads as well as the cells on the ray itself. */
     private record LoadedBlocks(ServerLevel level) implements BlockGetter {
-        boolean loaded(BlockPos p) { return level.isInWorldBounds(p) && level.hasChunkAt(p); }
+        // Outside build height is known empty, not unknown. Still fence the horizontal
+        // column, including shape-neighbour reads above/below the buildable volume.
+        boolean loaded(BlockPos p) {
+            return level.isInWorldBounds(new BlockPos(p.getX(),level.getMinY(),p.getZ())) && level.hasChunkAt(p);
+        }
         private void requireLoaded(BlockPos p) { if(!loaded(p))throw new UnknownCell(); }
-        @Override public BlockState getBlockState(BlockPos p) { requireLoaded(p);return level.getBlockState(p.immutable()); }
+        @Override public BlockState getBlockState(BlockPos p) {
+            requireLoaded(p);
+            return level.isOutsideBuildHeight(p)?net.minecraft.world.level.block.Blocks.AIR.defaultBlockState():level.getBlockState(p.immutable());
+        }
         @Override public FluidState getFluidState(BlockPos p) { return getBlockState(p).getFluidState(); }
-        @Override public BlockEntity getBlockEntity(BlockPos p) { requireLoaded(p);return level.getBlockEntity(p); }
+        @Override public BlockEntity getBlockEntity(BlockPos p) {
+            requireLoaded(p);return level.isOutsideBuildHeight(p)?null:level.getBlockEntity(p);
+        }
         @Override public int getHeight() { return level.getHeight(); }
         @Override public int getMinY() { return level.getMinY(); }
     }

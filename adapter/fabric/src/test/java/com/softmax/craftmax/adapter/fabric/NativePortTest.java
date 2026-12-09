@@ -619,14 +619,8 @@ class NativePortTest {
         ServerPlayer player=body.owner(); when(player.getUUID()).thenReturn(body.helper.owner()); when(player.blockPosition()).thenReturn(target);
         when(player.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(3,65.5,.5));
         when(level.getBlockState(new BlockPos(1,65,0))).thenReturn(Blocks.SHORT_GRASS.defaultBlockState());
-        when(level.clip(any())).thenAnswer(i->{
-            net.minecraft.world.level.ClipContext ray=i.getArgument(0);
-            assertEquals(player.getEyePosition(),ray.getFrom());
-            assertEquals(player.getEyePosition().add(-6,0,0),ray.getTo());
-            assertTrue(ray.getBlockShape(Blocks.TALL_GRASS.defaultBlockState(),level,target).isEmpty(),"legacy collider stays separate from snapshot outline");
-            assertTrue(ray.getFluidShape(net.minecraft.world.level.material.Fluids.WATER.defaultFluidState(),level,target).isEmpty());
-            return new BlockHitResult(new net.minecraft.world.phys.Vec3(1,64,0),net.minecraft.core.Direction.UP,target,false);
-        });
+        // Real native traversal: outline selects grass, legacy collider passes it to stone.
+        when(level.getBlockState(new BlockPos(0,65,0))).thenReturn(Blocks.STONE.defaultBlockState());
         FabricRuntime observed=spy(runtime); observed.bodies.put(body.helper.id(),body);observed.state.helpers.put(body.helper.id(),body.helper);
         var schemas=com.softmax.craftmax.adapter.wire.Schemas.load(); var codec=new com.softmax.craftmax.adapter.wire.Codec(schemas);
         var emitted=new ArrayList<com.fasterxml.jackson.databind.JsonNode>();
@@ -634,9 +628,10 @@ class NativePortTest {
         observed.heard(player,"Pip, move that block"); assertEquals(1,emitted.size());
         var params=emitted.getFirst().path("params");
         assertTrue(schemas.validate("events/mc.heard.json",params).isEmpty(),params.toString());
-        assertEquals(1,params.at("/data/looking_at/x").asInt()); assertFalse(params.at("/data/looking_at").has("pos"));
+        assertEquals(0,params.at("/data/looking_at/x").asInt()); assertEquals("minecraft:stone",params.at("/data/looking_at/block").asText());
+        assertFalse(params.at("/data/looking_at").has("pos"));
         assertEquals("minecraft:short_grass",params.at("/data/owner_snapshot/looking_at/block").asText());
-        verify(level,times(1)).clip(any());
+        verify(level,never()).clip(any());
     }
     @Test void nativeThreadGuardRejectsOffThreadMutation() {
         when(runtime.server.isSameThread()).thenReturn(false);

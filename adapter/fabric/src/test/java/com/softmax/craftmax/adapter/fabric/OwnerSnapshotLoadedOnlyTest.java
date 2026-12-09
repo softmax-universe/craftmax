@@ -112,6 +112,128 @@ class OwnerSnapshotLoadedOnlyTest {
         var result=capture();assertNull(result.get("looking_at"));assertNull(result.get("entity"));
         verify(f.level,never()).getBlockState(argThat(p->p.getX()>=16));
     }
+    @Test void legacyColliderStopsAtUnknownWithoutCallingLoadingClip() {
+        assertNull(FabricRuntime.lookingAt(f.body.owner()));
+        verify(f.level,never()).clip(any());
+        verify(f.level,never()).getBlockState(argThat(p->p.getX()>=16));
+    }
+    @Test void legacyColliderPreservesCollisionRatherThanOutlineShapes() {
+        var grass=new BlockPos(14,65,0);var stone=new BlockPos(15,65,0);
+        when(f.level.getBlockState(grass)).thenReturn(Blocks.SHORT_GRASS.defaultBlockState());
+        when(f.level.getBlockState(stone)).thenReturn(Blocks.STONE.defaultBlockState());
+        assertEquals("minecraft:short_grass",((Map<?,?>)capture().get("looking_at")).get("block"));
+        assertEquals(Map.of("x",15,"y",65,"z",0,"block","minecraft:stone"),FabricRuntime.lookingAt(f.body.owner()));
+        verify(f.level,never()).clip(any());
+    }
+    @Test void legacyColliderKeepsPlayerCollisionContext() {
+        var pos=new BlockPos(15,65,0);
+        var state=mock(net.minecraft.world.level.block.state.BlockState.class);
+        when(state.getCollisionShape(any(),eq(pos),any())).thenAnswer(i->{
+            var context=assertInstanceOf(net.minecraft.world.phys.shapes.EntityCollisionContext.class,i.getArgument(2));
+            assertSame(f.body.owner(),context.getEntity());
+            return net.minecraft.world.phys.shapes.Shapes.empty();
+        });
+        when(f.level.getBlockState(pos)).thenReturn(state);
+        assertNull(FabricRuntime.lookingAt(f.body.owner()));
+        verify(state).getCollisionShape(any(),any(),any());
+    }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings={"block","fluid","entity"})
+    void legacyColliderGuardsEveryShapeNeighbourRead(String kind) {
+        var pos=new BlockPos(15,65,0);
+        var state=mock(net.minecraft.world.level.block.state.BlockState.class);
+        when(state.getCollisionShape(any(),eq(pos),any())).thenAnswer(i->{
+            net.minecraft.world.level.BlockGetter view=i.getArgument(0);
+            switch(kind) {
+                case "block" -> view.getBlockState(pos.east());
+                case "fluid" -> view.getFluidState(pos.east());
+                case "entity" -> view.getBlockEntity(pos.east());
+            }
+            return net.minecraft.world.phys.shapes.Shapes.block();
+        });
+        when(f.level.getBlockState(pos)).thenReturn(state);
+        assertNull(FabricRuntime.lookingAt(f.body.owner()));
+        verify(state).getCollisionShape(any(),any(),any());
+        verify(f.level,never()).getBlockState(pos.east());
+        verify(f.level,never()).getFluidState(any());
+        verify(f.level,never()).getBlockEntity(any());
+    }
+    void buildHeight() {
+        when(f.level.getMinY()).thenReturn(-64);when(f.level.getHeight()).thenReturn(384);
+        when(f.level.isOutsideBuildHeight(any(BlockPos.class))).thenAnswer(i->{
+            int y=((BlockPos)i.getArgument(0)).getY();return y < -64 || y >= 320;
+        });
+        when(f.level.isInWorldBounds(any())).thenAnswer(i->{
+            var p=(BlockPos)i.getArgument(0);return p.getX()<16 && p.getY()>=-64 && p.getY()<320;
+        });
+        // Neither known empty vertical cells nor unloaded horizontal cells need raw reads.
+        doAnswer(i->{
+            var p=(BlockPos)i.getArgument(0);
+            assertTrue(p.getX()<16 && p.getY()>=-64 && p.getY()<320,"raw read outside loaded build volume "+p);
+            return Blocks.AIR.defaultBlockState();
+        }).when(f.level).getBlockState(any());
+    }
+    void verticalRay(double eyeY,double direction) {
+        var p=f.body.owner();
+        when(p.getEyePosition()).thenReturn(new Vec3(14.5,eyeY,.5));
+        when(p.getViewVector(1)).thenReturn(new Vec3(0,direction,0));
+        when(p.getBoundingBox()).thenReturn(new AABB(14.2,eyeY-1.5,.2,14.8,eyeY+.2,.8));
+    }
+    @Test void aboveCeilingDownwardRayHitsTopLayerForBothTargetModes() {
+        buildHeight();verticalRay(321.5,-1);
+        var top=new BlockPos(14,319,0);
+        doReturn(Blocks.STONE.defaultBlockState()).when(f.level).getBlockState(top);
+        var target=(Map<?,?>)capture().get("looking_at");
+        assertNotNull(target);assertEquals(319,target.get("y"));assertEquals("up",target.get("face"));assertEquals(1.5,target.get("distance"));
+        assertEquals(Map.of("x",14,"y",319,"z",0,"block","minecraft:stone"),FabricRuntime.lookingAt(f.body.owner()));
+        verify(f.level,never()).getBlockState(argThat(p->p.getY()>=320));
+        verify(f.level,never()).clip(any());
+    }
+    @Test void aboveCeilingDownwardRayFindsEntityBeforeTopLayerBlock() {
+        buildHeight();verticalRay(321.5,-1);
+        doReturn(Blocks.STONE.defaultBlockState()).when(f.level).getBlockState(new BlockPos(14,319,0));
+        var cow=cow(14.4);
+        when(cow.getBoundingBox()).thenReturn(new AABB(14.2,319.5,.2,14.8,321,.8));
+        when(f.level.getEntities(eq(f.body.owner()),any(AABB.class),any())).thenReturn(List.of(cow));
+        assertEquals(Map.of("id","e_test","type","minecraft:cow","distance",.5),capture().get("entity"));
+        verify(f.level,never()).getBlockState(argThat(p->p.getY()>=320));
+    }
+    @Test void belowFloorUpwardRayHitsBottomLayer() {
+        buildHeight();verticalRay(-65.5,1);
+        doReturn(Blocks.STONE.defaultBlockState()).when(f.level).getBlockState(new BlockPos(14,-64,0));
+        var target=(Map<?,?>)capture().get("looking_at");
+        assertNotNull(target);assertEquals(-64,target.get("y"));assertEquals("down",target.get("face"));assertEquals(1.5,target.get("distance"));
+        assertEquals("minecraft:stone",FabricRuntime.lookingAt(f.body.owner()).get("block"));
+        verify(f.level,never()).getBlockState(argThat(p->p.getY() < -64));
+    }
+    @Test void aboveCeilingStillStopsAtUnloadedHorizontalColumn() {
+        buildHeight();
+        when(f.body.owner().getEyePosition()).thenReturn(new Vec3(14,321.5,.5));
+        var behind=cow(17);when(behind.getBoundingBox()).thenReturn(new AABB(17,321,.2,17.5,322,.8));
+        when(f.level.getEntities(eq(f.body.owner()),any(AABB.class),any())).thenReturn(List.of(behind));
+        var result=capture();assertNull(result.get("looking_at"));assertNull(result.get("entity"));
+        assertNull(FabricRuntime.lookingAt(f.body.owner()));
+        verify(f.level,never()).getBlockState(argThat(p->p.getX()>=16 || p.getY()>=320));
+    }
+    @Test void topLayerShapeCanReadKnownEmptyAboveCeilingNeighbours() {
+        buildHeight();verticalRay(321.5,-1);
+        var pos=new BlockPos(14,319,0);
+        var state=mock(net.minecraft.world.level.block.state.BlockState.class);
+        when(state.getShape(any(),eq(pos),any())).thenAnswer(i->{
+            net.minecraft.world.level.BlockGetter view=i.getArgument(0);
+            assertTrue(view.getBlockState(pos.above()).isAir());
+            assertTrue(view.getFluidState(pos.above()).isEmpty());
+            assertNull(view.getBlockEntity(pos.above()));
+            // Return empty to avoid an unrelated interaction-shape lookup on this mock.
+            return net.minecraft.world.phys.shapes.Shapes.empty();
+        });
+        doReturn(state).when(f.level).getBlockState(pos);
+        assertNull(capture().get("looking_at"));
+        // Native traversal reuses a MutableBlockPos, so do not compare its final value.
+        verify(state).getShape(any(),any(),any());
+        verify(f.level,never()).getBlockState(pos.above());
+        verify(f.level,never()).getBlockEntity(pos.above());
+    }
     @Test void fullyLoadedRayRetainsSixBlockRange() {
         when(f.level.hasChunkAt(any(BlockPos.class))).thenReturn(true);
         doReturn(Blocks.AIR.defaultBlockState()).when(f.level).getBlockState(any());

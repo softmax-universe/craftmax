@@ -294,12 +294,10 @@ final class FabricRuntime implements ActionHandler {
         }).toList();
     }
     static Map<String,Object> lookingAt(ServerPlayer player) {
-        var eye=player.getEyePosition();
-        var hit=player.level().clip(new net.minecraft.world.level.ClipContext(eye,eye.add(player.getViewVector(1).scale(6)),
-            net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,player));
-        if(!(hit instanceof net.minecraft.world.phys.BlockHitResult block) || hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK) return null;
-        var p=block.getBlockPos();
-        if(!player.level().hasChunkAt(p)) return null;
+        var ray=FabricOwnerSnapshot.trace(player,net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.phys.shapes.CollisionContext.of(player));
+        if(ray.hit()==null) return null;
+        var p=ray.hit().getBlockPos();
         Map<String,Object> result=new LinkedHashMap<>(FabricBody.pos(p));
         result.put("block",FabricBody.blockId(player.level().getBlockState(p))); return result;
     }
