@@ -74,7 +74,7 @@ export function createMcpServer(session) {
     if (!validate) return failure(`unknown tool ${name}`);
     // Enforce custody independently of discovery/schema validation: a caller
     // may invoke a tool directly without ever requesting the advertised schema.
-    if (mapping.get(name) === 'mc.preview' && !previewAuthoringOps.includes(input.op))
+    if (mapping.get(name) === 'mc.preview' && (typeof input.op !== 'string' || !previewAuthoringOps.includes(input.op)))
       return failure('preview operation is not available to model-facing tools');
     if (!validate(input)) return failure(`invalid tool arguments: ${ajv.errorsText(validate.errors)}`);
     try {

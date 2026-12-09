@@ -99,7 +99,7 @@ test('MCP directly rejects preview custody operations before session.act, while 
   session.act=async(...args)=>{calls.push(args);return act(...args);};
   const client=await clientFor(t,session);
   // Deliberately skip listTools: discovery restrictions alone are insufficient.
-  for(const args of previewCustody){
+  for(const args of [...previewCustody,{}, {op:null}, {op:7}, {op:['status']}, {op:{}}]){
     const response=await client.callTool({name:'mc_preview',arguments:{...args,body}});
     assert.equal(response.isError,true);
     assert.match(response.content[0].text,/not available to model-facing tools/);
