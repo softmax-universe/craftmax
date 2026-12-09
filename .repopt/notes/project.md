@@ -1,4 +1,5 @@
 # CraftMax project notes
+- LLM accounting: `minds/model-port/USAGE.md`; host-side JSONL/metrics, null unknowns, no replay/prompt changes. Village defaults to unknown presence and pauses on zero/stale status.
 
 - Fabric adapter: `adapter/fabric/README.md`; fixture/CI: `demo/fabric-server.md`.
 

@@ -1,4 +1,5 @@
 # Worker notes
+- LLM usage: `minds/model-port/USAGE.md`; report provider usage via onUsage, retain actual snapshot model ID, explicit rates/billing. Run model-usage + llm-usage tests; distinct log/metrics paths per process.
 
 - Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Stories: completed main only.
 - Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
