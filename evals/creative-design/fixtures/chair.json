@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "parts": [
+    {
+      "id": "leg-0",
+      "op": "box",
+      "min": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        1,
+        4,
+        1
+      ],
+      "block": "minecraft:oak_planks"
+    },
+    {
+      "id": "leg-1",
+      "op": "box",
+      "min": [
+        4,
+        0,
+        0
+      ],
+      "size": [
+        1,
+        4,
+        1
+      ],
+      "block": "minecraft:oak_planks"
+    },
+    {
+      "id": "leg-2",
+      "op": "box",
+      "min": [
+        0,
+        0,
+        4
+      ],
+      "size": [
+        1,
+        4,
+        1
+      ],
+      "block": "minecraft:oak_planks"
+    },
+    {
+      "id": "leg-3",
+      "op": "box",
+      "min": [
+        4,
+        0,
+        4
+      ],
+      "size": [
+        1,
+        4,
+        1
+      ],
+      "block": "minecraft:oak_planks"
+    },
+    {
+      "id": "seat",
+      "op": "box",
+      "min": [
+        0,
+        4,
+        0
+      ],
+      "size": [
+        5,
+        1,
+        5
+      ],
+      "block": "minecraft:oak_planks"
+    },
+    {
+      "id": "back-left",
+      "op": "box",
+      "min": [
+        0,
+        5,
+        4
+      ],
+      "size": [
+        1,
+        6,
+        1
+      ],
+      "block": "minecraft:oak_planks"
+    },
+    {
+      "id": "back-right",
+      "op": "box",
+      "min": [
+        4,
+        5,
+        4
+      ],
+      "size": [
+        1,
+        6,
+        1
+      ],
+      "block": "minecraft:oak_planks"
+    },
+    {
+      "id": "back-top",
+      "op": "box",
+      "min": [
+        0,
+        10,
+        4
+      ],
+      "size": [
+        5,
+        1,
+        1
+      ],
+      "block": "minecraft:oak_planks"
+    },
+    {
+      "id": "back-slat",
+      "op": "box",
+      "min": [
+        2,
+        5,
+        4
+      ],
+      "size": [
+        1,
+        5,
+        1
+      ],
+      "block": "minecraft:oak_planks"
+    }
+  ]
+}
