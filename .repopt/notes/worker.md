@@ -58,7 +58,7 @@
 - Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`, `project.md`. Trusted journals/digests; refusals≠failures; no speculative prose. Roof≠replay;1,000 simulated≠Paper; watchdog10s/1s; short≠24h. Owner-descoped staging proposals, no auto-release/certification; dry-run default. Java needs driver+connector.
 
 - Preemption: `connector/owner-preemption.README.md`; cancel goal/tasks → producer fence → terminal Stop → replacement.
-- CB-5 `adapter/preview.md`: chunk256/frame64KiB/draft4096/global32/8192; atomic render/fixed expiry. Consent before loaded/owner-visible support reads; hash world-min/extents. Bare Stop revokes; exact leased barrier preserves wait. Scoped cancel proves absence without touching successors; shared positive cleanup/no uncertain replay. Closed receipt states; ghosts excluded from kits.
+- CB-5 `adapter/preview.md`: chunk256/frame64KiB/cells4096/global32/8192, atomic render/fixed expiry. Consent precedes loaded/visible reads; hash world-min/extents. Bare Stop revokes; exact leased barrier keeps wait. Scoped absence cancel preserves successors; shared positive cleanup/no uncertain replay. Closed receipts; no kit ghosts.
 
 ## Suggested mechanisms
 
