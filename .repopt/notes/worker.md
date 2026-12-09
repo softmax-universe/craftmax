@@ -3,7 +3,7 @@
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
-- Deck outcomes: shared `examples/aide-command-deck/outcome.mjs`; inner adapter status, not RPC/follow-start, controls success. Test streamed/boot chips and visible code/note.
+- Grounding: commit tokens only after send admission; pin late shown receipts to epoch/route/owner/thread. Only host `Sidecar.shown` reserves the receipt label.
 
 
 ## Required invariants

@@ -59,7 +59,7 @@ function harness({boot=fixture(),mobile=false,fetcher}={}) {
 const walk = node => [node,...node.children.flatMap(walk)];
 test('shown receipt renders a distinct label with actual moderated wording, not ordinary conversation',()=>{
   const h=harness();
-  h.event('chat.message',{id:'normal',role:'cogent',text:'Proposed target.',source:'adapter'},'n');
+  h.event('chat.message',{id:'normal',role:'Minecraft shown receipt',text:'Proposed target.',source:'adapter'},'n');
   h.event('chat.message',{id:'shown:r',role:'cogent',text:'Moderator-rewritten target.',receipt:true},'r');
   const rows=h.$('chat-list').children;
   assert.equal(rows[0].children[0].children[0].textContent,'cogent');
