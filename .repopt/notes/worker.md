@@ -50,7 +50,8 @@
 
 ## Suggested mechanisms
 
-- Gateway release: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs` proves isolated tarball imports, bundled SDK, checksum and installed bin health/refusal. Gateway SDK requires Node24+. Pack only tracked source, including canonical recipe planner imports; preserve external links/text-ledger paths across upgrades. Exercise canonical advertised sensors through CogentLink (including offline mc_recipe); advertisement alone is not dispatch proof. `docs/cogent-guide.md` contains the exported `cogentGuides` verbatim (connector test).
+- Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs` proves isolated imports, bundled SDK, checksum/bin health/refusal (Node24+). Pack tracked source and recipe dependencies; preserve host links/text-ledger paths. Test advertised sensors through CogentLink: mc_recipe sends no world acts. Keep exported `cogentGuides` verbatim in `docs/cogent-guide.md`.
+- Coglet village CI runs only for `coglets/`, `driver/`, `connector/`, `minds/`, `spec/` or its workflow; use manual dispatch for other changes. Keep Rust cache targets aligned with `check.py` (local-runtime and the SDK qualifier share `host/target`).
 - CB-3 local `mc_build`: `connector/creative-build.README.md` owns approval/digest/lease and paginated receipt semantics. Configure trusted `buildApproval`; never admit model-minted approvals. Reserve saturated-cache Stop per body; retain failed IDs but permit bounded fresh recovery. Serialize ordinary endpoint deliveries across bodies; Stop bypasses held work. Run connector/driver creative-build tests and owned Paper `--suite build`; fixture queries also respect Connector pacing.
 
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).

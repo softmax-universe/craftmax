@@ -141,6 +141,7 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 | Idea | Status | Priority | Subsystem | Summary |
 | --- | --- | --- | --- | --- |
 | [creative-build](../specs/active/2026-12-09-creative-build.md) | in-progress | high | minds, adapter, connector, driver, evals | Creative voxel design → render/critique → owner-confirmed ghost → typed build; seven scheduled CB slices, recorded replies only |
+| [build-quality-evals](../specs/active/2026-12-09-build-quality-evals.md) | in-progress | high | evals, driver | Ask → build on Paper → scan → eight-view render → hard checks + blind vision recognition/rubric/pairwise (Claude+GPT, calibrated); recorded per PR, live nightly with spend cap; four BQ slices |
 | [coglet-duplex-village](coglet-duplex-village.md) | in-progress | high | adapter, connector, minds, examples | Full-duplex laptop voice + multi-Coglet Living Village |
 | [cogent-skill-synthesis-loop](cogent-skill-synthesis-loop.md) | ready | high | connector, examples | Cogent skill synthesis, capability-gap ticketing & end-to-end demo |
 | [low-latency-fast-loop-aide](low-latency-fast-loop-aide.md) | ready | high | connector, examples | Low-latency fast-loop AIDE 2 execution & keepalive |
