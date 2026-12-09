@@ -145,7 +145,10 @@ class CallbackParityRegressionTest {
                 default -> fail();
             }
         });
+        clearInvocations(p);
         menu.clicked(0,0,ContainerInput.PICKUP,p);assertNull(age.get());
+        verify(p,never()).getEyePosition();verify(p,never()).getViewVector(anyFloat());
+        verify(p,never()).blockPosition();
         verify(r.endpoint,never()).event(eq("menu.chosen"),anyString(),anyMap());
     }
     @ParameterizedTest
