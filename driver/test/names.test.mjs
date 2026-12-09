@@ -115,7 +115,7 @@ test('T-SCHEMA-names: spec ops exactly match interface tables, with owned later 
 });
 
 test('T-SCHEMA-names: required mc actions are true pinned upstream acts except reply', () => {
-  assert.equal(UPSTREAM_SHA, '5effc0c6668f554775ab3b50255d4ef414305e9a');
+  assert.equal(UPSTREAM_SHA, 'f4af93966fa0dd5254a7bec93654a860419f3905');
   assert.deepEqual(ACT_KINDS, [...BASE_KINDS, ...SKILL_KINDS]);
   assert.equal(new Set(ACT_KINDS).size, ACT_KINDS.length, 'upstream fixture has no duplicate acts');
   checkRequiredActs(documented.required, ACT_KINDS);
