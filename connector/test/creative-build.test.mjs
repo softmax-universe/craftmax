@@ -213,12 +213,48 @@ test('replacement retires refused scoped Stop custody but retains history and cu
   await until(()=>b.builds.status({body,job_id:successor.job_id}).status==='waiting-material');
   assert.equal(b.builds.active(body),true);
 });
-test('current-route scoped Stop refusal still retires the transport',async t=>{
+test('current-route non-authority scoped Stop refusal still retires the transport',async t=>{
   const {e,c}=await setup(t);
-  e.respond=async(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'authority_revoked',note:'current lease refusal',evidence:{}}}));
+  e.respond=async(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'busy',note:'current lease refusal',evidence:{}}}));
   const out=await c.act('mc.stop',body,{}, {safetyStop:true,previewLease:'12345678-1234-1234-1234-123456789012'});
+  assert.equal(out.source,'adapter');assert.equal(out.result.code,'busy');
+  assert.equal(c.routes.has(body),false,'non-authority refusal is not proof of native quiescence');
+});
+test('bare emergency Stop authority refusal still retires the transport',async t=>{
+  const {e,c}=await setup(t);
+  e.respond=async(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'authority_revoked',note:'bare refusal',evidence:{}}}));
+  const out=await c.act('mc.stop',body,{}, {safetyStop:true});
   assert.equal(out.source,'adapter');assert.equal(out.result.code,'authority_revoked');
-  assert.equal(c.routes.has(body),false,'current-route refusal is not proof of native quiescence');
+  assert.equal(c.routes.has(body),false,'bare Stop retains transport safety fence');
+});
+test('revoked automatic Stop preserves successor preview custody on the unchanged route',async t=>{
+  let release,scopedOutcome;
+  const lease='12345678-1234-1234-1234-123456789012';
+  const {start,b,e,c,relay}=await setup(t,{approve:()=>({previewLease:lease,context:contextFor(placements),valid:()=>true,refresh:async()=>false})});
+  const act=c.act.bind(c),respond=e.respond;
+  c.act=async(op,target,args,options)=>{
+    const out=await act(op,target,args,options);
+    if(op==='mc.stop'&&options?.previewLease===lease)scopedOutcome=out;
+    return out;
+  };
+  e.respond=async(ws,m)=>{
+    if(m.method==='mc.stop'&&m.params.preview_lease===lease){
+      await new Promise(r=>release=r);
+      ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'authority_revoked',note:'old preview custody replaced',evidence:{}}}));return;
+    }
+    return respond(ws,m);
+  };
+  const old=(await start()).result.result;await until(()=>release);
+  const current=c.routes.get(body),socket=e.latest;
+  // Native preview replacement does not emit body.appeared. The transport and
+  // route stay identical while the old lease loses authority over the new ghost.
+  release();await until(()=>scopedOutcome);
+  assert.equal(scopedOutcome.source,'adapter');assert.equal(scopedOutcome.result.code,'authority_revoked');
+  assert.equal(c.routes.get(body),current,'revoked lease has no authority to retire this route');
+  assert.equal(e.latest,socket,'successor ghost survives without reconnect');
+  assert.equal(b.builds.status({body,job_id:old.job_id}).stop_unconfirmed,true);
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(stopped.result.result.source,'adapter');assert.equal(stopped.result.result.result.code,'stopped');
 });
 test('late retired scoped Stop refusal cannot disconnect same-socket successor work',async t=>{
   let approvals=0,release,scopedOutcome;
