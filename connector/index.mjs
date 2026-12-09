@@ -298,7 +298,11 @@ export class Connector extends EventEmitter {
     // whose close cancels its tasks, before publishing the refusal. Never replay
     // the stop or ordinary pending work. Other helpers on this endpoint also
     // lose their route and must reconcile on a fresh connection.
+    // Only a scoped barrier from the still-current route owns that transport
+    // fence. A retired lease refusal must remain unconfirmed without killing
+    // a same-socket successor; bare emergency Stop retains fail-closed behavior.
     if (p.safetyStop && outcome.source !== 'local' &&
+        (p.previewLease === undefined || this.routes.get(p.body) === p.route) &&
         !(outcome.result?.status === 'done' && outcome.result.code === 'stopped')) {
       this.#disconnect(s, true, s.ws, { cause: 'safety-stop-refused' });
     }
