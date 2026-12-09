@@ -77,9 +77,16 @@ The original unfinished production acceptance remains unfinished.
   key/value types, count, actual native lookup placement and duplicate keys under
   explicit slot/probe bounds. Unknown language/map implementations refuse the
   entire plan without map callbacks. Read it INSIDE the complete binder's single
-  atomic supplier, not before admission. This protects this table projection,
-  NOT immutable String internals, rendered text/cache/visual-order graphs, or
-  ordinary item admission. Production grants remain OFF.
+  atomic supplier, not before admission. It now composes `JdkStringPlan` in that
+  same transaction: exact Java21 String identities, full byte-array aliases,
+  coder and hash caches, plus compact-string/UTF16 runtime interpretation fields
+  are fixed for every consuming resource. Raw bounded bytes/coder/cache validation
+  precedes native hash lookup; malformed empty UTF16 and forged hash caches refuse.
+  Normal bootstrap hash-cache population is harmless; external equal cache,
+  field or byte stores revoke, including helper attempts. This is NOT rendered
+  text/cache/visual-order qualification or ordinary item admission. Production
+  grants remain OFF. Other native graph readers' scalar-String conventions have
+  not been upgraded by this language-only composition.
 
 ## Exact receipt consumer
 
@@ -184,9 +191,14 @@ does not make their storage/interpretation dependencies immutable.
 
 The initial name also has mutable component/style/translation-cache edges.
 `Language.instance` is a mutable static interpretation dependency. Its default
-Java21 `MapN` capture and full backing table can now be projected together by
-`PaperLanguagePlan`. This does NOT make a rendered cache supported or qualify
-mutable String internals. Opaque callbacks, holder
+Java21 `MapN` capture, full table and bounded String interpretation storage can
+now be projected together by `PaperLanguagePlan`. The String profile covers
+Latin1, UTF16, empty/zero-hash text, shared arrays, cached/uncached hashes and
+compact-strings-disabled runtimes. It refuses null/invalid/noncanonical coders,
+inconsistent caches and exceeded count/byte-work bounds without partial bindings.
+The Java module opens only to the bootstrap monitor, not plugins. The actual
+native fixture lends reflective aliases from TEST-only support; production jars
+contain no such lender. This does NOT make a rendered cache supported. Opaque callbacks, holder
 registry owners and comparator graphs cannot be silently treated as leaves.
 Those complete bounded profiles and their atomic composition remain unimplemented.
 The native language fixture retains the real original default table, checks
@@ -194,6 +206,11 @@ native lookup and unrelated writes, then equal capture/map-field/occupied/spare
 stores, including helper attempts on both fixed roots. It never replaces or
 strips the table. Historical static-only evidence watches ONLY the active edge;
 the new table proof remains a separate TEST ledger, not production admission.
+The extended native String proof retains original key/value/UTF16 storage and
+executes harmless readers/unrelated activity plus equal value/coder/hash/zero-flag
+and retained-byte stores, both foreign and exact-helper attempts. Unit controls
+also prove BOTH independently held consumer leases lose (not just one combined
+lease), atomic refusal/nonpublication, stale-generation denial, and bulk aliases.
 
 ## Run isolated checks (Java 21)
 
@@ -219,6 +236,13 @@ the logger and explicit validation: transient unrelated contention, real loss,
 stale sequences and persistent-contention deadline. This corrects a native
 baseline item-helper assertion that sampled a completed commit during an
 unrelated in-flight write; no production exclusion/validation was weakened.
+Five additional causal controls exercise TEST-only language-helper scheduling:
+wait for quiescence only BEFORE entry with the original receipt, then compare
+and commit under one ledger lock. Transient activity executes the setter once;
+loss, stale sequence and deadline execute nothing; a failed setter is never
+retried. This fixes a native String-control pre-entry contention refusal without
+changing production commit admission or retrying any mutation. The maintained
+command runs thirteen controls total.
 
 The ordinary adapter test build includes the custody subproject ONLY as a test
 runtime dependency. Neither custody nor ASM is shaded into the adapter artifact.

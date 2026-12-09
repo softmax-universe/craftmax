@@ -139,8 +139,8 @@ public final class NativeProbeSupport {
         } catch (IllegalStateException expected) { }
         requireHeld();
     }
-    /** TEST-only default table projection; NOT rendered caches, String internals
-     * or normal item admission. No production ledger used. */
+    /** TEST-only default table/String projection; NOT rendered caches or
+     * normal item admission. No production ledger used. */
     public static void acquireLanguage(Class<?> language) throws Exception {
         if (!language.getName().equals("net.minecraft.locale.Language")) throw new IllegalArgumentException("not pinned Language");
         NativeInputs.verify(language,"1183c3611eb61c6530447c0696cea1fe7d2071c11ebf4435ac6945aa6fb33c2c");
@@ -163,7 +163,7 @@ public final class NativeProbeSupport {
         var prior=old;
         var provenance=new WriterProvenance(anchor,"nativeTranslationCommit",
             "(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V",List.of());
-        LEDGER.helperWrite(lease,prior,List.of(STATIC_RESOURCE),provenance,commit::run);
+        commitAtQuiescence(prior,List.of(STATIC_RESOURCE),provenance,commit::run);
         requireLost();
         if(LEDGER.validate(prior)) throw new AssertionError("fixed language table borrowed helper authority");
     }
@@ -175,6 +175,15 @@ public final class NativeProbeSupport {
         var table=map.getClass().getDeclaredField("table"); table.setAccessible(true);
         var size=map.getClass().getDeclaredField("size"); size.setAccessible(true);
         return new java.lang.reflect.Field[]{table,size};
+    }
+    /** TEST-only retained String aliases. The module opens to the bootstrap
+     * monitor do NOT open java.lang to plugin modules. Never ship this lender. */
+    public static java.lang.reflect.Field[] languageStringFields() throws Exception {
+        var result=new java.lang.reflect.Field[4]; int i=0;
+        for(String name:List.of("value","coder","hash","hashIsZero")) {
+            var f=String.class.getDeclaredField(name); f.setAccessible(true); result[i++]=f;
+        }
+        return result;
     }
     private static NativeGraph itemGraph;
     /** Deliberately narrow actual-NMS fixture: ordinary rich prototypes are NOT
@@ -330,6 +339,24 @@ public final class NativeProbeSupport {
                 if (!LEDGER.receipt(lease).equals(expected) || System.nanoTime() >= deadline)
                     throw new AssertionError("unexpected test lease loss/contention: expected=" + expected
                         + " current=" + LEDGER.receipt(lease));
+            }
+            Thread.yield();
+        }
+    }
+    /** TEST-only scheduling: wait ONLY before entry, using the SAME original
+     * receipt, and hold the ledger lock across compare-and-commit. Never retry
+     * a native mutation or refresh an observation. Production is unchanged. */
+    static void commitAtQuiescence(CustodyLedger.Receipt expected, Collection<CustodyLedger.Resource> resources,
+                                   CustodyLedger.WriterCheck writer, CustodyLedger.Mutation commit) throws Exception {
+        long deadline=System.nanoTime()+2_000_000_000L;
+        while(true) {
+            synchronized(LEDGER) {
+                if(LEDGER.validate(expected)) {
+                    LEDGER.helperWrite(lease,expected,resources,writer,commit);
+                    return;
+                }
+                if(!LEDGER.receipt(lease).equals(expected) || System.nanoTime()>=deadline)
+                    throw new IllegalStateException("test helper original receipt unavailable");
             }
             Thread.yield();
         }

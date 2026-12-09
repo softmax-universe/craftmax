@@ -175,6 +175,11 @@ def main():
                 if len(matches) != 1:
                     raise AssertionError("missing/duplicate native membership proof: " + membership_case)
             for category, cases in {
+                "string": ("readers-and-unrelated-held",) + tuple(
+                    f"{target}-{field}-{operation}"
+                    for target in ("key", "value", "utf16")
+                    for field in ("value", "coder", "hash", "hashIsZero", "bytes")
+                    for operation in ("identical", "helper-denied")),
                 "language": ("actual-lookup-and-unrelated-held", "identical-capture", "identical-map-table",
                              "identical-map-size", "identical-occupied-slot", "identical-spare-slot", "helper-capture-denied",
                              "helper-map-table-denied", "helper-map-size-denied", "helper-occupied-slot-denied", "helper-spare-slot-denied"),
@@ -192,7 +197,7 @@ def main():
                         if len(matches) != 1:
                             raise AssertionError(f"missing/duplicate native instruction proof: {case}")
                         continue
-                    held = case in {"actual-language-reader-held", "actual-lookup-and-unrelated-held", "actual-section-readers-false", "actual-section-readers-true", "helper-own-count-and-stale-denial", "atomic-reader-and-palette"}
+                    held = case in {"readers-and-unrelated-held", "actual-language-reader-held", "actual-lookup-and-unrelated-held", "actual-section-readers-false", "actual-section-readers-true", "helper-own-count-and-stale-denial", "atomic-reader-and-palette"}
                     expected = "state=HELD oldValid=true" if held else "state=LOST oldValid=false"
                     matches = [line for line in lines if line.startswith(f"native-{category}={case} {expected}")]
                     if len(matches) != 1:

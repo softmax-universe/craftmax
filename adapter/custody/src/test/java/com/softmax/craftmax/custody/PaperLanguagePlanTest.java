@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.softmax.craftmax.custody.CustodyLedger.*;
 
 /** Original pinned input provenance + stripped field-layout fixtures. NOT live
- * Paper, a normal-item grant, or qualification of immutable String internals. */
+ * Paper or a normal-item grant. String storage uses actual bootstrap Java21. */
 class PaperLanguagePlanTest {
     static final String L = "net.minecraft.locale.Language";
     static final Resource A = new Resource("inventory","language-a"), B = new Resource("inventory","language-b");
@@ -30,6 +30,7 @@ class PaperLanguagePlanTest {
         public void field(Field f,Object owner,Object value) throws Exception { f.set(owner,value); }
         public void integer(Field f,Object owner,int value) throws Exception { f.setInt(owner,value); }
         public void array(Object[] slots,int index) { slots[index] = slots[index]; }
+        public void bytes(byte[] slots) { slots[0] = slots[0]; }
     }
     static class Loader extends ClassLoader implements AutoCloseable {
         final JarFile jar;
@@ -104,6 +105,20 @@ class PaperLanguagePlanTest {
             Object[] current=slots(); set(table,map,current); held(control);
             call("integer",new Class<?>[]{Field.class,Object.class,int.class},size,map,size.getInt(map)); held(control);
             if(current!=null && current.length>0) { store(current,0); held(control); }
+            // Fixed String roots do not contribute to boundObjects either.
+            // Exercise every proposed external field and backing coordinate,
+            // including values (not just hash-lookup keys).
+            if(current!=null) for(Object text:current) if(text instanceof String) {
+                for(String name:List.of("value","coder","hash","hashIsZero")) {
+                    Field f=field(String.class,name); set(f,text,f.get(text)); held(control);
+                }
+                byte[] bytes=(byte[])field(String.class,"value").get(text);
+                if(bytes!=null && bytes.length>0) { call("bytes",new Class<?>[]{byte[].class},bytes); held(control); }
+            }
+            for(BindingPlan.Edge edge:new JdkStringPlan(1,1).read(new String[0],Set.of(A)).edges()) {
+                assertThrows(InvocationTargetException.class,()->set(edge.field(),null,edge.field().get(null)));
+                held(control);
+            }
         } finally { ledger.release(control); }
     }
 
@@ -113,7 +128,7 @@ class PaperLanguagePlanTest {
         assertEquals("first",((Map<?,?>)map).get("FB")); assertEquals("second",((Map<?,?>)map).get("Ea")); held(lease);
         store(new Object[]{"unrelated"},0); held(lease);
         BindingPlan projection=plan.read(Set.of(A));
-        assertEquals(2,projection.edges().size()); assertEquals(2,projection.fixedStorage().size());
+        assertEquals(5,projection.edges().size()); assertTrue(projection.fixedStorage().size()>2);
         assertSame(map,projection.fixedStorage().get(0).root()); assertSame(slots(),projection.fixedStorage().get(1).root());
     }
     @Test void equalActiveAndCaptureAssignmentsLose() throws Exception {
@@ -129,6 +144,36 @@ class PaperLanguagePlanTest {
             else if(mode==1)call("integer",new Class<?>[]{Field.class,Object.class,int.class},size,map,size.getInt(map));
             else store(slots(),slot(mode==2));
             lost(lease,old); ledger.release(lease);
+        }
+    }
+    @Test void equalStringFieldsAndRetainedBytesLoseForKeysAndValues() throws Exception {
+        int used=slot(true);
+        for(int at:List.of(used,used+1)) {
+            String text=(String)slots()[at];
+            for(String name:List.of("value","coder","hash","hashIsZero","bytes")) {
+                Lease lease=acquire(); Receipt old=ledger.receipt(lease);
+                Field f=field(String.class,name.equals("bytes")?"value":name);
+                if(name.equals("bytes"))call("bytes",new Class<?>[]{byte[].class},f.get(text));
+                else set(f,text,f.get(text));
+                lost(lease,old); ledger.release(lease);
+            }
+        }
+    }
+    @Test void invalidStringHashAndStringWorkBoundRefuseWholeLanguagePlan() throws Exception {
+        String key=(String)slots()[slot(true)]; Field hash=field(String.class,"hash"); int old=hash.getInt(key);
+        hash.setInt(key,old+1); refused(); hash.setInt(key,old);
+        plan=new PaperLanguagePlan(loader,65536,1000000,1); refused();
+    }
+    @Test void separateLanguageConsumersBothLoseOnKeyAndValueStringAttempts() throws Exception {
+        int used=slot(true);
+        for(int at:List.of(used,used+1)) for(String name:List.of("value","coder","hash","hashIsZero","bytes")) {
+            Lease a=boundary.bindAndAcquire("a",()->plan.read(Set.of(A)));
+            Lease b=boundary.bindAndAcquire("b",()->plan.read(Set.of(B)));
+            Receipt oldA=ledger.receipt(a), oldB=ledger.receipt(b);
+            String text=(String)slots()[at]; Field f=field(String.class,name.equals("bytes")?"value":name);
+            if(name.equals("bytes"))call("bytes",new Class<?>[]{byte[].class},f.get(text));
+            else set(f,text,f.get(text));
+            lost(a,oldA); lost(b,oldB); ledger.release(a); ledger.release(b);
         }
     }
     @Test void fixedDependenciesCannotBorrowHelperPermitAndGenerationCannotRefresh() throws Exception {

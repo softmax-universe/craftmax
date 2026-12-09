@@ -33,8 +33,7 @@
 - Image: `ops/image/PRODUCT.md`; synthetic≠Paper; socket EPIPE.
 
 
-- Gate: driver/minds/evals deps; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA. Ratchets/consent; `notRun`≠pass. Prose-only physical skip; bad refs/paths deny. actionlint; no runner context in job-env.
-- Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA. Preserve ratchets. Full: owned Paper/jobs consent; `notRun`≠pass. Prose-only physical skip; unknown paths fail closed. actionlint; no runner context in job-env.
+- Gate: driver/minds/evals deps; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA. Keep ratchets, owned Paper/jobs consent; `notRun`≠pass. Prose-only physical skip; bad refs/paths deny. actionlint; no runner context in job-env.
 
 - Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; fuzz: `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact all credentials. CVEs: #212.
 
@@ -43,8 +42,7 @@
 
 ## Paper lifecycle and conformance
 
-- Paper: `demo/run.sh [--hold]` owns cleanup/ports; register cleanup before join. Nonloopback requires tailnet+WHITELIST≠auth. Data: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; no secrets in Git. Viewer1.33.0 incompatible with Paper1.21.8.
-- Paper: `demo/run.sh [--hold]` owns cleanup/ports. JDK before export; watchdog40m catalog/15m others. Retain suites/deadlines. Data: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; never commit secrets.
+- Paper: `demo/run.sh [--hold]` owns ports/cleanup before join. JDK before export; watchdog40m catalog/15m others; keep suites/deadlines. Nonloopback: tailnet+WHITELIST≠auth. Data: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; no Git secrets. Viewer1.33.0≠Paper1.21.8.
 
 - Paper conformance:
   - Drain initial `mc.state` before result/replay assertions. RCON: await first response before marker; read slots individually (whole-inventory SNBT truncates); compare structurally.
@@ -91,33 +89,30 @@
 ## Operators and replay
 
 
-- Operator: `session-gotchas.md`; README/tags/assets≠delivery/certification. Dry-run release default; Java tests need driver+connector deps.
+- Operator: `session-gotchas.md`; README/tags/assets≠delivery/certification. Release defaults dry-run; Java tests need driver+connector.
 - **AIDE & MCP:**
   - FL-3: `examples/aide-fast-loop/README.md`; public stub/AIDE endpoint only. Follow start≠terminal; stub counts≠harness telemetry; offline≠Paper/5min.
   - AIDE0.6/FL-1: method-first UUID notices/sense; catalog hello retains subscriptions, presence resets. Strict flat schemas. V4/idle: `connector/README.md`.
   - Scale: `ops/aide-scale/README.md`; `surface.event` ack=start≠completion. Cgroup CPU includes bwrap descendants; retain failures/stops.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
   - MCP (`driver/test/mcp.test.mjs`, `--suite mcp --suite examples`): test real SDK stdio; flatten args retaining `oneOf`/`not`/`ref`; close fixture connector pre-mutation; verify Mineflayer/RCON separately.
-- Replies replay: strict policy, pre-effect ACK order, unsent-text retirement.
+- Replies replay: strict reference policy, pre-effect ACK order, unsent-text retirement. Limits: project notes.
 - Aggregate replay: all-ID/both-class journals/exact guarded commands; exclude failed prefixes, never reconstruct tapes. CI ceil(chars/4) note budget+doctor.
-- Replies replay: strict reference policy, pre-effect ack order, unsent-text retirement. Limits: project notes.
-
-- Aggregate replay: retain all-ID/both-class journals/exact guarded commands; exclude failed prefixes; never reconstruct tapes. Check CI ceil(chars/4) note budget plus doctor.
 - Replay: `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`. Census≠execution≠world pass. Private tapes outside Git/artifacts; offline/late-reply fences. World: Linux/shared lease, pinned scenes/results/plot/pose/health, final NBT clone.
 
-- Timeline/inspector: `ops/{timeline,inspector}/README.md`; trusted journals/digests, refusals≠job failures; prose withheld, roof capture≠world replay.
-- Remaining recovery: `minds/core/remaining-resume.README.md` owns fresh-session stop/hazard/invalidation and source-vantage query fences. Fixed baselines; offline JSON restoration≠SIGKILL.
+- Timeline/inspector: `ops/{timeline,inspector}/README.md`; trusted journals/digests, refusals≠failures; withhold prose, roof≠world replay.
+- Recovery: `minds/core/remaining-resume.README.md`; fresh-session stop/hazard/invalidation/source-vantage fences. Fixed baselines; JSON restore≠SIGKILL.
 
 
 
 
-- Reports: `ops/report/README.md`; private joins/escaping/full36k gate.
+- Reports: `ops/report/README.md`; private joins/escaping/full36k.
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
 - Durable jobs: `minds/memory/recovery.README.md`.
 - Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
 - Fleet: `ops/fleet/README.md`; bounded roster/route/generation fences, watchdog<=10s/1s; tests:1,000 simulated helpers, no Paper/model.
-- Load: `ops/load/README.md`; fixed stops≠jobs/halt, short samples≠24h. `node ops/load/capture.mjs <fresh-repo-directory>` retains hashes, refuses overwrite.
+- Load: `ops/load/README.md`; stops≠jobs/halt, short≠24h. `node ops/load/capture.mjs <fresh-repo-directory>` keeps hashes/no overwrite.
 - Metrics: `ops/metrics/README.md`; synthetic `ops/load/run.sh --scenario alerts`.
 
 ## Physical stories and recovery
@@ -139,7 +134,7 @@
 - Basement/collective: `minds/core/{basement,owner-team}.README.md`, `minds/basement-{owner,mesh}/README.md`; separate exams. FULL inventory/headroom3; empty audit=0, dismiss extra body. Mesh: `adapter/fixture-terrain.md`; shadows≠digs/items; no runtime RCON excavation/crash recovery.
 - Walking haul: `minds/core/walk-haul.README.md`; reconcile every transfer with FULL inventory, not selected hand. `--only walk-haul` proves nine-slot level-ground cargo, not basement/mesh.
 
-## Custody and product qualification
+## Custody
 
 - Connector hour: `connector/README.md`, `paper:hour`3600s, smoke≠hour; mandatory shared production text/corpus/private ledger, no bypass/retry. `verify-hour.mjs`: wire/audit/owner. Durable host/every-exit evidence commit/push, not worker lease.
 - Guard: move real visitor; observe exit before re-entry. `helper-guard` captures pre-effect state/receipts; close fences late replies. `--run-ready`≠full readiness.
@@ -149,5 +144,5 @@
 
 - OWN15: DirectMindHost/core captures failed routes, Stops/replan before effects; product text mandatory. NBR04: `product-owner-replies`; preserve assertions/text gate.
 - Craft: `minds/crafting/{README,furnace.README}.md`: plain slots, intact metadata; durable pre-effect intents + fresh conservation. Empty fuel may burn. Require old-writer quiescence; retain native fencing.
-- Custody: `adapter/custody/README.md`; grants OFF/sealed. Pre-callback observations; grouped setters/fenced preview+restore; no refresh/legacy gap. Close old/CAS fresh. Atomic address/graph/static/language-table; fixed dependencies deny permits. Normal defaults incomplete; owned inputs/TMPDIR.
+- Custody: `adapter/custody/README.md`; grants OFF/sealed. Pre-callback receipts/grouped setters/fenced preview+restore; no refresh/legacy gap. Close old/CAS fresh. Atomic address/graph/static/language; fixed≠permit. Defaults incomplete; owned inputs/TMPDIR.
 - Low-eye: visibility≠action LOS; cuts nearest-first, bounded ground inspection/no blind digs. TLS NDJSON: one line/write+TCP_NODELAY; retain close/drain tests. Restart rotates delegation epoch; story traces rotate before SDK cap.

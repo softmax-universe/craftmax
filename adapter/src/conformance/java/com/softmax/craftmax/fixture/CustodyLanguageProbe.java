@@ -58,15 +58,49 @@ final class CustodyLanguageProbe {
             for(int i=0;i<slots.length;i++)require(slots[i]==snapshot[i],"native slot changed");
             support.getMethod("disarm").invoke(null);
         }
+        stringStorage(plugin,language,support,slots,occupied);
+    }
+    private static void stringStorage(Plugin plugin,Class<?> language,Class<?> support,Object[] slots,int occupied) throws Exception {
+        Field[] fields=(Field[])support.getMethod("languageStringFields").invoke(null);
+        String key=(String)slots[occupied], value=(String)slots[occupied+1], wide=null;
+        for(Object slot:slots) if(slot instanceof String s && fields[1].getByte(s)==1 && s.length()>0) { wide=s; break; }
+        require(key.length()>0 && value.length()>0 && wide!=null,"missing native String encoding controls");
+        Method acquire=support.getMethod("acquireLanguage",Class.class);
+        acquire.invoke(null,language);
+        for(String text:List.of(key,value,wide)) { text.hashCode(); text.length(); text.toCharArray(); }
+        byte[] unrelated={1}; unrelated[0]=unrelated[0];
+        support.getMethod("requireHeld").invoke(null); logString(plugin,support,"readers-and-unrelated-held");
+        support.getMethod("disarm").invoke(null);
+        for(int target=0;target<3;target++) {
+            String text=List.of(key,value,wide).get(target);
+            String label=List.of("key","value","utf16").get(target);
+            byte[] bytes=(byte[])fields[0].get(text), snapshot=bytes.clone();
+            for(int at=0;at<5;at++) for(boolean helper:List.of(false,true)) {
+                acquire.invoke(null,language);
+                Field f=at<4?fields[at]:null;
+                Object owner=f==null?bytes:text, data=f==null?0:f.get(text);
+                if(helper) support.getMethod("languageTableHelper",Class.class,Runnable.class).invoke(null,
+                    CustodyLanguageProbe.class,(Runnable)()->nativeTranslationCommit(f,owner,data));
+                else nativeTranslationCommit(f,owner,data);
+                support.getMethod("requireLost").invoke(null);
+                logString(plugin,support,label+"-"+(at<4?fields[at].getName():"bytes")+(helper?"-helper-denied":"-identical"));
+                require(fields[0].get(text)==bytes && Arrays.equals(bytes,snapshot),"native String content/identity changed");
+                support.getMethod("disarm").invoke(null);
+            }
+        }
     }
     private static void nativeTranslationCommit(Field field,Object owner,Object value) {
         try {
-            if(field==null) { Object[] slots=(Object[])owner; int index=(Integer)value; slots[index]=slots[index]; }
+            if(field==null && owner instanceof byte[] bytes) { int index=(Integer)value; bytes[index]=bytes[index]; }
+            else if(field==null) { Object[] slots=(Object[])owner; int index=(Integer)value; slots[index]=slots[index]; }
             else field.set(owner,value);
         }
         catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
     }
     private static void require(boolean condition,String message){if(!condition)throw new AssertionError(message);}
+    private static void logString(Plugin plugin,Class<?> support,String operation) throws Exception {
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-string="+operation+" "+support.getMethod("result").invoke(null));
+    }
     private static void log(Plugin plugin,Class<?> support,String operation) throws Exception {
         plugin.getLogger().info("CUSTODY_EVENT_PROBE native-language="+operation+" "+support.getMethod("result").invoke(null));
     }

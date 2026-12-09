@@ -14,7 +14,8 @@ final class JdkStorageGraph implements NativeGraph.Reader {
 
     static void open(Instrumentation instrumentation) {
         instrumentation.redefineModule(HashMap.class.getModule(), Set.of(), Map.of(),
-            Map.of("java.util", Set.of(JdkStorageGraph.class.getModule())), Set.of(), Map.of());
+            Map.of("java.util", Set.of(JdkStorageGraph.class.getModule()),
+                   "java.lang", Set.of(JdkStorageGraph.class.getModule())), Set.of(), Map.of());
     }
     JdkStorageGraph(int maxChildren) throws ReflectiveOperationException {
         if (maxChildren <= 0) throw new IllegalArgumentException("positive child bound required");

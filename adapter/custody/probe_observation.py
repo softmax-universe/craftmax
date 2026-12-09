@@ -24,12 +24,14 @@ def main():
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="custody-observation-", dir=scratch) as directory:
         classpath = os.pathsep.join(map(str, [*jars, directory]))
-        source = MODULE / "src/probeChecks/java/com/softmax/craftmax/custody/ProbeObservationCheck.java"
-        subprocess.run([javac, "--release", "21", "-cp", classpath, "-d", directory, str(source)],
+        checks = ("ProbeObservationCheck", "ProbeCommitCheck")
+        sources = [MODULE / f"src/probeChecks/java/com/softmax/craftmax/custody/{check}.java" for check in checks]
+        subprocess.run([javac, "--release", "21", "-cp", classpath, "-d", directory, *map(str, sources)],
                        cwd=ROOT, check=True, timeout=30)
-        subprocess.run([java, "--add-opens=java.base/java.util=ALL-UNNAMED", "-cp", classpath,
-                        "com.softmax.craftmax.custody.ProbeObservationCheck"],
-                       cwd=ROOT, check=True, timeout=15)
+        for check in checks:
+            subprocess.run([java, "--add-opens=java.base/java.util=ALL-UNNAMED", "-cp", classpath,
+                            f"com.softmax.craftmax.custody.{check}"],
+                           cwd=ROOT, check=True, timeout=15)
 
 
 if __name__ == "__main__":

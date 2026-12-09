@@ -8,16 +8,21 @@ import com.softmax.craftmax.custody.CustodyLedger.Resource;
  * Read only inside the complete binder's single bindAndAcquire supplier. The
  * exact Language implementation and its bootstrap MapN storage are fixed: even
  * equal stores under helper authority revoke. No arbitrary map callbacks run.
- * String leaves follow the existing native readers' immutable-scalar convention;
- * this does not qualify String internals, rendered caches or visual-order code. */
+ * String value/coder/cache/backing and runtime interpretation fields are fixed
+ * in the SAME plan. This does not qualify rendered caches or visual-order code. */
 final class PaperLanguagePlan {
     private final Class<?> language, implementation, mapType;
     private final Field instance, capture, table, size;
     private final int maxSlots, maxProbes;
+    private final JdkStringPlan strings;
 
     PaperLanguagePlan(ClassLoader loader, int maxSlots, int maxProbes) throws ReflectiveOperationException {
+        this(loader,maxSlots,maxProbes,16_777_216);
+    }
+    PaperLanguagePlan(ClassLoader loader, int maxSlots, int maxProbes, int maxStringBytes) throws ReflectiveOperationException {
         if (maxSlots <= 0 || maxProbes <= 0) throw new IllegalArgumentException("positive translation bounds required");
         this.maxSlots = maxSlots; this.maxProbes = maxProbes;
+        strings = new JdkStringPlan(maxSlots,maxStringBytes);
         language = pin(loader,"net.minecraft.locale.Language","1183c3611eb61c6530447c0696cea1fe7d2071c11ebf4435ac6945aa6fb33c2c");
         implementation = pin(loader,"net.minecraft.locale.Language$1","43647292ab86c351f3dbf1aab5268763a3f229b3057ea650f0a5f6ad8992948c");
         if (implementation.getSuperclass() != language)
@@ -56,9 +61,18 @@ final class PaperLanguagePlan {
             }
         }
         if (actual != count) throw new IllegalArgumentException("translation table size disagrees");
+        String[] text = new String[actual*2];
+        for (int i=0, at=0;i<slots.length;i+=2) if (slots[i]!=null) {
+            text[at++]=(String)slots[i]; text[at++]=(String)slots[i+1];
+        }
+        // Validate backing/coder/hash consistency BEFORE hashCode/equals are
+        // used to check lookup placement. A forged nonzero cache cannot bless
+        // an otherwise unreachable native entry. No roots publish on refusal.
+        BindingPlan interpretation = strings.read(text,resources);
         // Validate actual native lookup placement, including wraparound and
         // duplicate equal keys, not merely a bag of key/value pairs. Only exact
-        // bootstrap Strings were accepted above; no caller-defined callbacks.
+        // bootstrap Strings and their interpretation were validated above;
+        // no caller-defined callbacks.
         int probes = 0;
         for (int i=0;i<slots.length;i+=2) if (slots[i] != null) {
             String key = (String)slots[i];
@@ -73,11 +87,15 @@ final class PaperLanguagePlan {
                 at += 2; if (at == slots.length) at = 0;
             }
         }
-        return new BindingPlan(List.of(),List.of(
+        List<BindingPlan.Edge> edges = new ArrayList<>(interpretation.edges());
+        edges.addAll(List.of(
             new BindingPlan.Edge(language,instance,resources,null),
-            new BindingPlan.Edge(active,capture,resources,null)),List.of(
-            new BindingPlan.FixedStorage(map,resources),
-            new BindingPlan.FixedStorage(slots,resources)));
+            new BindingPlan.Edge(active,capture,resources,null)));
+        List<BindingPlan.FixedStorage> fixed = new ArrayList<>();
+        fixed.add(new BindingPlan.FixedStorage(map,resources));
+        fixed.add(new BindingPlan.FixedStorage(slots,resources));
+        fixed.addAll(interpretation.fixedStorage());
+        return new BindingPlan(List.of(),edges,fixed);
     }
 
     private static Class<?> pin(ClassLoader loader,String name,String hash) throws ClassNotFoundException {
