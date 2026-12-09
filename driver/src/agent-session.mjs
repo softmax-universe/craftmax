@@ -5,6 +5,7 @@ import {TextAuthority, ownerTextRoot} from './text-authority.mjs';
 import {grantHostText,grantHostPackText} from '../../minds/reply-filter/provenance.js';
 import {randomUUID} from 'node:crypto';
 import {AgentSession as WireSession} from '@softmax/craftmax-client';
+import {NativeTasks} from './native-tasks.mjs';
 
 export class AgentSession extends WireSession {
   #authority;
@@ -15,13 +16,17 @@ export class AgentSession extends WireSession {
   #cancellations=new WeakMap();
   #heard = new Map();
   #followDone = new Map();
+  #nativeTasks;
   /** @param {Connector} [connector] */
   constructor(connector, capacity = 1000) {
     const root = connector ? undefined : ownerTextRoot();
+    const nativeTasks=new NativeTasks();
     // The closure is not invoked until after super initializes this session.
     const transport = connector ?? new Connector({...endpointConfig(), pace:true,
+      WebSocket:nativeTasks.socketClass(),
       textSafety:{root, context:body => this.#authority.context(body)}});
     super(transport, capacity);
+    this.#nativeTasks=nativeTasks;
     if (!connector) {
       this.#root=root;
       this.#authority = new TextAuthority(transport,(message,custody)=>this.#observed(message,custody));
@@ -30,9 +35,10 @@ export class AgentSession extends WireSession {
   }
   ingest(message) { this.#authority?.observe(message); }
   #observed(message,custody) {
+    this.#nativeTasks.observe(message,custody,this.connector.ws);
     for(const host of this.#hosts)host.receive(message,custody);
     const body=message.params.body;
-    if(['body.gone','body.appeared'].includes(message.method)){
+    if(['body.gone','body.departed','body.appeared'].includes(message.method)){
       const old=this.#bodyHosts.get(body);
       if(old)this.#cancelGroup(old.host).catch(error=>{this.fault??=error;});
       this.#bodyHosts.delete(body);
@@ -45,7 +51,7 @@ export class AgentSession extends WireSession {
         this.#cancelGroup(binding.host).catch(error=>{this.fault??=error;});
     }
     if(message.method==='mc.heard')this.#heard.set(message.params.body,{params:message.params,custody});
-    if(['body.gone','body.appeared'].includes(message.method)) {
+    if(['body.gone','body.departed','body.appeared'].includes(message.method)) {
       this.#heard.delete(message.params.body);this.#followDone.delete(message.params.body);
     }
   }
@@ -136,7 +142,7 @@ export class AgentSession extends WireSession {
     if(durable&&replan)throw Error('durable scripted replans are not supported');
     if(durable&&observeTransition)throw Error('durable replay binding unsupported');
     const options={body,claim,reach,replan,observeTransition,root:this.#root,context:b=>this.#authority.context(b),
-      deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)};
+      deliver:(a,custody,admit,stuck)=>this.#deliverProducer(a,custody,undefined,admit,stuck)};
     const host=durable?new MemoryHost(options):new DirectMindHost(options);
     this.#bindHost(body,host);return Object.freeze({start:job=>host.start(job),close:()=>host.close(),
       recovery:()=>durable?/** @type {InstanceType<typeof MemoryHost>} */ (host).recovery():[],
@@ -287,16 +293,19 @@ export class AgentSession extends WireSession {
     const pending=Promise.all(bindings.map(([body,b])=>this.#stopBody(body,b.generation)));
     this.#cancellations.set(host,pending);return pending;
   }
-  async #deliverProducer(action,custody,evidence,admit=()=>true) {
+  async #deliverProducer(action,custody,evidence,admit=()=>true,stuck=undefined) {
     const c=this.#authority.context(action.body);
     if(!c || c.custody!==custody || this.closed)
       return {kind:'host.suppressed',logical_id:action.correlation_id,reason:'custody'};
     const grant=action.kind==='villager.say'?await grantHostPackText(this.#root,action,c,evidence)
       :action.kind==='mc.reply'?grantHostText(this.#root,action,c):null;
     const a=grant?.action??{...structuredClone(action),correlation_id:`host-act-${randomUUID()}`};
+    const current=()=>!this.closed && admit() && this.#authority.context(action.body)?.custody===custody;
+    const retire=a.kind==='mc.goto' && stuck ? this.#nativeTasks.register({id:a.correlation_id,
+      body:a.body,logical:action.correlation_id,custody,current,stuck}):()=>{};
     try {
       const r=await this.connector.act(a.kind,a.body,a.payload,{id:a.correlation_id,deadline_s:a.deadline_s??10,
-        admit:()=>admit() && this.#authority.context(action.body)?.custody===custody});
+        admit:current});
       this.connector.ops.delete(r.id);
       if(r.error)throw Error('producer protocol refusal');
       return {kind:'mc.result',body:action.body,correlation_id:action.correlation_id,payload:r.result};
@@ -305,12 +314,14 @@ export class AgentSession extends WireSession {
         return {kind:'host.suppressed',logical_id:action.correlation_id,reason:error.message};
       throw error;
     } finally {
+      retire();
       grant?.release();
       if(a.kind==='villager.say')this.#authority.consumeClick(a.body,a.payload.click);
     }
   }
   close() {
     this.closed = true;
+    this.#nativeTasks.close();
 
     // A diagnostic failure must not strand later hosts, sockets or waiters.
     // Retain the first fault for check()/the owner, but never reject the pump's

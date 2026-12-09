@@ -716,3 +716,58 @@ test(`restock ${dataClass}/${control} uses actual product socket and owner gate`
  }
  assert.equal(new Set(f.frames.map(m=>m.id)).size,f.frames.length);
 });
+
+for(const dataClass of ['minor','adult'])for(const durable of [false,true])
+test(`native stuck ${dataClass}/${durable?'memory':'direct'} maps only the issued wire task`,async t=>{
+ const f=await fixture(t,dataClass);let original;
+ f.onFrame=(ws,m)=>{
+  if(m.method==='mc.goto'){
+   original=m;
+   // An unknown ID must not consume the later valid task; duplicate native
+   // notifications must not authorize a second Stop or scripted model turn.
+   for(const task of ['unknown-wire',m.id,m.id]){
+    const stuck=event('mc.stuck',dataClass,++f.seq);stuck.params.data.task=task;
+    ws.send(JSON.stringify(stuck));
+   }
+   return true;
+  }
+  if(m.method==='mc.stop'){
+   ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'stopped',note:'',evidence:{cancelled:original.id}}}));
+   // Late physical terminal must not advance the stopped operation.
+   ws.send(JSON.stringify({jsonrpc:'2.0',id:original.id,result:{status:'failed',code:'interrupted',note:'',evidence:{}}}));
+   return true;
+  }
+ };
+ const r=await subprocess(f,['--input-type=module','-e',`
+  import assert from 'node:assert/strict';
+  import {AgentSession} from './driver/src/agent-session.mjs';
+  const s=await new AgentSession().connect();try{
+   await s.events({op:'body.appeared',wait_s:2});let calls=0;
+   const h=await s.createMindHost(s.body(),{durable:${durable},${durable?'':'replan:()=>{calls++;return {plan:[]};},'}});
+   const out=await h.start({id:'native-stuck',kind:'move-block',params:{from:{x:1,y:64,z:1},to:{x:2,y:64,z:1},block:'minecraft:dirt'}});
+   assert.equal(out.status,'${durable?'stopped':'needs-help'}');
+   assert.equal(calls,${durable?0:1});
+   assert.equal(h.diagnostics().failures.length,1);
+   assert.equal(h.diagnostics().failures[0].reason.kind,'mc.stuck');
+   assert.equal(h.diagnostics().failures[0].reason.payload.reason,'blocked');
+   assert.notEqual(h.diagnostics().failures[0].reason.payload.task,h.diagnostics().failures[0].action.correlation_id);
+  }finally{s.close();}
+ `]);
+ assert.equal(r.code,0,r.err);
+ assert.deepEqual(f.frames.map(m=>m.method),durable?['mc.goto','mc.stop']:['mc.goto','mc.stop','mc.reply']);
+ if(!durable)assert.equal(f.frames.at(-1).params.args.text,'I cannot safely move that block. Please choose a clear route or placement.');
+});
+
+test('native departure revokes speech, away and physical generation until fresh appearance',()=>{
+ const c={hello:example('hello.result').result,inbox:[],closed:null,closing:false,violations:[]};
+ const a=new TextAuthority(c),body=example('event.body.appeared').params.body;
+ a.observe(event('body.appeared','minor',1));
+ const generation=a.physical(body).generation,custody=a.context(body).custody;
+ const departed=example('body.departed');departed.params.body=body;departed.params.seq=2;
+ a.observe(departed);
+ assert.equal(a.context(body),null);assert.equal(a.awayContext(body),null);assert.equal(a.physical(body),null);
+ const state=event('mc.state','minor',3);state.params.body=body;a.observe(state);
+ assert.equal(a.physical(body),null,'late state is not arrival');
+ a.observe(event('body.appeared','minor',4));
+ assert.notEqual(a.physical(body).generation,generation);assert.notEqual(a.context(body).custody,custody);
+});

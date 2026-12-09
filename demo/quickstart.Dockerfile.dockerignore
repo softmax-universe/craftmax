@@ -272,6 +272,7 @@ spec/v0.1/transport/*
 !driver/src/mcp.mjs
 !driver/src/mesh.mjs
 !driver/src/mind-hosts.mjs
+!driver/src/native-tasks.mjs
 !driver/src/optional-acts.mjs
 !driver/src/owner.mjs
 !driver/src/pointing-input.mjs

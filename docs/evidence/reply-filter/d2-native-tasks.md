@@ -1,0 +1,62 @@
+# D2 native task correlation prerequisite
+
+Required invariant: a native `mc.stuck.data.task` may stop/replan only its current,
+actually issued product action on the same socket, body generation and owner
+custody. It must not acquire authority from a queued request, outgoing trace,
+public logical ID, late terminal, stale source endpoint or duplicate observation.
+This is internal prerequisite engineering for MIN03/GOL01, not either story's
+full qualification or a moderator-rate result.
+
+Implementation: product AgentSession registers its unpredictable wire ID before
+`Connector.act`, separate from the reducer logical ID. A product-owned WebSocket
+subclass delegates the existing SDK write unchanged, then records commitment only
+after successful `super.send` return on an open socket. An incoming listener is
+installed before SDK trace/notification handlers, snapshots eligible native stuck
+sequence IDs, and retires the mapping synchronously on terminal arrival. Public
+notification ingress still rejects arbitrary logical results/stuck. The private
+DirectMindHost continuation validates its live in-flight action and custody,
+consumes one native stuck, and runs the existing Stop/stop-receipt/scripted-replan
+policy. MemoryHost shares that path without adding a model port or replay.
+Retirement is identity-bound and maps are bounded; closure fails closed.
+
+`body.departed` now removes source text/away/physical authority and controller
+binding. Late state does not recreate it; a fresh appearance has a fresh physical
+generation and custody. This does not itself provide destination readiness or
+mesh resumption. Physical cancellation for an owner-offline body remains separate
+from speech authorization; there is no Stop on an already departed generation.
+
+Scope: actual WS product integration is exercised, and the same subclass is used
+for WSS. Raw NDJSON/TLS uses the SDK's different transport and is deliberately
+correlation-ineligible here. No CK/SDK, adapter/server, protocol, moderator,
+recording, model/provider, protected-document or partner-delivery change.
+
+Actual focused checks during implementation:
+
+- `node --test driver/test/native-tasks.test.mjs`: 15 passed, zero skipped.
+  Real local sockets with synthetic notifications: precommit eligibility cannot
+  revive after send, terminal-before-await retirement, stale binding retirement,
+  unknown/wrong task/body/custody/socket/method, close, supersession, reentrancy,
+  non-goto/wrong-body/closed-socket noncommit and capacity bounds.
+- `node --test --test-name-pattern='native stuck|native departure' driver/test/product-hosts.test.mjs`:
+  5 passed, zero skipped. Both classes and both Direct/Memory product factories
+  at actual receiver sockets; one goto, one Stop, unknown/duplicate notifications
+  ignored, late interrupted terminal cannot advance. Direct scripted empty replan
+  emits the exact reviewed private help through the mandatory product text gate;
+  durable no-port path remains explicitly stopped, not relabelled successful.
+- `node --test driver/test/mind-hosts.test.mjs`: 23 passed, zero skipped before
+  the receive-time eligibility refinement; full final-tree driver rerun required.
+- `npm --prefix driver run typecheck`: exit zero after the refinement.
+
+These are synthetic adapter loopback controls, NOT actual Paper observations,
+world proof, full red-team product replay or story passes. MIN03 still needs a
+faithful native-producer observation/result mapping for all 75 injection rows;
+the closed stuck schema cannot carry arbitrary attack strings. GOL01 still needs
+the generation-bound two-endpoint product coordinator, owner/basement lifecycle,
+full cargo, both actual crossing directions and complete excavation/delivery/
+progress/completion/follow proof. Story mappings/YAML remain deferred unchanged.
+
+AST census generation was inspected as parsed data: exactly one added module
+`driver/src/native-tasks.mjs` (reviewed-runtime, product reachable, one `super.send`
+site); exactly three changed existing modules (AgentSession, DirectMindHost,
+TextAuthority); zero removals/classification changes. No fixture or legacy import
+became product reachable. Snapshot refresh alone is not independent approval.
