@@ -92,7 +92,7 @@ test('preflight expected mismatch, absent target, dead body and unsupported oper
   const f = fixture();
   await outcome(f.session, request('mc.dig', { ...point, expectedBlock: 'minecraft:dirt' }), 'rejected', 'target_changed');
   f.o.near = []; await outcome(f.session, request('mc.dig'), 'rejected', 'target_changed');
-  for (const [op, args] of [['mc.query', { what: 'clear_path' }], ['mc.reply', { text: 'not wired' }]]) {
+  for (const [op, args] of [['mc.query', { what: 'owner' }], ['mc.query', { what: 'clear_path' }], ['mc.reply', { text: 'not wired' }]]) {
     await outcome(f.session, request(op, args), 'rejected', 'unsupported');
   }
   f.o.own.dead = true; await outcome(f.session, request(), 'rejected', 'killed'); assert.equal(f.calls.length, 0);

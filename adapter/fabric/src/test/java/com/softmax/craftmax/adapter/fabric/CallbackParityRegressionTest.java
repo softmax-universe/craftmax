@@ -100,6 +100,30 @@ class CallbackParityRegressionTest {
         r.opening(new StagedOpening("none",0,Set.of()));assertEquals("switched_off",stop().code());
         r.opening(new StagedOpening("all",0,Set.of()));r.connection=null;assertEquals("disconnected",stop().code());
     }
+    @Test void delegatedQueryRetryCannotRefreshPrivateStateButOrdinaryRefreshStillRuns() {
+        r.state.helpers.put(b.helper.id(),b.helper);when(r.endpoint.statePerSMax()).thenReturn(20);
+        var session=new Session(r);var results=new ArrayList<Result>();
+        var action=new Action("private-query","mc.query",b.helper.id(),5,Map.of("what","owner"),Map.of("player","p_delegate","epoch","fixture-epoch"));
+        clearInvocations(r.endpoint,p);
+        session.submit(action,results::add);session.submit(action,results::add);
+        assertEquals(2,results.size());assertTrue(results.stream().allMatch(v->v.code().equals("authority_revoked")&&!v.evidence().containsKey("owner_snapshot")));
+        verify(p,never()).getEyePosition();verify(r.endpoint,never()).event(eq("mc.state"),anyString(),anyMap());
+        r.afterResult(new Action("owner-refresh","mc.query",b.helper.id(),5,Map.of("what","owner")));
+        verify(r.endpoint).event(eq("mc.state"),eq(b.helper.id()),anyMap());
+    }
+    @Test void ownerObservationDoesNotSpendTheLastPhysicalAwayAction() throws Exception {
+        r.away(b.helper.owner(),true);
+        when(r.server.getPlayerList().getPlayer(b.helper.owner())).thenReturn(null);b.refreshOwner();
+        for(int i=0;i<2;i++) {
+            Result query=act("mc.query",Map.of("what","owner"));
+            assertEquals("queried",query.code());assertNull(query.evidence().get("owner_snapshot"));
+        }
+        var done=new ArrayList<Result>();r.handle(action("mc.take"),done::add);
+        assertTrue(done.isEmpty());assertNotNull(b.runner.activeId());b.tickTasks();
+        assertEquals("taken",done.getFirst().code());assertEquals(4,f.f.barrel.getItem(0).getCount());
+        assertEquals("away_cap",act("mc.query",Map.of("what","owner")).code());
+        assertEquals("away_cap",act("mc.take",action("mc.take").args()).code());
+    }
     @Test void undeliverableReplyDoesNotSpendTheOneActionAwayBudget() throws Exception {
         r.away(b.helper.owner(),true);
         when(r.server.getPlayerList().getPlayer(b.helper.owner())).thenReturn(null);b.refreshOwner();
@@ -121,8 +145,51 @@ class CallbackParityRegressionTest {
                 default -> fail();
             }
         });
+        clearInvocations(p);
         menu.clicked(0,0,ContainerInput.PICKUP,p);assertNull(age.get());
+        verify(p,never()).getEyePosition();verify(p,never()).getViewVector(anyFloat());
+        verify(p,never()).blockPosition();
         verify(r.endpoint,never()).event(eq("menu.chosen"),anyString(),anyMap());
+    }
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "heard,kill-release", "clicked,kill-release", "heard,stop", "clicked,stop",
+        "heard,replacement", "clicked,replacement", "heard,socket-only", "clicked,socket-only",
+        "heard,disconnect", "clicked,disconnect", "heard,unchanged", "clicked,unchanged"
+    })
+    void ownerInstructionRetainsOriginalSocketAndGenerationAcrossAgeCallback(String input,String mode) {
+        r.state.helpers.put(b.helper.id(),b.helper);
+        var originalSession=r.connection;long generation=b.generation();
+        age.set(()->{
+            switch(mode){
+                case "kill-release" -> {kill(b.helper.id(),true);kill(b.helper.id(),false);}
+                case "stop" -> assertEquals("stopped",stop().code());
+                case "replacement" -> r.opened(new Object());
+                // Isolate the socket fence independently of opened()'s cancellation.
+                case "socket-only" -> r.connection=new Object();
+                case "disconnect" -> r.closed(originalSession);
+                case "unchanged" -> { }
+                default -> fail(mode);
+            }
+        });
+        if(input.equals("heard"))r.heard(p,"Pip, move that block");else r.clicked(p,b.entity);
+        assertNull(age.get(),"must reach the real age provider");
+        if(mode.equals("unchanged")) {
+            assertEquals(generation,b.generation());assertSame(originalSession,r.connection);
+            verify(r.endpoint).event(eq("mc."+input),eq(b.helper.id()),argThat(data->data.get("owner_snapshot")!=null));
+        } else {
+            assertTrue(b.generation()!=generation || r.connection!=originalSession);
+            verify(r.endpoint,never()).event(eq("mc."+input),anyString(),anyMap());
+        }
+    }
+    @ParameterizedTest @org.junit.jupiter.params.provider.CsvSource({"heard,null", "clicked,null", "heard,socket", "clicked,socket"})
+    void ownerInstructionsWithoutEndpointCustodyDoNotReadGaze(String input,String mode) {
+        if(mode.equals("null"))r.closed(f.session);
+        else when(r.endpoint.connected(f.session)).thenReturn(false);
+        clearInvocations(p);
+        if(input.equals("heard"))r.heard(p,"Pip, move that block");else r.clicked(p,b.entity);
+        verify(p,never()).getEyePosition();verify(p,never()).getViewVector(anyFloat());
+        verify(r.endpoint,never()).event(startsWith("mc."),anyString(),anyMap());
     }
     Map<String,Object> speech(String token){return Map.of("villager","h_villager","player",b.ownerId(),"click",token,"text","Hello");}
     @ParameterizedTest @ValueSource(strings={"private-unload","private-remove","ambient-unload","ambient-remove","private-replace","ambient-replace"})

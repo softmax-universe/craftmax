@@ -43,6 +43,9 @@ public final class Endpoint extends WebSocketServer {
 		final Outbox out;
 		final int n;
 		final Session session;
+		// Set on the receiving thread before publishing this connection through active.
+		boolean greeted;
+		boolean ownerSnapshot;
 		volatile boolean ready;
 		volatile long lastSeen = System.currentTimeMillis();
 
@@ -232,7 +235,7 @@ public final class Endpoint extends WebSocketServer {
 				}
 				var action = codec.action(call);
 				serverThread.execute(() -> {
-                    if (active.get() == c && publishing == c && c.ready)
+                    if (active.get() == c && publishing == c && c.ready && c.ws.isOpen())
                         c.session.submit(action, result -> send(c, codec.result(action.id(), result)));
                 });
 			}
@@ -248,6 +251,12 @@ public final class Endpoint extends WebSocketServer {
 			refuseAndClose(c, h.id(), ErrorCode.UNSUPPORTED_VERSION, "this adapter serves " + Schemas.VERSION + ", not " + h.version());
 			return;
 		}
+		if (c.greeted) {
+			sendHello(c, h.id());
+			return;
+		}
+		c.greeted = true;
+		c.ownerSnapshot = h.ownerSnapshot();
 		c.ready = true;
 		Conn old = active.getAndSet(c);
 		if (old != null && old != c) {
@@ -255,9 +264,7 @@ public final class Endpoint extends WebSocketServer {
 			old.out.close(ErrorCode.CLOSE_REPLACED, "replaced");
 			log.info("conn " + old.n + " replaced by conn " + c.n);
 		}
-        var hello = codec.helloResult(h.id(), cfg);
-        ((com.fasterxml.jackson.databind.node.ObjectNode)hello.get("result")).put("session", c.session.nonce());
-		send(c, hello);
+		sendHello(c, h.id());
         serverThread.execute(() -> {
             if (active.get() != c || !c.ready || publishing == c) return;
             Conn previous = publishing;
@@ -267,6 +274,14 @@ public final class Endpoint extends WebSocketServer {
             handler.opened(c.session);
         });
 		log.info("conn " + c.n + " said hello (" + Schemas.VERSION + ")");
+	}
+
+	private void sendHello(Conn c, String id) {
+		var hello = codec.helloResult(id, cfg);
+		var result = (com.fasterxml.jackson.databind.node.ObjectNode) hello.get("result");
+		result.put("session", c.session.nonce());
+		if (c.ownerSnapshot) result.putArray("extensions").add(Codec.OWNER_SNAPSHOT_V1);
+		send(c, hello);
 	}
 
 	private void refuseAndClose(Conn c, String id, ErrorCode e, String detail) {
@@ -289,10 +304,11 @@ public final class Endpoint extends WebSocketServer {
     /** Publish from the server thread, after hello's result and before subsequent events. */
     public void event(String method, String body, java.util.Map<String, Object> data) {
         Conn c = publishing;
-        if (c != null && active.get() == c && c.ready && c.ws.isOpen())
-            send(c, method.equals("mc.state")
-                ? codec.stateEvent(c.session.nextSeq(), System.currentTimeMillis(), body, data, cfg.stateBytesMax())
-                : codec.event(method, c.session.nextSeq(), System.currentTimeMillis(), body, data));
+        if (c != null && active.get() == c && c.ready && c.ws.isOpen() && codec.publishable(method, data, c.ownerSnapshot)) {
+            var frame = codec.sessionEvent(method, c.session.nextSeq(), System.currentTimeMillis(), body,
+                data, c.ownerSnapshot, cfg.stateBytesMax());
+            if (frame != null) send(c, frame);
+        }
     }
 
 	private void checkLiveness() {

@@ -197,9 +197,14 @@ export class Connector {
    * @param {Partial<import('./protocol.d.ts').HelloParams>} options
    * @returns {Promise<import('./protocol.d.ts').HelloResult>}
    */
-  async connect({ version = VERSION, token = this.token } = {}) {
+  async connect({ version = VERSION, token = this.token, extensions = ['owner_snapshot_v1'] } = {}) {
     await this.open();
-    const r = await this.request('hello', { version, ...(token === undefined ? {} : { token }) });
+    const params = { version, ...(token === undefined ? {} : { token }) };
+    let r = await this.request('hello', extensions.length ? { ...params, extensions } : params);
+    if (extensions.length && r.error?.code === -32602 && r.error.data?.code === 'bad_args') {
+      this.ops.delete(r.id);
+      r = await this.request('hello', params);
+    }
     if (r.error) throw new WireError(`hello refused: ${r.error.message}`);
     this.hello = r.result;
     if (this.pace) {

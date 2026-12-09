@@ -40,6 +40,14 @@ class AwayWorkTest {
         assertEquals("away_cap",p.admit()); assertFalse(p.keepLoaded(false));
         p.returned();p.left(false);assertNull(p.admit());
     }
+    @Test void observationsPreserveBudgetAndAllAdmissionRefusals() {
+        var p=policy(true);p.left(true); // one of two physical actions remains
+        assertNull(p.admitObservation());assertNull(p.admitObservation());assertNull(p.admit());
+        assertEquals("away_cap",p.admitObservation());assertEquals("away_cap",p.admit());
+        p.returned();p.left(false);p.setting(false);assertEquals("owner_away",p.admitObservation());
+        p.setting(true);now=1000;assertEquals("away_cap",p.admitObservation());
+        assertEquals("away_cap",new AwayWork(true,false,1000,2,()->0L).admitObservation());
+    }
     @Test void invalidCapsFailClosed() {
         assertThrows(IllegalArgumentException.class,()->new AwayWork(true,true,0,2,()->now));
         assertThrows(IllegalArgumentException.class,()->new AwayWork(true,true,1000,0,()->now));
