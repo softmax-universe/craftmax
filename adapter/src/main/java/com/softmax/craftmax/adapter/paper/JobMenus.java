@@ -36,6 +36,7 @@ final class JobMenus implements Listener {
     private final Port port;
     private final Map<UUID, Menu> menus = new HashMap<>();
     private final Map<String,Object> custody = new HashMap<>();
+    private final Map<UUID,Object> views = new HashMap<>();
     JobMenus(AdapterPlugin plugin, DemoModerator moderator, Port port) {
         this.plugin = plugin; this.moderator = moderator; this.port = port;
     }
@@ -46,7 +47,8 @@ final class JobMenus implements Listener {
         }
         Object origin=custody.computeIfAbsent(a.body(), ignored->new Object());
         var hostLive=port.custody(a.body());
-        java.util.function.BooleanSupplier live=()->custody.get(a.body())==origin && hostLive.getAsBoolean();
+        Object previous=views.get(owner.getUniqueId()),view=new Object();
+        java.util.function.BooleanSupplier live=()->views.get(owner.getUniqueId())==view && custody.get(a.body())==origin && hostLive.getAsBoolean();
         String dataClass = port.dataClass(owner.getUniqueId());
         Moderator.Decision title = moderator.moderate((String)a.args().get("title"), dataClass);
         if (title.dropped()) { done.accept(Result.rejected("moderation_dropped", "menu refused")); return; }
@@ -73,6 +75,8 @@ final class JobMenus implements Listener {
         var meta = stop.getItemMeta(); meta.displayName(Component.text("Stop")); stop.setItemMeta(meta);
         inventory.setItem(26, stop);
         Menu menu = new Menu(a.body(), owner.getUniqueId(), inventory, choices, live);
+        if(views.get(menu.owner)!=previous) {done.accept(Result.rejected("unsupported","menu replaced during moderation"));return;}
+        views.put(menu.owner,view);
         // An inventory-open listener can cancel, replace, kill or disconnect reentrantly.
         Menu old = menus.remove(owner.getUniqueId());
         if (old != null && owner.getOpenInventory().getTopInventory() == old.inventory) owner.closeInventory();
