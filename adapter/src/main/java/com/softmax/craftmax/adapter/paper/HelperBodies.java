@@ -928,7 +928,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 && claimed(new Location(w, cell.x(), cell.y(), cell.z()));
         }
         @Override public int maxAreaCells() {
-            return Math.max(96, Math.min(4096, plugin.getConfig().getInt("area-max-cells", 96)));
+            return AreaWork.cellLimit(plugin.getConfig().getInt("area-max-cells", AreaWork.MAX_CELLS));
         }
         public BlockWork.Port blocks() { return blockWorld; }
         public SurvivalWork.Port survival() { return blockWorld; }
@@ -948,7 +948,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             Map<String, Object> state = new LinkedHashMap<>(); state.put("pos", wirePos()); state.put("hp", entity.getHealth());
             var hand = entity.getEquipment().getItemInMainHand();
             state.put("inventory", inventory.wire());
-            Map<String, Object> ownerState = new LinkedHashMap<>(); ownerState.put("online", away.online()); ownerState.put("away_work", away.setting());
+            Map<String, Object> ownerState = new LinkedHashMap<>(); ownerState.put("player", ownerId()); ownerState.put("online", away.online()); ownerState.put("away_work", away.setting());
             ownerState.put("delegates", delegation.roster(owner,HelperBodies.this::playerId));
             ownerState.put("delegation_epoch", delegation.epoch(owner));
             boolean observe = retainChunk();

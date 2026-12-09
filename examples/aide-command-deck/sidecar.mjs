@@ -1,6 +1,7 @@
 // Read-only observation projection. This store never grants Minecraft authority.
 import { randomUUID } from 'node:crypto';
 import { voiceRoutes } from './voice.mjs';
+import { actionOutcome, unsuccessful } from './outcome.mjs';
 export function hint(value) {
   const text = JSON.stringify(value);
   for (const [pattern, advice] of [
@@ -136,7 +137,7 @@ export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,s
 export function failure(value) {
   if (!value || typeof value !== 'object') return null;
   if (value.error) return value.error;
-  if (['refused','failed','error','timeout','unknown'].includes(value.status)) return value;
+  if (['refused','rejected','failed','stuck','cancelled','error','timeout','unknown'].includes(value.status)) return value;
   for(const child of Object.values(value)) {const found = failure(child);if(found) return found;}
   return null;
 }
@@ -168,7 +169,7 @@ export function observeController(sidecar) {
     }
     if(event.type === 'craftmax.act.result' || event.type === 'answered') {
       const id=p.request_id, start=actions.get(id);
-      if(start) {actions.delete(id);const bad=failure(p);sidecar.emit('action.result',{...start,receipt:p,status:bad?'refused':'received',latency_ms:Date.now()-start.started,direction:'<- Paper'});if(bad)sidecar.error({op:start.op,receipt:p});}
+      if(start) {actions.delete(id);const outcome=actionOutcome(p);sidecar.emit('action.result',{...start,receipt:p,...outcome,latency_ms:Date.now()-start.started,direction:'<- Paper'});if(unsuccessful(outcome.status))sidecar.error({op:start.op,receipt:p});}
     }
     const bad=failure(p);if(bad && !['answered','craftmax.act.result'].includes(event.type))sidecar.error({event:event.type,receipt:bad});
   };
