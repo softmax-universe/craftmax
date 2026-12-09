@@ -66,6 +66,9 @@ class NativePortTest {
         ServerPlayer player=mock(ServerPlayer.class); when(player.gameMode()).thenReturn(net.minecraft.world.level.GameType.SURVIVAL); when(player.getMainHandItem()).thenReturn(ItemStack.EMPTY);
         when(player.level()).thenReturn(level); when(player.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(3,65,0));
         when(player.getViewVector(1)).thenReturn(new net.minecraft.world.phys.Vec3(-1,0,0));
+        when(player.position()).thenReturn(new net.minecraft.world.phys.Vec3(3,64,0));
+        when(player.getX()).thenReturn(3.0);when(player.getY()).thenReturn(64.0);when(player.getZ()).thenReturn(0.0);
+        when(player.getBoundingBox()).thenReturn(new AABB(2.7,64,-.3,3.3,65.8,.3));
         var players=mock(net.minecraft.server.players.PlayerList.class); when(server.getPlayerList()).thenReturn(players); when(players.getPlayer(owner)).thenReturn(player);
         doReturn(player).when(body).owner();
         barrel=new BarrelBlockEntity(target,Blocks.BARREL.defaultBlockState());
@@ -91,10 +94,12 @@ class NativePortTest {
         var online=(Map<String,Object>)body.state().get("owner");
         assertEquals(runtime.state.playerId(body.helper.owner()),online.get("player"));
         assertEquals(true,online.get("online")); assertFalse(online.containsKey("pos"));
+        assertNotNull(online.get("snapshot"));
+        assertEquals(List.of(),com.softmax.craftmax.adapter.wire.Schemas.load().validate("defs.json#/$defs/owner_snapshot",new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(online.get("snapshot"))));
         doReturn(null).when(body).owner();
         var offline=(Map<String,Object>)body.state().get("owner");
         assertEquals(online.get("player"),offline.get("player"));
-        assertEquals(false,offline.get("online")); assertFalse(offline.containsKey("pos"));
+        assertEquals(false,offline.get("online")); assertFalse(offline.containsKey("pos"));assertFalse(offline.containsKey("snapshot"));
     }
     @Test void entityLoadOfAlreadyPublishedBodyPreservesItsRunnerAndSelection() {
         when(entity.getUUID()).thenReturn(body.helper.entity());

@@ -60,10 +60,19 @@ Other protocol errors leave the connection open. Replacement closes with `4003`.
 **Observations.** Positions are integer blocks; the helper's position is the block containing its body's centre. Visible means clear line of sight from its eye within the negotiated scan radius (demo maximum 16), excluding blocks behind others. State fields and push timing remain as specified in [What a helper knows](#what-a-helper-knows); the strict reference shapes are:
 
 - `inventory`: an array of `{item,count}`, empty or one stack for the allay.
-- `owner`: `{online,pos?}`, with position only when visible.
+- `owner`: `{player?,online,pos?,away_work?,delegates?,delegation_epoch?,snapshot?}`. `player` is the authoritative owning player ID (also available while offline); legacy `pos` is an integer cell, only when visible. Optional `snapshot` is the adapter-captured owner context below, never a nearby player's gaze.
 - `near` and `scan`: arrays of `{pos,block}`; `entities`: an array of `{kind,pos,player?,data_class?}`. Blocks/items use namespaced resource IDs. Arrays have schema bounds and share the 64 KB frame cap.
 - `task`: the running action `id` or `null`.
 - Query evidence contains `what` and exactly its answer: `blocks` for `nearest_blocks`, `inventory`, `entities`, or boolean `clear` for `clear_path`. Answers use the visibility-bounded scan, not a separate event or cursor.
+
+Owner context extension (snapshot version 1, additive within the reference profile):
+
+- `mc.heard`, `mc.clicked` and `menu.chosen` may include `data.owner_snapshot`; `mc.state.owner.snapshot` has the same strict shape. Legacy producers may omit it; omission is unknown, not a zero pose.
+- `version: 1`, `captured_at` (adapter epoch milliseconds), exact fractional feet `pos: {x,y,z}`, `yaw` in [-180,180) and `pitch` in [-90,90] degrees, and unit `look: {x,y,z}`. Minecraft yaw 0 faces +Z, positive yaw turns toward -X; positive pitch looks down.
+- `looking_at` is null or `{x,y,z,block,face,distance}` for the first colliding block within six blocks of the owner's eye, ignoring fluids. `face` is up/down/north/south/east/west; `distance` is eye-to-hit distance in blocks. `entity` is null or `{id,type,distance}` for the nearest ray-intersecting living entity before that block (helper `h_`, hashed player `p_`, otherwise opaque entity `e_` ID). No custom entity names are included. Both fields may be present: the entity is in front of the block.
+- `under_feet` is null outside world bounds, otherwise `{x,y,z,block}` for the cell at floor(x), floor(y-0.01), floor(z). It may be air while flying; it is not a ground-height scan.
+- Owner commands capture context on the adapter's server thread as the command is handled, not from a previous state packet. `mc.query {what:"owner"}` returns fresh `evidence: {what:"owner",owner_snapshot}` without occupying or stopping a running task. The answer is null when the owner is offline/in another world; it never returns a stale saved pose. Frontends cannot supply a pose in the query. State snapshots are observations, not command-time evidence.
+- Only the helper's own owner is sampled. Other players' gaze is not added to entity observations. Delegate utterances do not include the owner's snapshot. All targets remain subject to ordinary capability, claim, reach and protection checks.
 
 Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of the account ID, never account IDs or player names. The adapter checks that an action's player target is the helper's owner.
 
@@ -81,10 +90,10 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 
 ## Rules the interface follows
 
-- **Integer positions.** All positions are integer block coordinates. No floats.
+- **Integer action positions.** Action targets and block observations use integer block coordinates. Owner snapshot position, angles, direction and ray distances are measured numbers.
 - **The same names as Softmax's own bots.** Each action is `mc.` plus the action name Softmax's bots already use, with the same arguments and the same result shape. A skill written for one runs on the other.
 - **Observations are pushed.** The adapter sends events; Softmax can't read the world directly. `mc.state` is the regular picture of what the helper can see. An on-demand question is `mc.query`, answered in its result.
-- **Only what a player could see.** Observations carry only what a player standing at the helper could see. No x-ray, no other players' inventories, nothing from private plots the helper's owner can't see.
+- **Only what a player could see.** World observations carry only what a player standing at the helper could see. The explicit owner snapshot shares what its own online owner sees in the same world, for that owning helper only. No x-ray, no other players' inventories, nothing from private plots the helper's owner can't see.
 - **The adapter can refuse or rewrite.** It refuses any action that breaks a rule, and it moderates every line a helper says: it can change or drop it before players see it.
 - **Every action gets exactly one result:** a status (`done`, `failed`, `rejected`, `cancelled` or `timed_out`), a stable reason code, a short note and, where useful, evidence such as the blocks changed.
 - **Short tasks.** Each action has a deadline of at most 60 seconds. Longer jobs are sent as a series of tasks. A task that runs out of time reports how far it got, and sending it again carries on from there.

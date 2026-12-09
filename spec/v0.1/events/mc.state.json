@@ -73,6 +73,9 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 128
+            },
+            "snapshot": {
+              "$ref": "../defs.json#/$defs/owner_snapshot"
             }
           },
           "required": [

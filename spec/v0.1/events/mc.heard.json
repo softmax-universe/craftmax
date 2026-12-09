@@ -44,6 +44,9 @@
         },
         "region": {
           "$ref": "../defs.json#/$defs/region"
+        },
+        "owner_snapshot": {
+          "$ref": "../defs.json#/$defs/owner_snapshot"
         }
       },
       "required": [

@@ -321,7 +321,7 @@ final class FabricRuntime implements ActionHandler {
             if(!visible(b) || b.owner()!=player || !b.entity.level().equals(player.level()) || b.entity.distanceToSqr(player)>16*16) continue;
             String lower=text.toLowerCase(Locale.ROOT), name=b.helper.name().toLowerCase(Locale.ROOT);
             if(whisper!=null ? !b.helper.name().equalsIgnoreCase(whisper) : !lower.startsWith(name+",") && !lower.startsWith(name+":")) continue;
-            Map<String,Object> data=new LinkedHashMap<>(); data.put("player",b.ownerId()); data.put("data_class",dataClass(player.getUUID())); data.put("text",text); data.put("owner_pos",FabricBody.pos(player.blockPosition())); data.put("looking_at",lookingAt(player));
+            Map<String,Object> data=new LinkedHashMap<>(); data.put("player",b.ownerId()); data.put("data_class",dataClass(player.getUUID())); data.put("text",text); data.put("owner_pos",FabricBody.pos(player.blockPosition())); data.put("looking_at",lookingAt(player)); data.put("owner_snapshot",b.ownerSnapshot());
             if(b.region!=null) data.put("region",b.region.wire());
             emit("mc.heard",b,data);
             b.region=null;
@@ -332,7 +332,7 @@ final class FabricRuntime implements ActionHandler {
         assertThread();
         for(var b:bodies.values()) if(b.entity==entity && b.owner()==player && visible(b) && b.entity.distanceToSqr(player)<=16*16) {
             Map<String,Object> data=new LinkedHashMap<>();data.put("player",b.ownerId());data.put("data_class",dataClass(player.getUUID()));
-            data.put("owner_pos",FabricBody.pos(player.blockPosition()));data.put("looking_at",lookingAt(player));emit("mc.clicked",b,data);
+            data.put("owner_pos",FabricBody.pos(player.blockPosition()));data.put("looking_at",lookingAt(player)); data.put("owner_snapshot",b.ownerSnapshot());emit("mc.clicked",b,data);
         }
     }
     boolean select(ServerPlayer player,net.minecraft.core.BlockPos pos) {

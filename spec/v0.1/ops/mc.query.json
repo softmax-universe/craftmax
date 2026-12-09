@@ -27,7 +27,8 @@
             "nearest_blocks",
             "inventory",
             "entities",
-            "clear_path"
+            "clear_path",
+            "owner"
           ]
         }
       },
@@ -65,7 +66,8 @@
                 "nearest_blocks",
                 "inventory",
                 "entities",
-                "clear_path"
+                "clear_path",
+                "owner"
               ]
             },
             "blocks": {
@@ -122,6 +124,16 @@
             },
             "clear": {
               "type": "boolean"
+            },
+            "owner_snapshot": {
+              "oneOf": [
+                {
+                  "$ref": "../defs.json#/$defs/owner_snapshot"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -163,6 +175,14 @@
                     "properties": {
                       "clear": {}
                     }
+                  },
+                  {
+                    "required": [
+                      "owner_snapshot"
+                    ],
+                    "properties": {
+                      "owner_snapshot": {}
+                    }
                   }
                 ]
               }
@@ -201,6 +221,14 @@
                     ],
                     "properties": {
                       "clear": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "owner_snapshot"
+                    ],
+                    "properties": {
+                      "owner_snapshot": {}
                     }
                   }
                 ]
@@ -241,6 +269,14 @@
                     "properties": {
                       "clear": {}
                     }
+                  },
+                  {
+                    "required": [
+                      "owner_snapshot"
+                    ],
+                    "properties": {
+                      "owner_snapshot": {}
+                    }
                   }
                 ]
               }
@@ -279,6 +315,61 @@
                     ],
                     "properties": {
                       "entities": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "owner_snapshot"
+                    ],
+                    "properties": {
+                      "owner_snapshot": {}
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "properties": {
+                "what": {
+                  "const": "owner"
+                },
+                "owner_snapshot": {}
+              },
+              "required": [
+                "owner_snapshot"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "blocks"
+                    ],
+                    "properties": {
+                      "blocks": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "inventory"
+                    ],
+                    "properties": {
+                      "inventory": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "entities"
+                    ],
+                    "properties": {
+                      "entities": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "clear"
+                    ],
+                    "properties": {
+                      "clear": {}
                     }
                   }
                 ]

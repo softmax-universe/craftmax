@@ -169,6 +169,9 @@
         },
         "lit": {
           "const": true
+        },
+        "owner_snapshot": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/owner_snapshot"
         }
       }
     }

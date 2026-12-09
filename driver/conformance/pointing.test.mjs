@@ -37,6 +37,20 @@ test('owner ray and position on chat, whisper and click agree with client and se
   const ray=f.o.bot.blockAtCursor(6); assert.equal(ray.name,'dirt');
   const expected={x:ray.position.x,y:ray.position.y,z:ray.position.z,block:'minecraft:dirt'};
   const data=await heard(f); assert.deepEqual(data.looking_at,expected);
+  const snapshot=data.owner_snapshot; assert.equal(snapshot.version,1);
+  assert.deepEqual(Object.fromEntries(['x','y','z','block'].map(k=>[k,snapshot.looking_at[k]])),expected);
+  assert.ok(['up','down','north','south','east','west'].includes(snapshot.looking_at.face));
+  assert.ok(snapshot.looking_at.distance>0 && snapshot.looking_at.distance<=6);
+  assert.equal(snapshot.under_feet.block,'minecraft:stone');
+  assert.ok(Math.abs(Math.hypot(...Object.values(snapshot.look))-1)<1e-12);
+  assert.ok(Math.abs(snapshot.pos.x-f.o.bot.entity.position.x)<.01);
+  const before=Date.now(); await aim(f,0,100,0);
+  const queried=await f.c.act('mc.query',f.body,{what:'owner'});
+  assert.equal(queried.result.code,'queried');
+  assert.equal(queried.result.evidence.owner_snapshot.looking_at,null);
+  assert.ok(queried.result.evidence.owner_snapshot.captured_at>=before);
+  assert.deepEqual(data.owner_snapshot,snapshot);
+  await aim(f,.5,79.5,3.5);
   assert.deepEqual(data.owner_pos,{x:0,y:78,z:0});
   assert.match(await f.r.run('execute if block 0 79 3 dirt'),/Test passed/);
   const places=pointingInput({method:'mc.heard',params:{data}});
@@ -54,10 +68,10 @@ test('no block or a block beyond six blocks produces explicit null, not guessed 
   const f=await fixture(t);
   await aim(f,0,100,0);
   assert.equal(f.o.bot.blockAtCursor(6),null);
-  assert.equal((await heard(f)).looking_at,null);
+  {const data=await heard(f);assert.equal(data.looking_at,null);assert.equal(data.owner_snapshot.looking_at,null);}
   await f.r.run('setblock 0 79 10 dirt'); await until(()=>f.o.blockAt(0,79,10)==='dirt');
   await aim(f,.5,79.5,10.5); assert.equal(f.o.bot.blockAtCursor(6),null);
-  assert.equal((await heard(f)).looking_at,null);
+  {const data=await heard(f);assert.equal(data.looking_at,null);assert.equal(data.owner_snapshot.looking_at,null);}
   await agree(f,await serverPos(f),.15);
 });
 

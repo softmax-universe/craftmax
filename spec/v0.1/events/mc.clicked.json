@@ -36,6 +36,9 @@
         },
         "looking_at": {
           "$ref": "../defs.json#/$defs/looking_at"
+        },
+        "owner_snapshot": {
+          "$ref": "../defs.json#/$defs/owner_snapshot"
         }
       },
       "required": [

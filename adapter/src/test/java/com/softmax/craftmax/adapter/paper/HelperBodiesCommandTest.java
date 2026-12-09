@@ -92,10 +92,35 @@ class HelperBodiesCommandTest {
         Player player = mock(Player.class);
         when(player.getUniqueId()).thenReturn(UUID.fromString(id));
         when(player.getLocation()).thenAnswer(call -> new Location(world, 0, 77, 0));
+        when(player.getEyeLocation()).thenAnswer(call -> new Location(world, 0, 78.62, 0));
         return player;
     }
     private void command(HelperBodies helpers, Player player, String... args) {
         assertTrue(helpers.onCommand(player, null, "helper", args));
+    }
+    @Test @SuppressWarnings("unchecked") void commandAndQueryCaptureFreshOwnerOnlyPose() throws Exception {
+        when(owner.isOnline()).thenReturn(true);when(owner.getWorld()).thenReturn(world);
+        bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        var chunk=mock(Chunk.class);when(chunk.getWorld()).thenReturn(world);when(world.getChunkAt(any(Location.class))).thenReturn(chunk);
+        var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        var endpoint=mock(Endpoint.class);var heard=new AtomicReference<Map<String,Object>>();
+        doAnswer(c->{heard.set(c.getArgument(2));return null;}).when(endpoint).event(eq("mc.heard"),eq(body),anyMap());
+        field(helpers,"endpoint",endpoint);field(helpers,"connection",new Object());
+        var receive=HelperBodies.class.getDeclaredMethod("heard",UUID.class,String.class,String.class);receive.setAccessible(true);
+        receive.invoke(helpers,owner.getUniqueId(),null,"Pip, break that");
+        var snapshot=(Map<String,Object>)heard.get().get("owner_snapshot");assertNotNull(snapshot);
+        assertEquals(Map.of("x",0.0,"y",77.0,"z",0.0),snapshot.get("pos"));assertNull(snapshot.get("looking_at"));
+        when(owner.getLocation()).thenReturn(new Location(world,3.25,77,2.5,90,0));
+        when(owner.getEyeLocation()).thenReturn(new Location(world,3.25,78.62,2.5,90,0));
+        var result=new AtomicReference<Result>();helpers.handle(new Action("pose-now","mc.query",body,5,Map.of("what","owner")),result::set);
+        assertEquals("queried",result.get().code());var fresh=(Map<String,Object>)result.get().evidence().get("owner_snapshot");
+        assertEquals(Map.of("x",3.25,"y",77.0,"z",2.5),fresh.get("pos"));
+        assertEquals(Map.of("x",0.0,"y",77.0,"z",0.0),snapshot.get("pos"));
+        var stranger=UUID.randomUUID();heard.set(null);receive.invoke(helpers,stranger,null,"Pip, break that");assertNull(heard.get());
+        when(owner.getWorld()).thenReturn(mock(World.class));
+        helpers.handle(new Action("other-world","mc.query",body,5,Map.of("what","owner")),result::set);
+        assertNull(result.get().evidence().get("owner_snapshot"));
     }
     private YamlConfiguration persisted() {
         return YamlConfiguration.loadConfiguration(directory.resolve("bodies.yml").toFile());

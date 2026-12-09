@@ -45,6 +45,9 @@
         },
         "params": {
           "$ref": "../defs.json#/$defs/menu_params"
+        },
+        "owner_snapshot": {
+          "$ref": "../defs.json#/$defs/owner_snapshot"
         }
       },
       "required": [

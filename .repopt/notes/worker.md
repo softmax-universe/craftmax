@@ -1,4 +1,5 @@
 # Worker notes
+- Owner context: snapshot v1 is adapter-origin (`mc.heard.owner_snapshot`, `mc.state.owner.snapshot`); `mc.query {what:"owner"}` captures fresh without stopping tasks. Never substitute cached state/client pose. Refresh SDK file dependency after spec generation (`npm --prefix driver ci`) before typecheck, not concurrently with consumers.
 - Usage: `minds/model-port/USAGE.md`; meter provider boundaries, preserve replies/replay. Run documented usage/Village/HTTP + `driver/test/quickstart-usage-package.test.mjs`; keep Docker allowlist and writable `/usage` volume aligned.
 
 ## Required invariants

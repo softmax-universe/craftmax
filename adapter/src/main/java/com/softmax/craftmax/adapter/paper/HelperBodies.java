@@ -735,11 +735,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("player", b.ownerId()); data.put("data_class", dataClass(b.owner));
         data.put("owner_pos", point(p.getLocation()).wire());
-        var ray = p.rayTraceBlocks(6, FluidCollisionMode.NEVER);
-        var hit = ray == null ? null : ray.getHitBlock();
-        Map<String, Object> looking = hit == null ? null : new LinkedHashMap<>(point(hit.getLocation()).wire());
-        if (looking != null) looking.put("block", hit.getType().getKey().toString());
-        data.put("looking_at", looking); return data;
+        var snapshot = b.ownerSnapshot();
+        if (snapshot != null) data.put("owner_snapshot",snapshot);
+        data.put("looking_at",snapshot == null ? null : OwnerSnapshot.legacyBlock(snapshot)); return data;
     }
     @EventHandler public void quit(org.bukkit.event.player.PlayerQuitEvent event) {
         if (voice != null) voice.unpair(event.getPlayer().getUniqueId());
@@ -809,11 +807,15 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (speaker == null || !speaker.getWorld().equals(b.entity.getWorld())) continue;
             data.put("player", playerId(owner));
             data.put("owner_pos", point(speaker.getLocation()).wire());
-            var ray = speaker.rayTraceBlocks(6, FluidCollisionMode.NEVER);
-            var hit = ray == null ? null : ray.getHitBlock();
-            Map<String,Object> looking = hit == null ? null : new LinkedHashMap<>(point(hit.getLocation()).wire());
-            if (looking != null) looking.put("block",hit.getType().getKey().toString());
-            data.put("looking_at",looking);
+            // Delegates retain legacy speaker grounding, never receive the owner's gaze.
+            if (!b.owner.equals(owner)) {
+                data.remove("owner_snapshot");
+                var ray = speaker.rayTraceBlocks(6, FluidCollisionMode.NEVER);
+                var hit = ray == null ? null : ray.getHitBlock();
+                Map<String,Object> looking = hit == null ? null : new LinkedHashMap<>(point(hit.getLocation()).wire());
+                if (looking != null) looking.put("block",hit.getType().getKey().toString());
+                data.put("looking_at",looking);
+            }
             if (b.owner.equals(owner) && b.region != null) { data.put("region", b.region.wire()); b.region = null; }
             emit("mc.heard", b, data);
         }
@@ -899,6 +901,12 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 || w.hasCollisionsIn(new BoundingBox(p.x()-hw, p.y(), p.z()-hw, p.x()+hw, p.y()+h, p.z()+hw));
         }
         public String ownerId() { return playerId(owner); }
+        public Map<String,Object> ownerSnapshot() {
+            Player p = player();
+            if (p == null || !p.isOnline() || !p.getWorld().equals(entity.getWorld())) return null;
+            return OwnerSnapshot.capture(p,e -> e instanceof Player target ? playerId(target.getUniqueId())
+                : bodies.values().stream().filter(b -> b.entity.equals(e)).map(b -> b.id).findFirst().orElse("e_"+e.getUniqueId()));
+        }
         Player player() { return away.online() ? Bukkit.getPlayer(owner) : null; }
         Player protectionActor() { return workRefusal() == null ? (player() != null ? player() : actor) : null; }
         public String workRefusal() {
@@ -954,6 +962,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             boolean observe = retainChunk();
             Vec3 op = ownerPosition();
             if (observe && op != null && blockWorld.visible(player())) ownerState.put("pos", TaskRunner.pos(op));
+            if (observe && op != null) { var snapshot = ownerSnapshot(); if (snapshot != null) ownerState.put("snapshot",snapshot); }
             state.put("owner", ownerState);
             // Read-only block scans can acquire temporary Paper chunk tickets.
             // Once work is disallowed, even observations must stop refreshing chunks.
