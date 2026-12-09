@@ -1289,9 +1289,9 @@
   },
   "connector/gateway/cogent.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e9023f2d845d78e051eb83067c83edc86252a4b57f3531a407f0ac6baa81fe48",
-    "callsSignature": "7c01578382ed479bab867930082a39aeec5e3eea3c8f9009262b35f8d84ce7da",
-    "callCount": 119,
+    "executableSignature": "75d1c6f3eae16af72ec4ede38a6783e237b0483b57a7814286f7a0ff5fb61c03",
+    "callsSignature": "7e5dfb37d6382221fd5c004d1e9dcab829693d9a444003061e91162cca23ccdc",
+    "callCount": 121,
     "sendSites": [
       {
         "context": "<module>/CogentLink/#act",
@@ -1324,6 +1324,12 @@
         "specifier": "node:events",
         "target": null,
         "signature": "de490df40b7018b2dd63a3cd978d48d09b301b4cf1600b9e4b22eb595ee211b6"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../recipes.mjs",
+        "target": "connector/recipes.mjs",
+        "signature": "cb4cf29a88511e0a221481e95b429a9dc3a51d929bf86ee52d383358384abebf"
       }
     ]
   },

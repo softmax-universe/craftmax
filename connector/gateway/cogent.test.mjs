@@ -5,6 +5,8 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
 import { CogentLink } from './cogent.mjs'
+import { registration } from '../aide2.mjs'
+import { queryRecipe } from '../recipes.mjs'
 
 class AideError extends Error {
   constructor(kind, message) { super(message); this.kind = kind }
@@ -70,9 +72,27 @@ function fixture({ now = () => Date.parse('2026-12-08T12:00:00Z') } = {}) {
   const link = new CogentLink({ sdk, craftmax, connector, url: 'wss://relay/ws_a', token: 'secret', chatBody: 'h_1', chatOwner: 'p_ada', now })
   const statuses = []
   link.on('status', (status) => statuses.push(status))
-  return { aide, connector, link, statuses }
+  return { aide, connector, link, statuses, craftmax }
 }
 const settle = () => new Promise((resolve) => setImmediate(resolve))
+
+test('canonical recipe sensor dispatches offline facts and plans without helper actions', async () => {
+  const { aide, connector, link, craftmax } = fixture()
+  craftmax.registration = registration
+  link.start()
+  try {
+    const sensor = aide.sensors.get('mc_recipe')
+    assert.ok(sensor?.pull, 'canonical advertised recipe sensor must be executable')
+    for (const args of [{ item: 'stone_bricks' }, { item: 'lantern', count: 12, mode: 'plan' }]) {
+      assert.deepEqual(await sensor.pull.read(args), queryRecipe(args))
+    }
+    await assert.rejects(sensor.pull.read({ item: 'stone_bricks', body: 'h_foreign' }), { kind: 'invalid' })
+    await assert.rejects(sensor.pull.read({ item: 'does_not_exist' }), { kind: 'not_found' })
+    await assert.rejects(sensor.pull.read('stone_bricks'), { kind: 'invalid' })
+    assert.equal(connector.routes.size, 0)
+    assert.deepEqual(connector.acts, [])
+  } finally { link.stop() }
+})
 
 test('the SDK is given the address, the credential, and craftmax\'s sensors and actions', async () => {
   const { aide, connector, link } = fixture()

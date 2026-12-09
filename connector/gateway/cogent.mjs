@@ -13,6 +13,7 @@
 // player by the helper.
 
 import { EventEmitter } from 'node:events'
+import { queryRecipe } from '../recipes.mjs'
 
 /** The adapter's events that are offered to the cogent as event sensors. */
 const EVENTS = ['mc.heard', 'menu.chosen', 'villager.clicked', 'body.appeared', 'body.gone']
@@ -143,6 +144,9 @@ export class CogentLink extends EventEmitter {
 
   async #pull(sensor, args = {}) {
     if (!isObject(args)) throw this.#refuse('invalid')
+    if (sensor === 'mc_recipe') {
+      try { return queryRecipe(args) } catch (error) { throw this.#refuse(error?.code) }
+    }
     if (sensor === 'mc_bodies') {
       if (Object.keys(args).length) throw this.#refuse('invalid')
       return { bodies: [...this.bodies.values()] }
