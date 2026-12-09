@@ -10,6 +10,7 @@ const repoPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*\/[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const text = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 const hash = key => createHash('sha256').update(key).digest('hex');
+const boundedKey = key => key.length <= 512 ? key : `craftmax:gap:sha256-${hash(key)}`;
 const queues = new Map();
 function serial(key, work) {
   const next = (queues.get(key) ?? Promise.resolve()).catch(() => {}).then(work);
@@ -90,7 +91,7 @@ async function fileSubmit(filename, ticket, factoryRecord, resolvedTicketIds = [
     if (contents && !contents.endsWith('\n')) throw Error('incomplete ticket JSONL record');
     for (const line of contents.split('\n').filter(Boolean)) {
       const row = JSON.parse(line);
-      if (row.dedupe_key === (factoryRecord?.dedupe_key ?? ticket.dedupe_key)
+      if (typeof row.dedupe_key === 'string' && boundedKey(row.dedupe_key) === boundedKey(ticket.dedupe_key)
           && !resolvedTicketIds.includes(String(row.id ?? row.ticket_id))) {
         // Pre-consolidation file journals used id/missingOps/request. Preserve
         // their identity without rewriting the journal or dispatching again.
@@ -254,7 +255,7 @@ export async function fileFactoryTicket({ gap, request, worldSummary = {}, adver
       return { ...existing, duplicate: true, receipt: receipt({ ...prior, status: 'duplicate' }) };
     }
     let ticket;
-    try { ticket = validateTicket({ dedupe_key: dedupe_key.length <= 512 ? dedupe_key : `craftmax:gap:sha256-${hash(dedupe_key)}`, gap_kind: gap.kind ?? gap.gap_kind,
+    try { ticket = validateTicket({ dedupe_key: boundedKey(dedupe_key), gap_kind: gap.kind ?? gap.gap_kind,
       target_repo: delivery.targetRepo ?? gap.targetRepo ?? 'softmax-universe/craftmax',
       player_request: typeof request === 'string' ? request : request?.text ?? JSON.stringify(request),
       missing_ops: [...new Set(gap.missingOps ?? [])], advertised_ops: [...new Set(advertisedOps)],

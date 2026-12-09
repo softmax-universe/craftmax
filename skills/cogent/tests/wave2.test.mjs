@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MinecraftRunner } from '../runner.mjs';
+import { MinecraftRunner } from './legacy-survival-runner.mjs';
 import { skills, loadPhraseIndex } from '../library.mjs';
 import { skillRequest } from '../skill-recall.js';
 import { availableSkills, skillAvailability, wave2Requirements } from '../capabilities.mjs';
 import { FixtureAide, config as minimalConfig } from './fixture.mjs';
-import { SurvivalAide, fullConfig } from './survival-fixture.mjs';
-import { OPTIONAL_OPERATIONS, optionalArgs } from '../survival-contract.mjs';
-import { translate } from '../adapter.mjs';
+import { SurvivalAide, fullConfig } from './legacy-survival-fixture.mjs';
+import { OPTIONAL_OPERATIONS, optionalArgs } from './legacy-survival-contract.mjs';
+import { translate } from './legacy-survival-runner.mjs';
 const names = Object.keys(wave2Requirements);
 const mob = (kind = 'zombie', x = 5) => ({ kind: `minecraft:${kind}`, pos: { x, y: 64, z: 0 } });
 async function run(skill, params = {}, io = new SurvivalAide(), config = fullConfig, limit = 200) {

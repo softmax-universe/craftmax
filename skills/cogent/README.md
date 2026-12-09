@@ -13,8 +13,15 @@ From the repository root, with no install or network:
 node --test skills/cogent/tests/*.test.mjs
 ```
 
-The deterministic simulator exercises the production runner, schema snapshots,
-and the actual executable policy through a spawned, test-only `aide` substitute.
+The deterministic simulator exercises the runner's custody loop and the actual
+executable policy through a spawned, test-only `aide` substitute. Canonical
+survival regressions use all nine operation schemas directly from `spec/v0.1`.
+The imported synthetic descent/coordinate-torch scenarios use an explicitly
+test-only runner dialect, with a different checkpoint binding. They are not wire
+conformance: production refuses those legacy arguments before dispatch rather
+than silently translating descent into surface exploration or dropping placement
+coordinates. Production never imports the legacy profile; canonical receipts
+(including `attacked`, `lit`, `slept`, `sown` and `harvested`) are validated as-is.
 It verifies completion for all twenty skills, failure recovery, partial chest
 transfers, capability removal, checkpoint-before-dispatch, and no replay after
 lost receipts or daemon restarts. This is not a live Paper/client, geometry,

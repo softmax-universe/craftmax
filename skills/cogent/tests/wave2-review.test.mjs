@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MinecraftRunner } from '../runner.mjs';
+import { MinecraftRunner } from './legacy-survival-runner.mjs';
 import { skillAvailability } from '../capabilities.mjs';
 import { skillRequest } from '../skill-recall.js';
 import { validateOptionalReceipt } from '../survival-contract.mjs';
-import { SurvivalAide, fullConfig } from './survival-fixture.mjs';
+import { SurvivalAide, fullConfig } from './legacy-survival-fixture.mjs';
 const make = (io, skill, params = {}) => new MinecraftRunner({ io, config: fullConfig, task: { id: 'review-regression', skill, params } });
 for (const [op, item, output, code] of [
   ['mc.craft', 'minecraft:oak_planks', 'minecraft:oak_planks', 'crafted'],

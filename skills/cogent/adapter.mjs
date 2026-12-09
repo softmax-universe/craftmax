@@ -1,6 +1,6 @@
 import { contract, validate, validateContract } from './schema.mjs';
 import { intentCells } from './intent.mjs';
-import { OPTIONAL_OPERATIONS, optionalArgs, optionalPayload } from './survival-contract.mjs';
+import { OPTIONAL_OPERATIONS, hostilePattern } from './survival-contract.mjs';
 const NAME = /^[a-z][a-z0-9_]{0,63}$/;
 export const OPERATIONS = Object.freeze(['mc.goto', 'mc.follow', 'mc.dig', 'mc.place', 'mc.collect', 'mc.blueprint', 'mc.fill_area', 'mc.clear_area', 'mc.take', 'mc.store', 'mc.pickup', 'mc.stop']);
 export const ALL_OPERATIONS = Object.freeze([...OPERATIONS, ...OPTIONAL_OPERATIONS]);
@@ -41,7 +41,7 @@ export function capability(app, kind, name, payload) {
 export function translate(act, config) {
   if (!act || !ALL_OPERATIONS.includes(`mc.${act.kind}`)) throw new Error(`unsupported act: ${act?.kind}`);
   const op = `mc.${act.kind}`, file = `ops/${op}.json`;
-  const allowed = new Set(Object.keys(optionalArgs[op]?.properties ?? contract(file).properties.args.properties));
+  const allowed = new Set(Object.keys(contract(file).properties.args.properties));
   const args = {};
   for (const [key, value] of Object.entries(act)) {
     if (['kind', 'tag', 'timeout'].includes(key)) continue;
@@ -49,8 +49,8 @@ export function translate(act, config) {
     args[key] = value;
   }
   const payload = { body: config.body, deadline_s: act.timeout ?? 60, args };
-  if (optionalArgs[op]) validate(payload, optionalPayload(op));
-  else validateContract(payload, file);
+  validateContract(payload, file);
+  if (op === 'mc.attack' && !new RegExp(hostilePattern).test(args.mob)) throw new Error('unsafe attack target');
   intentCells(op, args); // Runtime composite bounds are stricter than structural JSON Schema.
   return { op, name: config.operations?.[op], payload };
 }

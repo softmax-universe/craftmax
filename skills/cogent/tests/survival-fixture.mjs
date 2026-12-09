@@ -70,13 +70,13 @@ export class SurvivalAide extends FixtureAide {
       const item = a.item === 'minecraft:raw_iron' ? 'minecraft:iron_ingot' : a.item === 'minecraft:potato' ? 'minecraft:baked_potato' : a.item.replace('minecraft:', 'minecraft:cooked_');
       if ((this.items[a.item] || 0) < a.count) return { status: 'rejected', code: 'missing_materials', note: '', evidence: {} };
       this.items[a.item] -= a.count; this.items[item] = (this.items[item] || 0) + a.count; Object.assign(evidence, { item, count: a.count });
-    } else if (op === 'mc.harvest') { this.items[a.crop] = (this.items[a.crop] || 0) + a.count; Object.assign(evidence, { item: a.crop, count: a.count }); }
-    else if (op === 'mc.till_sow') { this.items[a.seed]--; this.planted++; this.blocks.set(`${a.x},${a.y},${a.z}`, 'minecraft:farmland'); this.blocks.set(`${a.x},${a.y+1},${a.z}`, 'minecraft:wheat'); Object.assign(evidence, { item: a.seed, count: 1, pos: { x: a.x, y: a.y, z: a.z } }); }
+    } else if (op === 'mc.harvest') { const item = { wheat: 'minecraft:wheat', carrots: 'minecraft:carrot', potatoes: 'minecraft:potato', beetroots: 'minecraft:beetroot' }[a.crop]; this.items[item] = (this.items[item] || 0) + a.count; Object.assign(evidence, { changed: a.count, replanted: a.replant ? a.count : 0 }); }
+    else if (op === 'mc.till_sow') { this.items[a.seed]--; this.planted++; this.blocks.set(`${a.x},${a.y},${a.z}`, 'minecraft:farmland'); this.blocks.set(`${a.x},${a.y+1},${a.z}`, 'minecraft:wheat'); Object.assign(evidence, { seed: a.seed, pos: { x: a.x, y: a.y, z: a.z } }); }
     else if (op === 'mc.eat') { this.items[a.item]--; this.food = Math.min(20, this.food + 6); Object.assign(evidence, { item: a.item, count: 1 }); }
-    else if (op === 'mc.torch') { this.items['minecraft:torch']--; evidence.pos = { x: a.x, y: a.y, z: a.z }; }
-    else if (op === 'mc.attack') { this.mobs = this.mobs.filter(e => e.kind !== a.mob); evidence.mob = a.mob; }
-    else if (op === 'mc.explore') { if (a.goal === 'descend') this.position.y = Math.max(a.y, this.position.y - a.distance); else this.position.x += a.distance; evidence.pos = { ...this.position }; }
-    else if (op === 'mc.sleep') { this.slept = true; evidence.pos = { x: a.x, y: a.y, z: a.z }; }
-    return { status: 'done', code: ({ 'mc.craft': 'crafted', 'mc.smelt': 'smelted' })[op] ?? op.slice(3), note: '', evidence };
+    else if (op === 'mc.torch') { this.items['minecraft:torch']--; Object.assign(evidence, { placed: true, pos: { ...this.position } }); }
+    else if (op === 'mc.attack') { this.mobs = this.mobs.filter(e => e.kind !== a.mob); Object.assign(evidence, { mob: a.mob, killed: true }); }
+    else if (op === 'mc.explore') { this.position.x += a.distance ?? 16; Object.assign(evidence, { pos: { ...this.position }, found: false }); }
+    else if (op === 'mc.sleep') { this.slept = true; evidence.slept = true; }
+    return { status: 'done', code: ({ 'mc.craft': 'crafted', 'mc.smelt': 'smelted', 'mc.eat': 'eaten', 'mc.harvest': 'harvested', 'mc.till_sow': 'sown', 'mc.torch': 'lit', 'mc.attack': 'attacked', 'mc.explore': 'explored', 'mc.sleep': 'slept' })[op], note: '', evidence };
   }
 }

@@ -7,6 +7,7 @@ import { skillAvailability, wave2Requirements } from './capabilities.mjs';
 
 // IO is the AIDE CLI boundary; fixtures use this same interface, not a different runner.
 export class MinecraftRunner {
+  static protocol = 'craftmax-v0.1';
   constructor({ io, config, task, snapshot, save = async () => {}, skillLibrary = skills }) {
     this.io = io;
     this.config = checkConfig(config);
@@ -14,12 +15,17 @@ export class MinecraftRunner {
     this.definition = skillLibrary[this.task.skill]; // A running task pins its code across reloads.
     this.save = save;
     const binding = { app: config.app, body: config.body, owner: config.owner, state: config.state, query: config.query ?? null, ...(config.survival ? { survival: config.survival } : {}), operations: config.operations, ...(this.definition.synthesized ? { skillDigest: this.definition.digest } : {}) };
+    if (this.constructor.protocol !== MinecraftRunner.protocol) binding.protocol = this.constructor.protocol;
     this.state = snapshot ? structuredClone(snapshot) : { task: this.task, binding, mem: {}, sequence: 0, last: null, status: 'running' };
     if (JSON.stringify(this.state.task) !== JSON.stringify(this.task)) throw new Error('checkpoint task does not match command');
     if (JSON.stringify(this.state.binding) !== JSON.stringify(binding)) throw new Error('checkpoint app/body/owner/capability binding changed; reconcile instead of resuming');
     if (this.state.status === 'in_flight') this.state.status = 'outcome_unknown';
   }
   async checkpoint() { await this.save(structuredClone(this.state)); }
+  translateAct(act) { return translate(act, this.config); }
+  validateActReceipt(raw, op, payload) {
+    return OPTIONAL_OPERATIONS.includes(op) ? validateOptionalReceipt(raw, op, payload) : validateReceipt(raw, op, payload);
+  }
   async app() { return registration(await this.io.registry(this.config.app), this.config); }
   async observe() {
     const app = await this.app();
@@ -62,7 +68,7 @@ export class MinecraftRunner {
       const output = this.definition.policy(obs, this.state.mem) || {};
       if (output.failed) { this.state.status = 'failed'; this.state.error = output.failed; }
       else if (output.act) {
-        const { op, name, payload } = translate(output.act, this.config);
+        const { op, name, payload } = this.translateAct(output.act);
         const app = await this.app(); // Refresh registration immediately before every mutation.
         capability(app, 'act', name, payload);
         // Persist intent BEFORE invoking the side effect. A crash or lost receipt never replays it.
@@ -72,7 +78,7 @@ export class MinecraftRunner {
         let receipt;
         try {
           const raw = await this.io.act(name, payload, this.config.app);
-          receipt = OPTIONAL_OPERATIONS.includes(op) ? validateOptionalReceipt(raw, op, payload) : validateReceipt(raw, op, payload);
+          receipt = this.validateActReceipt(raw, op, payload);
         } catch (error) {
           this.state.status = 'outcome_unknown';
           this.state.error = `outcome unknown: ${error.message}; inspect body state before any new task`;

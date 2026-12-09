@@ -12,6 +12,18 @@ async function setup(t) {
   return { gap, request: 'trade', stateFile: join(dir, 'pending.json'), sink: { kind: 'file', path: join(dir, 'tickets.jsonl') } };
 }
 
+for (const kinds of [['type', 'kind'], ['kind', 'type']]) test(`long-key file migration ${kinds.join(' to ')} preserves legacy dedupe across fresh state`, async t => {
+  const options = await setup(t);
+  options.gap = { ...gap, missingOps: Array.from({ length: 40 }, (_, i) => `mc.capability_${i}`) };
+  const filename = options.sink.path;
+  options.sink = { [kinds[0]]: 'file', path: filename };
+  const first = await fileFactoryTicket(options);
+  const again = await fileFactoryTicket({ ...options, stateFile: `${options.stateFile}.fresh`, sink: { [kinds[1]]: 'file', path: filename } });
+  assert.equal(again.receipt.status, 'duplicate');
+  assert.equal(again.id, first.id);
+  assert.equal((await readFile(filename, 'utf8')).trim().split('\n').length, 1);
+});
+
 test('gap uses canonical sink receipts and duplicate status across restart and local resolution', async t => {
   const options = await setup(t);
   const first = await fileFactoryTicket(options);

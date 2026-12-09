@@ -3069,9 +3069,9 @@
   },
   "connector/ticket-sink.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "15f26f63440b75f97b8ddc6d1ce3781d00a4532d641badde899aacd6411d749a",
-    "callsSignature": "0d69923588f055be67063dad4ec1bb0b738a46d01de5680035cddcdfa11e9a76",
-    "callCount": 269,
+    "executableSignature": "fd46f32620ad807215376abfc9b341987cd9f67a6ef0a8fbc82b48bfcc617041",
+    "callsSignature": "d22cc09b00d59c3d403e7a210cae0f1dbfeaa863af6b51e8152f73f8e6a5e1dc",
+    "callCount": 272,
     "sendSites": [
       {
         "context": "<module>/jsonRequest",
@@ -21887,9 +21887,9 @@
   },
   "skills/cogent/adapter.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "2e2f0d20f54c8c12dff08ef1835ff426f4a96ea6d169d409fc6590945ae64f27",
-    "callsSignature": "6a3941d97f01e80b137e066e3e4f086e12cdfd71951f006f391f77da2ee7a2ef",
-    "callCount": 51,
+    "executableSignature": "317329a46dc8ac6c2cdd52ef36692de707db0d9813208faae3fc9c684f5453ac",
+    "callsSignature": "ad299135b0b41549c2b060add0b4bdd6875f21c6901ee9305b0bd419c4cc27e9",
+    "callCount": 52,
     "sendSites": [],
     "imports": [
       {
@@ -21908,7 +21908,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./survival-contract.mjs",
         "target": "skills/cogent/survival-contract.mjs",
-        "signature": "561a1a99962d8a03f66881fff5185a903480b316c191957f6cfb91362c424877"
+        "signature": "ec9346e064bcc3db191467a1ba1b6115b8386a9d675edf703bd968d81bbbe91a"
       }
     ]
   },
@@ -22514,9 +22514,9 @@
   },
   "skills/cogent/runner.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "6bb156212c69316a9ed4498305b4abcd8412eb2d2adfc7174decc299de0fae29",
-    "callsSignature": "0fc5c665df745535c8afe7320c120558eb4bb04558126307cb8cd451d274f12b",
-    "callCount": 48,
+    "executableSignature": "4f6a69b035437609ee2dd012e485ec55de663d627eab2714a996a040e5a5e378",
+    "callsSignature": "07ea96f391742a4a0094f811ae1700e7d4941d048701290b8a7cc837a8a6b1fa",
+    "callCount": 50,
     "sendSites": [
       {
         "context": "<module>/MinecraftRunner/tick/raw",
@@ -22693,16 +22693,16 @@
   },
   "skills/cogent/survival-contract.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "40e10c7b756993c3dfcb73a4b0cf0df725f58b65f7e8533b72942e12ef6bde97",
-    "callsSignature": "789bca8649dc9d2993e77531936b63049495cb50068d2ae3164e1f24562bac25",
-    "callCount": 46,
+    "executableSignature": "bbf2f9036ec42fc9f0b2217da328c73c4a23fb1a0ee5464b48c5a319c4d2eb7a",
+    "callsSignature": "d4d58ba53a5486c3ab473127696e4f947749d1f29a21e26d7ff41c0391458c31",
+    "callCount": 33,
     "sendSites": [],
     "imports": [
       {
         "kind": "ImportDeclaration",
         "specifier": "./schema.mjs",
         "target": "skills/cogent/schema.mjs",
-        "signature": "50e18ab22eca0b2dced5f1b0cc2af5c611d205284ce56d3dcfb65de374217141"
+        "signature": "132d00422581422234dd7524489e766449f7f0e28b7ac60e5c4096ce23c942f4"
       }
     ]
   },
@@ -22828,9 +22828,9 @@
   },
   "skills/cogent/tests/survival-fixture.mjs": {
     "classification": "reviewed-simulation",
-    "executableSignature": "674a5529425ec0a29d3cbb47de629ece815c15baf36fe7003335fe7276f5826d",
-    "callsSignature": "424f056154b497726f801547f9757a6669da30a00d70702caeea19f419dee125",
-    "callCount": 60,
+    "executableSignature": "6f9acc5264edaf5c7a9d42642370d0d50298ece65cbaaaf1755a83ffefc8bb28",
+    "callsSignature": "04998f2b0bc7d3e47e7285f3171431318cddcffc07cd63f02d1558c85954a2c1",
+    "callCount": 61,
     "sendSites": [
       {
         "context": "<module>/SurvivalAide/act/r",
