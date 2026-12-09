@@ -5,6 +5,14 @@
 - Golem: `docs/demo/adapter.md`.
 - Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex routers. Keep safety/auth guards.
 - Fabric: `adapter/fabric/README.md`; fixture/bridge `demo/fabric-server.md` (never log env).
+- Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Stories: completed main only.
+- Away: `minds/away/README.md`; reference-away replay captures inputs/checkpoints/actions/controls across durable projection. Return admission≠route appearance; reference≠product.
+- `minds/model-port/README.md`: token refresh; no partial recordings.
+
+- Native shutdown: `coglets/minecraft-villager/README.md` (ACK after teardown; retain OS-exit proof).
+
+- Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
+- Fabric: `demo/fabric-server.md`; never log env; loopback proxy compression stays off (login race).
 
 - Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
@@ -16,6 +24,7 @@
 - Away: `minds/away/README.md`; `product-away` full pre-effect capture; only `reference-away` projects durable checkpoints. Admission≠route appearance.
 
 - TLS: `OutboxTest`/`SecureEndpointTest`: drain<2s, encrypted replacement blocked despite pongs; drain/force-close250ms, independent close, one ping. `demo/close-diagnostic.md`.
+- Image: `ops/image/PRODUCT.md`; synthetic≠Paper; EPIPE.
 
 - Image: `ops/image/PRODUCT.md`: Paper vs synthetic checks, socket-only EPIPE fencing.
 
@@ -96,6 +105,10 @@
 - Metrics: `ops/metrics/README.md`.
 - Reports: `ops/report/README.md`; private joins/escaping/full36k gate.
 
+- Durable jobs: `minds/memory/recovery.README.md`.
+- Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
+- Fleet: `ops/fleet/README.md`; bounded roster/route/generation fences, watchdog<=10s/1s; tests:1,000 simulated helpers, no Paper/model.
+- Load: `ops/load/README.md`; fixed stops≠jobs/halt, short samples≠24h. `node ops/load/capture.mjs <fresh-repo-directory>` retains hashes, refuses overwrite.
 - Metrics: `ops/metrics/README.md`; synthetic `ops/load/run.sh --scenario alerts`.
 
 ## Physical stories and recovery
