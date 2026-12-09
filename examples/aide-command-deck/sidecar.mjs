@@ -1,0 +1,162 @@
+// Read-only observation projection. This store never grants Minecraft authority.
+import { randomUUID } from 'node:crypto';
+export function hint(value) {
+  const text = JSON.stringify(value);
+  for (const [pattern, advice] of [
+    [/not_in_claim/, 'Stand near your helper and run /helper claim in Minecraft.'],
+    [/owner_away/, 'Join the server or enable away-work.'],
+    [/busy/, 'Wait for the current operation, or cancel it before retrying.'],
+    [/401|unauthorized/i, 'Check the configured provider credential.'],
+    [/429|rate.limit/i, 'Provider rate limit: wait before retrying.'],
+    [/disconnect|offline|unavailable/i, 'Check Paper and the adapter WebSocket connection.'],
+    [/schema|invalid|32602/i, 'Check the action arguments against the registered schema.'],
+  ]) if (pattern.test(text)) return advice;
+  return 'Inspect the authoritative receipt and service logs before retrying.';
+}
+// Do not expose provider keys or bootstrap credentials through diagnostics.
+export function sanitize(value) {
+  const secrets=Object.entries(process.env).filter(([key,val])=>/KEY|TOKEN|PASSWORD|CREDENTIAL|SECRET/.test(key) && val?.length>=8).map(([,val])=>val);
+  const redact=text=>{
+    for(const secret of secrets)text=text.split(secret).join('[redacted]');
+    return text.replace(/\b(?:sk-|ghp_|gho_|github_pat_|AIza)[A-Za-z0-9_-]+/g,'[redacted]')
+      .replace(/(Bearer\s+)[^\s"',;}]+/gi,'$1[redacted]')
+      .replace(/((?:api[_-]?key|token|password|credential)\s*[=:]\s*)[^\s,;}]+/gi,'$1[redacted]');
+  };
+  return JSON.parse(JSON.stringify(value,(key,item)=>/secret|token|password|credential|authorization|api.?key/i.test(key)?'[redacted]':typeof item==='string'?redact(item):item));
+}
+export class Sidecar {
+  constructor(limit = 500) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) throw Error('Invalid buffer limit');
+    this.thread = null;
+    this.limit = limit; this.sequence = 0; this.clients = new Set();
+    this.view = {status:{connected:false,flaps:0},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[]};
+  }
+  pinThread(thread) {
+    if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
+    if (this.thread && this.thread !== thread) throw Error('Cannot replace pinned conversation thread; restart the deck');
+    this.thread = thread;
+  }
+  acceptThread(thread) {
+    if (this.thread && thread === this.thread) return true;
+    this.error({message:'Rejected foreign or unpinned conversation thread',thread,expected:this.thread});
+    return false;
+  }
+  notice(message) {
+    if (!this.acceptThread(message.params?.thread)) return false;
+    const p = message.params;
+    if (message.method === 'chat.message' && p.message) this.emit('chat.message',{
+      ...p.message,id:p.message.id ?? `${p.thread}:${p.message.seq}`,time:p.message.at,thread:p.thread,
+    });
+    if (message.method === 'chat.state') this.emit('state.update',{status:{...this.view.status,busy:p.busy,
+      activity:p.activity,started_at:p.busy?(this.view.status.started_at ?? Date.now()):null}});
+    return true;
+  }
+  snapshot() { return structuredClone(this.view); }
+  emit(type, data) {
+    if (type === 'chat.message' && !this.acceptThread(data.thread)) return null;
+    if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
+    const event = {id:++this.sequence,type,time:new Date().toISOString(),data:sanitize(data)};
+    const v = this.view, d = event.data;
+    if (type === 'state.update') Object.assign(v, d);
+    if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
+    if (type === 'coglet.status') {
+      v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
+    }
+    if (type === 'chat.message') {
+      const at = v.chat.findIndex(m => m.id === d.id);
+      if (at < 0) v.chat.push(d); else v.chat[at] = d;
+      v.chat = v.chat.slice(-this.limit);
+    }
+    if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
+    v.recent_events = [...v.recent_events,event].slice(-this.limit);
+    const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
+    for (const res of this.clients) if (!res.write(frame)) res.destroy();
+    return event;
+  }
+  error(value) {
+    const data = typeof value === 'string' ? {message:value} : value;
+    return this.emit('error',{...data,hint:hint(data)});
+  }
+  stream(req,res) {
+    if (this.clients.size >= 20) {res.writeHead(503);res.end();return;}
+    res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache','connection':'keep-alive','x-accel-buffering':'no'});
+    res.write(`retry: 1500\nevent: snapshot\ndata: ${JSON.stringify(this.snapshot())}\n\n`);
+    this.clients.add(res);
+    const heartbeat = setInterval(() => {if(!res.write(': heartbeat\n\n')) res.destroy();},15000);
+    res.on('close',()=>{clearInterval(heartbeat);this.clients.delete(res);});
+  }
+  close() {for(const res of this.clients) res.end();this.clients.clear();}
+}
+export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,selectHelper,action,getState,getTasks}) {
+  if (!origin || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
+  return async (req,res) => {
+    const path = req.url;
+    if (path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks'].includes(path)) return false;
+    const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
+    try {
+      if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
+      // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.
+      if (origin && req.headers.host !== new URL(origin).host) throw Error('Foreign host');
+      if (req.method === 'GET') {
+        if (path === '/') {res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(html.replace('<script>', '<script id="cm-boot-snapshot" type="application/json">'+JSON.stringify(sidecar.snapshot()).replaceAll('<','\\u003c')+'</script><script>'));}
+        else if (path === '/api/history') json(200,await history());
+        else if (path === '/api/overview') json(200,sidecar.snapshot());
+        else if (path === '/api/stream') sidecar.stream(req,res);
+        else if (path === '/api/state') json(200,await getState());
+        else if (path === '/api/tasks') json(200,await getTasks());
+        else throw Error('Method not allowed');
+      } else if (req.method === 'POST') {
+        if (!(req.headers['content-type'] ?? '').startsWith('application/json')) throw Error('Expected application/json');
+        let body = ''; for await(const chunk of req) {body += chunk;if(Buffer.byteLength(body)>16384) throw Error('Request too large');}
+        const p = JSON.parse(body);
+        if (path === '/api/chat') {
+          if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
+          json(200,await chat(p.text));
+        } else if (path === '/api/cancel') json(200,await cancel());
+        else if (path === '/api/helper') {if(typeof p.body !== 'string') throw Error('Expected body');json(200,await selectHelper(p.body));}
+        else if (path === '/api/action') json(200,await action(p.op,p.args ?? {}));
+        else throw Error('Method not allowed');
+      } else throw Error('Method not allowed');
+    } catch(error) {sidecar.error({message:error.message});if(!res.headersSent) json(400,{error:error.message});else res.end();}
+    return true;
+  };
+}
+// Detect nested refusal/error receipts without converting dispatch acknowledgements to success.
+export function failure(value) {
+  if (!value || typeof value !== 'object') return null;
+  if (value.error) return value.error;
+  if (['refused','failed','error','timeout','unknown'].includes(value.status)) return value;
+  for(const child of Object.values(value)) {const found = failure(child);if(found) return found;}
+  return null;
+}
+export function observeController(sidecar) {
+  const seen = new Set(), metrics = new Map(), actions = new Map();
+  return observation => {
+    const {kind,name,event,reply,call_id,latency_ms} = observation;
+    if (kind === 'diagnostic') {sidecar.error({name,message:observation.message});return;}
+    if (kind === 'coglet.status') {sidecar.emit(kind,observation);return;}
+    if (kind === 'call.result') {
+      const m = metrics.get(name) ?? {calls:0,samples:[]};m.calls++;m.samples.push(latency_ms);m.samples=m.samples.slice(-200);metrics.set(name,m);
+      const sorted=[...m.samples].sort((a,b)=>a-b);
+      sidecar.emit('coglet.status',{name,health:sidecar.view.coglets.find(c=>c.name===name)?.health ?? 'running',calls:m.calls,p50_ms:sorted[Math.ceil(sorted.length*.5)-1],p95_ms:sorted[Math.ceil(sorted.length*.95)-1]});
+      if(reply?.error) sidecar.error({name,...reply.error});
+    }
+    if (!event || kind !== 'event' || seen.has(event.id)) return;
+    seen.add(event.id);if(seen.size>2000)seen.delete(seen.values().next().value);
+    const p=event.params ?? {};
+    sidecar.emit('bus',{publisher:name,event,direction:event.from?'-> AIDE':'<- Bus'});
+    if(['chat.message','chat.state'].includes(event.type)) sidecar.notice({method:event.type,params:p});
+    if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || p.sensor === 'mc_query'))) {
+      const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');
+      const message_id = [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
+      actions.set(id,{id,op,args:p.args,message_id,started:Date.now()});
+      if(actions.size>500)actions.delete(actions.keys().next().value);
+      sidecar.emit('action.start',{...actions.get(id),direction:'-> Paper',status:'running'});
+    }
+    if(event.type === 'craftmax.act.result' || event.type === 'answered') {
+      const id=p.request_id, start=actions.get(id);
+      if(start) {actions.delete(id);const bad=failure(p);sidecar.emit('action.result',{...start,receipt:p,status:bad?'refused':'received',latency_ms:Date.now()-start.started,direction:'<- Paper'});if(bad)sidecar.error({op:start.op,receipt:p});}
+    }
+    const bad=failure(p);if(bad && !['answered','craftmax.act.result'].includes(event.type))sidecar.error({event:event.type,receipt:bad});
+  };
+}

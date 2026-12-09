@@ -1,0 +1,106 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer,request} from 'node:http';
+import {once} from 'node:events';
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {Sidecar,createSidecarHandler,sanitize,observeController} from '../sidecar.mjs';
+import {sidecarHTML} from '../ui.mjs';
+import {builderDetail,cachedBuilderDetail} from '../factory.mjs';
+import {deckControls} from '../controls.mjs';
+
+async function serve(t,store,controls={}) {
+  let handler;
+  const server=createServer((req,res)=>handler(req,res));
+  await once(server.listen(0,'127.0.0.1'),'listening');
+  const origin=`http://127.0.0.1:${server.address().port}`;
+  handler=createSidecarHandler(store,{html:sidecarHTML,origin,...controls});
+  t.after(()=>{store.close();server.closeAllConnections();server.close();});
+  return origin;
+}
+test('Host and Origin fail closed on reads and writes',async t=>{
+  const origin=await serve(t,new Sidecar());
+  for(const path of ['/','/api/overview','/api/stream','/api/history','/api/action']) {
+    const status=await new Promise((resolve,reject)=>{
+      const r=request(origin+path,{headers:{host:'attacker.example'}},res=>{res.resume();resolve(res.statusCode);});r.on('error',reject);r.end();
+    });
+    assert.equal(status,400);
+    assert.equal((await fetch(origin+path,{headers:{origin:'https://attacker.example'}})).status,400);
+  }
+  assert.throws(()=>createSidecarHandler(new Sidecar(),{origin:'https://example.com'}),/Loopback/);
+});
+test('sanitize redacts nested configured keys and embedded vendor/Bearer secrets',t=>{
+  const key='COMMAND_DECK_TEST_SECRET',before=process.env[key];process.env[key]='custom-provider-secret';
+  t.after(()=>{if(before===undefined)delete process.env[key];else process.env[key]=before;});
+  const output=JSON.stringify(sanitize({secret:'hidden',nested:{authorization:'opaque'},text:'Bearer opaque-value api_key=another-key sk-model-key ghp_testsecret custom-provider-secret'}));
+  for(const value of ['hidden','opaque','another-key','sk-model-key','ghp_testsecret','custom-provider-secret'])assert.ok(!output.includes(value),value);
+});
+test('GET / boot snapshot escapes </script> and hydrates exact text',async t=>{
+  const store=new Sidecar();store.pinThread('craftmax-thread');
+  const evil='</script><script>alert(1)</script>';
+  store.emit('chat.message',{id:'1',thread:'craftmax-thread',text:evil});
+  const origin=await serve(t,store);
+  const html=await fetch(origin).then(r=>r.text());
+  const boot=html.match(/<script id="cm-boot-snapshot" type="application\/json">([\s\S]*?)<\/script>/)[1];
+  assert.ok(!boot.includes('<'));assert.match(boot,/\\u003c/);
+  assert.equal(JSON.parse(boot).chat[0].text,evil);
+  assert.doesNotMatch(html,/<(?:script|link)[^>]+(?:src|href)=["']https?:/);
+});
+test('pinThread rejects foreign chat.message and chat.state with diagnostics',()=>{
+  const store=new Sidecar(),observe=observeController(store);store.pinThread('one');
+  observe({kind:'event',event:{id:'a',type:'chat.message',params:{thread:'one',message:{seq:1,text:'mine'}}}});
+  observe({kind:'event',event:{id:'b',type:'chat.message',params:{thread:'other',message:{seq:2,text:'foreign'}}}});
+  observe({kind:'event',event:{id:'c',type:'chat.state',params:{thread:'other',busy:true}}});
+  assert.deepEqual(store.snapshot().chat.map(m=>m.text),['mine']);
+  assert.equal(store.snapshot().status.busy,undefined);
+  assert.equal(store.snapshot().errors.length,2);
+  assert.match(store.snapshot().errors[0].data.message,/Rejected foreign/);
+  assert.throws(()=>store.pinThread('other'),/Cannot replace/);
+  store.notice({method:'chat.state',params:{thread:'one',busy:true}});assert.equal(store.snapshot().status.busy,true);
+});
+test('bounded buffers and lifecycle metrics preserve stopped state',()=>{
+  const store=new Sidecar(3),observe=observeController(store);
+  for(let i=0;i<20;i++)store.error({message:'diagnostic'});
+  assert.equal(store.snapshot().errors.length,3);assert.equal(store.snapshot().recent_events.length,3);
+  observe({kind:'coglet.status',name:'factory/builder/t1',health:'stopped'});
+  observe({kind:'call.result',name:'factory/builder/t1',latency_ms:17,reply:{result:{}}});
+  assert.equal(store.snapshot().coglets[0].health,'stopped');assert.equal(store.snapshot().coglets[0].p95_ms,17);
+});
+test('chat admission <15ms and direct action admission <50ms with pending turns/receipts',async t=>{
+  const store=new Sidecar();store.pinThread('thread');
+  const calls=[],chat=[];
+  const bridge={ready:true,bodies:new Map([['h_body',{owner:{player:'p_owner'}}]]),states:new Map([['h_body',{data:{owner:{pos:{x:1,y:2,z:3}}}}]])};
+  let finish;
+  const connector={routes:new Map([['h_body',{}]]),act:(...args)=>{calls.push(args);return new Promise(resolve=>{finish=resolve;});}};
+  const relay={ready:true,thread:'thread',request:(...args)=>{chat.push(args);return new Promise(()=>{});}};
+  const controls=deckControls({sidecar:store,relay,connector,bridge,body:'h_body',owner:'p_owner'});
+  let start=performance.now();assert.equal(controls.chat('first').accepted,true);assert.ok(performance.now()-start<15);
+  controls.chat('steer now');controls.cancel();assert.deepEqual(chat.map(c=>c[0]),['chat.send','chat.send','chat.cancel']);
+  const origin=await serve(t,store,controls);
+  // Warm HTTP connection before timing the handler+loopback path.
+  await fetch(origin+'/api/overview');
+  start=performance.now();
+  const response=await fetch(origin+'/api/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'mc.follow',args:{player:'p_owner',dist:3,seconds:60}})}).then(r=>r.json());
+  assert.equal(response.accepted,true);assert.equal(response.wait_for,'started');assert.ok(performance.now()-start<50);
+  assert.equal(calls[0][3].deadline_s,60);assert.equal(typeof calls[0][3].onStarted,'function');
+  calls[0][3].onStarted({source:'observation',status:'started'});await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(store.snapshot().recent_events.at(-1).data.receipt.source,'observation');
+  finish({source:'adapter',result:{status:'done'}});await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(store.snapshot().recent_events.at(-1).data.phase,'terminal');
+  assert.throws(()=>controls.action('mc.goto',{x:0,y:0,z:0}),/observed owner/);
+  assert.throws(()=>controls.action('mc.follow',{player:'p_foreign'}),/pinned/);
+});
+test('bounded builder transcript projection and terminal caching',t=>{
+  const root=mkdtempSync(join(tmpdir(),'sidecar-factory-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const data=join(root,'data/factory/builder/task1');mkdirSync(join(data,'sessions/s1'),{recursive:true});
+  writeFileSync(join(data,'state.json'),JSON.stringify({loop:{phase:'ended'}}));
+  const path=join(data,'sessions/s1/turn.jsonl');
+  writeFileSync(path,JSON.stringify({message:{content:[{type:'text',text:'worker output'}]}})+'\n');
+  const task={id:'task1',status:'done'};
+  assert.deepEqual(builderDetail(root,task).log_tail,['worker output']);
+  const first=cachedBuilderDetail(root,task);rmSync(path);
+  assert.deepEqual(cachedBuilderDetail(root,task),first);
+  first.log_tail.push('mutation');assert.deepEqual(cachedBuilderDetail(root,task).log_tail,['worker output']);
+  assert.deepEqual(builderDetail(root,{id:'../escape'}),{id:'../escape'});
+});
