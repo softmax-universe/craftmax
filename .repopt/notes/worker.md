@@ -1,6 +1,6 @@
 # Worker notes
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
-- Deck: `connector/paper/command-deck.md`. Close setup driver first; recorded Pi replaces inference, not dispatch/receipts/world observations.
+- Deck: `connector/paper/command-deck.md`; close setup driver; recorded Pi replaces inference only.
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
 - Deck: shared `examples/aide-command-deck/outcome.mjs`; inner adapter status controls success, not RPC admission/follow observations. Keep code/note visible; test streamed/boot-replay chips in `examples/aide-command-deck/test/`.
@@ -53,11 +53,11 @@
 - `connector/README.md`: `--suite wire-log` final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples. Hour (`#actual-wall-hour-measurement`): `paper:hour`3600s/`verify-hour.mjs`, smoke≠hour; detached durable host/every-exit raw evidence commit/push, not worker lease; no text bypass/retry.
 
 
-- Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`; reports: `project.md`. Trusted journals/digests, refusals≠job failures; withhold prose; roof capture≠operator/world replay. Fleet roster/route/generation fences, watchdog<=10s/1s;1,000 simulated≠Paper/model; fixed stops≠jobs/halt; short≠24h. On-call reference/staging owner-descoped/proposal unagreed; no incident auto-release. Docs/assets≠certification; release dry-run default; Java needs driver+connector deps.
+- Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`; reports `project.md`. Trusted journals/digests, refusals≠failures; withhold prose. Fleet generation fences/watchdog<=10s/1s; simulation≠Paper, fixed stops≠jobs, short≠24h. On-call reference only/no auto-release. Release dry-run; Java needs driver+connector deps.
 
-- Owner preemption: `connector/owner-preemption.README.md`; cancel goal/standalone tasks, await producer fence, terminal body Stop, then replacement. Pin thread/body/owner; no shadow hello/turn lock.
+- Preemption: `connector/owner-preemption.README.md`; cancel goal/tasks → producer fence → terminal Stop → replacement.
 - CB-1 commands/goldens: `judge.md`.
-- Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
+
 
 ## Suggested mechanisms
 
