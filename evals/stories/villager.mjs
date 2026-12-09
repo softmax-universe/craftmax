@@ -29,6 +29,7 @@ export function villagerSession(story,{replayPath,dataClass='minor'}={}) {
     await f.r.run('helper release all');await f.r.run(`helper class Owner ${dataClass}`);await f.r.run('cmvillager clear');
     const spawn=await f.r.run('cmvillager spawn Dot 2 78 2'),body=spawn.match(/h_[0-9a-f-]+/)?.[0];assert.ok(body,spawn);
     const entity=await until(()=>f.o.entities('villager').find(e=>f.o.customName(e)==='[AI] Dot'));check();
+    f.positiveVillagers?.set(body,{uuid:entity.uuid,name:f.o.customName(entity)});
     const other=await joinOwner({host:process.env.MC_HOST??config.host??'127.0.0.1',port:Number(process.env.MC_PORT??config.minecraft?.port??25665),username:'VillagerWitness'});
     cleanup.push(()=>other.quit());
     await f.r.run('gamemode creative VillagerWitness');await f.r.run('tp VillagerWitness 1 78 0');

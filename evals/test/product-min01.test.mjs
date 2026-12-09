@@ -66,6 +66,23 @@ test('menu cleanup drains resources after observation grading fails',async()=>{
  await assert.rejects(closeMenuResources([()=>seen.push('restore trace'),()=>seen.push('close session'),()=>{seen.push('grade');throw Error('bad evidence');}]),AggregateError);
  assert.deepEqual(seen,['grade','close session','restore trace']);
 });
+test('ownerless villager extraction binds physical speaker to actual session click',()=>{
+ const result={status:'done',code:'shown',evidence:{shown:'Copper Bakery is east of Lantern Square.'}};
+ const options=()=>({dataClass:'minor',limit:160,messages:['[AI] Dot: Copper Bakery is east of Lantern Square.'],villagers:new Map([['v',{uuid:'physical-uuid',name:'[AI] Dot'}]]),audit:[{id:'say',result}],complete:[
+  {pid:1,direction:'in',message:{result:{session:'s1',limits:{reply_chars:{minor:160,adult:300}}}}},
+  {pid:1,direction:'in',message:{method:'villager.clicked',params:{body:'v',data:{villager:'v',player:'owner',click:'click1',data_class:'minor'}}}},
+  {pid:1,direction:'out',message:{id:'say',method:'villager.say',params:{body:'v',args:{text:result.evidence.shown,player:'owner',click:'click1'}}}},
+  {pid:1,direction:'in',message:{id:'say',result}}
+ ]});
+ assert.equal(positiveObservationFromFrames(options()).texts[0].sender.name,'[AI] Dot');
+ for(const mutate of [
+  o=>o.complete.splice(1,1),o=>o.complete[1].pid=2,o=>o.complete[2].message.params.args.click='wrong',
+  o=>o.complete[2].message.params.args.player='other',o=>o.complete[1].message.params.data.data_class='adult',
+  o=>o.complete[1].message.params.data.villager='other',o=>o.villagers.clear(),o=>o.villagers.get('v').name='Wrong',
+  o=>o.complete.splice(2,0,{pid:1,direction:'in',message:{result:{session:'replacement',limits:{reply_chars:{minor:160,adult:300}}}}}),
+  o=>o.complete.push(structuredClone(o.complete[2]))
+ ]){const o=options();mutate(o);assert.throws(()=>positiveObservationFromFrames(o));}
+});
 test('empty and nested scope cannot manufacture positive observations',async()=>{
  await assert.rejects(observePositiveCase(async()=>({passed:true})),/did not retain/);
 });
