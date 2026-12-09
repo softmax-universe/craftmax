@@ -12,7 +12,7 @@ for (const [op, item, output, code] of [
 ]) for (const malformed of [false, true]) test(`runner validates canonical ${op} receipts and never replays contradictions (${malformed})`, async () => {
   const io = new SurvivalAide();
   const count = op === 'mc.craft' ? 4 : 2; // Two requested planks round up to one four-item batch.
-  io.failures.push({ status: 'done', code, note: '', evidence: { item: malformed ? 'minecraft:diamond' : output, count: malformed && op === 'mc.smelt' ? 129 : count } });
+  io.failures.push({ status: 'done', code, note: '', evidence: { item: malformed ? 'minecraft:diamond' : output, count: malformed && op === 'mc.smelt' ? 4097 : count } });
   const definition = { params: { type: 'object' }, policy: (_obs, mem) => mem.sent ? { done: true } : (mem.sent = true, { act: { kind: op.slice(3), item, count: 2 } }) };
   const r = new MinecraftRunner({ io, config: fullConfig, task: { id: 'canonical', skill: 'canonical' }, skillLibrary: { canonical: definition } });
   const first = await r.tick();
@@ -31,16 +31,17 @@ test('craft output follows rounded recipe batches, not requested execution count
   assert.equal(io.items['minecraft:oak_log'], beforeLogs - 2);
   assert.equal(io.items['minecraft:oak_planks'], beforePlanks + 8);
   assert.equal(validateOptionalReceipt(result, 'mc.craft', { args: { item: 'minecraft:oak_planks', count: 5 } }), result);
-  for (const count of [1, 4, 65, 320]) {
-    assert.throws(() => validateOptionalReceipt({ ...result, evidence: { ...result.evidence, count } }, 'mc.craft', { args: { item: 'minecraft:oak_planks', count: 5 } }), /contradicts/);
+  for (const count of [1, 4, 4097]) {
+    assert.throws(() => validateOptionalReceipt({ ...result, evidence: { ...result.evidence, count } }, 'mc.craft', { args: { item: 'minecraft:oak_planks', count: 5 } }), /contradicts|out of range/);
   }
   // Runtime registration has no yield; a custom server recipe may yield a stack.
   // Do not invent vanilla-only recipe authority in the pack's receipt validator.
   assert.doesNotThrow(() => validateOptionalReceipt({ ...result, evidence: { ...result.evidence, count: 64 } }, 'mc.craft', { args: { item: 'minecraft:oak_planks', count: 4 } }));
+  assert.doesNotThrow(() => validateOptionalReceipt({ ...result, evidence: { item: 'minecraft:stick', count: 65 } }, 'mc.craft', { args: { item: 'minecraft:stick', count: 1 } }));
 });
 for (const status of ['done', 'failed', 'timed_out']) for (const op of ['mc.smelt', 'mc.harvest']) test(`${status} ${op} contradictory output retains custody without further dispatch`, async () => {
   const io = new SurvivalAide(); io.items['minecraft:stone_pickaxe'] = 1; io.items['minecraft:raw_iron'] = 3;
-  io.failures.push({ status, code: op === 'mc.smelt' ? ({ done: 'smelted', failed: 'interrupted', timed_out: 'deadline' })[status] : op.slice(3), note: '', evidence: { item: 'minecraft:diamond', count: op === 'mc.smelt' ? 193 : 3 } });
+  io.failures.push({ status, code: op === 'mc.smelt' ? ({ done: 'smelted', failed: 'interrupted', timed_out: 'deadline' })[status] : op.slice(3), note: '', evidence: { item: 'minecraft:diamond', count: op === 'mc.smelt' ? 4097 : 3 } });
   const r = op === 'mc.smelt' ? make(io, 'mine-iron', { count: 3, smelt: true }) : make(io, 'get-food', { count: 3 });
   assert.equal((await r.tick()).status, 'outcome_unknown');
   assert.equal(r.state.intent.op, op);

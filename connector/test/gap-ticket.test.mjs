@@ -44,7 +44,7 @@ test('legacy webhook preserves Factory record, headers and receipt through canon
     assert.deepEqual(record.missingOps, ['mc.trade']);
     const outgoing = new Request(_url, init);
     assert.equal(outgoing.headers.get('Idempotency-Key'), record.dedupe_key);
-    assert.equal(outgoing.headers.get('Content-Type'), 'application/json');
+    assert.equal(outgoing.headers.get('Content-Type'), 'text/plain');
     assert.equal(outgoing.headers.get('X-Factory'), 'fixture');
     return Response.json({ id: 'legacy-42', url: 'https://fixture.invalid/42' });
   };
@@ -172,4 +172,30 @@ test('legacy pending state normalizes a complete duplicate receipt without deliv
     assert.deepEqual(result.receipt, { ticket_id: '42', url, status: 'duplicate' });
     assert.equal(result.duplicate, true);
   }
+});
+
+test('GitHub lookup failures remain retryable while a lost POST reply retains its fence', async t => {
+  const options = await setup(t), previous = process.env.GITHUB_TOKEN;
+  process.env.GITHUB_TOKEN = 'fixture-only';
+  t.after(() => { if (previous === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = previous; });
+  options.sink = { kind: 'github', repo: 'fixture/adapter' };
+  let mode = 'lookup-fails', posts = 0, gets = 0;
+  options.fetchImpl = async (_url, init) => {
+    if (!init.method) { gets++; return Response.json([], { status: mode === 'lookup-fails' ? 503 : 200 }); }
+    posts++;
+    assert.equal(JSON.parse(await readFile(options.stateFile, 'utf8')).tickets[0].status, 'submitting');
+    if (mode === 'post-lost') throw Error('lost POST reply');
+    return Response.json({ number: 42, html_url: 'https://github.invalid/42' });
+  };
+  await assert.rejects(fileFactoryTicket(options), error => error.ticketNotSent === true);
+  await assert.rejects(readFile(options.stateFile), { code: 'ENOENT' });
+  assert.equal(posts, 0);
+  mode = 'success';
+  assert.equal((await fileFactoryTicket(options)).id, '42');
+  options.stateFile = join(options.stateFile, '..', 'lost.json');
+  mode = 'post-lost';
+  await assert.rejects(fileFactoryTicket(options), error => /uncertain/.test(error.message) && !error.ticketNotSent);
+  const before = { gets, posts };
+  await assert.rejects(fileFactoryTicket(options), /outcome unknown/);
+  assert.deepEqual({ gets, posts }, before);
 });

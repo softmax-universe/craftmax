@@ -48,8 +48,8 @@
 
 ## Cogent skills
 
-- `skills/cogent/` is the in-repo AIDE-side pack; schemas read `spec/v0.1/` directly. Run `node --test skills/cogent/tests/*.test.mjs` and the examples fast check. Synthesized definitions default to `~/.local/share/craftmax/skills/cogent/`. Tickets use the canonical connector sink and persist `submitting` before delivery; reconcile unknown replies instead of retrying.
-- Craft/smelt use canonical request/receipt schemas (`crafted`/`smelted`); craft requests output rounded to whole recipe batches, not executions. Runtime registration has no recipe yield; don't invent vanilla-only authority for custom servers. Legacy Factory webhook `type` retains the record/raw dedupe key/headers and `{id,url?}` exchange inside the canonical sink; `kind` selects the new protocol. Both persist before POST and fence lost replies.
+- `skills/cogent/README.md`: in-repo AIDE pack, canonical `spec/v0.1`, tests and synthesized-directory defaults. Tickets persist before writes; failed GitHub reads remain retryable, lost POST replies require reconciliation.
+- Craft/smelt use canonical schemas; recipe yields belong to the server. Legacy webhook `type` retains record/raw dedupe key/headers/`{id,url?}` through the canonical sink; `kind` selects the strict protocol.
 - Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
 ## Suggested mechanisms

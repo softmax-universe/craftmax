@@ -126,7 +126,12 @@ export async function runPolicy({ io, config, taskFile, dataDir, once = false, s
           }
           if (task) { entry.status = 'ready'; entry.task = task; }
           else {
-            entry.ticket = await fileFactoryTicket({ gap: entry.gap, request: command, worldSummary: latest ? { body: config.body, at: latest.at, pos: latest.data.pos } : { body: config.body }, advertisedOps, sink: ticketSink, stateFile: ticketsFile, bodyKind: config.factory?.bodyKind ?? 'unknown' });
+            try {
+              entry.ticket = await fileFactoryTicket({ gap: entry.gap, request: command, worldSummary: latest ? { body: config.body, at: latest.at, pos: latest.data.pos } : { body: config.body }, advertisedOps, sink: ticketSink, stateFile: ticketsFile, bodyKind: config.factory?.bodyKind ?? 'unknown' });
+            } catch (error) {
+              if (error.ticketNotSent) { delete requests.entries[command.id]; await atomicJSON(requestsFile, requests); }
+              throw error;
+            }
             entry.status = 'ticketed'; entry.notified = false;
           }
           await atomicJSON(requestsFile, requests);

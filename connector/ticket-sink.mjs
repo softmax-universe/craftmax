@@ -124,7 +124,7 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     const legacyHeaders = legacyWebhook ? Object.fromEntries(new Headers(config.headers).entries()) : {};
     const requestHeaders = ticket => {
       const headers = new Headers(legacyHeaders);
-      headers.set('Content-Type', 'application/json');
+      if (!legacyWebhook || !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
       for (const [key, value] of Object.entries(credential(config.bearerEnv))) headers.set(key, value);
       headers.set('Idempotency-Key', legacyWebhook ? ticket.dedupe_key : hash(ticket.dedupe_key));
       return headers;
@@ -151,7 +151,7 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     if (config.labels !== undefined && (!Array.isArray(config.labels) || config.labels.length > 100 || config.labels.some(v => !text(v, 50)))) throw Error('invalid GitHub labels');
     const api = endpoint(config.apiUrl ?? 'https://api.github.com').replace(/\/$/, '');
     destination = `${api}/repos/${config.repo}/issues`;
-    send = async ticket => {
+    send = async (ticket, _factoryRecord, beforeWrite) => {
       if (ticket.target_repo !== config.repo) throw Error('ticket target_repo differs from sink repo');
       const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json', ...credential(config.tokenEnv ?? 'GITHUB_TOKEN') };
       const marker = `<!-- craftmax-ticket:${hash(ticket.dedupe_key)} -->`;
@@ -167,6 +167,7 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
       }
       // JSON string quoting keeps user text from injecting our standalone marker.
       const body = `${marker}\n\nCapability-gap ticket:\n\n${JSON.stringify(ticket, null, 2)}`;
+      await beforeWrite();
       const issue = await jsonRequest(destination, { method: 'POST', headers, body: JSON.stringify({ title: ticket.summary, body, labels: config.labels ?? [] }) }, timeoutMs, fetchImpl);
       if (!Number.isSafeInteger(issue.number) || issue.number < 1) throw Error('invalid GitHub issue receipt');
       return receipt({ ticket_id: String(issue.number), url: issue.html_url, status: 'created' });
@@ -178,17 +179,18 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     if (kind === 'github' && ticket.target_repo !== config.repo) throw Error('ticket target_repo differs from sink repo');
     return ticket;
   }
-  return { targetRepo: kind === 'github' ? config.repo : null, validate(input) {
+  return { supportsWriteFence: true, targetRepo: kind === 'github' ? config.repo : null, validate(input) {
     const ticket = validateInput(input);
     if (kind === 'github') new Headers(credential(config.tokenEnv ?? 'GITHUB_TOKEN'));
     preflight(ticket);
     return ticket;
-  }, submit(input, factoryRecord) {
+  }, submit(input, factoryRecord, { beforeWrite = async () => {} } = {}) {
     const ticket = validateInput(input);
     return serial(`${kind}:${destination}`, async () => {
       const prior = completed.get(ticket.dedupe_key);
       if (prior) return { ...prior, status: 'duplicate' };
-      const result = await send(ticket, factoryRecord);
+      if (kind !== 'github') await beforeWrite();
+      const result = await send(ticket, factoryRecord, beforeWrite);
       completed.set(ticket.dedupe_key, result);
       return { ...result };
     });
@@ -248,8 +250,21 @@ export async function fileFactoryTicket({ gap, request, worldSummary = {}, adver
     const record = { id: `gap-${hash(dedupe_key).slice(0, 20)}-${state.tickets.length + 1}`, dedupe_key,
       gap_kind: ticket.gap_kind, gap, request, worldSummary, advertisedOps: ticket.advertised_ops,
       missingOps: ticket.missing_ops, status: 'submitting' };
-    state.tickets.push(record); await save(stateFile, state);
-    const result = receipt(await delivery.submit(ticket, record));
+    let fenced = false;
+    const beforeWrite = async () => {
+      state.tickets.push(record); await save(stateFile, state); fenced = true;
+    };
+    let result;
+    try {
+      // Canonical GitHub delivery performs its read-only dedupe lookup first.
+      // Unknown custom sinks retain the conservative pre-submit fence.
+      if (!delivery.supportsWriteFence) await beforeWrite();
+      result = receipt(await delivery.submit(ticket, record, { beforeWrite }));
+    } catch (error) {
+      if (!fenced) error.ticketNotSent = true;
+      throw error;
+    }
+    if (!fenced) state.tickets.push(record); // A read-only duplicate lookup.
     record.id = result.ticket_id;
     if (result.url && !result.url.startsWith('file:')) record.url = result.url;
     record.receipt = result;

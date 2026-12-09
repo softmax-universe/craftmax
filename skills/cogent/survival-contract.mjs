@@ -43,14 +43,11 @@ export function validateOptionalReceipt(r, op, payload) {
     // vanilla examples. Without authoritative recipe metadata, only structure
     // and count can be checked; fresh inventory determines strategy progress.
     const expected = op === 'mc.smelt' ? e.item : op === 'mc.harvest' ? a.crop : a.item;
-    // Craft requests output items, rounded up to a whole recipe batch. The
-    // registration has no recipe yield (servers may supply custom recipes), so
-    // reject impossible batch totals, not valid rounding to an unknown yield.
-    const craftCount = op !== 'mc.craft' || Array.from({ length: 64 }, (_, i) => i + 1)
-      .some(yieldCount => Math.ceil(a.count / yieldCount) * yieldCount === e.count);
-    const maxCount = op === 'mc.craft' ? a.count + 63 : op === 'mc.smelt' ? a.count * 64 : a.count;
+    // The canonical recipe receipt permits 4096 outputs. No yield ceiling is
+    // advertised, so do not infer a 64-item recipe cap from inventory stacks.
+    const maxCount = canonical ? 4096 : a.count;
     if (e.item !== expected || !Number.isSafeInteger(e.count) || e.count < 1 || e.count > maxCount || r.status === 'rejected') throw new Error('optional receipt contradicts item/count intent');
-    if (!craftCount) throw new Error('optional receipt contradicts craft output intent');
+    if (op === 'mc.craft' && r.status === 'done' && e.count < a.count) throw new Error('optional receipt contradicts craft output intent');
     if (op === 'mc.smelt' && r.status === 'done' && (e.count < a.count || e.count % a.count !== 0)) throw new Error('optional receipt contradicts smelt output intent');
   }
   if (op === 'mc.attack' && (r.status === 'done' || e.mob !== undefined) && e.mob !== a.mob) throw new Error('optional receipt contradicts attack intent');
