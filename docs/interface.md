@@ -108,7 +108,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 
 | Group | Events (the host server → Softmax) | Actions (Softmax → the host server) |
 | --- | --- | --- |
-| `mc` (helpers) | `mc.clicked`, `mc.heard` (its owner's chat addressed to it), `mc.state`, `mc.stuck` | Every helper: `mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.query`, `mc.stop`, `mc.reply`. Optional: `mc.collect`, `mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.give`, `mc.craft`, `mc.smelt`, `mc.trade`, `mc.torch`, `mc.harvest`, `mc.till_sow`, `mc.feed`, `mc.breed`, `mc.interact`, `mc.ignite`, `mc.explore`, `mc.attack`, `mc.eat`, `mc.sleep` |
+| `mc` (helpers) | `mc.clicked`, `mc.heard` (its owner's chat addressed to it), `mc.state`, `mc.stuck` | Every helper: `mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.query`, `mc.stop`, `mc.reply`. Optional: `mc.preview`, `mc.collect`, `mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.give`, `mc.craft`, `mc.smelt`, `mc.trade`, `mc.torch`, `mc.harvest`, `mc.till_sow`, `mc.feed`, `mc.breed`, `mc.interact`, `mc.ignite`, `mc.explore`, `mc.attack`, `mc.eat`, `mc.sleep` |
 | `villager` | `villager.clicked` (player, data class, villager, quest state) | `villager.say` (to the clicking player only); optional reference extensions: `villager.move`, `villager.look`, `villager.say_local` |
 | `menu` | `menu.chosen` (player, helper, job, parameters) | `menu.open` (a vanilla chest menu of jobs) |
 | `body` | `body.appeared` (helper, kind, owner, claim, capabilities); `body.gone` (helper, reason, such as killed or switched off); optional `body.arrived` and `body.departed` (helper, server) | none |
@@ -138,6 +138,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.fill_area` | a box, `block`, optional `hollow` | Fill the empty cells of the box with a block the helper carries |
 | `mc.blueprint` | a named shape (`floor`, `wall`, `hut`, `pillar`), a corner, a size | Place a small standard shape. Designs saved by players come later (see the open points) |
 | `mc.craft`, `mc.smelt` | `item`, `count` | Optional survival recipe or furnace work with carried materials; actual output evidence |
+| `mc.preview` | `op`: show/begin/append/commit/status/consume/check/cancel; bounded world cells, source/revision, staged upload ID/offset; exact approval/lease IDs | Optional non-mutating ghost draft, owner-authenticated confirmation and revocable exact-design lease. Staged uploads reserve count at begin and render only on complete commit. The server chooses its owner UI and count/lifetime limits; unsupported servers do not promise this capability. |
 | `mc.interact` | `x,y,z`, `open` boolean | Optional stationary player fence-gate open/close; no general block interaction |
 | `mc.ignite` | `x,y,z` bottom minimum-coordinate interior, `axis` x/z | Optional stationary flint-and-steel lighting of a validated 2x3-interior obsidian portal; no generic fire or traversal |
 | `mc.trade` | `mode:list`, or `mode:buy`, exact observed offer, index and `times:1` | Optional visible villager offers and a single purchase with authoritative inventory delta; advertised only when supported |
@@ -151,6 +152,13 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.sleep` | none or complete `x,y,z` | Sleep in an owned perceived bed until waking; explicit alias for upstream `bed` |
 
 The same claim, reach and inventory checks apply to every block an optional action touches.
+For preview-approved work, optional `preview_lease` is an action-envelope field,
+not an operation argument. It binds source, material bill and exact cells to live
+owner/session/claim custody, rechecked before effects. Bare `mc.stop` remains an
+explicit emergency cancellation; a scoped Stop must match the current lease and
+active task's original lease or return `authority_revoked` without touching a
+successor. Preview cancel may carry one expected `upload`, `approval` or `lease`;
+an already-absent expected ID succeeds without cancelling the current successor.
 
 **Optional survival profile.** Survival/farming operations are never baseline helper requirements. Each adapter explicitly opts in and advertises only operations it actually implements in `body.capabilities.ops`; absent capabilities return `unsupported`. Trading remains outside this profile. Guarding (a golem watching its plot and telling its owner) needs a new action and comes with the golem.
 

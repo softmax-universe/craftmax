@@ -305,7 +305,15 @@ export class Connector extends EventEmitter {
     // whose close cancels its tasks, before publishing the refusal. Never replay
     // the stop or ordinary pending work. Other helpers on this endpoint also
     // lose their route and must reconcile on a fresh connection.
-    if (p.safetyStop && outcome.source !== 'local' &&
+    // Only a scoped barrier from the still-current route owns that transport
+    // fence. An authoritative revoked-lease refusal proves the barrier no
+    // longer owns native work, even when preview replacement kept the route.
+    // Preserve its unconfirmed result without clearing a successor's ghost;
+    // other refusals and bare emergency Stop retain fail-closed behavior.
+    const revokedScope = p.previewLease !== undefined && outcome.source === 'adapter' &&
+      outcome.result?.status === 'rejected' && outcome.result.code === 'authority_revoked';
+    if (p.safetyStop && outcome.source !== 'local' && !revokedScope &&
+        (p.previewLease === undefined || this.routes.get(p.body) === p.route) &&
         !(outcome.result?.status === 'done' && outcome.result.code === 'stopped')) {
       this.#disconnect(s, true, s.ws, { cause: 'safety-stop-refused' });
     }
@@ -370,7 +378,7 @@ export class Connector extends EventEmitter {
     return outcome;
   }
 
-  async #act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, admit = () => true, safetyStop = false } = {}) {
+  async #act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, previewLease, admit = () => true, safetyStop = false } = {}) {
     const route = this.routes.get(body);
     const s = this.servers.get(route?.server);
     const id = `action-${randomUUID()}`;
@@ -389,7 +397,7 @@ export class Connector extends EventEmitter {
     let msg;
     // Snapshot JSON before validation: caller getters/toJSON and the synchronous
     // logger must not change the payload after its schema/limit checks.
-    try { msg = JSON.parse(JSON.stringify({ jsonrpc: '2.0', id, method: op, params: { body, deadline_s, args, ...(delegation === undefined ? {} : {delegation}) } })); }
+    try { msg = JSON.parse(JSON.stringify({ jsonrpc: '2.0', id, method: op, params: { body, deadline_s, args, ...(delegation === undefined ? {} : {delegation}), ...(previewLease===undefined?{}:{preview_lease:previewLease}) } })); }
     catch { return refuse('bad_args'); }
     if (s.ws !== transport || !s.ready || s.draining || this.routes.get(body) !== route) return refuse('disconnected');
     op = msg.method;
@@ -410,8 +418,9 @@ export class Connector extends EventEmitter {
       // Expire absent helpers too; admission memory is bounded by recent sends,
       // not every helper ever seen during a long-lived connection.
       for (const [key, next] of s.bodyNext) if (at >= next) s.bodyNext.delete(key);
-      // One reserved stop slot per routed body, not an unbounded pacing bypass.
-      if (safetyStop && op === 'mc.stop') return [...s.pending.values()].some(p=>p.op==='mc.stop' && p.observation?.body===body);
+      // At most one scoped barrier plus one bare emergency Stop per body.
+      // A held scoped receipt must not consume the bare emergency reserve.
+      if (safetyStop && op === 'mc.stop') return [...s.pending.values()].some(p=>p.op==='mc.stop' && p.observation?.body===body && (msg.params.preview_lease!==undefined || p.previewLease===undefined));
       return s.pending.size >= this.options.maxPending ||
         at - s.lastSend < s.connectionGap || at < (s.bodyNext.get(body) ?? -Infinity);
     };
@@ -443,7 +452,7 @@ export class Connector extends EventEmitter {
       return new Promise((resolve) => {
         const deadlineMs = deadline_s * 1000;
         const timer = setTimeout(() => this.#disconnect(s, true, ws, { cause: 'result-timeout', actionId: id }), deadlineMs + this.options.resultGraceMs);
-        s.pending.set(id, { op, safetyStop, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
+        s.pending.set(id, { op, safetyStop, previewLease:msg.params.preview_lease, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
         try {
           // No host callback follows final admission. This is a send attempt, not
           // proof of delivery; only a received adapter result confirms it.

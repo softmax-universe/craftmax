@@ -1,0 +1,30 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "preview-1",
+    "method": "mc.preview",
+    "params": {
+      "body": "h_7f3a9c2e",
+      "deadline_s": 5,
+      "args": {
+        "op": "show",
+        "source": {
+          "x": -6,
+          "y": 78,
+          "z": 7
+        },
+        "revision": "draft1",
+        "placements": [
+          {
+            "x": 0,
+            "y": 78,
+            "z": 0,
+            "block": "minecraft:stone"
+          }
+        ]
+      }
+    }
+  }
+}

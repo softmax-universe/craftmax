@@ -68,7 +68,10 @@ test('current and historical full-length bearers in helper IDs fail closed befor
       const next = randomBytes(32).toString('base64url');
       e.tokens.add(next);
       c.reconcileServers([{ ...e.config, token: next }]);
-      await until(() => e.connections === 2 && c.health()[0].ready);
+      // hello readiness precedes the replacement's ordinary body.appeared.
+      // Drain that authorized frame before measuring the hostile frame's writes.
+      await until(() => e.connections === 2 && c.health()[0].ready &&
+        c.routes.get(bodyId(1))?.generation === c.health()[0].generation);
     }
     const before = read(path).length;
     e.announce(e.latest, `h_${token}`);

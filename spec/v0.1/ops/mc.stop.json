@@ -24,6 +24,11 @@
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "type": "string",
+      "pattern": "^[0-9a-f-]{36}$",
+      "description": "Optional exact live preview lease for an internal controller barrier (for example material wait). Only this scoped Stop preserves that lease. A bare Stop revokes all preview custody. An invalid scoped lease refuses without stopping successor work."
     }
   },
   "$defs": {
