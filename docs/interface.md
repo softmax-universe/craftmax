@@ -124,7 +124,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.give` | `item`, `count` (integer 1–64) | Transfer to its authenticated owner only; `done` / `given` reports positive actual `given` | Online owner in same world within four blocks; both positions claimed; protection veto; space; exact components and no drops |
 | `mc.view_container` | `x`, `y`, `z` | List what is in a container | The owner may open that container |
 | `mc.pickup` | none | Pick up dropped items within 8 blocks | The owner's claim |
-| `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities`, `clear_path` or `ground` | A read-only question, answered in the result | Only what the helper can see |
+| `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities`, `clear_path`, `ground` or `owner` | A read-only question, answered in the result | Helper visibility for world queries; fresh own-owner context for `owner` |
 | `mc.stop` | none | Cancel the current task | none |
 | `mc.reply` | `text` | A line of chat to the helper's owner only: an answer, an explanation of what it's doing, or a report that a job is done or stuck | Moderation; the owner is the only recipient; length and topic limits for the owner's data class |
 

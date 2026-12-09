@@ -100,6 +100,16 @@ class CallbackParityRegressionTest {
         r.opening(new StagedOpening("none",0,Set.of()));assertEquals("switched_off",stop().code());
         r.opening(new StagedOpening("all",0,Set.of()));r.connection=null;assertEquals("disconnected",stop().code());
     }
+    @Test void delegatedQueryRetryCannotRefreshPrivateStateButOrdinaryRefreshStillRuns() {
+        var session=new Session(r);var results=new ArrayList<Result>();
+        var action=new Action("private-query","mc.query",b.helper.id(),5,Map.of("what","owner"),Map.of("player","p_delegate","epoch","fixture-epoch"));
+        clearInvocations(r.endpoint,p);
+        session.submit(action,results::add);session.submit(action,results::add);
+        assertEquals(2,results.size());assertTrue(results.stream().allMatch(v->v.code().equals("authority_revoked")&&!v.evidence().containsKey("owner_snapshot")));
+        verify(p,never()).getEyePosition();verify(r.endpoint,never()).event(eq("mc.state"),anyString(),anyMap());
+        r.afterResult(new Action("owner-refresh","mc.query",b.helper.id(),5,Map.of("what","owner")));
+        verify(r.endpoint).event(eq("mc.state"),eq(b.helper.id()),anyMap());
+    }
     @Test void ownerObservationDoesNotSpendTheLastPhysicalAwayAction() throws Exception {
         r.away(b.helper.owner(),true);
         when(r.server.getPlayerList().getPlayer(b.helper.owner())).thenReturn(null);b.refreshOwner();
