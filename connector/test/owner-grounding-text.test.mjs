@@ -4,16 +4,17 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Connector} from '../index.mjs';
-import {GroundingCommands} from '../owner-grounding.mjs';
+import {GroundingCommands,freshOwnerCommand} from '../owner-grounding.mjs';
+import {Aide2Bridge} from '../aide2.mjs';
 import {endpoint,until,bodyId} from './endpoint.mjs';
 import {snapshot} from './owner-grounding-recording.mjs';
 const owner='p_owner1',body=bodyId(1);
-async function setup(t,data_class='minor') {
+async function setup(t,data_class='minor',log) {
   const e=await endpoint(t,{hold:true}),root=mkdtempSync(join(tmpdir(),'grounding-text-'));
   const context={owner,available:true,custody:'fixture-generation',policy:{data_class,owner_online:true,reply_allowed:true,mode:'strict-allowlist'}};
   e.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'shown',note:'',evidence:{shown:m.params.args.text,moderation:'passed'}}}));
   e.hold=false;
-  const c=new Connector({servers:[e.config],minIntervalMs:1,textSafety:{root,context:()=>context}});
+  const c=new Connector({servers:[e.config],minIntervalMs:1,log,textSafety:{root,context:()=>context}});
   t.after(()=>{c.stop();rmSync(root,{recursive:true,force:true});});c.start();await until(()=>c.routes.has(body));
   const commands=new GroundingCommands(c);let live=true;
   const capture=s=>commands.capture(body,owner,s,()=>live);
@@ -72,6 +73,34 @@ test('moderator drop remains durable and neither fresh command nor direct text c
   await f.pace();const before=f.e.applications.length;
   assert.equal((await f.reply(f.capture(snapshot),'block')).result.code,'text_suppressed');
   assert.equal(f.e.applications.length,before);
+});
+for(const change of ['none','readiness','thread'])test(`Deck grounding retains originating relay ${change} at final native text admission`,async t=>{
+  const relay={ready:true,thread:'one'};let reached=false;
+  const f=await setup(t,'minor',e=>{
+    if(e.direction==='to_adapter' && e.message.method==='mc.reply') {
+      reached=true;
+      if(change==='readiness')relay.ready=false;
+      if(change==='thread')relay.thread=null;
+    }
+  });
+  f.e.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:m.method==='mc.query'
+    ?{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:snapshot}}
+    :{status:'done',code:'shown',note:'',evidence:{shown:m.params.args.text,moderation:'passed'}}}));
+  const bridge={connector:f.c,ready:true,epoch:1,thread:'one',chatBody:body,chatOwner:owner,
+    bodies:new Map([[body,{owner:{player:owner}}]]),owners:new Map([[body,owner]]),grounding:f.commands};
+  for(const method of ['beginCommand','commandCurrent','prepareCommand'])bridge[method]=Aide2Bridge.prototype[method];
+  const command=await freshOwnerCommand({connector:f.c,bridge,relay,body,owner});
+  let id;command.send(context=>{id=context.command_id;});await f.pace();
+  const result=await f.reply(id,'block');assert.equal(reached,true,'exercise real Connector final admission');
+  assert.equal(bridge.ready,true);assert.equal(bridge.thread,'one','bridge remains live independently');
+  if(change==='none') {
+    assert.equal(result.source,'adapter');assert.equal(result.result.code,'shown');
+    assert.equal(f.e.applications.filter(a=>a.method==='mc.reply').length,1);
+  } else {
+    // The durable text gate retains an uncertain reservation on local refusal.
+    assert.equal(result.source,'local');assert.equal(result.result.code,'text_safety_error');
+    assert.equal(f.e.applications.filter(a=>a.method==='mc.reply').length,0);
+  }
 });
 test('forged host option cannot grant a model coordinate phrase',async t=>{
   const f=await setup(t);

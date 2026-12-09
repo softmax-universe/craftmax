@@ -189,11 +189,11 @@ export class Aide2Bridge extends EventEmitter {
   }
   beginCommand() { return this.commandSequence=(this.commandSequence??0)+1; }
   commandCurrent(order) { return order>(this.admittedCommand??0); }
-  prepareCommand(snapshot,order=this.beginCommand()) {
+  prepareCommand(snapshot,order=this.beginCommand(),originLive=()=>true) {
     if(!this.commandCurrent(order))throw Error('Owner command superseded; not delivered');
     const body=this.chatBody,owner=this.chatOwner,epoch=this.epoch,route=this.connector.routes.get(body),thread=this.thread;
     const custody=Object.freeze({body,owner,epoch,route,thread});
-    const prepared=this.grounding.prepare(body,owner,snapshot,()=>this.ready && this.epoch===epoch && this.thread===thread &&
+    const prepared=this.grounding.prepare(body,owner,snapshot,()=>originLive() && this.ready && this.epoch===epoch && this.thread===thread &&
       this.connector.routes.get(body)===route && this.owners.get(body)===owner,custody);
     return {command_id:prepared.command_id,commit:()=>{
       if(!this.commandCurrent(order) || !prepared.commit())return false;
