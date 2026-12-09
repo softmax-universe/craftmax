@@ -1,14 +1,17 @@
 // Provenance: softmax-universe/coworld-minecraft
-// Pinned commit: 5effc0c6668f554775ab3b50255d4ef414305e9a
-// https://github.com/softmax-universe/coworld-minecraft/tree/5effc0c6668f554775ab3b50255d4ef414305e9a
+// Pinned commit: f4af93966fa0dd5254a7bec93654a860419f3905
+// https://github.com/softmax-universe/coworld-minecraft/tree/f4af93966fa0dd5254a7bec93654a860419f3905
 // BASE_KINDS: bot/sdk/schema.js; SKILL_KINDS: bot/skills/index.js.
 // SKILL_KINDS includes Object.assign(SKILL_ACTS, OSS_ACTS) from
 // bot/skills/oss-acts.js, SKILL_ACTS.board, and ACT_PRIORITY ordering.
 // Captured offline from that checkout: evaluated the actual skill tables and
 // ordering with unrelated runtime imports stubbed (no skill bodies executed).
 // No controls, GUI operations, model verbs, or inferred aliases are acts.
+// coworld-minecraft bot/ is retired in favour of CraftMax for server-hosted worlds:
+// https://github.com/softmax-universe/coworld-minecraft/blob/f4af93966fa0dd5254a7bec93654a860419f3905/docs/CRAFTMAX-MIGRATION.md
+// Frozen naming reference, not a dependency to keep tracking.
 // Deliberately vendored: tests need neither a sibling checkout nor the network.
-export const UPSTREAM_SHA = '5effc0c6668f554775ab3b50255d4ef414305e9a';
+export const UPSTREAM_SHA = 'f4af93966fa0dd5254a7bec93654a860419f3905';
 export const BASE_KINDS = Object.freeze([
   'stop', 'walk_to', 'dig', 'place', 'open', 'craft', 'eat', 'sleep',
   'equip', 'transfer', 'inspect_recipe', 'burst',
