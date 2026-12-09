@@ -15,6 +15,8 @@ public interface BodyPort {
     boolean canRoam(Vec3 to);
     /** Fail closed unless the host supplies a claim check without reading a block. */
     default boolean claimedBlock(AreaWork.Cell cell) { return false; }
+    /** Maximum cells allowed in a single composite area action (default 96). */
+    default int maxAreaCells() { return 96; }
     /** Host policy fence, rechecked after synchronous protection callbacks. */
     default String workRefusal() { return null; }
     default BlockWork.Port blocks() { return null; }
