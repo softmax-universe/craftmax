@@ -32,12 +32,16 @@ final class CustodyContainerListProbe {
             if(root.get(0)!=empty || sub.get(0)!=empty || reversed.get(0)!=empty || backing[0]!=empty)
                 throw new AssertionError("original list/backing disagrees");
             List<Object> unrelated=new ArrayList<>(List.of(empty));unrelated.set(0,empty);
+            if(root.toArray(Object[]::new).length!=27 || root.stream().toArray(Object[]::new).length!=27)
+                throw new AssertionError("fresh generated array read disagrees");
             support.getMethod("requireHeld").invoke(null);log(plugin,support,"original-empty-list-readers-unrelated-held");support.getMethod("disarm").invoke(null);
             List<Runnable> attempts=List.of(()->root.set(0,empty),()->sub.set(0,empty),()->reversed.set(0,empty),
                 ()->checked.set(0,empty),()->iterator.set(empty),()->subIterator.set(empty),
-                ()->reverseIterator.set(empty),()->checkedIterator.set(empty),()->backing[0]=empty);
+                ()->reverseIterator.set(empty),()->checkedIterator.set(empty),()->backing[0]=empty,
+                ()->root.toArray(n->backing),()->root.stream().toArray(n->backing));
             String[] names={"original-list-equal","sublist-equal","reverse-list-equal","checked-synchronized-sublist-equal",
-                "retained-iterator-equal","retained-subiterator-equal","retained-reverseiterator-equal","retained-checkediterator-equal","original-backing-equal"};
+                "retained-iterator-equal","retained-subiterator-equal","retained-reverseiterator-equal","retained-checkediterator-equal","original-backing-equal",
+                "generated-array-backing-equal","stream-generated-backing-equal"};
             for(int i=0;i<attempts.size();i++) {
                 support.getMethod("arm").invoke(null);attempts.get(i).run();
                 support.getMethod("requireLost").invoke(null);log(plugin,support,names[i]);support.getMethod("disarm").invoke(null);

@@ -199,17 +199,22 @@ final class StoreTransformer {
                             && method.startsWith("set") && !method.equals("setAccessible");
                         boolean invocation = owner.equals("java/lang/reflect/Method") && method.equals("invoke");
                         boolean varHandle = owner.equals("java/lang/invoke/VarHandle") && opaqueInvocation(owner, method);
-                        boolean opaque = opaqueInvocation(owner, method) || opcode!=INVOKESTATIC
+                        boolean generatedArray = opcode!=INVOKESTATIC
                             && owner.startsWith("java/util/") && method.equals("toArray")
                             && desc.equals("(Ljava/util/function/IntFunction;)[Ljava/lang/Object;");
-                        if (destination >= 0 || collection || reflective || opaque || invocation) {
+                        boolean opaque = opaqueInvocation(owner, method);
+                        if (destination >= 0 || collection || reflective || opaque || invocation || generatedArray) {
                             Type[] args = Type.getArgumentTypes(desc);
                             int[] locals = new int[args.length];
                             for (int i = args.length - 1; i >= 0; i--) {
                                 locals[i] = local("arg" + i, args[i]); storeLocal(locals[i], args[i]);
                             }
                             String callSite = site("call:" + owner + "." + method + desc);
-                            if (varHandle) {
+                            if (generatedArray) {
+                                loadLocal(locals[0], args[0]); push(callSite);
+                                invokeStatic(HOOK, new Method("generatedArrays", "(Ljava/util/function/IntFunction;Ljava/lang/String;)Ljava/util/function/IntFunction;"));
+                                dup(); storeLocal(locals[0], args[0]);
+                            } else if (varHandle) {
                                 dup();
                                 if (args.length == 0) visitInsn(ACONST_NULL);
                                 else { loadLocal(locals[0], args[0]); box(args[0]); }
@@ -220,6 +225,9 @@ final class StoreTransformer {
                                 push(callSite);
                                 invokeStatic(HOOK, new Method("beforeVarHandle", "(Ljava/lang/invoke/VarHandle;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;"));
                             } else if (invocation) {
+                                dup(); loadLocal(locals[1], args[1]); push(callSite);
+                                invokeStatic(HOOK, new Method("invocationArguments", "(Ljava/lang/reflect/Method;[Ljava/lang/Object;Ljava/lang/String;)[Ljava/lang/Object;"));
+                                storeLocal(locals[1], args[1]);
                                 dup(); loadLocal(locals[0], args[0]); loadLocal(locals[1], args[1]);
                                 push(callSite);
                                 invokeStatic(HOOK, new Method("beforeInvocation", "(Ljava/lang/reflect/Method;Ljava/lang/Object;[Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;"));

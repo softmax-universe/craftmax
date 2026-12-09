@@ -548,5 +548,12 @@ final class WriteBoundary {
 
     CustodyLedger.Write semantic(String site) { return ledger.beginSemantic(site); }
 
+    void indeterminateGeneratedWrites(String site) {
+        // Even if no resource has been bound yet, siblings can retain a newly
+        // generated destination across a FUTURE admission. No epoch recovery
+        // until those writers are known quiescent is qualified here.
+        ledger.stop("generated-array exceptional writers not quiescent at " + site);
+    }
+
     int boundObjects() { synchronized (ledger) { return bindings.size(); } }
 }

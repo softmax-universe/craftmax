@@ -93,10 +93,88 @@ public final class BoundaryHooks {
         return current == null ? null : current.targetedSemantic(targets, site);
     }
     public static void after(Object token) {
-        if (token != null) ((CustodyLedger.Write)token).close();
+        if (token instanceof GeneratedArrays arrays) arrays.finish(false);
+        else if (token != null) ((CustodyLedger.Write)token).close();
     }
     public static void failed(Object token) {
-        if (token != null) ((CustodyLedger.Write)token).failed();
+        if (token instanceof GeneratedArrays arrays) arrays.finish(true);
+        else if (token != null) ((CustodyLedger.Write)token).failed();
+    }
+
+    /** Keep virtual toArray dispatch and generator invocation count/arguments.
+     * Fence each ACTUAL generated destination before returning it to bootstrap
+     * code, and retain its in-flight scope until the original call completes.
+     * A generator is not assumed to allocate: it may return leased storage. */
+    public static java.util.function.IntFunction<Object[]> generatedArrays(
+            java.util.function.IntFunction<?> generator, String site) {
+        return new GeneratedArrays(generator, site);
+    }
+    private static final class GeneratedArrays implements java.util.function.IntFunction<Object[]> {
+        private final java.util.function.IntFunction<?> generator;
+        private final String site;
+        private final Thread owner = Thread.currentThread();
+        private final java.util.ArrayList<Object> tokens = new java.util.ArrayList<>();
+        private boolean closed;
+        GeneratedArrays(java.util.function.IntFunction<?> generator, String site) {
+            this.generator = generator; this.site = site;
+        }
+        @Override public Object[] apply(int length) {
+            synchronized (this) {
+                if (closed) throw new IllegalStateException("generated-array scope already completed");
+            }
+            // Never serialize arbitrary generator callbacks: parallel stream
+            // generators may coordinate with another invocation of themselves.
+            Object[] destination = (Object[])generator.apply(length);
+            synchronized (this) {
+                if (closed) throw new IllegalStateException("generated-array scope already completed");
+                if (destination != null) {
+                    // Bound retained scopes; refuse BEFORE releasing another array
+                    // to bootstrap code. Previously returned arrays remain fenced.
+                    if (tokens.size() == 1024) throw new IllegalStateException("generated-array scope capacity exhausted");
+                    Object token = before(destination, null, site);
+                    if (token != null) ((CustodyLedger.Write)token).completeOn(owner);
+                    tokens.add(token);
+                }
+                return destination;
+            }
+        }
+        synchronized void finish(boolean failed) {
+            if (Thread.currentThread() != owner) throw new IllegalStateException("wrong generated-array completion thread");
+            if (closed) throw new IllegalStateException("generated-array scope already completed");
+            closed = true;
+            // A parallel terminal operation may propagate a worker exception
+            // without joining sibling writers already holding a destination.
+            // Never equate exceptional return with native writer quiescence.
+            if (failed && !tokens.isEmpty()) {
+                WriteBoundary current = boundary;
+                if (current != null) current.indeterminateGeneratedWrites(site);
+            }
+            Throwable first = null;
+            for (int i = tokens.size() - 1; i >= 0; i--) try {
+                if (failed || first != null) BoundaryHooks.failed(tokens.get(i));
+                else BoundaryHooks.after(tokens.get(i));
+            } catch (RuntimeException | Error failure) {
+                if (first == null) first = failure; else first.addSuppressed(failure);
+            }
+            tokens.clear();
+            if (first instanceof RuntimeException failure) throw failure;
+            if (first instanceof Error failure) throw failure;
+        }
+    }
+    private static boolean generatedArrayMethod(java.lang.reflect.Method method) {
+        return method.getDeclaringClass().getClassLoader() == null
+            && method.getDeclaringClass().getName().startsWith("java.util.")
+            && !java.lang.reflect.Modifier.isStatic(method.getModifiers())
+            && method.getName().equals("toArray") && method.getParameterCount() == 1
+            && method.getParameterTypes()[0] == java.util.function.IntFunction.class
+            && method.getReturnType() == Object[].class;
+    }
+    /** Clone only the reflective operand array, never modify caller storage.
+     * Method.invoke itself stays in its original caller for access checks. */
+    public static Object[] invocationArguments(java.lang.reflect.Method method, Object[] arguments, String site) {
+        if (!generatedArrayMethod(method) || arguments == null || arguments.length != 1
+                || arguments[0] != null && !(arguments[0] instanceof java.util.function.IntFunction<?>)) return arguments;
+        return new Object[] {generatedArrays((java.util.function.IntFunction<?>)arguments[0], site)};
     }
     public static Object beforeStatic(Class<?> owner, String name, String descriptor,
                                       Object reference, String site) {
@@ -136,7 +214,8 @@ public final class BoundaryHooks {
         if (!java.lang.reflect.Modifier.isStatic(method.getModifiers()) && owner.getName().startsWith("java.util.")
                 && method.getName().equals("toArray") && method.getParameterCount()==1) {
             if(method.getParameterTypes()[0]==Object[].class) return before(arguments[0],null,site);
-            return opaque(site); // generator may return an already leased array
+            if (generatedArrayMethod(method) && arguments[0] instanceof GeneratedArrays arrays) return arrays;
+            return opaque(site); // unwrapped/unknown bootstrap array production
         }
         if (owner == java.lang.reflect.Array.class && method.getName().startsWith("set"))
             return before(arguments[0], null, site);

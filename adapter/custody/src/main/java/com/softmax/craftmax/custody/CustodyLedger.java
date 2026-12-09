@@ -63,6 +63,7 @@ public final class CustodyLedger {
     private long inFlight;
     private long mutationStamp;
     private boolean stopped;
+    private String stopReason;
 
     /* Package-private: production qualification belongs to the boundary runtime,
        not an arbitrary public BooleanSupplier provided by a plugin. */
@@ -216,7 +217,7 @@ public final class CustodyLedger {
     /** One admitted operation, including its exceptional and reentrant unwind. */
     static final class Write implements AutoCloseable {
         private final CustodyLedger ledger;
-        private final Thread thread = Thread.currentThread();
+        private Thread thread = Thread.currentThread();
         private final Set<Resource> resources;
         private Runnable completion;
         private boolean closed;
@@ -226,6 +227,18 @@ public final class CustodyLedger {
         }
         boolean authorized() { return authorized; }
         void onCompletion(Runnable action) { completion = Objects.requireNonNull(action); }
+        /** Bootstrap-owned generated-array scopes may begin on stream workers
+         * but complete only after the initiating terminal call joins them. No
+         * permit or write authority is transferred, only cleanup ownership. */
+        void completeOn(Thread owner) {
+            synchronized (ledger) {
+                if (closed || thread != Thread.currentThread()) {
+                    ledger.stop("invalid native mutation completion handoff");
+                    throw new IllegalStateException("invalid native mutation completion handoff");
+                }
+                thread = Objects.requireNonNull(owner);
+            }
+        }
         @Override public void close() { complete(false); }
         void failed() { complete(true); }
         private void complete(boolean failed) {
@@ -367,7 +380,9 @@ public final class CustodyLedger {
 
     public synchronized void stop(String reason) {
         if (stopped) return;
+        Objects.requireNonNull(reason);
         stopped = true;
+        stopReason = reason;
         for (Lease lease : List.copyOf(leases.values())) lose(lease, reason);
     }
 
@@ -387,7 +402,7 @@ public final class CustodyLedger {
     }
     private void requireLive() {
         refreshLiveness();
-        if (stopped) throw new IllegalStateException("write-boundary enforcement unavailable");
+        if (stopped) throw new IllegalStateException("write-boundary enforcement unavailable: " + stopReason);
     }
     private void lose(Lease lease, String reason) {
         if (lease.state == State.HELD) transition(lease, State.LOST, reason);

@@ -228,7 +228,8 @@ def main():
                 "container-list": ("original-empty-list-readers-unrelated-held", "original-list-equal", "sublist-equal",
                                    "reverse-list-equal", "checked-synchronized-sublist-equal", "retained-iterator-equal",
                                    "retained-subiterator-equal", "retained-reverseiterator-equal", "retained-checkediterator-equal",
-                                   "original-backing-equal", "original-items-edge-equal", "exact-helper-original-receipt-stale-denial"),
+                                   "original-backing-equal", "generated-array-backing-equal", "stream-generated-backing-equal",
+                                   "original-items-edge-equal", "exact-helper-original-receipt-stale-denial"),
             }.items():
                 for case in cases:
                     if category == "instruction":

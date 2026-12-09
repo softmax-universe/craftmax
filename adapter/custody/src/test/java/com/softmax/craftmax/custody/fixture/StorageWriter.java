@@ -39,6 +39,12 @@ public class StorageWriter {
         return (Object[])Collection.class.getMethod("toArray",Object[].class).invoke(source,(Object)destination);
     }
     public java.util.function.Function<Object[],Object[]> toArrayReference(Collection<?> source) { return source::toArray; }
+    public Object[] generatedToArray(Collection<?> source,java.util.function.IntFunction<Object[]> generator) { return source.toArray(generator); }
+    public Object[] streamToArray(java.util.stream.Stream<?> source,java.util.function.IntFunction<Object[]> generator) { return source.toArray(generator); }
+    public Object[] reflectedGeneratedToArray(Collection<?> source,Object[] arguments) throws Exception {
+        return (Object[])Collection.class.getMethod("toArray",java.util.function.IntFunction.class).invoke(source,arguments);
+    }
+    public java.util.function.Function<java.util.function.IntFunction<Object[]>,Object[]> generatedToArrayReference(Collection<?> source) { return source::toArray; }
     public void listIteratorSet(ListIterator<Object> iterator, Object value) { iterator.set(value); }
     public void copy(List<Object> destination, List<Object> source) { Collections.copy(destination, source); }
     public void reflective(Object target, int value) throws Exception {
