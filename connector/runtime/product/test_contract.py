@@ -14,7 +14,7 @@ except ImportError:
     from contract import (ContractError, MAX_JSON_BYTES, load_json,
                           require_resume, validate_config, validate_job)
 
-REVISION = 'c0e0b2830e883209122df6639c81f1424459fea2'
+REVISION = 'a95c88151e4b7ad1cbe33f611f37be59cb43a2a1'
 COGLET = 'coglet:' + '1' * 64
 SURFACE = 'surface:' + '2' * 64
 OWNER = 'p_' + '3' * 64
