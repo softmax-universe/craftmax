@@ -60,9 +60,9 @@ export class GroundingCommands {
 }
 // Host-only adapter query shared by command frontends; no browser-claimed pose.
 export async function freshOwnerCommand({connector,bridge,relay,body,owner,valid=()=>true}) {
-  const route=connector.routes.get(body),epoch=bridge.epoch,thread=relay.thread,order=bridge.beginCommand?.();
+  const route=connector.routes.get(body),epoch=bridge.epoch,thread=relay.thread,threadGeneration=bridge.threadGeneration??0,order=bridge.beginCommand?.();
   const originLive=()=>bridge.ready && relay.ready && bridge.bodies.get(body)?.owner?.player===owner &&
-    connector.routes.get(body)===route && bridge.epoch===epoch && relay.thread===thread && valid();
+    connector.routes.get(body)===route && bridge.epoch===epoch && (bridge.threadGeneration??0)===threadGeneration && relay.thread===thread && valid();
   const live=()=>originLive() && (order===undefined || bridge.commandCurrent(order));
   if(!route || !live())throw Error('Pinned helper/owner is not live');
   const receipt=await connector.act('mc.query',body,{what:'owner'},{deadline_s:10});

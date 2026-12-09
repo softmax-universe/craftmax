@@ -134,14 +134,15 @@ async function fixture(t, onFinalReply = () => {}) {
     return commands.filter(message => message.method !== 'chat.history')
       .map(message => [message.method, message.params.text]);
   };
-  const turnover = async () => {
+  const turnover = async (next='replacement') => {
     const route = connector.routes.get(body);
     const epoch = bridge.epoch;
-    thread = 'replacement';
+    thread = next;
     // Change the capability union to trigger a real hello without replacing the pinned route.
     const peer = adapter.latest;
     const event = structuredClone(appeared);
     Object.assign(event.params, { body: bodyId(2), seq: ++peer.seq, at: Date.now() });
+    if(next==='shared') { event.method='body.gone';event.params.data={reason:'removed'}; }
     peer.send(JSON.stringify(event));
     await until(() => bridge.ready && bridge.thread === thread && relay.thread === thread);
     assert.equal(connector.routes.get(body), route);
@@ -254,7 +255,10 @@ test('real AIDE re-registration on a replacement thread revokes the old Deck tok
   old.release();
   assert.equal((await old.pending).accepted, true);
   await until(() => f.commands.length === 1);
+  const held=await f.submitDeck('held across thread ABA');
   await f.turnover();
+  await f.turnover('shared');
+  held.release();await assert.rejects(held.pending,/changed|superseded/);
   const id = f.commands[0].params.context.command_id;
   assert.ok((await f.reply(id)).error);
   assert.deepEqual(f.replies(), []);

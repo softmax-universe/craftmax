@@ -1123,8 +1123,8 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4888fe96ee6c14a50d41f69b9f3d9eba743d98b8fdce3b27285fcb32bfe9346b",
-    "callsSignature": "4181d472b3b7018863676f9e836649c4cc98c97d6ae23fdc9f82b59501070fbd",
+    "executableSignature": "a2143caad805d61270b89f98a1fd7b72fd0f363da0d2d7718efb4a2ec7835aad",
+    "callsSignature": "64075ee3a5bc4bd69372fb746bcda74cef18e10866210d4ee2dca94b7cccfd2e",
     "callCount": 427,
     "sendSites": [
       {
@@ -1571,8 +1571,8 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b57ea55fe3d9475485f3c5615b7eecb24aa43eb669ffee20258987d9f0d8f90d",
-    "callsSignature": "edd2e5b8c2fbcb449c8db219007a62116a9a3d1fab91070ae310ac7d4bf32948",
+    "executableSignature": "ae90085c3698c13353e4454680d92c0832af089a8ba9c604893cc67aa601bc63",
+    "callsSignature": "b09bfc499121c3064e07ea651fdd5b0614a8bb2dec31cbbce8b6450f95ae1f2a",
     "callCount": 303,
     "sendSites": [
       {
@@ -1803,7 +1803,7 @@
   },
   "connector/owner-grounding.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "67ab3ffb4829a0fb6165a2f55c1591cd124834f6d69aeab23aafc4f9d6a670bb",
+    "executableSignature": "51d8871b30b2ebec92801a1e5a9387167c7f53e4fe997580dcd2829c5f986ebc",
     "callsSignature": "37f26cb8091843526900149c5b298ccf901f6229c0bdc14aed34426c41b8f6c3",
     "callCount": 74,
     "sendSites": [

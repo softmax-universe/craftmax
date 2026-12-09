@@ -193,9 +193,9 @@ export class Aide2Bridge extends EventEmitter {
   commandCurrent(order) { return order>(this.admittedCommand??0); }
   prepareCommand(snapshot,order=this.beginCommand(),originLive=()=>true) {
     if(!this.commandCurrent(order))throw Error('Owner command superseded; not delivered');
-    const body=this.chatBody,owner=this.chatOwner,epoch=this.epoch,route=this.connector.routes.get(body),thread=this.thread;
-    const custody=Object.freeze({body,owner,epoch,route,thread});
-    const prepared=this.grounding.prepare(body,owner,snapshot,()=>originLive() && this.ready && this.epoch===epoch && this.thread===thread &&
+    const body=this.chatBody,owner=this.chatOwner,epoch=this.epoch,route=this.connector.routes.get(body),thread=this.thread,threadGeneration=this.threadGeneration??0;
+    const custody=Object.freeze({body,owner,epoch,route,thread,threadGeneration});
+    const prepared=this.grounding.prepare(body,owner,snapshot,()=>originLive() && this.ready && this.epoch===epoch && this.thread===thread && (this.threadGeneration??0)===threadGeneration &&
       this.connector.routes.get(body)===route && this.owners.get(body)===owner,custody);
     return {command_id:prepared.command_id,commit:()=>{
       if(!this.commandCurrent(order) || !prepared.commit())return false;
@@ -347,7 +347,7 @@ export class Aide2Bridge extends EventEmitter {
     this.#request('hello', params).then(result => {
       if (this.epoch !== epoch) return;
       if (typeof result?.chat?.thread !== 'string') throw refusal('invalid');
-      if (this.thread !== result.chat.thread) this.chatSeq = 0;
+      if (this.thread !== result.chat.thread) { this.chatSeq = 0; this.threadGeneration=(this.threadGeneration??0)+1; }
       this.thread = result.chat.thread;
       if (Number.isSafeInteger(result.chat.last_seq)) this.chatSeq = Math.max(this.chatSeq, result.chat.last_seq);
       this.ready = true; this.registered = encoded;
