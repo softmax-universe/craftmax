@@ -704,23 +704,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private boolean openingCommand(CommandSender sender, String[] args) {
         StagedOpening next;
         try {
-            if (args.length == 2 && Set.of("all", "none").contains(args[1]))
-                next = new StagedOpening(args[1], 0, Set.of());
-            else if (args.length == 3 && args[1].equals("share"))
-                next = new StagedOpening("share", Integer.parseInt(args[2]), Set.of());
-            else if (args.length >= 3 && args[1].equals("list")) {
-                Set<UUID> owners = new HashSet<>();
-                for (String name : Arrays.copyOfRange(args, 2, args.length)) {
-                    Player player = Bukkit.getPlayerExact(name);
-                    if (player != null) owners.add(player.getUniqueId());
-                    else {
-                        UUID id = UUID.fromString(name);
-                        if (!id.toString().equals(name)) throw new IllegalArgumentException();
-                        owners.add(id);
-                    }
-                }
-                next = new StagedOpening("list", 0, owners);
-            } else throw new IllegalArgumentException();
+            next = HelperCommand.parseOpening(args, Bukkit::getPlayerExact);
         } catch (IllegalArgumentException e) {
             sender.sendMessage("helper: invalid opening; use open all|none|share <0..100>|list <online names or UUIDs>"); return true;
         }
