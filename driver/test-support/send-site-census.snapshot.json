@@ -1123,9 +1123,9 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c512875a2a8ce32941a776b8a780a7cd80d44d807aee17893d012767166c65ba",
-    "callsSignature": "0242982aba88a7802935ee74c520e08057384bd9d500d0d4ff6836d4dbd38899",
-    "callCount": 437,
+    "executableSignature": "823d6ba9c3946a59b910eef28c730de7c5b4e0d252147eeea8f6a780d8793b98",
+    "callsSignature": "11a847b462cfa60254ae7b70c71d947e65d92ac8f0ce4a2fd45c8eb1bcc6c7e7",
+    "callCount": 438,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -1571,8 +1571,8 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a910eb6da3731f77c7c434c92fabff3be13fbb6d83102c8f781ca26ed3dc95c0",
-    "callsSignature": "023ad9b782ddaaf7c47da397871abbed3677fb48a8c3eaa1927714ea81b24daf",
+    "executableSignature": "e2c9c699571ba4955fc2116f902bdb383fe2f9fe139f41c4fd1a6283dc00e7b0",
+    "callsSignature": "79816786b2cae2ca80d675ac03c793d9f993ee85f9520f11fe09f20b7770e07b",
     "callCount": 303,
     "sendSites": [
       {
@@ -1609,7 +1609,7 @@
         "context": "<module>/Connector/#act/checked",
         "callee": "gate.send",
         "type": "CallExpression",
-        "signature": "cae719faf75ef122a299a34f6349c32d302a18e87492ad5657359b6cfcbefd62"
+        "signature": "a00b4c6154f20f8b4e2bf7f9ad93087b6eff075ec343fce740f03296dcc665b6"
       },
       {
         "context": "<module>/Connector/#act/checked",
@@ -1803,9 +1803,9 @@
   },
   "connector/owner-grounding.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "51d8871b30b2ebec92801a1e5a9387167c7f53e4fe997580dcd2829c5f986ebc",
-    "callsSignature": "37f26cb8091843526900149c5b298ccf901f6229c0bdc14aed34426c41b8f6c3",
-    "callCount": 74,
+    "executableSignature": "527e598152cf1244e7dbe0ba2840f1c86951c97754e454264ab379c33e5a55c3",
+    "callsSignature": "73323cef12c69f60ff4caf164101cc9829540677df7e20742f3d8530177ebe85",
+    "callCount": 75,
     "sendSites": [
       {
         "context": "<module>/GroundingCommands/reply/result",
