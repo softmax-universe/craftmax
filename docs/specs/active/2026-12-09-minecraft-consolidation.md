@@ -133,6 +133,11 @@ checkout of another repo beside them.
   the same method as its header describes, and `UPSTREAM_SHA` updated. Its header records that
   coworld-minecraft's `bot/` is retired in favour of CraftMax (its `docs/CRAFTMAX-MIGRATION.md`),
   so this is a frozen naming reference, not a dependency to keep tracking.
+- S8 capture: regenerated at coworld-minecraft `main` commit
+  `f4af93966fa0dd5254a7bec93654a860419f3905`; the evaluated base and ordered skill
+  kind lists are unchanged. `bot/` is retired for server-hosted worlds in favour
+  of CraftMax, as recorded in upstream `docs/CRAFTMAX-MIGRATION.md` §4. This
+  fixture is now frozen; retiring or deleting upstream code is not part of S8.
 
 ### 2.6 Non-Goals
 

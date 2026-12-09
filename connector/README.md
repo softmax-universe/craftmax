@@ -108,13 +108,59 @@ Required invariants:
 - Authorize every server/helper on this Connector for the target workspace.
   A registration is a capability union, NOT a new authorization grant. Never
   share one bridge/Connector with unrelated workspaces or a second lifecycle owner.
-- Every act, pull and cogent chat delivery uses `Connector.act`: advertised body
+- Every world query, act and cogent chat delivery uses `Connector.act`: advertised body
   capabilities, schema/length/deadline limits, pacing, `OwnerTextGate` and Paper
   moderation still apply. No raw adapter-send callback is exposed.
 - Never retry an uncertain action or chat automatically. Relay loss or backend
   presence replacement stops the owned Connector (and thus its adapter session),
   invalidates old replies and discards subscriptions. Reconnect registers fresh
   capabilities; the harness must subscribe again. Disconnect is not world rollback.
+
+### Offline recipe graph and material plans
+
+`mc_recipe` is a local read-only pull sensor, not an actuator or subscription.
+It needs no body and stays advertised without live helpers. Examples:
+
+    pull {sensor: "mc_recipe", args: {item: "stone_bricks"}}
+    pull {sensor: "mc_recipe", args: {item: "lantern", count: 12, mode: "plan"}}
+    pull {sensor: "mc_recipe", args: {recipe: "armor_dye"}}
+
+Item/recipe identifiers accept bare names or `minecraft:` names at this boundary;
+the response uses qualified names. Unknown identifiers fail `not_found`; invalid
+fields/counts fail `invalid`. Count is a total requested quantity, maximum 1,000,000.
+Recipe queries preserve every fixed-output alternative, exact shaped grids,
+resolved tag members, yields, workstations and cooking times. Recipe-ID queries
+also expose native dynamic/smithing definitions without inventing fixed outputs.
+The graph contains all 1,407 vanilla 1.21.8 recipe definitions and 37 referenced
+item tags; `minecraft-data` validates the versioned item registry. See
+[`data/README.md`](data/README.md) for provenance and reproducible generation.
+Server data packs and later game versions are not included.
+
+Required invariant: plans are advisory, not observations, access grants or crafting
+receipts. The sensor performs no adapter request or world mutation. The app-owned
+hello includes the architectural palette and creative-versus-survival guidance.
+Creative direct placement still requires confirmed mode, advertised capability,
+claim/reach and placement-state checks; recipes never imply an actuator exists.
+
+Suggested mechanism: `mode: "plan"` selects a deterministic bounded recipe DAG,
+then calls `minds/crafting/plan.js` with explicitly hypothetical base materials and
+required existing workstations. `plan.status: "planned"` returns dependency-ordered
+steps, `base_materials`, `workstations` and assumptions. It does not use inventory,
+build workstations, mine materials or execute a furnace controller. Whole batches,
+shared surplus and fresh coal per smelt step are conserved. Default plans use
+ordinary stick/torch/nugget and raw-metal recipes rather than equipment recycling;
+compression-cycle resources such as raw metals/coal/wheat are supplied base stock.
+This is neither an alternate-recipe search nor a global minimum-cost optimizer.
+Unsupported component/remainder transformations and unresolved cycles return
+`status: "blocked"`, a blocker and no partial steps.
+
+Override choices with `recipe_choices: {stone_brick_stairs:
+"stone_brick_stairs_from_stone_stonecutting"}` or `ingredient_choices:
+{smelts_to_glass: "red_sand"}` alongside `mode: "plan"`. Tag keys omit `#`;
+values must be real members, recipe outputs must match their keys, and cycles are
+rejected. Planning supports plain-stack crafting, furnace smelting and stonecutting;
+other recipe kinds remain queryable. The underlying planner still accepts only
+trusted snapshots and never normalizes its own literal item identifiers.
 
 Suggested embedding (the host supplies authenticated configuration and text context):
 

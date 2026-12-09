@@ -71,7 +71,8 @@ export function planCraftChain({ goal, inventory = [], chests = [], workstations
       check(r.ingredients.length > 0, `${field}.ingredients`);
       r.ingredients.forEach((v, j) => amount(v, `${field}.ingredients[${j}]`));
       check((r.kind === 'craft' && [null, 'crafting_table'].includes(r.workstation) &&
-        !Object.hasOwn(r, 'fuel')) || (r.kind === 'smelt' && r.workstation === 'furnace'), field);
+        !Object.hasOwn(r, 'fuel')) || (r.kind === 'smelt' && r.workstation === 'furnace') ||
+        (r.kind === 'stonecut' && r.workstation === 'stonecutter' && !Object.hasOwn(r, 'fuel')), field);
       if (r.kind === 'smelt') {
         check(exact(r.fuel, ['item', 'count', 'batches']) && itemName(r.fuel.item) &&
           positive(r.fuel.count) && positive(r.fuel.batches), `${field}.fuel`);
@@ -111,7 +112,7 @@ export function planCraftChain({ goal, inventory = [], chests = [], workstations
     const stationIds = new Set();
     for (const [i, station] of workstations.entries()) {
       check(exact(station, ['id', 'type', 'authorized', 'inClaim']) && id(station.id) &&
-        ['crafting_table', 'furnace'].includes(station.type) && !stationIds.has(station.id),
+        ['crafting_table', 'furnace', 'stonecutter'].includes(station.type) && !stationIds.has(station.id),
       `workstations[${i}]`);
       stationIds.add(station.id);
     }
