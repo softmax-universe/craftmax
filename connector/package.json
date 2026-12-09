@@ -3,7 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=22"},
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "it": "node --test test/reconnect.test.mjs test/mesh.test.mjs",
@@ -13,5 +15,8 @@
     "paper:restart": "node paper/restart.mjs",
     "paper:faults": "node --test --test-concurrency=1 paper/faults.test.mjs"
   },
-  "dependencies": {"ws": "8.23.1"}
+  "dependencies": {
+    "minecraft-data": "3.119.0",
+    "ws": "8.23.1"
+  }
 }
