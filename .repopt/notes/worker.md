@@ -1,9 +1,9 @@
 # Worker notes
-- Owner snapshot v1/query: `docs/interface.md`. Never use cached/client pose for commands. Refresh SDK file dependency after generation (`npm --prefix driver ci`), never during consumer tests.
-- Deck boundary/Paper commands: `connector/paper/command-deck.md`. Close setup driver before deck launch; recorded Pi transport replaces inference only, never dispatch/receipts/world observations.
-- Usage: `minds/model-port/USAGE.md`; meter provider boundaries, preserve replay; run its probes and `quickstart-usage-package.test.mjs`. Align Docker allowlist/writable `/usage`.
+- Owner snapshot: `docs/interface.md`; fresh adapter pose only; refresh SDK before consumers.
+- Deck: `connector/paper/command-deck.md`; close setup driver. Recorded Pi≠world evidence.
+- Usage: `minds/model-port/USAGE.md`; meter providers, preserve replay; test package + Docker `/usage`.
 
-- Deck outcomes: shared `examples/aide-command-deck/outcome.mjs`; inner adapter status controls success, never RPC admission/follow-start. Test streamed/boot chips; keep code/note visible.
+- Deck outcomes: shared `examples/aide-command-deck/outcome.mjs`; inner adapter status, not RPC/follow-start, controls success. Test streamed/boot chips and visible code/note.
 
 ## Required invariants
 
@@ -49,15 +49,15 @@
 - Basement/cargo/mesh: `project.md`, `minds/core/basement.README.md`; distinct `--only basement|owner-team|basement-owner|golem` exams. Collective empty audit=0/dismiss extra body. `adapter/fixture-terrain.md`: shadows≠digs/items, no runtime RCON excavation/crash recovery. `minds/core/walk-haul.README.md`: FULL inventory each transfer; `--only walk-haul` nine-slot level cargo, not basement/mesh. Golem: `docs/demo/adapter.md`.
 - `connector/README.md`: `--suite wire-log` final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples. Hour (`#actual-wall-hour-measurement`): `paper:hour`3600s/`verify-hour.mjs`, smoke≠hour; detached durable host/every-exit raw evidence commit/push, not worker lease; no text bypass/retry.
 
-- Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`; reports in `project.md`. Trusted journals/digests, refusals≠job failures; withhold prose, roof capture≠operator/world replay. Fleet roster/route/generation fences, watchdog<=10s/1s;1,000 simulated≠Paper/model. Fixed load stops≠jobs/halt, short≠24h. On-call reference/staging owner-descoped/proposal unagreed; never auto-release incidents. README/tags/assets≠certification; release dry-run default; Java tests need driver+connector deps.
+- Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`; reports `project.md`. Trusted journals, refusals≠job failures; no prose. Preserve fleet roster/route/generation fences, watchdog<=10s/1s. Simulation≠Paper/model; fixed stops≠jobs/halt, short≠24h. Never auto-release incidents; on-call owner scope remains unagreed. Docs≠certification; release dry-run default; Java needs driver+connector deps.
 
-- Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
+- Deck tests: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4: `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept RPC replies before forwarding; pin thread/body/owner.
 
 ## Suggested mechanisms
 
 - Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs` proves isolated imports, bundled SDK, checksum/bin health/refusal (Node24+). Pack tracked source and recipe dependencies; preserve host links/text-ledger paths. Test advertised sensors through CogentLink: mc_recipe sends no world acts. Keep exported `cogentGuides` verbatim in `docs/cogent-guide.md`.
 - Coglet village CI runs only for `coglets/`, `driver/`, `connector/`, `minds/`, `spec/` or its workflow; use manual dispatch for other changes. Keep Rust cache targets aligned with `check.py` (local-runtime and the SDK qualifier share `host/target`).
-- CB-3 local `mc_build`: `connector/creative-build.README.md` owns approval/digest/lease and paginated receipt semantics. Configure trusted `buildApproval`; never admit model-minted approvals. Reserve saturated-cache Stop per body; retain failed IDs but permit bounded fresh recovery. Serialize ordinary endpoint deliveries across bodies; Stop bypasses held work. Run connector/driver creative-build tests and owned Paper `--suite build`; fixture queries also respect Connector pacing.
+- CB-3: `connector/creative-build.README.md` owns approval/digest/lease/pagination. Trusted approval only; reserve saturated-cache Stop, retain failed IDs, allow bounded fresh recovery. Serialize endpoint deliveries except Stop. Run connector/driver tests + Paper `--suite build`; pace fixture queries.
 
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).
 - `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`; `node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/`; `node evals/villager/run.mjs` (minds deps/offline guard), coordinate-backed directions/citations required.
