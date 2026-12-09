@@ -101,6 +101,7 @@ class CallbackParityRegressionTest {
         r.opening(new StagedOpening("all",0,Set.of()));r.connection=null;assertEquals("disconnected",stop().code());
     }
     @Test void delegatedQueryRetryCannotRefreshPrivateStateButOrdinaryRefreshStillRuns() {
+        r.state.helpers.put(b.helper.id(),b.helper);when(r.endpoint.statePerSMax()).thenReturn(20);
         var session=new Session(r);var results=new ArrayList<Result>();
         var action=new Action("private-query","mc.query",b.helper.id(),5,Map.of("what","owner"),Map.of("player","p_delegate","epoch","fixture-epoch"));
         clearInvocations(r.endpoint,p);

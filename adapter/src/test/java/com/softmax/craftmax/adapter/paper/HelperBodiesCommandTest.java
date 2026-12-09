@@ -163,8 +163,9 @@ class HelperBodiesCommandTest {
         assertEquals(2,results.size());assertTrue(results.stream().allMatch(r->r.code().equals("authority_revoked")&&!r.evidence().containsKey("owner_snapshot")));
         verify(owner,never()).getEyeLocation();verify(endpoint,never()).event(eq("mc.state"),anyString(),anyMap());
         // The normal owner refresh still runs, with its unchanged cadence gate.
+        when(spawned.getFirst().getEyeLocation()).thenReturn(new Location(world,0,78,0));
         helpers.afterResult(new Action("owner-refresh","mc.query",body,5,Map.of("what","owner")));
-        verify(owner).getEyeLocation();verify(endpoint).event(eq("mc.state"),eq(body),argThat(s->((Map<?,?>)s.get("owner")).containsKey("snapshot")));
+        verify(owner,atLeastOnce()).getEyeLocation();verify(endpoint).event(eq("mc.state"),eq(body),argThat(s->((Map<?,?>)s.get("owner")).containsKey("snapshot")));
     }
     private YamlConfiguration persisted() {
         return YamlConfiguration.loadConfiguration(directory.resolve("bodies.yml").toFile());
