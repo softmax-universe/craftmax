@@ -13597,6 +13597,102 @@
       }
     ]
   },
+  "evals/stories/product-job-branches-contract.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "a652211ba8511d54afe9c1fcf3a9c7bdcbc8b05a9ae54be46c043a5970316a90",
+    "callsSignature": "775e9bb0a4c5a81fbc73f4a7f043df11abe09e43f81c53da986533d8d4c1f00a",
+    "callCount": 71,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      }
+    ]
+  },
+  "evals/stories/product-job-branches.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "1a9d228171ae8d3b5a8f252bf32890d6d02b3879f4ebba9a2f4730f9052ec348",
+    "callsSignature": "ceea4c47029d19a12870cf3683577e45b7d1e671c6cd6814527e67634401c434",
+    "callCount": 150,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "54efaa958ff61476030ab3a4f76979bf19001c3aed6591925f4160f38c480e27"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:os",
+        "target": null,
+        "signature": "7feec8828b72129b01f3acc6902a89b084d0594cda59c6e36d59c1c2e2704329"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./product-fixture.mjs",
+        "target": "evals/stories/product-fixture.mjs",
+        "signature": "b24295332a42e62832c6ad6cb7fb27024c7222cbe770d7feea9307b7fec9f853"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/owner.mjs",
+        "target": "driver/src/owner.mjs",
+        "signature": "a16d6c10e5724f9c1df33060f0b4b6ba6997d801517efa3971424a848c726c7e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/conformance/fixture.mjs",
+        "target": "driver/conformance/fixture.mjs",
+        "signature": "b2a07c88a63186fa5d86c318ac8c7d95cae2c7c31180ef7a34e39331aeaf41b7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/conformance/blocks-fixture.mjs",
+        "target": "driver/conformance/blocks-fixture.mjs",
+        "signature": "a7e96b136a3a20c249e8ef21f07b7a8398e3ba846efbbb3d9c1388976665e41c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/conformance/haul-owner-fixture.mjs",
+        "target": "driver/conformance/haul-owner-fixture.mjs",
+        "signature": "e1852480005cb6e6dab3cc61da45241c8d66d38eb4cfeda91768f84ea00293fd"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./story-wire-trace.mjs",
+        "target": "evals/stories/story-wire-trace.mjs",
+        "signature": "bf2a51f411195b60e3e0e57b8ca1cf73dd9b1890b1b6780c20ab26922929b892"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./product-job-branches-contract.mjs",
+        "target": "evals/stories/product-job-branches-contract.mjs",
+        "signature": "51f84646e008177623e5b7a40e3fcf4949c592d0f6a84c509fcabc679a5825c3"
+      }
+    ]
+  },
   "evals/stories/product-job-contract.mjs": {
     "classification": "fixture-only",
     "executableSignature": "bf23d76ec632b5f99d3cd0f3e68d87b06dcfe7d62fb2bea08e7cbe64ee0c45ac",
