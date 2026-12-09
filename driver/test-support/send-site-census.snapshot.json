@@ -7503,8 +7503,8 @@
   },
   "driver/src/mind-hosts.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "227a14de3c95fe1ea1933bca64b221ecd939b7a821b0b8ee3ae10f140dc08f0c",
-    "callsSignature": "4398d4ec7f50230418df1b5f26f59b9c5f28da1ab0ccdad1bd561a3fe1a36ead",
+    "executableSignature": "54d2b9a34871238f97a962b79c7e985f681a69588c806442449dbc9735e192ca",
+    "callsSignature": "61cc0fe059b450f244b21604949a5a8ea19a019671fd2a098f384cbf7bcaf557",
     "callCount": 197,
     "sendSites": [
       {
@@ -7585,15 +7585,15 @@
   },
   "driver/src/native-tasks.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b7f1de58887db4c9409d3246631e6d094078f7352f28d72a98b786969573bf1e",
-    "callsSignature": "8c046d7cbe251fde641ed3fbed5b2dc3367fb7787d50e351808672d7e40c3dfc",
-    "callCount": 32,
+    "executableSignature": "1692649e7d144763a8a0e670208654c82b4e7b5d8865479804482ae8d43d8f81",
+    "callsSignature": "86d65be91c4a68ffcc72b31af2fa80080a585dc933f65a1da95f46f35e8c7371",
+    "callCount": 34,
     "sendSites": [
       {
         "context": "<module>/NativeTasks/socketClass/send/result",
         "callee": "super.send",
         "type": "CallExpression",
-        "signature": "47aebd53269d39fea27f64ffa8a891f8929f512106127ce98a8b618a56709435"
+        "signature": "113d0beb111dda23d1c087331ff1f4e7a26b6e0a19fc5b613a06c3108a9036d6"
       }
     ],
     "imports": [

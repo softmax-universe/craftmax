@@ -771,3 +771,48 @@ test('native departure revokes speech, away and physical generation until fresh 
  a.observe(event('body.appeared','minor',4));
  assert.notEqual(a.physical(body).generation,generation);assert.notEqual(a.context(body).custody,custody);
 });
+
+for(const dataClass of ['minor','adult'])for(const durable of [false,true])
+test(`native stuck mining ${dataClass}/${durable?'memory':'direct'} stops its unwrapped in-flight action`,async t=>{
+ const f=await fixture(t,dataClass);let original;
+ f.respond=m=>{
+  if(m.method==='mc.query')return {status:'done',code:'queried',note:'',evidence:m.params.args.what==='inventory'
+   ?{what:'inventory',inventory:[]}:{what:'nearest_blocks',blocks:[{pos:{x:1,y:78,z:1},block:'minecraft:dirt'}]}};
+  return {status:'done',code:'shown',note:'',evidence:{shown:m.params.args.text,moderation:'passed'}};
+ };
+ f.onFrame=(ws,m)=>{
+  if(m.method==='mc.goto'){
+   original=m;const stuck=event('mc.stuck',dataClass,++f.seq);stuck.params.data.task=m.id;
+   ws.send(JSON.stringify(stuck));return true;
+  }
+  if(m.method==='mc.stop'){
+   ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'stopped',note:'',evidence:{cancelled:original.id}}}));
+   ws.send(JSON.stringify({jsonrpc:'2.0',id:original.id,result:{status:'failed',code:'interrupted',note:'',evidence:{}}}));return true;
+  }
+ };
+ const r=await subprocess(f,['--input-type=module','-e',`
+  import assert from 'node:assert/strict';
+  import {AgentSession} from './driver/src/agent-session.mjs';
+  const s=await new AgentSession().connect();try{
+   await s.events({op:'body.appeared',wait_s:2});
+   const h=await s.createMindHost(s.body(),{durable:${durable},claim:{min:{x:-8,y:60,z:-8},max:{x:15,y:110,z:15}},reach:4});
+   const out=await h.start({id:'stuck-mine',kind:'mine',params:{box:{min:{x:1,y:78,z:1},max:{x:1,y:78,z:1}},drops_to:{x:3,y:78,z:1}}});
+   assert.equal(out.status,'needs-help');
+  }finally{s.close();}
+ `]);
+ assert.equal(r.code,0,r.err);
+ assert.deepEqual(f.frames.map(m=>m.method),['mc.query','mc.query','mc.goto','mc.stop','mc.reply']);
+ assert.equal(f.frames.at(-1).params.args.text,'Mining stopped with unconfirmed progress. Can you check the area and held items?');
+});
+
+test('native receive observer leaves malformed null to controlled SDK rejection',async t=>{
+ const f=await fixture(t,'minor');f.onFrame=(ws,m)=>{ws.send('null');return true;};
+ const r=await subprocess(f,['--input-type=module','-e',`
+  import assert from 'node:assert/strict';
+  import {AgentSession} from './driver/src/agent-session.mjs';
+  const s=await new AgentSession().connect();try{
+   await s.events({op:'body.appeared',wait_s:2});
+   await assert.rejects(s.request('mc.query',s.body(),{what:'inventory'},1),/off-spec/);
+  }finally{s.close();}
+ `]);assert.equal(r.code,0,r.err);assert.deepEqual(f.frames.map(m=>m.method),['mc.query']);
+});

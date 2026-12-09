@@ -60,3 +60,30 @@ AST census generation was inspected as parsed data: exactly one added module
 site); exactly three changed existing modules (AgentSession, DirectMindHost,
 TextAuthority); zero removals/classification changes. No fixture or legacy import
 became product reachable. Snapshot refresh alone is not independent approval.
+
+## Scoped cold review and correction
+
+Independent read-only exact `8113f8b8a34d105ed237418676406ea7c28d59a3`
+review returned REQUEST_CHANGES, not approval. It reproduced two real defects:
+mining uses an unwrapped in-flight action so its native stuck was ignored, and
+the pre-validation socket listener crashed on parsed JSON null. Both are fixed:
+the host checks wrapped or direct active actions after catching up context, and
+both raw-frame observers guard object shape before dereferencing. Four additional
+actual-product/socket mining controls cover minor/adult and direct/durable;
+one null-frame product-session control proves ordinary SDK off-spec rejection
+and cleanup rather than an uncaught process crash. Existing callback signatures
+are preserved; the new source explicitly opts into JS checking.
+
+After correction: the native product-focused suite passes10/10, zero skips;
+native-task/mind-host/product-mine plus map/readiness tests pass86/86, zero skips;
+driver typecheck passes. No independent approval of this corrected final source
+or the full D2 PR is claimed. No `repopt review-bundle` was invoked, so there is
+no inline-bundle verdict to record. Final exact-head independent review remains
+required before landing.
+
+Clean full guarded minds completed1420/1420 with zero skips; clean full evals
+completed726 total/725 passed/zero failures/one existing skip. These full runs
+preceded the two corrections above and are not final-tree universal acceptance.
+First full driver completed1832 total/1830 passed/one failed/one existing skip:
+the new source lacked its mandatory JS-checking marker. The marker is corrected
+and full driver is being rerun; that failed run is not relabelled a pass.

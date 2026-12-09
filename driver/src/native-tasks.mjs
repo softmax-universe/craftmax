@@ -1,3 +1,4 @@
+// @ts-check
 // Product-only wire/logical correlation. This does not send, admit, retry or
 // authorize an action. A queued action is not a running native task.
 import {WebSocket} from 'ws';
@@ -9,16 +10,16 @@ export class NativeTasks {
   socketClass() {
     const tasks=this;
     return class extends WebSocket {
-      constructor(...args){
-        super(...args);
+      constructor(url,options){
+        super(url,options);
         // Install before the SDK's trace/notification handlers. Late terminals
         // retire tasks synchronously, not in an await continuation afterwards.
         this.on('message',raw=>tasks.#incoming(this,raw));
       }
-      send(data,...args) {
+      send(data,options=undefined,callback=undefined) {
         // The SDK has already done final admission. Record commitment only after
         // the real socket accepted the frame; trace/admit callbacks are too early.
-        const result=super.send(data,...args);
+        const result=super.send(data,options,callback);
         tasks.#committed(this,data);
         return result;
       }
@@ -38,11 +39,13 @@ export class NativeTasks {
   #committed(socket,raw) {
     if(socket.readyState!==WebSocket.OPEN)return;
     let frame;try{frame=JSON.parse(String(raw));}catch{return;}
+    if(!frame || typeof frame!=='object' || Array.isArray(frame))return;
     const e=this.#pending.get(frame.id);
     if(e && frame.method==='mc.goto' && frame.params?.body===e.body)e.socket=socket;
   }
   #incoming(socket,raw){
     let m;try{m=JSON.parse(String(raw));}catch{return;}
+    if(!m || typeof m!=='object' || Array.isArray(m))return;
     if(m.id!==undefined && (m.result || m.error)){
       const e=this.#pending.get(m.id);
       if(e?.socket===socket)this.#pending.delete(m.id);

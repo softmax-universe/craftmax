@@ -152,9 +152,11 @@ export class DirectMindHost {
   // Only AgentSession's private, actually-sent wire task mapping calls this.
   // Public notification ingress deliberately does not accept logical IDs.
   nativeStuck(event) {
-    if(this.#closed || this.#context(this.#body)?.custody!==this.#custody
+    const c=this.#context(this.#body);
+    const pending=this.#memory.inFlight;
+    if(this.#closed || c?.custody!==this.#custody
       || event.body!==this.#body || event.kind!=='mc.stuck'
-      || this.#memory.inFlight?.action?.correlation_id!==event.correlation_id)return;
+      || (pending?.action??pending)?.correlation_id!==event.correlation_id)return;
     const out=this.#advance(clone(event));
     if(out.actions.length){
       const task=this.#effects(out.actions).catch(e=>{this.#fault=e;this.close();})
