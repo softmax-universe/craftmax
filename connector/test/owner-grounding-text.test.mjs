@@ -6,6 +6,10 @@ import {join} from 'node:path';
 import {Connector} from '../index.mjs';
 import {GroundingCommands,freshOwnerCommand} from '../owner-grounding.mjs';
 import {Aide2Bridge} from '../aide2.mjs';
+import {localRelay} from '../local-relay.mjs';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
+import WebSocket from 'ws';
 import {endpoint,until,bodyId} from './endpoint.mjs';
 import {snapshot} from './owner-grounding-recording.mjs';
 const owner='p_owner1',body=bodyId(1);
@@ -101,6 +105,30 @@ for(const change of ['none','readiness','thread'])test(`Deck grounding retains o
     assert.equal(result.source,'local');assert.equal(result.result.code,'text_safety_error');
     assert.equal(f.e.applications.filter(a=>a.method==='mc.reply').length,0);
   }
+});
+test('real local relay close synchronously fences final native reply while bridge stays ready',async t=>{
+  let relay,reached=false;
+  const f=await setup(t,'minor',e=>{if(e.direction==='to_adapter'&&e.message.method==='mc.reply'){reached=true;relay.close();assert.equal(relay.ready,false);}});
+  const server=createServer();await once(server.listen(0,'127.0.0.1'),'listening');t.after(()=>server.close());
+  const workspace='grounding-proof',token='fixture-only',url=`ws://127.0.0.1:${server.address().port}/v2/workspaces/${workspace}/aide/2/`;
+  relay=localRelay(server,workspace,token);t.after(()=>relay.close());
+  const backend=new WebSocket(url+'backend','aide.2'),frontend=new WebSocket(url+'frontend','aide.2');
+  let bound=false;frontend.on('message',raw=>{if(JSON.parse(String(raw)).binding)bound=true;});
+  t.after(()=>{backend.terminate();frontend.terminate();});
+  backend.on('message',raw=>{const f=JSON.parse(String(raw));if(f.message?.method==='hello')backend.send(JSON.stringify({frontend_id:f.frontend_id,message:{jsonrpc:'2.0',id:f.message.id,result:{chat:{thread:'one'}}}}));});
+  await Promise.all([once(backend,'open'),once(frontend,'open')]);backend.send(JSON.stringify({auth:{token}}));frontend.send(JSON.stringify({auth:{token}}));
+  await until(()=>bound);frontend.send(JSON.stringify({jsonrpc:'2.0',id:'hello-proof',method:'hello',params:{app:{id:'craftmax'}}}));
+  await until(()=>relay.ready);
+  f.e.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:m.method==='mc.query'
+    ?{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:snapshot}}
+    :{status:'done',code:'shown',note:'',evidence:{shown:m.params.args.text,moderation:'passed'}}}));
+  const bridge={connector:f.c,ready:true,epoch:1,thread:'one',chatBody:body,chatOwner:owner,
+    bodies:new Map([[body,{owner:{player:owner}}]]),owners:new Map([[body,owner]]),grounding:f.commands};
+  for(const method of ['beginCommand','commandCurrent','prepareCommand'])bridge[method]=Aide2Bridge.prototype[method];
+  const command=await freshOwnerCommand({connector:f.c,bridge,relay,body,owner});let id;
+  command.send(c=>{id=c.command_id;});await f.pace();const result=await f.reply(id,'block');
+  assert.equal(reached,true);assert.equal(bridge.ready,true);assert.equal(result.source,'local');
+  assert.equal(f.e.applications.filter(a=>a.method==='mc.reply').length,0);
 });
 test('forged host option cannot grant a model coordinate phrase',async t=>{
   const f=await setup(t);

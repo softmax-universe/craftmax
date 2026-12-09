@@ -31,7 +31,8 @@ test('Paper deictic commands: exact dig, come, face pillar, no-target ask; game 
     textSafety:{root:textRoot,context:body=>({owner:f.data.owner.player,custody:`proof:${body}:${bridge.epoch}`,
       available:body===f.body && bridge.ready,policy:{data_class:f.data.owner.data_class,
         owner_online:bridge.states.get(body)?.data.owner.online===true,reply_allowed:true,mode:'strict-allowlist'}})}});
-  const bridge=new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:f.body,chatOwner:f.data.owner.player});
+  const bridge=new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:f.body,chatOwner:f.data.owner.player,
+    ownerChat:{send:p=>relay.request('chat.send',p),live:t=>relay.ready && relay.thread===t}});
   const backend=new WebSocket(origin.replace('http:','ws:')+`/v2/workspaces/${workspace}/aide/2/backend`,'aide.2');
   const received=[],answers=[],pending=new Map();let frontend;
   const send=m=>backend.send(JSON.stringify({frontend_id:frontend,message:m}));

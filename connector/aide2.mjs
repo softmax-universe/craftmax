@@ -164,7 +164,7 @@ export class Aide2Bridge extends EventEmitter {
   #token;
   constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
     reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024,
-    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval }) {
+    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval, ownerChat }) {
     super();
     this.url = relayURL(platformURL, workspaceId);
     if (typeof token !== 'string' || !token || /\s/.test(token)) throw Error('invalid relay credential');
@@ -175,6 +175,8 @@ export class Aide2Bridge extends EventEmitter {
     if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
     Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
     if(buildApproval !== undefined && typeof buildApproval !== 'function')throw Error('invalid build approval port');
+    if(ownerChat!==undefined && (typeof ownerChat?.send!=='function' || typeof ownerChat?.live!=='function'))throw Error('invalid owner chat port');
+    this.ownerChat=ownerChat;
     this.clears=new AreaClears(connector);
     this.buildApproval=buildApproval;
     this.builds=buildApproval ? new CreativeBuilds(connector,buildApproval) : null;
@@ -244,6 +246,14 @@ export class Aide2Bridge extends EventEmitter {
     const text = JSON.stringify(frame);
     if (this.ws?.readyState !== WebSocket.OPEN || Buffer.byteLength(text) > Math.min(this.maxBytes ?? 1_048_576, 1_048_576) || this.ws.bufferedAmount + Buffer.byteLength(text) > 1_048_576) throw refusal('closed');
     this.ws.send(text);
+  }
+  #ownerChat(params,commit) {
+    if(!this.ownerChat)return this.#request('chat.send',params,commit);
+    try {
+      const completion=Promise.resolve(this.ownerChat.send(params));
+      if(!commit()){completion.catch(()=>{});throw refusal('closed');}
+      return completion;
+    } catch(e) {return Promise.reject(e);}
   }
   #request(method, params, onSent=()=>{}) {
     if (this.pending.size >= this.maxRequests) return Promise.reject(refusal('busy'));
@@ -511,11 +521,14 @@ export class Aide2Bridge extends EventEmitter {
     if (method === 'body.appeared' || method === 'body.gone') this.#register();
     if (method === 'mc.heard' && params.body === this.chatBody && params.data.player === this.chatOwner && this.owners.get(params.body) === this.chatOwner && this.ready) {
       // Adapter-origin addressed owner chat only. Never buffer/replay while absent.
-      const command=this.prepareCommand(params.data.owner_snapshot ?? null);
-      this.#request('chat.send', { text: params.data.text, context: { body: params.body, owner: this.chatOwner, server, at: params.at,
+      try {
+      const thread=this.thread;
+      const command=this.prepareCommand(params.data.owner_snapshot ?? null,undefined,()=>!this.ownerChat || this.ownerChat.live(thread));
+      this.#ownerChat({ text: params.data.text, context: { body: params.body, owner: this.chatOwner, server, at: params.at,
         owner_snapshot: structuredClone(params.data.owner_snapshot ?? null),
         command_id:command.command_id } },command.commit)
         .catch(e => this.emit('status', { state: 'chat-not-delivered', code: e.code }));
+      } catch(e) {this.emit('status',{state:'chat-not-delivered',code:e.code});}
     }
   }
   #push(sensor) {
