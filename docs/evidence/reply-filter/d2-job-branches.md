@@ -165,6 +165,14 @@ and doctor --run-probes --quiz123checks passed. The correctly named focused
 guarded away/limits/recovery run completed55total/54pass/1cancelled: recovery
 mine hit its unchanged180s timeout. No full minds pass is inferred from it.
 
+Final settlement: the full serial guarded minds rerun was explicitly stopped
+at wrap-up before completion. It is NOT a full pass and must be cleanly rerun;
+the earlier full/focused failures remain above. The new helper semantic source
+has no minds/driver production edits. Adapter `./gradlew --no-daemon jar` and
+`./gradlew --no-daemon test` both completed successfully with the pinned JDK;
+the test job exited0 before settlement. All owned Paper batches are stopped
+and registered test jobs were either completed or explicitly terminated.
+
 Fresh origin/main9bc1be5 was fetched but not integrated. Historical capture
 identities are preserved; assembled-main current-source qualification remains
 required. Six required main checks were read back as regression-gate,
