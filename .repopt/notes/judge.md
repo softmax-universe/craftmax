@@ -64,6 +64,8 @@
 - Readiness: a passing legacy YAML runner is not product custody. Require explicit reviewed product readiness plus every selected ID under both classes with zero skips; default story-map CLI fails known deferrals before starting Paper. Preserve all exact remaining IDs on partial closeout.
 
 
+- Creative figures: use `minds/test/creative-design.test.js`; reject one-box/all-one-material cow and deleted legs/head/wings/canopy/back, not just changed render hashes. Draft palette IDs do not imply executor acceptance, stock or approval; verify explicit-origin conversion and revision/bill tamper controls.
+
 ## Required owner delivery
 
 - Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring is not real Paper proof; no partner approval prerequisite (David authorization).

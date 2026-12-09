@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "parts": [
+    {
+      "id": "leg-0",
+      "op": "box",
+      "min": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2,
+        3,
+        2
+      ],
+      "block": "minecraft:deepslate"
+    },
+    {
+      "id": "leg-1",
+      "op": "box",
+      "min": [
+        8,
+        0,
+        0
+      ],
+      "size": [
+        2,
+        3,
+        2
+      ],
+      "block": "minecraft:deepslate"
+    },
+    {
+      "id": "leg-2",
+      "op": "box",
+      "min": [
+        0,
+        0,
+        4
+      ],
+      "size": [
+        2,
+        3,
+        2
+      ],
+      "block": "minecraft:deepslate"
+    },
+    {
+      "id": "leg-3",
+      "op": "box",
+      "min": [
+        8,
+        0,
+        4
+      ],
+      "size": [
+        2,
+        3,
+        2
+      ],
+      "block": "minecraft:deepslate"
+    },
+    {
+      "id": "torso",
+      "op": "ellipsoid",
+      "min": [
+        -1,
+        2,
+        -1
+      ],
+      "size": [
+        12,
+        6,
+        8
+      ],
+      "block": "minecraft:emerald_block"
+    },
+    {
+      "id": "neck",
+      "op": "cone",
+      "min": [
+        8,
+        5,
+        1
+      ],
+      "size": [
+        5,
+        7,
+        4
+      ],
+      "block": "minecraft:emerald_block"
+    },
+    {
+      "id": "head",
+      "op": "box",
+      "min": [
+        9,
+        10,
+        1
+      ],
+      "size": [
+        6,
+        3,
+        4
+      ],
+      "block": "minecraft:emerald_block"
+    },
+    {
+      "id": "snout",
+      "op": "box",
+      "min": [
+        14,
+        10,
+        1
+      ],
+      "size": [
+        3,
+        2,
+        4
+      ],
+      "block": "minecraft:deepslate"
+    },
+    {
+      "id": "tail",
+      "op": "line",
+      "from": [
+        0,
+        4,
+        3
+      ],
+      "to": [
+        -8,
+        7,
+        3
+      ],
+      "block": "minecraft:emerald_block"
+    },
+    {
+      "id": "wings",
+      "op": "group",
+      "children": [
+        {
+          "id": "wing-inner",
+          "op": "box",
+          "min": [
+            2,
+            6,
+            6
+          ],
+          "size": [
+            5,
+            1,
+            4
+          ],
+          "block": "minecraft:deepslate"
+        },
+        {
+          "id": "wing-tip",
+          "op": "box",
+          "min": [
+            3,
+            7,
+            10
+          ],
+          "size": [
+            3,
+            1,
+            4
+          ],
+          "block": "minecraft:deepslate"
+        }
+      ],
+      "mirror": {
+        "axis": "z",
+        "at": 3,
+        "keep": true
+      }
+    },
+    {
+      "id": "eye",
+      "op": "box",
+      "min": [
+        13,
+        12,
+        0
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:gold_block"
+    }
+  ]
+}
