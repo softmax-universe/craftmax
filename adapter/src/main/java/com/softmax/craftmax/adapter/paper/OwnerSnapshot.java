@@ -31,11 +31,9 @@ final class OwnerSnapshot {
         result.put("pitch",(double)feet.getPitch());
         result.put("look",xyz(look.getX(),look.getY(),look.getZ()));
         World world = player.getWorld();
-        double loadedDistance = loadedRayDistance(world,eye,look);
-        // CraftWorld uses OUTLINE + CollisionContext.empty() when ignorePassableBlocks is false.
-        // Keep the native selectable shape (flowers, torches, etc.), not collision boxes.
-        var ray = loadedDistance <= 0 ? null
-            : world.rayTraceBlocks(eye,look,loadedDistance,FluidCollisionMode.NEVER,false);
+        var traced = trace(world,eye,look);
+        double loadedDistance = traced.distance();
+        var ray = traced.hit();
         var hit = ray == null ? null : ray.getHitBlock();
         double distance = hit == null ? loadedDistance : ray.getHitPosition().distance(eye.toVector());
         Map<String,Object> block = hit == null ? null : block(hit);
@@ -63,13 +61,28 @@ final class OwnerSnapshot {
      * computation can consult adjacent blocks, and the entity ray queries an AABB, not
      * just the cells on the line. Unknown terrain terminates visibility, never skips it.
      */
+    private static LoadedOutline.Ray trace(World world, Location eye, Vector look) {
+        if (world.getClass().getName().startsWith("org.bukkit.craftbukkit.")) {
+            // The rectangle is needed by the entity broadphase, but block shapes
+            // read through a guarded native view: no speculative neighbour halo.
+            return LoadedOutline.trace(world,eye,look,loadedRayDistance(world,eye,look,0));
+        }
+        // Non-CraftWorld API implementations have no qualified native block view.
+        // Retain the safe conservative public-API path, never an unguarded ray.
+        double distance=loadedRayDistance(world,eye,look);
+        return new LoadedOutline.Ray(distance<=0?null:
+            world.rayTraceBlocks(eye,look,distance,FluidCollisionMode.NEVER,false),distance);
+    }
     static double loadedRayDistance(World world, Location eye, Vector look) {
+        return loadedRayDistance(world,eye,look,1);
+    }
+    static double loadedRayDistance(World world, Location eye, Vector look, int halo) {
         // Native traversal also nudges the start backwards. At an integral eye
         // coordinate that can visit the previous cell and then read its neighbours.
         int startX = (int)Math.floor(eye.getX() - look.getX()*1e-5);
         int startZ = (int)Math.floor(eye.getZ() - look.getZ()*1e-5);
         int x = eye.getBlockX(), z = eye.getBlockZ();
-        if (!loadedRectangle(world,startX,startZ,x,z)) return 0;
+        if (!loadedRectangle(world,startX,startZ,x,z,halo)) return 0;
         int stepX = (int)Math.signum(look.getX()), stepZ = (int)Math.signum(look.getZ());
         double deltaX = stepX == 0 ? Double.POSITIVE_INFINITY : 1 / Math.abs(look.getX());
         double deltaZ = stepZ == 0 ? Double.POSITIVE_INFINITY : 1 / Math.abs(look.getZ());
@@ -83,7 +96,7 @@ final class OwnerSnapshot {
             // Include both cells at exact corner crossings.
             if (nextX == boundary) { x += stepX; nextX += deltaX; }
             if (nextZ == boundary) { z += stepZ; nextZ += deltaZ; }
-            if (!loadedRectangle(world,startX,startZ,x,z)) {
+            if (!loadedRectangle(world,startX,startZ,x,z,halo)) {
                 // Native voxel traversal nudges the endpoint (~range * 1e-7).
                 // Stay inside the checked prefix even at integral/negative borders.
                 return Math.max(0,Math.min(6,boundary - 1e-5));
@@ -93,12 +106,11 @@ final class OwnerSnapshot {
     }
     static org.bukkit.util.RayTraceResult legacyRay(Player player) {
         var eye=player.getEyeLocation(); var look=eye.getDirection();
-        double distance=loadedRayDistance(player.getWorld(),eye,look);
-        return distance<=0?null:player.getWorld().rayTraceBlocks(eye,look,distance,FluidCollisionMode.NEVER,false);
+        return trace(player.getWorld(),eye,look).hit();
     }
-    private static boolean loadedRectangle(World world, int startX, int startZ, int x, int z) {
-        for (int cx = (Math.min(startX,x)-1) >> 4; cx <= (Math.max(startX,x)+1) >> 4; cx++)
-            for (int cz = (Math.min(startZ,z)-1) >> 4; cz <= (Math.max(startZ,z)+1) >> 4; cz++)
+    private static boolean loadedRectangle(World world, int startX, int startZ, int x, int z, int halo) {
+        for (int cx = (Math.min(startX,x)-halo) >> 4; cx <= (Math.max(startX,x)+halo) >> 4; cx++)
+            for (int cz = (Math.min(startZ,z)-halo) >> 4; cz <= (Math.max(startZ,z)+halo) >> 4; cz++)
                 if (!world.isChunkLoaded(cx,cz)) return false;
         return true;
     }
