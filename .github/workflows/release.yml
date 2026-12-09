@@ -40,7 +40,8 @@ jobs:
           }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          # A dry run exercises this workflow ref, not an old tag lacking the packer.
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && github.ref || format('refs/tags/{0}', inputs.tag || github.ref_name) }}
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -49,7 +50,7 @@ jobs:
           java-version: '21.0.13+100000002.0.LTS'
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: Install adapter integration-test dependencies
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
       - name: Test adapter
@@ -72,6 +73,20 @@ jobs:
           sha256sum craftmax-adapter.jar "craftmax-adapter-$RELEASE_TAG.jar" \
             "craftmax-conformance-kit-$RELEASE_TAG.tar.gz" > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
+      - name: Build and verify connector tarball
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/test-pack-connector.mjs
+          node scripts/pack-connector.mjs --version "$RELEASE_TAG" --out "$RUNNER_TEMP/release-assets"
+          cd "$RUNNER_TEMP/release-assets"
+          sha256sum --check craftmax-connector-*.tgz.sha256
+          cat craftmax-connector-*.tgz.sha256 >> SHA256SUMS.txt
+          mkdir "$RUNNER_TEMP/connector-install"
+          cd "$RUNNER_TEMP/connector-install"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund "$RUNNER_TEMP"/release-assets/craftmax-connector-*.tgz
+          node --input-type=module -e "await import('craftmax-connector'); await import('craftmax-connector/gateway'); await import('craftmax-connector/aide2')"
       - name: Retain validated assets (including dry runs)
         uses: actions/upload-artifact@v4
         with:
