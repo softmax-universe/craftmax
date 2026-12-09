@@ -71,6 +71,15 @@ The original unfinished production acceptance remains unfinished.
   symbolic owners resolve to the declaring class, while shadow fields and other
   defining loaders remain separate. Static handles without an exact coordinate
   retain the existing opaque refusal. This is not a normal-item binder.
+- `PaperLanguagePlan` composes the exact pinned default `Language$1` capture,
+  active static field and bootstrap Java21 `MapN` object/table as fixed
+  dependencies for all consuming resources. It checks every capacity slot,
+  key/value types, count, actual native lookup placement and duplicate keys under
+  explicit slot/probe bounds. Unknown language/map implementations refuse the
+  entire plan without map callbacks. Read it INSIDE the complete binder's single
+  atomic supplier, not before admission. This protects this table projection,
+  NOT immutable String internals, rendered text/cache/visual-order graphs, or
+  ordinary item admission. Production grants remain OFF.
 
 ## Exact receipt consumer
 
@@ -174,14 +183,17 @@ empty reference-sorted tooltip set and a sound `Holder.Reference`. Empty content
 does not make their storage/interpretation dependencies immutable.
 
 The initial name also has mutable component/style/translation-cache edges.
-`Language.instance` is a mutable static interpretation dependency. The new static
-projection can fence its replacement, but does NOT bind the current language's
-translation data or make a rendered cache supported. Opaque callbacks, holder
+`Language.instance` is a mutable static interpretation dependency. Its default
+Java21 `MapN` capture and full backing table can now be projected together by
+`PaperLanguagePlan`. This does NOT make a rendered cache supported or qualify
+mutable String internals. Opaque callbacks, holder
 registry owners and comparator graphs cannot be silently treated as leaves.
 Those complete bounded profiles and their atomic composition remain unimplemented.
-The native static fixture watches ONLY the original active-language field and
-checks real reader/equal-inject/reflection/helper attempts without changing the
-language identity. It uses the separate TEST ledger, not production admission.
+The native language fixture retains the real original default table, checks
+native lookup and unrelated writes, then equal capture/map-field/occupied/spare
+stores, including helper attempts on both fixed roots. It never replaces or
+strips the table. Historical static-only evidence watches ONLY the active edge;
+the new table proof remains a separate TEST ledger, not production admission.
 
 ## Run isolated checks (Java 21)
 
@@ -201,7 +213,12 @@ whereas loss and stale sequences report invalid immediately. Persistent
 contention remains invalid at a bounded deadline. No receipt is refreshed or
 reacquired. This prevents a reporting race between `requireHeld()` and a separate
 log call from being mistaken for foreign custody loss; it changes no production
-validation rules.
+validation rules. The explicit post-helper receipt validator uses the same
+bounded, non-refreshing observation rule. Eight maintained controls cover both
+the logger and explicit validation: transient unrelated contention, real loss,
+stale sequences and persistent-contention deadline. This corrects a native
+baseline item-helper assertion that sampled a completed commit during an
+unrelated in-flight write; no production exclusion/validation was weakened.
 
 The ordinary adapter test build includes the custody subproject ONLY as a test
 runtime dependency. Neither custody nor ASM is shaded into the adapter artifact.
