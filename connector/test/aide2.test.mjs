@@ -47,6 +47,7 @@ async function relay(t, { holdHello = false } = {}) {
         const m = JSON.parse(data); r.messages.push(m);
         if (m.method === 'hello' && !r.holdHello) r.hello(m);
         if (m.method === 'chat.send') r.reply(m, { seq: 1 });
+        if (m.method === 'chat.cancel') r.reply(m, { cancelled: true });
       });
     });
   });
@@ -403,6 +404,46 @@ test('bidirectional pinned owner chat uses text gate; no user echo, history or d
   assert.equal(r.messages.filter(m => m.id === same).length, 1);
   assert.equal(r.messages.some(m => r.notices.some(n => n.id !== same && n.id === m.id)), false,
     'presence, chat.message and chat.state never receive replies');
+});
+
+test('host conversation API pins context, observes live threads only, and refuses offline replay', async t => {
+  const owner = example('body.appeared').params.data.owner.player;
+  const { r, e, b } = await setup(t, { bridge: { chatBody: bodyId(1), chatOwner: owner } });
+  assert.deepEqual(await b.sendChat('hello'), { seq: 1 });
+  const sent = r.messages.find(m => m.method === 'chat.send');
+  assert.deepEqual(sent.params, { text: 'hello', context: { body: bodyId(1), owner } });
+  assert.deepEqual(await b.cancelChat(), { cancelled: true });
+  for (const text of ['', ' ', null, 'x'.repeat(4097)]) await assert.rejects(b.sendChat(text), { code: 'invalid' });
+  const messages = [], states = [];
+  b.on('chat-message', m => messages.push(m)); b.on('chat-state', s => states.push(s));
+  const notice = (thread, role, seq) => r.send({ jsonrpc: '2.0', method: 'chat.message', params: { thread, message: { role, seq, text: 'observed' } } });
+  notice('foreign', 'user', 100); notice('fixture-thread', 'user', 1);
+  notice('fixture-thread', 'cogent', 2); notice('fixture-thread', 'cogent', 2);
+  r.send({ jsonrpc: '2.0', method: 'chat.state', params: { thread: 'foreign', busy: true } });
+  r.send({ jsonrpc: '2.0', method: 'chat.state', params: { thread: 'fixture-thread', busy: true } });
+  await r.request('pull', { sensor: 'mc_bodies' });
+  assert.deepEqual(messages, [{ seq: 1, role: 'user', text: 'observed' }, { seq: 2, role: 'assistant', text: 'observed' }]);
+  assert.deepEqual(states, [{ busy: true }]);
+  assert.equal(e.applications.length, 0, 'observation never bypasses missing text safety');
+  const before = r.messages.filter(m => m.method === 'chat.send').length;
+  b.stop();
+  await assert.rejects(b.sendChat('not queued'), { code: 'closed' });
+  await assert.rejects(b.cancelChat(), { code: 'closed' });
+  b.start(); await until(() => b.ready);
+  assert.equal(r.messages.filter(m => m.method === 'chat.send').length, before);
+  b.owners.set(bodyId(1), 'foreign-owner');
+  await assert.rejects(b.sendChat('wrong owner'), { code: 'closed' });
+});
+
+test('unanswered host chat rejects on disconnect without a retry', async t => {
+  const owner = example('body.appeared').params.data.owner.player;
+  const { r, b } = await setup(t, { bridge: { chatBody: bodyId(1), chatOwner: owner } });
+  r.ws.removeAllListeners('message');
+  const pending = b.sendChat('one attempt');
+  const refused = assert.rejects(pending, { code: 'closed' });
+  r.ws.terminate(); await refused;
+  await until(() => r.connections === 2 && b.ready);
+  assert.equal(r.messages.filter(m => m.method === 'chat.send').length, 0);
 });
 
 test('every event sensor uses its spec-derived value shape', async t => {

@@ -44,6 +44,8 @@
 
 ## Suggested mechanisms
 
+- Command Deck: `node demo/command-deck/server.mjs`; install driver/connector/minds dependencies. Token files only, optional relay settings complete, chat pins paired. `node --test demo/command-deck/test/*.test.mjs connector/test/aide2.test.mjs`. SSE reconnect observes only; never resends work.
+
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).
 - `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`; `node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/`; `node evals/villager/run.mjs` (minds deps/offline guard), coordinate-backed directions/citations required.
 - `npm --prefix evals ci`; `npm --prefix connector run paper:restart`; `node evals/stories/run.mjs --id US-VIL-01` through `04`; `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation.

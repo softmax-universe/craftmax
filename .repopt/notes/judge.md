@@ -35,6 +35,8 @@
 
 ## Contract and partner boundaries
 
+- Command Deck: require exact Host/Origin, bounded JSON/SSE, text-only DOM rendering, stale-route cache pruning and actual Connector receipts. Host chat pins are not browser inputs; cancel-generation differs from helper Stop. Loopback tests are not physical Paper/backend/voice proof.
+
 - Roof gate: reject duplicate/missing changed cells, partial stock, native refusal fallback, stale-custody completion, or receipt-only world proof. Benchmark/core130 regression and approved product120/optional150 at150ms are different gates.
 
 - **Blind-first & exact-head verification:** Read the acceptance criteria in `docs/ideas/<slug>.md` or `docs/specs/active/<slug>.md`, run affected subsystem `fast_check`s (`.repopt/repo-loop.yaml`) via `repopt review-bundle` **before** reading the author's PR summary, and score `AXIS_1_FAITHFUL`, `AXIS_2_IMPACT`, and `AXIS_3_REPO` on the exact final HEAD SHA (any post-review fix or base merge requires fresh exact-head approval).

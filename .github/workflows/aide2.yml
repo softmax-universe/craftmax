@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'connector/**'
+      - 'demo/command-deck/**'
       - 'driver/src/**'
       - 'spec/**'
       - '.github/workflows/aide2.yml'
@@ -10,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'connector/**'
+      - 'demo/command-deck/**'
       - 'driver/src/**'
       - 'spec/**'
       - '.github/workflows/aide2.yml'
@@ -33,4 +35,4 @@ jobs:
       # Public CI cannot fetch the private v4 harness. Actual-backend interop is
       # separately opt-in with an authorized checkout; see connector/README.md.
       - name: Self-contained 0.6.0 wire regressions and FL-1 ergonomics
-        run: node --test connector/test/aide2.test.mjs
+        run: node --test connector/test/aide2.test.mjs demo/command-deck/test/*.test.mjs

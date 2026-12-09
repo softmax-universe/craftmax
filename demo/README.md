@@ -2,6 +2,14 @@
 
 This is a disposable Softmax test fixture, not the host server's server or a deliverable to the host server. Paper 1.21.8 and Node 22+ are pinned. The host is Linux with coreutils `timeout` and util-linux `setsid`. No model/provider is used: the story is fixed. Do not point the conformance config at a production world. It resets terrain, inventories, classes and kill latches and restarts Paper.
 
+## Command Deck
+
+The [Command Deck](command-deck/README.md) is the standalone local browser UI
+and observation sidecar. Run `node demo/command-deck/server.mjs` after installing
+its documented dependencies and loading your owned Paper environment. Direct
+controls need no model or relay; optional AIDE 2 conversation uses host-pinned
+helper/owner identity. Voice input is a follow-on, not enabled by this UI.
+
 ## One command
 
 From the repository root:
