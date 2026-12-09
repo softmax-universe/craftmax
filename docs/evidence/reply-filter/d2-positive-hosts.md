@@ -23,9 +23,9 @@ paths. Durable and non-durable createMindHost are separate product paths.
 | createVillagerHost | VIL01/03: clicked quest direction, private shown text | Independent literal oracle replaces producer-policy import; both-class public reruns passed at f0cb498; final composition remains |
 | createMenuHost | OWN08: four real menu pages and nine-cell floor | Independent page/job/slot/title/label and completion oracle plus actual receipt/audit joins; both-class public reruns passed at f0cb498; final composition remains |
 | createMindHost durable=false | OWN03/04/06/13: haul, build, mine, restock; OWN15: help/replan | Final-tree MIN01 composition; explicitly inventory semantic help/clip obligations, not only factory membership |
-| createMindHost durable=true | product-positive-hosts memory: fresh durable dirt move/completion | Both-class diagnostic passed; not restart/resume or alias proof |
+| createMindHost durable=true | product-positive-hosts memory: fresh durable dirt move/completion; product-durable-jobs: fresh haul76/build15 with actual material wait/restock/mine25 | Both-class diagnostics passed; not restart/resume or alias proof; semantic help/clip coverage and final composition remain |
 | createOwnerJobsHost | OWN11 wall clarification/build and OWN22 saved alias/haul | Independent literal questions/alias oracle replaces producer import; both-class public reruns passed at f0cb498; final composition remains |
-| createSmallJobsHost | OWN01 follow, OWN07 collect/shortfall/delivery, OWN20 give; new come/wait controls | Both-class come/wait diagnostic passed; compose all relevant semantics |
+| createSmallJobsHost | OWN14 follow, OWN07 collect/shortfall/delivery, OWN20 give; new come/wait controls | Both-class come/wait diagnostic passed; compose all relevant semantics |
 | createRoofHost | OWN05 required+optional 200-cell roof | Final-tree MIN01 composition |
 | createGuardHost | GOL03 visitor entry/reentry private report | Final-tree MIN01 composition |
 | createProgramHost | product-positive: checked move, status/how-to, truthful claim refusal, clarification, checked come | Final-tree MIN01 composition |

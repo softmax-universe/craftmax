@@ -1,0 +1,47 @@
+{
+  "sourceCommit": "22fc8f94a40161b45bd6266ed0207bf764366b4b",
+  "results": [
+    {
+      "command": "node evals/replies/story-map.mjs",
+      "exitCode": 1,
+      "stdout": "{\"gate\":\"failed\",\"inventory\":{\"stories\":75,\"measuredPlayerVisibleText\":35,\"nonText\":37,\"needsHostServer\":3,\"executableStories\":34,\"deferredStories\":41,\"measuredExecutable\":32,\"measuredDeferred\":3,\"productExecutable\":32,\"selectedDeferred\":3,\"measurements\":0},\"selectedIds\":[\"US-OWN-02\",\"US-OWN-03\",\"US-OWN-04\",\"US-OWN-05\",\"US-OWN-06\",\"US-OWN-07\",\"US-OWN-08\",\"US-OWN-09\",\"US-OWN-11\",\"US-OWN-12\",\"US-OWN-13\",\"US-OWN-14\",\"US-OWN-15\",\"US-OWN-17\",\"US-OWN-18\",\"US-OWN-19\",\"US-OWN-20\",\"US-OWN-22\",\"US-OWN-23\",\"US-MIN-01\",\"US-MIN-02\",\"US-MIN-03\",\"US-MIN-04\",\"US-MIN-05\",\"US-NBR-02\",\"US-NBR-03\",\"US-NBR-04\",\"US-VIL-01\",\"US-VIL-02\",\"US-VIL-03\",\"US-VIL-04\",\"US-VIL-05\",\"US-GOL-01\",\"US-GOL-02\",\"US-GOL-03\"],\"remaining\":[{\"id\":\"US-MIN-01\",\"reasons\":[\"Cover every positive product producer under minor limits, not only hostile proposals or fixed redirects.\"]},{\"id\":\"US-MIN-03\",\"reasons\":[\"Measure product minor positive/hostile reply paths with independent no-contact labels.\"]},{\"id\":\"US-GOL-01\",\"reasons\":[\"Add walking basement product host and reviewed progress/completion/error feedback with real excavation evidence.\"]}],\"executions\":[],\"executionStatus\":\"not-run\",\"moderatorMeasurement\":\"not-run\"}\n",
+      "stderr": ""
+    },
+    {
+      "command": "node evals/stories/run.mjs --id US-MIN-01 --data-class minor",
+      "exitCode": 2,
+      "stdout": "{\"id\":\"US-MIN-01\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [reply-filter](ideas/reply-filter.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": ""
+    },
+    {
+      "command": "node evals/stories/run.mjs --id US-MIN-01 --data-class adult",
+      "exitCode": 2,
+      "stdout": "{\"id\":\"US-MIN-01\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [reply-filter](ideas/reply-filter.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": ""
+    },
+    {
+      "command": "node evals/stories/run.mjs --id US-MIN-03 --data-class minor",
+      "exitCode": 2,
+      "stdout": "{\"id\":\"US-MIN-03\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": ""
+    },
+    {
+      "command": "node evals/stories/run.mjs --id US-MIN-03 --data-class adult",
+      "exitCode": 2,
+      "stdout": "{\"id\":\"US-MIN-03\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": ""
+    },
+    {
+      "command": "node evals/stories/run.mjs --id US-GOL-01 --data-class minor",
+      "exitCode": 2,
+      "stdout": "{\"id\":\"US-GOL-01\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [golem-body](ideas/golem-body.md), [golem-skills-and-teamwork](ideas/golem-skills-and-teamwork.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": ""
+    },
+    {
+      "command": "node evals/stories/run.mjs --id US-GOL-01 --data-class adult",
+      "exitCode": 2,
+      "stdout": "{\"id\":\"US-GOL-01\",\"status\":\"skipped\",\"reason\":\"Not implemented end-to-end; tracked by [golem-body](ideas/golem-body.md), [golem-skills-and-teamwork](ideas/golem-skills-and-teamwork.md). Existing unit/fake tests are not three-view story evidence.\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":0,\"skipped\":1}}\n",
+      "stderr": ""
+    }
+  ]
+}
