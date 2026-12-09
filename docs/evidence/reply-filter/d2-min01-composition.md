@@ -91,3 +91,12 @@ catalog/executable membership; only the actually observed catalog35/membership
 was ratcheted, with no fabricated Paper pass metric. Rerun fast135metrics passed;
 doctor passed125checks. These precede the final cleanup/oracle changes and do not
 replace final-source regression qualification.
+
+At ce9c0091faf7f6e33bf1d56b6fa51e69d98717db the final focused MIN01 + actual
+mind-host negative probes + story-map/readiness run passed89/89, zero skips.
+The actual default full-readiness command exited1 with three selected deferred
+IDs: US-MIN-01, US-MIN-03 and US-GOL-01. Its result is retained in
+`d2-ce9c009-remaining.json`. Catalog implementation membership35 is not product
+readiness: only32 of35 selected text stories are product-ready; measurements0.
+The earlier c0b9c9d negative artifact retains its historical two-deferral map
+state; it must not be read as a final-source readiness claim or hash-refreshed.
