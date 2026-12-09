@@ -167,13 +167,14 @@ export class Connector extends EventEmitter {
     s.lastReceive = performance.now();
     s.ingress = new IngressBudget(this.options.ingressRate, this.options.ingressBurst);
     s.helloId = `hello-${randomUUID()}`;
+    s.poseHello = true;
     const ws = new WebSocket(s.url, { maxPayload: 65_536, perMessageDeflate: false, autoPong: false, handshakeTimeout: this.options.handshakeMs });
     s.ws = ws;
     const current = () => this.running && s.ws === ws;
     s.handshake = setTimeout(() => { if (current()) this.#disconnect(s, true, ws, { cause: 'handshake-timeout' }); }, this.options.handshakeMs);
     ws.on('open', () => {
       if (!current()) return;
-      try { this.#send(s, { jsonrpc: '2.0', id: s.helloId, method: 'hello', params: { version: VERSION, token: s.token } }); }
+      try { this.#send(s, { jsonrpc: '2.0', id: s.helloId, method: 'hello', params: { version: VERSION, token: s.token, extensions: ['owner_snapshot_v1'] } }); }
       catch { this.#disconnect(s, true, ws); }
     });
     ws.on('message', (data, binary) => {
@@ -189,6 +190,12 @@ export class Connector extends EventEmitter {
           this.#log(s, 'to_runtime', msg);
           if (!current()) return; // log hooks can synchronously replace the session
           if (msg.error) {
+            if (s.poseHello && msg.error.code === -32602 && msg.error.data?.code === 'bad_args') {
+              s.poseHello = false;
+              s.helloId = `hello-${randomUUID()}`;
+              this.#send(s, {jsonrpc:'2.0',id:s.helloId,method:'hello',params:{version:VERSION,token:s.token}});
+              return;
+            }
             s.disabled = true;
             this.#disconnect(s, false, ws);
             this.emit('status', { server: s.id, state: 'refused' });

@@ -24,7 +24,7 @@ class CodecTest {
         var root = java.nio.file.Path.of(System.getProperty("craftmax.spec"), "examples/valid");
         for (String method : List.of("mc.heard", "mc.state")) {
             var original = json.readTree(java.nio.file.Files.readString(root.resolve("event." + method + ".owner-flight.json")));
-            var data = (com.fasterxml.jackson.databind.node.ObjectNode) original.path("params").path("data");
+            var data = (com.fasterxml.jackson.databind.node.ObjectNode) original.path("message").path("params").path("data");
             for (int y : new int[]{-2049, -2048, 2047, 2050}) {
                 var position = method.equals("mc.state") ? data.path("owner").path("pos") : data.path("owner_pos");
                 ((com.fasterxml.jackson.databind.node.ObjectNode)position).put("y", y);

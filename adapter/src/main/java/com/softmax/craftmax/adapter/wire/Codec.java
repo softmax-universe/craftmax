@@ -168,6 +168,11 @@ public final class Codec {
     }
 
     /** Project onto the negotiated payload before applying the state cap. */
+    boolean publishable(String method, Map<String,Object> data, boolean ownerSnapshot) {
+        return ownerSnapshot || !List.of("mc.heard", "mc.clicked", "menu.chosen").contains(method)
+            || legacyOwnerPosition(mapper.valueToTree(data.get("owner_pos")));
+    }
+
     ObjectNode sessionEvent(String method, long seq, long at, String body, Map<String, Object> data,
                             boolean ownerSnapshot, int stateCap) {
         ObjectNode frame = event(method, seq, at, body, data);

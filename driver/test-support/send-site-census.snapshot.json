@@ -1587,15 +1587,21 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9ff009adb4636104140213e44a37c46cbc48ae2e395f9fd597fcbe4aa5ba9e55",
-    "callsSignature": "a45d62680e611321f660e5efda4b26f06ae73c3a0a60c5437cf08172a5397f99",
-    "callCount": 283,
+    "executableSignature": "600491bc2641dd028501233f7f3c4691d407f30bbc8974e28f8562ea2cf8d391",
+    "callsSignature": "05aad7dc7fd1ccfe25d1187763cf6e39da3e9fb88b188f7c5154a6b4373a69cc",
+    "callCount": 285,
     "sendSites": [
       {
         "context": "<module>/Connector/#send",
         "callee": "transport.send",
         "type": "CallExpression",
         "signature": "7fb1b9100494b29d0bb9b0faa67907d2cbd478fe2448c970f5c5a663a7d70ede"
+      },
+      {
+        "context": "<module>/Connector/#dial",
+        "callee": "this.#send",
+        "type": "CallExpression",
+        "signature": "1143452855ef7df7ec42d49169f30276f7ddbf757f2c418f32c9269988118551"
       },
       {
         "context": "<module>/Connector/#dial",
