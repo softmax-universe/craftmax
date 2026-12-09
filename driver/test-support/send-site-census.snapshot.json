@@ -15255,6 +15255,14 @@
       }
     ]
   },
+  "examples/aide-command-deck/outcome.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "84f68c942c8973e1de0871599cfd8391a2408f718ed87fc492dd6012868e83ef",
+    "callsSignature": "bb987b108e527b0b46cff2ac3fadcb10dce5e97d9e04e68d8f9f7c6232709854",
+    "callCount": 3,
+    "sendSites": [],
+    "imports": []
+  },
   "examples/aide-command-deck/relay.mjs": {
     "classification": "fixture-only",
     "executableSignature": "ccfa301cd81d4c104109bce6bd728381f939a83a8c09aa534449b2e1843f811a",
@@ -21258,13 +21266,5 @@
         "signature": "439e8b38f0d552794e03f83dbfccfd93f43f9ab8c7b71a26e0a9637a65186784"
       }
     ]
-  },
-  "examples/aide-command-deck/outcome.mjs": {
-    "classification": "fixture-only",
-    "executableSignature": "84f68c942c8973e1de0871599cfd8391a2408f718ed87fc492dd6012868e83ef",
-    "callsSignature": "bb987b108e527b0b46cff2ac3fadcb10dce5e97d9e04e68d8f9f7c6232709854",
-    "callCount": 3,
-    "sendSites": [],
-    "imports": []
   }
 }
