@@ -42,7 +42,8 @@ final class OwnerSnapshot {
             block.put("distance",Math.min(6,distance));
         }
         result.put("looking_at",block);
-        var entities = distance <= 0 ? null : world.rayTraceEntities(eye,look,distance,0,
+        double entityDistance=Math.min(distance,loadedRayDistance(world,eye,look,0));
+        var entities = entityDistance <= 0 ? null : world.rayTraceEntities(eye,look,entityDistance,0,
             e -> e != player && e instanceof LivingEntity living && !living.isInvisible() && player.canSee(e)
                 && (!(e instanceof Player p) || p.getGameMode() != GameMode.SPECTATOR));
         Entity entity = entities == null ? null : entities.getHitEntity();
@@ -65,7 +66,7 @@ final class OwnerSnapshot {
         if (world.getClass().getName().startsWith("org.bukkit.craftbukkit.")) {
             // The rectangle is needed by the entity broadphase, but block shapes
             // read through a guarded native view: no speculative neighbour halo.
-            return LoadedOutline.trace(world,eye,look,loadedRayDistance(world,eye,look,0));
+            return LoadedOutline.trace(world,eye,look,6);
         }
         // Non-CraftWorld API implementations have no qualified native block view.
         // Retain the safe conservative public-API path, never an unguarded ray.

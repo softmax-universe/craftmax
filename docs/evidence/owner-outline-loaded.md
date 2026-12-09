@@ -26,7 +26,10 @@ requires its east neighbour to be actually unloaded, and invokes the production
 owner ray. Stone, non-colliding dandelion and the selectable scaffolding rim each
 return the native north face while the complete loaded chunk set stays unchanged.
 A ray crossing the unknown east boundary returns no hit and also leaves the chunk
-set unchanged. Scaffolding's middle is a native selectable hole: it is deliberately
+set unchanged. A diagonal ray crosses three loaded chunks to a target more than
+4.5 blocks away while the off-ray fourth rectangle corner remains unloaded. Only
+entity broadphase is rectangle-bounded; it must not truncate block visibility.
+Scaffolding's middle is a native selectable hole: it is deliberately
 not treated as a full cube. The fixture is outside the shipped adapter jar.
 
 Local physical result on the authored change:

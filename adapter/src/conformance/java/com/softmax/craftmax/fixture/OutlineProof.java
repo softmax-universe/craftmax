@@ -16,6 +16,9 @@ final class OutlineProof {
         var saved=new LinkedHashMap<org.bukkit.block.Block,org.bukkit.block.data.BlockData>();
         try {
             world.getChunkAt(cx,cz);
+            world.getChunkAt(cx,cz+1);world.getChunkAt(cx+1,cz+1);
+            var diagonal=world.getBlockAt(cx*16+17,y,cz*16+18);
+            saved.put(diagonal,diagonal.getBlockData());diagonal.setType(Material.STONE,false);
             // The fixture is far from every player/spawn ticket. Its east neighbour
             // must actually be absent, not merely labelled unloaded in a mock.
             world.unloadChunk(cx+1,cz,false);
@@ -40,12 +43,18 @@ final class OutlineProof {
                 results.add(material.name().toLowerCase(Locale.ROOT));
                 if(!before.equals(loaded(world))) throw new AssertionError("native outline loaded a chunk: "+material);
             }
+            var diagonalHit=hit(trace,world,new Location(world,cx*16+13.5,y+.5,cz*16+14.5),
+                new Vector(1,0,1).normalize());
+            if(diagonalHit==null || !diagonal.equals(diagonalHit.getHitBlock()) ||
+                diagonalHit.getHitPosition().distance(new Vector(cx*16+13.5,y+.5,cz*16+14.5))<4.5)
+                throw new AssertionError("off-ray unknown rectangle suppressed diagonal target");
+            if(!before.equals(loaded(world)))throw new AssertionError("diagonal native ray loaded an off-ray chunk");
             // Looking across the unloaded border must not skip it or load it.
             if(hit(trace,world,new Location(world,x-.5,y+.5,z+.5),new Vector(1,0,0))!=null)
                 throw new AssertionError("unknown border was a hit");
             if(!before.equals(loaded(world)) || world.isChunkLoaded(cx+1,cz))
                 throw new AssertionError("negative native ray loaded a chunk");
-            sender.sendMessage("outline-proof PASS targets="+String.join(",",results)+" face=north border=unloaded chunks=unchanged target="+x+","+y+","+(z+3));
+            sender.sendMessage("outline-proof PASS targets="+String.join(",",results)+" face=north border=unloaded chunks=unchanged diagonal=hit target="+x+","+y+","+(z+3));
         } catch(Throwable e) {
             fixture.getLogger().log(java.util.logging.Level.SEVERE,"native outline proof failed",e);
             sender.sendMessage("outline-proof FAIL "+e);
