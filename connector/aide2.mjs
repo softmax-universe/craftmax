@@ -131,7 +131,8 @@ export function relayURL(platformURL, workspaceId) {
 export class Aide2Bridge extends EventEmitter {
   #token;
   constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
-    reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024 }) {
+    reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024,
+    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0 }) {
     super();
     this.url = relayURL(platformURL, workspaceId);
     if (typeof token !== 'string' || !token || /\s/.test(token)) throw Error('invalid relay credential');
@@ -139,10 +140,11 @@ export class Aide2Bridge extends EventEmitter {
     if ((chatBody !== undefined || chatOwner !== undefined) &&
         (typeof chatBody !== 'string' || !chatBody || typeof chatOwner !== 'string' || !chatOwner)) throw Error('pin both chatBody and chatOwner');
     for (const n of [reconnectMs, timeoutMs, maxRequests]) if (!Number.isSafeInteger(n) || n < 1) throw Error('invalid bridge limit');
-    Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests });
+    if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
+    Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
     this.#token = token;
     this.running = false; this.epoch = 0; this.bound = false; this.present = null;
-    this.registered = null; this.registering = false;
+    this.registered = null; this.registering = false; this.emptyCatalogTimer = null;
     this.pending = new Map(); this.answered = new Map();
     this.subscriptions = new Map(); this.states = new Map(); this.owners = new Map(); this.bodies = new Map();
     this.onNotification = e => this.#event(e);
@@ -156,7 +158,7 @@ export class Aide2Bridge extends EventEmitter {
     this.connector.start(); this.#dial();
   }
   stop() {
-    this.running = false; clearTimeout(this.retry);
+    this.running = false; clearTimeout(this.retry); clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     this.connector.off('notification', this.onNotification);
     this.connector.off('status', this.onStatus);
     this.#disconnect();
@@ -251,10 +253,21 @@ export class Aide2Bridge extends EventEmitter {
     clearTimeout(p.timer); this.pending.delete(m.id);
     if (m.error) p.reject(refusal(m.error.data?.code ?? 'failed')); else p.resolve(m.result);
   }
-  #register() {
+  #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
     const params = registration(this.connector, this.app), encoded = registrationDigest(params);
+    if (params.actuators.length > 0 && this.emptyCatalogTimer) {
+      clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
+    }
     if (encoded === this.registered) return;
+    // Hold back empty-actuator re-registration across transient server restarts so Speaker/Factory
+    // do not see spurious actuator removal while Paper reboots and re-announces its bodies.
+    if (!forceEmpty && this.registered !== null && params.actuators.length === 0 && this.emptyCatalogGraceMs > 0) {
+      if (!this.emptyCatalogTimer) {
+        this.emptyCatalogTimer = setTimeout(() => { this.emptyCatalogTimer = null; this.#register(true); }, this.emptyCatalogGraceMs);
+      }
+      return;
+    }
     // Catalog-only hello retains subscriptions to sensors still registered.
     // Presence/connection changes clear them in #reset, without offline replay.
     const sensors = new Set(params.sensors.filter(s => s.subscribe).map(s => s.name));

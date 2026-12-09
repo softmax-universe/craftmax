@@ -367,9 +367,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             audited.accept(Result.rejected("no_owner_online", "owner offline")); return;
         }
         if (!a.op().equals("mc.stop")) {
-            String gate = b.away.runningRefusal();
+            boolean reqOwner = plugin.getConfig().getBoolean("require-owner-online", true);
+            String gate = reqOwner ? b.away.runningRefusal() : null;
             if (gate == null && b.runner.activeId() != null && !Set.of("mc.query", "mc.reply", "menu.open").contains(a.op())) gate = "busy";
-            if (gate == null) gate = b.away.admit();
+            if (gate == null && reqOwner) gate = b.away.admit();
             if (gate != null) { audited.accept(Result.rejected(gate, "away work or task admission refused")); return; }
         }
         if (a.op().equals("menu.open")) { menus.open(a, b.player(), audited); return; }
@@ -391,7 +392,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         b.runner.submit(a, audited);
         if (a.id().equals(b.runner.activeId())) {
             b.visualAction = a.op();
-            b.statusText = describeAction(a);
+            b.statusText = HelperHud.describeAction(a);
             // Publish accepted task identity on the next tick (after runner.tick),
             // through the existing cadence cap, not the one-second background diff.
             b.statePending = true;
@@ -430,12 +431,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 b.entity.teleport(b.anchor);
             b.entity.setVelocity(new Vector());
             b.trackChunk();
-            if (b.player() != null && plugin.getConfig().getBoolean("status-hud", true)) {
-                String statusNow = b.runner.activeId() == null ? "waiting for orders." : b.statusText;
-                if (!statusNow.equals(b.lastHud) || ticks % 20 == 0) {
-                    b.lastHud = statusNow;
-                    b.player().sendActionBar(Component.text("[AI] " + b.name + ": " + statusNow));
-                }
+            if (plugin.getConfig().getBoolean("status-hud", true)) {
+                b.lastHud = HelperHud.renderStatus(b.player(), b.name, b.runner.activeId() != null,
+                    b.statusText, b.externalStatus, b.lastHud, ticks);
             }
             if (b.statePending || (ticks % 20 == 0 && !b.state().equals(b.lastState))) state(b);
         }
@@ -528,6 +526,15 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) return false;
+        if (args[0].equals("hud")) {
+            return HelperHud.handleCommand(sender, args, normalized -> {
+                Body target = bodies.get(args[1]);
+                if (target == null) return "helper: unknown body";
+                target.externalStatus = normalized;
+                target.lastHud = "";
+                return null;
+            });
+        }
         if (Set.of("kill", "release", "class", "status", "open").contains(args[0])) return staffCommand(sender, args);
         if (!(sender instanceof Player player)) { sender.sendMessage("helper: player command"); return true; }
         Body existing = bodies.values().stream().filter(b -> b.owner.equals(player.getUniqueId())).findFirst().orElse(null);
@@ -807,37 +814,6 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             emit("mc.heard", b, data);
         }
     }
-    private static String shortItem(Object raw) {
-        if (raw == null) return "";
-        String s = String.valueOf(raw);
-        int colon = s.indexOf(':');
-        return (colon >= 0 ? s.substring(colon + 1) : s).replace('_', ' ');
-    }
-    private static String describeAction(Action a) {
-        Map<String, Object> args = a.args();
-        return switch (a.op()) {
-            case "mc.follow" -> "Following you";
-            case "mc.goto" -> args.containsKey("player") ? "Coming to you"
-                : "Moving to (" + args.get("x") + ", " + args.get("y") + ", " + args.get("z") + ")";
-            case "mc.blueprint" -> "Building " + (args.get("shape") != null ? args.get("shape") : "structure");
-            case "mc.fill_area" -> "Filling area with " + shortItem(args.get("block"));
-            case "mc.clear_area" -> "Clearing area";
-            case "mc.place" -> "Placing " + shortItem(args.get("block"));
-            case "mc.dig" -> "Digging";
-            case "mc.collect" -> "Collecting " + shortItem(args.get("block"));
-            case "mc.take" -> "Taking " + shortItem(args.get("item"));
-            case "mc.store" -> "Storing " + shortItem(args.get("item"));
-            case "mc.give" -> "Giving " + shortItem(args.get("item"));
-            case "mc.pickup" -> "Picking up items";
-            case "mc.torch" -> "Placing torches";
-            case "mc.harvest" -> "Harvesting";
-            case "mc.till_sow" -> "Farming";
-            case "mc.explore" -> "Exploring";
-            case "mc.view_container" -> "Checking chest";
-            case "mc.query" -> "Checking inventory";
-            default -> a.op().replace("mc.", "").replace('_', ' ');
-        };
-    }
     private void resting(Body b) {
         Player player = b.player();
         if (player != null && player.getWorld().equals(b.entity.getWorld()))
@@ -851,6 +827,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         final GolemVisual visual;
         String visualAction = "";
         String statusText = "waiting for orders.";
+        String externalStatus = "";
         String lastHud = "";
         void closeVisual() { if (visual != null) visual.close(); }
         final GroundNavigation ground;
@@ -922,7 +899,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         Player protectionActor() { return workRefusal() == null ? (player() != null ? player() : actor) : null; }
         public String workRefusal() {
             if (!delegation.valid(owner,delegatedAction,HelperBodies.this::playerId)) return "authority_revoked";
-            return terrainHealthy ? away.runningRefusal() : "killed";
+            if (!terrainHealthy) return "killed";
+            return plugin.getConfig().getBoolean("require-owner-online", true) ? away.runningRefusal() : null;
         }
         public Vec3 ownerPosition() {
             Player p = player();
@@ -944,6 +922,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             World w = entity.getWorld();
             return cell.y() >= w.getMinHeight() && cell.y() < w.getMaxHeight()
                 && claimed(new Location(w, cell.x(), cell.y(), cell.z()));
+        }
+        @Override public int maxAreaCells() {
+            return Math.max(96, Math.min(4096, plugin.getConfig().getInt("area-max-cells", 96)));
         }
         public BlockWork.Port blocks() { return blockWorld; }
         public SurvivalWork.Port survival() { return blockWorld; }
