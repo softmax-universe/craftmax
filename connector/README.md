@@ -464,6 +464,23 @@ reported hello server name cannot replace its configured identity.
 - WebSocket ping/pong, handshake and silence timers bound dead transports.
   Invalid frames/sequence regressions fail closed. Completed duplicate responses
   cannot generate a second returned outcome. No completion history grows forever.
+- Capture the `status` event's `backoff` record to diagnose reconnect loops. Its
+  additive fields identify `cause` (result/silence/handshake timeout, peer close,
+  socket error, protocol failure, control rate limit, refused safety stop, or
+  generic transport), `receiveAgeMs`, pending count and, when present, one
+  `pendingAction` (`id`, `op`, monotonic `ageMs`, requested `deadlineMs`). For a
+  result timeout this is the exact expired action; otherwise it is the oldest
+  pending action. Peer-close records include only `closeCode`, not the peer's
+  untrusted reason text. Diagnostic fields are credential-redacted; they are not
+  wire receipts. The event still runs only after fencing and scheduling retry.
+  A 30s action deadline + 5s result grace can terminate with 1006 despite healthy
+  pongs: do not confuse receipt loss with silence or weaken cancellation/replay
+  fences based on a close code alone. Non-retrying shutdowns do not emit backoff.
+  With owned Paper and both optional builds enabled, `npm --prefix connector run
+  paper:build-liveness` checks 95s of repeated fill/blueprint/pull activity through
+  the real Aide2Bridge and a scripted relay. It runs in the main/scheduled/manual
+  `paper-stories-and-soak` matrix, not fast PR smoke. See the scoped, unreproduced
+  incident report in `docs/evidence/ws-build-investigation/`.
 - The synchronous log hook receives each session-valid inbound and every outbound
   JSON message with server/generation/direction. Token strings are redacted,
   including an echoed credential; sink failure disables the connection. A no-op

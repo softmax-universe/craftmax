@@ -47,24 +47,42 @@ HelperBodiesCommandTest test passed. The entire Java suite was not rerun.
 Healthy live work must retain session custody; loss/uncertainty must still
 cancel without replay. A passing baseline cannot establish the exact cause of
 an unreproduced live failure. No production timeout or disconnect semantics
-were changed, no repair PR was opened, and this card is not ready to complete.
+were changed. The incident remains **not reproduced**, not repaired. The card's
+recorded vetter ruling permits closing that investigation once diagnostics and
+the baseline probe land through reviewed, green CI; it does not establish the
+original root cause or waive that uncertainty.
 
 ## Suggested next mechanism
 
-Obtain the actual failing host/path and a redacted complete failure window:
+If the failure recurs, retain the actual failing host/path and a redacted complete failure window:
 Paper latest.log, Connector status/wire log, exact operation/ID/deadline and
 terminal result (or its absence), deployed git SHA, adapter jar digest, and
 non-secret liveness/area configuration. Prefer read-only access to the running
 failing connector so its ws.terminate stack and pending ages can be sampled.
-The test's temporary terminate wrapper illustrates the discriminator.
+Connector backoff status now reports the termination cause, last-receive age,
+pending count and action ID/op/age/deadline before pending work is settled.
+No peer-supplied close reason, error text, arguments or player chat is included.
 Never include bearer tokens, RCON passwords, or unrelated player chat.
 
 The mini tailnet host had no reported server at the standard repository/cache
 paths; mbp SSH timed out. The owning session could not be read via cross_session
 (owner_mismatch), and session search did not support the backing Aurora query.
-The original log window/process remains unavailable.
+The original log window/process remains unavailable. The settlement run retried
+the owning-session read (still owner_mismatch), checked the mini's three known
+repository/state roots (all absent), and found no supplied original log in its
+fresh workspace. This is unavailable evidence, not proof the live defect is fixed.
 
 ## Rerun the owned fixture
+
+Settlement verification on base `73433c2` plus diagnostic/test changes:
+`settlement-probe.log` and `settlement.json` retain 95,260.035701ms of activity,
+139 completed two-cell builds and 139 successful pulls, generation 1, no
+active-window close/backoff/resting notice. Connector tests: 290 passed, 2
+optional harness tests skipped, zero failures. Full Java suite: 613 tests,
+zero failures/errors/skips. `repopt doctor . --run-probes --quiz` passes 125
+checks, with two inherited project-note section-size warnings. Workflow
+`actionlint -shellcheck= .github/workflows/demo.yml` passes. These are scoped
+baseline/diagnostic results, not a repair of the original live incident.
 
 Install driver, connector and minds dependencies; build the adapter with Java21.
 Choose unused loopback ports and a fresh CRAFTMAX_STATE. For this run:
