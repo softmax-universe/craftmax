@@ -31,7 +31,7 @@ try {
         && (tracked.has(relative) || [...tracked].some(file => file.startsWith(relative + '/')));
     },
   });
-  for (const name of ['connector', 'driver/src', 'sdk/js', 'spec/v0.1', 'minds/reply-filter', 'minds/crafting/plan.js', 'minds/village-director/dialogue.js', 'LICENSE', 'docs/cogent-guide.md']) copy(name);
+  for (const name of ['connector', 'driver/src', 'sdk/js', 'spec/v0.1', 'minds/reply-filter', 'minds/core', 'minds/crafting/plan.js', 'minds/village-director/dialogue.js', 'LICENSE', 'docs/cogent-guide.md']) copy(name);
   // SDK prepare uses the canonical type generator, not copied/ignored schema output.
   mkdirSync(path.join(stage, 'driver/bin'), { recursive: true });
   cpSync(path.join(root, 'driver/bin/gen-types.mjs'), path.join(stage, 'driver/bin/gen-types.mjs'), { recursive: true });
@@ -46,7 +46,7 @@ try {
     dependencies: { ...connector.dependencies, '@softmax/craftmax-client': 'file:./sdk/js' },
     // Materialize and bundle the local SDK. Consumers need neither symlinks nor prepare scripts.
     bundleDependencies: ['@softmax/craftmax-client'],
-    files: ['connector/', 'driver/src/', 'minds/reply-filter/', 'minds/crafting/plan.js', 'minds/village-director/dialogue.js', 'spec/v0.1/', 'sdk/js/', 'docs/cogent-guide.md', 'LICENSE'],
+    files: ['connector/', 'driver/src/', 'minds/reply-filter/', 'minds/core/', 'minds/crafting/plan.js', 'minds/village-director/dialogue.js', 'spec/v0.1/', 'sdk/js/', 'docs/cogent-guide.md', 'LICENSE'],
   };
   writeFileSync(path.join(stage, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
   npm(['install', '--install-links', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund']);

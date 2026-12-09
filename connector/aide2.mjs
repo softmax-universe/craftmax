@@ -1,6 +1,7 @@
 // AIDE 2 app boundary. Adapter transport and all text authority stay in Connector.
 // Contract: aide-sdk v0.6.0 PROTOCOL.md; aide-harness-v4 a95c881.
 import { EventEmitter } from 'node:events';
+import {CreativeBuilds,buildActuator,buildSensor,supportsBuild} from './creative-build.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../driver/src/schema.mjs';
@@ -24,6 +25,8 @@ export const replyGuide = 'mc_reply action args are {text}: it speaks one line i
 
 export const recipeGuide = 'Pull mc_recipe with {item: "stone_bricks"} for exact vanilla 1.21.8 alternatives, yields, ingredient tags, grids and workstations; {item: "lantern", count: 12, mode: "plan"} returns a bounded from-scratch advisory chain via planCraftChain, base materials and fuel. Bare or minecraft: item IDs are accepted here only. recipe_choices maps output item to recipe ID; ingredient_choices maps tag name (without #) to one concrete member. Defaults are deterministic, not globally optimal. Query a dynamic recipe via {recipe: "armor_dye"}; component/remainder recipes cannot be plain-stack plans. No body is needed, no world query/action is sent, and server data packs may differ. Plans do not prove inventory, workstation access or execution; use fresh observations and only advertised actions, inspect real receipts, never replay uncertainty.';
 export const paletteGuide = 'Building palette/material chains (survival): logs -> 4 matching planks; 6 spruce_planks -> 4 spruce_stairs; 6 oak_planks -> 3 oak_door; 4 oak_planks + 2 stick -> 3 oak_fence; 4 stone -> 4 stone_bricks (2x2); cobblestone smelts to stone, sand/red_sand smelts to glass, 6 glass -> 16 glass_pane; 8 iron_nugget + 1 torch -> 1 lantern. Tables, furnaces/fuel and stonecutters are prerequisites where the recipe says so; stonecutting often improves stair yield. Use stone_bricks for masonry, oak_planks for floors/walls, spruce_stairs for pitched roofs, glass_pane for windows, lantern for light, oak_door for entrances and oak_fence for rails. In confirmed creative mode with an advertised creative placement capability, place the final block/material directly; do not invent a survival craft prerequisite. Creative does not bypass claim, reach, capability or placement-state constraints. In survival, plan/acquire/craft then place; a recipe result is not permission or proof of a craft. Query mc_recipe rather than guess other materials or quantities.';
+
+export const typedBuildGuide = 'mc_build is a local typed controller job, not a server capability. Plan a figure as a voxel design, preview/critique it and obtain exact owner approval first. Pull mc_build_status with the returned job_id; only done:true verifies all cells. skipped means observed already correct, not failed placement. Report placed/skipped/refused/missing materials honestly. mc_stop cancels the job. Without a trusted preview approval host, no build is admitted.';
 
 export const cogentGuides = Object.freeze(['CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).',
       discoveryGuide, stateGuide,
@@ -81,7 +84,7 @@ function normalizeAct(p) {
   return Object.hasOwn(p, 'args') ? { ...p, deadline_s }
     : { body, deadline_s, args: rest };
 }
-export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }) {
+export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false} = {}) {
   const supported = new Set([...connector.routes.values()].flatMap(r => r.capabilities.ops));
   const sensors = ['mc.state', ...events].map(op => {
     const schema = eventSchema(op);
@@ -105,16 +108,18 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   const query = actionSchema('mc.query');
   // Keep the read-only query registered even while disconnected; dispatch fails closed.
   sensors.push({ name: 'mc_query', description: `${query.description} ${stateGuide}`, pull: { args: describedArgs(query) } });
+  if(builds)sensors.push(structuredClone(buildSensor));
+  const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [structuredClone(buildActuator)] : [];
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
   return { app: structuredClone(app),
-    guide: cogentGuides.join('\n\n'),
-    sensors, actuators: opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
+    guide: (builds ? [...cogentGuides.slice(0, -1), typedBuildGuide, cogentGuides.at(-1)] : cogentGuides).join('\n\n'),
+    sensors, actuators: [...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = actionSchema(op);
       const context = op === 'mc.follow' ? followGuide : op === 'mc.reply' ? replyGuide
         : ['mc.fill_area', 'mc.blueprint', 'mc.clear_area'].includes(op) ? buildGuide
         : op === 'mc.stop' ? 'Stop the selected live body with args: {}; inspect the terminal receipt, not a follow-start observation.' : '';
       return { name: aideName(op), description: `${op}: ${s.description} ${context} Use only a discovered live body that advertises this operation; never guess IDs.`, args: actArgs(s, op === 'mc.follow') };
-    }) };
+    })] };
 }
 // Sort object keys, preserving schema array order. Route/ops insertion order never
 // changes registration's spec-ordered capability union.
@@ -141,7 +146,7 @@ export class Aide2Bridge extends EventEmitter {
   #token;
   constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
     reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024,
-    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0 }) {
+    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval }) {
     super();
     this.url = relayURL(platformURL, workspaceId);
     if (typeof token !== 'string' || !token || /\s/.test(token)) throw Error('invalid relay credential');
@@ -151,10 +156,13 @@ export class Aide2Bridge extends EventEmitter {
     for (const n of [reconnectMs, timeoutMs, maxRequests]) if (!Number.isSafeInteger(n) || n < 1) throw Error('invalid bridge limit');
     if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
     Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
+    if(buildApproval !== undefined && typeof buildApproval !== 'function')throw Error('invalid build approval port');
+    this.buildApproval=buildApproval;
+    this.builds=buildApproval ? new CreativeBuilds(connector,buildApproval) : null;
     this.#token = token;
     this.running = false; this.epoch = 0; this.bound = false; this.present = null;
     this.registered = null; this.registering = false; this.emptyCatalogTimer = null;
-    this.pending = new Map(); this.answered = new Map();
+    this.pending = new Map(); this.answered = new Map(); this.emergency=new Map();
     this.subscriptions = new Map(); this.states = new Map(); this.owners = new Map(); this.bodies = new Map();
     this.onNotification = e => this.#event(e);
     this.onStatus = () => { this.#prune(); this.#register(); };
@@ -180,8 +188,10 @@ export class Aide2Bridge extends EventEmitter {
     this.epoch++; this.ready = false; this.thread = null; this.chatSeq = 0;
     this.#clearSubscriptions();
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(refusal('closed')); }
-    this.pending.clear(); this.answered.clear();
+    this.pending.clear(); this.answered.clear(); this.emergency=new Map();
     this.states.clear(); this.owners.clear(); this.bodies.clear();
+    this.builds?.close();
+    this.builds=this.buildApproval ? new CreativeBuilds(this.connector,this.buildApproval) : null;
     this.connector.stop();
   }
   #disconnect(expected = this.ws) {
@@ -264,7 +274,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
-    const params = registration(this.connector, this.app), encoded = registrationDigest(params);
+    const params = registration(this.connector, this.app, {builds:!!this.builds}), encoded = registrationDigest(params);
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }
@@ -308,9 +318,11 @@ export class Aide2Bridge extends EventEmitter {
   }
   #answer(m) {
     const ws = this.ws, epoch = this.epoch;
-    const existing = this.answered.get(m.id);
+    const existing = this.answered.get(m.id) ?? this.emergency.get(m.id)?.work;
     if (existing) { existing.then(reply => { if (this.ws === ws && this.epoch === epoch) this.#send(reply); }).catch(() => {}); return; }
-    if (this.answered.size >= this.maxRequests) {
+    const saturated = this.answered.size >= this.maxRequests;
+    const stop = saturated ? this.#reserveStop(m) : null;
+    if (saturated && !stop) {
       this.#send({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: 'Request capacity reached; reconnect.', data: { code: 'busy' } } }); return;
     }
     const work = Promise.resolve().then(async () => {
@@ -318,12 +330,30 @@ export class Aide2Bridge extends EventEmitter {
       const result = await this.#handle(m.method, m.params ?? {});
       return { jsonrpc: '2.0', id: m.id, result };
     }).catch(e => ({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: e.code ?? 'failed', data: { code: e.code ?? 'failed' } } }));
-    this.answered.set(m.id, work);
+    const reserved=stop?{...stop,work,settled:false,confirmed:false}:null;
+    if(reserved)this.emergency.set(m.id,reserved);else this.answered.set(m.id, work);
     work.then(reply => {
+      if(reserved){reserved.settled=true;const out=reply.result?.result;reserved.confirmed=out?.source==='adapter'&&out.result?.status==='done'&&out.result?.code==='stopped';}
       if (this.ws !== ws || this.epoch !== epoch) return;
       try { this.#send(reply); if (m.method === 'subscribe' && reply.result) this.#push(m.params.sensor); }
       catch { this.#disconnect(ws); }
     });
+  }
+  #reserveStop(m) {
+    if(m.method !== 'act' || m.params?.actuator !== 'mc_stop' || !object(m.params.args))return null;
+    const {wait_for,...action}=m.params.args;
+    if(wait_for !== undefined)return null;
+    const p=normalizeAct(action);
+    if(!validateParams('mc.stop',p).ok || !this.connector.routes.get(p.body)?.capabilities.ops.includes('mc.stop'))return null;
+    const entries=[...this.emergency.values()];
+    const prior=entries.filter(e=>e.body===p.body);
+    if(prior.some(e=>!e.settled||e.confirmed)||prior.length>=8)return null;
+    const build=!!this.builds?.active(p.body);
+    // No new motion after saturation. Retain up to eight immutable Stop attempts
+    // per body; only a settled failure permits another fresh ID. All 128 build
+    // bodies have independent capacity, separate from 256 ordinary bodies.
+    if(!prior.length&&new Set(entries.filter(e=>e.build===build).map(e=>e.body)).size >= (build ? 128 : 256))return null;
+    return {body:p.body,build};
   }
   async #handle(method, params) {
     if (!object(params)) throw refusal('invalid');
@@ -356,6 +386,14 @@ export class Aide2Bridge extends EventEmitter {
       }
       return { value: { bodies: [...this.states.values()] } };
     }
+    if(method === 'pull' && params.sensor === 'mc_build_status') {
+      if(!this.builds)throw refusal('not_found');
+      return {value:this.builds.status(params.args)};
+    }
+    if(method === 'act' && params.actuator === 'mc_build') {
+      if(!this.builds)throw refusal('not_found');
+      return {result:await this.builds.start(params.args)};
+    }
     const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);
     if (!op) throw refusal('not_found');
     const envelope = params.args;
@@ -366,9 +404,13 @@ export class Aide2Bridge extends EventEmitter {
     if (!validateParams(op, p).ok) throw refusal('invalid');
     if (wait_for === 'started' && p.deadline_s < p.args.seconds) throw refusal('invalid');
     if (!this.connector.routes.get(p.body)?.capabilities.ops.includes(op)) throw refusal('not_found');
+    if(this.builds?.active(p.body)) {
+      if(op !== 'mc.stop')throw refusal('busy');
+      return {result:await this.builds.stop(p.body)};
+    }
     let started;
     const confirmation = new Promise(resolve => { started = resolve; });
-    const terminal = this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s,
+    const terminal = this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s, safetyStop:op === 'mc.stop',
       ...(wait_for === 'started' ? { onStarted: started } : {}) });
     // Connector retains the terminal waiter/deadline and never replays the action.
     const result = await (wait_for === 'started' ? Promise.race([confirmation, terminal]) : terminal);
@@ -383,6 +425,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #event({ server, message }) {
     const { method, params } = message;
+    if (method === 'body.appeared' || method === 'body.gone')this.builds?.gone(params.body);
     if (method === 'body.appeared') {
       this.states.delete(params.body);
       this.owners.set(params.body, params.data.owner.player);
