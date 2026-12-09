@@ -54,6 +54,46 @@ final class PaperChunkSectionPlan {
     BindingPlan read(Object root, int expectedX, int expectedZ, Collection<Integer> selected, Resource resource) {
         if (root.getClass() != chunk || get(level,root) == null || !Boolean.TRUE.equals(get(loaded,root)))
             throw new IllegalArgumentException("chunk not loaded in a native world");
+        return readSections(root,expectedX,expectedZ,selected,resource,true);
+    }
+
+    /** Imposter.getSections delegates to wrapped. Even getSection's superclass
+     * branch dispatches virtually through that override. Its inherited sections
+     * field still exists independently; retain and fence that storage as well.
+     * Never infer physical field alias identity from delegated getter results.
+     * The canonical chunk and selected sections must be bound in this plan too. */
+    BindingPlan readAlternative(Object root, Object canonical, int expectedX, int expectedZ,
+                                Collection<Integer> selected, Resource resource) {
+        try {
+            ClassLoader loader = chunk.getClassLoader();
+            Class<?> imposter = pin(loader,"net.minecraft.world.level.chunk.ImposterProtoChunk",
+                "b2aa9a451f86ac695e1506fd0fba823a4bc298d8bb51fe0ab9ead0a8d8008754");
+            Class<?> proto = pin(loader,"net.minecraft.world.level.chunk.ProtoChunk",
+                "8ccc3394659831e56ba9f57c49ce08e5397a18e9561d36e26276069ba00ad62d");
+            if (root == null || root.getClass() != imposter || canonical.getClass() != chunk
+                    || imposter.getSuperclass() != proto || proto.getSuperclass() != sections.getDeclaringClass())
+                throw new IllegalArgumentException("unsupported Imposter section ancestry");
+            Field wrapped = field(imposter,"wrapped",chunk), writes = field(imposter,"allowWrites",boolean.class);
+            if (get(wrapped,root) != canonical || sectionArray(root).length != sectionArray(canonical).length)
+                throw new IllegalArgumentException("Imposter section origin or shape disagrees");
+            for (Field f : accessEdges) {
+                if (f == sections || f == chunkPos || f == locX || f == locZ || f == coordinateKey) continue;
+                Object actual = get(f,root), expected = get(f,canonical);
+                if (f.getType().isPrimitive() ? !Objects.equals(actual,expected) : actual != expected)
+                    throw new IllegalArgumentException("Imposter section interpretation disagrees: " + f.getName());
+            }
+            BindingPlan own = readSections(root,expectedX,expectedZ,selected,resource,false);
+            List<BindingPlan.Edge> edges = new ArrayList<>(own.edges());
+            edges.add(new BindingPlan.Edge(root,wrapped,Set.of(resource),null));
+            edges.add(new BindingPlan.Edge(root,writes,Set.of(resource),null));
+            return new BindingPlan(own.storage(),edges,own.fixedStorage());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalArgumentException("unsupported Imposter section layout", e);
+        }
+    }
+
+    private BindingPlan readSections(Object root, int expectedX, int expectedZ, Collection<Integer> selected,
+                                     Resource resource, boolean fullChunk) {
         Object pos = get(chunkPos,root);
         long key = (expectedX & 0xffffffffL) | ((expectedZ & 0xffffffffL) << 32);
         if (pos == null || pos.getClass() != position || !Objects.equals(get(locX,root),expectedX)
@@ -66,7 +106,7 @@ final class PaperChunkSectionPlan {
         if (indices.isEmpty() || indices.size() != selected.size())
             throw new IllegalArgumentException("unique nonempty section selection required");
         List<BindingPlan.Edge> edges = new ArrayList<>(); Set<Resource> resources = Set.of(resource);
-        for (Field f : chunkEdges) edges.add(new BindingPlan.Edge(root,f,resources,null));
+        if (fullChunk) for (Field f : chunkEdges) edges.add(new BindingPlan.Edge(root,f,resources,null));
         for (Field f : accessEdges) edges.add(new BindingPlan.Edge(root,f,resources,null));
         for (int index : indices) {
             if (index < 0 || index >= array.length || array[index] == null || array[index].getClass() != section)

@@ -83,6 +83,17 @@ final class PaperChunkRegistrationPlan {
         fixed.add(new BindingPlan.FixedStorage(fullStatus,resources)); fixed.add(new BindingPlan.FixedStorage(statusType,resources));
         return new BindingPlan(List.of(),edges,fixed);
     }
+    /** Include canonical and superclass section alternatives, not just holder
+     * identity. This still needs server registration and terminal inventories. */
+    BindingPlan readWithSections(Object chunk, Object world, int x, int z, Collection<Integer> selected,
+                                 Resource resource, PaperChunkSectionPlan sectionPlan) {
+        BindingPlan ancestry = read(chunk,world,x,z,resource);
+        BindingPlan sections = completionPlan.readWithSections(get(chunkHolder,chunk),chunk,x,z,selected,resource,sectionPlan);
+        List<BindingPlan.Edge> edges = new ArrayList<>(ancestry.edges()); edges.addAll(sections.edges());
+        List<BindingPlan.FixedStorage> fixed = new ArrayList<>(ancestry.fixedStorage()); fixed.addAll(sections.fixedStorage());
+        return new BindingPlan(sections.storage(),edges,fixed);
+    }
+
     private BindingPlan registry(Object map,long key,Object expected,Resource resource) {
         try { return new PaperLongRegistryPlan(map,maxBuckets,maxEntries).read(map,key,expected,resource); }
         catch (ReflectiveOperationException e) { throw new IllegalArgumentException("unsupported registration layout",e); }

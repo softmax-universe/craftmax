@@ -12,6 +12,10 @@ final class PaperSemanticCatalogue {
         net/minecraft/world/level/chunk/LevelChunkSection.methods=read(Lnet/minecraft/network/FriendlyByteBuf;)V|setBlockState(IIILnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/block/state/BlockState;|setBlockState(IIILnet/minecraft/world/level/block/state/BlockState;Z)Lnet/minecraft/world/level/block/state/BlockState;
         net/minecraft/world/level/chunk/PalettedContainer.sha256=e903bf4e24d1455a7e7a957531b5893908301159d83e69342f68194c5d8f7150
         net/minecraft/world/level/chunk/PalettedContainer.methods=getAndSet(IIILjava/lang/Object;)Ljava/lang/Object;|getAndSet(ILjava/lang/Object;)Ljava/lang/Object;|getAndSetUnchecked(IIILjava/lang/Object;)Ljava/lang/Object;|onResize(ILjava/lang/Object;)I|read(Lnet/minecraft/network/FriendlyByteBuf;)V|set(IIILjava/lang/Object;)V|set(ILjava/lang/Object;)V
+        net/minecraft/util/ZeroBitStorage.sha256=98b8e45a0a4929dd5594e3136c68d058f7bf7200ea08014aba25f038c64813f2
+        net/minecraft/util/ZeroBitStorage.methods=getAndSet(II)I|set(II)V
+        net/minecraft/util/SimpleBitStorage.sha256=a03aa2660ef60c5d6033ef01e647d4e6475a236891a19e1a7421675e0da50705
+        net/minecraft/util/SimpleBitStorage.methods=getAndSet(II)I|set(II)V
         net/minecraft/world/entity/EntityEquipment.sha256=f1df75423be0246cfc58da34f54aaaf0263bb86a5be50f0f6f6a14c58deba01d
         net/minecraft/world/entity/EntityEquipment.methods=clear()V|dropAll(Lnet/minecraft/world/entity/LivingEntity;)V|set(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;|setAll(Lnet/minecraft/world/entity/EntityEquipment;)V
         net/minecraft/world/level/block/entity/BaseContainerBlockEntity.sha256=1837bb81415b74de0025a9cce44f51e1effef102e2eb1eaa0d225e3beb4c0f69

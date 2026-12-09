@@ -173,6 +173,17 @@ def main():
                 matches = [line for line in lines if line.startswith(f"native-membership={membership_case} {expected}")]
                 if len(matches) != 1:
                     raise AssertionError("missing/duplicate native membership proof: " + membership_case)
+            for category, cases in {
+                "alternative": ("actual-section-readers-false", "actual-section-readers-true", "identical-own-sections-edge", "identical-own-section-slot",
+                                "identical-own-count", "actual-own-storage-set", "helper-own-count-and-stale-denial"),
+                "address": ("atomic-reader-and-palette", "identical-fresh-wrapper-set"),
+            }.items():
+                for case in cases:
+                    held = case in {"actual-section-readers-false", "actual-section-readers-true", "helper-own-count-and-stale-denial", "atomic-reader-and-palette"}
+                    expected = "state=HELD oldValid=true" if held else "state=LOST oldValid=false"
+                    matches = [line for line in lines if line.startswith(f"native-{category}={case} {expected}")]
+                    if len(matches) != 1:
+                        raise AssertionError(f"missing/duplicate native {category} proof: {case}")
         result = {"result": "partial-native-fences-with-pdc-graph" if args.native else "event-only-custody-disproved", "productionGrants": False,
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(state)}

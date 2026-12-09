@@ -49,6 +49,10 @@ final class WriteBoundary {
             var stagedFields = new IdentityHashMap<Object, Map<FieldKey, Set<Resource>>>();
             var stagedFixed = new IdentityHashMap<Object, Map<FieldKey, Set<Resource>>>();
             Map<Resource, NativeGraph> stagedGraphs = new HashMap<>();
+            BlockAddressIndex stagedAddresses = stageAddresses(plan);
+            List<BindingPlan.Edge> allEdges = new ArrayList<>(plan.edges());
+            for (BindingPlan.Block block : plan.blocks())
+                allEdges.addAll(stagedAddresses.stage(block.wrapper(), block.resources()));
             JdkMapOwners stagedMapOwners = fixedMapOwners;
             if (stagedMapOwners == null && plan.fixedStorage().stream().anyMatch(root ->
                     root.root().getClass() == HashMap.class || root.root().getClass() == LinkedHashMap.class)) {
@@ -60,7 +64,7 @@ final class WriteBoundary {
                 stageGraph(root.root(), root.resources(), root.graph(), stagedBindings, stagedGraphs);
             for (BindingPlan.FixedStorage root : plan.fixedStorage())
                 stagedFixedBindings.computeIfAbsent(root.root(), ignored -> new HashSet<>()).addAll(root.resources());
-            for (BindingPlan.Edge edge : plan.edges()) {
+            for (BindingPlan.Edge edge : allEdges) {
                 var field = edge.field();
                 if (java.lang.reflect.Modifier.isStatic(field.getModifiers())
                         || !field.getDeclaringClass().isInstance(edge.owner()) || !field.trySetAccessible())
@@ -92,6 +96,7 @@ final class WriteBoundary {
                 try {
                     graphs.putAll(stagedGraphs);
                     fixedMapOwners = admittedMapOwners;
+                    blockAddresses = stagedAddresses;
                     for (var entry : stagedBindings.entrySet()) bind(entry.getKey(), entry.getValue(), true);
                     for (var entry : stagedFixedBindings.entrySet())
                         fixedBindings.computeIfAbsent(entry.getKey(), ignored -> new HashSet<>()).addAll(entry.getValue());
@@ -105,6 +110,15 @@ final class WriteBoundary {
                     throw failure;
                 }
             });
+        }
+    }
+
+    private BlockAddressIndex stageAddresses(BindingPlan plan) {
+        if (plan.blocks().isEmpty()) return blockAddresses;
+        if (blockAddresses != null) return new BlockAddressIndex(blockAddresses);
+        try { return new BlockAddressIndex(plan.blocks().getFirst().wrapper().getClass(), maxObjects); }
+        catch (ReflectiveOperationException | java.io.IOException | java.security.NoSuchAlgorithmException e) {
+            throw new IllegalArgumentException("unsupported atomic block address binding", e);
         }
     }
 
@@ -352,6 +366,10 @@ final class WriteBoundary {
                     if (semantic && blockAddresses != null && blockAddresses.accepts(storage)) {
                         var projection = blockAddresses.project(storage);
                         identities.add(projection.position());
+                        // No graph-bound synthetic token: completion must not
+                        // walk a wrapper/position through the palette reader.
+                        // Their exact fields are fixed by the atomic plan.
+                        discovered.addAll(blockAddresses.resources(projection));
                         Object address = blockAddresses.find(projection);
                         if (address != null) {
                             identities.add(address);

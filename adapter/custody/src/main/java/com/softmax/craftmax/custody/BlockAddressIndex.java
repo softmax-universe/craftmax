@@ -23,7 +23,15 @@ final class BlockAddressIndex {
     private final Class<?> blockType, positionType;
     private final Field world, position, x, y, z;
     private final Map<Address, Object> identities = new HashMap<>();
+    private final Map<Address, Set<CustodyLedger.Resource>> resources = new HashMap<>();
     private final int maximum;
+
+    /** Staged copy: failed admission cannot reserve cells or add resources. */
+    BlockAddressIndex(BlockAddressIndex source) {
+        blockType = source.blockType; positionType = source.positionType; maximum = source.maximum;
+        world = source.world; position = source.position; x = source.x; y = source.y; z = source.z;
+        identities.putAll(source.identities); resources.putAll(source.resources);
+    }
 
     BlockAddressIndex(Class<?> blockType, int maximum) throws ReflectiveOperationException, IOException, NoSuchAlgorithmException {
         this(blockType, Class.forName("net.minecraft.core.BlockPos", false, blockType.getClassLoader()),
@@ -73,6 +81,19 @@ final class BlockAddressIndex {
         } catch (IllegalAccessException e) { throw new IllegalStateException("block address inaccessible", e); }
     }
     Object find(Projection projection) { return identities.get(projection.address()); }
+    Set<CustodyLedger.Resource> resources(Projection projection) {
+        return resources.getOrDefault(projection.address(), Set.of());
+    }
+    List<BindingPlan.Edge> stage(Object block, Set<CustodyLedger.Resource> exact) {
+        Projection projection = project(block);
+        register(projection);
+        Set<CustodyLedger.Resource> merged = new HashSet<>(resources(projection));
+        merged.addAll(exact); resources.put(projection.address(), Set.copyOf(merged));
+        List<BindingPlan.Edge> edges = new ArrayList<>();
+        for (Field f : List.of(world, position)) edges.add(new BindingPlan.Edge(block, f, exact, null));
+        for (Field f : List.of(x, y, z)) edges.add(new BindingPlan.Edge(projection.position(), f, exact, null));
+        return List.copyOf(edges);
+    }
     Object register(Projection projection) {
         Object existing = find(projection);
         if (existing != null) return existing;

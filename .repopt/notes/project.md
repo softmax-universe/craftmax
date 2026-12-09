@@ -98,4 +98,4 @@
 - Product image live-only slice: `ops/image/PRODUCT.md`, configVersion2/job schemaVersion1 in `connector/runtime/product/CONTRACT.md`. Actual pinned backend and recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements; updates drain-only.
 - Follow: observations≠terminal receipts (`connector/README.md`).
 - Voice: `examples/voice-companion/`.
-- Custody WIP: `adapter/custody/README.md`; membership/registry projections≠full producer. Grants OFF pending world/helper lifecycle, metadata/private commits/resume. Fixed ancestry cannot borrow terminal permits.
+- Custody WIP: `adapter/custody/README.md`; atomic address/section/membership/registry projections≠full producer. Grants OFF pending world/helper lifecycle, normal item metadata and native commit/resume qualification. Fixed ancestry cannot borrow terminal permits.

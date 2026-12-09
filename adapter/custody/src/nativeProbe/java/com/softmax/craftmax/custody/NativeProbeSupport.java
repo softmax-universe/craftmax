@@ -29,6 +29,9 @@ public final class NativeProbeSupport {
         old = LEDGER.receipt(lease); requireHeld();
     }
     public static void acquireRegisteredChunk(Object chunk, int sectionIndex) throws Exception {
+        acquireRegisteredBlock(chunk,sectionIndex,null);
+    }
+    public static void acquireRegisteredBlock(Object chunk, int sectionIndex, Object block) throws Exception {
         if (lease != null) { LEDGER.release(lease); lease = null; }
         if (chunkPlan == null) chunkPlan = new PaperChunkSectionPlan(chunk,64);
         var registration = new PaperChunkRegistrationPlan(chunk,262144,65536);
@@ -39,11 +42,9 @@ public final class NativeProbeSupport {
         x.setAccessible(true); z.setAccessible(true);
         int expectedX = x.getInt(chunk), expectedZ = z.getInt(chunk);
         retryBinding(() -> lease = BOUNDARY.bindAndAcquire("test-helper", () -> {
-            BindingPlan sections = chunkPlan.read(chunk,expectedX,expectedZ,List.of(sectionIndex),CHUNK_RESOURCE);
-            BindingPlan ancestry = registration.read(chunk,world,expectedX,expectedZ,CHUNK_RESOURCE);
-            List<BindingPlan.Edge> edges = new ArrayList<>(sections.edges()); edges.addAll(ancestry.edges());
-            List<BindingPlan.FixedStorage> fixed = new ArrayList<>(sections.fixedStorage()); fixed.addAll(ancestry.fixedStorage());
-            return new BindingPlan(sections.storage(),edges,fixed);
+            BindingPlan ancestry = registration.readWithSections(chunk,world,expectedX,expectedZ,List.of(sectionIndex),CHUNK_RESOURCE,chunkPlan);
+            return new BindingPlan(ancestry.storage(),ancestry.edges(),ancestry.fixedStorage(),
+                block == null ? List.of() : List.of(new BindingPlan.Block(block,Set.of(CHUNK_RESOURCE))));
         }));
         old = LEDGER.receipt(lease); requireHeld();
     }
@@ -70,11 +71,10 @@ public final class NativeProbeSupport {
             sections.add((y>>4)-minSection);
         }
         retryBinding(() -> lease=BOUNDARY.bindAndAcquire("test-helper",() -> {
-            BindingPlan a=chunkPlan.read(chunk,cx,cz,sections,CHUNK_RESOURCE);
-            BindingPlan b=registration.read(chunk,world,cx,cz,CHUNK_RESOURCE);
+            BindingPlan a=registration.readWithSections(chunk,world,cx,cz,sections,CHUNK_RESOURCE,chunkPlan);
             BindingPlan c=membership.read(chunk,world,targets,CHUNK_RESOURCE);
-            List<BindingPlan.Edge> edges=new ArrayList<>(a.edges()); edges.addAll(b.edges()); edges.addAll(c.edges());
-            List<BindingPlan.FixedStorage> fixed=new ArrayList<>(a.fixedStorage()); fixed.addAll(b.fixedStorage()); fixed.addAll(c.fixedStorage());
+            List<BindingPlan.Edge> edges=new ArrayList<>(a.edges()); edges.addAll(c.edges());
+            List<BindingPlan.FixedStorage> fixed=new ArrayList<>(a.fixedStorage()); fixed.addAll(c.fixedStorage());
             return new BindingPlan(a.storage(),edges,fixed);
         }));
         old=LEDGER.receipt(lease); requireHeld();

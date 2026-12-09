@@ -88,6 +88,24 @@ final class PaperHolderCompletionPlan {
         add(edges,latest,resources,completedChunk,completedStatus);
         return new BindingPlan(List.of(),edges,fixed);
     }
+    /** Compose holder lookup metadata and BOTH section-reading alternatives
+     * under the caller's one atomic native plan transaction. */
+    BindingPlan readWithSections(Object holder, Object chunk, int x, int z, Collection<Integer> selected,
+                                 Resource resource, PaperChunkSectionPlan sectionPlan) {
+        BindingPlan lookup = read(holder,chunk,resource);
+        BindingPlan canonical = sectionPlan.read(chunk,x,z,selected,resource);
+        List<BindingPlan.Edge> edges = new ArrayList<>(lookup.edges()); edges.addAll(canonical.edges());
+        List<BindingPlan.FixedStorage> fixed = new ArrayList<>(lookup.fixedStorage()); fixed.addAll(canonical.fixedStorage());
+        Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Object completion : (Object[])get(completions,holder)) {
+            Object alternative = get(completedChunk,completion);
+            if (alternative == chunk || !seen.add(alternative)) continue;
+            BindingPlan own = sectionPlan.readAlternative(alternative,chunk,x,z,selected,resource);
+            edges.addAll(own.edges()); fixed.addAll(own.fixedStorage());
+        }
+        return new BindingPlan(canonical.storage(),edges,fixed);
+    }
+
     private static void add(List<BindingPlan.Edge> edges,Object owner,Set<Resource> resources,Field... fields) {
         for (Field f:fields) edges.add(new BindingPlan.Edge(owner,f,resources,null));
     }

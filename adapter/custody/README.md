@@ -51,6 +51,14 @@ The original unfinished production acceptance remains unfinished.
 - `PaperLongRegistryPlan`, `PaperFastutilRegistryPlan`: bounded exact native map
   structure, lookup/probe placement, buckets/chains, capacity/default/null/spare
   slots. Fixed map aliases are not allowed to borrow terminal helper permits.
+- Atomic `BindingPlan.Block` projections publish API address identity and native
+  terminal storage together. Failed capacity, overlap, layout or in-flight
+  admission cannot reserve an address or add resources to an existing address.
+  `PaperHolderCompletionPlan.readWithSections` composes wrapped and physical
+  inherited Imposter section arrays in the same binding transaction. Both values
+  of `allowWrites` return the wrapped section through actual Paper getters: the
+  superclass branch still dispatches virtually through `getSections`. Do not
+  confuse delegated readers with physical inherited-field alias identity.
 - `WriterProvenance`: exact class/method/descriptor anchors and native frame
   identities; a thread-local permit alone cannot authorize plugin callbacks.
 
@@ -101,9 +109,10 @@ admission. Connector product recovery remains unconditionally closed.
 
 ## Remaining production work — not optional prerequisites
 
-1. Complete trusted server/world/helper registration, identity and lifecycle,
-   authoritative lookup/cache alternatives and ImposterProtoChunk superclass
-   section storage. Derive canonical resource sets from trusted server identities,
+1. Complete trusted server/world/helper registration, identity and lifecycle and
+   authoritative lookup/cache alternatives. Imposter physical inherited-section
+   storage is now included in the partial registered-chunk projection, not a
+   complete server-derived grant. Derive resource sets from trusted server identities,
    never caller-selected resource names or root objects.
 2. Compose all terminal container/equipment/PDC/item roots and interpretation
    metadata into one atomic complete binding. Admit normal supported vanilla

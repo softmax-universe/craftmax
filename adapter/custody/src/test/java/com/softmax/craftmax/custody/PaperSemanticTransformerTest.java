@@ -118,7 +118,9 @@ class PaperSemanticTransformerTest {
             assertNull(jar.getEntry("com/softmax/craftmax/custody/NativeProbeSupport.class"));
             assertNull(jar.getEntry("com/softmax/craftmax/custody/probe/NativeProbeAgent.class"));
         }
-        assertEquals(10, new PaperSemanticTransformer().owners().size());
+        var owners = new PaperSemanticTransformer().owners();
+        assertEquals(12, owners.size());
+        assertTrue(owners.containsAll(Set.of("net/minecraft/util/ZeroBitStorage", "net/minecraft/util/SimpleBitStorage")));
         assertFalse(MonitorRuntime.status().qualified());
     }
 }

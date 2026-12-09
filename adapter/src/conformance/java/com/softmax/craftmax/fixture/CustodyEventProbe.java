@@ -517,6 +517,77 @@ final class CustodyEventProbe {
         }
         nativeCall("requireHeld");
         plugin.getLogger().info("CUSTODY_EVENT_PROBE native-completion=actual-holder-readers " + nativeCall("result")); nativeCall("disarm");
+        nativeAlternativeSectionChecks(chunk,sectionIndex,earlier,acquire);
+        nativeAtomicAddressChecks(chunk,sectionIndex,world);
+    }
+
+    private void nativeAlternativeSectionChecks(Object chunk, int sectionIndex, Object earlier,
+                                                java.lang.reflect.Method acquire) throws Exception {
+        Class<?> access=chunk.getClass().getSuperclass();
+        var sectionsField=access.getDeclaredField("sections"); sectionsField.setAccessible(true);
+        Object[] canonical=(Object[])sectionsField.get(chunk), own=(Object[])sectionsField.get(earlier);
+        Object ownSection=own[sectionIndex];
+        var writes=earlier.getClass().getDeclaredField("allowWrites"); writes.setAccessible(true);
+        boolean originalWrites=writes.getBoolean(earlier);
+        try {
+            for (boolean allow : new boolean[]{false,true}) {
+                writes.setBoolean(earlier,allow);
+                acquire.invoke(null,chunk,sectionIndex);
+                // The invokespecial superclass branch still calls getSections
+                // virtually, hence BOTH flag values read the wrapped sections.
+                Object resolved=earlier.getClass().getMethod("getSection",int.class).invoke(earlier,sectionIndex);
+                if (resolved!=canonical[sectionIndex]
+                        || earlier.getClass().getMethod("getSections").invoke(earlier)!=canonical
+                        || sectionsField.get(earlier)!=own)
+                    throw new AssertionError("Imposter physical/delegated section readers disagree: allowWrites="+allow);
+                nativeCall("requireHeld");
+                plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alternative=actual-section-readers-"+allow+" " + nativeCall("result"));
+                nativeCall("disarm");
+            }
+        } finally {
+            nativeCall("disarm"); writes.setBoolean(earlier,originalWrites);
+        }
+        acquire.invoke(null,chunk,sectionIndex); sectionsField.set(earlier,own); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alternative=identical-own-sections-edge " + nativeCall("result")); nativeCall("disarm");
+        acquire.invoke(null,chunk,sectionIndex); own[sectionIndex]=ownSection; nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alternative=identical-own-section-slot " + nativeCall("result")); nativeCall("disarm");
+        var count=ownSection.getClass().getDeclaredField("nonEmptyBlockCount"); count.setAccessible(true);
+        acquire.invoke(null,chunk,sectionIndex); count.setShort(ownSection,count.getShort(ownSection)); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alternative=identical-own-count " + nativeCall("result")); nativeCall("disarm");
+        var states=ownSection.getClass().getDeclaredField("states"); states.setAccessible(true);
+        Object palette=states.get(ownSection); var data=palette.getClass().getDeclaredField("data"); data.setAccessible(true);
+        Object dataRoot=data.get(palette), storage=dataRoot.getClass().getMethod("storage").invoke(dataRoot);
+        // Empty native sections use ZeroBitStorage. The exact storage receiver
+        // attempt still fences before an equal-value/native shortcut can return.
+        acquire.invoke(null,chunk,sectionIndex);
+        storage.getClass().getMethod("set",int.class,int.class).invoke(storage,0,0); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alternative=actual-own-storage-set " + nativeCall("result")); nativeCall("disarm");
+        acquire.invoke(null,chunk,sectionIndex);
+        Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null)
+            .getMethod("chunkCountHelper",Class.class,Runnable.class).invoke(null,CustodyEventProbe.class,
+                (Runnable) () -> nativeChunkCountCommit(ownSection,count,shortValue(count,ownSection)));
+        nativeCall("requireHeld");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-alternative=helper-own-count-and-stale-denial " + nativeCall("result")); nativeCall("disarm");
+    }
+    private static short shortValue(java.lang.reflect.Field field,Object owner) {
+        try { return field.getShort(owner); } catch (IllegalAccessException e) { throw new IllegalStateException(e); }
+    }
+    private void nativeAtomicAddressChecks(Object chunk, int sectionIndex, Object world) throws Exception {
+        Class<?> access=chunk.getClass().getSuperclass();
+        var x=access.getDeclaredField("locX"); var z=access.getDeclaredField("locZ");
+        var min=chunk.getClass().getDeclaredField("minSection");
+        for (var f:List.of(x,z,min)) f.setAccessible(true);
+        org.bukkit.World bukkit=(org.bukkit.World)world.getClass().getMethod("getWorld").invoke(world);
+        int bx=(x.getInt(chunk)<<4)+1, by=((min.getInt(chunk)+sectionIndex)<<4)+8, bz=(z.getInt(chunk)<<4)+1;
+        var block=bukkit.getBlockAt(bx,by,bz);
+        var acquire=Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null)
+            .getMethod("acquireRegisteredBlock",Object.class,int.class,Object.class);
+        acquire.invoke(null,chunk,sectionIndex,block);
+        bukkit.getBlockAt(bx,by,bz).getBlockData(); nativeCall("requireHeld");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-address=atomic-reader-and-palette " + nativeCall("result"));
+        // A fresh ephemeral wrapper, with exactly identical contents.
+        var fresh=bukkit.getBlockAt(bx,by,bz); fresh.setBlockData(fresh.getBlockData(),false); nativeCall("requireLost");
+        plugin.getLogger().info("CUSTODY_EVENT_PROBE native-address=identical-fresh-wrapper-set " + nativeCall("result")); nativeCall("disarm");
     }
 
     @SuppressWarnings("unchecked")

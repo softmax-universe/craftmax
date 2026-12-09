@@ -17,6 +17,8 @@ class PaperChunkSectionPlanTest {
     static final Map<String,Set<String>> KEEP = Map.of(
         C+"ChunkAccess",Set.of("sections","chunkPos","locX","locZ","coordinateKey","minSection","maxSection","levelHeightAccessor","unsaved"),
         C+"LevelChunk",Set.of("level","loaded","chunkAndHolder","minSection","maxSection","debug","defaultBlockState"),
+        C+"ProtoChunk",Set.of(),
+        C+"ImposterProtoChunk",Set.of("wrapped","allowWrites"),
         C+"LevelChunkSection",Set.of("states","nonEmptyBlockCount","tickingBlockCount","tickingFluidCount","specialCollidingBlocks","isClient"),
         N+"world.level.ChunkPos",Set.of("x","z","longKey"));
     static class LayoutLoader extends PaperPaletteGraphTest.LayoutLoader {
@@ -26,7 +28,11 @@ class PaperChunkSectionPlanTest {
             try {
                 String internal = name.replace('.','/'); byte[] input;
                 try (InputStream in = jar.getInputStream(jar.getJarEntry(internal+".class"))) { input = in.readAllBytes(); }
-                String base = name.equals(C+"LevelChunk") ? (C+"ChunkAccess").replace('.','/') : "java/lang/Object";
+                String base = switch (name) {
+                    case C+"LevelChunk", C+"ProtoChunk" -> (C+"ChunkAccess").replace('.','/');
+                    case C+"ImposterProtoChunk" -> (C+"ProtoChunk").replace('.','/');
+                    default -> "java/lang/Object";
+                };
                 ClassWriter cw = new ClassWriter(0); cw.visit(V21,ACC_PUBLIC,internal,null,base,null);
                 new ClassReader(input).accept(new ClassVisitor(ASM9) {
                     @Override public FieldVisitor visitField(int access,String field,String desc,String signature,Object value) {
