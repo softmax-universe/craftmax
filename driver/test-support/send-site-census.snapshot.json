@@ -20045,8 +20045,8 @@
   },
   "minds/memory/custody.js": {
     "classification": "legacy-callback",
-    "executableSignature": "3c5f327496c95059928663d894a910f9bf35e8b3a8c38ff33ff3dee335181302",
-    "callsSignature": "ae1f9fb7748de1b5915f5f40c68d6d7bb67369d99a86c528aa67b86a7f9d1416",
+    "executableSignature": "1ed12eb8c0556580bcc3f13da6a6c1feac014be8415e3d5868f750d56ef19bdc",
+    "callsSignature": "d471c6d4b5686435091c3117564b967fe8fb0cccad95860878f9d133f94df6d1",
     "callCount": 69,
     "sendSites": [],
     "imports": [

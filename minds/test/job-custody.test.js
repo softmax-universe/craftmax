@@ -20,6 +20,18 @@ async function settle(rt,c,ep) {
   }
   assert.fail('did not settle');
 }
+test('state acceptance rejects foreign helpers without changing checkpoint or pending reconciliation',async t=>{
+  const {rt,c,ep}=setup(t);
+  for(const reconnect of [false,true]) {
+    if(reconnect){rt.interrupt();rt.connect(c.admission);}
+    const before=rt.snapshot(),awaiting=structuredClone(rt.awaitingState);
+    const current=fs.readFileSync(path.join(rt.store.directory,'CURRENT'),'utf8');
+    assert.throws(()=>rt.accept({kind:'mc.state',body:'b_wrong_helper',payload:ep.state()}),/wrong helper event/);
+    assert.deepEqual(rt.snapshot(),before);
+    assert.deepEqual(rt.awaitingState,awaiting);
+    assert.equal(fs.readFileSync(path.join(rt.store.directory,'CURRENT'),'utf8'),current);
+  }
+});
 test('durable admission, interrupted reopen, fresh-state gate and observed delta prevent duplicate effects',async t=>{
   const {rt,c,ep,root,options}=setup(t);
   let landed;

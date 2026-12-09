@@ -117,7 +117,9 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
     return super.observe(payload);
   }
   accept(event) {
-    if (event?.kind === 'mc.state') return this.observe(event.payload);
+    // Preserve the inherited helper identity fence before observe can persist
+    // state or release a pending reconciliation barrier.
+    if (event?.kind === 'mc.state') return super.accept(event);
     const s=this.snapshot();
     if(s.custody?.status==='blocked' && !['build.context','haul.context','resume.context','job.start'].includes(event?.kind))
       throw Error('blocked job requires explicit resume');
