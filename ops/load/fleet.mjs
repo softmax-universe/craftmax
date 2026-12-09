@@ -90,7 +90,14 @@ export async function runFleet(options={}, {beforeRound=()=>{}}={}) {
       const outcomes=(await Promise.all(shards.map(async shard=>{
         const results=[];
         for(const body of shard){
-        await sleep(11); // negotiated 200/s => 10ms connection gap, no retries
+          // Each shard exclusively owns one connection. Wait on its actual
+          // admission deadlines: timers may wake early, and the same body can
+          // recur before its separate gap expires. Never retry a refused act.
+          const server=connector.servers.get(connector.routes.get(body)?.server);
+          let remaining;
+          while((remaining=Math.max(server.lastSend+server.connectionGap,
+            server.bodyNext.get(body)??-Infinity)-connector.options.now())>0)
+            await sleep(Math.ceil(remaining));
           report.probes++;
           const out=await observed.act('mc.stop',body);
           const ok=out.source==='adapter'&&out.result.status==='done'&&out.result.code==='stopped';
