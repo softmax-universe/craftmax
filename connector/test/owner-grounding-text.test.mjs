@@ -21,7 +21,7 @@ async function setup(t,data_class='minor',log) {
   const c=new Connector({servers:[e.config],minIntervalMs:1,log,textSafety:{root,context:()=>context.available?context:null}});
   t.after(()=>{c.stop();rmSync(root,{recursive:true,force:true});});c.start();await until(()=>c.routes.has(body));
   const commands=new GroundingCommands(c);let live=true;
-  const capture=s=>commands.capture(body,owner,s,()=>live);
+  const capture=s=>commands.capture(body,owner,s,()=>live,{presenceEpoch:snapshot.presence_epoch});
   const reply=(id,selection)=>commands.reply({body,command_id:id,selection});
   const pace=()=>new Promise(r=>setTimeout(r,120));
   return {e,c,commands,context,capture,reply,pace,revoke:()=>live=false};
@@ -36,6 +36,7 @@ for(const dataClass of ['minor','adult'])test(`bounded host grounding uses intac
     await f.pace();const id=f.capture(s),result=await f.reply(id,selection);
     assert.equal(result.source,'adapter',JSON.stringify(result));assert.equal(result.result.evidence.shown,expected);
     assert.equal(f.e.applications.at(-1).params.args.text,expected);
+    assert.equal(f.e.applications.at(-1).params.args.owner_presence_epoch,snapshot.presence_epoch);
     await assert.rejects(f.reply(id,selection),/stale/);
   }
   await f.pace();

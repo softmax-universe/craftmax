@@ -195,7 +195,8 @@ export class Aide2Bridge extends EventEmitter {
   prepareCommand(snapshot,order=this.beginCommand(),originLive=()=>true) {
     if(!this.commandCurrent(order))throw Error('Owner command superseded; not delivered');
     const body=this.chatBody,owner=this.chatOwner,epoch=this.epoch,route=this.connector.routes.get(body),thread=this.thread,threadGeneration=this.threadGeneration??0;
-    const custody=Object.freeze({body,owner,epoch,route,thread,threadGeneration});
+    const presenceEpoch=snapshot?.presence_epoch??this.ownerPresence?.get(body);
+    const custody=Object.freeze({body,owner,epoch,route,thread,threadGeneration,presenceEpoch});
     const prepared=this.grounding.prepare(body,owner,snapshot,()=>originLive() && this.ready && this.epoch===epoch && this.thread===thread && (this.threadGeneration??0)===threadGeneration &&
       this.connector.routes.get(body)===route && this.owners.get(body)===owner,custody);
     return {command_id:prepared.command_id,commit:()=>{

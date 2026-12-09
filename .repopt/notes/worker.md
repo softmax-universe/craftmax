@@ -5,8 +5,6 @@
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
 - Grounding: admission commits tokens; pin receipt epoch/route/owner/thread; only host shown labels receipts.
-- Pose: private fresh owner capture; guarded native OUTLINE/loaded entity index.
-- Pose: own-owner fresh query/command only; guarded native OUTLINE reads. Entity index never loads chunks; off-ray missing AABB corners cannot truncate visible targets.
 - Pose: own-owner fresh query/command; guarded OUTLINE reads, loaded-only entity index. Pin queued chat session and menu view across callbacks. Negotiated presence_epoch retains quit/return across coalescing; do not rotate Stop or cancel away work.
 
 ## Required invariants
@@ -87,5 +85,4 @@
 
 ## Deck voice
 
-- Deck: `connector/paper/command-deck.md`; close setup driver first; recorded Pi≠world. Tests: `examples/aide-command-deck/test/`; v4: `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock.
 - Voice: deck README; server-only keys/pinned chat/opt-in replies/no replay. Rearm cancel per response ID; no out-of-band truncation. Fence late audio/permission; close tracks/context. `outcome.mjs` inner status controls stream/boot code/note chips, not RPC/follow observations.

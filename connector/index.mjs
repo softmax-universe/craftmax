@@ -506,7 +506,8 @@ export class Connector extends EventEmitter {
         grant=grantHostText(this.#textSafety.root,action,context());action=grant.action;
       }
       const checked = await gate.send(action, context, async action => {
-        msg.params.args = action.payload;
+        const ownerEpoch=grounding?.presenceEpoch??args.owner_presence_epoch;
+        msg.params.args = {...action.payload,...(ownerEpoch===undefined?{}:{owner_presence_epoch:ownerEpoch})};
         if (!validateMessage('to_adapter', msg).ok) throw new Error('invalid filtered frame');
         const admitted = JSON.stringify(admittedContext);
         outcome = await dispatch(() => JSON.stringify(readContext(false)) === admitted);

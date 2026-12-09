@@ -4,7 +4,7 @@ export const outputSchema={type:'object',additionalProperties:false,required:['k
   selection:{enum:['block','owner','adjacent','ask']},kind:{enum:['action','ask']},reply:{type:'string'},op:{enum:['mc.dig','mc.goto','mc.fill_area',null]},
   args:{type:'object',additionalProperties:false,properties:Object.fromEntries([
     ...['x','y','z','x2','y2','z2','r'].map(k=>[k,{type:'number'}]),['block',{type:'string'}],['expectedBlock',{type:'string'}]])}}};
-export const snapshot={version:1,captured_at:1000,pos:{x:0.5,y:78,z:0.5},yaw:0,pitch:0,look:{x:0,y:0,z:1},
+export const snapshot={version:1,presence_epoch:'fixture-owner-presence',captured_at:1000,pos:{x:0.5,y:78,z:0.5},yaw:0,pitch:0,look:{x:0,y:0,z:1},
   looking_at:{x:0,y:79,z:3,block:'minecraft:oak_log',face:'north',distance:2.5},entity:null,
   under_feet:{x:0,y:77,z:0,block:'minecraft:stone'}};
 export const cases=[
