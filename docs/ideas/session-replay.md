@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: shipped
 priority: high
 issue: 153
 source: docs/roadmap.md (M6); docs/launch.md
@@ -43,8 +43,9 @@ both-class capture/offline proof; the old 27-ID aggregate remains
 [source-bound historical evidence](../evidence/replay-aggregate-b6.md).
 The original bounded reference-world acceptance below is retained; the fresh
 full world exam and delivery gates are reported separately, without counting
-an interrupted run as a pass. Status stays `in-progress` until final review,
-required exact-head CI and merge settle. No production-world claim is added.
+an interrupted run as a pass. All acceptance boxes are complete; this closeout
+lands only after independent exact-head review and required CI. No production-world
+claim is added.
 
 ## Historical implementation evidence (source/counts not relabeled)
 

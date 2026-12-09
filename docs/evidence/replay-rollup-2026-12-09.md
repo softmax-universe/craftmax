@@ -119,8 +119,74 @@ world exam was active: 1778 passed, two failed, one skipped. Its log is retained
 A COMPLETE quiet `npm --prefix driver test` rerun then passed 1780/1781 tests,
 zero failed, one existing skip (335649.912065ms), without changing code, budgets
 or assertions. This retry is not proof that the timing race is fixed.
-Full evals/minds gates and delivery review/CI/merge remain pending.
+The initial full evals gate then failed only the inherited current-source D1b
+manifest; minds was not reached in that first serial pipeline. That failure is
+retained, not counted as green. The integrated full reruns below supersede it.
+
+## Advancing-main integration and genuine D1b requalification
+
+Integrated main `736a6588430d9eaed60f8208f0f3f6112c60cc00` in `1204160`.
+The executable story census is still 75 = 30 executable (25 mind + five script)
++ 45 manual; exact ID/class comparison against the 60-capture report has no
+missing, duplicate or extra combinations. Executable story/reducer/host bytes
+are unchanged from `73433c2` (the only `driver/src` delta is the generated
+protocol type declaration). The original 60-run qualification remains pinned to
+its actual source, not relabeled as a new capture campaign.
+
+Main PR138 supplied genuine D1b requalification, but the subsequently landed
+recipe support changed its complete source manifest again. We therefore executed
+all SIX ordinary public commands on a fresh owned Paper fixture, not the replay
+capture commands and not a hash-only refresh:
+
+```sh
+node evals/stories/run.mjs --id US-OWN-05 --data-class minor
+node evals/stories/run.mjs --id US-OWN-05 --data-class adult
+node evals/stories/run.mjs --id US-OWN-07 --data-class minor
+node evals/stories/run.mjs --id US-OWN-07 --data-class adult
+node evals/stories/run.mjs --id US-OWN-20 --data-class minor
+node evals/stories/run.mjs --id US-OWN-20 --data-class adult
+```
+
+All six exited 0 with empty stderr, passing the unchanged wire/owner/server
+assertions. Actual stdout/exits and complete 637-path current-source manifests
+are retained in `reply-filter/d1b-product-stories.jsonl`; preceding evidence
+remains unchanged in Git at `736a658`. Required/optional roof rates at 150ms
+added RTT were minor 144.15250337379285 / 196.5326116967271 and adult
+142.83028708189084 / 192.62480629719704 blocks/min (unchanged 120/150 floors).
+The owned Paper was stopped and all three 35765/35775/35780 sockets were
+independently closed. An initial setup-only attempt failed before connection
+because a local wrapper parsed only the first assignment of `server.sh env`;
+that diagnostic is excluded and retained separately. No repository code,
+assertion, deadline or model selection was changed to repair the wrapper.
+
+The integrated `(cd adapter && ./gradlew --no-daemon test jar)` returned
+`BUILD SUCCESSFUL in 2m 24s`: 658 JUnit tests, zero failures/errors/skips.
+`node --test evals/test/d1b-product-evidence.test.mjs`: five passed, zero
+failures/skips; historical Git-object and current-source custody both hold.
+
 Public #74 is an unrelated merged PR after migration, not this feature's current
 issue. [Replacement tracking #153](https://github.com/softmax-universe/craftmax/issues/153)
 was created and read back OPEN; it tracks the same feature, not a new scope.
-Do not auto-close public PR74. Keep the proposal in-progress until delivery settles.
+Do not auto-close public PR74. This acceptance-complete closeout targets #153;
+independent exact-head approval and all required checks must pass before merge.
+
+## Final complete serial local gates
+
+After integration and the six genuine D1b executions, ran without overlapping
+the full suites or a Paper exam:
+
+| Actual command | Observed complete output |
+| --- | --- |
+| `npm --prefix driver test` | 1782 tests; 1781 passed, 0 failed, 1 existing skip; 225680.310909ms |
+| `npm --prefix evals test` | 652 tests; 651 passed, 0 failed, 1 existing skip; 153743.324238ms |
+| `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test` | 1454 tests; 1454 passed, 0 failed/skipped; 418394.123679ms |
+| `repopt doctor . --run-probes --quiz` | PASS — 124 checks passed |
+
+The adapter gate above passed all 658 tests. Existing skips are not passes;
+no test, policy, source fence, timeout or assertion was weakened. Private replay
+tapes remain outside Git/artifacts. A redacted file scan raised 18 generic-key
+findings: all are the existing, unchanged source SHA-256 fields for
+`build-access.js`, `mine-access.js`, and `action.menu.open.bad-param-key.json`,
+verified against tracked bytes and main, not credentials. No scanner allowlist
+or guard was changed. Required hosted checks and the independent verdict bind
+the exact closeout head; local success alone does not authorize landing.

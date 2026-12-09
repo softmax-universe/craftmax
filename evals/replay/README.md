@@ -1,11 +1,11 @@
-# Private session replay — historical #74, delivery pending
+# Private session replay — #153 (historical #74)
 
 [Current source-bound rollup](../../docs/evidence/replay-rollup-2026-12-09.md):
 30 executable IDs at `73433c2` = 25 mind + five script, zero unsupported;
 both classes passed all 60 real captures and exact guarded offline replays
 after owned Paper shutdown/independently closed ports. The 45 manual deferrals
 remain non-execution. Bounded reference-world proof is separate from mind/script
-parity; final review/CI/merge remain pending. Public PR74 is unrelated after
+parity; all original replay acceptance boxes are complete. Public PR74 is unrelated after
 migration and must not be auto-closed. The prior [27-ID aggregate](../../docs/evidence/replay-aggregate-b6.md)
 and per-host qualifications below retain their historical sources/counts;
 their older remaining-host statements are not the current census.
@@ -124,8 +124,7 @@ The menu host replaces its actual `menuStep` call with `MindTape.advance` before
 queueing/dispatching any returned action. Every normalized click, choice and
 receipt reaching that host is recorded; raw authentication frames are never fed
 to it. The `helper-menu` binding uses the actual menu reducer (including nested
-build/core state), not the bare core. The flag is explicit and accepts any one
-of the twenty-seven supported executable stories (the five no-mind probes use the
+build/core state), not the bare core. The flag is explicit and accepts any one of the thirty supported executable stories (the five no-mind probes use the
 separate script format below). Manual stories, batch and
 coverage-only use are refused before contacting Paper. Without
 it, existing story execution is unchanged. Existing three-view JSON output and
@@ -224,7 +223,8 @@ execution and offline parity only for its original set. Counts reflect the curre
 including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
 Census membership alone is not execution evidence; the historical aggregate
-predates the additional product hosts. Every-current-story acceptance stays open.
+predates the additional product hosts. The current rollup above supplies genuine
+execution for every current executable ID under both classes.
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
 model inputs. Do not fabricate empty reducer steps for them. The same opt-in flag

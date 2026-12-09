@@ -54,7 +54,7 @@ M7 #37: reference walking golem and nine-slot inventory added; golem suite prove
 
 M5 #61 adds a pure recorded-port villager mind, class/state cache and real three-view US-VIL-01–04 stories (no production host or live model).
 
-M6 session replay (historical #74, delivery pending): [current rollup](../../evidence/replay-rollup-2026-12-09.md) records all 30 executable IDs at `73433c2` (25 mind + five script), both classes: 60 genuine captures and 60 exact no-network replays after owned Paper shutdown/closed ports, zero divergence. The 45 manual deferrals remain non-execution; script observations are not reducer steps. Bounded reference-world restoration/result/final-world proof is retained separately; final review/CI/merge remain open, and public PR74 must not be auto-closed.
+M6 session replay (#153, historical #74): [current rollup](../../evidence/replay-rollup-2026-12-09.md) records all 30 executable IDs at `73433c2` (25 mind + five script), both classes: 60 genuine captures and 60 exact no-network replays after owned Paper shutdown/closed ports, zero divergence. The 45 manual deferrals remain non-execution; script observations are not reducer steps. Bounded reference-world restoration/result/final-world proof and mutation negatives pass separately. All replay acceptance boxes are complete; the closeout requires independent exact-head review and green required CI before landing. Public PR74 must not be auto-closed.
 
 M9 #84: offline QuickJS/Wasm haul spike completed under the unchanged reference compute/memory envelope; exact 44-step AIDE/Paper replay and cold/snapshot measurements are in [the evidence](../../evidence/wasm-spike/README.md). No live Wasm connector, model or capacity clearance.
 
