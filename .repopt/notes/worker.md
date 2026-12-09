@@ -44,7 +44,7 @@
 
 ## Suggested mechanisms
 
-- Pip E2E: `node --test evals/test/pip-e2e*.test.mjs`; explicit `run.mjs --fixture --output PATH` for synthetic plumbing only. Live needs EULA=TRUE and absolute PIP_AIDE_HOST_MODULE with fresh workspace/cleanup/usage ownership. Loop runs latest main in a detached worktree, publishes only evidence digests; never upload raw traces or copy inference credentials into Actions.
+- Pip E2E: `node --test evals/test/pip-e2e*.test.mjs`; explicit `run.mjs --fixture --output PATH` for synthetic plumbing only. Live needs EULA=TRUE and absolute PIP_AIDE_HOST_MODULE with fresh workspace/cleanup/usage ownership. Writer barrier requires server-thread `helper status` disconnected/idle after bridge stop; RCON corroborates block properties too. Owned-Paper negative controls: `PIP_E2E_PAPER=1 node --test evals/test/pip-e2e-voxel.test.mjs` with owned fixture env. Loop runs latest main in a detached worktree, publishes only evidence digests; never upload raw traces or copy inference credentials into Actions.
 
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).
 - `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`; `node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/`; `node evals/villager/run.mjs` (minds deps/offline guard), coordinate-backed directions/citations required.

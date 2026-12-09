@@ -38,6 +38,25 @@ export async function stopLiveWriter({cancel,stop,settle}) {
   try { await cancel(); }
   finally { stop(); await settle(); }
 }
+// Paper status runs on the server thread after Endpoint close has cancelled its tasks.
+// Unlike a fixed sleep, this witnesses the actual adapter writer being gone.
+export async function awaitWriterIdle(rcon,timeoutMs=10000) {
+  await until(async()=> /\bhelper: connected=false helpers=1 tasks=0 tickets=\d+\b/.test(await rcon.run('helper status')),timeoutMs);
+}
+export async function verifyVoxelDiff(rcon,diff) {
+  const commands=diff.map(p=>{
+    if(!['x','y','z'].every(k=>Number.isSafeInteger(p[k])) || !/^minecraft:[a-z0-9_]+$/.test(p.after)) throw Error('Invalid voxel predicate');
+    const properties=p.afterProperties;
+    if(!properties || typeof properties!=='object' || Array.isArray(properties)) throw Error('Missing voxel properties');
+    const states=Object.entries(properties).sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>{
+      if(!/^[a-z][a-z0-9_]*$/.test(key) || !['string','number','boolean'].includes(typeof value) || !/^[a-z0-9_]+$/.test(String(value))) throw Error('Invalid voxel property');
+      return `${key}=${value}`;
+    });
+    return `execute if block ${p.x} ${p.y} ${p.z} ${p.after}${states.length?'['+states.join(',')+']':''}`;
+  });
+  for(const command of commands) if(!/Test passed/.test(await rcon.run(command))) throw Error('RCON voxel mismatch');
+  return diff.length;
+}
 export async function openLiveSession(definition,arena,signal,{host}) {
   if(process.env.EULA!=='TRUE') throw Error('Set EULA=TRUE for the owned disposable Paper server');
   const state=mkdtempSync(join(tmpdir(),'pip-e2e-'));
@@ -148,12 +167,12 @@ export async function openLiveSession(definition,arena,signal,{host}) {
       async quiesce(){
         await stopLiveWriter({cancel:()=>request('chat.cancel',{}),
           stop:()=>{monitoring=false;bridge.stop();}, // always fence writes, even on cancel failure
-          settle:async()=>{await sleep(500);quiesced=true;}});
+          settle:async()=>{await awaitWriterIdle(rcon);await sleep(500);quiesced=true;}});
       },
       async verify(diff){
         if(!quiesced)throw Error('Snapshot writer still active');
-        for(const p of diff){const reply=await rcon.run(`execute if block ${p.x} ${p.y} ${p.z} ${p.after}`);if(!/Test passed/.test(reply))throw Error('RCON voxel mismatch');}
-        trace.push({type:'voxel_verification',at:performance.now(),source:'RCON',verifiedCells:diff.length});
+        const verifiedCells=await verifyVoxelDiff(rcon,diff);
+        trace.push({type:'voxel_verification',at:performance.now(),source:'RCON',verifiedCells});
       },
       async usage(){return typeof workspace.usage==='function'?await workspace.usage():null;},
       close};

@@ -60,8 +60,16 @@ qualification. EULA acceptance is explicit:
 
 No configured host causes an actionable startup failure, not fixture fallback.
 Each scenario has fresh Paper/AIDE state to avoid conversational leakage. Teardown
-cancels chat, stops the exclusive bridge/Connector, then samples the final volume.
-Paper shutdown is retried once and all owned ports must be closed.
+cancels chat, stops the exclusive bridge/Connector, then waits for server-thread
+RCON `helper status` to report connected=false and tasks=0 before sampling the
+final volume. A fixed delay alone is not writer quiescence; barrier timeout
+invalidates evidence. Paper shutdown is retried once and all owned ports must be closed.
+
+Suggested mechanism for the separate Paper-only barrier/property smoke: start a
+fresh owned `demo/server.sh` fixture, evaluate its `env` exports, then run
+`PIP_E2E_PAPER=1 node --test evals/test/pip-e2e-voxel.test.mjs` and shut it down.
+This checks an active follow task across Connector closure and door/stair state
+mismatch controls; it does NOT qualify natural-language AIDE behavior.
 
 ## Evidence and interpretation
 
@@ -70,7 +78,8 @@ Paper shutdown is retried once and all owned ports must be closed.
   capturedCells records full coverage. Outside bounds are unknown.
 - diff includes block names and property changes (doors/stairs), including ground.
   Mineflayer reads actual chunks, refuses unloaded cells, and RCON independently
-  verifies each changed cell's final block name after the writer is stopped.
+  verifies each changed cell's final block name AND all sampled properties after
+  the writer is stopped. Property-only door/stair changes are corroborated too.
 - trace includes actual adapter action requests/receipts, body state, owner chat,
   chat/HUD notifications and observed transport disconnects. Intentional teardown
   is not a measured disconnect. Action receipts are not fabricated completion.
