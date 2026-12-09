@@ -8,11 +8,12 @@
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 
+- Deck: `connector/paper/command-deck.md`. Close setup driver first; recorded Pi replaces inference, not dispatch/receipts/world observations.
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
 - Pose: fresh owner-only/OUTLINE, loaded entity index. Pin queued chat socket+Player identity and menu view through callbacks; release view tokens by identity. Presence epoch retains quit/return across coalescing, separate from Stop. Restrictive reply presence+Stop epochs reach native post-moderation display.
 - Deck: shared `examples/aide-command-deck/outcome.mjs`; inner adapter status controls success, not RPC admission/follow observations. Keep code/note visible; test streamed/boot-replay chips in `examples/aide-command-deck/test/`.
-- Command Deck `examples/aide-command-deck/outcome.mjs`: shared producer/UI semantics; inner adapter status controls success, never RPC admission/follow observations. Keep code/note visible; test streamed + boot-replay chips.
+
 
 ## Required invariants
 
@@ -53,7 +54,7 @@
 - Stories: coverage≠execution; completed-main pushes + `(stories)` owner. Claims mutation fails US-NBR-01; 10m/catalog,35m CI,<=180s/story; retain timeout phase/output. Counterfactual invariants: `evals/counterfactual/README.md`.
 - Recovery/discovery/upkeep: `project.md`, `minds/memory/recovery.README.md`, `minds/core/{storage-network,discovery,build-survey}.README.md`, `minds/away/upkeep.README.md`. Preserve custody/hazard/source-vantage fences; JSON≠SIGKILL.
 - Craft/furnace slots/intents/conservation/writer fencing: `minds/crafting/{README,furnace.README}.md`; empty fuel may burn. AIDE `mc_recipe`: `connector/data/README.md`, offline version-pinned graph; plans use hypothetical stock/stations, never world authority. Refresh only changed AST census modules. Low-eye visibility≠action LOS: basement nearest-first cuts, bounded ground inspection for walking occlusion, never blind digs.
-- Paper craft/smelt opt-ins: `adapter/recipes.md` owns carried plain-material recipes, 2x2/table/stonecutter gates, detached timed cooking, coal/charcoal capacity and atomic no-partial-output semantics. Do not equate this workstation-assisted inventory transaction with native furnace-slot parity. Run `driver/smoke/recipes-paper.test.mjs` in enabled and disabled modes; new `no_workstation` receipts require schema + generated declaration refresh.
+
 
 - Paper craft/smelt: `adapter/recipes.md`; opt-in carried plain-material recipes, 2x2/table/stonecutter gates, detached timed cooking, coal/charcoal capacity, atomic no-partial output. Workstation inventory transaction≠native furnace slots. Test `driver/smoke/recipes-paper.test.mjs` enabled+disabled; `no_workstation` requires schema/generated declarations.
 
@@ -93,7 +94,7 @@
 - `npm --prefix evals ci`; `npm --prefix connector run paper:restart`; `node evals/stories/run.mjs --id US-VIL-01` through `04`; `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation.
 - MCP: `driver/test/mcp.test.mjs`, `--suite mcp --suite examples`; real SDK stdio, retain `oneOf`/`not`/`ref`, close fixture connector pre-mutation, Mineflayer/RCON separately. Hello hints/flat+nested schemas/digest, wire unchanged. AIDE/FL-3: `project.md`; public-stub start≠terminal/counts≠harness telemetry/offline≠Paper. Scale: `ops/aide-scale/README.md`; ack=start≠completion, cgroup includes bwrap descendants, retain failures/stops.
 - `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite/retains source+JSON hashes; `ops/load/run.sh --scenario alerts`; `node --test ops/oncall/docs.test.mjs`; owned Paper `CRAFTMAX_ONCALL_PAPER=1 node --test ops/oncall/kill-all.test.mjs`.
-- Custody: `adapter/custody/README.md`; grants OFF/sealed. Registered entry collects ONE native candidate; no caller roots/writers. Atomic publication retains terminal mappings; no ledger→session cleanup; weak IDs never recycle. `beginFirst` refuses unassociated successors. `HelperTaskCustody` captures the original transaction at submission, shares only its own acknowledgements across ticks/setters and retires it before completion callbacks. This does not associate delayed wire arrivals. Normal defaults/container/registration/writers remain unfinished.
+- Custody: `adapter/custody/README.md`; grants OFF/sealed. ONE registered native candidate, no caller roots/writers. Atomic publication retains terminal mappings; no ledger→session cleanup; weak IDs never recycle. `beginFirst` refuses unassociated successors. `HelperTaskCustody` retains the submitted transaction/own acknowledgements across ticks/setters, retires before completion callbacks; delayed wire association and defaults/container/registration/writers remain unfinished.
 
 - Image: `ops/image/PRODUCT.md`; AIDE2/v4 Node24.12, controller lock, dereference pinned links; Paper≠synthetic, socket-only EPIPE.
 - Custody: `minds/memory/custody.README.md`. Status/stock bypass accept/drain; synchronous stock only (query also emits state). Reconnect/resume request fresh state. Controls fence epochs/outbox before stop; recheck after reentrant authorization.
@@ -119,6 +120,3 @@
 - Owner-offline custody stops every family and requires explicit resume. Confirmed cancel releases family context ownership while retaining the cancelled ledger/consumed IDs; test cross-family successors, not only same-kind jobs.
 - small-jobs-product: pre-effect follow/collect/give captures; observer faults latch for flush, close fences late receipts. D1b drift needs six real CLI executions, never hash refresh.
 - Fast-loop daemon: `examples/aide-fast-loop/DAEMON.md`; canonical-spec tests. One reserved owner/body command; concurrent commands (including Stop) refused, not queued. Idle Stop tolerates stale state. Reports hash local daemon.
-
-- small-jobs-product: pre-effect follow/collect/give capture; receive faults latch flush; close fences late receipts. D1b drift needs six real CLI executions, never hash-only refresh.
-- Fast-loop daemon: `examples/aide-fast-loop/DAEMON.md`; imported tests read canonical spec. One command owner/body; reserve before discovery and refuse concurrent commands (including Stop), never queue. Idle Stop tolerates stale observations. Reports hash the local daemon, no external checkout.
