@@ -28,6 +28,7 @@ export function planOptional(op, args) {
   }
   if (max.x > 30000000 || max.z > 30000000 || max.y > 2047 ||
       (max.x - min.x + 1) * (max.y - min.y + 1) * (max.z - min.z + 1) > 96) throw invalid('region exceeds coordinate or 96-cell envelope bounds');
+  if (op === 'mc.clear_area' && args.floor_y !== undefined) min.y = Math.max(min.y, args.floor_y + 1);
   const hollow = op === 'mc.blueprint' ? args.shape === 'hut' : args.hollow === true;
   const cells = [];
   for (let y = min.y; y <= max.y; y++) for (let x = min.x; x <= max.x; x++) for (let z = min.z; z <= max.z; z++) {

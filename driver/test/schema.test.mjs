@@ -124,7 +124,7 @@ test('arg ranges and defaults follow wire.md', () => {
   const arg = (op, a) => actionSchema(op).properties.args.properties[a];
   assert.deepEqual([arg('mc.goto', 'r').minimum, arg('mc.goto', 'r').maximum, arg('mc.goto', 'r').default], [1, 8, 1]);
   assert.deepEqual([arg('mc.follow', 'dist').minimum, arg('mc.follow', 'dist').maximum, arg('mc.follow', 'dist').default], [2, 8, 3]);
-  assert.deepEqual(arg('mc.query', 'what').enum, ['nearest_blocks', 'inventory', 'entities', 'clear_path']);
+  assert.deepEqual(arg('mc.query', 'what').enum, ['nearest_blocks', 'inventory', 'entities', 'clear_path', 'ground']);
   assert.deepEqual(Object.keys(actionSchema('mc.stop').properties.args.properties), []);
   const defs = schemas.get('defs.json').$defs;
   assert.deepEqual([defs.deadline_s.minimum, defs.deadline_s.maximum], [1, 60]);

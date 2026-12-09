@@ -17,6 +17,14 @@ Change the host server-facing material there, not here. Neither may mention anyt
 
 What it takes to open to real players (evals, safety, debugging, operations, visualization) is tracked in **[launch.md](launch.md)**.
 
+Ground-aware clearing keeps Minecraft policy here: the connector hello teaches
+observed local support (`mc.query ground`), confirmed floor Y and structure boxes
+beginning at surface+1. `mc.clear_area floor_y` deterministically excludes all
+cells at or below that bound before any read/approach/dig; local support is not a
+natural-terrain classifier. No Minecraft prompts, tools or tests are added to the
+generic harness. The recorded reply eval and optional Paper conformance distinguish
+prompt/schema regression from actual stone-floor preservation.
+
 Key decisions on Softmax's side:
 
 - **Launch means real players, thousands at a time,** not a joint play-test. That sets the bar for load, cost, monitoring and on-call ([launch.md](launch.md)).

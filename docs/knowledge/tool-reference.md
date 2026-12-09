@@ -325,7 +325,7 @@ Kind: task. Done code: `bred`. Source: `spec/v0.1/ops/mc.breed.json`.
 
 ### mc.clear_area
 
-Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
+Clear an inclusive normalized box of at most 96 cells, top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.
 
 Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json`.
 
@@ -396,7 +396,7 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.clear_area.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
+  "description": "Clear an inclusive normalized box of at most 96 cells, top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -410,6 +410,12 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
           "minItems": 1,
           "type": "array",
           "uniqueItems": true
+        },
+        "floor_y": {
+          "description": "Protected floor block Y, inclusive: never read or dig cells with y <= floor_y. Use observed ground.pos.y for structure clearing; not the helper feet Y.",
+          "maximum": 2047,
+          "minimum": -2048,
+          "type": "integer"
         },
         "x": {
           "maximum": 30000000,
@@ -1959,7 +1965,7 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
 
 ### mc.query
 
-Read-only question, answered in this result (no separate observation event).
+Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks.
 
 Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
 
@@ -2001,6 +2007,14 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     "required": [
                       "clear"
                     ]
+                  },
+                  {
+                    "properties": {
+                      "ground": {}
+                    },
+                    "required": [
+                      "ground"
+                    ]
                   }
                 ]
               },
@@ -2039,6 +2053,14 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     },
                     "required": [
                       "clear"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "ground": {}
+                    },
+                    "required": [
+                      "ground"
                     ]
                   }
                 ]
@@ -2079,6 +2101,14 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     "required": [
                       "clear"
                     ]
+                  },
+                  {
+                    "properties": {
+                      "ground": {}
+                    },
+                    "required": [
+                      "ground"
+                    ]
                   }
                 ]
               },
@@ -2118,6 +2148,14 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     "required": [
                       "entities"
                     ]
+                  },
+                  {
+                    "properties": {
+                      "ground": {}
+                    },
+                    "required": [
+                      "ground"
+                    ]
                   }
                 ]
               },
@@ -2129,6 +2167,53 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               },
               "required": [
                 "clear"
+              ]
+            },
+            {
+              "not": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "blocks": {}
+                    },
+                    "required": [
+                      "blocks"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "inventory": {}
+                    },
+                    "required": [
+                      "inventory"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "entities": {}
+                    },
+                    "required": [
+                      "entities"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "clear": {}
+                    },
+                    "required": [
+                      "clear"
+                    ]
+                  }
+                ]
+              },
+              "properties": {
+                "ground": {},
+                "what": {
+                  "const": "ground"
+                }
+              },
+              "required": [
+                "ground"
               ]
             }
           ],
@@ -2182,6 +2267,30 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               "maxItems": 256,
               "type": "array"
             },
+            "ground": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "block": {
+                      "$ref": "../defs.json#/$defs/resource_id"
+                    },
+                    "pos": {
+                      "$ref": "../defs.json#/$defs/pos"
+                    }
+                  },
+                  "required": [
+                    "pos",
+                    "block"
+                  ],
+                  "type": "object"
+                }
+              ],
+              "description": "Local solid support sample; null when unavailable. Not a natural-terrain classification."
+            },
             "inventory": {
               "items": {
                 "$ref": "../defs.json#/$defs/held"
@@ -2193,7 +2302,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "nearest_blocks",
                 "inventory",
                 "entities",
-                "clear_path"
+                "clear_path",
+                "ground"
               ],
               "type": "string"
             }
@@ -2218,7 +2328,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.query.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Read-only question, answered in this result (no separate observation event).",
+  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -2228,7 +2338,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "nearest_blocks",
             "inventory",
             "entities",
-            "clear_path"
+            "clear_path",
+            "ground"
           ],
           "type": "string"
         }
@@ -4776,6 +4887,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "maximum": 64,
           "minimum": 1,
           "type": "integer"
+        },
+        "ground": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/ground"
         },
         "held": {
           "$ref": "defs.json#/$defs/held_or_null"

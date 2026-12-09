@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.clear_area.json",
   "title": "mc.clear_area params",
-  "description": "Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
+  "description": "Clear an inclusive normalized box of at most 96 cells, top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -68,6 +68,12 @@
             "$ref": "../defs.json#/$defs/resource_id"
           },
           "description": "Optional exact block allowlist; other observed blocks are skipped as filtered. Ordinary claim/reach/visibility gates apply before any read."
+        },
+        "floor_y": {
+          "type": "integer",
+          "minimum": -2048,
+          "maximum": 2047,
+          "description": "Protected floor block Y, inclusive: never read or dig cells with y <= floor_y. Use observed ground.pos.y for structure clearing; not the helper feet Y."
         }
       }
     },

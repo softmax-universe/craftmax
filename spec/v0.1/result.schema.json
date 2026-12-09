@@ -68,6 +68,9 @@
         "what": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/what"
         },
+        "ground": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/ground"
+        },
         "blocks": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/blocks"
         },
