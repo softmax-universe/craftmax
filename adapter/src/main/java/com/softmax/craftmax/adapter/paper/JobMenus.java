@@ -35,6 +35,7 @@ final class JobMenus implements Listener {
     private final DemoModerator moderator;
     private final Port port;
     private final Map<UUID, Menu> menus = new HashMap<>();
+    private final Map<String,Object> custody = new HashMap<>();
     JobMenus(AdapterPlugin plugin, DemoModerator moderator, Port port) {
         this.plugin = plugin; this.moderator = moderator; this.port = port;
     }
@@ -43,7 +44,9 @@ final class JobMenus implements Listener {
         if (owner == null || !port.valid(a.body(), owner.getUniqueId())) {
             done.accept(Result.rejected("no_owner_online", "owner unavailable in helper world")); return;
         }
-        var live = port.custody(a.body());
+        Object origin=custody.computeIfAbsent(a.body(), ignored->new Object());
+        var hostLive=port.custody(a.body());
+        java.util.function.BooleanSupplier live=()->custody.get(a.body())==origin && hostLive.getAsBoolean();
         String dataClass = port.dataClass(owner.getUniqueId());
         Moderator.Decision title = moderator.moderate((String)a.args().get("title"), dataClass);
         if (title.dropped()) { done.accept(Result.rejected("moderation_dropped", "menu refused")); return; }
@@ -86,16 +89,17 @@ final class JobMenus implements Listener {
         done.accept(new Result("done", "menu_opened", "", Map.of("slots", choices.size())));
     }
     // On loss of runtime keep Stop usable, but never queue/replay a job to a later session.
-    void disconnected() { for (Menu menu : menus.values()) menu.enabled = false; }
+    void disconnected() { custody.clear(); for (Menu menu : menus.values()) menu.enabled = false; }
     void close(UUID owner) {
         Menu menu = menus.remove(owner);
         Player p = Bukkit.getPlayer(owner);
         if (menu != null && p != null && p.getOpenInventory().getTopInventory() == menu.inventory) p.closeInventory();
     }
     void closeBody(String body) {
+        custody.remove(body);
         for (Menu menu : List.copyOf(menus.values())) if (menu.body.equals(body)) close(menu.owner);
     }
-    void closeAll() { for (UUID owner : List.copyOf(menus.keySet())) close(owner); }
+    void closeAll() { custody.clear(); for (UUID owner : List.copyOf(menus.keySet())) close(owner); }
     @EventHandler(priority = EventPriority.HIGHEST)
     public void click(InventoryClickEvent event) {
         Menu menu = menus.get(event.getWhoClicked().getUniqueId());

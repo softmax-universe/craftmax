@@ -51,7 +51,7 @@ public final class Session {
         // observation to a delegate, nor replace the rightful owner's receipt.
         if (original != null && (!original.body().equals(action.body())
                 || !original.delegation().equals(action.delegation()))) {
-            handler.refused(action, Result.rejected("authority_revoked", "action id belongs to different authority"), reply);
+            reply.accept(Result.rejected("authority_revoked", "action id belongs to different authority"));
             return;
         }
 		Result stored = results.get(action.id());

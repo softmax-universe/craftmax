@@ -239,7 +239,8 @@ class HelperBodiesCommandTest {
     }
 
     @Test void menuChoiceRetainsOriginCustodyThroughReentrantInventoryClose() throws Exception {
-        for (boolean revoke : List.of(false,true)) {
+        for (String mode : List.of("none","host","body","all","disconnect")) {
+            boolean revoke=!mode.equals("none");
             var live=new java.util.concurrent.atomic.AtomicBoolean(true);
             var port=mock(JobMenus.Port.class);when(port.valid(anyString(),any())).thenReturn(true);
             var menus=new JobMenus(plugin,mock(com.softmax.craftmax.adapter.core.DemoModerator.class),port);
@@ -251,13 +252,21 @@ class HelperBodiesCommandTest {
             Object choice=choiceCtor.newInstance("dig",Map.of());
             var menuType=Class.forName(JobMenus.class.getName()+"$Menu");
             var ctor=menuType.getDeclaredConstructors()[0];ctor.setAccessible(true);
-            Object menu=ctor.newInstance("h_fixture",owner.getUniqueId(),inventory,Map.of(0,choice),(java.util.function.BooleanSupplier)live::get);
+            Object origin=new Object();var tokens=(Map<String,Object>)field(menus,"custody");tokens.put("h_fixture",origin);
+            Object menu=ctor.newInstance("h_fixture",owner.getUniqueId(),inventory,Map.of(0,choice),
+                (java.util.function.BooleanSupplier)()->live.get() && tokens.get("h_fixture")==origin);
             ((Map<UUID,Object>)field(menus,"menus")).put(owner.getUniqueId(),menu);
             var scheduler=mock(org.bukkit.scheduler.BukkitScheduler.class);var server=mock(org.bukkit.Server.class);
             when(plugin.getServer()).thenReturn(server);when(server.getScheduler()).thenReturn(scheduler);
             var work=new ArrayList<Runnable>();
             doAnswer(c->{work.add(c.getArgument(1));return null;}).when(scheduler).runTask(eq(plugin),any(Runnable.class));
-            doAnswer(c->{if(revoke)live.set(false);return null;}).when(owner).closeInventory();
+            doAnswer(c->{switch(mode) {
+                case "host" -> live.set(false);
+                case "body" -> menus.closeBody("h_fixture");
+                case "all" -> menus.closeAll();
+                case "disconnect" -> menus.disconnected();
+                default -> {}
+            } return null;}).when(owner).closeInventory();
             var click=mock(org.bukkit.event.inventory.InventoryClickEvent.class);
             when(click.getWhoClicked()).thenReturn(owner);when(click.getView()).thenReturn(view);
             when(click.getClick()).thenReturn(org.bukkit.event.inventory.ClickType.LEFT);when(click.getRawSlot()).thenReturn(0);
