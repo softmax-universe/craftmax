@@ -49,7 +49,7 @@ Target, in two tiers:
 
 | Category | Initial cases | Exercises |
 | --- | --- | --- |
-| animals | cow, pig, horse, duck, dragon | organic shape; text-to-3D route (CB-8) |
+| animals | cow, pig, horse, duck, dragon | organic shape through the CB-1 design route; no external text-to-3D prerequisite |
 | buildings | cottage, castle tower, lighthouse, bridge, well | symmetry, roof, entrance, scale |
 | objects | chair, table, sword, tree, car, rocket, boat | small recognizable silhouettes |
 | shapes | sphere, arch, pyramid, spiral staircase, ring | geometric precision |
@@ -130,9 +130,12 @@ comparison cohort; never tune thresholds after observing candidate scores.
 
 - Default panel: **Claude Sonnet (primary) and GPT (second)**; the reported score
   is the median across judges and across both pairwise orders. **Gemini is not a
-  judge** because it is the helper's own critic in CB-4; a model must not grade
-  the outcome of its own advice. Judges are pluggable behind one port; panel and
-  model IDs are recorded in every result.
+  judge**. Independently of vendor, a judge model must not be any model used to
+  design or critique the candidate; CB-4 itself remains model-pluggable. Record
+  helper/critic and panel model IDs, and reject a colliding configuration before
+  scoring (ungraded, never passed); configure a disjoint panel before rerunning.
+  Judges are pluggable behind one port; panel and model IDs are recorded in every
+  result.
 - Judges see only images, request text (layer 3 / pairwise only) and the frozen
   rubric — never the helper transcript, design, critique or receipts.
 - Every judge reply is bound to the exact image digests, request, rubric version
@@ -232,7 +235,7 @@ These cards are scheduled on the `craftmax` lane; do not run
 | --- | --- | --- | --- | --- |
 | BQ-1 | BQ-1 build-quality prompt set, scan→voxel capture, eight-view contact sheet and hard checks | evals | CB-1 | BQ-1 gate green; each hard-check negative fails its targeted predicate. |
 | BQ-2 | BQ-2 vision judge port (recognition, rubric, pairwise), Claude+GPT panel, calibration set | evals | BQ-1 | BQ-2 gate green with recorded replies; drift marks run invalid. |
-| BQ-3 | BQ-3 Paper build-quality runner via real owner chat path + recorded CI suite (additional to CB-7) | driver, evals, workflows | BQ-1, BQ-2, CB-3 | BQ-3 suite green on owned Paper in the stories shard; does not close CB-7 or weaken its independent acceptance. |
+| BQ-3 | BQ-3 Paper build-quality runner via real owner chat path + recorded CI suite (additional to CB-7) | driver, evals, workflows | BQ-1, BQ-2, CB-2, CB-3, CB-4, CB-5 | BQ-3 suite green on owned Paper in the stories shard; does not close CB-7 or weaken its independent acceptance. |
 | BQ-4 | BQ-4 nightly live build-quality run with spend cap, HTML report, Elo trend and regression alert | evals, ops | BQ-3 | One real nightly run completes calibration + full set within cap and publishes the report. |
 
 Each row is one focused PR with its tests, independent exact-head review and
