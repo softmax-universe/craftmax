@@ -36,7 +36,7 @@ const fixtureTools = new Set([
   'packs/demo-town/build-village.mjs',
   // Explicit opt-in disposable village host/provider, not a product mind host.
   'examples/demo-village.mjs', 'examples/village-model.mjs',
-  'examples/quickstart-sidecar.mjs',
+  'examples/quickstart-sidecar.mjs', 'examples/village-presence.mjs',
   // Explicit trusted local protocol demo and offline benchmark, never product ingress.
   'examples/aide-fast-loop/start.mjs', 'examples/aide-fast-loop/worker.mjs',
   'examples/aide-fast-loop/bench.mjs', 'examples/aide-fast-loop/offline.mjs',
