@@ -809,7 +809,6 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             data.put("owner_pos", point(speaker.getLocation()).wire());
             // Delegates retain legacy speaker grounding, never receive the owner's gaze.
             if (!b.owner.equals(owner)) {
-                data.remove("owner_snapshot");
                 var ray = OwnerSnapshot.legacyRay(speaker);
                 var hit = ray == null ? null : ray.getHitBlock();
                 Map<String,Object> looking = hit == null ? null : new LinkedHashMap<>(point(hit.getLocation()).wire());

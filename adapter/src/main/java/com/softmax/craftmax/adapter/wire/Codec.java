@@ -174,13 +174,26 @@ public final class Codec {
         if (!ownerSnapshot) {
             ObjectNode payload = (ObjectNode) frame.path("params").path("data");
             switch (method) {
-                case "mc.heard", "mc.clicked", "menu.chosen" -> payload.remove("owner_snapshot");
+                case "mc.heard", "mc.clicked", "menu.chosen" -> {
+                    // Legacy commands require a representable owner_pos. Never clamp
+                    // real flight coordinates into a false target or break old clients.
+                    if (!legacyOwnerPosition(payload.path("owner_pos"))) return null;
+                    payload.remove("owner_snapshot");
+                }
                 case "mc.state" -> {
-                    if (payload.get("owner") instanceof ObjectNode owner) owner.remove("snapshot");
+                    if (payload.get("owner") instanceof ObjectNode owner) {
+                        owner.remove("snapshot");
+                        if (owner.has("pos") && !legacyOwnerPosition(owner.get("pos"))) owner.remove("pos");
+                    }
                 }
             }
         }
         return method.equals("mc.state") ? capState(frame, stateCap) : frame;
+    }
+
+    private static boolean legacyOwnerPosition(JsonNode position) {
+        double y = position.path("y").asDouble(Double.NaN);
+        return y >= -2048 && y <= 2047;
     }
 
     private ObjectNode capState(ObjectNode n, int cap) {
