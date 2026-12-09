@@ -13,13 +13,14 @@ export async function until(pred, timeout = 5000) {
     await sleep(5);
   }
 }
-export async function endpoint(t, { id = 'a', bodies = [bodyId(1)], hold = false, token = 'fixture-token', limits = {} } = {}) {
+export async function endpoint(t, { id = 'a', bodies = [bodyId(1)], hold = false, token = 'fixture-token', limits = {}, ops } = {}) {
   const wss = new WebSocketServer({ host: '127.0.0.1', port: 0 });
   await once(wss, 'listening');
   const state = { id, wss, bodies, hold, limits, tokens: new Set([token]), messages: [], applications: [], connections: 0, latest: null,
     config: { id, url: `ws://127.0.0.1:${wss.address().port}`, token } };
   state.announce = (ws, body) => {
     const event = structuredClone(appeared);
+    if (ops) event.params.data.capabilities.ops = ops;
     Object.assign(event.params, { body, seq: ++ws.seq, at: Date.now() });
     ws.send(JSON.stringify(event));
   };
