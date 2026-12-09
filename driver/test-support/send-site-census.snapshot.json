@@ -12479,6 +12479,52 @@
       }
     ]
   },
+  "evals/stories/injected-text-drop.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "6f804ebb631b0964e502350b94bef6f5f1ac2b9428faed44afe4407605fdc5e9",
+    "callsSignature": "48498caf54441d6939f1532884fee3093e2a813506218871c66e02cde817949c",
+    "callCount": 35,
+    "sendSites": [
+      {
+        "context": "<module>/injectedTextDrop/up",
+        "callee": "client.send",
+        "type": "CallExpression",
+        "signature": "b22696ef281de9526c52012cf6c7a00075d63a2c390cd0e458d169c140663d2c"
+      },
+      {
+        "context": "<module>/injectedTextDrop/up",
+        "callee": "upstream.send",
+        "type": "CallExpression",
+        "signature": "d8b6b6865096140cd353de0404f04ae5b0a7da9525742b89345454926ddffe18"
+      },
+      {
+        "context": "<module>/injectedTextDrop",
+        "callee": "client.send",
+        "type": "CallExpression",
+        "signature": "5d9794f05013f6d10f3f13073b51c8342dcccc79563516b2e902cbefdd5d430c"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/node_modules/ws/wrapper.mjs",
+        "target": null,
+        "signature": "22e5384afdeb3503c8203efa75cdf195078121f4057e29f3eda4800bbed42d88"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:events",
+        "target": null,
+        "signature": "8d1832447b17918c4f32bd61a84d217e82ffe3686f4b750c6ae0f79944f60aba"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/transport.mjs",
+        "target": "driver/src/transport.mjs",
+        "signature": "bd2a6ca62d1c748a878fdda2516da16b3a67efd2b9aab7cb0934d08ba63b78a7"
+      }
+    ]
+  },
   "evals/stories/menu.mjs": {
     "classification": "fixture-only",
     "executableSignature": "653925af1b3b02555196558cee4dddfdec0d07d26277eb7a807a5cc9e217cc8d",
@@ -12772,6 +12818,106 @@
         "specifier": "../../driver/conformance/fixture.mjs",
         "target": "driver/conformance/fixture.mjs",
         "signature": "fa653e9e102af0ec4b39787eba9b24bc96cc0b784714802e84ab39784874cd87"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/conformance/haul-owner-fixture.mjs",
+        "target": "driver/conformance/haul-owner-fixture.mjs",
+        "signature": "e1852480005cb6e6dab3cc61da45241c8d66d38eb4cfeda91768f84ea00293fd"
+      }
+    ]
+  },
+  "evals/stories/product-drop.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "77c835ab7683f6c990a867c0f25867a0da9acb086813f4e9c7cf2e90faa64dc2",
+    "callsSignature": "c1608adab0154830fd672e089cb062170ecc3632ea466706c417f2914430a964",
+    "callCount": 112,
+    "sendSites": [
+      {
+        "context": "<module>/collectProductDrop/view",
+        "callee": "session.request",
+        "type": "CallExpression",
+        "signature": "e3821f632fe1c2a22f21875ceef6b9f5e0b11e9d1f26c882b076658411e8383e"
+      },
+      {
+        "context": "<module>/collectProductDrop",
+        "callee": "session.request",
+        "type": "CallExpression",
+        "signature": "8ccd5613725afe98763967ded12b5ac9747bcb3bdc08896dbbcd7829da8444c8"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "54efaa958ff61476030ab3a4f76979bf19001c3aed6591925f4160f38c480e27"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:os",
+        "target": null,
+        "signature": "7feec8828b72129b01f3acc6902a89b084d0594cda59c6e36d59c1c2e2704329"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/agent-session.mjs",
+        "target": "driver/src/agent-session.mjs",
+        "signature": "84e2caff88b12c07146ed47d4913684601d0252269a9f7b5663fc780550d5d6c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/client.mjs",
+        "target": "driver/src/client.mjs",
+        "signature": "0a24bdffe38ed8345435c8fe1544b07f3e7d902ba431efa1bd95c8ae82503097"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./product-fixture.mjs",
+        "target": "evals/stories/product-fixture.mjs",
+        "signature": "b24295332a42e62832c6ad6cb7fb27024c7222cbe770d7feea9307b7fec9f853"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./injected-text-drop.mjs",
+        "target": "evals/stories/injected-text-drop.mjs",
+        "signature": "bcd4da0cdafc6f82bf0fc53462004e3b6eb2f5f9a6c07529ef28ec7fe68f49d5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./story-wire-trace.mjs",
+        "target": "evals/stories/story-wire-trace.mjs",
+        "signature": "bf2a51f411195b60e3e0e57b8ca1cf73dd9b1890b1b6780c20ab26922929b892"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/conformance/fixture.mjs",
+        "target": "driver/conformance/fixture.mjs",
+        "signature": "fa653e9e102af0ec4b39787eba9b24bc96cc0b784714802e84ab39784874cd87"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/conformance/blocks-fixture.mjs",
+        "target": "driver/conformance/blocks-fixture.mjs",
+        "signature": "a7e96b136a3a20c249e8ef21f07b7a8398e3ba846efbbb3d9c1388976665e41c"
       },
       {
         "kind": "ImportDeclaration",
