@@ -1,0 +1,23 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.interact",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "mc.interact-1",
+    "result": {
+      "status": "done",
+      "code": "interacted",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 2,
+          "y": 77,
+          "z": 0
+        },
+        "open": true,
+        "changed": 1
+      }
+    }
+  }
+}

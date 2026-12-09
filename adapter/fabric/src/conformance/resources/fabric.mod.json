@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "name": "CraftMax disposable protection fixture",
   "environment": "server",
-  "entrypoints": {"server": ["com.softmax.craftmax.fixture.ProtectionFixture"]},
+  "entrypoints": {"server": ["com.softmax.craftmax.fixture.FabricProtectionFixture"]},
   "depends": {"craftmax": "*", "fabricloader": ">=0.20.1", "minecraft": "26.3", "java": ">=25", "fabric-api": "*"},
   "license": "MIT"
 }

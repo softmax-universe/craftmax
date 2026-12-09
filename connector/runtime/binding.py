@@ -151,10 +151,7 @@ class Endpoint:
             return  # pending SIGUSR1 ran when poll_child restored the mask
         if self.incarnation is None and now() >= self.start_deadline:
             raise RuntimeError('endpoint ready timeout')
-        if self.incarnation is not None and now() - self.last_lease >= 100_000:
-            self.send(dict(type='lease', epoch=self.epoch, grant_expiry=self.grant_expiry,
-                           until=min(now() + 400_000, self.grant_expiry)))
-            self.last_lease = now()
+        self.heartbeat()
         # Bounded work per control turn; output/parser caps are enforced by SDK Frames.
         for _ in range(16):
             if self.process is not proc:
@@ -188,6 +185,21 @@ class Endpoint:
                 else:
                     raise RuntimeError('unknown endpoint message')
 
+    def heartbeat(self, *, force=False):
+        # Cooperative progress only, on the serialized control thread. Never
+        # renew from a background timer: a stuck SDK call must still lose lease.
+        proc = self.process
+        if proc is None or self.incarnation is None:
+            return
+        try:
+            if force or now() - self.last_lease >= 100_000:
+                self.send(dict(type='lease', epoch=self.epoch, grant_expiry=self.grant_expiry,
+                               until=min(now() + 400_000, self.grant_expiry)))
+                self.last_lease = now()
+        except (OSError, ValueError, ChildProcessError):
+            if self.process is proc:
+                raise
+
     def dispatch(self, operation, binding, args, context):
         route = self.routes[binding['body']]
         token = uuid.uuid4().hex
@@ -198,6 +210,23 @@ class Endpoint:
                        coglet=context.coglet, action_id=context.action_id, grant_epoch=context.epoch,
                        grant_expiry=self.grant_expiry))
         return None
+
+
+class HostSurface(Surface):
+    """Pinned SDK semantics with a serialized host-progress boundary.
+
+    Operation validation and whole-frame validation/encoding each traverse large
+    Paper observations. Checkpoint between them, not on a timer while either is
+    stuck. The SDK still owns validation, custody, queues and final authority.
+    """
+    def __init__(self, *args, checkpoint, **kwargs):
+        self.checkpoint = checkpoint
+        super().__init__(*args, **kwargs)
+
+    def _emit(self, *args, **kwargs):
+        if kwargs.get('event_authority') is not None:
+            self.checkpoint(force=True)
+        return super()._emit(*args, **kwargs)
 
 
 class RuntimeBinding:
@@ -264,8 +293,9 @@ class RuntimeBinding:
                 self.domain_stopped = True
             if fixture_stop is not None:
                 fixture_stop()
-        self.surface = Surface(self.config['surface'], self.bindings, self.state / 'receipts.sqlite',
-                               create=create, clock=clock, stop=stop_domain, extensions=extensions, schemas=schemas)
+        self.surface = HostSurface(self.config['surface'], self.bindings, self.state / 'receipts.sqlite',
+                               checkpoint=self.endpoint.heartbeat, create=create, clock=clock,
+                               stop=stop_domain, extensions=extensions, schemas=schemas)
         # Bind supervisor policy to identity/ledger: config changes cannot silently
         # reassign historical coglet receipts to another helper after a restart.
         binding_pin = hashlib.sha256(encode_profile(dict(bindings=self.config['bindings'], schema_pin=schema_pin,
@@ -354,6 +384,7 @@ class RuntimeBinding:
                 self.kill('authenticated adapter kill')
                 return
         for message in events:
+            self.endpoint.heartbeat()
             notification = message['message']
             name, params = notification['method'], notification['params']
             coglet = self.event_owners.get(name)
@@ -361,11 +392,17 @@ class RuntimeBinding:
                 continue  # not provisioned for this authenticated runtime
             if not self.validators[name].is_valid(params):
                 raise RuntimeError('invalid selected event schema')
+            payload = pack_event(params['data'])
+            # Large Paper state validation and SDK whole-frame validation are
+            # separate bounded steps. Start the latter with a fresh lease,
+            # rather than spending its budget on both plus the polling interval.
+            self.endpoint.heartbeat(force=True)
             try:
-                self.surface.event(coglet, name, pack_event(params['data']), epoch=message['epoch'])
+                self.surface.event(coglet, name, payload, epoch=message['epoch'])
             except Rejection:
                 pass  # revoked/expired private input is discarded, never relabelled
         for message in self.endpoint.results:
+            self.endpoint.heartbeat()
             ctx = self.endpoint.pending.pop(message['token'], None)
             if ctx is None:
                 raise RuntimeError('unknown endpoint custody token')

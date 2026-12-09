@@ -71,7 +71,9 @@ class PassiveCustodyRegressionTest {
     void privateReplyCannotSurviveModerationRevocation(String mode) {
         fixture.moderation.set(()->revoke(mode));Result result=act("mc.reply",Map.of("text","Hello"));
         assertNull(fixture.moderation.get());assertNotEquals("shown",result.code());
-        verify(p,never()).sendSystemMessage(any());
+        // Disconnect has its own private resting notice; the revoked moderated
+        // reply itself must never reach the owner.
+        verify(p,never()).sendSystemMessage(argThat(c->c.getString().equals("[AI] "+b.helper.name()+": Hello")));
     }
     @Test void replyRevalidatesAfterAgeClassCallbackToo() {
         fixture.age.set(()->revoke("kill-release"));Result result=act("mc.reply",Map.of("text","Hello"));

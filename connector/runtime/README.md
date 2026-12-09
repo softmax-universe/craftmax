@@ -58,6 +58,15 @@ No network schema resolution or dynamically supplied implementation code is used
   module startup; no server is dialled until a fresh post-ready lease arrives.
   A hung/dead parent loses its endpoint session without a runtime
   acknowledgement. This is a software watchdog, not a hardware timing guarantee.
+  Required invariant: progress through a batch must not starve that lease, and a
+  single hung call must still lose it. Suggested mechanism: the serialized host
+  checkpoints the lease between selected events, completions and incoming/outgoing
+  SDK frames, not only at the start of `poll()`. The Craftmax-owned `HostSurface`
+  subclass checkpoints `_emit` before delegating unchanged SDK frame validation:
+  operation validation and frame encoding are separate progress steps. The pinned
+  SDK still owns all validation, custody and final authority checks. There is no
+  background renewal, vendored-byte change or longer lease; a single stalled
+  validation/encoding step still loses the 400 ms lease.
 * Local SIGUSR1 kills/reaps the endpoint child before durable/queue work, writes a
   persistent supervisor kill marker, then marshals SDK kill on the control loop
   (no reentrant SQLite mutation from a signal handler). The binding treats a

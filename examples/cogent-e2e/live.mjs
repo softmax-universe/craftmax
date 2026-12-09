@@ -9,6 +9,16 @@ import { Rcon } from '../../driver/src/rcon.mjs';
 import { until } from './support.mjs';
 const exec=promisify(execFile);
 const root=resolve(new URL('../..',import.meta.url).pathname);
+// The new catalog can wake policy ticket chat immediately. Restore the actual
+// owner before publishing it; never retry a reply rejected while owner is away.
+export async function refreshWithOwner(connector,{leave,down,up,join}) {
+  connector.stop();
+  leave();
+  await down();
+  await up();
+  await join();
+  connector.start();
+}
 export async function createLive({connector,disposable}) {
   if(!disposable) throw Error('live scripted demo changes a disposable plot and restarts Paper: pass --disposable');
   if((process.env.MC_HOST??'127.0.0.1')!=='127.0.0.1'||!process.env.CRAFTMAX_STATE) throw Error('live demo requires loopback demo/server.sh env and CRAFTMAX_STATE');
@@ -36,10 +46,12 @@ export async function createLive({connector,disposable}) {
     connector.stop();
     return {body,owner,messages,request(text){player.bot.chat(`Pip, ${text}`);},
       async refresh(){
-        player.quit();rcon.close();
-        await exec('bash',['demo/server.sh','down'],{cwd:root,env:process.env,timeout:120000});
-        await exec('bash',['demo/server.sh','up'],{cwd:root,env:{...process.env,CRAFTMAX_COLLECT:'true'},timeout:260000});
-        await join();
+        await refreshWithOwner(connector,{
+          leave(){player.quit();rcon.close();},
+          down:()=>exec('bash',['demo/server.sh','down'],{cwd:root,env:process.env,timeout:120000}),
+          up:()=>exec('bash',['demo/server.sh','up'],{cwd:root,env:{...process.env,CRAFTMAX_COLLECT:'true'},timeout:260000}),
+          join,
+        });
         await until(()=>connector.routes.has(body),20000);
       },
       async verify(){

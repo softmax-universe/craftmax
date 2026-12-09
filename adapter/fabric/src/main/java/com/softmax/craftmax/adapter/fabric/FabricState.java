@@ -16,20 +16,24 @@ final class FabricState {
     static final ObjectMapper JSON = new ObjectMapper();
     record Claim(String dimension, int x, int z) {
         boolean contains(String world, double px, double pz) {
-            return dimension.equals(world) && px >= x - 16 && px < x + 16 && pz >= z - 16 && pz < z + 16;
+            return dimension.equals(world) && px >= (long)x - 8 && px < (long)x + 8 && pz >= (long)z - 8 && pz < (long)z + 8;
         }
         boolean overlaps(Claim other) {
-            return dimension.equals(other.dimension) && Math.abs((long)x - other.x) < 32 && Math.abs((long)z - other.z) < 32;
+            return dimension.equals(other.dimension) && Math.abs((long)x - other.x) < 16 && Math.abs((long)z - other.z) < 16;
         }
     }
-    record Helper(String id, UUID owner, String name, UUID entity, String dimension, String kind) {
-        Helper(String id, UUID owner, String name, UUID entity, String dimension) {this(id,owner,name,entity,dimension,"allay");}
+    record Helper(String id, UUID owner, String name, UUID entity, String dimension, String kind, int chunkX, int chunkZ) {
+        Helper(String id, UUID owner, String name, UUID entity, String dimension) {this(id,owner,name,entity,dimension,"allay",0,0);}
+        Helper(String id, UUID owner, String name, UUID entity, String dimension, String kind) {this(id,owner,name,entity,dimension,kind,0,0);}
+        Helper(String id, UUID owner, String name, UUID entity, String dimension, int chunkX, int chunkZ) {this(id,owner,name,entity,dimension,"allay",chunkX,chunkZ);}
         Helper {if(kind==null)kind="allay";if(!Set.of("allay","golem").contains(kind))throw new IllegalArgumentException("invalid helper kind");}
     }
     record Snapshot(Map<UUID, Claim> claims, Map<String, Helper> helpers, Map<UUID, String> classes,
                     boolean globalKill, Set<String> killed, Map<UUID,Boolean> away) {}
     private final Path directory;
+    private final boolean demoOverlappingClaims;
     private final byte[] key;
+    final List<String> approvedNames;
     final Map<UUID, Claim> claims = new LinkedHashMap<>();
     final Map<String, Helper> helpers = new LinkedHashMap<>();
     final Map<UUID, String> classes = new LinkedHashMap<>();
@@ -39,6 +43,13 @@ final class FabricState {
     FabricState(Path directory) throws IOException {
         this.directory = directory;
         Files.createDirectories(directory);
+        Properties config = new Properties();
+        Path properties = directory.resolve("adapter.properties");
+        if (Files.exists(properties)) try (var in = Files.newInputStream(properties)) { config.load(in); }
+        demoOverlappingClaims=Boolean.parseBoolean(config.getProperty("demo-overlapping-claims","false"));
+        approvedNames = Arrays.stream(config.getProperty("names", "Pip,Dot,Zip").split(","))
+            .map(String::strip).filter(n -> !n.isEmpty()).toList();
+        if (approvedNames.stream().anyMatch(n -> !validName(n))) throw new IOException("invalid approved helper name");
         Path keyFile = directory.resolve("player-key");
         if (!Files.exists(keyFile)) {
             byte[] random = new byte[32]; new SecureRandom().nextBytes(random);
@@ -64,7 +75,7 @@ final class FabricState {
                     Claim c = e.getValue();
                     if (e.getKey() == null || c == null || c.dimension == null || c.dimension.isBlank()
                         || Math.abs((long)c.x) > 30_000_000 || Math.abs((long)c.z) > 30_000_000) throw new IllegalArgumentException();
-                    if (s.claims.entrySet().stream().anyMatch(other -> !other.getKey().equals(e.getKey()) && c.overlaps(other.getValue()))) throw new IllegalArgumentException();
+                    if (!demoOverlappingClaims && s.claims.entrySet().stream().anyMatch(other -> !other.getKey().equals(e.getKey()) && c.overlaps(other.getValue()))) throw new IllegalArgumentException();
                 }
                 for (var e : s.helpers.entrySet()) {
                     Helper h = e.getValue();
@@ -84,6 +95,9 @@ final class FabricState {
         opening = StagedOpening.load(directory.resolve("opening.txt"));
     }
     static boolean validName(String name) { return name != null && name.matches("[A-Za-z][A-Za-z0-9_-]{0,23}"); }
+    String approvedName(String requested) {
+        return approvedNames.stream().filter(n -> requested == null || n.equalsIgnoreCase(requested)).findFirst().orElse(null);
+    }
     String dataClass(UUID owner) { return classes.getOrDefault(owner, "minor"); }
     String playerId(UUID owner) {
         try {
@@ -95,8 +109,14 @@ final class FabricState {
         Claim c = claims.get(owner); return c != null && c.contains(dimension, x, z);
     }
     void claim(UUID owner, Claim proposed) throws IOException {
-        if (claims.containsKey(owner)) throw new IllegalArgumentException("claim already exists");
-        if (claims.values().stream().anyMatch(proposed::overlaps)) throw new IllegalArgumentException("claim overlaps another owner");
+        Objects.requireNonNull(owner, "owner"); Objects.requireNonNull(proposed, "claim");
+        if (proposed.dimension == null || proposed.dimension.isBlank()
+            || Math.abs((long)proposed.x) > 30_000_000 || Math.abs((long)proposed.z) > 30_000_000)
+            throw new IllegalArgumentException("invalid claim");
+        Claim existing = claims.get(owner);
+        if (proposed.equals(existing)) return;
+        if (existing != null) throw new IllegalArgumentException("claim already exists; existing claims cannot be moved");
+        if (!demoOverlappingClaims && claims.values().stream().anyMatch(proposed::overlaps)) throw new IllegalArgumentException("claim overlaps another owner");
         claims.put(owner, proposed);
         try { save(); } catch (IOException e) { claims.remove(owner); throw e; }
     }
