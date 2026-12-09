@@ -35,6 +35,22 @@ test('quiescence retains late adapter receipts/state and true local retirement, 
   assert.equal(trace.filter(x=>x.type==='disconnect').length,0);
   assert.equal(trace.filter(x=>x.type==='action_disposition').length,0);
 });
+test('admission refusals have exactly one local outcome and no adapter receipt',async t=>{
+  const e=await endpoint(t);const c=new Connector({servers:[e.config]});t.after(()=>c.stop());
+  const trace=[];observeConnector(c,(type,data)=>trace.push({type,...data}));
+  c.start();await until(()=>c.routes.size===1);
+  const first=await c.act('mc.stop',bodyId(1));assert.equal(first.source,'adapter');
+  for(const [op,args,expected] of [['mc.stop',{},'paced'],['mc.take',{x:1,y:1,z:1,item:'minecraft:dirt',count:1},'unsupported']]) {
+    const r=await c.act(op,bodyId(1),args);assert.equal(r.result.code,expected);
+    assert.equal(trace.filter(x=>x.id===r.id&&x.type==='action_disposition').length,1);
+  }
+  // Fresh connection clears pacing; no trusted text gate means no chat effect.
+  c.stop();c.start();await until(()=>c.routes.size===1);
+  const suppressed=await c.act('mc.reply',bodyId(1),{text:'hello'});
+  assert.equal(suppressed.result.code,'text_suppressed');
+  assert.equal(trace.filter(x=>x.id===suppressed.id).length,1);
+  assert.equal(e.applications.length,1);assert.ok(trace.every(x=>x.type!=='action_receipt'));
+});
 for(const alreadyLost of [false,true])test(`AIDE teardown suppresses only a still-open owned socket (${alreadyLost})`,()=>{
   const ws=new EventEmitter();ws.readyState=alreadyLost?3:1;
   const bridge={ws,ready:true,thread:'t'};const trace=[];

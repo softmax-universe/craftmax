@@ -43,15 +43,3 @@ export function unpackEvent(value, depth = 0) {
   if (value === null || ['boolean', 'string', 'number'].includes(typeof value)) return value;
   throw Error('non-JSON selected-event value');
 }
-
-// Invoke only on an authenticated enrolled runtime session, after its authority
-// checks. Controls, action outcomes, args and scope never enter this codec.
-export function unpackSelectedEvent(request, selectedEvents) {
-  const data = request?.params?.data;
-  const message = data?.message;
-  if (request?.method !== 'surface.event' || data?.kind !== 'coglet.event' ||
-      message?.type !== 'event' || !selectedEvents.includes(message.body?.kind)) return request;
-  if (message.body.kind === 'action.outcome') throw Error('outcome is not a selected game event');
-  return { ...request, params: { ...request.params, data: { ...data,
-    message: { ...message, body: { ...message.body, payload: unpackEvent(message.body.payload) } } } } };
-}

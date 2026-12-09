@@ -170,7 +170,7 @@ export class Connector extends EventEmitter {
     const ws = new WebSocket(s.url, { maxPayload: 65_536, perMessageDeflate: false, autoPong: false, handshakeTimeout: this.options.handshakeMs });
     s.ws = ws;
     const current = () => this.running && s.ws === ws;
-    s.handshake = setTimeout(() => { if (current()) this.#disconnect(s, true, ws); }, this.options.handshakeMs);
+    s.handshake = setTimeout(() => { if (current()) this.#disconnect(s, true, ws, { cause: 'handshake-timeout' }); }, this.options.handshakeMs);
     ws.on('open', () => {
       if (!current()) return;
       try { this.#send(s, { jsonrpc: '2.0', id: s.helloId, method: 'hello', params: { version: VERSION, token: s.token } }); }
@@ -206,7 +206,7 @@ export class Connector extends EventEmitter {
           s.seq = 0;
           s.ping = setInterval(() => {
             if (!current()) return;
-            if (performance.now() - s.lastReceive >= this.options.silenceMs) this.#disconnect(s, true, ws);
+            if (performance.now() - s.lastReceive >= this.options.silenceMs) this.#disconnect(s, true, ws, { cause: 'silence-timeout' });
             else ws.ping();
           }, this.options.pingMs);
           this.emit('status', { server: s.id, state: 'ready' });
@@ -255,23 +255,23 @@ export class Connector extends EventEmitter {
       } catch {
         // Fence failed-session routes and sends before publishing any host callback.
         // Cleanup remains bound to this socket, never a replacement from a log hook.
-        this.#disconnect(s, true, ws);
+        this.#disconnect(s, true, ws, { cause: 'protocol-failure' });
         this.emit('status', { server: s.id, state: 'protocol-failure' });
       }
     });
     const control = (data, ping) => {
       if (!current()) return;
-      if (!s.ingress.accept()) return this.#disconnect(s, true, ws);
+      if (!s.ingress.accept()) return this.#disconnect(s, true, ws, { cause: 'control-rate-limit' });
       s.lastReceive = performance.now();
       if (ping) ws.pong(data);
     };
     ws.on('pong', data => control(data, false));
     ws.on('ping', data => control(data, true));
-    ws.on('error', () => { if (current()) this.#disconnect(s, true, ws); });
+    ws.on('error', () => { if (current()) this.#disconnect(s, true, ws, { cause: 'socket-error' }); });
     ws.on('close', (code) => {
       if (!current()) return;
       if ([4001, 4002, 4003].includes(code)) s.disabled = true;
-      this.#disconnect(s, !s.disabled, ws);
+      this.#disconnect(s, !s.disabled, ws, { cause: 'peer-close', closeCode: code });
     });
   }
 
@@ -289,18 +289,29 @@ export class Connector extends EventEmitter {
     // lose their route and must reconcile on a fresh connection.
     if (p.safetyStop && outcome.source !== 'local' &&
         !(outcome.result?.status === 'done' && outcome.result.code === 'stopped')) {
-      this.#disconnect(s, true);
+      this.#disconnect(s, true, s.ws, { cause: 'safety-stop-refused' });
     }
     p.resolve(result);
     queueMicrotask(() => this.#completeDrain(s));
-    // Observers can distinguish local retirement from a terminal adapter receipt.
-    this.emit('action-outcome', { server: s.id, generation: p.route.generation, body: p.body, ...structuredClone(result) });
+
   }
 
-  #disconnect(s, retry, expected = s.ws) {
+  #disconnect(s, retry, expected = s.ws, { cause = 'transport', closeCode, actionId } = {}) {
     if (s.ws !== expected) return;
     const lost = s.ready && s.ws ? { server: s.id, generation: s.generation,
       intentional: !this.running || s.draining || s.rotating, disabled: s.disabled } : null;
+    // Snapshot before settling pending work. Do not expose peer close/error text,
+    // arguments, body/owner identities or credentials through diagnostics.
+    const at = performance.now();
+    const entry = actionId ? [actionId, s.pending.get(actionId)] : s.pending.entries().next().value;
+    const action = entry?.[1];
+    let diagnostic;
+    try {
+      diagnostic = redactor([...this.credentials])({ cause, ...(closeCode === undefined ? {} : { closeCode }),
+        receiveAgeMs: Math.max(0, at - s.lastReceive), pending: s.pending.size,
+        ...(action ? { pendingAction: { id: entry[0], op: action.op,
+          ageMs: Math.max(0, at - action.startedAt), deadlineMs: action.deadlineMs } } : {}) });
+    } catch { /* Diagnostics must not prevent fencing or retry. */ }
     clearTimeout(s.handshake);
     clearInterval(s.ping);
     const ws = s.ws;
@@ -321,7 +332,7 @@ export class Connector extends EventEmitter {
       s.retry = timer;
       // Host callbacks may synchronously stop/start. Publish only after the
       // cancellable retry exists; no lifecycle mutation follows the callback.
-      this.emit('status', { server: s.id, state: 'backoff', delayMs });
+      this.emit('status', { server: s.id, state: 'backoff', delayMs, ...diagnostic });
     }
     // One event per authenticated generation, including terminal close codes.
     // All lifecycle mutation is complete before this reentrant observer runs.
@@ -331,7 +342,17 @@ export class Connector extends EventEmitter {
   /** No hidden queue or replay. Pacing rejection means nothing was sent.
    * Each call receives a fresh transport ID; caller correlations belong to the host.
    */
-  async act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, admit = () => true, safetyStop = false } = {}) {
+  async act(op, body, args = {}, options = {}) {
+    const route = this.routes.get(body);
+    const scope = { server: route?.server, generation: route?.generation, body, op };
+    const outcome = await this.#act(op, body, args, options);
+    // Exactly the outcome returned to the caller, including pre-send refusals and
+    // text-gate dispositions. Never label a local result an adapter receipt.
+    this.emit('action-outcome', { ...scope, ...structuredClone(outcome) });
+    return outcome;
+  }
+
+  async #act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, admit = () => true, safetyStop = false } = {}) {
     const route = this.routes.get(body);
     const s = this.servers.get(route?.server);
     const id = `action-${randomUUID()}`;
@@ -402,8 +423,9 @@ export class Connector extends EventEmitter {
       // it after text lookups and injected clocks, immediately before send custody.
       if (typeof finalAdmission === 'function' && finalAdmission() !== true) return Promise.resolve(refuse('host_action_superseded'));
       return new Promise((resolve) => {
-        const timer = setTimeout(() => this.#disconnect(s, true, ws), deadline_s * 1000 + this.options.resultGraceMs);
-        s.pending.set(id, { op, safetyStop, body, route, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
+        const deadlineMs = deadline_s * 1000;
+        const timer = setTimeout(() => this.#disconnect(s, true, ws, { cause: 'result-timeout', actionId: id }), deadlineMs + this.options.resultGraceMs);
+        s.pending.set(id, { op, safetyStop, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
         try {
           // No host callback follows final admission. This is a send attempt, not
           // proof of delivery; only a received adapter result confirms it.
