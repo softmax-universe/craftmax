@@ -85,6 +85,24 @@ test('CB-5 Paper: owner-only ghost, exact approval/edit fences, confirmed surviv
  t.diagnostic('ghost N=2; foreign visibility=0; edit N=16; stale/foreign/duplicate grants refused; confirmed build=2/2; source2+hand0+world0+drops0 -> source0+hand0+world2+drops0; cancel/transport/owner cleanup=0');
 });
 
+test('CB-5 Paper: refused overflow edits and native menu Stop revoke confirmed consent',{timeout:30000},async t=>{
+ const f=await fixture(t);
+ for(const control of ['overflow','menu-stop']) {
+  const p=await preview(f,{op:'show',...args});
+  await command(f.o,`/helper preview ${p.id} confirm`,'confirmed');
+  const grant=await preview(f,{op:'status'});
+  if(control==='overflow')await command(f.o,`/helper preview ${p.id} move 2147483647 0 0`,'edit refused');
+  else {
+   const opened=await f.c.act('menu.open',f.body,{title:'Ghost controls',items:[]});assert.equal(opened.result.code,'menu_opened');
+   await until(()=>f.o.bot.currentWindow?.slots[26]?.name==='barrier');
+   await f.o.bot.clickWindow(26,0,0);
+  }
+  await displays(f,0);
+  const stale=await f.c.act('mc.preview',f.body,{op:'consume',approval:grant.approval,digest:p.digest});assert.equal(stale.result.code,'authority_revoked',control);
+ }
+ for(const c of placements)await blockViews(f,c,'minecraft:air');
+});
+
 test('CB-5 Paper: idle ghost expires within server hard lifetime; malformed cells never spawn',{timeout:150000},async t=>{
  const f=await fixture(t);const p=await preview(f,{op:'show',...args});await displays(f,2);
  const bad=await f.c.act('mc.preview',f.body,{op:'show',...args,placements:[placements[0],placements[0]]});assert.equal(bad.result.code,'invalid_region');

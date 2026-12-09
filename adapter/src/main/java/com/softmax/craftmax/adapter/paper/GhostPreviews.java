@@ -132,7 +132,7 @@ final class GhostPreviews {
                 else return false;
                 // Even a refused edit invalidates the old grant; never preserve stale consent.
                 cancel(body);show(h,p.source(),cells,UUID.randomUUID().toString());return true;
-            }catch(IllegalArgumentException|IllegalStateException e){cancel(body);player.sendMessage("helper: preview edit refused; request a new draft");return true;}
+            }catch(IllegalArgumentException|IllegalStateException|ArithmeticException e){cancel(body);player.sendMessage("helper: preview edit refused; request a new draft");return true;}
         }
         player.sendMessage("helper: stale or foreign preview");return true;
     }

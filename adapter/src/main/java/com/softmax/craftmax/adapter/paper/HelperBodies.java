@@ -139,7 +139,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             }
             public void stop(String id) {
                 Body b = bodies.get(id);
-                if (b != null) { b.clearSelection(); b.runner.cancel("stopped"); state(b); }
+                if (b != null) { if (previews!=null) previews.cancel(id); b.clearSelection(); b.runner.cancel("stopped"); state(b); }
             }
         });
         villagers = new AiVillagers(plugin, moderator, this::playerId, this::dataClass, id -> !kills.killed(id) && auditHealthy());
