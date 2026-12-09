@@ -51,7 +51,7 @@
 
 - Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
-- CB-5: `adapter/preview.md`: bounded ghosts/leases, reserved consumption, paged status. Stop/overflow revoke consent; terminal jobs release capacity. Ghost exams stay outside partner kits.
+- CB-5 `adapter/preview.md`: bounded ghosts/leases; reserved consumption/paged status; Stop/overflow revoke, terminal jobs release. Exclude ghost exams from kits.
 
 ## Suggested mechanisms
 
