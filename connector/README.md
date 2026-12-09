@@ -55,6 +55,10 @@ unknown finish reasons fail closed even if the buffered JSON parses. No live mod
 
 ## AIDE 2 app bridge
 
+The optional trusted-approval `mc_build` local controller job and its paginated
+`mc_build_status` sensor are documented in [creative-build.README.md](creative-build.README.md).
+They use ordinary Connector acts; no server build operation or free stock is added.
+
 ### App-owned registration boundary
 
 Required invariant: CraftMax's `hello` `guide`, sensor/actuator descriptions and

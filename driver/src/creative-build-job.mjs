@@ -1,0 +1,125 @@
+// Typed controller host. Clock, authorization and ordinary gated acts stay outside minds.
+import {randomUUID,createHash} from 'node:crypto';
+import {initialMemory,step} from '../../minds/core/index.js';
+import {expandBuild,cellKey,cell} from '../../minds/core/build-shapes.js';
+import {validBuildContext} from '../../minds/core/build-access.js';
+const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===[...keys].sort().join(',');
+export const BUILD_OPS=Object.freeze(['mc.query','mc.goto','mc.view_container','mc.take','mc.store','mc.place','mc.stop','mc.reply']);
+const fail=code=>Object.assign(Error(code),{code});
+export function buildRequest(args) {
+  if(!args||!['placements','design'].some(k=>Object.hasOwn(args,k)))throw fail('invalid');
+  const form=Object.hasOwn(args,'design')?'design':'placements';
+  if(!exact(args,['source',form,'approval']))throw fail('invalid');
+  if(typeof args.approval!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(args.approval))throw fail('invalid');
+  let placements=args.placements,revision=null;
+  if(form==='design') {
+    const d=args.design;
+    if(!exact(d,['revision','origin','cells'])||typeof d.revision!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(d.revision)
+      ||!exact(d.origin,['x','y','z'])||!Object.values(d.origin).every(Number.isSafeInteger)
+      ||!Array.isArray(d.cells)||d.cells.length>4096)throw fail('invalid');
+    revision=d.revision;
+    placements=d.cells.map(p=>{
+      if(!exact(p,['x','y','z','block'])||!['x','y','z'].every(k=>Number.isSafeInteger(p[k])))throw fail('invalid');
+      return {x:p.x+d.origin.x,y:p.y+d.origin.y,z:p.z+d.origin.z,block:p.block};
+    });
+  }
+  if(!Array.isArray(placements)||placements.length>4096)throw fail('invalid');
+  try{placements=expandBuild({source:args.source,placements}).map(p=>({...cell(p),block:p.block}));}catch{throw fail('invalid');}
+  const source=cell(args.source);
+  const digest=createHash('sha256').update(JSON.stringify({source,placements,revision})).digest('hex');
+  return {source,placements,revision,digest,approval:args.approval};
+}
+
+export class CreativeBuildJob {
+  #memory;#deliver;#valid;#deadline;#cells;#halt=null;#calls=0;#maxActions;#wake;#running=false;#settled=false;
+  constructor({body,request,context,valid,deliver,deadline_s=300,maxActions=32768}) {
+    if(!validBuildContext(context)||typeof valid!=='function'||typeof deliver!=='function'
+      ||!Number.isInteger(deadline_s)||deadline_s<1||deadline_s>3600
+      ||!Number.isInteger(maxActions)||maxActions<1||maxActions>32768)throw fail('invalid');
+    this.body=body;this.id=randomUUID();this.digest=request.digest;this.revision=request.revision;
+    this.#memory=initialMemory(body);this.#deliver=deliver;this.#valid=valid;
+    this.#deadline=performance.now()+deadline_s*1000;this.#maxActions=maxActions;
+    this.#cells=request.placements.map(p=>({...p,outcome:'pending',receipt:null}));
+    this.#feed({kind:'build.context',body,payload:structuredClone(context)});
+    this.actions=this.#feed({kind:'job.start',body,payload:{id:this.id,kind:'build',params:{source:request.source,placements:request.placements}}});
+    if(!this.#memory.job)throw fail('invalid');
+  }
+  #feed(event){const out=step(event,this.#memory);this.#memory=out.memory;return out.actions;}
+  #authorized(){try{return this.#valid()===true;}catch{return false;}}
+  get active(){return !this.#settled||!!this.#memory.stop;}
+  // Called synchronously before an external Stop, disconnect or replacement.
+  halt(code='cancelled'){this.#halt??=code;this.#wake?.();}
+  async stop() {
+    this.halt('cancelled');this.#memory.stop={unconfirmed:true};
+    const outcome=await this.#deliver({kind:'mc.stop',body:this.body,payload:{}},()=>true,true);
+    if(outcome?.source==='adapter'&&outcome.result?.status==='done'&&outcome.result.code==='stopped') {
+      this.#memory.stop=null;this.#settled=true;
+    }
+    return outcome;
+  }
+  async run() {
+    if(this.#running)throw fail('busy');this.#running=true;
+    const timer=setTimeout(()=>this.halt('timeout'),Math.max(0,this.#deadline-performance.now()));
+    try {
+      const queue=this.actions;delete this.actions;
+      while(!this.#halt) {
+        if(!this.#authorized()){this.halt('authority_revoked');break;}
+        if(performance.now()>=this.#deadline){this.halt('timeout');break;}
+        if(!queue.length) {
+          if(this.#memory.job.status!=='waiting-material')break;
+          await new Promise(resolve=>{
+            const timer=setTimeout(()=>{this.#wake=null;resolve();},1000);
+            this.#wake=()=>{clearTimeout(timer);this.#wake=null;resolve();};
+          });
+          if(!this.#halt)queue.push(...this.#feed({kind:'job.tick',body:this.body}));
+          continue;
+        }
+        const a=queue.shift();
+        if(++this.#calls>this.#maxActions){this.halt('capacity');break;}
+        const admit=()=>!this.#halt&&performance.now()<this.#deadline&&this.#authorized();
+        const before=this.#memory.job.completed.length,target=this.#memory.job.target;
+        const outcome=await this.#deliver(a,admit,a.kind==='mc.stop');
+        // A late/foreign/local disposition cannot confirm cells or resume work.
+        if(this.#halt)break;
+        if(!outcome||outcome.source!=='adapter'||typeof outcome.id!=='string') {this.halt('uncertain');break;}
+        const more=this.#feed({kind:'mc.result',body:this.body,correlation_id:a.correlation_id,payload:outcome.result});
+        const j=this.#memory.job;
+        if(j.completed.length>before) {
+          const c=this.#cells.find(c=>cellKey(c)===cellKey(target));
+          c.outcome=a.kind==='mc.place'?'placed':'observed-already-correct';
+          c.receipt={id:outcome.id,op:a.kind,status:outcome.result.status,code:outcome.result.code};
+        } else if(j.status==='needs-help'&&j.failure&&target&&a.kind!=='mc.stop'&&a.kind!=='mc.reply') {
+          const c=this.#cells.find(c=>cellKey(c)===cellKey(target));
+          if(c?.outcome==='pending'){c.outcome='failed';c.receipt={id:outcome.id,op:a.kind,status:outcome.result.status,code:outcome.result.code,reason:j.failure.code};}
+        }
+        // The controller retains all replay IDs/bans but old history is not an
+        // authority input. Bound it without dropping per-cell receipt custody.
+        this.#memory.history=this.#memory.history.slice(-8);
+        queue.push(...more);
+      }
+      if(this.#halt&&!['cancelled','disconnected'].includes(this.#halt)) {
+        // A reserved Stop is available even after the ordinary action budget.
+        const r=await this.#deliver({kind:'mc.stop',body:this.body,payload:{}},()=>true,true);
+        if(r?.source==='adapter'&&r.result?.status==='done'&&r.result.code==='stopped')this.#memory.stop=null;
+        else this.#memory.stop={unconfirmed:true};
+      }
+    } catch {this.halt('uncertain');this.#memory.stop={unconfirmed:true};}
+    finally{clearTimeout(timer);this.#settled=true;}
+    return this.snapshot();
+  }
+  snapshot(cursor=0) {
+    if(!Number.isInteger(cursor)||cursor<0||cursor>this.#cells.length)throw fail('invalid');
+    const j=this.#memory.job,remaining=this.#cells.filter(c=>!['placed','observed-already-correct'].includes(c.outcome));
+    const counts={};for(const p of remaining)counts[p.block]=(counts[p.block]??0)+1;
+    const missing=j.status==='waiting-material'&&j.target?[{block:j.target.block,count:Math.max(0,(counts[j.target.block]??0)-(j.held?.item===j.target.block?j.held.count:0))}]:[];
+    const done=this.#settled&&!this.#halt&&j.status==='done'&&j.completed.length===this.#cells.length&&!this.#memory.stop;
+    const cells=this.#cells.slice(cursor,cursor+64).map(c=>structuredClone(c));
+    const result={source:'controller',job_id:this.id,digest:this.digest,revision:this.revision,
+      status:this.#halt??j.status,done,total:this.#cells.length,placed:j.placed,skipped:j.skipped,
+      refused:this.#cells.filter(c=>c.outcome==='failed').length,pending:remaining.filter(c=>c.outcome==='pending').length,
+      missing_materials:missing,remaining_materials:Object.entries(counts).map(([block,count])=>({block,count})),
+      held:structuredClone(j.held),stop_unconfirmed:!!this.#memory.stop,cursor,next_cursor:cursor+cells.length<this.#cells.length?cursor+cells.length:null,cells};
+    if(Buffer.byteLength(JSON.stringify(result))>32768)throw fail('capacity');
+    return result;
+  }
+}
