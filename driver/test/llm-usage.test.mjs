@@ -57,6 +57,29 @@ test('fallback and abort do not fabricate provider token counts',async()=>{
   assert.equal(await chat('hi'),FALLBACK);assert.equal(meter.snapshot().unknown_usage_calls,1);
   const signal=AbortSignal.abort();await chat('hi',{signal});assert.equal(meter.snapshot().calls,1);
 });
+test('sidecar fallback records errors for transport, HTTP, malformed response and in-flight abort',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'llm-failure-')),path=join(dir,'usage.jsonl');
+  t.after(()=>rmSync(dir,{force:true,recursive:true}));
+  const meter=createUsageLogger({path,timers:false,log:()=>{}}),env={OPENAI_API_KEY:'test'};
+  const attempt=fetchImpl=>createChat(env,{usageLogger:meter,fetchImpl});
+  assert.equal(await attempt(async()=>{throw Error('transport secret');})('hi'),FALLBACK);
+  assert.equal(await attempt(async()=>new Response('denied',{status:429}))('hi'),FALLBACK);
+  assert.equal(await attempt(async()=>new Response('invalid JSON'))('hi'),FALLBACK);
+  assert.equal(await attempt(async()=>new Response(JSON.stringify({usage,choices:[]})))('hi'),FALLBACK);
+  const controller=new AbortController();
+  let started;const ready=new Promise(r=>{started=r;});
+  const pending=attempt(async(_url,{signal})=>new Promise((_resolve,reject)=>{
+    signal.addEventListener('abort',()=>reject(signal.reason),{once:true});started();
+  }))('hi',{signal:controller.signal});
+  await ready;controller.abort();assert.equal(await pending,FALLBACK);
+  const rows=readFileSync(path,'utf8').trim().split('\n').map(JSON.parse);
+  assert.equal(rows.length,5);assert.ok(rows.every(row=>row.status==='error'));
+  assert.equal(rows[3].prompt_tokens,1000);assert.equal(rows[3].completion_tokens,200);
+  assert.equal(rows[3].estimated_usd,0.00027);
+  for(const i of [0,1,2,4]){assert.equal(rows[i].prompt_tokens,null);assert.equal(rows[i].estimated_usd,null);}
+  assert.equal(meter.snapshot().unknown_usage_calls,4);
+  assert.doesNotMatch(JSON.stringify(rows),/transport secret|denied|invalid JSON/);
+});
 test('presence query validates count, timeout and failure; poll close fences late status',async()=>{
   assert.equal(await queryOnlinePlayers({ping:(opts,cb)=>{assert.equal(opts.closeTimeout,3000);cb(null,{players:{online:0}});}}),0);
   await assert.rejects(queryOnlinePlayers({ping:(_o,cb)=>cb(null,{players:{online:'1'}})}),/Invalid/);

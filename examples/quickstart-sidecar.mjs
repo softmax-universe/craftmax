@@ -38,13 +38,13 @@ export function createChat(env=process.env, {fetchImpl=globalThis.fetch, usageLo
     signal?.addEventListener('abort',abort,{once:true});
     const timer=setTimeout(abort,timeoutMs);
     try {
-      if(signal?.aborted)return FALLBACK;
+      signal?.throwIfAborted();
       const r=await fetchImpl(url,{method:'POST',redirect:'error',signal:controller.signal,
         headers:{'Content-Type':'application/json',Authorization:`Bearer ${key}`},
         body:JSON.stringify({model,max_tokens:80,messages:[
           {role:'system',content:`You are a Minecraft helper. Answer briefly about Minecraft only. Never claim to have performed actions. The demo's strict text gate may replace your answer with: ${FALLBACK}`},
           {role:'user',content:String(text).slice(0,512)}]})});
-      if(!r.ok){await r.body?.cancel();return FALLBACK;}
+      if(!r.ok){await r.body?.cancel();throw Error('model HTTP failure');}
       // Bound bodies even when a provider ignores max_tokens or streams forever.
       const reader=r.body.getReader();let bytes=0,parts=[];
       try {
@@ -54,10 +54,11 @@ export function createChat(env=process.env, {fetchImpl=globalThis.fetch, usageLo
       const responseBody=JSON.parse(Buffer.concat(parts));
       report({usage:responseBody.usage,model:responseBody.model ?? model});
       const answer=responseBody.choices?.[0]?.message?.content;
-      return typeof answer==='string' && answer.length<=160 ? answer : FALLBACK;
-    } catch {return FALLBACK;}
+      if(typeof answer!=='string' || answer.length>160)throw Error('invalid model answer');
+      return answer;
+    }
     finally {clearTimeout(timer);signal?.removeEventListener('abort',abort);}
-    }, {logger:usageLogger});
+    }, {logger:usageLogger}).catch(()=>FALLBACK);
   };
 }
 

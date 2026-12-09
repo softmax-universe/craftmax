@@ -15575,9 +15575,9 @@
   },
   "examples/quickstart-sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "33943a02d4c97237d4edde8c7a6712e6725f8fcbb112411f142d34b016c3f7aa",
-    "callsSignature": "083b3289e6daf12d935219a9d1fd1e251c7cebdcee2f359c966b364eb78d3a5f",
-    "callCount": 188,
+    "executableSignature": "0f694a1937a27f522dd4df43b0557fc57f7a5960eab5636427cf579f0e708316",
+    "callsSignature": "bb07ca69c70dc5497e3bddd095e6b81707e15610f060dd1698e57b15e74cb3be",
+    "callCount": 192,
     "sendSites": [
       {
         "context": "<module>/createChat/r",
@@ -17593,9 +17593,9 @@
   },
   "minds/model-port/usage.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b2e8f5ed4be5fc5dea5b351e0bbd8f1d1f2a16cf1364adf5487fb86a46d6d58b",
-    "callsSignature": "8c39f8c6ecea737aaf64c937a8f758f44f92c0f35151fb97be8adcac26121157",
-    "callCount": 47,
+    "executableSignature": "5f8973c8b0a95d53ce993aa04e323f6f0b4ba1d50029e26eb59a5f388bda4011",
+    "callsSignature": "5fb5b21803a5aca24aad88d378ee46f98ec483d60d2fad9eeda21f711cdd7ef9",
+    "callCount": 53,
     "sendSites": [],
     "imports": [
       {
