@@ -1,0 +1,38 @@
+{
+  "base_sha": "267b066",
+  "duration_ms": 95629.870016,
+  "builds": 144,
+  "successful_builds": 144,
+  "ops": {
+    "mc.fill_area": 72,
+    "mc.blueprint": 72,
+    "mc.query": 144
+  },
+  "statuses": [
+    "# status { server: 'paper', state: 'ready' }"
+  ],
+  "active_window_resting_messages": 0,
+  "generation_assertion": 1,
+  "test_pass": true,
+  "missing_result_control": {
+    "elapsed_ms": 35006.840654,
+    "pongs": 3,
+    "result": {
+      "id": "action-d106b0e6-ee5c-439a-86f4-4ea66e019309",
+      "source": "local",
+      "result": {
+        "status": "cancelled",
+        "code": "disconnected",
+        "note": "",
+        "evidence": {}
+      }
+    }
+  },
+  "connector_unit_tests": {
+    "tests": 266,
+    "pass": 264,
+    "fail": 0,
+    "skip": 2
+  },
+  "scope": "Unchanged production source. Real Paper 1.21.8, real Aide2Bridge, loopback mock relay/backend (no live AIDE model). Passing baseline does not identify or fix reported recurrence. Deliberate setup driver close and final cleanup terminate excluded from measured workload."
+}

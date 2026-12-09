@@ -313,6 +313,8 @@ spec/v0.1/transport/*
 !minds/menu/index.js
 !minds/menu/labels.js
 !minds/model-port/index.js
+!minds/model-port/stream.js
+!minds/model-port/usage.js
 !minds/package-lock.json
 !minds/package.json
 !minds/programs/index.js

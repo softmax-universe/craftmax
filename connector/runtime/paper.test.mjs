@@ -8,11 +8,10 @@ import {fixture} from '../../driver/conformance/fixture.mjs';
 import {setBlock,handViews,blockViews} from '../../driver/conformance/blocks-fixture.mjs';
 import {endpointConfig} from '../../driver/src/client.mjs';
 
-const backend=process.env.AIDE_SHIM_BACKEND??'aide';
-assert.ok(['aide','coglet-runtime'].includes(backend),'unknown fixture backend');
-const guestMode=backend==='coglet-runtime';
-const host=guestMode?'connector/runtime/guest_host.py':'connector/runtime/paper_host.py';
-test(`T-CONN-shim real ${guestMode?'coglet-runtime guest':'AIDE'} moves one block through runtime and Connector`, {timeout:90000}, async t=>{
+// Retained native/WAMR binding acceptance; no legacy AIDE backend mode.
+const backend='coglet-runtime';
+const host='connector/runtime/guest_host.py';
+test('T-CONN-runtime real coglet-runtime guest moves one block through runtime and Connector', {timeout:90000}, async t=>{
  const f=await fixture(t);
  await setBlock(f,{x:4,y:78,z:0},'minecraft:dirt');
  await setBlock(f,{x:4,y:78,z:2},'minecraft:air');
@@ -56,11 +55,11 @@ test(`T-CONN-shim real ${guestMode?'coglet-runtime guest':'AIDE'} moves one bloc
   destination:{rcon:await f.r.run('execute if block 4 78 2 minecraft:dirt'),ownerClient:f.o.blockAt(4,78,2)},
   hand:{rcon:await f.r.run(`execute unless data entity ${f.e.uuid} equipment.mainhand.id`),ownerClient:f.o.entityByUuid(f.e.uuid)?.equipment?.[0]??null},
  };
- if(process.env.AIDE_SHIM_CAPTURE){
-  const paths=['connector/runtime/paper.test.mjs','connector/runtime/paper_host.py','connector/runtime/paper_echo.mjs','connector/runtime/aide_fixture.mjs','connector/runtime/aide_session.py','connector/runtime/aide_shim.py','connector/runtime/binding.py','connector/runtime/endpoint.mjs','adapter/build/libs/craftmax-adapter.jar'];
-  if(guestMode)paths.push('connector/runtime/guest_host.py',...['Cargo.toml','Cargo.lock','build.rs','guest.rs','src/main.rs','src/tests.rs','target/debug/craftmax-real-guest-fixture'].map(p=>`connector/runtime/guest-fixture/${p}`));
+ if(process.env.CRAFTMAX_RUNTIME_CAPTURE){
+  const paths=['connector/runtime/paper.test.mjs','connector/runtime/binding.py','connector/runtime/endpoint.mjs','adapter/build/libs/craftmax-adapter.jar'];
+  paths.push('connector/runtime/guest_host.py',...['Cargo.toml','Cargo.lock','build.rs','guest.rs','src/main.rs','src/tests.rs','target/debug/craftmax-real-guest-fixture'].map(p=>`connector/runtime/guest-fixture/${p}`));
   const hashes=Object.fromEntries(paths.map(p=>[p,createHash('sha256').update(readFileSync(p)).digest('hex')]));
-  writeFileSync(process.env.AIDE_SHIM_CAPTURE,JSON.stringify({backend,hashes,results:complete.result.results,durableOutcomes:complete.durable_outcomes,audit:changes,views,...(guestMode?{guest:complete.guest,runtime:complete.runtime}:{})},null,2)+'\n');
+  writeFileSync(process.env.CRAFTMAX_RUNTIME_CAPTURE,JSON.stringify({backend,hashes,results:complete.result.results,durableOutcomes:complete.durable_outcomes,audit:changes,views,guest:complete.guest,runtime:complete.runtime},null,2)+'\n');
  }
- console.log(JSON.stringify({fixture:guestMode?'coglet-runtime-paper':'aide-paper',outcomes:2,worldViews:4,auditChanges:changes.length}));
+ console.log(JSON.stringify({fixture:'coglet-runtime-paper',outcomes:2,worldViews:4,auditChanges:changes.length}));
 });
