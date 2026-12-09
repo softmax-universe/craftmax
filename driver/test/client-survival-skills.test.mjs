@@ -73,7 +73,7 @@ const pen={min:{x:0,y:64,z:0},max:{x:2,y:64,z:2}};
 test('pasture closes gates before care and at completion, reserves breeding population',async()=>{
   const h=harness({effect:async(req,f)=>{if(req.method==='mc.interact')f.blocks.find(b=>Object.hasOwn(b,'open')).open=false;}});
   Object.assign(h.f,penFrame());await h.skills.pasture({pen,mob:'cow',breed:true,count:1,cap:4});
-  assert.deepEqual(h.calls.map(r=>r.method),['mc.interact','mc.breed','mc.interact']);
+  assert.deepEqual(h.calls.map(r=>r.method),['mc.interact','mc.breed']);
   assert.equal(h.f.blocks.find(b=>Object.hasOwn(b,'open')).open,false);
 });
 test('pasture cannot breed over cap or care in an incomplete pen',async()=>{
@@ -327,6 +327,33 @@ test('pair feeding reserves two possible births when other partners may already 
   Object.assign(h.f,penFrame());h.f.animals.push({id:3,mob:'cow',pos:p,visible:true},{id:4,mob:'cow',pos:p,visible:true});
   await assert.rejects(h.skills.pasture({pen,mob:'cow',breed:true,cap:5}),/population_cap/);
   assert.equal(h.calls.some(r=>r.method==='mc.breed'),false);
+});
+test('pasture verifies closed gates without redundant interactions after food is equipped',async()=>{
+  let fed=false;
+  const h=harness({effect:async(req,f)=>{
+    if(req.method==='mc.interact'){assert.equal(fed,false,'native interaction requires an empty hand');f.blocks.find(b=>Object.hasOwn(b,'open')).open=false;}
+    if(req.method==='mc.feed')fed=true;
+  }});
+  Object.assign(h.f,penFrame());
+  assert.deepEqual(await h.skills.pasture({pen,mob:'cow',cap:3}),{cared:1,closed:true});
+  assert.deepEqual(h.calls.map(r=>r.method),['mc.interact','mc.feed']);
+});
+for(const event of ['updateSlot','set_slot','window_items','set_player_inventory'])test(`native ${event} refreshes death custody between physics ticks`,async()=>{
+  const inventory=Object.assign(new EventEmitter(),{slots:[]});
+  const bot=Object.assign(new EventEmitter(),{inventory,_client:new EventEmitter(),player:{uuid:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},health:20,entity:{position:new Vec3(1,64,1),onGround:true},game:{dimension:'overworld'},entities:{},world:{raycast:()=>null},blockAt:()=>({name:'air'})});
+  let captured,slots=[{slot:9,name:'dirt',count:3}];
+  const player=await createPlayerLifecycle({ownerUuid:'11111111-2222-3333-4444-555555555555',upstream:{},events:{},authorize:()=>true,
+    deathRecovery:{timeoutMs:1000,capture:async f=>{captured=f;}}},{
+    joinOwner:async()=>({bot,quit:()=>{}}),
+    createBridge:async()=>({observe:()=>({connected:true,own:{dead:false},inventory:slots}),inspectDrops:()=>[],close:async()=>{}}),
+    createSession:({bridge})=>({close:()=>bridge.close()})
+  });
+  await player.createSession();slots=[...slots,{slot:10,name:'stone',count:2}];
+  (event==='updateSlot'?inventory:bot._client).emit(event);
+  bot.health=0;bot.emit('death');await new Promise(r=>setImmediate(r));
+  assert.deepEqual(captured.inventory,[{...dirt,complex:false},{item:'minecraft:stone',count:2,complex:false}]);
+  bot.health=20;bot.emit('spawn');await player.createSession();await player.close();
+  assert.equal(inventory.listenerCount('updateSlot'),0);assert.equal(bot._client.listenerCount('window_items'),0);
 });
 for(const fault of ['crowded-herd','drop-read','custody-read'])test(`death capture is independent of ${fault} observation failure`,async()=>{
   const bot=Object.assign(new EventEmitter(),{inventory:{slots:[]},player:{uuid:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'},health:20,entity:{position:new Vec3(1,64,1),onGround:true},game:{dimension:'overworld'},entities:{},world:{raycast:()=>null},blockAt:()=>({name:'air'})});

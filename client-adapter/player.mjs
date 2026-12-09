@@ -41,6 +41,7 @@ async function makePlayer({ connection, ownerUuid, upstream, events, authorize, 
   let stopped = false, active = null, closing, fence, tail = Promise.resolve();
   let nativeBridge=null,lastLive=null,recovering=false,deathWait=null,generation=0;
   const superseded=new Error('player session superseded by death');
+  const custodyPackets=['set_slot','window_items','set_player_inventory'];
   const observeSurvival=createSurvivalObserver(bot,()=>nativeBridge,lifecycleBody);
   function lifecycleBody(){return lifecycle.bodyId;}
   const sample=()=>{
@@ -156,6 +157,8 @@ async function makePlayer({ connection, ownerUuid, upstream, events, authorize, 
             if (fence) throw fence;
           } finally {
             bot.off('end', ended); bot.off('death', died);bot.off('physicsTick',sample);
+            bot.inventory?.off?.('updateSlot',sample);
+            for(const event of custodyPackets)bot._client?.off?.(event,sample);
             actor.quit();
           }
         })();
@@ -169,7 +172,13 @@ async function makePlayer({ connection, ownerUuid, upstream, events, authorize, 
     Object.defineProperty(lifecycle, 'bodyId', { value: lifecycle.bodyId, writable: false });
     Object.defineProperty(lifecycle, 'owner', { value: owner, writable: false });
     bot.on('end', ended); bot.on('death', died);
-    if(deathRecovery)bot.on('physicsTick',sample);
+    if(deathRecovery){
+      bot.on('physicsTick',sample);
+      // Native slot events and post-handler packet reads close the gap between
+      // ticks, including window_items cursor assignment after its slot events.
+      bot.inventory?.on?.('updateSlot',sample);
+      for(const event of custodyPackets)bot._client?.on?.(event,sample);
+    }
     available();
     if (reset) lifecycle.reset = () => queue(async () => {
       available();

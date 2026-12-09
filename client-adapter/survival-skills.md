@@ -46,7 +46,7 @@ queue. Callback uncertainty is terminal rather than an automatic duplicate resum
 ## Death recovery
 
 Default lifecycle behavior is unchanged: death/end is terminal. With explicit
-`deathRecovery`, physics observations cache the last live plain inventory and
+`deathRecovery`, physics ticks and native inventory slot/packet events cache the last live plain inventory and
 coordinates; death immediately closes the old session and independently starts
 durable capture even if cleanup fails. Reuse awaits full executor release,
 durable capture and native Mineflayer respawn. There is

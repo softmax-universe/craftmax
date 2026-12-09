@@ -124,7 +124,8 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
       const cells=penCells(pen);let frame=await read(cells);
       const initial=verifyPen(pen,frame,cap,{closed:false});
       // Close before care; do not enter a pen by opening a gate implicitly.
-      for(const gate of initial.gates)await act(ctx,'mc.interact',{...gate,open:false},'interacted');
+      for(const gate of initial.gates)if(frame.blocks.some(b=>same(b.pos,gate)&&b.open===true))
+        await act(ctx,'mc.interact',{...gate,open:false},'interacted');
       frame=await fresh(frame,cells);const current=verifyPen(pen,frame,cap);
       // Feed also induces love mode. Reserve conservatively for EVERY feed or
       // pair operation, across invocations and JSON restoration, before effects.
@@ -144,7 +145,10 @@ export function createSurvivalSkills({bodyId,session,observe,capabilities,persis
         await act(ctx,breed?'mc.breed':'mc.feed',{animal:mob},breed?'bred':'fed');
         frame=await fresh(frame,cells);verifyPen(pen,frame,cap);
       }
-      for(const gate of initial.gates)await act(ctx,'mc.interact',{...gate,open:false},'interacted');
+      // Feeding may leave food selected. Do not issue an empty-hand-only gate
+      // interaction when the fresh observation already proves it closed.
+      for(const gate of initial.gates)if(frame.blocks.some(b=>same(b.pos,gate)&&b.open===true))
+        await act(ctx,'mc.interact',{...gate,open:false},'interacted');
       const final=await read(cells);check(ctx);verifyPen(pen,final,cap);return {cared:count,closed:true};
     },budget);},
     trade({give,get,count=1,budget=30000}) {return run(['mc.trade'],async ctx=>{
