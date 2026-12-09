@@ -1,0 +1,63 @@
+name: Paper recipes
+on:
+  pull_request:
+    paths: ['adapter/**', 'spec/**', 'demo/server.sh', 'driver/smoke/recipes-paper.test.mjs', '.github/workflows/paper-recipes.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: paper-recipes-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  paper-recipes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CRAFTMAX_STATE: ${{ github.workspace }}/.paper-recipes
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+      PAPER_XMX: 1G
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-recipes-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'adapter/build.gradle', 'adapter/gradle.properties') }}
+          restore-keys: craftmax-${{ runner.os }}-
+      - name: Build adapter and install smoke dependencies
+        run: |
+          npm --prefix driver ci --no-audit --no-fund
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          (cd adapter && ./gradlew --no-daemon jar -x test)
+      - name: Verify disabled defaults on real Paper
+        run: |
+          demo/server.sh up
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_RECIPE_PAPER=disabled node --test --test-name-pattern='disabled' driver/smoke/recipes-paper.test.mjs
+          cp "$CRAFTMAX_STATE/paper.log" "$CRAFTMAX_STATE/disabled.log"
+          demo/server.sh down
+      - name: Verify enabled recipes on real Paper
+        env:
+          CRAFTMAX_CRAFT: 'true'
+          CRAFTMAX_SMELT: 'true'
+        run: |
+          demo/server.sh up
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_RECIPE_PAPER=enabled node --test --test-name-pattern='Paper craft|Paper smelt' driver/smoke/recipes-paper.test.mjs
+      - name: Stop owned Paper
+        if: always()
+        run: demo/server.sh down
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-recipes-logs
+          path: |
+            .paper-recipes/paper.log
+            .paper-recipes/disabled.log
+          if-no-files-found: ignore
