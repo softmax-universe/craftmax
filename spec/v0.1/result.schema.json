@@ -250,6 +250,7 @@
             "owner_away",
             "away_cap",
             "missing_materials",
+            "no_workstation",
             "none_found",
             "protected",
             "blocked",
