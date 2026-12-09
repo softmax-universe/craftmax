@@ -1221,33 +1221,6 @@
       }
     ]
   },
-  "connector/recipes.mjs": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "f1e8bee664d2501c4dc11e381dc9678b7f0222033992931a79309f437b81fe70",
-    "callsSignature": "9701d04400e23a83b6d880f982fd627e41bee8ce21bb6196866fe8966cb095ee",
-    "callCount": 167,
-    "sendSites": [],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "minecraft-data",
-        "target": null,
-        "signature": "db2a758a00b7096f8c88dc5858ad1ef2e860fd5ef50068056cf72e0c63a6b746"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./data/recipes-1.21.8.json",
-        "target": null,
-        "signature": "7410b53f087b452eb4bb5e5f7fc736860ed319d1908694ab83e1bb5817a7c3fd"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "../minds/crafting/plan.js",
-        "target": "minds/crafting/plan.js",
-        "signature": "79b85b66ed49ef6594e4f571f2e1738bff7d589ce9c7df687ddfffc7be0cf8a4"
-      }
-    ]
-  },
   "connector/bin/trace.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "f1c8e0eb21db58f5c603c891123813bbe1992eea87b65ba631fdf5a6fac52741",
@@ -1989,6 +1962,33 @@
         "specifier": "node:url",
         "target": null,
         "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      }
+    ]
+  },
+  "connector/recipes.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "f1e8bee664d2501c4dc11e381dc9678b7f0222033992931a79309f437b81fe70",
+    "callsSignature": "9701d04400e23a83b6d880f982fd627e41bee8ce21bb6196866fe8966cb095ee",
+    "callCount": 167,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "minecraft-data",
+        "target": null,
+        "signature": "db2a758a00b7096f8c88dc5858ad1ef2e860fd5ef50068056cf72e0c63a6b746"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./data/recipes-1.21.8.json",
+        "target": null,
+        "signature": "7410b53f087b452eb4bb5e5f7fc736860ed319d1908694ab83e1bb5817a7c3fd"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../minds/crafting/plan.js",
+        "target": "minds/crafting/plan.js",
+        "signature": "79b85b66ed49ef6594e4f571f2e1738bff7d589ce9c7df687ddfffc7be0cf8a4"
       }
     ]
   },

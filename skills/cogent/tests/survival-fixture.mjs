@@ -78,4 +78,3 @@ export class SurvivalAide extends FixtureAide {
     return { status: 'done', code: ({ 'mc.craft': 'crafted', 'mc.smelt': 'smelted' })[op] ?? op.slice(3), note: '', evidence };
   }
 }
-
