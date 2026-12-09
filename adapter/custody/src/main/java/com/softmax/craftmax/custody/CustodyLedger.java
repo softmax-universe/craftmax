@@ -51,6 +51,7 @@ public final class CustodyLedger {
     private final UUID epoch = UUID.randomUUID();
     private final BooleanSupplier enforcementLive;
     private final Predicate<Set<Resource>> admissionQualified;
+    private final boolean bindingRequired;
     private final int maxResources;
     private final Map<Resource, Long> generations = new HashMap<>();
     private final Map<Resource, Lease> held = new HashMap<>();
@@ -75,13 +76,28 @@ public final class CustodyLedger {
      * This predicate is server-owned and admission-only, NOT a revocation API:
      * coverage/lifecycle loss must still call stop/bindingChanged synchronously. */
     CustodyLedger(BooleanSupplier enforcementLive, Predicate<Set<Resource>> admissionQualified, int maxResources) {
+        this(enforcementLive, admissionQualified, maxResources, false);
+    }
+    /** Production issuance is available only to the package-private atomic
+     * native binder. Even a qualified resource set cannot be acquired through
+     * the public evidence/consumer facade without binding it atomically. */
+    static CustodyLedger production(BooleanSupplier enforcementLive, Predicate<Set<Resource>> admissionQualified, int maxResources) {
+        return new CustodyLedger(enforcementLive, admissionQualified, maxResources, true);
+    }
+    private CustodyLedger(BooleanSupplier enforcementLive, Predicate<Set<Resource>> admissionQualified,
+                          int maxResources, boolean bindingRequired) {
         this.enforcementLive = Objects.requireNonNull(enforcementLive);
         this.admissionQualified = Objects.requireNonNull(admissionQualified);
+        this.bindingRequired = bindingRequired;
         if (maxResources <= 0) throw new IllegalArgumentException("positive resource bound required");
         this.maxResources = maxResources;
     }
 
     public synchronized Lease acquire(String owner, Collection<Resource> resources) {
+        if (bindingRequired) {
+            requireLive();
+            throw new IllegalStateException("production custody requires atomic native binding");
+        }
         return acquireBound(owner, resources, () -> {});
     }
 

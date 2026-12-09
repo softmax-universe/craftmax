@@ -5,7 +5,8 @@ import java.util.*;
 
 /** Binder-owned original identity registry. Terminal mappings remain while a
  * helper is reachable, but retired helpers do not exhaust a lifetime capacity.
- * Neither key equality nor a new equal-content object can replace admission. */
+ * Neither key equality nor a new equal-content object can replace admission.
+ * Only an explicit binder new-instruction transition may replace a mapping. */
 final class SessionBindings {
     private static final ReferenceQueue<Object> retired = new ReferenceQueue<>();
     private static final Map<Key, CustodySession> sessions = new HashMap<>();
@@ -46,5 +47,23 @@ final class SessionBindings {
     static CustodySession find(Object helper) {
         Objects.requireNonNull(helper); clean();
         synchronized (sessions) { return sessions.get(new Key(helper,null)); }
+    }
+    /** Compare-and-publish after the trusted binder closes the prior instruction
+     * and acquires a COMPLETE successor binding. Failure retains the terminal old
+     * mapping; there is never an unleased gap which could enable legacy writes.
+     * The caller retains/retires a refused candidate, not the registry. */
+    static void advanceInstruction(Object helper, CustodySession previous, CustodySession next) {
+        Objects.requireNonNull(helper); Objects.requireNonNull(previous); Objects.requireNonNull(next);
+        clean();
+        if (!previous.owns(helper) || !next.owns(helper))
+            throw new IllegalArgumentException("instruction belongs to another helper identity");
+        previous.requireSuccessor(next);
+        synchronized (sessions) {
+            Key lookup = new Key(helper,null);
+            if (sessions.get(lookup) != previous)
+                throw new IllegalStateException("previous instruction is no longer current");
+            // HashMap retains the original queued weak identity key on replace.
+            sessions.replace(lookup,next);
+        }
     }
 }

@@ -22,7 +22,7 @@ public final class MonitorRuntime {
     private static volatile boolean enforcementHealthy;
     // No public setter, command, environment switch or agent argument can turn
     // this incomplete coverage catalogue into continuous-custody authority.
-    private static final CustodyLedger LEDGER = new CustodyLedger(() -> enforcementHealthy, ignored -> false, 65_536);
+    private static final CustodyLedger LEDGER = CustodyLedger.production(() -> enforcementHealthy, ignored -> false, 65_536);
     private MonitorRuntime() {}
 
     public static synchronized void start(Instrumentation instrumentation) {

@@ -37,7 +37,7 @@ public final class HiddenDefinitionAgentProbe {
             MonitorRuntime.ledger().acquire("helper", List.of(new CustodyLedger.Resource("cell", "hidden:0")));
             throw new AssertionError("hidden definition enabled production admission");
         } catch (IllegalStateException denied) {
-            if (!"native resource binding is not qualified".equals(denied.getMessage())) throw denied;
+            if (!"production custody requires atomic native binding".equals(denied.getMessage())) throw denied;
         }
         checkRetainedIndirectWriters(bytes);
         System.out.println("HIDDEN_BOOTSTRAP_TRANSFORM_OK " + status);

@@ -14,7 +14,7 @@ final class HelperInventory {
     private final NamespacedKey[] reserves;
     private CustodyGuard custody;
     private CustodyGuard custody() {
-        if(custody==null) custody=CustodyGuard.find(body);
+        custody=CustodyGuard.current(body,custody);
         return custody;
     }
     /** Original server receipt, never a refreshed live snapshot. Null cannot resume. */

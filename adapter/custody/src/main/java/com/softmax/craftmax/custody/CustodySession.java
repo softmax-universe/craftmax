@@ -69,6 +69,20 @@ public final class CustodySession implements AutoCloseable {
         if (!closed) { ledger.release(lease); closed = true; }
     }
     boolean owns(Object candidate) { return candidate != null && helper.get() == candidate; }
+    /** Binder-only new-instruction preflight. Closing an old instruction never
+     * authorizes a successor: it must already have its own complete fresh lease.
+     * Do not hold a registry lock while validating/releasing ledger state. */
+    synchronized void requireSuccessor(CustodySession next) {
+        if (Thread.currentThread() != thread || committing || !closed)
+            throw new IllegalStateException("previous instruction must be closed on its server thread");
+        if (next == this || next.ledger != ledger || next.thread != thread
+                || helper.get() == null || !next.owns(helper.get()))
+            throw new IllegalArgumentException("successor must retain server and helper identity");
+        Receipt fresh = next.expected();
+        if (!fresh.serverEpoch().equals(expected.serverEpoch())
+                || fresh.leaseGeneration() <= expected.leaseGeneration() || !next.resume(fresh))
+            throw new IllegalStateException("successor needs a fresh live instruction binding");
+    }
     /** Registry cleanup revokes unreachable owners; it cannot create authority. */
     synchronized void retire() {
         if (!closed) { ledger.release(lease); closed = true; }

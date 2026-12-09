@@ -175,6 +175,14 @@ final class CustodyEventProbe {
                 nativePaletteStorageChecks(left);
                 nativePdcOwnerChecks(body);
                 nativeBlockEntityChecks(left,right);
+                var lifecycle = (List<?>) Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null)
+                    .getMethod("instructionLifecycle",Object.class,Class.class,Class.class,Runnable.class,Runnable.class)
+                    .invoke(null,body,CustodyEventProbe.class,pdc.getClass(),
+                        (Runnable) ()->nativePdcCommit(pdc,key,new byte[]{4,5}),
+                        (Runnable) ()->pdc.set(key,PersistentDataType.BYTE_ARRAY,new byte[]{4,5}));
+                require(Arrays.equals(pdc.get(key,PersistentDataType.BYTE_ARRAY),new byte[]{4,5}),"lifecycle changed PDC content");
+                for(Object observation:lifecycle)
+                    plugin.getLogger().info("CUSTODY_EVENT_PROBE native-instruction="+observation);
                 plugin.getLogger().info("CUSTODY_EVENT_PROBE native-transformed=" + nativeCall("transformed"));
             }
             complete = true;

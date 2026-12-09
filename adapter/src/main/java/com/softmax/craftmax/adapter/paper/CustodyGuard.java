@@ -5,8 +5,8 @@ import java.util.Objects;
 
 /** Optional bootstrap-monitor link. The adapter does not bundle or emulate the
  * monitor. Missing monitor/session permits ordinary non-resume operation only;
- * it can never authorize recovery. A discovered session is retained forever:
- * a newer equal-content binding cannot replace the original observation. */
+ * it can never authorize recovery. Operations retain their original session;
+ * only the trusted binder's explicit new-instruction mapping can supersede it. */
 final class CustodyGuard {
     static final class Refused extends IllegalStateException {
         Refused(String reason) { super(reason); }
@@ -28,13 +28,20 @@ final class CustodyGuard {
     }
 
     static CustodyGuard find(Object helper) {
+        return current(helper,null);
+    }
+    /** Preserve wrapper identity for one session so a transaction can detect a
+     * binder transition without refreshing its original observation. A missing
+     * mapping after discovery must never re-enable unleased legacy mutation. */
+    static CustodyGuard current(Object helper, CustodyGuard previous) {
         Class<?> runtime;
         try { runtime = Class.forName(RUNTIME, false, null); }
-        catch (ClassNotFoundException absent) { return null; }
+        catch (ClassNotFoundException absent) { return previous; }
         if (runtime.getClassLoader() != null) throw new IllegalStateException("custody runtime is not bootstrap owned");
         try {
             Object session = invoke(runtime.getMethod("session", Object.class), null, helper);
-            return session == null ? null : new CustodyGuard(session);
+            if (session == null || (previous != null && previous.session == session)) return previous;
+            return new CustodyGuard(session);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("custody monitor link unavailable", failure);
         }

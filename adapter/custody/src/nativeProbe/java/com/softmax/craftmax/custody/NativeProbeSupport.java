@@ -301,5 +301,26 @@ public final class NativeProbeSupport {
         old = current;
     }
     public static void disarm() { if (lease != null) LEDGER.release(lease); lease = null; resumeObservation = null; }
+    public static List<String> instructionLifecycle(Object helper, Class<?> anchor, Class<?> nativeType,
+                                                     Runnable commit, Runnable foreignIdentical) throws Exception {
+        disarm();
+        var provenance = new WriterProvenance(anchor,"nativePdcCommit",
+            "(Lorg/bukkit/persistence/PersistentDataContainer;Lorg/bukkit/NamespacedKey;[B)V",List.of(nativeType));
+        long deadline = System.nanoTime()+2_000_000_000L;
+        while (true) {
+            synchronized (LEDGER) {
+                boolean ready;
+                try { LEDGER.bindingStamp(); ready = true; }
+                catch (IllegalStateException refused) {
+                    if (!"native mutations are still in flight".equals(refused.getMessage()) || System.nanoTime()>=deadline) throw refused;
+                    ready = false;
+                }
+                // Retry ONLY pre-entry contention. No exception after admission
+                // or a native setter may replay this one-use lifecycle.
+                if (ready) return NativeInstructionProbe.run(LEDGER,RESOURCE,helper,provenance,commit,foreignIdentical);
+            }
+            Thread.yield();
+        }
+    }
     public static String transformed() { synchronized (transformed) { return transformed.toString(); } }
 }

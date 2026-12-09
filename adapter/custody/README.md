@@ -26,6 +26,9 @@ The original unfinished production acceptance remains unfinished.
   sets, synchronous loss, in-flight exclusion, atomic expected-receipt commits.
   Even a successful no-op commit consumes its prior sequence; failed commits lose
   custody. A receipt is evidence, never the private lease/write capability.
+  Production issuance is sealed against public `ledger().acquire`: only the
+  package-private atomic boundary binder can issue a lease, and the production
+  qualification predicate still refuses every request. Sealing is not admission.
 - `StoreTransformer`, `BoundaryHooks`, `IndirectWriters`, `HiddenDefinitions`:
   application-loader field/array stores, collection/bulk/reflective attempts,
   dynamic handles and hidden definitions. Unknown opaque methods conservatively
@@ -74,13 +77,25 @@ resume. A failed/partially applied native mutation cannot be retried as a new co
 read-only `MonitorRuntime.session(helper)` lookup cannot create or replace a lease.
 It does NOT yet have a qualified production binder calling its install operation.
 
+The trusted binder can explicitly advance a helper to a NEW instruction only
+after closing its old session and acquiring a complete fresh binding on the same
+server thread. `SessionBindings.advanceInstruction` compares the exact previous
+mapping, helper/ledger/thread identities and a strictly newer live lease generation.
+It never removes the terminal old mapping during admission or on failure; there
+is no unleased legacy-write gap. An old session, receipt or prepared operation
+cannot be refreshed. The real production binder still does not call this method.
+
 The real `HelperInventory.prepare/commitNative` path captures the original session
 and its expected receipt, consumes each proposal once, and applies setters through
 `CustodySession.commit` when a session exists. Preparation/serialization and packet
 publication stay outside the permit. The private `applyPrepared` method is the
 native anchor the complete binder must qualify. Installing custody during
 preparation cannot cause a fallback to legacy mutation. A closed/lost session is
-retained rather than silently replaced. `CustodyGuard` links reflectively so the
+retained until that explicit new-instruction transition. Guard wrapper identity
+is stable within a session; a changed mapping invalidates ALL old transactions
+and prepared proposals, while only newly captured operations can use the new
+session. A missing mapping never drops a discovered guard into legacy mode.
+`CustodyGuard` links reflectively so the
 ordinary plugin does not package or emulate the monitor. With no session, ordinary
 non-resume operations remain unchanged, but `resumeCustody` always refuses.
 
@@ -107,6 +122,13 @@ against real foreign API attempts, including both ProtectionFixture replacements
 That probe still has its separate TEST ledger and partial binder, not production
 admission. Connector product recovery remains unconditionally closed.
 
+The native lifecycle fixture additionally executes the actual session transition
+on a real Paper helper identity and partial PDC roots: held original, closed-gap
+denial, fresh generation, old commit refusal, exact native PDC commit consuming
+its receipt, then equal foreign PDC loss. It samples this bounded TEST-only
+lifecycle under ledger quiescence; it is not ordinary production concurrency,
+complete native admission, or actual adapter world/inventory commit qualification.
+
 ## Remaining production work — not optional prerequisites
 
 1. Complete trusted server/world/helper registration, identity and lifecycle and
@@ -118,9 +140,11 @@ admission. Connector product recovery remains unconditionally closed.
    metadata into one atomic complete binding. Admit normal supported vanilla
    stacks without stripping their prototypes. Cover both chest halves/chunks and
    retained aliases. Unknown layouts must refuse the entire grant.
-3. Seal production grant issuance behind that complete binder. Public ledger
-   acquisition must not bypass complete binding. Install the original session
-   only after complete admission and qualify its exact native writer policy.
+3. Connect sealed production issuance to that complete binder. Public ledger
+   acquisition is already refused, including previously qualified resource sets.
+   Install/advance the original session only after complete admission and qualify
+   its exact native writer policy. The implemented new-instruction transition
+   does not create or qualify that admission.
 4. Qualify the assembled world/container transaction's private native anchors
    and writer policy against complete admitted roots. The adapter receipt
    consumption is implemented, but modeled stores and partial-native controls

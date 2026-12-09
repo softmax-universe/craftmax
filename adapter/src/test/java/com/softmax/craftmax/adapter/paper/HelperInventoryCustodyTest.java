@@ -81,6 +81,40 @@ class HelperInventoryCustodyTest {
         assertThrows(IllegalStateException.class,()->inventory.commitNative(prepared));
         assertFalse(inventory.resumeCustody(inventory.custodyReceipt()));
     }
+    @Test void explicitNewInstructionGrantsOnlyFreshOperationsAndReceipts() {
+        SessionFixture first=bind(); Object old=inventory.custodyReceipt();
+        CustodyTransaction oldTransaction=inventory.transaction();
+        HelperInventory.Prepared oldPrepared=prepare();
+        SessionFixture next=first.nextInstruction(); Object fresh=inventory.custodyReceipt();
+        assertNotEquals(old,fresh); assertFalse(inventory.resumeCustody(old));
+        assertTrue(inventory.resumeCustody(fresh)); assertFalse(oldTransaction.valid());
+        assertThrows(IllegalStateException.class,()->oldTransaction.commit(()->fail("old world mutation ran")));
+        assertThrows(IllegalStateException.class,()->inventory.commitNative(oldPrepared)); noSetter();
+        inventory.commitNative(prepare()); verify(equipment,times(1)).setItemInMainHand(null);
+        assertFalse(inventory.resumeCustody(fresh)); assertTrue(inventory.resumeCustody(inventory.custodyReceipt()));
+        assertFalse(first.session.resume(old instanceof com.softmax.craftmax.custody.CustodyLedger.Receipt r?r:null));
+        next.session.close();
+    }
+    @Test void newInstructionBetweenPreparationAndGroupedCommitCannotRefreshEitherProposal() {
+        SessionFixture first=bind(); HelperInventory.Prepared oldPrepared=prepare();
+        CustodyTransaction oldTransaction=inventory.transaction();
+        SessionFixture next=first.nextInstruction();
+        assertThrows(IllegalStateException.class,()->inventory.commitNative(oldPrepared,inventory.transaction(),()->fail("old proposal ran")));
+        HelperInventory.Prepared fresh=prepare();
+        assertThrows(IllegalStateException.class,()->inventory.commitNative(fresh,oldTransaction,()->fail("old transaction ran")));
+        noSetter();
+        // Failed single-use proposals cannot replay, even through fresh transactions.
+        assertThrows(IllegalStateException.class,()->inventory.commitNative(fresh)); noSetter();
+        inventory.commitNative(prepare()); verify(equipment,times(1)).setItemInMainHand(null); next.session.close();
+    }
+    @Test void foreignLossCannotBeRepairedWithoutExplicitNewInstruction() {
+        SessionFixture first=bind(); Object old=inventory.custodyReceipt(); first.foreignIdenticalStore();
+        assertFalse(inventory.resumeCustody(old));
+        assertThrows(IllegalStateException.class,()->inventory.commitNative(prepare())); noSetter();
+        SessionFixture next=first.nextInstruction();
+        assertFalse(inventory.resumeCustody(old)); assertTrue(inventory.resumeCustody(inventory.custodyReceipt()));
+        inventory.commitNative(prepare()); verify(equipment,times(1)).setItemInMainHand(null); next.session.close();
+    }
     @Test void proposalCannotBeAppliedToAnotherHelper() {
         bind(); HelperInventory.Prepared prepared=prepare();
         HelperInventory other=new HelperInventory(null,mock(Mob.class));
