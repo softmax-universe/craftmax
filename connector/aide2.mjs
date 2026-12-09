@@ -8,6 +8,7 @@ import WebSocket from 'ws';
 import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../driver/src/schema.mjs';
 import { parseFrame, IngressBudget } from './security.mjs';
 import { recipeArgs, queryRecipe } from './recipes.mjs';
+import { ownerPreemptionGuide } from './owner-preemption.mjs';
 
 export const AIDE_VERSION = '2';
 export const AIDE_SUBPROTOCOL = `aide.${AIDE_VERSION}`;
@@ -33,7 +34,7 @@ export const typedBuildGuide = 'mc_build is a local typed controller job, not a 
 export const cogentGuides = Object.freeze(['CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).',
       discoveryGuide, stateGuide,
       'Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.',
-      followGuide, replyGuide, buildGuide, clearGuide, recipeGuide, paletteGuide,
+      followGuide, replyGuide, buildGuide, clearGuide, recipeGuide, paletteGuide, ownerPreemptionGuide,
       'Chat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: "adapter" with result.status/code is a terminal adapter receipt; source: "local" or "protocol" is not world success. Reconcile uncertainty from fresh observations without replaying actions.']);
 
 function describedArgs(schema) {
@@ -124,7 +125,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
       const context = op === 'mc.follow' ? followGuide : op === 'mc.reply' ? replyGuide
         : op === 'mc.clear_area' ? `${buildGuide} ${clearGuide}`
         : ['mc.fill_area', 'mc.blueprint'].includes(op) ? buildGuide
-        : op === 'mc.stop' ? 'Stop the selected live body with args: {}; inspect the terminal receipt, not a follow-start observation.' : '';
+        : op === 'mc.stop' ? `Stop the selected live body with args: {}; inspect the terminal receipt, not a follow-start observation. ${ownerPreemptionGuide}` : '';
       return { name: aideName(op), description: `${op}: ${s.description} ${context} Use only a discovered live body that advertises this operation; never guess IDs.`, args: actArgs(s, op === 'mc.follow') };
     })] };
 }
