@@ -90,7 +90,7 @@ async function fileSubmit(filename, ticket, factoryRecord) {
     if (contents && !contents.endsWith('\n')) throw Error('incomplete ticket JSONL record');
     for (const line of contents.split('\n').filter(Boolean)) {
       const row = JSON.parse(line);
-      if (row.dedupe_key === ticket.dedupe_key) {
+      if (row.dedupe_key === (factoryRecord?.dedupe_key ?? ticket.dedupe_key)) {
         // Pre-consolidation file journals used id/missingOps/request. Preserve
         // their identity without rewriting the journal or dispatching again.
         if (row.ticket_id === undefined && ['string', 'number'].includes(typeof row.id)
@@ -129,19 +129,19 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     destination = endpoint(config.url);
     if (config.bearerEnv !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(config.bearerEnv)) throw Error('invalid bearer env name');
     const legacyHeaders = legacyWebhook ? Object.fromEntries(new Headers(config.headers).entries()) : {};
-    const requestHeaders = ticket => {
+    const requestHeaders = (ticket, record) => {
       const headers = new Headers(legacyHeaders);
       if (!legacyWebhook || !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
       for (const [key, value] of Object.entries(credential(config.bearerEnv))) headers.set(key, value);
-      headers.set('Idempotency-Key', legacyWebhook ? ticket.dedupe_key : hash(ticket.dedupe_key));
+      headers.set('Idempotency-Key', legacyWebhook ? record?.dedupe_key ?? ticket.dedupe_key : hash(ticket.dedupe_key));
       return headers;
     };
-    preflight = ticket => { requestHeaders(ticket); };
+    preflight = (ticket, record) => { requestHeaders(ticket, record); };
     send = async (ticket, factoryRecord) => {
       // Old Factory receivers consume the durable record and return {id, url?}.
       // Keep that exchange inside this sink, not a second transport in policy.
       const record = factoryRecordFor(ticket, factoryRecord);
-      const headers = requestHeaders(ticket);
+      const headers = requestHeaders(ticket, record);
       const result = await jsonRequest(destination, { method: 'POST', headers: Object.fromEntries(headers.entries()),
         body: JSON.stringify(legacyWebhook ? record : ticket) }, timeoutMs, fetchImpl);
       if (!legacyWebhook) return receipt(result);
@@ -183,10 +183,10 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     if (kind === 'github' && ticket.target_repo !== config.repo) throw Error('ticket target_repo differs from sink repo');
     return ticket;
   }
-  return { supportsWriteFence: true, targetRepo: kind === 'github' ? config.repo : null, validate(input) {
+  return { supportsWriteFence: true, targetRepo: kind === 'github' ? config.repo : null, validate(input, factoryRecord) {
     const ticket = validateInput(input);
     if (kind === 'github') new Headers(credential(config.tokenEnv ?? 'GITHUB_TOKEN'));
-    preflight(ticket);
+    preflight(ticket, factoryRecord);
     return ticket;
   }, submit(input, factoryRecord, { beforeWrite = async () => {} } = {}) {
     const ticket = validateInput(input);
@@ -245,16 +245,18 @@ export async function fileFactoryTicket({ gap, request, worldSummary = {}, adver
       const prior = existing.receipt ?? { ticket_id: ['string', 'number'].includes(typeof existing.id) ? String(existing.id) : existing.id, url: existing.url ?? null };
       return { ...existing, duplicate: true, receipt: receipt({ ...prior, status: 'duplicate' }) };
     }
-    const ticket = validateTicket({ dedupe_key, gap_kind: gap.kind ?? gap.gap_kind,
+    let ticket;
+    try { ticket = validateTicket({ dedupe_key: dedupe_key.length <= 512 ? dedupe_key : `craftmax:gap:sha256-${hash(dedupe_key)}`, gap_kind: gap.kind ?? gap.gap_kind,
       target_repo: delivery.targetRepo ?? gap.targetRepo ?? 'softmax-universe/craftmax',
       player_request: typeof request === 'string' ? request : request?.text ?? JSON.stringify(request),
       missing_ops: [...new Set(gap.missingOps ?? [])], advertised_ops: [...new Set(advertisedOps)],
-      body_kind: bodyKind, summary: `[CraftMax gap] ${dedupe_key}`.slice(0, 256), created_at: new Date().toISOString() });
-    try { delivery.validate?.(ticket); }
+      body_kind: bodyKind, summary: `[CraftMax gap] ${dedupe_key}`.slice(0, 256), created_at: new Date().toISOString() }); }
     catch (error) { error.ticketNotSent = true; throw error; } // Local admission sent nothing.
     const record = { id: `gap-${hash(dedupe_key).slice(0, 20)}-${state.tickets.length + 1}`, dedupe_key,
       gap_kind: ticket.gap_kind, gap, request, worldSummary, advertisedOps: ticket.advertised_ops,
       missingOps: ticket.missing_ops, status: 'submitting' };
+    try { delivery.validate?.(ticket, record); }
+    catch (error) { error.ticketNotSent = true; throw error; }
     let fenced = false;
     const beforeWrite = async () => {
       state.tickets.push(record); await save(stateFile, state); fenced = true;

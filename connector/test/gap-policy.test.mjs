@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runPolicy } from '../../skills/cogent/policy.mjs';
@@ -69,4 +69,46 @@ test('policy preserves legacy Factory webhook delivery and restart deduplication
   assert.equal((await runPolicy(options)).ticket.id, 'legacy-42');
   assert.equal(creates, 1);
   assert.ok(io.calls.some(c => c.method === 'chat' && c.text.includes('ticket legacy-42 https://factory.invalid/42')));
+});
+
+test('policy delivers and dedupes long missing-operation lists through legacy and canonical file sinks', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'gap-policy-many-ops-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const requiredOps = Array.from({ length: 40 }, (_, i) => `mc.capability_${i}`);
+  for (const legacy of [false, true]) {
+    const dataDir = join(dir, String(legacy)), taskFile = join(dir, `task-${legacy}.json`), path = join(dir, `tickets-${legacy}.jsonl`);
+    const command = { id: 'many-ops', text: 'trade', requester: config.owner, requiredOps };
+    await writeFile(taskFile, JSON.stringify(command));
+    const options = { io: new FixtureAide(), config: { ...config, factory: { sink: { [legacy ? 'type' : 'kind']: 'file', path } } },
+      taskFile, dataDir, synthesizedDir: join(dir, 'skills'), once: true };
+    const first = await runPolicy(options);
+    assert.equal(first.status, 'ticketed');
+    assert.equal((await runPolicy(options)).ticket.id, first.ticket.id);
+    const rows = (await readFile(path, 'utf8')).trim().split('\n').map(JSON.parse);
+    assert.equal(rows.length, 1);
+    const missingOps = [...requiredOps, 'mc.trade'].sort();
+    assert.deepEqual(rows[0][legacy ? 'missingOps' : 'missing_ops'], missingOps);
+    if (legacy) {
+      assert.deepEqual(rows[0].request, command);
+      assert.equal(rows[0].dedupe_key, `craftmax:gap:${missingOps.join('-')}`);
+    } else assert(rows[0].dedupe_key.length <= 512);
+    const restarted = await runPolicy({ ...options, dataDir: join(dir, `restart-${legacy}`) });
+    assert.equal(restarted.ticket.id, first.ticket.id);
+    assert.equal(restarted.ticket.duplicate, true);
+    assert.equal((await readFile(path, 'utf8')).trim().split('\n').length, 1);
+  }
+});
+
+test('policy clears preparation after confirmed pre-delivery ticket validation failure', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'gap-policy-admission-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const taskFile = join(dir, 'task.json');
+  await writeFile(taskFile, JSON.stringify({ id: 'bad-admission', text: 'trade', requester: config.owner }));
+  const options = { io: new FixtureAide(), config: { ...config, factory: { bodyKind: 'x'.repeat(65) } },
+    taskFile, dataDir: join(dir, 'data'), synthesizedDir: join(dir, 'skills'), once: true };
+  await assert.rejects(runPolicy(options), error => /invalid ticket body_kind/.test(error.message) && error.ticketNotSent === true);
+  const state = JSON.parse(await readFile(join(options.dataDir, 'requests.json'), 'utf8'));
+  assert.deepEqual(state.entries, {});
+  options.config.factory.bodyKind = 'allay';
+  assert.equal((await runPolicy(options)).status, 'ticketed');
 });

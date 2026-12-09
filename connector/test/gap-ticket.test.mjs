@@ -132,6 +132,28 @@ test('legacy file configuration preserves Factory rows and IDs for new gaps in a
   assert.equal((await readFile(options.sink.path, 'utf8')).trim().split('\n').length, 2);
 });
 
+test('long Factory keys stay raw on legacy webhooks and bounded on canonical webhooks', async t => {
+  const options = await setup(t);
+  const missingOps = Array.from({ length: 40 }, (_, i) => `mc.capability_${i}`);
+  const rawKey = `craftmax:gap:${[...missingOps].sort().join('-')}`;
+  assert(rawKey.length > 512);
+  for (const legacy of [false, true]) {
+    let calls = 0;
+    const result = await fileFactoryTicket({ ...options, gap: { ...gap, missingOps },
+      stateFile: join(options.stateFile, '..', `webhook-${legacy}.json`),
+      sink: { [legacy ? 'type' : 'kind']: 'webhook', url: 'https://fixture.invalid/intake' },
+      fetchImpl: async (_url, init) => {
+        calls++;
+        const row = JSON.parse(init.body), key = new Headers(init.headers).get('Idempotency-Key');
+        if (legacy) { assert.equal(row.dedupe_key, rawKey); assert.equal(key, rawKey); }
+        else { assert(row.dedupe_key.length <= 512); assert.match(key, /^[a-f0-9]{64}$/); }
+        return Response.json(legacy ? { id: 'long-42' } : { ticket_id: 'long-42', url: null, status: 'created' });
+      } });
+    assert.equal(result.id, 'long-42');
+    assert.equal(calls, 1);
+  }
+});
+
 test('configured GitHub destination is resolved before journaling and local refusal creates no fence', async t => {
   const options = await setup(t);
   let creates = 0;
