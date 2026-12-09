@@ -67,6 +67,22 @@ function setup(t) {
   return {c,m,start};
 }
 
+test('native owner Stop fences between children and its epoch survives reconnect',async t=>{
+  for(const disconnected of [false,true]) {
+    const {c,m,start}=setup(t);c.appear(body,true,{owner:{player:'p_00000001',online:true,stop_epoch:'before'}});
+    c.servers.get('s').connectionGap=150;
+    const {status}=start({min:pos(0,1,0),max:pos(2,1,0)});
+    await until(()=>status().cells_done===1);
+    if(disconnected)c.disconnect();
+    else c.emit('notification',{server:'s',message:{method:'body.stopped',params:{body,data:{reason:'owner_stop',stop_epoch:'after'}}}});
+    if(disconnected)c.appear(body,true,{owner:{player:'p_00000001',online:true,stop_epoch:'after'}});
+    await delay(400);
+    assert.equal(status().status,'owner_stopped');assert.equal(status().cells_done,1);
+    assert.equal(c.calls.filter(a=>a.op==='mc.clear_area').length,1);
+    assert.equal(status().stop_unconfirmed,false);assert.equal(m.active(body),false);
+  }
+});
+
 test('self-contained schemas, complete capabilities and strict request validation',t=>{
   const {c,m}=setup(t),valid=new Ajv({strict:false}).compile(clearActuator.args);
   assert.equal(valid(envelope()),true);assert.equal(valid(envelope({floor:null})),false);

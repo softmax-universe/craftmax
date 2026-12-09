@@ -2,6 +2,25 @@
 
 Implementation source: `5bddf9a88e5cb0a0e5957b7e7dbe4a70ee1f8b26`.
 PR: https://github.com/softmax-universe/craftmax/pull/174.
+
+## Blocking cold-review finding (not merge-ready)
+
+Independent review of `7e9d7e95ffbf3fa22f5361962f42a58172bf489f` returned
+REQUEST_CHANGES: native owner-menu Stop between child batches does not produce
+a child cancellation receipt, and the controller can continue excavation.
+The passing Paper cancellation below covers direct `jobs.stop()`, NOT native
+menu Stop. The added `native owner Stop fences between children and its epoch
+survives reconnect` regression fails before the required fix (`done` rather
+than `owner_stopped`). Keep this PR draft until that control path is implemented,
+physically qualified, and independently approved on the final head.
+
+Required invariant: native owner Stop must fence the whole job even while no
+child is active, including Stop during transport loss; idle state alone is not
+an unambiguous Stop. Suggested mechanism: an authenticated immediate control
+event plus a body-owned Stop epoch observed at admission/reconnect. Preserve
+native Stop without runtime, normal state pacing, and the existing guarantee
+that menu Stop does not masquerade as an ordinary `menu.chosen` job.
+
 All commands use recorded replies or native test fixtures, never live models.
 
 ## Required invariant and suggested mechanism
