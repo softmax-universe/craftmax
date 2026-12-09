@@ -63,7 +63,7 @@ export async function runLive(opts) {
           throw Error('Protocol-only stub has no Speaker; attach a separately provisioned AIDE 2 harness for chat');
         } catch (e) { json(400, { error: e.message }); }
       } });
-    policy = await fastPolicy(session, opts.cogletDir);
+    policy = await fastPolicy(session);
     console.log(JSON.stringify({ ready: true, url: origin, body: session.selected.body, backend: 'protocol-only-stub' }));
     await new Promise(resolve => session.once('stop', resolve));
   } finally { process.off('SIGTERM', signal); process.off('SIGINT', signal); await cleanup(); }

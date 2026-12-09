@@ -1,12 +1,10 @@
 // The demo host supplies only owner-bound AIDE IO, never raw adapter access.
 import assert from 'node:assert/strict';
-import { pathToFileURL } from 'node:url';
-import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { until } from './session.mjs';
 
-export async function fastPolicy(session, cogletDir) {
-  const load = file => import(pathToFileURL(join(cogletDir, 'skills/minecraft', file)));
+export async function fastPolicy(session) {
+  const load = file => import(new URL(`../../skills/cogent/${file}`, import.meta.url));
   const [{ MinecraftRunner }, { skills }, { T }] = await Promise.all([
     load('runner.mjs'), load('library.mjs'), load('_toolbox.js'),
   ]);

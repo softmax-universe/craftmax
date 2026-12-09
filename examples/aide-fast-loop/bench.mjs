@@ -23,7 +23,7 @@ export function gates(report) {
   assert.ok(report.idle_elapsed_ms >= report.idle_required_ms, 'Idle window incomplete');
 }
 
-export async function benchmark({ offline = false, cogletDir, count = 20, output, live } = {}) {
+export async function benchmark({ offline = false, count = 20, output, live } = {}) {
   assert.ok(Number.isSafeInteger(count) && count >= 20 && count <= 1000, 'Use 20..1000 samples per command');
   let endpoint, session, current;
   const samples = [];
@@ -36,7 +36,7 @@ export async function benchmark({ offline = false, cogletDir, count = 20, output
   try {
     if (offline) endpoint = await offlineEndpoint();
     session = await createSession({ offline, serverConfig: endpoint?.config ?? live.config, body: live?.body, player: live?.player, onWire });
-    const policy = await fastPolicy(session, cogletDir);
+    const policy = await fastPolicy(session);
     session.on('sense', p => {
       if (current?.command !== 'follow' || !current.wire || current.started_ms !== undefined) return;
       const wire = current.wire, route = session.connector.routes.get(wire.body);
@@ -111,7 +111,7 @@ async function main() {
   const { options, launch } = await import('./start.mjs');
   const opts = options(process.argv.slice(2));
   if (!opts.offline) return launch({ ...opts, benchmark: true });
-  if (opts.offline) return benchmark({ offline: true, cogletDir: opts.cogletDir, count: opts.count, output: opts.output });
+  if (opts.offline) return benchmark({ offline: true, count: opts.count, output: opts.output });
 
 }
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) main().catch(e => { console.error(e.stack); process.exitCode = 1; });

@@ -14,10 +14,7 @@ import {recallRequest,novelRequest,gapRequest,source,renderChat,ticketAlias} fro
 import {until} from './support.mjs';
 const json=async p=>JSON.parse(await readFile(p,'utf8'));
 export async function runDemo(options={}) {
-  const cogletDir=resolve(options.cogletDir??process.env.COGLET_DIR??'../coglet');
-  const pack=join(cogletDir,'skills/minecraft');
-  try{await access(join(pack,'policy.mjs'));}catch{throw Error(`Coglet skill pack missing at ${pack}. Clone https://github.com/softmax-universe/coglet beside craftmax, or pass --coglet-dir PATH / COGLET_DIR.`);}
-  const load=name=>import(pathToFileURL(join(pack,name)).href);
+  const load=name=>import(new URL(`../../skills/cogent/${name}`,import.meta.url));
   const [{runPolicy,atomicJSON},{FixtureAide,config:fixtureConfig},{OPERATIONS}]=await Promise.all([load('policy.mjs'),load('tests/fixture.mjs'),load('adapter.mjs')]);
   const out=options.out?resolve(options.out):await mkdtemp(join(tmpdir(),'cogent-e2e-'));
   // Explicit output must be create-only, including empty dirs and dangling symlinks.
@@ -40,10 +37,8 @@ export async function runDemo(options={}) {
         if(req.method!=='POST'||req.url!=='/tickets')throw Error('wrong route');
         let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>65536)throw Error('ticket too large');}
         const record=JSON.parse(raw);
-        const payload={dedupe_key:record.dedupe_key,gap_kind:record.gap_kind,target_repo:'softmax-universe/craftmax',player_request:record.request.text,
-          missing_ops:record.missingOps,advertised_ops:record.advertisedOps,body_kind:'allay',summary:'Minecraft demo capability request',created_at:'2026-12-06T00:00:00.000Z'};
-        const receipt=await sink.submit(payload),id=ticketAlias(receipt.ticket_id);
-        tickets.push({id,...receipt});res.setHeader('Content-Type','application/json');res.end(JSON.stringify({id}));
+        const receipt=await sink.submit(record),id=ticketAlias(receipt.ticket_id);
+        tickets.push({id,...receipt});res.setHeader('Content-Type','application/json');res.end(JSON.stringify({...receipt,ticket_id:id,url:null}));
       }catch{res.statusCode=400;res.end('{}');}
     });
     webhook.listen(0,'127.0.0.1');await once(webhook,'listening');
@@ -60,7 +55,7 @@ export async function runDemo(options={}) {
     }});
     await loop.ready();await until(()=>connector.routes.has(fixture.body));
     const run=()=>runPolicy({io:loop.io,config,taskFile,dataDir,synthesizedDir,provider,simulator,signal:controller.signal,
-      sink:{type:'webhook',url:`http://127.0.0.1:${webhook.address().port}/tickets`}});
+      sink:{kind:'webhook',url:`http://127.0.0.1:${webhook.address().port}/tickets`}});
     policy=run().catch(e=>{policyError=e;controller.abort();cli?.close();});
     const check=()=>{if(policyError)throw policyError;};
     if(options.interactive){
@@ -117,8 +112,8 @@ async function main(){
     if(args[i]==='--offline')options.offline=true;
     else if(args[i]==='--disposable')options.disposable=true;
     else if(args[i]==='--interactive')options.interactive=true;
-    else if(['--coglet-dir','--out'].includes(args[i])&&args[i+1])options[args[i]==='--out'?'out':'cogletDir']=args[++i];
-    else throw Error('usage: run.mjs [--offline | --disposable] [--coglet-dir PATH] [--out FRESH_DIRECTORY]');
+    else if(args[i]==='--out'&&args[i+1])options.out=args[++i];
+    else throw Error('usage: run.mjs [--offline | --disposable] [--out FRESH_DIRECTORY]');
   }
   await runDemo(options);
 }

@@ -43,6 +43,10 @@
 
 - Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`; reports in `project.md`. Trusted journals/digests, refusals≠job failures; withhold prose, roof capture≠operator/world replay. Fleet roster/route/generation fences, watchdog<=10s/1s;1,000 simulated≠Paper/model. Fixed load stops≠jobs/halt, short≠24h. On-call reference/staging owner-descoped/proposal unagreed; never auto-release incidents. README/tags/assets≠certification; release dry-run default; Java tests need driver+connector deps.
 
+## Cogent skills
+
+- `skills/cogent/` is the in-repo AIDE-side pack; schemas read `spec/v0.1/` directly. Run `node --test skills/cogent/tests/*.test.mjs` and the examples fast check. Synthesized definitions default to `~/.local/share/craftmax/skills/cogent/`. Tickets use the canonical connector sink and persist `submitting` before delivery; reconcile unknown replies instead of retrying.
+
 ## Suggested mechanisms
 
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).

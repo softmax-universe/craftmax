@@ -14,11 +14,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           path: craftmax
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          repository: softmax-universe/coglet
-          ref: cc69c8be11a5795d4392f2b2be558eb97e962a56
-          path: coglet
       - uses: actions/setup-node@v4
         with:
           node-version: 22

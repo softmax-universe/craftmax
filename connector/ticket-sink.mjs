@@ -1,5 +1,5 @@
 // Vendor-neutral capability-gap tickets. No automatic retries of uncertain POSTs.
-import { open, readFile, mkdir, rmdir } from 'node:fs/promises';
+import { open, readFile, mkdir, rmdir, rename, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
@@ -49,10 +49,10 @@ function credential(envVar) {
   if (!value || /[\r\n]/.test(value)) throw Error('ticket credential unavailable');
   return { Authorization: `Bearer ${value}` };
 }
-async function jsonRequest(url, options, timeoutMs) {
+async function jsonRequest(url, options, timeoutMs, fetchImpl = globalThis.fetch) {
   let response;
   try {
-    response = await fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
+    response = await fetchImpl(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
     if (!response.ok) { await response.body?.cancel(); throw Error('HTTP'); }
     const chunks = []; let size = 0;
     for await (const chunk of response.body) {
@@ -98,7 +98,7 @@ async function fileSubmit(filename, ticket) {
  * webhook receivers must persist Idempotency-Key for cross-process/restart dedupe.
  * GitHub list/create is serialized here, not an atomic distributed transaction.
  */
-export function createTicketSink(config) {
+export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) {
   if (!object(config) || !['file', 'webhook', 'github'].includes(config.kind)) throw Error('invalid ticket sink kind');
   const { kind, timeoutMs = 10000 } = config;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000) throw Error('invalid ticket timeout');
@@ -112,7 +112,7 @@ export function createTicketSink(config) {
     if (config.bearerEnv !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(config.bearerEnv)) throw Error('invalid bearer env name');
     send = async ticket => receipt(await jsonRequest(destination, { method: 'POST', headers: {
       'Content-Type': 'application/json', 'Idempotency-Key': hash(ticket.dedupe_key), ...credential(config.bearerEnv)
-    }, body: JSON.stringify(ticket) }, timeoutMs));
+    }, body: JSON.stringify(ticket) }, timeoutMs, fetchImpl));
   } else {
     if (!repoPattern.test(config.repo ?? '')) throw Error('ticket GitHub repo required');
     if (config.labels !== undefined && (!Array.isArray(config.labels) || config.labels.length > 100 || config.labels.some(v => !text(v, 50)))) throw Error('invalid GitHub labels');
@@ -126,7 +126,7 @@ export function createTicketSink(config) {
       // open-only results; closed tickets retain deduplication authority.
       for (let page = 1; ; page++) {
         if (page > 1000) throw Error('ticket dedupe pagination limit reached');
-        const issues = await jsonRequest(`${destination}?state=all&per_page=100&page=${page}`, { headers }, timeoutMs);
+        const issues = await jsonRequest(`${destination}?state=all&per_page=100&page=${page}`, { headers }, timeoutMs, fetchImpl);
         if (!Array.isArray(issues)) throw Error('invalid GitHub issue list');
         const found = issues.find(i => !i.pull_request && typeof i.body === 'string' && i.body.split('\n').includes(marker));
         if (found) return receipt({ ticket_id: String(found.number), url: found.html_url, status: 'duplicate' });
@@ -134,7 +134,7 @@ export function createTicketSink(config) {
       }
       // JSON string quoting keeps user text from injecting our standalone marker.
       const body = `${marker}\n\nCapability-gap ticket:\n\n${JSON.stringify(ticket, null, 2)}`;
-      const issue = await jsonRequest(destination, { method: 'POST', headers, body: JSON.stringify({ title: ticket.summary, body, labels: config.labels ?? [] }) }, timeoutMs);
+      const issue = await jsonRequest(destination, { method: 'POST', headers, body: JSON.stringify({ title: ticket.summary, body, labels: config.labels ?? [] }) }, timeoutMs, fetchImpl);
       if (!Number.isSafeInteger(issue.number) || issue.number < 1) throw Error('invalid GitHub issue receipt');
       return receipt({ ticket_id: String(issue.number), url: issue.html_url, status: 'created' });
     };
@@ -151,4 +151,79 @@ export function createTicketSink(config) {
       return { ...result };
     });
   } };
+}
+export function dedupeKey(gap, request) {
+  const ops = [...new Set(gap.missingOps ?? [])].sort();
+  const semantic = request && typeof request === 'object' ? { skill: request.skill, params: request.params ?? {}, requiredOps: [...new Set(request.requiredOps ?? [])].sort() } : request;
+  const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])])) : value;
+  const text = typeof request === 'string' ? request : request?.text ?? JSON.stringify(canonical(semantic));
+  if (ops.length) return `craftmax:gap:${ops.join('-')}`;
+  // Preserve signed coordinates and other semantic punctuation. Only fold
+  // cosmetic prose case, whitespace and terminal sentence punctuation.
+  const normalized = String(text).normalize('NFKC').toLowerCase().trim().replace(/[.!]+$/, '').replace(/\s+/g, ' ');
+  const slug = normalized.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+  return `craftmax:gap:${slug || 'request'}-${createHash('sha256').update(normalized).digest('hex')}`;
+}
+async function load(file) {
+  try { return JSON.parse(await readFile(file, 'utf8')); }
+  catch (e) { if (e.code === 'ENOENT') return { tickets: [] }; throw e; }
+}
+async function save(file, state) {
+  const h = await open(`${file}.tmp`, 'w', 0o600);
+  try { await h.writeFile(JSON.stringify(state)); await h.sync(); } finally { await h.close(); }
+  await rename(`${file}.tmp`, file);
+  const d = await open(path.dirname(file), 'r');
+  try { await d.sync(); } finally { await d.close(); }
+}
+async function locked(file, fn) {
+  await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
+  // Never steal an unknown delivery owner's lock after a crash.
+  const h = await open(`${file}.lock`, 'wx', 0o600);
+  try { return await fn(await load(file)); }
+  finally { await h.close(); await unlink(`${file}.lock`); }
+}
+/** Persist the pre-POST fence separately from the vendor-neutral delivery receipt.
+ * A submitting entry is never retried automatically, even with a new request ID.
+ */
+export async function fileFactoryTicket({ gap, request, worldSummary = {}, advertisedOps = [], sink, stateFile, fetchImpl = globalThis.fetch, bodyKind = 'unknown' }) {
+  if (!['missing_capability', 'synthesis_failed'].includes(gap?.kind ?? gap?.gap_kind)) throw new Error('invalid Factory gap kind');
+  if (!stateFile) throw new Error('persistent Factory stateFile required');
+  const delivery = typeof sink?.submit === 'function' ? sink : createTicketSink({ ...sink, kind: sink?.kind ?? sink?.type }, { fetchImpl });
+  return locked(stateFile, async state => {
+    const dedupe_key = dedupeKey(gap, request);
+    const existing = state.tickets.find(t => t.dedupe_key === dedupe_key && t.status !== 'resolved');
+    if (existing) {
+      if (existing.status === 'submitting') throw new Error('Factory delivery outcome unknown; reconcile pending ticket before retry');
+      return { ...existing, duplicate: true, receipt: { ...existing.receipt, status: 'duplicate' } };
+    }
+    const ticket = validateTicket({ dedupe_key, gap_kind: gap.kind ?? gap.gap_kind,
+      target_repo: gap.targetRepo ?? 'softmax-universe/craftmax',
+      player_request: typeof request === 'string' ? request : request?.text ?? JSON.stringify(request),
+      missing_ops: [...new Set(gap.missingOps ?? [])], advertised_ops: [...new Set(advertisedOps)],
+      body_kind: bodyKind, summary: `[CraftMax gap] ${dedupe_key}`.slice(0, 256), created_at: new Date().toISOString() });
+    const record = { id: `gap-${hash(dedupe_key).slice(0, 20)}-${state.tickets.length + 1}`, dedupe_key,
+      gap_kind: ticket.gap_kind, gap, request, worldSummary, advertisedOps: ticket.advertised_ops,
+      missingOps: ticket.missing_ops, status: 'submitting' };
+    state.tickets.push(record); await save(stateFile, state);
+    const result = receipt(await delivery.submit(ticket));
+    record.id = result.ticket_id;
+    if (result.url) record.url = result.url;
+    record.receipt = result;
+    record.status = 'pending'; await save(stateFile, state);
+    return { ...record, duplicate: result.status === 'duplicate' };
+  });
+}
+export async function refreshFactoryTickets({ stateFile, advertisedOps, notify }) {
+  return locked(stateFile, async state => {
+    const available = new Set(advertisedOps), resolved = [];
+    for (const ticket of state.tickets) {
+      if (ticket.status === 'pending' && ticket.gap_kind === 'missing_capability' && ticket.missingOps.length && ticket.missingOps.every(op => available.has(op))) {
+        ticket.status = 'resolved'; ticket.notified = false; await save(stateFile, state);
+      }
+      if (ticket.status === 'resolved' && !ticket.notified) {
+        await notify(ticket); ticket.notified = true; await save(stateFile, state); resolved.push(ticket);
+      }
+    }
+    return resolved;
+  });
 }
