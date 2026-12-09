@@ -34,3 +34,32 @@ test('policy delivers gaps to its host-configured GitHub repository and reports 
   assert.equal(destination, '/repos/fixture/adapter/issues'); assert.equal(creates, 1);
   assert.ok(io.calls.some(c => c.method === 'chat' && c.text.includes('ticket 42 https://github.invalid/42')));
 });
+
+test('policy preserves legacy Factory webhook delivery and restart deduplication', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'gap-policy-legacy-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  let creates = 0, delivered;
+  const server = createServer(async (req, res) => {
+    let raw = ''; for await (const chunk of req) raw += chunk;
+    creates++; delivered = JSON.parse(raw);
+    assert.equal(req.headers['idempotency-key'], 'craftmax:gap:mc.trade');
+    assert.equal(req.headers['x-factory'], 'fixture');
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ id: 'legacy-42', url: 'https://factory.invalid/42' }));
+  });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); });
+  const taskFile = join(dir, 'task.json'), command = { id: 'trade', text: 'trade', requester: config.owner };
+  await writeFile(taskFile, JSON.stringify(command));
+  const io = new FixtureAide(), options = { io, config: { ...config, factory: { sink: {
+    type: 'webhook', url: `http://127.0.0.1:${server.address().port}`, headers: { 'X-Factory': 'fixture' },
+  } } }, taskFile, dataDir: join(dir, 'data'), synthesizedDir: join(dir, 'skills'), once: true };
+  const result = await runPolicy(options);
+  assert.equal(result.status, 'ticketed'); assert.equal(result.ticket.id, 'legacy-42');
+  assert.deepEqual(delivered.request, command);
+  assert.deepEqual(delivered.missingOps, ['mc.trade']);
+  assert.equal(delivered.status, 'submitting');
+  assert.equal((await runPolicy(options)).ticket.id, 'legacy-42');
+  assert.equal(creates, 1);
+  assert.ok(io.calls.some(c => c.method === 'chat' && c.text.includes('ticket legacy-42 https://factory.invalid/42')));
+});

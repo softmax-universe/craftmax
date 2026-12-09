@@ -49,7 +49,7 @@
 ## Cogent skills
 
 - `skills/cogent/` is the in-repo AIDE-side pack; schemas read `spec/v0.1/` directly. Run `node --test skills/cogent/tests/*.test.mjs` and the examples fast check. Synthesized definitions default to `~/.local/share/craftmax/skills/cogent/`. Tickets use the canonical connector sink and persist `submitting` before delivery; reconcile unknown replies instead of retrying.
-- Craft/smelt use canonical request/receipt schemas (`crafted`/`smelted`); craft output counts recipe yield, not executions. Legacy Factory webhook `type` configurations require receiver migration and explicit `kind` before delivery; fail before POST/journaling, never learn receipt incompatibility via a live write.
+- Craft/smelt use canonical request/receipt schemas (`crafted`/`smelted`); craft requests output rounded to whole recipe batches, not executions. Runtime registration has no recipe yield; don't invent vanilla-only authority for custom servers. Legacy Factory webhook `type` retains the record/raw dedupe key/headers and `{id,url?}` exchange inside the canonical sink; `kind` selects the new protocol. Both persist before POST and fence lost replies.
 
 ## Suggested mechanisms
 

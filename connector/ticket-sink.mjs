@@ -108,7 +108,8 @@ async function fileSubmit(filename, ticket) {
  * GitHub list/create is serialized here, not an atomic distributed transaction.
  */
 export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) {
-  if (config?.type === 'webhook') throw Error('legacy Factory webhook requires migration: replace type with kind and use the canonical ticket request and ticket_id/url/status receipt');
+  const legacyWebhook = config?.type === 'webhook';
+  if (legacyWebhook) config = { ...config, kind: 'webhook' };
   if (!object(config) || !['file', 'webhook', 'github'].includes(config.kind)) throw Error('invalid ticket sink kind');
   const { kind, timeoutMs = 10000 } = config;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000) throw Error('invalid ticket timeout');
@@ -120,9 +121,23 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
   } else if (kind === 'webhook') {
     destination = endpoint(config.url);
     if (config.bearerEnv !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(config.bearerEnv)) throw Error('invalid bearer env name');
-    send = async ticket => receipt(await jsonRequest(destination, { method: 'POST', headers: {
-      'Content-Type': 'application/json', 'Idempotency-Key': hash(ticket.dedupe_key), ...credential(config.bearerEnv)
-    }, body: JSON.stringify(ticket) }, timeoutMs, fetchImpl));
+    const legacyHeaders = legacyWebhook ? Object.fromEntries(new Headers(config.headers).entries()) : {};
+    send = async (ticket, factoryRecord) => {
+      // Old Factory receivers consume the durable record and return {id, url?}.
+      // Keep that exchange inside this sink, not a second transport in policy.
+      const record = factoryRecord ?? { id: `gap-${hash(ticket.dedupe_key).slice(0, 20)}-1`, dedupe_key: ticket.dedupe_key,
+        gap_kind: ticket.gap_kind, gap: { kind: ticket.gap_kind, missingOps: ticket.missing_ops, targetRepo: ticket.target_repo },
+        request: ticket.player_request, worldSummary: {}, advertisedOps: ticket.advertised_ops,
+        missingOps: ticket.missing_ops, status: 'submitting' };
+      const result = await jsonRequest(destination, { method: 'POST', headers: {
+        ...legacyHeaders, 'Content-Type': 'application/json', ...credential(config.bearerEnv),
+        'Idempotency-Key': legacyWebhook ? ticket.dedupe_key : hash(ticket.dedupe_key)
+      }, body: JSON.stringify(legacyWebhook ? record : ticket) }, timeoutMs, fetchImpl);
+      if (!legacyWebhook) return receipt(result);
+      const hasId = ['string', 'number'].includes(typeof result?.id) && String(result.id).length > 0;
+      if (!hasId && !result?.url) throw Error('invalid legacy Factory ticket receipt');
+      return receipt({ ticket_id: hasId ? String(result.id) : record.id, url: result.url ?? null, status: 'created' });
+    };
   } else {
     if (!repoPattern.test(config.repo ?? '')) throw Error('ticket GitHub repo required');
     if (config.labels !== undefined && (!Array.isArray(config.labels) || config.labels.length > 100 || config.labels.some(v => !text(v, 50)))) throw Error('invalid GitHub labels');
@@ -155,12 +170,12 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     if (kind === 'github' && ticket.target_repo !== config.repo) throw Error('ticket target_repo differs from sink repo');
     return ticket;
   }
-  return { targetRepo: kind === 'github' ? config.repo : null, validate: validateInput, submit(input) {
+  return { targetRepo: kind === 'github' ? config.repo : null, validate: validateInput, submit(input, factoryRecord) {
     const ticket = validateInput(input);
     return serial(`${kind}:${destination}`, async () => {
       const prior = completed.get(ticket.dedupe_key);
       if (prior) return { ...prior, status: 'duplicate' };
-      const result = await send(ticket);
+      const result = await send(ticket, factoryRecord);
       completed.set(ticket.dedupe_key, result);
       return { ...result };
     });
@@ -220,7 +235,7 @@ export async function fileFactoryTicket({ gap, request, worldSummary = {}, adver
       gap_kind: ticket.gap_kind, gap, request, worldSummary, advertisedOps: ticket.advertised_ops,
       missingOps: ticket.missing_ops, status: 'submitting' };
     state.tickets.push(record); await save(stateFile, state);
-    const result = receipt(await delivery.submit(ticket));
+    const result = receipt(await delivery.submit(ticket, record));
     record.id = result.ticket_id;
     if (result.url && !result.url.startsWith('file:')) record.url = result.url;
     record.receipt = result;

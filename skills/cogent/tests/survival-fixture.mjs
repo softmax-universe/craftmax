@@ -61,9 +61,11 @@ export class SurvivalAide extends FixtureAide {
         cost = { [log || `minecraft:${species}_log`]: 1 };
       }
       if (!cost) return { status: 'rejected', code: 'unsupported', note: 'fixture has no such recipe', evidence: {} };
-      if (Object.entries(cost).some(([k,n]) => (this.items[k] || 0) < n)) return { status: 'rejected', code: 'missing_materials', note: 'fixture recipe shortage', evidence: {} };
-      for (const [k,n] of Object.entries(cost)) this.items[k] -= n;
-      this.items[a.item] = (this.items[a.item] || 0) + a.count; Object.assign(evidence, { item: a.item, count: a.count });
+      const yieldCount = species || a.item === 'minecraft:stick' ? 4 : 1;
+      const times = Math.ceil(a.count / yieldCount), produced = times * yieldCount;
+      if (Object.entries(cost).some(([k,n]) => (this.items[k] || 0) < n * times)) return { status: 'rejected', code: 'missing_materials', note: 'fixture recipe shortage', evidence: {} };
+      for (const [k,n] of Object.entries(cost)) this.items[k] -= n * times;
+      this.items[a.item] = (this.items[a.item] || 0) + produced; Object.assign(evidence, { item: a.item, count: produced });
     } else if (op === 'mc.smelt') {
       const item = a.item === 'minecraft:raw_iron' ? 'minecraft:iron_ingot' : a.item === 'minecraft:potato' ? 'minecraft:baked_potato' : a.item.replace('minecraft:', 'minecraft:cooked_');
       if ((this.items[a.item] || 0) < a.count) return { status: 'rejected', code: 'missing_materials', note: '', evidence: {} };

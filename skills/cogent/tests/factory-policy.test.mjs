@@ -26,12 +26,12 @@ const source = `export default { id:'cg-two-marker', description:'Visit marker',
 const simulator = async () => ({ io: new FixtureAide(), config: structuredClone(config), verify: ({ io }) => io.position.x === 7 && io.position.z === 3 });
 const json = async file => JSON.parse(await readFile(file, 'utf8'));
 
-test('policy refuses legacy webhook configuration before preparing a request or delivery', async t => {
-  const s = await setup(t, request('legacy', 'trade'));
+test('legacy webhook configuration does not disable ordinary skill execution', async t => {
+  const s = await setup(t, request('legacy', 'gather wood 4'));
   s.config.factory = { sink: { type: 'webhook', url: 'https://fixture.invalid/intake' } };
-  await assert.rejects(runPolicy(s), /legacy Factory webhook requires migration/);
-  for (const file of ['requests.json', 'pending-tickets.json']) await assert.rejects(readFile(join(s.dataDir, file)), { code: 'ENOENT' });
-  assert.equal(s.io.calls.filter(c => ['act', 'chat'].includes(c.method)).length, 0);
+  assert.equal((await runPolicy(s)).done, true);
+  await assert.rejects(readFile(join(s.dataDir, 'pending-tickets.json')), { code: 'ENOENT' });
+  assert.ok(s.io.calls.some(c => c.method === 'act'));
 });
 
 test('CG-2 matched path executes existing skill and restart never replays', async t => {

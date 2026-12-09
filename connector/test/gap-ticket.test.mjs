@@ -28,15 +28,40 @@ test('gap uses canonical sink receipts and duplicate status across restart and l
   assert.equal(rows[0].dedupe_key, 'craftmax:gap:mc.trade');
 });
 
-test('legacy webhook config requires explicit migration before any POST or unknown-write fence', async t => {
+test('legacy webhook preserves Factory record, headers and receipt through canonical sink', async t => {
+  const options = await setup(t);
+  let calls = 0;
+  options.request = { id: 'request-1', text: 'trade', requester: 'p_owner' };
+  options.worldSummary = { body: 'b_fixture' };
+  options.sink = { type: 'webhook', url: 'https://fixture.invalid/intake', headers: { 'X-Factory': 'fixture' } };
+  options.fetchImpl = async (_url, init) => {
+    calls++;
+    const record = JSON.parse(init.body), state = JSON.parse(await readFile(options.stateFile, 'utf8'));
+    assert.equal(state.tickets[0].status, 'submitting', 'durable fence precedes POST');
+    assert.deepEqual(record, state.tickets[0]);
+    assert.deepEqual(record.request, options.request);
+    assert.deepEqual(record.worldSummary, options.worldSummary);
+    assert.deepEqual(record.missingOps, ['mc.trade']);
+    assert.equal(init.headers['Idempotency-Key'], record.dedupe_key);
+    assert.equal(init.headers['x-factory'], 'fixture');
+    return Response.json({ id: 'legacy-42', url: 'https://fixture.invalid/42' });
+  };
+  const result = await fileFactoryTicket(options);
+  assert.equal(result.id, 'legacy-42');
+  assert.equal(result.receipt.status, 'created');
+  assert.equal((await fileFactoryTicket(options)).receipt.status, 'duplicate');
+  assert.equal(calls, 1);
+});
+
+test('legacy webhook lost reply retains unknown fence and never POSTs again', async t => {
   const options = await setup(t);
   let calls = 0;
   options.sink = { type: 'webhook', url: 'https://fixture.invalid/intake' };
-  options.fetchImpl = async () => { calls++; return Response.json({ id: 'legacy-42' }); };
-  await assert.rejects(fileFactoryTicket(options), /legacy Factory webhook requires migration/);
-  await assert.rejects(readFile(options.stateFile), { code: 'ENOENT' });
-  assert.equal(calls, 0);
-  assert.throws(() => createTicketSink({ ...options.sink, kind: 'webhook' }), /requires migration/);
+  options.fetchImpl = async () => { calls++; throw Error('lost reply'); };
+  await assert.rejects(fileFactoryTicket(options), /outcome may be uncertain/);
+  assert.equal(JSON.parse(await readFile(options.stateFile, 'utf8')).tickets[0].status, 'submitting');
+  await assert.rejects(fileFactoryTicket(options), /outcome unknown/);
+  assert.equal(calls, 1);
 });
 
 test('invalid delivery receipt retains pre-POST fence and never sends again after restart', async t => {

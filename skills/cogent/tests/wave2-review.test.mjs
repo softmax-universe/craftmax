@@ -11,7 +11,7 @@ for (const [op, item, output, code] of [
   ['mc.smelt', 'minecraft:raw_iron', 'minecraft:iron_ingot', 'smelted'],
 ]) for (const malformed of [false, true]) test(`runner validates canonical ${op} receipts and never replays contradictions (${malformed})`, async () => {
   const io = new SurvivalAide();
-  const count = op === 'mc.craft' ? 8 : 2; // Two recipe executions can produce eight planks.
+  const count = op === 'mc.craft' ? 4 : 2; // Two requested planks round up to one four-item batch.
   io.failures.push({ status: 'done', code, note: '', evidence: { item: malformed ? 'minecraft:diamond' : output, count } });
   const definition = { params: { type: 'object' }, policy: (_obs, mem) => mem.sent ? { done: true } : (mem.sent = true, { act: { kind: op.slice(3), item, count: 2 } }) };
   const r = new MinecraftRunner({ io, config: fullConfig, task: { id: 'canonical', skill: 'canonical' }, skillLibrary: { canonical: definition } });
@@ -24,6 +24,20 @@ for (const [op, item, output, code] of [
 });
 
 async function finish(r) { for (let i = 0; i < 100; i++) { const out = await r.tick(); if (out.status !== 'running') return out; } throw new Error('did not terminate'); }
+test('craft output follows rounded recipe batches, not requested execution counts', async () => {
+  const io = new SurvivalAide(), beforeLogs = io.items['minecraft:oak_log'], beforePlanks = io.items['minecraft:oak_planks'];
+  const result = await io.act('fixture_craft', { body: fullConfig.body, deadline_s: 60, args: { item: 'minecraft:oak_planks', count: 5 } }, fullConfig.app);
+  assert.deepEqual(result.evidence, { item: 'minecraft:oak_planks', count: 8 });
+  assert.equal(io.items['minecraft:oak_log'], beforeLogs - 2);
+  assert.equal(io.items['minecraft:oak_planks'], beforePlanks + 8);
+  assert.equal(validateOptionalReceipt(result, 'mc.craft', { args: { item: 'minecraft:oak_planks', count: 5 } }), result);
+  for (const count of [1, 4, 65, 320]) {
+    assert.throws(() => validateOptionalReceipt({ ...result, evidence: { ...result.evidence, count } }, 'mc.craft', { args: { item: 'minecraft:oak_planks', count: 5 } }), /contradicts/);
+  }
+  // Runtime registration has no yield; a custom server recipe may yield a stack.
+  // Do not invent vanilla-only recipe authority in the pack's receipt validator.
+  assert.doesNotThrow(() => validateOptionalReceipt({ ...result, evidence: { ...result.evidence, count: 64 } }, 'mc.craft', { args: { item: 'minecraft:oak_planks', count: 4 } }));
+});
 for (const status of ['done', 'failed', 'timed_out']) for (const op of ['mc.smelt', 'mc.harvest']) test(`${status} ${op} wrong output retains custody without further dispatch`, async () => {
   const io = new SurvivalAide(); io.items['minecraft:stone_pickaxe'] = 1; io.items['minecraft:raw_iron'] = 3;
   io.failures.push({ status, code: op === 'mc.smelt' ? ({ done: 'smelted', failed: 'interrupted', timed_out: 'deadline' })[status] : op.slice(3), note: '', evidence: { item: 'minecraft:diamond', count: 3 } });

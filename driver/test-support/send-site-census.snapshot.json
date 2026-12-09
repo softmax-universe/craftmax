@@ -2697,9 +2697,9 @@
   },
   "connector/ticket-sink.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "aca718ecd81be7f669f51c29c3dae8d8e49c6000430c43b1d2e024ae01496cf7",
-    "callsSignature": "f972125f2f43806b49ca2385949f07ec5cb1116de15be8712541308c4015fed1",
-    "callCount": 223,
+    "executableSignature": "541062a11e9e8518dee5a5c185311f27424705b26f196f04cb114ccd6d57cfb2",
+    "callsSignature": "5bbb1cf8027559cacfa1390c9c7fb081f8987625f2ab0183bfccc93c81223755",
+    "callCount": 232,
     "sendSites": [
       {
         "context": "<module>/jsonRequest",
@@ -2711,7 +2711,7 @@
         "context": "<module>/createTicketSink/result",
         "callee": "send",
         "type": "CallExpression",
-        "signature": "7b68a25a2df9647bed7da74bb3204fdfa829b6c09372d097e10da9c3a3495f93"
+        "signature": "c2ca9276c4ad14d47dd2af908637528dc957d1d49823a1052b7de3f7fedc09f8"
       },
       {
         "context": "<module>/fileFactoryTicket",
@@ -2723,7 +2723,7 @@
         "context": "<module>/fileFactoryTicket/result",
         "callee": "delivery.submit",
         "type": "CallExpression",
-        "signature": "020f3ebb07973237eed4244cf6531eaea441dfb00b166afddacd25fc872cbbe1"
+        "signature": "89e3b578b2b777f7bc64aa0f25f0d46c374f913ad2fd0aa2a77082c57f5ab1fd"
       }
     ],
     "imports": [
@@ -21120,9 +21120,9 @@
   },
   "skills/cogent/survival-contract.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c4513d5838ba812147b1e0bfd7a4b38cdb590427af84de5691b5d2ffdd5f910f",
-    "callsSignature": "cd18cfe7fb4be96860259c4215a30a0cc5a65ca56c4828377165ec1516081840",
-    "callCount": 44,
+    "executableSignature": "4dbbe22d6b519e2d0301d81aa8a6c65b46077e83c916bec2078462cfc9d83749",
+    "callsSignature": "f87fea4ca3362a11ff03be5fc2f258c20ca0507fedb2deaddb0ea8c951255349",
+    "callCount": 48,
     "sendSites": [],
     "imports": [
       {
@@ -21255,9 +21255,9 @@
   },
   "skills/cogent/tests/survival-fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "5b04f0fd6aebfbd9fbe16f7d494c6767ddda1bba502b834fc7e73b029c52f199",
-    "callsSignature": "baf8eeb751dd9af19f176ef1aa95f89868b726b357bbd8abf7aa047c6c4032da",
-    "callCount": 59,
+    "executableSignature": "674a5529425ec0a29d3cbb47de629ece815c15baf36fe7003335fe7276f5826d",
+    "callsSignature": "424f056154b497726f801547f9757a6669da30a00d70702caeea19f419dee125",
+    "callCount": 60,
     "sendSites": [
       {
         "context": "<module>/SurvivalAide/act/r",
