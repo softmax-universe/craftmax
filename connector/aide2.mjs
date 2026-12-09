@@ -19,6 +19,7 @@ const refusal = code => Object.assign(new Error(code), { code });
 // App-owned operational context: consumers need no Minecraft standing prompt.
 const discoveryGuide = 'Never guess body or player IDs. Discover live bodies from mc_state / body_appeared, or pull mc_bodies only if advertised. Use the observed h_... body ID and its owner.player p_... ID from body_appeared or mc_bodies, not display names or account UUIDs. mc_state supplies body state and owner presence/position, not the owner player ID. Ask for clarification if body or owner selection is ambiguous.';
 const stateGuide = 'Subscribe to mc_state for live state. Treat mc_state as subscribe-only unless this hello explicitly advertises pull; an advertised pull reads cached state, not a fresh world query. Use pull mc_query with {body, deadline_s, args: {what: "inventory"}} for an inventory query; mc_query is a pull sensor, not an actuator.';
+const blockerGuide = 'Explain a blocked request from the selected body\'s latest observed data.task, activity.operation and actual source/status/code receipt, not a guessed mode. A non-null data.task identifies active adapter work; activity.operation, when present, correlates that exact task ID to an issued operation (for example mc.clear_area means a clear job). Name that job and task ID and offer to cancel it before coming/following. If the operation is unknown, say so and name only the observed task ID; do not invent its kind. A cached observation is not proof the job is still running or has completed. away_work only governs work while the owner is offline: on permits bounded offline work, not a reason an online owner cannot be reached. Never invent a setting or claim an omitted setting was observed; missing presence or an unexplained refusal means the blocker is unknown. Distinguish busy from owner_away, away_cap and no_owner_online using actual receipts. Do not stop work for a status question; after the owner accepts cancellation, require a successful terminal mc_stop receipt before replacement work and never claim cancellation from intent alone.';
 const followGuide = 'mc_follow action args are {player, dist, seconds}, not duration_s: player is the observed owner.player, dist is 2..8 blocks, seconds is 1..60. Set deadline_s >= seconds (maximum 60); the default 30 is insufficient for longer follows. wait_for: "started" returns a matching task observation (source: "observation", status: "started"), not completion. The default wait_for: "completed" waits for the terminal Connector outcome; inspect source and result.status/code. Use mc_stop with args: {} to stop, not another follow or a replay.';
 const buildGuide = 'mc_fill_area, mc_blueprint and mc_clear_area each act on one axis-aligned box of at most 96 cells; there is no shape or likeness primitive. Before building a requested figure (an animal, statue or object), write a part plan in world coordinates: name each part, its box corners and block, and check the parts read as the figure. A four-legged animal is longer than it is tall along x or z: a horizontal body box raised on four one-block legs at its corners, with a smaller head box at one end of the body, offset forward and at or above body height. Use different blocks for distinct features where the requested look needs them. Build parts bottom-up as separate actions. Any part whose receipt is not done, or which reports skipped cells, leaves the figure incomplete: report which parts were built and which failed from the receipts, and never describe the result as the requested figure unless every planned part succeeded.';
 const replyGuide = 'mc_reply action args are {text}: it speaks one line in Minecraft chat to the selected body\'s owner, distinct from AIDE conversation send_message. Host-pinned chat delivery may also render conversation messages to its pinned owner; do not duplicate a delivery via both paths. OwnerTextGate and moderation may suppress, drop or rewrite text; never bypass them. Report only the adapter receipt\'s result.evidence.shown and result.evidence.moderation (passed or rewritten), not the requested text as if shown. Local dispositions are not adapter receipts; uncertain actions or chat must not be replayed.';
@@ -83,7 +84,14 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
     const value = inline(schema, schema.$id);
     value.properties.server = { type: 'string' };
     value.required = [...value.required, 'server'];
-    const context = op === 'mc.state' ? ` ${discoveryGuide} ${stateGuide}`
+    if (op === 'mc.state') value.properties.activity = {
+      description:'App-only correlation of the latest observed task, not a terminal receipt or a freshness guarantee. Omitted for idle state; operation omitted when no matching current-session pending action is known.',
+      type:'object',additionalProperties:false,required:['task_id'],properties:{
+        task_id:{type:'string',minLength:1,maxLength:128},
+        operation:{type:'string',enum:opNames()},
+      },
+    };
+    const context = op === 'mc.state' ? ` ${discoveryGuide} ${stateGuide} ${blockerGuide}`
       : op === 'body.appeared' ? ` ${discoveryGuide}`
       : op === 'body.gone' ? ' This body is no longer live; rediscover before new actions.' : '';
     return { name: aideName(op), description: `${op}: ${schema.description}${context}`,
@@ -105,14 +113,14 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
   return { app: structuredClone(app),
     guide: ['CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).',
-      discoveryGuide, stateGuide,
+      discoveryGuide, stateGuide, blockerGuide,
       'Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.',
       followGuide, replyGuide, buildGuide, recipeGuide, paletteGuide,
       ...(builds ? ['mc_build is a local typed controller job, not a server capability. Plan a figure as a voxel design, preview/critique it and obtain exact owner approval first. Pull mc_build_status with the returned job_id; only done:true verifies all cells. skipped means observed already correct, not failed placement. Report placed/skipped/refused/missing materials honestly. mc_stop cancels the job. Without a trusted preview approval host, no build is admitted.'] : []),
       'Chat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: "adapter" with result.status/code is a terminal adapter receipt; source: "local" or "protocol" is not world success. Reconcile uncertainty from fresh observations without replaying actions.'].join('\n\n'),
     sensors, actuators: [...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = actionSchema(op);
-      const context = op === 'mc.follow' ? followGuide : op === 'mc.reply' ? replyGuide
+      const context = op === 'mc.follow' ? `${followGuide} ${blockerGuide}` : op === 'mc.reply' ? `${replyGuide} ${blockerGuide}`
         : ['mc.fill_area', 'mc.blueprint', 'mc.clear_area'].includes(op) ? buildGuide
         : op === 'mc.stop' ? 'Stop the selected live body with args: {}; inspect the terminal receipt, not a follow-start observation.' : '';
       return { name: aideName(op), description: `${op}: ${s.description} ${context} Use only a discovered live body that advertises this operation; never guess IDs.`, args: actArgs(s, op === 'mc.follow') };
@@ -438,7 +446,10 @@ export class Aide2Bridge extends EventEmitter {
     if (method === 'body.appeared' || method === 'body.gone') this.#prune();
     if (method === 'mc.state') {
       if (this.states.size >= 256 && !this.states.has(params.body)) { this.#disconnect(); return; }
-      this.states.set(params.body, { server, ...structuredClone(params) });
+      const state = {server, ...structuredClone(params)};
+      if (params.data.task !== null) state.activity = this.connector.pendingTask(params.body,params.data.task)
+        ?? {task_id:params.data.task};
+      this.states.set(params.body, state);
     }
     const sensor = aideName(method), held = this.subscriptions.get(sensor);
     if (held) {

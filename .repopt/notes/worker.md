@@ -1,4 +1,5 @@
 # Worker notes
+- Blocker grounding: `connector/README.md`, `evals/blockers/run.mjs`. App-only activity correlates observed task IDs to current-route pending operations; never infer an away-policy blocker for an online owner or invent omitted settings. Golden recordings are synthetic, not live-model evidence.
 - Usage: `minds/model-port/USAGE.md`; meter provider boundaries, preserve replies/replay. Run documented usage/Village/HTTP + `driver/test/quickstart-usage-package.test.mjs`; keep Docker allowlist and writable `/usage` volume aligned.
 
 ## Required invariants
