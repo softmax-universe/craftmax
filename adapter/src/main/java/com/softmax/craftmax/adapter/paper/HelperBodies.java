@@ -392,7 +392,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         b.runner.submit(a, audited);
         if (a.id().equals(b.runner.activeId())) {
             b.visualAction = a.op();
-            b.statusText = describeAction(a);
+            b.statusText = HelperHud.describeAction(a);
             // Publish accepted task identity on the next tick (after runner.tick),
             // through the existing cadence cap, not the one-second background diff.
             b.statePending = true;
@@ -431,13 +431,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 b.entity.teleport(b.anchor);
             b.entity.setVelocity(new Vector());
             b.trackChunk();
-            if (b.player() != null && plugin.getConfig().getBoolean("status-hud", true)) {
-                String statusNow = b.runner.activeId() != null ? b.statusText
-                    : (!b.cogentStatus.isEmpty() ? b.cogentStatus : "waiting for orders.");
-                if (!statusNow.equals(b.lastHud) || ticks % 20 == 0) {
-                    b.lastHud = statusNow;
-                    b.player().sendActionBar(Component.text("[AI] " + b.name + ": " + statusNow));
-                }
+            if (plugin.getConfig().getBoolean("status-hud", true)) {
+                b.lastHud = HelperHud.renderStatus(b.player(), b.name, b.runner.activeId() != null,
+                    b.statusText, b.externalStatus, b.lastHud, ticks);
             }
             if (b.statePending || (ticks % 20 == 0 && !b.state().equals(b.lastState))) state(b);
         }
@@ -531,14 +527,13 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) return false;
         if (args[0].equals("hud")) {
-            if (!sender.hasPermission("craftmax.staff") && !sender.isOp()) { sender.sendMessage("helper: permission denied"); return true; }
-            if (args.length < 2) { sender.sendMessage("helper: use hud <bodyId> <text|clear>"); return true; }
-            Body target = bodies.get(args[1]);
-            if (target == null) { sender.sendMessage("helper: unknown body"); return true; }
-            String msg = args.length == 2 ? "" : String.join(" ", Arrays.copyOfRange(args, 2, args.length)).trim();
-            target.cogentStatus = msg.equalsIgnoreCase("clear") ? "" : msg.substring(0, Math.min(msg.length(), 100));
-            target.lastHud = "";
-            return true;
+            return HelperHud.handleCommand(sender, args, normalized -> {
+                Body target = bodies.get(args[1]);
+                if (target == null) return "helper: unknown body";
+                target.externalStatus = normalized;
+                target.lastHud = "";
+                return null;
+            });
         }
         if (Set.of("kill", "release", "class", "status", "open").contains(args[0])) return staffCommand(sender, args);
         if (!(sender instanceof Player player)) { sender.sendMessage("helper: player command"); return true; }
@@ -819,37 +814,6 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             emit("mc.heard", b, data);
         }
     }
-    private static String shortItem(Object raw) {
-        if (raw == null) return "";
-        String s = String.valueOf(raw);
-        int colon = s.indexOf(':');
-        return (colon >= 0 ? s.substring(colon + 1) : s).replace('_', ' ');
-    }
-    private static String describeAction(Action a) {
-        Map<String, Object> args = a.args();
-        return switch (a.op()) {
-            case "mc.follow" -> "Following you";
-            case "mc.goto" -> args.containsKey("player") ? "Coming to you"
-                : "Moving to (" + args.get("x") + ", " + args.get("y") + ", " + args.get("z") + ")";
-            case "mc.blueprint" -> "Building " + (args.get("shape") != null ? args.get("shape") : "structure");
-            case "mc.fill_area" -> "Filling area with " + shortItem(args.get("block"));
-            case "mc.clear_area" -> "Clearing area";
-            case "mc.place" -> "Placing " + shortItem(args.get("block"));
-            case "mc.dig" -> "Digging";
-            case "mc.collect" -> "Collecting " + shortItem(args.get("block"));
-            case "mc.take" -> "Taking " + shortItem(args.get("item"));
-            case "mc.store" -> "Storing " + shortItem(args.get("item"));
-            case "mc.give" -> "Giving " + shortItem(args.get("item"));
-            case "mc.pickup" -> "Picking up items";
-            case "mc.torch" -> "Placing torches";
-            case "mc.harvest" -> "Harvesting";
-            case "mc.till_sow" -> "Farming";
-            case "mc.explore" -> "Exploring";
-            case "mc.view_container" -> "Checking chest";
-            case "mc.query" -> "Checking inventory";
-            default -> a.op().replace("mc.", "").replace('_', ' ');
-        };
-    }
     private void resting(Body b) {
         Player player = b.player();
         if (player != null && player.getWorld().equals(b.entity.getWorld()))
@@ -863,7 +827,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         final GolemVisual visual;
         String visualAction = "";
         String statusText = "waiting for orders.";
-        String cogentStatus = "";
+        String externalStatus = "";
         String lastHud = "";
         void closeVisual() { if (visual != null) visual.close(); }
         final GroundNavigation ground;
