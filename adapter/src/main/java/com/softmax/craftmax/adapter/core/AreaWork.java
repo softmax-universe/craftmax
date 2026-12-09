@@ -47,6 +47,7 @@ public final class AreaWork {
     private int cursor;
     private BlockWork block;
     private FlightStepper approach;
+    private int approachedCursor = -1;
     private Object held;
     private boolean hasHeld;
     public AreaWork(BodyPort body,Action action) {
@@ -129,11 +130,12 @@ public final class AreaWork {
             Map<String,Object> args=new LinkedHashMap<>(cell.wire());
             Action primitive=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
             String observationGate=body.blocks().observeCheck(primitive);
-            if ("out_of_reach".equals(observationGate) && !body.walks()) {
+            if ("out_of_reach".equals(observationGate) && !body.walks() && approachedCursor != cursor) {
                 Vec3 cellCenter = new Vec3(cell.x() + 0.5, cell.y() + 0.5, cell.z() + 0.5);
-                if (body.position().distance(cellCenter) > 4.0) {
+                if (body.position().distance(cellCenter) > 1.5) {
                     Vec3 spot = findApproachSpot(cell);
                     if (spot != null) {
+                        approachedCursor = cursor;
                         approach = new FlightStepper(spot, 0.8, 1.5, 40);
                         return null;
                     }
@@ -157,11 +159,12 @@ public final class AreaWork {
             args.put(dig?"expectedBlock":"block",dig?current:action.args().get("block"));
             primitive=new Action(action.id(),primitive.op(),action.body(),action.deadlineS(),args);
             String gate=body.blocks().check(primitive,null);
-            if ("out_of_reach".equals(gate) && !body.walks()) {
+            if ("out_of_reach".equals(gate) && !body.walks() && approachedCursor != cursor) {
                 Vec3 cellCenter = new Vec3(cell.x() + 0.5, cell.y() + 0.5, cell.z() + 0.5);
-                if (body.position().distance(cellCenter) > 4.0) {
+                if (body.position().distance(cellCenter) > 1.5) {
                     Vec3 spot = findApproachSpot(cell);
                     if (spot != null) {
+                        approachedCursor = cursor;
                         approach = new FlightStepper(spot, 0.8, 1.5, 40);
                         return null;
                     }
