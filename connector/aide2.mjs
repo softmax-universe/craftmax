@@ -39,6 +39,8 @@ export const cogentGuides = Object.freeze(['CraftMax owns this hello guide and s
 
 function describedArgs(schema) {
   const value = inline(schema, schema.$id);
+  // Lease custody belongs to the trusted build host, not model tool arguments.
+  delete value.properties.preview_lease;
   value.properties.body.description = 'Live h_... helper ID discovered from mc_state / body_appeared or advertised mc_bodies. Never guess; ask if ambiguous.';
   value.properties.deadline_s.description = 'Action deadline in seconds, maximum 60 and subject to advertised limits. For mc_follow set deadline_s >= seconds.';
   value.properties.args.description = 'Operation-specific arguments; do not mix nested args with flat action fields.';

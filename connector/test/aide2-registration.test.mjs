@@ -34,6 +34,7 @@ test('hello alone teaches generic consumers grounding, sensor access and receipt
   for (const item of reg.actuators) {
     contains(item.description, ['discovered live body', 'advertises this operation', 'never guess IDs']);
     for (const branch of item.args.anyOf ?? [item.args]) {
+      assert.equal(branch.properties.preview_lease, undefined, 'native lease metadata is trusted-host only');
       contains(branch.properties.body.description, ['h_...', 'Never guess', 'ambiguous']);
       contains(branch.properties.deadline_s.description, ['maximum 60', 'advertised limits']);
     }
