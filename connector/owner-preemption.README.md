@@ -45,7 +45,8 @@ unchanged unrelated work, and terminal arrival of the replacement goto.
 `connector/test/preemption-speaker.test.mjs` additionally exercises the actual
 Speaker with an authored Pi RPC transport (no inference): status leaves work
 running, cancellation refusal prevents Stop, and Stop refusal prevents a
-confirmation or replacement. The generic Speaker handles every tool request;
+success confirmation or replacement. Recorded refusal continuations explain the
+unresolved state through actual Speaker dispatch and shared-thread readback. The generic Speaker handles every tool request;
 the test transport only supplies recorded decisions and consumes real replies.
 
 ## Owned Paper story
