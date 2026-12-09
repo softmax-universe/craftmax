@@ -3,13 +3,13 @@
 #
 #   demo/jdk.sh          print JAVA (the java binary); exit 1 with a message on failure
 #   demo/jdk.sh home     print JAVA_HOME instead
-#   demo/jdk.sh --major 25 home   opt into Java 25 (default remains 21)
+#   demo/jdk.sh --major 21 home   opt into Java 21 for the isolated core library
 #
-# Uses java from PATH (or $JAVA) when it is Java 21 exactly: Gradle 8.14 can't run on 25, which some CI images have. Otherwise downloads Temurin 21 once,
+# Uses java from PATH (or $JAVA) when it is Java 25 exactly. Otherwise downloads Temurin 25 once,
 # checks it against the checksum Adoptium publishes, and unpacks it under ~/.cache/craftmax/jdk.
 set -euo pipefail
 
-MAJOR=21
+MAJOR=25
 if [ "${1:-}" = --major ]; then
   [ "$#" -ge 2 ] || { echo 'jdk.sh: --major requires 21 or 25' >&2; exit 2; }
   MAJOR="$2"; shift 2

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Disposable Paper 1.21.8 server with the reference adapter loaded. Adapted from coworld-minecraft's
+# Disposable Paper 26.4 server with the reference adapter loaded. Adapted from coworld-minecraft's
 # server/disposable.sh. This world is meant to be destroyed: tests reset terrain and inventories in it.
 #
 #   demo/server.sh up       download Paper once (checksum verified), install the adapter jar, start, wait for the ports
@@ -27,9 +27,10 @@ CACHE="$(mkdir -p "$CACHE_ROOT/cache" && cd "$CACHE_ROOT/cache" && pwd)"
 BIND="${BIND:-127.0.0.1}"
 MC_PORT="${MC_PORT:-25665}"; RCON_PORT="${RCON_PORT:-25675}"; ADAPTER_PORT="${ADAPTER_PORT:-25680}"
 ADAPTER_JAR="${ADAPTER_JAR:-$ROOT/adapter/build/libs/craftmax-adapter.jar}"
-# Pinned build: Mineflayer 4.39.0 speaks protocol 1.21.8. The checksum is the one PaperMC publishes for this build.
-PAPER_NAME="paper-1.21.8-60.jar"
-PAPER_SHA="8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e"
+# PaperMC-published ALPHA build; Java 25 required. Native players use 26.4.
+# Mineflayer 4.39.0 still needs a 26.4-capable translation bridge for test owners.
+PAPER_NAME="paper-26.4-53.jar"
+PAPER_SHA="1972d2686263cb3419436c0bf3f3a688c7ea870cd415afdee46acc6d52d0af58"
 PAPER_URL="https://fill-data.papermc.io/v1/objects/$PAPER_SHA/$PAPER_NAME"
 PAPER_JAR="${PAPER_JAR:-$CACHE/$PAPER_NAME}"
 
@@ -59,7 +60,7 @@ up)
   alive && { echo "already running ($(cat "$DIR/paper.pid")); state in $DIR"; exit 0; }
   for p in "$MC_PORT" "$RCON_PORT" "$ADAPTER_PORT"; do listening "$p" && die "port $p on $BIND is already in use"; done
   [ -f "$ADAPTER_JAR" ] || die "no adapter jar at $ADAPTER_JAR; run (cd adapter && ./gradlew jar) first"
-  JAVA="${JAVA:-$("$HERE/jdk.sh")}" || die "no Java 21 (demo/jdk.sh failed)"
+  JAVA="${JAVA:-$("$HERE/jdk.sh")}" || die "no Java 25 (demo/jdk.sh failed)"
   if [ ! -f "$PAPER_JAR" ]; then
     echo "downloading $PAPER_NAME"
     curl -fsSL -o "$PAPER_JAR.part" "$PAPER_URL" || { rm -f "$PAPER_JAR.part"; die "download of $PAPER_NAME failed"; }
@@ -100,6 +101,7 @@ generator-settings=$GENERATOR
 generate-structures=false
 max-tick-time=-1
 enforce-secure-profile=false
+pause-when-empty-seconds=0
 EOF
   # Disposable fixture clients reconnect rapidly from one tailnet address. Bukkit's
   # default 4 s throttle exempts loopback only; do not mistake that throttle for
