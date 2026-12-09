@@ -254,6 +254,18 @@ corner: `floor` requires size.y=1; `wall` size.z=1; `pillar` size.x=size.z=1;
 envelope/coordinate bounds apply. Invalid envelope/dimensions is `invalid_region`
 before any world change.
 
+For structure clearing, first query `mc.query {what:"ground"}` in an open column
+and confirm its local support Y against the neighbouring floor. It returns
+`{what:"ground",ground:null|{pos,block}}`: same column, first solid cell within
+16 cells below the helper feet voxel, loaded/claimed and visible only. A roof is
+not the natural ground below it; null/uneven/ambiguous observations need owner
+clarification. Set the box bottom to surface+1 and `floor_y` to the confirmed
+surface block Y, fixed across all chunks. `mc.clear_area` excludes every cell
+`y <= floor_y` before reads, approach planning or primitive creation. The original
+box volume still must fit the cap. Receipts count only eligible cells; protected
+cells are not reported as skipped. Omitting `floor_y` retains explicit excavation
+behaviour; do not use collect or unbounded dig to circumvent a structure floor.
+
 These composites do not navigate, acquire material, replace occupied blocks or
 unload a full hand. They reuse the single-step reach, sight, item, break timing
 and protection-event rules. Claim checks precede every cell read, and run again

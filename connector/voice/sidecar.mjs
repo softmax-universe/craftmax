@@ -164,11 +164,11 @@ export async function createVoiceSidecar({origins,adapterToken,persist,transcrib
 }
 
 /** OpenAI-compatible STT stays server-side; endpoint/model are host configuration. */
-export function providerSTT({key,endpoint='https://api.openai.com/v1/audio/transcriptions',model='whisper-1'}) {
+export function providerSTT({key,endpoint='https://api.openai.com/v1/audio/transcriptions',model='whisper-1',transport=fetch}) {
   if(!key || new URL(endpoint).protocol!=='https:')throw Error('HTTPS STT and server key required');
   return async(audio,{signal})=>{
     const form=new FormData();form.set('model',model);form.set('file',new Blob([audio],{type:'audio/webm'}),'turn.webm');
-    const r=await fetch(endpoint,{method:'POST',headers:{Authorization:`Bearer ${key}`},body:form,signal,redirect:'error'});
+    const r=await transport(endpoint,{method:'POST',headers:{Authorization:`Bearer ${key}`},body:form,signal,redirect:'error'});
     if(!r.ok){await r.body?.cancel();throw Error('STT failed');}
     const reader=r.body.getReader();let bytes=0,parts=[];
     try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.length;if(bytes>8192)throw Error('STT response limit');parts.push(value);}}
