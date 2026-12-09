@@ -100,6 +100,19 @@ class CallbackParityRegressionTest {
         r.opening(new StagedOpening("none",0,Set.of()));assertEquals("switched_off",stop().code());
         r.opening(new StagedOpening("all",0,Set.of()));r.connection=null;assertEquals("disconnected",stop().code());
     }
+    @Test void ownerObservationDoesNotSpendTheLastPhysicalAwayAction() throws Exception {
+        r.away(b.helper.owner(),true);
+        when(r.server.getPlayerList().getPlayer(b.helper.owner())).thenReturn(null);b.refreshOwner();
+        for(int i=0;i<2;i++) {
+            Result query=act("mc.query",Map.of("what","owner"));
+            assertEquals("queried",query.code());assertNull(query.evidence().get("owner_snapshot"));
+        }
+        var done=new ArrayList<Result>();r.handle(action("mc.take"),done::add);
+        assertTrue(done.isEmpty());assertNotNull(b.runner.activeId());b.tickTasks();
+        assertEquals("taken",done.getFirst().code());assertEquals(4,f.f.barrel.getItem(0).getCount());
+        assertEquals("away_cap",act("mc.query",Map.of("what","owner")).code());
+        assertEquals("away_cap",act("mc.take",action("mc.take").args()).code());
+    }
     @Test void undeliverableReplyDoesNotSpendTheOneActionAwayBudget() throws Exception {
         r.away(b.helper.owner(),true);
         when(r.server.getPlayerList().getPlayer(b.helper.owner())).thenReturn(null);b.refreshOwner();

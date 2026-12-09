@@ -122,6 +122,30 @@ class HelperBodiesCommandTest {
         helpers.handle(new Action("other-world","mc.query",body,5,Map.of("what","owner")),result::set);
         assertNull(result.get().evidence().get("owner_snapshot"));
     }
+    @Test @SuppressWarnings("unchecked") void ownerObservationDoesNotSpendTheLastPhysicalAwayAction() throws Exception {
+        var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        var bodiesField=HelperBodies.class.getDeclaredField("bodies");bodiesField.setAccessible(true);
+        Object b=((Map<String,Object>)bodiesField.get(helpers)).get(body);
+        var away=new com.softmax.craftmax.adapter.core.AwayWork(true,true,1000,1,()->0L);away.left(false);
+        field(b,"away",away);field(helpers,"connection",new Object());
+        var runner=mock(com.softmax.craftmax.adapter.core.TaskRunner.class);field(b,"runner",runner);
+        doAnswer(c->{Action a=c.getArgument(0);Consumer<Result> done=c.getArgument(1);
+            var evidence=new HashMap<String,Object>();evidence.put("what","owner");evidence.put("owner_snapshot",null);
+            done.accept(new Result("done",a.op().equals("mc.query")?"queried":"arrived","",evidence));return null;
+        }).when(runner).submit(any(),any());
+        var result=new AtomicReference<Result>();
+        for(int i=0;i<2;i++) {
+            helpers.handle(new Action("observe-"+i,"mc.query",body,5,Map.of("what","owner")),result::set);
+            assertEquals("queried",result.get().code());assertNull(result.get().evidence().get("owner_snapshot"));
+        }
+        helpers.handle(new Action("last-work","mc.goto",body,5,Map.of("x",1,"y",77,"z",0)),result::set);
+        assertEquals("arrived",result.get().code());verify(runner).submit(argThat(a->a.id().equals("last-work")),any());
+        helpers.handle(new Action("spent","mc.query",body,5,Map.of("what","owner")),result::set);
+        assertEquals("away_cap",result.get().code());
+        helpers.handle(new Action("more-work","mc.goto",body,5,Map.of("x",2,"y",77,"z",0)),result::set);
+        assertEquals("away_cap",result.get().code());verify(runner,never()).submit(argThat(a->a.id().equals("more-work")),any());
+    }
     private YamlConfiguration persisted() {
         return YamlConfiguration.loadConfiguration(directory.resolve("bodies.yml").toFile());
     }
