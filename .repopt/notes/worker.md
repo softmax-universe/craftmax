@@ -1,7 +1,6 @@
 # Worker notes
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay; its tests + `quickstart-usage-package.test.mjs`; Docker allowlist/writable `/usage`.
-- Deck: `connector/paper/command-deck.md`; close setup driver; recorded Pi replaces inference only.
 
 - Deck outcome.mjs: adapter status, not RPC admission/follow observations, controls success. Keep code/note visible; test streamed/boot chips.
 
@@ -56,7 +55,7 @@
 - Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`, `project.md`. Trusted journals/digests; refusals≠failures; no speculative prose. Roof≠replay;1,000 simulated≠Paper; watchdog10s/1s; short≠24h. Owner-descoped staging proposals, no auto-release/certification; dry-run default. Java needs driver+connector.
 
 - Deck v4: `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck replies before forwarding, pin thread/body/owner.
-- CB-1 commands/goldens: `judge.md`.
+- CB-1: `judge.md`.
 
 - Preemption: `connector/owner-preemption.README.md`; cancel goal/tasks → producer fence → terminal Stop → replacement.
 
