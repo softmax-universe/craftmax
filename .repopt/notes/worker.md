@@ -2,6 +2,8 @@
 - Deck: `connector/paper/command-deck.md`. Close setup driver first; recorded Pi replaces inference, not dispatch/receipts/world observations.
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
+- Command Deck: `examples/aide-command-deck/outcome.mjs` is shared by producers and embedded UI. Required invariant: inner adapter status controls action success; RPC admission and follow observations never mean done. Keep code/note visible and exercise streamed plus boot-replay chips with `node --test examples/aide-command-deck/test/*.test.mjs`.
+
 ## Required invariants
 
 - Boundaries `project.md`; acceptance `judge.md`; setup/resume/unknown-write reconciliation and failure triage: `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
