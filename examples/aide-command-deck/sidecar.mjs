@@ -71,7 +71,7 @@ export class Sidecar {
       v.chat = v.chat.slice(-this.limit);
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    v.recent_events = [...v.recent_events,event].slice(-this.limit);
+    if (type !== 'state.update' && type !== 'task.update') v.recent_events = [...v.recent_events,event].slice(-this.limit);
     const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
     for (const res of this.clients) this.write(res,frame);
     return event;
@@ -91,7 +91,9 @@ export class Sidecar {
   stream(req,res) {
     if (this.clients.size >= 20) {res.writeHead(503);res.end();return;}
     res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache','connection':'keep-alive','x-accel-buffering':'no'});
-    this.write(res,`retry: 1500\nevent: snapshot\ndata: ${JSON.stringify(this.snapshot())}\n\n`);
+    const snap = this.snapshot();
+    while (snap.recent_events.length > 0 && Buffer.byteLength(JSON.stringify(snap)) > 524288) snap.recent_events.shift();
+    this.write(res,`retry: 1500\nevent: snapshot\ndata: ${JSON.stringify(snap)}\n\n`);
     this.clients.add(res);
     const heartbeat = setInterval(() => this.write(res,': heartbeat\n\n'),15000);
     res.on('close',()=>{clearInterval(heartbeat);clearTimeout(this.draining.get(res));this.draining.delete(res);this.clients.delete(res);});
