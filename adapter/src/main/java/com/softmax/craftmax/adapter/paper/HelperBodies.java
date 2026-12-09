@@ -221,6 +221,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             Files.move(temporary, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) { throw new IllegalStateException("cannot save kill switches", e); }
     }
+    private int claimRadius() { return Math.max(8, Math.min(64, plugin.getConfig().getInt("claim-radius", 8))); }
     private String playerId(UUID uuid) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(playerKey, "HmacSHA256"));
@@ -573,7 +574,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 Location l = player.getLocation(); String path = "claims." + player.getUniqueId();
                 index.set(path + ".world", l.getWorld().getUID().toString());
                 index.set(path + ".x", l.getBlockX()); index.set(path + ".z", l.getBlockZ()); save();
-                player.sendMessage("helper: claimed 16 x 16 plot");
+                int width = 2 * claimRadius();
+                player.sendMessage("helper: claimed " + width + " x " + width + " plot");
             }
             case "spawn", "spawn-team" -> {
                 if (!opening.allows(player.getUniqueId())) { player.sendMessage("helper: switched_off"); break; }
@@ -854,8 +856,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             String path = "claims." + owner; World w = entity.getWorld();
             if (!w.getUID().toString().equals(index.getString(path + ".world"))) return null;
             int x = index.getInt(path + ".x"), z = index.getInt(path + ".z");
-            return new RegionSelection.Box(new RegionSelection.Point(x-8, w.getMinHeight(), z-8),
-                new RegionSelection.Point(x+7, w.getMaxHeight()-1, z+7));
+            int r = claimRadius();
+            return new RegionSelection.Box(new RegionSelection.Point(x-r, w.getMinHeight(), z-r),
+                new RegionSelection.Point(x+r-1, w.getMaxHeight()-1, z+r-1));
         }
         Body(String id, UUID owner, String name, Mob entity) {
             this.id = id; this.owner = owner; this.name = name; this.entity = entity; anchor = entity.getLocation();
@@ -919,7 +922,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (!entity.getWorld().getUID().toString().equals(index.getString(path + ".world"))) return false;
             int x = index.getInt(path + ".x"), z = index.getInt(path + ".z");
             int margin = away.online() ? plugin.getConfig().getInt("roam-margin", 16) : 0;
-            return to.x() >= x-8-margin && to.x() < x+8+margin && to.z() >= z-8-margin && to.z() < z+8+margin
+            int r = claimRadius();
+            return to.x() >= x-r-margin && to.x() < x+r+margin && to.z() >= z-r-margin && to.z() < z+r+margin
                 && to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight();
         }
         public boolean claimedBlock(AreaWork.Cell cell) {
@@ -941,7 +945,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             String path = "claims." + owner;
             if (!l.getWorld().getUID().toString().equals(index.getString(path + ".world"))) return false;
             int x=index.getInt(path+".x"), z=index.getInt(path+".z");
-            return l.getBlockX()>=x-8 && l.getBlockX()<x+8 && l.getBlockZ()>=z-8 && l.getBlockZ()<z+8;
+            int r = claimRadius();
+            return l.getBlockX()>=x-r && l.getBlockX()<x+r && l.getBlockZ()>=z-r && l.getBlockZ()<z+r;
         }
         Map<String, Object> wirePos() { return TaskRunner.pos(position()); }
         Map<String, Object> state() {

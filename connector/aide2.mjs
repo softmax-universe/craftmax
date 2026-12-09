@@ -1,6 +1,7 @@
 // AIDE 2 app boundary. Adapter transport and all text authority stay in Connector.
 // Contract: aide-sdk v0.6.0 PROTOCOL.md; aide-harness-v4 a95c881.
 import { EventEmitter } from 'node:events';
+import {AreaClears,clearActuator,clearSensor,supportsClear} from './area-clear.mjs';
 import {CreativeBuilds,buildActuator,buildSensor,supportsBuild} from './creative-build.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
@@ -101,6 +102,8 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   // Keep the read-only query registered even while disconnected; dispatch fails closed.
   sensors.push({ name: 'mc_query', description: `${query.description} ${stateGuide}`, pull: { args: describedArgs(query) } });
   if(builds)sensors.push(structuredClone(buildSensor));
+  sensors.push(structuredClone(clearSensor));
+  const localClear = [...connector.routes.values()].some(supportsClear) ? [structuredClone(clearActuator)] : [];
   const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [structuredClone(buildActuator)] : [];
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
   return { app: structuredClone(app),
@@ -108,9 +111,10 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
       discoveryGuide, stateGuide,
       'Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.',
       followGuide, replyGuide, buildGuide, recipeGuide, paletteGuide,
+      'For a whole-area excavation use mc_clear ONCE with explicit inclusive min/max, preserved floor and blocks allowlist, rather than guessing hundreds of mc_clear_area boxes. Discover the body first. Poll mc_clear_status by job_id: cells_done/total is receipt-confirmed progress, not estimated time. mc_stop preempts immediately; wait for its receipt. Only done:true means the region is finished. Transport recovery inspects current cells after Stop; never replay old child IDs. Confirm ambiguous region/floor/filter with the owner before starting destructive work.',
       ...(builds ? ['mc_build is a local typed controller job, not a server capability. Plan a figure as a voxel design, preview/critique it and obtain exact owner approval first. Pull mc_build_status with the returned job_id; only done:true verifies all cells. skipped means observed already correct, not failed placement. Report placed/skipped/refused/missing materials honestly. mc_stop cancels the job. Without a trusted preview approval host, no build is admitted.'] : []),
       'Chat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: "adapter" with result.status/code is a terminal adapter receipt; source: "local" or "protocol" is not world success. Reconcile uncertainty from fresh observations without replaying actions.'].join('\n\n'),
-    sensors, actuators: [...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
+    sensors, actuators: [...localClear, ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = actionSchema(op);
       const context = op === 'mc.follow' ? followGuide : op === 'mc.reply' ? replyGuide
         : ['mc.fill_area', 'mc.blueprint', 'mc.clear_area'].includes(op) ? buildGuide
@@ -154,6 +158,7 @@ export class Aide2Bridge extends EventEmitter {
     if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
     Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
     if(buildApproval !== undefined && typeof buildApproval !== 'function')throw Error('invalid build approval port');
+    this.clears=new AreaClears(connector);
     this.buildApproval=buildApproval;
     this.builds=buildApproval ? new CreativeBuilds(connector,buildApproval) : null;
     this.#token = token;
@@ -167,6 +172,7 @@ export class Aide2Bridge extends EventEmitter {
   start() {
     if (this.running) return;
     this.running = true;
+    this.clears??=new AreaClears(this.connector);
     this.connector.on('notification', this.onNotification);
     this.connector.on('status', this.onStatus);
     this.connector.start(); this.#dial();
@@ -187,6 +193,8 @@ export class Aide2Bridge extends EventEmitter {
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(refusal('closed')); }
     this.pending.clear(); this.answered.clear(); this.emergency=new Map();
     this.states.clear(); this.owners.clear(); this.bodies.clear();
+    this.clears?.close();
+    this.clears=this.running?new AreaClears(this.connector):null;
     this.builds?.close();
     this.builds=this.buildApproval ? new CreativeBuilds(this.connector,this.buildApproval) : null;
     this.connector.stop();
@@ -345,7 +353,7 @@ export class Aide2Bridge extends EventEmitter {
     const entries=[...this.emergency.values()];
     const prior=entries.filter(e=>e.body===p.body);
     if(prior.some(e=>!e.settled||e.confirmed)||prior.length>=8)return null;
-    const build=!!this.builds?.active(p.body);
+    const build=!!this.builds?.active(p.body)||this.clears.active(p.body);
     // No new motion after saturation. Retain up to eight immutable Stop attempts
     // per body; only a settled failure permits another fresh ID. All 128 build
     // bodies have independent capacity, separate from 256 ordinary bodies.
@@ -383,12 +391,18 @@ export class Aide2Bridge extends EventEmitter {
       }
       return { value: { bodies: [...this.states.values()] } };
     }
+    if(method === 'pull' && params.sensor === 'mc_clear_status')return {value:this.clears.status(params.args)};
+    if(method === 'act' && params.actuator === 'mc_clear') {
+      if(this.builds?.active(params.args?.body))throw refusal('busy');
+      return {result:this.clears.start(params.args)};
+    }
     if(method === 'pull' && params.sensor === 'mc_build_status') {
       if(!this.builds)throw refusal('not_found');
       return {value:this.builds.status(params.args)};
     }
     if(method === 'act' && params.actuator === 'mc_build') {
       if(!this.builds)throw refusal('not_found');
+      if(this.clears.active(params.args?.body))throw refusal('busy');
       return {result:await this.builds.start(params.args)};
     }
     const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);
@@ -401,6 +415,10 @@ export class Aide2Bridge extends EventEmitter {
     if (!validateParams(op, p).ok) throw refusal('invalid');
     if (wait_for === 'started' && p.deadline_s < p.args.seconds) throw refusal('invalid');
     if (!this.connector.routes.get(p.body)?.capabilities.ops.includes(op)) throw refusal('not_found');
+    if(this.clears.active(p.body)) {
+      if(op !== 'mc.stop')throw refusal('busy');
+      return {result:await this.clears.stop(p.body)};
+    }
     if(this.builds?.active(p.body)) {
       if(op !== 'mc.stop')throw refusal('busy');
       return {result:await this.builds.stop(p.body)};

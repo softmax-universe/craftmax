@@ -1,0 +1,65 @@
+# Whole-area clear jobs
+
+`mc_clear` is a CraftMax connector controller, not a new server operation or a
+Minecraft-specific harness feature. It accepts one bounded inclusive region,
+preserved floor and exact block allowlist. The native `mc.clear_area` optional
+capability must be enabled; `mc.stop` and `mc.query` must also be advertised.
+
+## Required invariants
+
+- A start acknowledgment is not completion. Poll `mc_clear_status` with the
+  returned `job_id`. `cells_done / total` counts confirmed removals plus positive
+  native `already_air` / `filtered` observations, not elapsed time. `removed` is
+  receipt-confirmed mutation, not every air cell found after recovery. Refused
+  and uncertain cells stay pending. Evidence is paginated in groups of 64.
+- Regions contain at most 32768 cells ABOVE `floor`; the floor and unlisted
+  block types are never excavated. Current claim/reach/visibility, protection,
+  break time and endpoint budgets are checked by the ordinary native executor.
+  Native filtering happens only after the observation authorization gate.
+- Layers run top-down, beginning at the column nearest the fresh observed helper
+  position. Within the first layer the next remaining nearest column is chosen
+  deterministically (x,z ties); later layers reverse that route to avoid a
+  return flight. One native cell per child keeps each progress receipt exact.
+- The controller owns its body. Other bridge actions refuse busy, except
+  `mc_stop`. Stop and whole-job expiry fence continuation immediately and dispatch
+  a reserved native Stop independently of held child receipts. Only confirmed
+  Stop releases ownership. Failed Stops allow at most eight fresh attempts.
+- Adapter transport loss suspends the job. A fresh route must confirm a new Stop
+  before current-world reconciliation. Confirmed cells are not replayed; an
+  unknown cell is inspected/cleared afresh by the protected native executor with
+  a NEW ID and the original filter. Old IDs, queued children and late receipts
+  never run again or add progress. Omitted sparse scan cells are never called air.
+  This is in-memory transport recovery, not durable process/SIGKILL recovery.
+- Owner-offline, changed owner, terminal `body.gone`, bridge presence replacement
+  or bridge shutdown cancel rather than resume. The absolute 1..3600s deadline
+  includes outages. At most 128 job IDs are retained without eviction.
+
+## Usage
+
+    act mc_clear {body, min:{x,y,z}, max:{x,y,z}, floor, blocks:["minecraft:dirt"], deadline_s:3600}
+    pull mc_clear_status {body, job_id, cursor:0}
+    act mc_stop {body, args:{}}
+
+The CraftMax hello guide teaches this one-job path rather than asking a model to
+invent hundreds of 96-cell calls. Ambiguous region, floor or filter still needs
+owner clarification; there is no regex intent router or live model dependency.
+
+## Qualification
+
+Offline:
+
+    npm --prefix driver ci
+    npm --prefix connector ci
+    node --test connector/test/area-clear.test.mjs connector/test/aide2.test.mjs
+
+Owned disposable Paper (no live model): enable `CRAFTMAX_CLEAR_AREA=true` and
+`CRAFTMAX_CLAIM_RADIUS=16` when starting `demo/server.sh`, load its environment,
+then run `node --test connector/paper/area-clear.test.mjs`. The reference claim
+radius defaults to 8 (the unchanged 16x16 plot); the host can configure 8..64.
+A larger region is not permission to exceed a smaller configured claim.
+
+The physical test uses a 20x10x20 region containing dirt structures and stone
+landmarks, real socket reconnect, an independent owner-packet scan and final
+RCON no-remaining-dirt check, then cancels a fresh solid patch during execution.
+The native break-time multiplier is not reduced. Throughput must be measured
+from this execution, not inferred from a start ACK or the offline 4000-cell test.

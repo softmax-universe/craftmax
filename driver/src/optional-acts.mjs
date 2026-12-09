@@ -49,13 +49,13 @@ export function validateCompositeReceipt(op, args, cells, r) {
   for (const c of e.changed) {
     const key = JSON.stringify({x:c.pos.x,y:c.pos.y,z:c.pos.z});
     if (!planned.has(key) || seen.has(key) || c.from === c.to || (op === 'mc.clear_area'
-      ? air(c.from) || !air(c.to)
+      ? air(c.from) || !air(c.to) || (args.blocks && !args.blocks.includes(c.from))
       : !air(c.from) || c.to !== args.block)) invalidReceipt();
     seen.add(key);
   }
   for (const s of e.skipped) {
     const key = JSON.stringify({x:s.pos.x,y:s.pos.y,z:s.pos.z});
-    if (!planned.has(key) || seen.has(key) || (op === 'mc.clear_area' ? s.code === 'occupied' : s.code === 'already_air')) invalidReceipt();
+    if (!planned.has(key) || seen.has(key) || (op === 'mc.clear_area' ? s.code === 'occupied' || (s.code === 'filtered' && !args.blocks) : s.code === 'already_air' || s.code === 'filtered')) invalidReceipt();
     seen.add(key);
   }
   // Changed and skipped arrays interleave in plan order. Their union must
@@ -143,6 +143,7 @@ export async function executeOptional(connector, body, op, args, { readBlock, de
       if (remaining() < 1000) return timeout();
       if (!resource(current)) throw new Error('readBlock must return a known resource ID, never omitted/unknown air');
       if (primitive === 'mc.dig' && air(current)) { skip(pos, 'already_air'); continue; }
+      if (primitive === 'mc.dig' && args.blocks && !args.blocks.includes(current)) { skip(pos, 'filtered'); continue; }
       if (primitive === 'mc.place' && !air(current)) { skip(pos, 'occupied'); continue; }
       const actionArgs = primitive === 'mc.dig' ? { ...pos, expectedBlock: current } : { ...pos, block: args.block };
       const response = await connector.act(primitive, body.body, actionArgs, { deadline_s: Math.floor(remaining() / 1000) });

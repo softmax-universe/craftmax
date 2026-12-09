@@ -31,6 +31,17 @@ class AreaWorkTest {
         }
         void submit(Action a){runner.submit(a,results::add);} void tick(int n){for(int i=0;i<n;i++){now+=50;runner.tick();}}
     }
+    @Test void filteredClearPreservesUnselectedStructuresAndReportsEveryCell(){
+        World w=new World();
+        w.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");
+        w.world.put(new AreaWork.Cell(1,1,0),"minecraft:stone");
+        var args=new LinkedHashMap<String,Object>(box(0,1,0,1,1,0));
+        args.put("blocks",List.of("minecraft:dirt"));
+        w.submit(action("mc.clear_area",args));w.tick(12);
+        assertEquals("minecraft:stone",w.world.get(new AreaWork.Cell(1,1,0)));
+        assertEquals(1,w.count);
+        assertEquals(List.of(Map.of("pos",Map.of("x",1,"y",1,"z",0),"code","filtered")),w.results.getFirst().evidence().get("skipped"));
+    }
     @Test void plannerBoundsBeforeAllocationAndOrdersTopDown(){
         var p=AreaWork.plan(action("mc.clear_area",box(1,2,1,0,1,0)));
         assertEquals(new AreaWork.Cell(0,2,0),p.getFirst());assertEquals(new AreaWork.Cell(1,1,1),p.getLast());

@@ -151,6 +151,13 @@ public final class AreaWork {
                 if (r != null) return r;
                 fastSkips++; continue;
             }
+            // Filter only after the ordinary claim/reach/visibility observation
+            // gate; excluded structures are observed, never damaged or credited as digs.
+            if(action.op().equals("mc.clear_area") && action.args().get("blocks") instanceof List<?> filter && !filter.contains(current)) {
+                Result r = skip(cell,"filtered",active);
+                if (r != null) return r;
+                fastSkips++; continue;
+            }
             if(!dig && !air) {
                 Result r = skip(cell,"occupied",active);
                 if (r != null) return r;

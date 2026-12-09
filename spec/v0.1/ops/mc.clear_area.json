@@ -58,6 +58,16 @@
           "type": "integer",
           "minimum": -30000000,
           "maximum": 30000000
+        },
+        "blocks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "../defs.json#/$defs/resource_id"
+          },
+          "description": "Optional exact block allowlist; other observed blocks are skipped as filtered. Ordinary claim/reach/visibility gates apply before any read."
         }
       }
     },
@@ -93,7 +103,28 @@
               "$ref": "../defs.json#/$defs/changed"
             },
             "skipped": {
-              "$ref": "../defs.json#/$defs/skipped"
+              "type": "array",
+              "maxItems": 96,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "pos",
+                  "code"
+                ],
+                "properties": {
+                  "pos": {
+                    "$ref": "../defs.json#/$defs/pos"
+                  },
+                  "code": {
+                    "enum": [
+                      "not_in_claim",
+                      "already_air",
+                      "filtered"
+                    ]
+                  }
+                }
+              }
             },
             "completed": {
               "$ref": "../defs.json#/$defs/completed"

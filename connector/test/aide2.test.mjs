@@ -85,6 +85,34 @@ async function setup(t, options = {}) {
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
 
+test('recorded whole-clear tool reply starts one job, polls real progress and preempts through public bridge', async t => {
+  const {r,e,b}=await setup(t);
+  // Recorded tool selection, no live model and no intent regex. The discovered
+  // catalog itself must teach one whole-region job rather than manual boxes.
+  event(e,'body.appeared',p=>{p.data.capabilities.ops=['mc.clear_area','mc.stop','mc.query','mc.goto'];});
+  await until(()=>requests(r).at(-1)?.params.actuators.some(a=>a.name==='mc_clear')&&b.ready);
+  const catalog=requests(r).at(-1).params;
+  assert.match(catalog.guide,/mc_clear ONCE/);
+  const tool=catalog.actuators.find(a=>a.name==='mc_clear');assert.ok(tool);
+  const recorded={body:bodyId(1),min:{x:0,y:78,z:0},max:{x:19,y:87,z:19},floor:77,blocks:['minecraft:dirt']};
+  assert.equal(new Ajv({strict:false}).compile(tool.args)(recorded),true);
+  const held=[];
+  e.respond=(ws,m)=>{
+    if(m.method==='mc.clear_area'){held.push({ws,m});return;}
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'stopped',note:'',evidence:{cancelled:null}}}));
+  };
+  const start=await r.request('act',{actuator:'mc_clear',args:recorded});
+  const s=start.result.result;assert.equal(s.total,4000);assert.equal(s.cells_done,0);assert.equal(s.done,false);
+  await until(()=>held.length===1);
+  const blocked=await r.request('act',{actuator:'mc_goto',args:args({x:1,y:78,z:1})});
+  assert.equal(blocked.error.data.code,'busy');
+  const stop=await r.request('act',{actuator:'mc_stop',args:args()});
+  assert.equal(stop.result.result.result.code,'stopped');
+  const status=await r.request('pull',{sensor:'mc_clear_status',args:{body:recorded.body,job_id:s.job_id}});
+  assert.equal(status.result.value.status,'cancelled');assert.equal(status.result.value.cells_done,0);
+  assert.equal(b.clears.active(recorded.body),false);
+});
+
 test('mc_recipe is local, read-only, available without bodies, and uses normal duplicate-ID custody', async t => {
   const { r, e, c, b } = await setup(t);
   const before = e.applications.length;
@@ -280,7 +308,7 @@ test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration
   assert.throws(() => relayURL('https://platform.example', '../escape'));
   const { c, r } = await setup(t);
   const reg = requests(r).at(-1).params;
-  assert.deepEqual(reg.sensors.map(s => s.name), ['mc_state', 'mc_heard', 'menu_chosen', 'villager_clicked', 'body_appeared', 'body_gone', 'mc_bodies', 'mc_query', 'mc_recipe']);
+  assert.deepEqual(reg.sensors.map(s => s.name), ['mc_state', 'mc_heard', 'menu_chosen', 'villager_clicked', 'body_appeared', 'body_gone', 'mc_bodies', 'mc_query', 'mc_clear_status', 'mc_recipe']);
   assert.equal(reg.sensors[0].subscribe.reports, 'state');
   assert.deepEqual(Object.keys(reg.sensors[0].pull.args.properties), ['body']);
   assert.ok(reg.sensors.slice(1, 6).every(s => s.subscribe.reports === 'events'));
@@ -293,7 +321,7 @@ test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration
   assert.equal(ajv.compile(query.pull.args)(args({ what: 'inventory' })), true);
   assert.equal(ajv.compile(query.pull.args)(args({ what: 'xray' })), false);
   c.routes.get(bodyId(1)).capabilities.ops = opNames();
-  assert.equal(registration(c).actuators.length, opNames().length - 1);
+  assert.equal(registration(c).actuators.length, opNames().length); // wire minus query plus local mc_clear
 });
 
 test('act/pull preserve adapter receipt, validate args and never replay duplicate IDs', async t => {
