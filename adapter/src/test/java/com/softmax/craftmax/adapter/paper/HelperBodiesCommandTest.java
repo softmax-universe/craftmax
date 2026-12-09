@@ -146,6 +146,26 @@ class HelperBodiesCommandTest {
         helpers.handle(new Action("more-work","mc.goto",body,5,Map.of("x",2,"y",77,"z",0)),result::set);
         assertEquals("away_cap",result.get().code());verify(runner,never()).submit(argThat(a->a.id().equals("more-work")),any());
     }
+    @Test @SuppressWarnings("unchecked") void refusedDelegatedQueryAndCachedRetryCannotTriggerOwnerState() throws Exception {
+        var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        Object b=((Map<String,Object>)field(helpers,"bodies")).get(body);
+        ((com.softmax.craftmax.adapter.core.AwayWork)field(b,"away")).returned();
+        when(owner.isOnline()).thenReturn(true);when(owner.getWorld()).thenReturn(world);
+        bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        when(spawned.getFirst().getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
+        var endpoint=mock(Endpoint.class);when(endpoint.statePerSMax()).thenReturn(20);
+        field(helpers,"endpoint",endpoint);field(helpers,"connection",new Object());
+        var session=new com.softmax.craftmax.adapter.core.Session(helpers);
+        var action=new Action("private-query","mc.query",body,5,Map.of("what","owner"),Map.of("player","p_delegate","epoch","fixture-epoch"));
+        var results=new ArrayList<Result>();clearInvocations(owner);
+        session.submit(action,results::add);session.submit(action,results::add);
+        assertEquals(2,results.size());assertTrue(results.stream().allMatch(r->r.code().equals("authority_revoked")&&!r.evidence().containsKey("owner_snapshot")));
+        verify(owner,never()).getEyeLocation();verify(endpoint,never()).event(eq("mc.state"),anyString(),anyMap());
+        // The normal owner refresh still runs, with its unchanged cadence gate.
+        helpers.afterResult(new Action("owner-refresh","mc.query",body,5,Map.of("what","owner")));
+        verify(owner).getEyeLocation();verify(endpoint).event(eq("mc.state"),eq(body),argThat(s->((Map<?,?>)s.get("owner")).containsKey("snapshot")));
+    }
     private YamlConfiguration persisted() {
         return YamlConfiguration.loadConfiguration(directory.resolve("bodies.yml").toFile());
     }

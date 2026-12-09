@@ -256,7 +256,7 @@ final class FabricRuntime implements ActionHandler {
     @Override public void refused(Action a,Result refusal,Consumer<Result> done) {
         FabricBody b=bodies.get(a.body()); audit.finish(a,b==null?null:b.ownerId(),sessionId,refusal,done);
     }
-    @Override public void afterResult(Action a) { FabricBody b=bodies.get(a.body()); if(b!=null) state(b); }
+    @Override public void afterResult(Action a) { FabricBody b=bodies.get(a.body()); if(b!=null && a.delegation().isEmpty()) state(b); }
     void tick() {
         assertThread(); ticks++;
         for(FabricGolemRig rig:List.copyOf(retiredRigs)){retiredRigs.remove(rig);rig.close();}

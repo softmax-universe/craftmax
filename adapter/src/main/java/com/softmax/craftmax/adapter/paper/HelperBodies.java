@@ -413,7 +413,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     @Override public void afterResult(Action action) {
         Body b = bodies.get(action.body());
-        if (b != null) state(b);
+        if (b != null && action.delegation().isEmpty()) state(b); // Delegates cannot trigger private owner observations; periodic state is independent.
     }
     void tick() {
         if (voice != null) voice.prune();
