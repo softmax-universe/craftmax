@@ -51,3 +51,4 @@
 - `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite/retains source+JSON hashes; `ops/load/run.sh --scenario alerts`; `node --test ops/oncall/docs.test.mjs`; owned Paper `CRAFTMAX_ONCALL_PAPER=1 node --test ops/oncall/kill-all.test.mjs`.
 
 - Custody: `minds/memory/custody.README.md`. Status/stock bypass accept/drain; synchronous stock only (query also emits state). Reconnect/resume request fresh state. Controls fence epochs/outbox before stop; recheck after reentrant authorization.
+- Owner-offline custody stops every family and requires explicit resume. Confirmed cancel releases family context ownership while retaining the cancelled ledger/consumed IDs; test cross-family successors, not only same-kind jobs.

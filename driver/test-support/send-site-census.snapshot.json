@@ -20060,9 +20060,9 @@
   },
   "minds/memory/custody.js": {
     "classification": "legacy-callback",
-    "executableSignature": "1ed12eb8c0556580bcc3f13da6a6c1feac014be8415e3d5868f750d56ef19bdc",
-    "callsSignature": "d471c6d4b5686435091c3117564b967fe8fb0cccad95860878f9d133f94df6d1",
-    "callCount": 69,
+    "executableSignature": "cffbfe6eae7f2f840f7cb45e889f358ece8b07d744811f3bcaaaa31f12940fc5",
+    "callsSignature": "29ba4675a0e7e2a5594a206dbea2fb91b36fbb03d5a88a95356c9df8e722e545",
+    "callCount": 73,
     "sendSites": [],
     "imports": [
       {

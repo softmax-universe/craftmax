@@ -39,6 +39,19 @@ test('status and stock queries neither admit nor mutate active/paused goal, ledg
   assert.equal(reads(),2);assert.throws(()=>host.status('p_stranger'),/owner/);
   await assert.rejects(host.stock('p_stranger'),/owner/);
 });
+test('owner loss fences pending grounding and requires explicit observed resume',async t=>{
+  const {host,c,connector,ep}=setup(t);host.admit('p_owner',c.context,c.event.payload);
+  const goal=host.status('p_owner').goal;let reply;
+  const pending=host.admitGrounded('p_owner',()=>new Promise(r=>{reply=r;}),c.context);
+  const observe=data=>connector.emit('notification',{message:{method:'mc.state',params:{body,data}}});
+  observe({...ep.state(),owner:{...ep.state().owner,online:false}});await host.drain();
+  assert.equal(host.status('p_owner').status,'interrupted');assert.deepEqual(host.status('p_owner').goal,goal);
+  const before=host.snapshot();reply({...c.event.payload,id:'late-after-owner-loss'});
+  assert.deepEqual(await pending,{disposition:'superseded'});assert.deepEqual(host.snapshot(),before);
+  observe(ep.state());await host.drain();assert.equal(ep.mutations.length,0);
+  host.resume('p_owner');await host.drain();observe(ep.state());await host.drain();
+  assert.equal(host.status('p_owner').status,'done');assert.equal(ep.mutations.length,2);
+});
 test('route loss is interrupted, a new generation requires fresh state, old model replies never enqueue',async t=>{
   const {host,c,connector,ep}=setup(t);host.admit('p_owner',c.context,c.event.payload);
   let reply;const pending=host.admitGrounded('p_owner',()=>new Promise(r=>{reply=r;}),c.context);

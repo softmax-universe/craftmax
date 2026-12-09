@@ -5,7 +5,7 @@ const copy = structuredClone;
 const terminal = new Set(['done','unsupported','cancelled']);
 const suspended = new Set(['paused','cancelled']);
 const validState = p => p && ['x','y','z'].every(k=>Number.isFinite(p.pos?.[k]))
-  && typeof p.owner?.online === 'boolean';
+  && p.owner?.online === true;
 
 /** Trusted host API, not a raw owner/model/wire event surface. Same exclusive
  * writer, durable root, authority and old-route retirement contract as recovery.js.
@@ -51,7 +51,14 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
       } else next.custody.reason = {code:'stop_unconfirmed'};
       return next;
     }
-    const next = super.reduce(s,e), j=next.core.job;
+    // Confirmed cancellation releases controller ownership for a fresh trusted
+    // family context, not the cancelled ledger or consumed IDs. Do not weaken
+    // the legacy dispatcher's occupied-job guard for paused or blocked work.
+    const released = s.custody?.status==='cancelled' && !s.custody.stopId && !s.outbox.length
+      && !s.core.stop && !s.core.inFlight && ['build.context','haul.context','resume.context'].includes(e.kind);
+    const next = super.reduce(released ? {...s,core:{...s.core,job:null}} : s,e);
+    if(released)next.core.job=copy(s.core.job);
+    const j=next.core.job;
     if (!j) return next;
     const old=s.custody;
     if (j.id !== s.core.job?.id) {
@@ -102,6 +109,13 @@ export class CustodiedJobRuntime extends ObservedJobRuntime {
     const s=this.snapshot();
     if (this.poisoned || !this.connected) throw Error('fresh authenticated route required');
     if (suspended.has(s.custody?.status) || s.custody?.status==='blocked') return s;
+    // Owner loss revokes the whole retained-goal host, including families whose
+    // legacy reducers do not consume owner presence. Return alone is not resume.
+    if (payload?.owner?.online===false && s.core.job && !terminal.has(s.custody?.status)) {
+      if(s.custody?.status==='interrupted')return s;
+      this.awaitingState=null;
+      return this.live({kind:'custody.control',body:s.helperId,payload:{status:'interrupted'}});
+    }
     if (this.awaitingState) {
       if (!validState(payload)) return s;
       const admission=this.awaitingState;this.awaitingState=null;

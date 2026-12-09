@@ -211,3 +211,28 @@ test('completed legacy observed checkpoint upgrades without losing terminal publ
   const next=new CustodiedJobRuntime(root,body,options);assert.equal(next.status().status,'done');
   next.connect(c.admission);await next.drain(a=>ep.apply(a));next.observe(ep.state());assert.equal(next.status().status,'done');
 });
+
+for(const kind of ['build','haul','mine','move-block','collect','come'])test(`${kind}: owner interruption retains a resumable goal`,async t=>{
+  const {rt,c,ep}=setup(t,kind),goal=rt.status().goal,epoch=rt.status().epoch;
+  rt.observe({...ep.state(),owner:{...ep.state().owner,online:false}});
+  await rt.drain(a=>ep.apply(a));
+  assert.equal(rt.status().status,'interrupted');assert.ok(rt.status().epoch>epoch);
+  assert.deepEqual(rt.status().goal,goal);
+  rt.observe(ep.state());await rt.drain(a=>ep.apply(a));
+  assert.equal(rt.status().status,'interrupted','owner return alone does not resume work');
+  rt.resume(c.admission);await settle(rt,c,ep);
+  assert.equal(rt.status().status,'done');assert.deepEqual(rt.status().goal,goal);
+});
+
+for(const from of ['build','haul','come'])for(const to of ['build','haul','come']) {
+  if(from===to)continue;
+  test(`confirmed cancel releases ${from} for fresh ${to} without reviving the old goal`,async t=>{
+    const {rt,ep}=setup(t,from),next=configuration(to),nextEp=endpoint(to);
+    const old=rt.status().goal;
+    rt.cancel();await rt.drain(a=>ep.apply(a));
+    rt.accept({body,...next.context});rt.accept({body,...next.event});
+    assert.equal(rt.status().goal.id,next.event.payload.id);
+    assert.ok(rt.snapshot().core.seenJobs.includes(old.id));
+    await settle(rt,next,nextEp);assert.equal(rt.status().status,'done');
+  });
+}
