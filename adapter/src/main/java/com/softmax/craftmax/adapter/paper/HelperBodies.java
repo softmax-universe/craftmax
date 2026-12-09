@@ -672,7 +672,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (!kill) {
                 if (all) kills.set("all", true); else for (String id : selectedIds) kills.set(id, true);
             }
-            for (Body b : selected) if (kills.killed(b.id)) b.runner.cancel("killed");
+            for (Body b : selected) if (kills.killed(b.id)) { if (previews != null) previews.cancel(b.id); b.runner.cancel("killed"); }
             throw e;
         }
         for (Body b : selected) {

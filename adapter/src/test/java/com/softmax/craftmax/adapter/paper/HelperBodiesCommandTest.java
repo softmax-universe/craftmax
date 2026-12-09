@@ -223,6 +223,9 @@ class HelperBodiesCommandTest {
         command(helpers,owner,"open","none");verify(previews).cancel(body);
         command(helpers,owner,"open","all");verify(previews,times(1)).cancel(body);
         // No server tick ran between exclusion, re-entry and these assertions.
+        clearInvocations(previews);Files.createDirectory(directory.resolve("safety.yml.tmp"));
+        assertThrows(IllegalStateException.class,()->command(helpers,owner,"release",body));
+        verify(previews).cancel(body); // Failed persistence latches kill synchronously too.
     }
     private static void pump(Queue<Runnable> tasks, java.util.function.BooleanSupplier done) throws Exception {
         long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(10);
