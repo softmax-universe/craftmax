@@ -35,7 +35,7 @@
 - Village: require recorded alternation/memory, late-reply interruption, product gate/drop custody and graph rejection of disposable hosts. Privacy stories need a no-click socket window, clicker positive control, real shown/audit match and nearby silence. Finite selection is not unconstrained prose; synthetic receipts are not Paper proof.
 
 
-- Command Deck: test real bridge shared frontend for deck/mc.heard, >64KiB internal-history interception, foreign-thread busy/message rejection and escaped boot JSON. Local admission timing is not model/Paper latency.
+- Command Deck: shared frontend, >64KiB history interception, foreign-thread rejection and escaped boot JSON. Owner preemption recordings are authored plans, not live Speaker accuracy; require retired publication rejection plus actual Paper views, distinguish shared-thread confirmation from moderated Minecraft text and Deck button controls.
 
 ## Contract and partner boundaries
 
