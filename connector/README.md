@@ -59,6 +59,10 @@ The optional trusted-approval `mc_build` local controller job and its paginated
 `mc_build_status` sensor are documented in [creative-build.README.md](creative-build.README.md).
 They use ordinary Connector acts; no server build operation or free stock is added.
 
+Owner stop/come replacement ordering and its recorded/real-harness Paper tests:
+[owner-preemption.README.md](owner-preemption.README.md). Cancel delegated work
+before stopping the body; a body Stop alone does not retire Factory producers.
+
 ### App-owned registration boundary
 
 Required invariant: CraftMax's `hello` `guide`, sensor/actuator descriptions and
