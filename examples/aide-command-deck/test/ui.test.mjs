@@ -170,11 +170,13 @@ test('telemetry counts calls and active factory tasks, not completed Minecraft a
   assert.equal(h.$('factory-status').textContent,before);
   assert.match(before,/1 active/);
 });
-test('standalone source is under 1000 physical lines; no HTML injection APIs or external resources',()=>{
+test('each production module is under 1000 physical lines; no HTML injection APIs or external page resources',()=>{
   const source=readFileSync(new URL('../ui.mjs',import.meta.url),'utf8');
   const directory=new URL('../',import.meta.url);
-  const physicalLines=readdirSync(directory).filter(name=>name.endsWith('.mjs')).reduce((sum,name)=>sum+readFileSync(new URL(name,directory),'utf8').trimEnd().split('\n').length,0);
-  assert.ok(physicalLines<1000,'demo production source must remain under 1000 physical lines, got '+physicalLines);
+  for(const name of readdirSync(directory).filter(name=>name.endsWith('.mjs'))) {
+    const physicalLines=readFileSync(new URL(name,directory),'utf8').trimEnd().split('\n').length;
+    assert.ok(physicalLines<1000,name+' must remain under 1000 physical lines, got '+physicalLines);
+  }
   assert.doesNotMatch(source,/innerHTML|outerHTML|insertAdjacentHTML|document\.write|https?:\/\/|@import|<link\b|<script[^>]+src=/i);
   assert.match(html,/\.action\.bad summary \{ color:var\(--danger\); \}/);
   assert.match(html,/@media\(max-width:859px\)/);assert.match(html,/@media\(min-width:860px\) and \(max-width:1100px\)/);

@@ -91,7 +91,8 @@ page, SSE, or voice response JSON. Speech transcripts use the same host-pinned
 `chat.send` admission as the text composer, not a second app or synthetic
 `mc.heard`. HTTP acceptance is not model completion or world success. Audio and
 helper reply text are sent to the configured audio provider; obtain consent and
-configure its retention before enabling voice. Nothing records until a hold.
+configure its retention before enabling voice. Voice starts Off: nothing records
+until you select PTT and hold, or explicitly select Duplex.
 
 Suggested mechanism: set `OPENAI_API_KEY` in the launcher's server environment
 (do not put it in argv, browser storage, or a committed file). The deck reuses
@@ -135,6 +136,48 @@ restrictions, leave the text reply available and show diagnostics.
 
 ## Verification and proof boundary
 
+### Full-duplex WebRTC
+
+The Voice selector has Off, PTT, and Duplex modes. Duplex continuously streams
+your microphone to OpenAI Realtime with echo cancellation and noise suppression;
+the live level meter shows local microphone energy. Spoken replies remain muted
+until you opt in with the TTS button. Off, hidden page, blur, page exit, lost mic,
+or a failed connection releases tracks, peer, data channel and audio context.
+There is no automatic reconnect or replay; select Duplex again to consent anew.
+
+Required invariant: barge-in interrupts speech, not Minecraft jobs. Server VAD
+drives the shared `voice-companion/duplex.mjs` reducer: local playback gain is
+zeroed immediately, `response.cancel` targets the speech response ID, and
+`output_audio_buffer.clear` discards buffered audio. The barge-in indicator reads
+“speech only”; job Stop/Cancel remains a separate, explicit chat/control action.
+New helper speech is not started while you speak, and interrupted/queued speech
+is discarded. Retained text remains available.
+
+Suggested mechanism: `POST /api/voice/session` with JSON `{"consent":true}`
+mints a 60-second OpenAI Realtime ephemeral credential server-side. The exact
+configured loopback Origin (including port) and Host are mandatory; absent,
+`null`, foreign or alternate localhost Origins are refused. Only the ephemeral
+credential enters browser memory for the fixed OpenAI WebRTC SDP endpoint;
+the permanent `OPENAI_API_KEY` never does. Duplex uses the fixed `gpt-realtime`
+session/`marin` voice from `voice-companion/provider.mjs`, not the PTT endpoint
+overrides above. Browser payloads cannot select a provider endpoint or model.
+
+The session has no action tools or autonomous responses. Shared
+`voice-companion/turns.mjs` dispatches completed transcripts once via
+`POST /api/voice/turn` into the existing live, host-pinned chat control; an
+explicit spoken Stop is an ordinary new instruction, not a VAD side effect.
+Only new projected helper replies are requested as out-of-band, verbatim speech;
+the audio model does not independently execute or confirm helper actions.
+Speech generation is model-based, not a deterministic TTS/acoustic guarantee.
+The mint credential expires after 60 seconds, while an established deck voice
+session lasts at most 15 minutes/256 turns; then select Duplex again. Server
+admission is bounded to eight live sessions, with single-use turn IDs consumed
+before async chat admission, including failures. `/api/voice/end` revokes the
+deck session; closing WebRTC stops the provider stream. All voice routes are
+`no-store`, and no permanent credential or provider error body is projected.
+
+### Offline checks
+
     node --test examples/aide-command-deck/test/*.test.mjs
     npm --prefix connector test
     AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/*.test.mjs
@@ -142,9 +185,10 @@ restrictions, leave the text reply available and show diagnostics.
 
 The default suite runs offline real HTTP/WS + real Connector/Aide2Bridge fixtures,
 safe-DOM execution tests and redaction/thread/escaping/buffer/cache regressions.
-Voice tests use mocked STT/TTS HTTP transports and browser media/audio APIs,
-including release-before-permission, abort/late-result, bounds, mute and replay
-controls. They do not prove live provider recognition quality or physical mic/
+Voice tests use mocked STT/TTS/Realtime HTTP transports and browser media/audio
+APIs, including VAD speech-only cancellation, once-only transcripts during pending
+admissions, delayed permission/session responses, exact Origin, bounds, meter,
+mute, serial audio drain, and cleanup controls. They do not prove live provider recognition quality or physical mic/
 speaker acoustics, and require no inference credentials or network provider.
 Timing assertions measure local chat admission (<15ms) and warmed loopback direct
 admission (<50ms), not Speaker inference or Paper completion; host load affects
