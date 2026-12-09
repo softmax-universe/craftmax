@@ -109,6 +109,7 @@ test('empty and over-96 selections refuse without stale region; reconnect and cl
   assert.ok(!('region' in await heard(f)));
   await select(f,[0,77,0],[1,77,1]);
   f.c.close();await f.c.whenClosed();f.c=await connector();
+  await f.c.next(m=>m.method==='body.appeared' && m.params.body===f.body);
   assert.ok(!('region' in await heard(f)));
   await select(f,[0,77,0],[1,77,1]);
   await f.r.run('tp Owner 0 78 0');await until(()=>f.o.bot.entity.position.x<1);
