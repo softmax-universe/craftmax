@@ -59,6 +59,10 @@ The optional trusted-approval `mc_build` local controller job and its paginated
 `mc_build_status` sensor are documented in [creative-build.README.md](creative-build.README.md).
 They use ordinary Connector acts; no server build operation or free stock is added.
 
+Owner stop/come replacement ordering and its recorded/real-harness Paper tests:
+[owner-preemption.README.md](owner-preemption.README.md). Cancel delegated work
+before stopping the body; a body Stop alone does not retire Factory producers.
+
 ### App-owned registration boundary
 
 Required invariant: CraftMax's `hello` `guide`, sensor/actuator descriptions and
@@ -195,6 +199,19 @@ Act accepts canonical `{body, deadline_s, args}` or unambiguous flat
 `{body, ...actionArgs}`; omitted `deadline_s` defaults to 30 seconds. Explicit
 invalid deadlines and mixed flat/nested fields are rejected. The normalized
 request must pass the unchanged strict wire schema before dispatch.
+For structure clearing, pull `mc_query` with `args:{what:"ground"}` from an open
+column beside the structure. Its nullable `ground:{pos,block}` is the first visible
+solid cell within 16 blocks below the helper feet voxel, in the same X/Z column,
+loaded and claimed only. A roof sample is not natural ground. Confirm the surface
+against neighbouring floor observations, or ask the owner if null/ambiguous/uneven.
+Set `mc_clear_area` box bottom to surface+1 AND `floor_y` to the surface block Y.
+Keep that floor fixed through all chunks; never lower it as the helper descends.
+The adapter excludes cells `y <= floor_y` before reads, approaches or dig creation.
+The original box still must fit 96 cells; receipts cover eligible cells only.
+Do not substitute collect/unbounded dig for clearing structures. Excavation needs
+explicit owner intent and a separately confirmed lower bound. These are app-owned
+hello/schema instructions; no Minecraft code or prompts belong in the harness.
+
 `mc_query` pull still requires the complete canonical wire arguments:
 
     act  {"actuator":"mc_stop","args":{"body":"h_00000001","deadline_s":10,"args":{}}}

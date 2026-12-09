@@ -29,7 +29,7 @@ test('hello alone teaches generic consumers grounding, sensor access and receipt
   assert.equal(sensor(reg, 'mc_query').subscribe, undefined);
   assert.equal(actuator(reg, 'mc_query'), undefined);
   contains(sensor(reg, 'mc_query').description, ['{body, deadline_s, args: {what: "inventory"}}']);
-  for (const item of reg.actuators) {
+  for (const item of reg.actuators.filter(a => !['mc_clear'].includes(a.name))) {
     contains(item.description, ['discovered live body', 'advertises this operation', 'never guess IDs']);
     for (const branch of item.args.anyOf ?? [item.args]) {
       contains(branch.properties.body.description, ['h_...', 'Never guess', 'ambiguous']);
@@ -47,6 +47,17 @@ test('box composites teach part plans for figures and honest partial-build repor
       'receipt is not done', 'skipped cells', 'never describe the result as the requested figure']);
   }
   assert.ok(!actuator(reg, 'mc_goto').description.includes('part plan'), 'build guidance stays on box composites');
+});
+
+test('structure clearing teaches observed and fixed protected floor in app-owned hello', () => {
+  const reg=registration(connector());
+  for(const text of [reg.guide,actuator(reg,'mc_clear_area').description,sensor(reg,'mc_query').description])
+    contains(text,['what: "ground"','ground.pos.y','surface+1','floor_y','never lower it',
+      'null means unknown','ask the owner','roof','Do not substitute mc_collect']);
+  const ajv=new Ajv({strict:false});
+  const clear=ajv.compile(actuator(reg,'mc_clear_area').args);
+  assert.ok(clear({body:'h_1',x:1,y:77,z:1,x2:3,y2:79,z2:3,floor_y:76}));
+  assert.ok(!clear({body:'h_1',x:1,y:77,z:1,x2:3,y2:79,z2:3,floor_y:76.5}));
 });
 
 test('follow and reply descriptions teach start versus completion and actual shown text', () => {
@@ -122,6 +133,7 @@ test('registration is deterministic, isolated from caller mutation and free of i
   assert.doesNotMatch(encoded, /"\$ref"/);
   const offline = registration({ routes: new Map() });
   assert.deepEqual(offline.actuators, []);
-  assert.equal(offline.guide, registration(connector()).guide);
+  assert.doesNotMatch(offline.guide,/mc_clear ONCE/);
+  assert.match(registration(connector()).guide,/mc_clear ONCE/);
   assert.ok(sensor(offline, 'mc_query').pull);
 });

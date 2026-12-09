@@ -35,6 +35,10 @@ public final class AreaWork {
         long dx=maxX-minX+1,dy=maxY-minY+1,dz=maxZ-minZ+1;
         if(dx>cap || dy>cap || dz>cap || dx*dy*dz>cap || maxX>30000000 || maxZ>30000000 || maxY>2047)
             throw new IllegalArgumentException("invalid " + cap + "-cell envelope");
+        // Keep the original volume bound; a floor cannot admit an oversized request.
+        // Exclude protected cells before reads, approaches, or primitive creation.
+        if(action.op().equals("mc.clear_area") && a.containsKey("floor_y"))
+            minY=Math.max(minY,(long)n(a,"floor_y")+1);
         List<Cell> cells=new ArrayList<>();
         for(long cy=minY;cy<=maxY;cy++) for(long cx=minX;cx<=maxX;cx++) for(long cz=minZ;cz<=maxZ;cz++)
             if(!hollow || cx==minX || cx==maxX || cy==minY || cy==maxY || cz==minZ || cz==maxZ)
@@ -50,12 +54,21 @@ public final class AreaWork {
     private int cursor;
     private BlockWork block;
     private FlightStepper approach;
-    private int approachedCursor = -1;
+    private int approachedCursor = -1, approachOffset;
     private Object held;
     private boolean hasHeld;
     public AreaWork(BodyPort body,Action action) {
         this.body=body;this.action=action;
         cells=action.op().equals("mc.collect")?null:plan(action, body.maxAreaCells());
+        // Clear begins at the explicitly supplied first corner of each bounded
+        // strip. This also lets the host reverse alternate layers without a
+        // return flight; other composites retain their existing order.
+        if (action.op().equals("mc.clear_area")) {
+            int x=n(action.args(),"x"),z=n(action.args(),"z");
+            cells=cells.stream().sorted(Comparator.<Cell>comparingInt(c->-c.y())
+                .thenComparingDouble(c->Math.pow(c.x()-x,2)+Math.pow(c.z()-z,2))
+                .thenComparingInt(Cell::x).thenComparingInt(Cell::z)).toList();
+        }
     }
     /** Same visible, bounded snapshot as required mc.query; no hidden search/navigation. */
     @SuppressWarnings("unchecked")
@@ -88,15 +101,25 @@ public final class AreaWork {
     }
     private Vec3 findApproachSpot(Cell cell) {
         int[][] offsets = {
-            {0,2,0},{0,1,0},{1,1,0},{-1,1,0},{0,1,1},{0,1,-1},
+            {0,1,0},{2,0,0},{-2,0,0},{0,0,2},{0,0,-2},
+            {0,2,0},{1,1,0},{-1,1,0},{0,1,1},{0,1,-1},
             {2,1,0},{-2,1,0},{0,1,2},{0,1,-2},{1,2,0},{-1,2,0},{0,2,1},{0,2,-1},
             {2,0,0},{-2,0,0},{0,0,2},{0,0,-2},{0,-2,0}
         };
-        for (int[] o : offsets) {
+        if (approachedCursor != cursor) { approachedCursor = cursor; approachOffset = 0; }
+        while (approachOffset < offsets.length) {
+            int[] o = offsets[approachOffset++];
             Vec3 p = new Vec3(cell.x() + 0.5 + o[0], cell.y() + 0.1 + o[1], cell.z() + 0.5 + o[2]);
             if (body.canRoam(p) && !body.blocked(p)) return p;
         }
         return null;
+    }
+    private boolean startApproach(Cell cell) {
+        if (body.walks()) return false;
+        Vec3 spot = findApproachSpot(cell);
+        if (spot == null) return false;
+        approach = new FlightStepper(spot, 0.8, 0.2, 40);
+        return true;
     }
     public Result tick(long now,BooleanSupplier active) {
         if(cells==null) collectSnapshot();
@@ -133,17 +156,10 @@ public final class AreaWork {
             Map<String,Object> args=new LinkedHashMap<>(cell.wire());
             Action primitive=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
             String observationGate=body.blocks().observeCheck(primitive);
-            if ("out_of_reach".equals(observationGate) && !body.walks() && approachedCursor != cursor) {
-                Vec3 cellCenter = new Vec3(cell.x() + 0.5, cell.y() + 0.5, cell.z() + 0.5);
-                if (body.position().distance(cellCenter) > 1.5) {
-                    Vec3 spot = findApproachSpot(cell);
-                    if (spot != null) {
-                        approachedCursor = cursor;
-                        approach = new FlightStepper(spot, 0.8, 1.5, 40);
-                        return null;
-                    }
-                }
-            }
+            // A collision-free pose does not imply line of sight. Try each
+            // bounded candidate once, then re-run the ordinary observation gate
+            // at the actual arrival pose; never credit an unseen cell.
+            if ("out_of_reach".equals(observationGate) && startApproach(cell)) return null;
             if(observationGate!=null) return new Result("failed","interrupted",observationGate,evidence());
             String current=body.blocks().block(primitive);
             if(action.op().equals("mc.collect") && !action.args().get("block").equals(current))
@@ -151,6 +167,13 @@ public final class AreaWork {
             boolean air=Set.of("minecraft:air","minecraft:cave_air","minecraft:void_air").contains(current);
             if(dig && air) {
                 Result r = skip(cell,"already_air",active);
+                if (r != null) return r;
+                fastSkips++; continue;
+            }
+            // Filter only after the ordinary claim/reach/visibility observation
+            // gate; excluded structures are observed, never damaged or credited as digs.
+            if(action.op().equals("mc.clear_area") && action.args().get("blocks") instanceof List<?> filter && !filter.contains(current)) {
+                Result r = skip(cell,"filtered",active);
                 if (r != null) return r;
                 fastSkips++; continue;
             }
@@ -162,17 +185,7 @@ public final class AreaWork {
             args.put(dig?"expectedBlock":"block",dig?current:action.args().get("block"));
             primitive=new Action(action.id(),primitive.op(),action.body(),action.deadlineS(),args);
             String gate=body.blocks().check(primitive,null);
-            if ("out_of_reach".equals(gate) && !body.walks() && approachedCursor != cursor) {
-                Vec3 cellCenter = new Vec3(cell.x() + 0.5, cell.y() + 0.5, cell.z() + 0.5);
-                if (body.position().distance(cellCenter) > 1.5) {
-                    Vec3 spot = findApproachSpot(cell);
-                    if (spot != null) {
-                        approachedCursor = cursor;
-                        approach = new FlightStepper(spot, 0.8, 1.5, 40);
-                        return null;
-                    }
-                }
-            }
+            if ("out_of_reach".equals(gate) && startApproach(cell)) return null;
             if(gate!=null) return new Result("failed","interrupted",gate,evidence());
             block=new BlockWork(body.blocks(),primitive,now);
         }
@@ -182,6 +195,11 @@ public final class AreaWork {
         if(!result.status().equals("done")) return new Result("failed","interrupted",result.note(),evidence());
         changed.addAll((List<?>)result.evidence().get("changed"));
         if(result.evidence().containsKey("held")) {held=result.evidence().get("held");hasHeld=true;}
-        block=null;cursor++;return completion();
+        block=null;cursor++;
+        Result done=completion();
+        // Start the next protected dig on this commit tick rather than paying
+        // an extra idle tick per block. BlockWork durations are >=1ms, so this
+        // tail call cannot commit a second block or recurse again at `now`.
+        return done!=null ? done : tick(now,active);
     }
 }

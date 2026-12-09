@@ -1,4 +1,5 @@
 # CraftMax project notes
+- Clearing: `mc.query ground` reports local visible support, not natural terrain; structure clears fix `floor_y` at the confirmed surface and begin at surface+1. Minecraft guidance stays in CraftMax hello, never the generic harness.
 - Minecraft-specific v4/deck integration oracles live in `connector/{test/harness-boundary.test.mjs,paper/command-deck.md}`; the harness has only generic tools and its own CI boundary policy.
 - Usage: `minds/model-port/USAGE.md`; JSONL/metrics, null unknowns, no replay changes. Village zero/unknown/stale presence pauses.
 
@@ -11,13 +12,14 @@
 - Evidence: reference≠production, fixture≠physical/scale, census/coverage≠execution, replay/prefix≠world. Never regenerate recordings to mask drift. Operations `worker.md`; client proof `judge.md`, `docs/evidence/client-adapter/`.
 - Owner movement: mc.state data.owner.player is authoritative (legacy omission allowed); follow player and coordinate-free goto default to body owner. Explicit non-owner IDs still reject. Recorded connector replay proves tool plumbing, not live speaker accuracy.
 - Hello/tickets: `connector/README.md`; advertised pulls only.
-- Hello/tickets: `connector/README.md`; advertised pulls only. Command Deck: `examples/aide-command-deck/README.md`, single craftmax frontend/thread; local admission is not completion.
+- Hello/tickets: `connector/README.md`; advertised pulls only. Command Deck: `examples/aide-command-deck/README.md`, single craftmax frontend/thread; local admission is not completion. Duplex VAD cancels speech only, never jobs; Realtime has no action tools.
 
 ## Safety, bodies and fixtures
 
 - Replies #71: `minds/reply-filter/README.md`, `minds/replies/`. Strict default/minors, adult heuristic opt-in, adapter moderation mandatory. Connector/driver/raw `OwnerTextGate` mandatory: atomic menus/current-click villagers, shared fsynced owner drop/uncertainty hashes. AgentSession authenticated context; private job hosts preserve semantic provenance/claims/reach/recorded+scripted ports. Physical cancellation binds session/body generation independently of speech; SDK final admission only restricts. AST/import census fences effects/legacy reachability.
 - Direct builds serialize restock/exact shortages; close/custody loss fences polls. Wire237 cases/class,219 lines/0unsafe; away/recovery/give lifecycles/remaining IDs/full rates open (`evals/replies/STORY-MAP.md`). Story map requires product readiness+both classes; `--inventory` schema-only. Legacy away/basement/team deferred; GOL03 private guard.
 - Adapter persistence: plugin `bodies.yml/classes.yml/safety.yml/opening.txt/actions.jsonl/villagers.yml/moderation.yml`. Never bypass moderation/owner-only delivery/killed latches; disconnect cancels without replay. Menu slot26 adapter Stop; villager click/say session-bound monotonic tokens; `/helper open` exclusion cancels in place (`switched_off`).
+- Owner-menu Stop: emit `body.stopped` (`owner_stop`, UUID `stop_epoch`) before runner cancellation receipts; rotate even idle/disconnected. `owner.stop_epoch` in appeared/state is stable across reconnect, new on body incarnation; runtime `mc.stop` does not rotate it.
 - Helper UX: permission-aware `/helper help`/Tab, configured spawn spelling/empty allowlist rejects; `HelperBodies` authorization/staff-only. `./gradlew test --tests '*HelperCommandTest'`.
 - Setup `AGENTS.md`, `docs/demo/`; conformance `driver/conformance/`, proxy `driver/src/faultproxy.mjs`; Fabric `adapter/fabric/README.md`, `demo/fabric-server.md`; survival `docs/survival-body-ops.md`; kit `demo/kit-selftest.md`.
 - Away: `minds/away/README.md`; current OWN17 `product-away` full replay, historical `reference-away` durable projection. Stop/summary/no stale outbox; product custody #296/#71. Fixture #30 `/helper away on|off` persistent opt-in; disconnect/tick/protection fences, offline claim-only movement,15min/100admissions. Restart without live protection actor fails closed until owner returns; no fixture job-resume/summary claim (#56/#57).
@@ -42,7 +44,11 @@
 - Required `mc.give` supersedes #180 unsupported-only deferral: implicit owner/count1..64/done+given `evidence.item`+given; David authorized public contract, Softmax owns it, physical qualification separate. Optional #26 `collect/clear/fill/blueprint` protected AreaWork/BlockWork, no auto-navigation; trusted claim/visibility reads for fallback, collect required query/dig. Owned Paper `--suite optional` restarts; do not conflate optional composites with required give.
 - Replay limits: full shard checkpoint pre-effect/recorded time+replies+receipts/no metrics key. OWN11 wall+nested core, not script; OWN18 parent spans killed children with real init/pre-effect fsync+ACK; OWN22 nested direct+alias/private tapes. None proves world delivery. `ops/report/README.md` owns private joins/digests/projected-result validation/bulk escaping/full36k latency; never unhash text.
 
+- Creative design CB-1: `minds/design/README.md`; bounded JSON geometry/artifact + four offline PNG views. Drafts confer no stock/approval/buildability; `toBuildParams` reuses typed validation. Recorded six-figure rubric/goldens are not live-model or Paper evidence.
+
 ## Suggested mechanisms
+
+- Pip E2E: `evals/pip-e2e/README.md` owns six NL scenarios, live AIDE2/Paper capture, independent Claude scorecards and deduplicated repair issues. Fresh host-provisioned AIDE workspace per scenario; fixture provenance never qualifies live behavior or files tickets. Missing HUD/spend remains unknown.
 
 - Landing/CI/DAG: `OPTIMIZE.md` §§1,3–4, `.repopt/repo-loop.yaml`. After loop/idea/spec edits: `repopt doctor . --run-probes --quiz`. Friction/accounting/holds/fix-main ownership/exact-worker skills: `session-gotchas.md`; repo-manager never `raise_caps`.
 - Regression #70 `evals/gate/README.md`: `bash scripts/check.sh fast` offline always; full384 fresh owned Paper on non-prose/unknown diffs; known prose-only cheap success, main protection/demo require physical gate. `demo/kit.sh --selftest`: fixture outside archive; border external `CRAFTMAX_MESH_MANIFEST`, warm Velocity assets at image build/fresh mesh worlds from asset-only caches per variant/retain logs; never package launchers or excuse extra failing suite.

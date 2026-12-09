@@ -4,6 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-cert
 WORKDIR /source
 COPY adapter adapter
 COPY spec spec
+COPY minds/core/build-palette.json minds/core/build-palette.json
 COPY demo/jdk.sh demo/server.sh demo/mesh.sh demo/validate-bind.py demo/
 RUN demo/jdk.sh home > /jdk-home
 RUN JAVA_HOME="$(cat /jdk-home)" adapter/gradlew -p adapter --no-daemon jar -x test && \

@@ -17,13 +17,13 @@ async function bounded(response,limit) {
   finally {await reader.cancel().catch(()=>{});}
   return Buffer.concat(parts);
 }
-export function openAIProvider({key,fetchImpl=fetch}) {
+export function openAIProvider({key,fetchImpl=fetch,config=sessionConfig}) {
   if(typeof key!=='string'||!key.length)throw Error('server OPENAI_API_KEY required');
   const post=(path,body)=>fetchImpl('https://api.openai.com/v1/'+path,{method:'POST',redirect:'error',
     headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15_000)});
   return {
     async mint() {
-      const data=JSON.parse(await bounded(await post('realtime/client_secrets',{expires_after:{anchor:'created_at',seconds:60},session:sessionConfig()}),65536));
+      const data=JSON.parse(await bounded(await post('realtime/client_secrets',{expires_after:{anchor:'created_at',seconds:60},session:config()}),65536));
       if(typeof data.value!=='string'||!data.value.length||!Number.isFinite(data.expires_at))throw Error('invalid provider session');
       return {value:data.value,expires_at:data.expires_at};
     },

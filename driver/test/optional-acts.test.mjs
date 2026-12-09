@@ -22,13 +22,30 @@ const execute = (f, op, args, options = {}) => executeOptional(f.connector, f.bo
 test('planner normalizes inclusive corners and orders clear top-down vs fill bottom-up', () => {
   const a = { x: 1, y: 65, z: 1, x2: 0, y2: 64, z2: 0 };
   assert.deepEqual(planOptional('mc.clear_area', a), [
-    { x: 0, y: 65, z: 0 }, { x: 0, y: 65, z: 1 }, { x: 1, y: 65, z: 0 }, { x: 1, y: 65, z: 1 },
-    { x: 0, y: 64, z: 0 }, { x: 0, y: 64, z: 1 }, { x: 1, y: 64, z: 0 }, { x: 1, y: 64, z: 1 },
+    { x: 1, y: 65, z: 1 }, { x: 0, y: 65, z: 1 }, { x: 1, y: 65, z: 0 }, { x: 0, y: 65, z: 0 },
+    { x: 1, y: 64, z: 1 }, { x: 0, y: 64, z: 1 }, { x: 1, y: 64, z: 0 }, { x: 0, y: 64, z: 0 },
   ]);
   assert.deepEqual(planOptional('mc.fill_area', { ...a, block: dirt }).map(p => p.y), [64,64,64,64,65,65,65,65]);
   assert.equal(planOptional('mc.clear_area', { ...box, x2: 95 }).length, 96);
   assert.throws(() => planOptional('mc.clear_area', { ...box, x2: 96 }), { code: 'invalid_region' });
   assert.throws(() => planOptional('mc.collect', box), /unsupported/);
+});
+
+test('floor excludes ground before reads or primitive dispatch, including reversed corners', async () => {
+  const args = {x:0,y:78,z:0,x2:0,y2:75,z2:0,floor_y:76};
+  assert.deepEqual(planOptional('mc.clear_area',args),[{x:0,y:78,z:0},{x:0,y:77,z:0}]);
+  const f=fixture();
+  const r=await execute(f,'mc.clear_area',args,{readBlock:async p=>{
+    assert.ok(p.y>76,'protected cells must not be read');return 'minecraft:stone';
+  }});
+  assert.equal(r.evidence.completed,2);assert.ok(f.calls.every(c=>c.args.y>76));
+  assert.deepEqual(planOptional('mc.clear_area',{...args,floor_y:78}),[]);
+  assert.throws(()=>planOptional('mc.clear_area',{...args,y2:-2048}),{code:'invalid_region'});
+  for(const floor_y of [76.5,'76',null,2048,-2049])
+    assert.equal(validateParams('mc.clear_area',{body:'h_1',deadline_s:10,args:{...args,floor_y}}).ok,false);
+  const forged=fixture(['mc.clear_area'],()=>({result:{status:'done',code:'area_cleared',note:'',evidence:{
+    changed:[{pos:{x:0,y:76,z:0},from:'minecraft:stone',to:air}],skipped:[],completed:1}}}));
+  await assert.rejects(execute(forged,'mc.clear_area',args),/contradictory progress/);
 });
 
 test('all four shapes use the same fill planner and hollow retains floor and roof', () => {

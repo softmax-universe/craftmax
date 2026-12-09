@@ -1,5 +1,6 @@
 // Real Paper acceptance for the bounded-area slice of #26. RCON is fixture-only.
 import './survival.test.mjs';
+import {clearGround} from './clear-ground.test.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -77,6 +78,7 @@ test('T-CONF-optional: none, each executable operation, all; T-JOB-equivalence e
     await t.test(`capabilities ${enabled.join(',')||'none'}`,async t=>{
       const f=await fixture(t,{pace:false});
       assert.deepEqual(ops.filter(op=>f.data.capabilities.ops.includes(op)),enabled);
+      if(enabled.length===ops.length)await t.test('T-CONF-clear-ground: recorded structures preserve full-depth floor',()=>clearGround(f));
       for(const op of areaOps) {
         const args=argsFor(op);
         if(!enabled.includes(op))result(await f.c.act(op,f.body,args),'rejected','unsupported');

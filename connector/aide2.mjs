@@ -1,12 +1,14 @@
 // AIDE 2 app boundary. Adapter transport and all text authority stay in Connector.
 // Contract: aide-sdk v0.6.0 PROTOCOL.md; aide-harness-v4 a95c881.
 import { EventEmitter } from 'node:events';
+import {AreaClears,clearActuator,clearSensor,supportsClear} from './area-clear.mjs';
 import {CreativeBuilds,buildActuator,buildSensor,supportsBuild} from './creative-build.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../driver/src/schema.mjs';
 import { parseFrame, IngressBudget } from './security.mjs';
 import { recipeArgs, queryRecipe } from './recipes.mjs';
+import { ownerPreemptionGuide } from './owner-preemption.mjs';
 
 export const AIDE_VERSION = '2';
 export const AIDE_SUBPROTOCOL = `aide.${AIDE_VERSION}`;
@@ -19,6 +21,7 @@ const refusal = code => Object.assign(new Error(code), { code });
 // App-owned operational context: consumers need no Minecraft standing prompt.
 export const discoveryGuide = 'Never guess body or player IDs. Discover live bodies from mc_state / body_appeared, or pull mc_bodies only if advertised. Use the observed h_... body ID and its owner.player p_... ID from mc_state data.owner.player, body_appeared or mc_bodies, not display names or account UUIDs. mc_state supplies the authoritative owner player ID alongside owner presence/position. Ask for clarification if body or owner selection is ambiguous.';
 export const stateGuide = 'Subscribe to mc_state for live state. Treat mc_state as subscribe-only unless this hello explicitly advertises pull; an advertised pull reads cached state, not a fresh world query. Use pull mc_query with {body, deadline_s, args: {what: "inventory"}} for an inventory query; mc_query is a pull sensor, not an actuator.';
+export const clearGuide = 'For "clear the structures", preserve the ground, not all matching stone. First pull mc_query with {body, deadline_s: 10, args: {what: "ground"}} from an open ground column next to the structures. ground.pos.y is a local support block Y, not feet Y or a terrain classifier: a roof is a roof, and null means unknown. Confirm the surface against visible neighbouring floor cells; if unknown, on a roof, uneven, or ambiguous, ask the owner for the protected floor Y before clearing. Set floor_y to that confirmed surface Y and the box bottom to surface+1. Keep that floor fixed throughout all chunks of the same clearing job; never lower it as the helper descends. Example confirmed ground Y=76: {x:1,y:77,z:1,x2:3,y2:79,z2:3,floor_y:76}. Every cell at or below floor_y is excluded by the adapter, even if the box accidentally overlaps it. Use at most 96 cells in the original box per action. Do not substitute mc_collect or unbounded mc_dig to clear structures; ground excavation requires explicit owner intent and a separately confirmed lower bound. Verify all structure cells are air and the floor unchanged; terminal receipts cover only eligible cells and are not proof about omitted cells.';
 export const followGuide = 'mc_follow action args are {player, dist, seconds}, not duration_s: player is optional and defaults to this body\'s owner; if supplied use observed mc_state data.owner.player, never invent IDs. For mc_goto omit both coordinates and player to come to the owner. A follow not_in_claim with note "supplied player ID is not this body\'s owner" means the target ID is wrong, not that the requester is not the owner. Other not_in_claim refusals (such as outside roam area) are not identity errors and must not trigger an identity retry. For user-originated owner chat, read mc_state and retry with its owner.player only after that explicit target-mismatch rejection; never tell the user they are not the owner. dist is 2..8 blocks, seconds is 1..60. Set deadline_s >= seconds (maximum 60); the default 30 is insufficient for longer follows. wait_for: "started" returns a matching task observation (source: "observation", status: "started"), not completion. The default wait_for: "completed" waits for the terminal Connector outcome; inspect source and result.status/code. Use mc_stop with args: {} to stop, not another follow or a replay.';
 export const buildGuide = 'mc_fill_area, mc_blueprint and mc_clear_area each act on one axis-aligned box of at most 96 cells; there is no shape or likeness primitive. Before building a requested figure (an animal, statue or object), write a part plan in world coordinates: name each part, its box corners and block, and check the parts read as the figure. A four-legged animal is longer than it is tall along x or z: a horizontal body box raised on four one-block legs at its corners, with a smaller head box at one end of the body, offset forward and at or above body height. Use different blocks for distinct features where the requested look needs them. Build parts bottom-up as separate actions. Any part whose receipt is not done, or which reports skipped cells, leaves the figure incomplete: report which parts were built and which failed from the receipts, and never describe the result as the requested figure unless every planned part succeeded.';
 export const replyGuide = 'mc_reply action args are {text}: it speaks one line in Minecraft chat to the selected body\'s owner, distinct from AIDE conversation send_message. Host-pinned chat delivery may also render conversation messages to its pinned owner; do not duplicate a delivery via both paths. OwnerTextGate and moderation may suppress, drop or rewrite text; never bypass them. Report only the adapter receipt\'s result.evidence.shown and result.evidence.moderation (passed or rewritten), not the requested text as if shown. Local dispositions are not adapter receipts; uncertain actions or chat must not be replayed.';
@@ -31,7 +34,7 @@ export const typedBuildGuide = 'mc_build is a local typed controller job, not a 
 export const cogentGuides = Object.freeze(['CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).',
       discoveryGuide, stateGuide,
       'Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.',
-      followGuide, replyGuide, buildGuide, recipeGuide, paletteGuide,
+      followGuide, replyGuide, buildGuide, clearGuide, recipeGuide, paletteGuide, ownerPreemptionGuide,
       'Chat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: "adapter" with result.status/code is a terminal adapter receipt; source: "local" or "protocol" is not world success. Reconcile uncertainty from fresh observations without replaying actions.']);
 
 function describedArgs(schema) {
@@ -107,17 +110,22 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   });
   const query = actionSchema('mc.query');
   // Keep the read-only query registered even while disconnected; dispatch fails closed.
-  sensors.push({ name: 'mc_query', description: `${query.description} ${stateGuide}`, pull: { args: describedArgs(query) } });
+  sensors.push({ name: 'mc_query', description: `${query.description} ${stateGuide} ${clearGuide}`, pull: { args: describedArgs(query) } });
   if(builds)sensors.push(structuredClone(buildSensor));
+  sensors.push(structuredClone(clearSensor));
+  const localClear = [...connector.routes.values()].some(supportsClear) ? [structuredClone(clearActuator)] : [];
   const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [structuredClone(buildActuator)] : [];
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
   return { app: structuredClone(app),
-    guide: (builds ? [...cogentGuides.slice(0, -1), typedBuildGuide, cogentGuides.at(-1)] : cogentGuides).join('\n\n'),
-    sensors, actuators: [...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
+    guide: [...cogentGuides.slice(0, -1),
+      ...(localClear.length ? ['For a whole-area excavation use mc_clear ONCE with explicit inclusive min/max, preserved floor and blocks allowlist, rather than guessing hundreds of mc_clear_area boxes. Discover the body first. Poll mc_clear_status by job_id: cells_done/total is receipt-confirmed progress, not estimated time. mc_stop preempts immediately; wait for its receipt. Only done:true means the region is finished. Transport recovery inspects current cells after Stop; never replay old child IDs. Confirm ambiguous region/floor/filter with the owner before starting destructive work.'] : []),
+      ...(builds ? [typedBuildGuide] : []), cogentGuides.at(-1)].join('\n\n'),
+    sensors, actuators: [...localClear, ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = actionSchema(op);
       const context = op === 'mc.follow' ? followGuide : op === 'mc.reply' ? replyGuide
-        : ['mc.fill_area', 'mc.blueprint', 'mc.clear_area'].includes(op) ? buildGuide
-        : op === 'mc.stop' ? 'Stop the selected live body with args: {}; inspect the terminal receipt, not a follow-start observation.' : '';
+        : op === 'mc.clear_area' ? `${buildGuide} ${clearGuide}`
+        : ['mc.fill_area', 'mc.blueprint'].includes(op) ? buildGuide
+        : op === 'mc.stop' ? `Stop the selected live body with args: {}; inspect the terminal receipt, not a follow-start observation. ${ownerPreemptionGuide}` : '';
       return { name: aideName(op), description: `${op}: ${s.description} ${context} Use only a discovered live body that advertises this operation; never guess IDs.`, args: actArgs(s, op === 'mc.follow') };
     })] };
 }
@@ -157,6 +165,7 @@ export class Aide2Bridge extends EventEmitter {
     if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
     Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
     if(buildApproval !== undefined && typeof buildApproval !== 'function')throw Error('invalid build approval port');
+    this.clears=new AreaClears(connector);
     this.buildApproval=buildApproval;
     this.builds=buildApproval ? new CreativeBuilds(connector,buildApproval) : null;
     this.#token = token;
@@ -170,6 +179,7 @@ export class Aide2Bridge extends EventEmitter {
   start() {
     if (this.running) return;
     this.running = true;
+    this.clears??=new AreaClears(this.connector);
     this.connector.on('notification', this.onNotification);
     this.connector.on('status', this.onStatus);
     this.connector.start(); this.#dial();
@@ -190,6 +200,8 @@ export class Aide2Bridge extends EventEmitter {
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(refusal('closed')); }
     this.pending.clear(); this.answered.clear(); this.emergency=new Map();
     this.states.clear(); this.owners.clear(); this.bodies.clear();
+    this.clears?.close();
+    this.clears=this.running?new AreaClears(this.connector):null;
     this.builds?.close();
     this.builds=this.buildApproval ? new CreativeBuilds(this.connector,this.buildApproval) : null;
     this.connector.stop();
@@ -348,7 +360,7 @@ export class Aide2Bridge extends EventEmitter {
     const entries=[...this.emergency.values()];
     const prior=entries.filter(e=>e.body===p.body);
     if(prior.some(e=>!e.settled||e.confirmed)||prior.length>=8)return null;
-    const build=!!this.builds?.active(p.body);
+    const build=!!this.builds?.active(p.body)||this.clears.active(p.body);
     // No new motion after saturation. Retain up to eight immutable Stop attempts
     // per body; only a settled failure permits another fresh ID. All 128 build
     // bodies have independent capacity, separate from 256 ordinary bodies.
@@ -386,12 +398,18 @@ export class Aide2Bridge extends EventEmitter {
       }
       return { value: { bodies: [...this.states.values()] } };
     }
+    if(method === 'pull' && params.sensor === 'mc_clear_status')return {value:this.clears.status(params.args)};
+    if(method === 'act' && params.actuator === 'mc_clear') {
+      if(this.builds?.active(params.args?.body))throw refusal('busy');
+      return {result:this.clears.start(params.args)};
+    }
     if(method === 'pull' && params.sensor === 'mc_build_status') {
       if(!this.builds)throw refusal('not_found');
       return {value:this.builds.status(params.args)};
     }
     if(method === 'act' && params.actuator === 'mc_build') {
       if(!this.builds)throw refusal('not_found');
+      if(this.clears.active(params.args?.body))throw refusal('busy');
       return {result:await this.builds.start(params.args)};
     }
     const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);
@@ -404,6 +422,10 @@ export class Aide2Bridge extends EventEmitter {
     if (!validateParams(op, p).ok) throw refusal('invalid');
     if (wait_for === 'started' && p.deadline_s < p.args.seconds) throw refusal('invalid');
     if (!this.connector.routes.get(p.body)?.capabilities.ops.includes(op)) throw refusal('not_found');
+    if(this.clears.active(p.body)) {
+      if(op !== 'mc.stop')throw refusal('busy');
+      return {result:await this.clears.stop(p.body)};
+    }
     if(this.builds?.active(p.body)) {
       if(op !== 'mc.stop')throw refusal('busy');
       return {result:await this.builds.stop(p.body)};

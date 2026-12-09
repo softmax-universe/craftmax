@@ -2,6 +2,7 @@ FROM eclipse-temurin:21-jdk AS adapter-build
 WORKDIR /src
 COPY adapter/ adapter/
 COPY spec/v0.1/ spec/v0.1/
+COPY minds/core/build-palette.json minds/core/build-palette.json
 RUN cd adapter && chmod +x gradlew && ./gradlew --no-daemon --max-workers=2 jar -x test
 
 FROM node:22-bookworm-slim AS sidecar
