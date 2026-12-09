@@ -1,0 +1,15 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.craft",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "craft-no-workstation",
+    "result": {
+      "status": "rejected",
+      "code": "no_workstation",
+      "note": "No authorized nearby workstation",
+      "evidence": {}
+    }
+  }
+}
