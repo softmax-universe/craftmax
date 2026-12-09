@@ -8,6 +8,10 @@ Suggested mechanism used: at integrated source head `070b267d57cafc8466eedce8e66
 
 This is existing stock-backed D1b reference qualification, not creative-build end-to-end acceptance, live-model creativity, production-host qualification or launch-budget clearance. CB-1 remains the offline design/render slice; later CB slices retain their own acceptance obligations.
 
-## Current main requalification
+## AreaWork/TaskRunner integration requalification
 
 Main `8df91b2` subsequently changed AreaWork/TaskRunner (#166), so source assertions again correctly rejected the previous records. At integrated head `ee285b35ea83fd65d355ed16ed944968ab635d29`, rebuilt/tested the Java 21 adapter and ran all six public CLI processes on a new isolated Paper instance at the same loopback ports. Each exited 0 with empty stderr; stdout was retained verbatim and all 638 covered source hashes were checked after every execution. Minor/adult OWN05, OWN07 and OWN20 all passed. The former current records remain in Git at `25e7eac3:docs/evidence/reply-filter/d1b-product-stories.jsonl`; named historical files are untouched. Main `c57670c` was integrated during capture, with a verified zero diff across every covered source path; the per-execution hash checks also confirmed unchanged sources. Paper was stopped after capture. This is real re-execution, not hash-only refresh or a creative-build world claim.
+
+## Palette integration supersession
+
+Main `f2a9c37` (#148, CB-2) subsequently changed the build palette and carried new actual D1b captures. Integration retains that main JSONL byte-for-byte; the unchanged current-source assertion passes all five tests against the integrated tree. See `docs/evidence/creative-palette.md` for its capture provenance. The CB-1 captures described above remain in Git at `f4a9a01:docs/evidence/reply-filter/d1b-product-stories.jsonl`; they are historical, not relabeled as current. No new capture or hash-only refresh was needed for this integration.
