@@ -167,6 +167,67 @@ class HelperBodiesCommandTest {
         helpers.afterResult(new Action("owner-refresh","mc.query",body,5,Map.of("what","owner")));
         verify(owner,atLeastOnce()).getEyeLocation();verify(endpoint).event(eq("mc.state"),eq(body),argThat(s->((Map<?,?>)s.get("owner")).containsKey("snapshot")));
     }
+    @Test @SuppressWarnings("unchecked")
+    void acceptedDelegatedTaskPublishesWithoutOwnerSamplingAndPeriodicOwnerRefreshSurvives() throws Exception {
+        config.set("delegation.enabled", true); config.set("enforce-claims", false); config.set("status-hud", false);
+        var classes = new YamlConfiguration(); classes.set(owner.getUniqueId().toString(), "adult");
+        classes.save(directory.resolve("classes.yml").toFile());
+        UUID delegate = UUID.fromString("00000000-0000-0000-0000-000000000003");
+        // Install a real durable grant, not a mocked admission path.
+        try (var authority = new com.softmax.craftmax.adapter.core.OwnerDelegation(directory.resolve("delegates.txt"), true, false)) {
+            assertTrue(authority.change(owner.getUniqueId(), "adult", delegate, true).get(5, TimeUnit.SECONDS));
+        }
+        var helpers = new HelperBodies(plugin); command(helpers, owner, "spawn", "Pip");
+        String id = persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        Object body = ((Map<String,Object>)field(helpers, "bodies")).get(id);
+        ((com.softmax.craftmax.adapter.core.AwayWork)field(body, "away")).returned();
+        when(owner.isOnline()).thenReturn(true); when(owner.getWorld()).thenReturn(world);
+        bukkit.when(() -> Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        when(world.getMaxHeight()).thenReturn(256);
+        var chunk = mock(Chunk.class); when(chunk.getWorld()).thenReturn(world);
+        when(world.getChunkAt(any(Location.class))).thenReturn(chunk);
+        Mob entity = spawned.getFirst();
+        when(entity.getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
+        when(entity.getEyeLocation()).thenReturn(new Location(world, 0, 78, 0));
+        var endpoint = mock(Endpoint.class); when(endpoint.statePerSMax()).thenReturn(20);
+        field(helpers, "endpoint", endpoint); field(helpers, "connection", new Object());
+        var now = new java.util.concurrent.atomic.AtomicLong();
+        var cadence = new com.softmax.craftmax.adapter.core.StateCadence(now::get);
+        field(body, "stateCadence", cadence);
+        var delegation = (DelegationCommands)field(helpers, "delegation");
+        var principal = HelperBodies.class.getDeclaredMethod("playerId", UUID.class); principal.setAccessible(true);
+        var grant = Map.of("player", (String)principal.invoke(helpers, delegate), "epoch", delegation.epoch(owner.getUniqueId()));
+        var runner = (com.softmax.craftmax.adapter.core.TaskRunner)field(body, "runner");
+        try {
+            clearInvocations(owner, endpoint);
+            helpers.handle(new Action("delegate-start", "mc.goto", id, 30, Map.of("x", 8, "y", 77, "z", 0), grant), r -> {});
+            assertEquals("delegate-start", runner.activeId());
+            helpers.tick(); // Tick 1, not the independent one-second refresh.
+            verify(endpoint).event(eq("mc.state"), eq(id), argThat(s -> "delegate-start".equals(s.get("task"))
+                && !((Map<?,?>)s.get("owner")).containsKey("snapshot") && !((Map<?,?>)s.get("owner")).containsKey("pos")));
+            verify(owner, never()).getEyeLocation(); verify(owner, never()).getLocation();
+            assertEquals(false, field(body, "statePending"));
+            // A throttled second delegated admission stays task-only on retry.
+            runner.cancel("stopped"); clearInvocations(owner, endpoint);
+            helpers.handle(new Action("delegate-retry", "mc.goto", id, 30, Map.of("x", 9, "y", 77, "z", 0), grant), r -> {});
+            helpers.tick(); verify(endpoint, never()).event(eq("mc.state"), anyString(), anyMap());
+            assertEquals(true, field(body, "statePending"));
+            now.set(1_000_000_000L); helpers.tick();
+            verify(endpoint).event(eq("mc.state"), eq(id), argThat(s -> "delegate-retry".equals(s.get("task"))));
+            verify(owner, never()).getEyeLocation(); verify(owner, never()).getLocation();
+            // Delegated work cannot suppress independent periodic observations.
+            clearInvocations(owner, endpoint); now.set(2_000_000_000L); field(helpers, "ticks", 19);
+            helpers.tick(); verify(owner, atLeastOnce()).getEyeLocation();
+            verify(endpoint).event(eq("mc.state"), eq(id), argThat(s -> ((Map<?,?>)s.get("owner")).containsKey("snapshot")));
+            // Direct owner admission still requests a full nonperiodic refresh.
+            runner.cancel("stopped"); clearInvocations(owner, endpoint); now.set(3_000_000_000L);
+            helpers.handle(new Action("owner-start", "mc.goto", id, 30, Map.of("x", 10, "y", 77, "z", 0)), r -> {});
+            helpers.tick(); verify(owner, atLeastOnce()).getEyeLocation();
+            verify(endpoint).event(eq("mc.state"), eq(id), argThat(s -> "owner-start".equals(s.get("task"))
+                && ((Map<?,?>)s.get("owner")).containsKey("snapshot")));
+        } finally { delegation.close(); }
+    }
+
     private YamlConfiguration persisted() {
         return YamlConfiguration.loadConfiguration(directory.resolve("bodies.yml").toFile());
     }
