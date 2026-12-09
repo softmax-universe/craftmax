@@ -51,6 +51,29 @@ class StateCapTest {
         assertTrue(out.path("near").size()>0);
         assertTrue(Schemas.load().validate("events/mc.state.json",actual.get("params")).isEmpty());
     }
+    @Test void optionalPoseNeverDisplacesAnExactlyMinimumCapState() {
+        var d=scene(0);d.put("near",List.of());d.put("entities",List.of());
+        var owner=new LinkedHashMap<String,Object>();owner.put("online",true);d.put("owner",owner);
+        boolean exercised=false;
+        for(int count=1;count<=32;count++) {
+            var delegates=new ArrayList<String>();for(int i=0;i<count;i++)delegates.add("p_"+String.format("%064d",i));
+            owner.put("delegates",delegates);d.put("task","");
+            int padding=2048-codec.text(codec.event("mc.state",1,1,"h_a",d)).getBytes(StandardCharsets.UTF_8).length;
+            if(padding<0||padding>128)continue;
+            d.put("task","t".repeat(padding));
+            var original=codec.event("mc.state",1,1,"h_a",d);
+            assertEquals(2048,codec.text(original).getBytes(StandardCharsets.UTF_8).length);
+            var pose=new LinkedHashMap<String,Object>(Map.of("version",1,"captured_at",1,
+                "pos",Map.of("x",0,"y",80,"z",0),"yaw",0,"pitch",0,"look",Map.of("x",0,"y",0,"z",1)));
+            for(String k:List.of("looking_at","entity","under_feet"))pose.put(k,null);
+            owner.put("snapshot",pose);
+            var out=codec.stateEvent(1,1,"h_a",d,2048);
+            assertEquals(original,out);
+            assertTrue(Schemas.load().validate("events/mc.state.json",out.get("params")).isEmpty());
+            exercised=true;break;
+        }
+        assertTrue(exercised);
+    }
     final Codec codec=new Codec(Schemas.load());
     Map<String,Object> scene(int n) {
         Map<String,Object> d=new LinkedHashMap<>();

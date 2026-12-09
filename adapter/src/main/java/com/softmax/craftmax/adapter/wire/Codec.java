@@ -191,6 +191,10 @@ public final class Codec {
             // Retry the original observations with the space released by the pose.
             // Snapshot removal must not leave needlessly emptied arrays behind.
             for (String key : List.of("scan", "entities", "near")) d.set(key, originalData.get(key));
+            // `truncated` describes observation truncation. An optional pose may
+            // be omitted without paying a flag that displaces mandatory state.
+            if (originalData.has("truncated")) d.set("truncated", originalData.get("truncated"));
+            else d.remove("truncated");
             return capState(n, cap);
         }
         throw new IllegalArgumentException("mandatory state exceeds byte cap");
