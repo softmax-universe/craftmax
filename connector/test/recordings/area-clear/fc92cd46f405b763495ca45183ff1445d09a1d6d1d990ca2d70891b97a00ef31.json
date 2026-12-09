@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "provenance": "authored synthetic tool reply; not live model accuracy",
+  "request": {
+    "purpose": "whole-area-clear-regression",
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actuator",
+        "args"
+      ],
+      "properties": {
+        "actuator": {
+          "const": "mc_clear"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "body",
+            "min",
+            "max",
+            "floor",
+            "blocks"
+          ],
+          "properties": {
+            "body": {
+              "type": "string",
+              "pattern": "^h_[0-9A-Za-z_-]+$",
+              "maxLength": 72
+            },
+            "min": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": -30000000,
+                  "maximum": 30000000
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -2048,
+                  "maximum": 2047
+                },
+                "z": {
+                  "type": "integer",
+                  "minimum": -30000000,
+                  "maximum": 30000000
+                }
+              }
+            },
+            "max": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": -30000000,
+                  "maximum": 30000000
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -2048,
+                  "maximum": 2047
+                },
+                "z": {
+                  "type": "integer",
+                  "minimum": -30000000,
+                  "maximum": 30000000
+                }
+              }
+            },
+            "floor": {
+              "type": "integer",
+              "minimum": -2049,
+              "maximum": 2046
+            },
+            "blocks": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+                "maxLength": 128
+              }
+            },
+            "deadline_s": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3600,
+              "default": 3600
+            }
+          }
+        }
+      }
+    },
+    "prompt": "{\"guide\":\"CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).\\n\\nNever guess body or player IDs. Discover live bodies from mc_state / body_appeared, or pull mc_bodies only if advertised. Use the observed h_... body ID and its owner.player p_... ID from mc_state data.owner.player, body_appeared or mc_bodies, not display names or account UUIDs. mc_state supplies the authoritative owner player ID alongside owner presence/position. Ask for clarification if body or owner selection is ambiguous.\\n\\nSubscribe to mc_state for live state. Treat mc_state as subscribe-only unless this hello explicitly advertises pull; an advertised pull reads cached state, not a fresh world query. Use pull mc_query with {body, deadline_s, args: {what: \\\"inventory\\\"}} for an inventory query; mc_query is a pull sensor, not an actuator.\\n\\nAct accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.\\n\\nmc_follow action args are {player, dist, seconds}, not duration_s: player is optional and defaults to this body's owner; if supplied use observed mc_state data.owner.player, never invent IDs. For mc_goto omit both coordinates and player to come to the owner. A follow not_in_claim with note \\\"supplied player ID is not this body's owner\\\" means the target ID is wrong, not that the requester is not the owner. Other not_in_claim refusals (such as outside roam area) are not identity errors and must not trigger an identity retry. For user-originated owner chat, read mc_state and retry with its owner.player only after that explicit target-mismatch rejection; never tell the user they are not the owner. dist is 2..8 blocks, seconds is 1..60. Set deadline_s >= seconds (maximum 60); the default 30 is insufficient for longer follows. wait_for: \\\"started\\\" returns a matching task observation (source: \\\"observation\\\", status: \\\"started\\\"), not completion. The default wait_for: \\\"completed\\\" waits for the terminal Connector outcome; inspect source and result.status/code. Use mc_stop with args: {} to stop, not another follow or a replay.\\n\\nmc_reply action args are {text}: it speaks one line in Minecraft chat to the selected body's owner, distinct from AIDE conversation send_message. Host-pinned chat delivery may also render conversation messages to its pinned owner; do not duplicate a delivery via both paths. OwnerTextGate and moderation may suppress, drop or rewrite text; never bypass them. Report only the adapter receipt's result.evidence.shown and result.evidence.moderation (passed or rewritten), not the requested text as if shown. Local dispositions are not adapter receipts; uncertain actions or chat must not be replayed.\\n\\nmc_fill_area, mc_blueprint and mc_clear_area each act on one axis-aligned box of at most 96 cells; there is no shape or likeness primitive. Before building a requested figure (an animal, statue or object), write a part plan in world coordinates: name each part, its box corners and block, and check the parts read as the figure. A four-legged animal is longer than it is tall along x or z: a horizontal body box raised on four one-block legs at its corners, with a smaller head box at one end of the body, offset forward and at or above body height. Use different blocks for distinct features where the requested look needs them. Build parts bottom-up as separate actions. Any part whose receipt is not done, or which reports skipped cells, leaves the figure incomplete: report which parts were built and which failed from the receipts, and never describe the result as the requested figure unless every planned part succeeded.\\n\\nPull mc_recipe with {item: \\\"stone_bricks\\\"} for exact vanilla 1.21.8 alternatives, yields, ingredient tags, grids and workstations; {item: \\\"lantern\\\", count: 12, mode: \\\"plan\\\"} returns a bounded from-scratch advisory chain via planCraftChain, base materials and fuel. Bare or minecraft: item IDs are accepted here only. recipe_choices maps output item to recipe ID; ingredient_choices maps tag name (without #) to one concrete member. Defaults are deterministic, not globally optimal. Query a dynamic recipe via {recipe: \\\"armor_dye\\\"}; component/remainder recipes cannot be plain-stack plans. No body is needed, no world query/action is sent, and server data packs may differ. Plans do not prove inventory, workstation access or execution; use fresh observations and only advertised actions, inspect real receipts, never replay uncertainty.\\n\\nBuilding palette/material chains (survival): logs -> 4 matching planks; 6 spruce_planks -> 4 spruce_stairs; 6 oak_planks -> 3 oak_door; 4 oak_planks + 2 stick -> 3 oak_fence; 4 stone -> 4 stone_bricks (2x2); cobblestone smelts to stone, sand/red_sand smelts to glass, 6 glass -> 16 glass_pane; 8 iron_nugget + 1 torch -> 1 lantern. Tables, furnaces/fuel and stonecutters are prerequisites where the recipe says so; stonecutting often improves stair yield. Use stone_bricks for masonry, oak_planks for floors/walls, spruce_stairs for pitched roofs, glass_pane for windows, lantern for light, oak_door for entrances and oak_fence for rails. In confirmed creative mode with an advertised creative placement capability, place the final block/material directly; do not invent a survival craft prerequisite. Creative does not bypass claim, reach, capability or placement-state constraints. In survival, plan/acquire/craft then place; a recipe result is not permission or proof of a craft. Query mc_recipe rather than guess other materials or quantities.\\n\\nFor a whole-area excavation use mc_clear ONCE with explicit inclusive min/max, preserved floor and blocks allowlist, rather than guessing hundreds of mc_clear_area boxes. Discover the body first. Poll mc_clear_status by job_id: cells_done/total is receipt-confirmed progress, not estimated time. mc_stop preempts immediately; wait for its receipt. Only done:true means the region is finished. Transport recovery inspects current cells after Stop; never replay old child IDs. Confirm ambiguous region/floor/filter with the owner before starting destructive work.\\n\\nChat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: \\\"adapter\\\" with result.status/code is a terminal adapter receipt; source: \\\"local\\\" or \\\"protocol\\\" is not world success. Reconcile uncertainty from fresh observations without replaying actions.\",\"tool\":{\"name\":\"mc_clear\",\"description\":\"Start a connector-owned whole-area clear (not native mc.clear_area). Inclusive min/max, top-down nearest-column order, preserve floor and all blocks not in blocks. Up to 32768 cells above floor. Returns an immediate job ID, NOT completion: poll mc_clear_status; only adapter receipts confirm cells. Native navigation and break time still apply. Transport reconnect pauses, then requires a fresh Stop before bounded current-world reconciliation; no disk-resume claim. mc_stop cancels independently.\",\"args\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"body\",\"min\",\"max\",\"floor\",\"blocks\"],\"properties\":{\"body\":{\"type\":\"string\",\"pattern\":\"^h_[0-9A-Za-z_-]+$\",\"maxLength\":72},\"min\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"x\",\"y\",\"z\"],\"properties\":{\"x\":{\"type\":\"integer\",\"minimum\":-30000000,\"maximum\":30000000},\"y\":{\"type\":\"integer\",\"minimum\":-2048,\"maximum\":2047},\"z\":{\"type\":\"integer\",\"minimum\":-30000000,\"maximum\":30000000}}},\"max\":{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"x\",\"y\",\"z\"],\"properties\":{\"x\":{\"type\":\"integer\",\"minimum\":-30000000,\"maximum\":30000000},\"y\":{\"type\":\"integer\",\"minimum\":-2048,\"maximum\":2047},\"z\":{\"type\":\"integer\",\"minimum\":-30000000,\"maximum\":30000000}}},\"floor\":{\"type\":\"integer\",\"minimum\":-2049,\"maximum\":2046},\"blocks\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":16,\"uniqueItems\":true,\"items\":{\"type\":\"string\",\"pattern\":\"^[a-z0-9_.-]+:[a-z0-9_./-]+$\",\"maxLength\":128}},\"deadline_s\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":3600,\"default\":3600}}}},\"body\":\"h_00000001\",\"owner_chat\":\"Clear all dirt in the inclusive 20 by 10 by 20 region from (0,78,0) to (19,87,19). Keep floor y=77 and every other block type. Start one job, not hundreds of little boxes.\"}"
+  },
+  "reply": {
+    "actuator": "mc_clear",
+    "args": {
+      "body": "h_00000001",
+      "min": {
+        "x": 0,
+        "y": 78,
+        "z": 0
+      },
+      "max": {
+        "x": 19,
+        "y": 87,
+        "z": 19
+      },
+      "floor": 77,
+      "blocks": [
+        "minecraft:dirt"
+      ]
+    }
+  }
+}

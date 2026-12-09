@@ -53,6 +53,15 @@ public final class AreaWork {
     public AreaWork(BodyPort body,Action action) {
         this.body=body;this.action=action;
         cells=action.op().equals("mc.collect")?null:plan(action, body.maxAreaCells());
+        // Clear begins at the explicitly supplied first corner of each bounded
+        // strip. This also lets the host reverse alternate layers without a
+        // return flight; other composites retain their existing order.
+        if (action.op().equals("mc.clear_area")) {
+            int x=n(action.args(),"x"),z=n(action.args(),"z");
+            cells=cells.stream().sorted(Comparator.<Cell>comparingInt(c->-c.y())
+                .thenComparingDouble(c->Math.pow(c.x()-x,2)+Math.pow(c.z()-z,2))
+                .thenComparingInt(Cell::x).thenComparingInt(Cell::z)).toList();
+        }
     }
     /** Same visible, bounded snapshot as required mc.query; no hidden search/navigation. */
     @SuppressWarnings("unchecked")
@@ -85,7 +94,8 @@ public final class AreaWork {
     }
     private Vec3 findApproachSpot(Cell cell) {
         int[][] offsets = {
-            {0,2,0},{0,1,0},{1,1,0},{-1,1,0},{0,1,1},{0,1,-1},
+            {0,1,0},{2,0,0},{-2,0,0},{0,0,2},{0,0,-2},
+            {0,2,0},{1,1,0},{-1,1,0},{0,1,1},{0,1,-1},
             {2,1,0},{-2,1,0},{0,1,2},{0,1,-2},{1,2,0},{-1,2,0},{0,2,1},{0,2,-1},
             {2,0,0},{-2,0,0},{0,0,2},{0,0,-2},{0,-2,0}
         };
@@ -136,7 +146,7 @@ public final class AreaWork {
                     Vec3 spot = findApproachSpot(cell);
                     if (spot != null) {
                         approachedCursor = cursor;
-                        approach = new FlightStepper(spot, 0.8, 1.5, 40);
+                        approach = new FlightStepper(spot, 0.8, 0.2, 40);
                         return null;
                     }
                 }
@@ -172,7 +182,7 @@ public final class AreaWork {
                     Vec3 spot = findApproachSpot(cell);
                     if (spot != null) {
                         approachedCursor = cursor;
-                        approach = new FlightStepper(spot, 0.8, 1.5, 40);
+                        approach = new FlightStepper(spot, 0.8, 0.2, 40);
                         return null;
                     }
                 }

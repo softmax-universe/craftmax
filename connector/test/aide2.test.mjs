@@ -94,7 +94,12 @@ test('recorded whole-clear tool reply starts one job, polls real progress and pr
   const catalog=requests(r).at(-1).params;
   assert.match(catalog.guide,/mc_clear ONCE/);
   const tool=catalog.actuators.find(a=>a.name==='mc_clear');assert.ok(tool);
-  const recorded={body:bodyId(1),min:{x:0,y:78,z:0},max:{x:19,y:87,z:19},floor:77,blocks:['minecraft:dirt']};
+  const {createModelPort,recordedBackend}=await import('../../minds/model-port/index.js');
+  const {clearRequest}=await import('./area-clear-recording.mjs');
+  const port=createModelPort({backend:recordedBackend({directory:new URL('./recordings/area-clear/',import.meta.url)})});
+  const reply=await port.dispatch({kind:'llm.complete',correlation_id:'clear',payload:clearRequest()});
+  assert.equal(reply.payload.reply?.actuator,'mc_clear',JSON.stringify(reply));
+  const recorded=reply.payload.reply.args;
   assert.equal(new Ajv({strict:false}).compile(tool.args)(recorded),true);
   const held=[];
   e.respond=(ws,m)=>{

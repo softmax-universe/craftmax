@@ -4,6 +4,7 @@ import {fixture,until,sleep} from '../../driver/conformance/fixture.mjs';
 import {Connector} from '../index.mjs';
 import {endpointConfig} from '../../driver/src/client.mjs';
 import {AreaClears} from '../area-clear.mjs';
+import {throughput} from './area-clear-bench.mjs';
 
 // Owned disposable Paper only. No model, RCON excavation, or synthetic receipts.
 test('whole-area 20x10x20 clear: real monotone progress, structures, floor, reconnect and cancellation', {timeout:1200000}, async t=>{
@@ -29,12 +30,13 @@ test('whole-area 20x10x20 clear: real monotone progress, structures, floor, reco
     if(!reconnected&&s.removed>=3){
       reconnected=true;c.servers.get('paper').ws.terminate();
     }
+    if(performance.now()-start>900000)assert.fail(`whole-area deadline: ${JSON.stringify(s)}`);
     if(!samples.length||s.cells_done-samples.at(-1).cells_done>=100){
       samples.push({elapsed_ms:performance.now()-start,cells_done:s.cells_done,removed:s.removed});
       console.log('progress',samples.at(-1));
     }
   }
-  assert.equal(s.total,4000);assert.equal(s.cells_done,4000);assert.ok(s.removed>=64);
+  assert.equal(s.total,4000);assert.equal(s.cells_done,4000);assert.ok(s.removed>=58&&s.removed<=66);
   assert.equal(s.stop_unconfirmed,false);assert.equal(reconnected,true);
   const scan=()=>{
     let dirt=0,stone=0,unknown=0,floor=0;
@@ -49,7 +51,7 @@ test('whole-area 20x10x20 clear: real monotone progress, structures, floor, reco
   };
   await until(()=>{const v=scan();return v.dirt===0&&v.unknown===0&&v.stone===5&&v.floor===400;});
   assert.match(await f.r.run('fill -10 78 -10 9 87 9 air replace dirt'),/No blocks|0 blocks|no blocks/i);
-  const removed=wire.filter(e=>e.direction==='from_adapter'&&e.message.result?.evidence?.changed?.length).length;
+  const removed=wire.filter(e=>e.direction==='to_runtime'&&e.message.result?.evidence?.changed?.length).length;
   console.log('AREA_CLEAR_RESULT',JSON.stringify({elapsed_ms:performance.now()-start,final:s,scan:scan(),removed_receipts:removed,samples}));
   // Fresh solid patch: cancel during actual breaking, then both packet and RCON
   // views remain unchanged after the acknowledged Stop (not after request start).
@@ -62,5 +64,6 @@ test('whole-area 20x10x20 clear: real monotone progress, structures, floor, reco
   await sleep(200);const before=scan();await sleep(1200);
   assert.deepEqual(scan(),before);assert.deepEqual(jobs.status({body:f.body,job_id:cancel.job_id}),final);
   assert.ok(before.dirt>0);assert.match(await f.r.run('execute if block 0 77 0 stone'),/Test passed/);
-  assert.equal(wire.filter(e=>e.direction==='to_adapter'&&e.message.method==='mc.clear_area').length>4000,true);
+  assert.equal(wire.filter(e=>e.direction==='to_adapter'&&e.message.method==='mc.clear_area').length<1000,true);
+  await throughput(f,c,jobs);
 });

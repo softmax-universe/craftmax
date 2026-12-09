@@ -42,6 +42,31 @@ class AreaWorkTest {
         assertEquals(1,w.count);
         assertEquals(List.of(Map.of("pos",Map.of("x",1,"y",1,"z",0),"code","filtered")),w.results.getFirst().evidence().get("skipped"));
     }
+    @Test void clearStripStartsAtFirstCornerAndRetainsTopDownOrder(){
+        World w=new World();w.boundary=4;
+        for(int y=1;y<=2;y++)for(int z=0;z<4;z++)w.world.put(new AreaWork.Cell(0,y,z),"minecraft:dirt");
+        w.submit(new Action("reverse","mc.clear_area","h_one",10,box(0,1,3,0,2,0)));w.tick(40);
+        assertEquals(List.of(new AreaWork.Cell(0,2,3),new AreaWork.Cell(0,2,2),new AreaWork.Cell(0,2,1),new AreaWork.Cell(0,2,0),
+            new AreaWork.Cell(0,1,3),new AreaWork.Cell(0,1,2),new AreaWork.Cell(0,1,1),new AreaWork.Cell(0,1,0)),w.commits);
+        assertEquals(8,w.results.getFirst().evidence().get("completed"));
+    }
+    @Test void filteredColumnRequiresAnExactSideApproachNotAnOccludedArrivalRadius(){
+        World w=new World(){
+            Vec3 at=new Vec3(0,5,4);
+            public Vec3 position(){return at;} public void move(Vec3 p){at=p;}
+            public boolean blocked(Vec3 p){return Math.abs(p.x()-.5)<.7&&Math.abs(p.z()-.5)<.7&&p.y()<4;}
+            public String observeCheck(Action a){
+                // Top-down clearing may leave a taller, unselected column.
+                // Its lower face is visible from a clear side, never from above.
+                return at.y()>2.5||at.distance(new Vec3(.5,1.5,.5))>4?"out_of_reach":null;
+            }
+        };
+        w.world.put(new AreaWork.Cell(0,1,0),"minecraft:stone");
+        var args=new LinkedHashMap<String,Object>(box(0,1,0,0,1,0));args.put("blocks",List.of("minecraft:dirt"));
+        w.submit(new Action("side","mc.clear_area","h_one",10,args));w.tick(100);
+        assertEquals("area_cleared",w.results.getFirst().code());assertEquals(0,w.count);
+        assertEquals("filtered",((Map<?,?>)((List<?>)w.results.getFirst().evidence().get("skipped")).getFirst()).get("code"));
+    }
     @Test void plannerBoundsBeforeAllocationAndOrdersTopDown(){
         var p=AreaWork.plan(action("mc.clear_area",box(1,2,1,0,1,0)));
         assertEquals(new AreaWork.Cell(0,2,0),p.getFirst());assertEquals(new AreaWork.Cell(1,1,1),p.getLast());

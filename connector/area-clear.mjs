@@ -1,6 +1,7 @@
 // Connector-owned, in-memory whole-region controller. Native clear is the only
 // inspection/commit primitive: sparse scans are never evidence of empty cells.
 import {randomUUID} from 'node:crypto';
+import {nextBatch,creditBatch} from './area-clear-batch.mjs';
 
 const fail=code=>Object.assign(Error(code),{code});
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -124,7 +125,7 @@ export class AreaClears {
   }
   #fence(j) {
     j.version++;
-    if(j.inflight){j.inflight.cell.outcome='unknown';j.inflight.cell.receipt=null;j.inflight=null;}
+    if(j.inflight){for(const cell of j.inflight.batch){cell.outcome='unknown';cell.receipt=null;}j.inflight=null;}
   }
   #cancel(j,code) {
     if(!j.active)return;
@@ -199,7 +200,7 @@ export class AreaClears {
     j.stopTask=task;
     return task;
   }
-  async #deliver(j,cell,version,route) {
+  async #deliver(j,batch,version,route) {
     // Serialize sends (not held receipts) across all jobs. Stop bypasses the
     // lane. Every wake re-reads route, server and pace state, including after a
     // clock callback or another body's action has consumed the endpoint budget.
@@ -216,9 +217,10 @@ export class AreaClears {
         const wait=Math.max(0,(s.lastSend??-Infinity)+(s.connectionGap??0)-now,(s.bodyNext?.get(j.body)??-Infinity)-now);
         if(!this.#current(j,version,route))return local('superseded');
         if(wait>0){await new Promise(r=>setTimeout(r,Math.min(100,Math.ceil(wait)+1)));continue;}
-        j.inflight={cell,version};
+        const cell=batch[0],last=batch.at(-1);
+        j.inflight={batch,version};
         const pending=this.#connector.act('mc.clear_area',j.body,{
-          x:cell.x,y:cell.y,z:cell.z,x2:cell.x,y2:cell.y,z2:cell.z,blocks:[...j.request.blocks]
+          x:cell.x,y:cell.y,z:cell.z,x2:last.x,y2:last.y,z2:last.z,blocks:[...j.request.blocks]
         },{deadline_s:Math.max(1,Math.min(60,Math.ceil((j.deadline-performance.now())/1000))),
           admit:()=>this.#current(j,version,route)});
         // Connector's non-text act dispatches synchronously up to send custody.
@@ -230,14 +232,16 @@ export class AreaClears {
   async #run(j,version) {
     const route=j.route;
     try {
-      for(const cell of j.cells) {
+      for(let index=0;index<j.cells.length;index++) {
+        const cell=j.cells[index];
         if(!this.#current(j,version,route))return;
         if(resolved(cell))continue;
+        const batch=nextBatch(j.cells,index);
         let outcome;
         // Local paced means certified no-send; fresh attempts are allowed. A
         // transport uncertainty, on the other hand, never enters this retry loop.
         do {
-          outcome=await this.#deliver(j,cell,version,route);
+          outcome=await this.#deliver(j,batch,version,route);
           if(!this.#current(j,version,route))return;
           if(outcome?.source==='local'&&outcome.result?.code==='paced') {
             j.inflight=null;
@@ -247,12 +251,12 @@ export class AreaClears {
         if(!this.#current(j,version,route))return;
         j.inflight=null;
         if(!receipt(outcome)) {
-          cell.outcome='unknown';
+          for(const c of batch)c.outcome='unknown';
           if(outcome?.source==='local'&&['disconnected','superseded'].includes(outcome.result?.code))this.gone(j.body,false);
           else this.#cancel(j,outcome?.result?.code??'uncertain');
           return;
         }
-        const error=this.#credit(j,cell,outcome);
+        const error=creditBatch(batch,outcome,j.request.blocks);
         if(error){this.#cancel(j,error);return;}
       }
       if(!this.#current(j,version,route))return;
@@ -263,25 +267,6 @@ export class AreaClears {
       // Route loss may have occurred without a status event (disabled endpoint).
       if(j.active&&!j.terminal&&j.version===version&&this.#connector.routes.get(j.body)!==route)this.gone(j.body,false);
     }
-  }
-  #credit(j,cell,outcome) {
-    const r=outcome.result,e=r?.evidence;
-    const valid=object(e)&&Array.isArray(e.changed)&&Array.isArray(e.skipped)
-      &&e.changed.length+e.skipped.length===1&&e.completed===e.changed.length;
-    cell.receipt={id:outcome.id,op:'mc.clear_area',status:r?.status,code:r?.code};
-    if(!valid){cell.outcome='unknown';return 'invalid_receipt';}
-    const c=e.changed[0],s=e.skipped[0];
-    if(!same((c??s)?.pos,cell)){cell.outcome='unknown';return 'invalid_receipt';}
-    if(r.status!=='done'||r.code!=='area_cleared'){cell.outcome='failed';return r.code??'failed';}
-    if(c) {
-      if(!j.request.blocks.includes(c.from)||!['minecraft:air','minecraft:cave_air','minecraft:void_air'].includes(c.to)) {
-        cell.outcome='unknown';return 'invalid_receipt';
-      }
-      cell.outcome='removed';return null;
-    }
-    cell.code=s.code;
-    if(!['already_air','filtered'].includes(s.code)){cell.outcome='refused';return s.code??'invalid_receipt';}
-    cell.outcome='skipped';return null;
   }
   #snapshot(j,cursor=0) {
     if(!Number.isInteger(cursor)||cursor<0||cursor>j.cells.length)throw fail('invalid');

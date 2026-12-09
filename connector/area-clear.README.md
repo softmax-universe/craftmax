@@ -19,7 +19,9 @@ capability must be enabled; `mc.stop` and `mc.query` must also be advertised.
 - Layers run top-down, beginning at the column nearest the fresh observed helper
   position. Within the first layer the next remaining nearest column is chosen
   deterministically (x,z ties); later layers reverse that route to avoid a
-  return flight. One native cell per child keeps each progress receipt exact.
+  return flight. Large jobs group up to eight contiguous same-layer cells per
+  native child (small jobs remain single-cell). Each cell is matched by position
+  to exactly one entry in its receipt; duplicate/foreign/missing entries fail closed.
 - The controller owns its body. Other bridge actions refuse busy, except
   `mc_stop`. Stop and whole-job expiry fence continuation immediately and dispatch
   a reserved native Stop independently of held child receipts. Only confirmed
@@ -61,5 +63,7 @@ A larger region is not permission to exceed a smaller configured claim.
 The physical test uses a 20x10x20 region containing dirt structures and stone
 landmarks, real socket reconnect, an independent owner-packet scan and final
 RCON no-remaining-dirt check, then cancels a fresh solid patch during execution.
-The native break-time multiplier is not reduced. Throughput must be measured
-from this execution, not inferred from a start ACK or the offline 4000-cell test.
+The native break-time multiplier is not reduced. A same-server 100-dirt-cell
+benchmark compares single-cell dispatch with bounded strips, resetting the
+fixture/start pose between runs. Rates count actual changed blocks, not air
+cells. Main/scheduled `area-clear.yml` retains the TAP; fast PR smoke stays small.

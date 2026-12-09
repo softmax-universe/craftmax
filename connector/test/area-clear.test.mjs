@@ -47,12 +47,18 @@ class Fake extends EventEmitter {
   apply(a) {
     if(a.op==='mc.stop')return adapter(a,stopResult);
     assert.equal(a.op,'mc.clear_area');assert.equal(a.options.safetyStop,undefined);
-    const p=pos(a.args.x,a.args.y,a.args.z);
-    assert.deepEqual([a.args.x2,a.args.y2,a.args.z2],[p.x,p.y,p.z]);
-    const block=this.world.get(key(p))??'minecraft:dirt';
-    if(block==='minecraft:air')return skip(a,'already_air');
-    if(!a.args.blocks.includes(block))return skip(a,'filtered');
-    this.world.set(key(p),'minecraft:air');return changed(a);
+    const results=[];
+    for(let x=Math.min(a.args.x,a.args.x2);x<=Math.max(a.args.x,a.args.x2);x++)
+      for(let z=Math.min(a.args.z,a.args.z2);z<=Math.max(a.args.z,a.args.z2);z++){
+        const p=pos(x,a.args.y,z),single={...a,args:{...a.args,...p}};
+        const block=this.world.get(key(p))??'minecraft:dirt';
+        if(block==='minecraft:air')results.push(skip(single,'already_air'));
+        else if(!a.args.blocks.includes(block))results.push(skip(single,'filtered'));
+        else {this.world.set(key(p),'minecraft:air');results.push(changed(single));}
+      }
+    return adapter(a,{status:'done',code:'area_cleared',evidence:{
+      changed:results.flatMap(r=>r.result.evidence.changed),skipped:results.flatMap(r=>r.result.evidence.skipped),
+      completed:results.reduce((n,r)=>n+r.result.evidence.completed,0)}});
   }
 }
 function setup(t) {
@@ -114,7 +120,9 @@ test('4000-cell region is driven once without model turns; native filtered and a
   const {initial,status}=start({max:pos(19,10,19)});
   await until(()=>status().done,10000);
   assert.equal(status().total,4000);assert.equal(status().removed,4000-air-filtered);assert.equal(status().skipped,air+filtered);
-  assert.equal(c.calls.length,4000);assert.equal(new Set(c.calls.map(a=>a.id)).size,4000);
+  assert.ok(c.calls.length<=1000,`bounded strips must reduce 4000 wire round trips: got ${c.calls.length}`);
+  assert.equal(new Set(c.calls.map(a=>a.id)).size,c.calls.length);
+  assert.ok(c.calls.every(a=>a.args.y===a.args.y2&&(Math.abs(a.args.x2-a.args.x)+1)*(Math.abs(a.args.z2-a.args.z)+1)<=8));
   const cells=[];for(let cursor=0;cursor!==null;){const s=m.status({body,job_id:initial.job_id,cursor});cells.push(...s.cells);cursor=s.next_cursor;}
   assert.equal(cells.length,4000);assert.ok(cells.every(p=>p.receipt&&p.outcome!=='pending'));
   assert.equal([...c.world.values()].filter(v=>v==='minecraft:stone').length,filtered);
@@ -283,6 +291,28 @@ test('a pacing clock reentry that replaces the route cannot admit an old-generat
   c.options.now=()=>{if(replace){replace=false;c.routes.set(body,{server:'s',generation:999,capabilities:{ops:[...ops]}});}return performance.now();};
   const {status}=start();await until(()=>status().status==='suspended');
   assert.equal(c.calls.length,0);assert.equal(status().cells_done,0);assert.equal(m.active(body),true);
+});
+
+test('batched receipts reject duplicates/foreign/missing cells atomically before credit',async t=>{
+  for(const alter of [e=>e.changed.pop(),e=>e.changed[1]=e.changed[0],e=>e.changed[1].pos.x=999,
+    e=>e.completed=0,e=>e.changed[1].from='minecraft:stone']){
+    const {c,m,start}=setup(t);
+    c.handler=a=>{const r=c.apply(a);if(a.op==='mc.clear_area')alter(r.result.evidence);return r;};
+    const {status}=start({max:pos(19,1,19)});await until(()=>!m.active(body));
+    assert.equal(status().cells_done,0);assert.equal(status().done,false);assert.equal(status().status,'invalid_receipt');
+  }
+});
+
+test('lost batch reconciles actual current cells with fresh IDs, never double credits removed cells',async t=>{
+  const {c,m,start}=setup(t),held=deferred();let first=true;
+  c.handler=a=>{const r=c.apply(a);if(a.op==='mc.clear_area'&&first){first=false;return held.promise;}return r;};
+  const {status}=start({max:pos(19,1,19)});await until(()=>c.calls.length===1);
+  const old=c.calls[0];assert.ok(old.args.z2-old.args.z>0);
+  c.disconnect();assert.equal(status().cells_done,0);assert.ok(status().cells.slice(0,8).every(c=>c.outcome==='unknown'));
+  c.appear();await until(()=>status().done);
+  assert.equal(status().removed,392);assert.equal(status().skipped,8);assert.equal(status().cells_done,400);
+  assert.equal(c.calls[1].op,'mc.stop');assert.ok(c.calls.slice(1).every(a=>a.id!==old.id));
+  const final=status();held.resolve(changed(old));await delay(5);assert.deepEqual(status(),final);
 });
 
 test('retains 128 job IDs without eviction and refuses the 129th',async t=>{
