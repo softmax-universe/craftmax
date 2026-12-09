@@ -37,6 +37,19 @@ class AreaWorkTest {
         assertThrows(IllegalArgumentException.class,()->AreaWork.plan(action("mc.clear_area",box(-30000000,-2048,-30000000,30000000,2047,30000000))));
         assertEquals(96,AreaWork.plan(action("mc.clear_area",box(0,0,0,95,0,0))).size());
     }
+    @Test void protectedFloorNeverReadsOrDigsGroundEvenWithReversedCorners(){
+        World w=new World(){@Override public String block(Action a){
+            assertTrue(cell(a).y()>76,"floor must not even be read");return super.block(a);
+        }};
+        for(int y=75;y<=78;y++)w.world.put(new AreaWork.Cell(0,y,0),"minecraft:stone");
+        var args=new LinkedHashMap<String,Object>(box(0,78,0,0,75,0));args.put("floor_y",76);
+        w.submit(action("mc.clear_area",args));w.tick(12);
+        assertEquals("done",w.results.getFirst().status());assertEquals(2,w.count);
+        assertEquals("minecraft:stone",w.world.get(new AreaWork.Cell(0,76,0)));
+        assertEquals("minecraft:stone",w.world.get(new AreaWork.Cell(0,75,0)));
+        args.put("floor_y",78);assertTrue(AreaWork.plan(action("mc.clear_area",args)).isEmpty());
+        args.put("y2",-2048);assertThrows(IllegalArgumentException.class,()->AreaWork.plan(action("mc.clear_area",args)));
+    }
     @Test void operatorLimitCannotExpandFrozenWireEnvelope(){
         for (String op : List.of("mc.clear_area", "mc.fill_area", "mc.blueprint")) {
             World w = new World() { @Override public int maxAreaCells() { return 4096; } };

@@ -31,6 +31,23 @@ test('planner normalizes inclusive corners and orders clear top-down vs fill bot
   assert.throws(() => planOptional('mc.collect', box), /unsupported/);
 });
 
+test('floor excludes ground before reads or primitive dispatch, including reversed corners', async () => {
+  const args = {x:0,y:78,z:0,x2:0,y2:75,z2:0,floor_y:76};
+  assert.deepEqual(planOptional('mc.clear_area',args),[{x:0,y:78,z:0},{x:0,y:77,z:0}]);
+  const f=fixture();
+  const r=await execute(f,'mc.clear_area',args,{readBlock:async p=>{
+    assert.ok(p.y>76,'protected cells must not be read');return 'minecraft:stone';
+  }});
+  assert.equal(r.evidence.completed,2);assert.ok(f.calls.every(c=>c.args.y>76));
+  assert.deepEqual(planOptional('mc.clear_area',{...args,floor_y:78}),[]);
+  assert.throws(()=>planOptional('mc.clear_area',{...args,y2:-2048}),{code:'invalid_region'});
+  for(const floor_y of [76.5,'76',null,2048,-2049])
+    assert.equal(validateParams('mc.clear_area',{body:'h_1',deadline_s:10,args:{...args,floor_y}}).ok,false);
+  const forged=fixture(['mc.clear_area'],()=>({result:{status:'done',code:'area_cleared',note:'',evidence:{
+    changed:[{pos:{x:0,y:76,z:0},from:'minecraft:stone',to:air}],skipped:[],completed:1}}}));
+  await assert.rejects(execute(forged,'mc.clear_area',args),/contradictory progress/);
+});
+
 test('all four shapes use the same fill planner and hollow retains floor and roof', () => {
   for (const [shape, size] of Object.entries({ floor: {x:3,y:1,z:3}, wall: {x:3,y:3,z:1}, pillar: {x:1,y:5,z:1}, hut: {x:3,y:3,z:3} })) {
     const args = { ...pos(0), shape, size, block: dirt };

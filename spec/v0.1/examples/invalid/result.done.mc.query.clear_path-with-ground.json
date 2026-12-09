@@ -1,0 +1,19 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.query",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "q-ground",
+    "result": {
+      "status": "done",
+      "code": "queried",
+      "note": "",
+      "evidence": {
+        "what": "clear_path",
+        "clear": true,
+        "ground": null
+      }
+    }
+  }
+}

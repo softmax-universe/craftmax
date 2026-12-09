@@ -1,0 +1,23 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "expect_code": "bad_args",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "mc.clear_area-1",
+    "method": "mc.clear_area",
+    "params": {
+      "body": "h_1",
+      "deadline_s": 60,
+      "args": {
+        "x": 1,
+        "y": 75,
+        "z": 1,
+        "x2": 0,
+        "y2": 78,
+        "z2": 1,
+        "floor_y": 76.5
+      }
+    }
+  }
+}
