@@ -136,8 +136,8 @@ public final class NativeProbeSupport {
     public static void ownerHelper(Class<?> anchor, boolean palette, Runnable commit) throws Exception {
         var provenance = new WriterProvenance(anchor,"nativeOwnerCommit",
             "(Ljava/lang/Object;Ljava/lang/reflect/Field;Ljava/lang/Object;)V",List.of());
-        var prior = LEDGER.receipt(lease);
-        LEDGER.helperWrite(lease,prior,List.of(palette ? PALETTE_RESOURCE : RESOURCE),provenance,commit::run);
+        var prior = old;
+        commitAtQuiescence(prior,List.of(palette ? PALETTE_RESOURCE : RESOURCE),provenance,commit::run);
         old = LEDGER.receipt(lease); requireHeld();
         if (LEDGER.validate(prior) || old.sequence() <= prior.sequence()) throw new AssertionError("owner edge did not fence sequence");
     }

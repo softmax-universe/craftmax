@@ -57,7 +57,7 @@ class PaperContainerTerminalPlanTest {
     PaperContainerTerminalPlan profile;CustodyLedger ledger;WriteBoundary boundary;
     @BeforeAll static void inputs() throws Exception {
         PaperItemGraphTest.inputs();loader.close();
-        loader=new Loader(Path.of(System.getenv("CUSTODY_PAPER_JAR")));
+        loader=new Loader(Path.of(System.getProperty("custody.paperJar",System.getenv("CUSTODY_PAPER_JAR"))));
     }
     @AfterAll static void close() throws Exception { PaperItemGraphTest.close(); }
     @BeforeEach @SuppressWarnings("unchecked") void setup() throws Exception {
