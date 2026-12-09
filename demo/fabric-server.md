@@ -49,6 +49,12 @@ ViaProxy includes ViaBackwards; the installed Mineflayer remains at 1.21.8.
 No files under `client-adapter/` are changed. Real players connect directly to
 `FABRIC_MC_PORT` using vanilla 26.3, without a client mod.
 
+The loopback ViaProxy frontend disables packet compression explicitly. In 3.4.14,
+compression and login write callbacks can race restoring backend auto-read,
+leaving a valid owner stuck in CONFIGURATION until the native 30-second timeout.
+This avoids that optional encoding transition; it adds no login retries and does
+not suppress protocol errors, disable physics or relax any conformance assertion.
+
 The config opts into `minecraft.end_client_ticks`. The merged owner bridge
 frames actual movement/teleport responses with tick-end packets and translates
 generic entity-use into native point-use for tracked targets. ViaBackwards 26.1

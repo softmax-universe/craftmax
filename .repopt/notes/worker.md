@@ -4,10 +4,11 @@
 - Survival: `docs/survival-body-ops.md`; kit: `demo/kit-selftest.md`, fresh output. Stories: completed main only.
 
 - `minds/model-port/README.md`: token refresh; no partial recordings.
+
 - Native shutdown: `coglets/minecraft-villager/README.md` (ACK after teardown; retain OS-exit proof).
 
 - Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
-- Fabric fixture/bridge: `demo/fabric-server.md` (never log env).
+- Fabric: `demo/fabric-server.md`; never log env; loopback proxy compression stays off (login race).
 
 - Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
@@ -28,6 +29,8 @@
 - Away: `minds/away/README.md`; product-away full pre-effect capture; reference-away inputs/checkpoints/actions/controls span durable projection. Admission≠route appearance; reference≠product.
 
 - TLS: `OutboxTest`/`SecureEndpointTest`: drain<2s; pongs cannot unblock encrypted replacement. Force-close250ms, independent close, one ping. `demo/close-diagnostic.md`.
+
+- Image: `ops/image/PRODUCT.md`; synthetic≠Paper; EPIPE.
 
 - Image: `ops/image/PRODUCT.md`; synthetic≠Paper; socket-only EPIPE.
 
@@ -61,11 +64,11 @@
 
 ## Clients and minds
 
-- Merchant: closed MCP unions; clone Vec3 snapshots.
-- Gate/portal: `client-adapter/README.md`; preserve gravity, raw states and pending-look retirement.
+- Native merchant/gate/portal: `client-adapter/README.md`; closed unions, Vec3 snapshots, raw states, gravity and pending-look retirement.
 - **Client adapter (`client-adapter/README.md`):**
   - `startEndpoint`: shared `reference-limits.json` budgets/state caps; replay before admission; `afterResult` observes refusals without execution; cleanup failure/>5s fences permanently.
   - LAB≠claims; await release/unwind, never reopen quarantine; stale bridges must not release new ownership. Require server target updates, not predicted air; gate actual windows before clicks; raycast pickup targets; read scalar per-slot RCON paths (`inventory[0]` ≠ selected hand).
+- Survival: `client-adapter/survival-skills.md`.
 - Discovery: `minds/core/discovery.README.md`; test resume budgets, walked edges, fresh inventory/LOS, exhausted returns.
 - Upkeep: `minds/away/upkeep.README.md` (reference).
 - Survey/roads: core/build-survey.README.md.
@@ -88,7 +91,9 @@
 ## Operators and replay
 
 - Operator: README/tags/assets≠delivery; dry-run release. Java needs driver+connector deps (`session-gotchas.md`).
+- Operator: `session-gotchas.md`; README/tags/assets≠delivery/certification. Dry-run release default; Java tests need driver+connector deps.
 - **AIDE & MCP:**
+  - FL-3: `examples/aide-fast-loop/README.md`; public stub/AIDE endpoint only. Follow start≠terminal; stub counts≠harness telemetry; offline≠Paper/5min.
   - AIDE0.6/FL-1: method-first UUID notices/sense; catalog hello retains subscriptions, presence resets. Strict flat schemas. V4/idle: `connector/README.md`.
   - Scale: `ops/aide-scale/README.md`; `surface.event` ack=start≠completion. Cgroup CPU includes bwrap descendants; retain failures/stops.
   - Reuse: inspect `coworld-minecraft` (`bot/sdk/schema.js`, `docs/OSS-SKILLS.md`, `docs/CAPABILITIES.md`) before re-porting; MIT/Apache-2.0 only.
@@ -103,12 +108,13 @@
 
 
 
+- Reports: `ops/report/README.md`; private joins/escaping/full36k gate.
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
-- Durable jobs: `minds/memory/recovery.README.md` (host/capture).
+- Durable jobs: `minds/memory/recovery.README.md`.
 - Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
 - Fleet: `ops/fleet/README.md`; bounded roster/route/generation fences, watchdog<=10s/1s; tests:1,000 simulated helpers, no Paper/model.
-- Load (#80): `ops/load/README.md`; fixed stop probes≠jobs/halt proof. `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite, retains source/JSON hashes; short samples≠24h stability.
+- Load: `ops/load/README.md`; fixed stops≠jobs/halt, short samples≠24h. `node ops/load/capture.mjs <fresh-repo-directory>` retains hashes, refuses overwrite.
 - Metrics: `ops/metrics/README.md`; synthetic `ops/load/run.sh --scenario alerts`.
 
 ## Physical stories and recovery
@@ -127,11 +133,14 @@
 - Client proof/continuation fences: `judge.md`, `docs/evidence/client-adapter/`; require real effects, attribution and permanent retirement on uncertainty; no synthetic collect/cache replacement.
 - Product replay: `evals/replies/story-map.json`; private AgentSession/both classes; Stop before inference/quotas. Preserve receipts/custody, fail-closed capture, restock facts. Source drift requires real CLI requalification, never hash-only refresh.
 - Basement/collective: core/basement and owner-team READMEs; `minds/basement-{owner,mesh}/README.md`. Separate physical exams, FULL inventory/headroom3, empty audit=0. Mesh: `adapter/fixture-terrain.md`; shadows≠digs/items, no RCON excavation/crash claim.
+- Product replay: `evals/replies/story-map.json`; both classes/private AgentSession; Stop before inference/quotas. Preserve custody/receipts/restock; fail closed. Drift needs CLI requalification, not hashes.
+- Basement/collective: `minds/core/{basement,owner-team}.README.md`, `minds/basement-{owner,mesh}/README.md`; separate exams. FULL inventory/headroom3; empty audit=0, dismiss extra body. Mesh: `adapter/fixture-terrain.md`; shadows≠digs/items; no runtime RCON excavation/crash recovery.
 - Walking haul: `minds/core/walk-haul.README.md`; reconcile every transfer with FULL inventory, not selected hand. `--only walk-haul` proves nine-slot level-ground cargo, not basement/mesh.
 
 ## Custody and product qualification
 
 - Connector hour: `connector/README.md`, `paper:hour`3600s; smoke≠hour. Shared production text/corpus/private ledger; no bypass/retry. `verify-hour.mjs`: wire/audit/owner. Durable host, every-exit evidence commit/push, not worker lease.
+- Connector hour: `connector/README.md`, `paper:hour`3600s, smoke≠hour; mandatory text gate/corpus/private ledger, no retry. `verify-hour.mjs`: wire/audit/owner. Durable host/every-exit evidence, not worker lease.
 - Guard: move real visitor; observe exit before re-entry. `helper-guard` captures pre-effect state/receipts; close fences late replies. `--run-ready`≠full readiness.
 
 - Give: pure StackSlots.transfer; ContainerWorld rechecks both inventories after protection callbacks. TransferInteraction skips only our helper-click UI, not protection. Full owner storage never writes/drops. Admit product collection only with delivery capabilities; close controller before grading Stop to prevent follow renewal.
