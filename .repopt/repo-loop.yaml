@@ -163,6 +163,7 @@ roles:
     unsteered_bundle: true
   accelerate:
     prompt: ".repopt/roles/accelerate.md"
+    cadence_minutes: 360
   retro:
     prompt: ".repopt/roles/retro.md"
     commit_cadence: 10
