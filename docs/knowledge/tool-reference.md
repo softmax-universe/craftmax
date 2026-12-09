@@ -1421,6 +1421,11 @@ Kind: task. Done code: `arrived`. Source: `spec/v0.1/ops/mc.goto.json`.
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -1914,6 +1919,11 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -1922,6 +1932,348 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
     "args"
   ],
   "title": "mc.place params",
+  "type": "object"
+}
+```
+
+### mc.preview
+
+Translucent draft voxel mask, no terrain or inventory effects. show/status/consume/check/cancel; confirmation and edits ONLY via authenticated owner UI. Mandatory exact revision approval before local build. Unsupported adapters must not bypass preview. Status cells paginated at 64.
+
+Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "previewed"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "preview": {
+              "additionalProperties": false,
+              "properties": {
+                "approval": {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                "cells": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "block": {
+                        "pattern": "^minecraft:[a-z0-9_]+$",
+                        "type": "string"
+                      },
+                      "x": {
+                        "maximum": 29999968,
+                        "minimum": -29999968,
+                        "type": "integer"
+                      },
+                      "y": {
+                        "maximum": 2045,
+                        "minimum": -2047,
+                        "type": "integer"
+                      },
+                      "z": {
+                        "maximum": 29999968,
+                        "minimum": -29999968,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "z",
+                      "block"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 64,
+                  "type": "array"
+                },
+                "context": {
+                  "type": "object"
+                },
+                "count": {
+                  "maximum": 4096,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "cursor": {
+                  "maximum": 4096,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "digest": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "lease": {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                "next_cursor": {
+                  "maximum": 4096,
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "revision": {
+                  "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                  "type": "string"
+                },
+                "source": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "x": {
+                      "maximum": 29999968,
+                      "minimum": -29999968,
+                      "type": "integer"
+                    },
+                    "y": {
+                      "maximum": 2045,
+                      "minimum": -2047,
+                      "type": "integer"
+                    },
+                    "z": {
+                      "maximum": 29999968,
+                      "minimum": -29999968,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y",
+                    "z"
+                  ],
+                  "type": "object"
+                },
+                "state": {
+                  "enum": [
+                    "draft",
+                    "confirmed",
+                    "leased",
+                    "cancelled"
+                  ]
+                }
+              },
+              "required": [
+                "state"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "preview"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.preview.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Translucent draft voxel mask, no terrain or inventory effects. show/status/consume/check/cancel; confirmation and edits ONLY via authenticated owner UI. Mandatory exact revision approval before local build. Unsupported adapters must not bypass preview. Status cells paginated at 64.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "op": {
+              "const": "show"
+            },
+            "placements": {},
+            "revision": {},
+            "source": {}
+          },
+          "required": [
+            "op",
+            "source",
+            "placements",
+            "revision"
+          ]
+        },
+        {
+          "properties": {
+            "op": {
+              "const": "status"
+            }
+          },
+          "required": [
+            "op"
+          ]
+        },
+        {
+          "properties": {
+            "approval": {},
+            "digest": {},
+            "op": {
+              "const": "consume"
+            }
+          },
+          "required": [
+            "op",
+            "approval",
+            "digest"
+          ]
+        },
+        {
+          "properties": {
+            "digest": {},
+            "lease": {},
+            "op": {
+              "const": "check"
+            }
+          },
+          "required": [
+            "op",
+            "lease",
+            "digest"
+          ]
+        },
+        {
+          "properties": {
+            "op": {
+              "const": "cancel"
+            }
+          },
+          "required": [
+            "op"
+          ]
+        }
+      ],
+      "properties": {
+        "approval": {
+          "maxLength": 128,
+          "type": "string"
+        },
+        "cursor": {
+          "maximum": 4096,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "lease": {
+          "maxLength": 128,
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            "show",
+            "status",
+            "consume",
+            "check",
+            "cancel"
+          ]
+        },
+        "placements": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "block": {
+                "pattern": "^minecraft:[a-z0-9_]+$",
+                "type": "string"
+              },
+              "x": {
+                "maximum": 29999968,
+                "minimum": -29999968,
+                "type": "integer"
+              },
+              "y": {
+                "maximum": 2045,
+                "minimum": -2047,
+                "type": "integer"
+              },
+              "z": {
+                "maximum": 29999968,
+                "minimum": -29999968,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z",
+              "block"
+            ],
+            "type": "object"
+          },
+          "maxItems": 4096,
+          "minItems": 1,
+          "type": "array"
+        },
+        "revision": {
+          "pattern": "^[A-Za-z0-9_-]{1,128}$",
+          "type": "string"
+        },
+        "source": {
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "maximum": 29999968,
+              "minimum": -29999968,
+              "type": "integer"
+            },
+            "y": {
+              "maximum": 2045,
+              "minimum": -2047,
+              "type": "integer"
+            },
+            "z": {
+              "maximum": 29999968,
+              "minimum": -29999968,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "Optional owner-confirmed ghost preview",
   "type": "object"
 }
 ```
@@ -2215,6 +2567,11 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -2302,6 +2659,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/mc.reply.json`.
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -2695,6 +3057,11 @@ Kind: task. Done code: `stored`. Source: `spec/v0.1/ops/mc.store.json`.
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -2804,6 +3171,11 @@ Kind: task. Done code: `taken`. Source: `spec/v0.1/ops/mc.take.json`.
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -3377,6 +3749,11 @@ Kind: task. Done code: `container_viewed`. Source: `spec/v0.1/ops/mc.view_contai
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -3891,6 +4268,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.interact": "interacted",
     "mc.pickup": "picked_up",
     "mc.place": "placed",
+    "mc.preview": "previewed",
     "mc.query": "queried",
     "mc.reply": "shown",
     "mc.sleep": "slept",
@@ -3990,7 +4368,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "given",
       "traded",
       "interacted",
-      "ignited"
+      "ignited",
+      "previewed"
     ],
     "failed": [
       "no_path",
@@ -4563,7 +4942,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "given",
             "traded",
             "interacted",
-            "ignited"
+            "ignited",
+            "previewed"
           ]
         },
         "status": {
@@ -4782,6 +5162,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "pos": {
           "$ref": "defs.json#/$defs/pos"
+        },
+        "preview": {
+          "$ref": "ops/mc.preview.json#/$defs/done/properties/evidence/properties/preview"
         },
         "replanted": {
           "maximum": 64,
