@@ -1,18 +1,61 @@
 # Whole-area clear qualification
 
-Implementation source: `5bddf9a88e5cb0a0e5957b7e7dbe4a70ee1f8b26`.
+Historical throughput implementation source: `5bddf9a88e5cb0a0e5957b7e7dbe4a70ee1f8b26`.
 PR: https://github.com/softmax-universe/craftmax/pull/174.
 
-## Blocking cold-review finding (not merge-ready)
+## Native owner Stop follow-up
+
+Native `body.stopped` now fences the controller before child cancellation can
+wake it. Admission requires an authenticated body-incarnation Stop epoch; changed
+or missing epochs on reconnect cancel rather than revive old work. State
+`task:null` alone is not interpreted as Stop. The pre-fix regression is retained
+and now passes, including Stop between children, disconnected epoch change,
+late receipts, foreign/malformed events, new-job reuse and missing-custody refusal.
+
+`owner-stop-menu-gate-failure.tap.gz` and `owner-stop-strict-title-failure.tap.gz`
+are FAILED complete commands, not acceptance. Both completed the 4000-cell
+world/reconnect/scan segment, then refused the menu setup before any owner click.
+The first omitted authenticated text custody; the second used a title outside
+strict mode's frozen vocabulary. The fixture now retains the normal text gate
+and uses its existing `Helper jobs` title. No moderation policy was weakened.
+
+`owner-menu-stop-qualified.tap.gz`: PASS 1/1, 473242ms whole test. Controller
+source `7165e3a`, native epoch source `378c26d`, fixture source `f0a2e51`;
+subsequent main integration `81621a3` does not change these clear paths.
+The 4000-cell scene finished in 277579ms, 66 removed + 3934 positively skipped,
+zero pending; reconnect occurred and progress was monotone. Independent owner
+scan: dirt0, stone5, floor400, unknown0; RCON found no dirt. A real owner
+Mineflayer click of native slot26 cancelled a fresh patch BETWEEN child receipts
+under a deliberately wider connector pacing gap. No further clear was sent;
+confirmed cell count and packet geometry stayed stable, status `owner_stopped`,
+Stop confirmed, unfinished cells pending, no `menu.chosen`. This is in-memory
+socket recovery, not SIGKILL durability, survival inventory or fleet acceptance.
+Owned Paper stopped; MC/RCON/adapter25665/25675/25680 all closed.
+
+Same-server 100-dirt benchmark: single-cell 84989.680ms (1.176613 blocks/s,
+100 actions), bounded 81457.600ms (1.227633 blocks/s,23 actions),1.043361x.
+Break time and native rules unchanged; action reduction alone is not throughput.
+
+Offline reruns retained: `owner-stop-connector.tap.gz`361 discovered,355 pass,
+6 skipped; `owner-stop-driver.tap.gz`1826 discovered,1825 pass,1 skipped.
+`owner-stop-minds-unguarded-drift-failure.tap.gz` is a FAILED unguarded full
+command:1471 discovered,1470 pass,tool-doc drift failed; never label it guarded
+or all-green. Generated docs were refreshed and guarded tool-doc/design12/12
+plus affected build/core/creative/tool-doc163/163 passed (latter raw:
+`owner-stop-guarded-minds.tap.gz`). Prior full guarded evidence remains historical.
+Doctor after base integration:147 checks passed; worker-note CI estimate3888.
+Final-head independent approval and required CI remain landing gates.
+
+## Historical cold-review finding
 
 Independent review of `7e9d7e95ffbf3fa22f5361962f42a58172bf489f` returned
 REQUEST_CHANGES: native owner-menu Stop between child batches does not produce
 a child cancellation receipt, and the controller can continue excavation.
 The passing Paper cancellation below covers direct `jobs.stop()`, NOT native
 menu Stop. The added `native owner Stop fences between children and its epoch
-survives reconnect` regression fails before the required fix (`done` rather
-than `owner_stopped`). Keep this PR draft until that control path is implemented,
-physically qualified, and independently approved on the final head.
+survives reconnect` regression failed before the fix (`done` rather
+than `owner_stopped`). That review required implementation, physical
+qualification, and independent approval on the final head.
 
 Required invariant: native owner Stop must fence the whole job even while no
 child is active, including Stop during transport loss; idle state alone is not
