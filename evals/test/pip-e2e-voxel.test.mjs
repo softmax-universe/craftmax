@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { awaitWriterIdle, verifyVoxelDiff } from '../pip-e2e/live.mjs';
+import { awaitWriterIdle, verifyVoxelDiff, verifyVoxelSnapshot } from '../pip-e2e/live.mjs';
 import { readFileSync } from 'node:fs';
 import { fixture, until } from '../../driver/conformance/fixture.mjs';
 import { Connector } from '../../connector/index.mjs';
@@ -22,6 +22,10 @@ test('owned Paper writer closure and block-state negative controls (not AIDE acc
  const diff=[{x:1,y:78,z:1,after:'minecraft:oak_door',afterProperties:{facing:'north',half:'lower',open:false}},
   {x:2,y:78,z:1,after:'minecraft:oak_stairs',afterProperties:{facing:'east',half:'bottom',shape:'inner_left',waterlogged:false}}];
  assert.equal(await verifyVoxelDiff(f.r,diff),2);
+ const stale={bounds:{min:{x:1,y:78,z:1},max:{x:1,y:78,z:1}},
+  blocks:[{x:1,y:78,z:1,block:'minecraft:air',properties:{}}]};
+ // The client says unchanged air, so its diff is empty. The real server has a door.
+ await assert.rejects(verifyVoxelSnapshot(f.r,stale),/voxel mismatch/);
  for(const [index,key,value] of [[0,'open',true],[0,'facing','west'],[1,'shape','outer_right']]){
   const bad=structuredClone(diff[index]);bad.afterProperties[key]=value;
   await assert.rejects(verifyVoxelDiff(f.r,[bad]),/voxel mismatch/);
@@ -41,6 +45,15 @@ for(const status of ['helper: connected=true helpers=1 tasks=0 tickets=0',
  await assert.rejects(awaitWriterIdle({run:async()=>status},0),{code:'TIMEOUT'});
 });
 const cell=properties=>({x:1,y:78,z:-2,after:'minecraft:oak_door',afterProperties:properties});
+test('authoritative full-volume check rejects an omitted change even with empty client diff',async()=>{
+ const snapshot={bounds:{min:{x:0,y:77,z:0},max:{x:1,y:77,z:0}},blocks:[
+  {x:0,y:77,z:0,block:'minecraft:stone',properties:{}},{x:1,y:77,z:0,block:'minecraft:stone',properties:{}}]};
+ const commands=[];
+ await assert.rejects(verifyVoxelSnapshot({run:async command=>{commands.push(command);return command.includes(' 1 77 0 ')?'Test failed':'Test passed';}},snapshot),/voxel mismatch/);
+ assert.equal(commands.length,2);
+ let calls=0;const missing=structuredClone(snapshot);missing.blocks.pop();
+ await assert.rejects(verifyVoxelSnapshot({run:async()=>{calls++;}},missing),/Incomplete/);assert.equal(calls,0);
+});
 test('RCON verifies complete final door and stair properties, including property-only changes',async()=>{
  const commands=[];
  const diff=[cell({facing:'north',open:false,half:'lower'}),

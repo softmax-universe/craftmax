@@ -7,7 +7,7 @@ import { createServer, createConnection } from 'node:net';
 import { once } from 'node:events';
 import { execFileSync } from 'node:child_process';
 import { commandRunner } from '../../examples/aide-fast-loop/processes.mjs';
-import { cells, sleep, until, clearInFlight } from './evidence.mjs';
+import { cells, sleep, until, clearInFlight, blockDiff } from './evidence.mjs';
 import { commandDeck } from './deck.mjs';
 import { observeConnector } from './observe.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -57,6 +57,12 @@ export async function verifyVoxelDiff(rcon,diff) {
   });
   for(const command of commands) if(!/Test passed/.test(await rcon.run(command))) throw Error('RCON voxel mismatch');
   return diff.length;
+}
+export async function verifyVoxelSnapshot(rcon,snapshot) {
+  // Validate complete coverage and corroborate unchanged cells too: a delayed
+  // client update must never hide a server-side change omitted from its diff.
+  blockDiff(snapshot,snapshot);
+  return verifyVoxelDiff(rcon,snapshot.blocks.map(p=>({...p,after:p.block,afterProperties:p.properties})));
 }
 export async function openLiveSession(definition,arena,signal,{host}) {
   if(process.env.EULA!=='TRUE') throw Error('Set EULA=TRUE for the owned disposable Paper server');
@@ -141,7 +147,10 @@ export async function openLiveSession(definition,arena,signal,{host}) {
           if(!block)throw Error('Unloaded voxel; no air inference');
           return {...p,block:`minecraft:${block.name}`,properties:block.getProperties()};
         });
-        return {bounds:structuredClone(arena),blocks};
+        const snapshot={bounds:structuredClone(arena),blocks};
+        const verifiedCells=await verifyVoxelSnapshot(rcon,snapshot);
+        trace.push({type:'snapshot_verification',at:performance.now(),source:'RCON',phase:quiesced?'final':'baseline',verifiedCells});
+        return snapshot;
       },
       async send(text){
         if(!monitoring){monitoring=true;add('body_identity',{body:body.body,owner:body.owner.player});}
