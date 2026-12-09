@@ -1,7 +1,7 @@
 // Join provider input/transcript/response IDs before dispatch. A transcript may
 // arrive AFTER its function call; neither path may execute the same turn twice.
 export class VoiceTurns {
-  constructor(dispatch) {this.dispatch=dispatch;this.inputs=new Map();this.responses=new Map();}
+  constructor(dispatch,{transcriptOnly=false}={}) {this.dispatch=dispatch;this.transcriptOnly=transcriptOnly;this.inputs=new Map();this.responses=new Map();}
   event(e) {
     if(e.type==='input_audio_buffer.committed') {
       if(this.inputs.size>=256||typeof e.item_id!=='string')return;
@@ -9,8 +9,9 @@ export class VoiceTurns {
     }
     if(e.type==='conversation.item.input_audio_transcription.completed') {
       const input=this.inputs.get(e.item_id);if(!input)return;
-      input.text=e.transcript;return this.flush(input);
+      input.text=e.transcript;if(this.transcriptOnly)input.done=true;return this.flush(input);
     }
+    if(this.transcriptOnly)return;
     if(e.type==='response.created') {
       if(e.response?.metadata?.voice_receipt)return;
       const input=[...this.inputs.values()].find(i=>!i.response&&!i.handled);

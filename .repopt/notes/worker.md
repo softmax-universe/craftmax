@@ -74,3 +74,4 @@
 ## Deck voice
 
 - `node --test examples/aide-command-deck/test/*.test.mjs`; v4: `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock. Server-only `OPENAI_API_KEY`/`VOICE_{STT,TTS}_*`; same chat control, opt-in retained-reply-ID TTS. Fence permission/abort/late audio; never replay uncertain admissions.
+- Duplex: exact Origin/Host, 60s secret; transcript-only turns. Cancel out-of-band speech by response ID, no truncation; await response.done + audio drain. Close tracks/context on exit.
