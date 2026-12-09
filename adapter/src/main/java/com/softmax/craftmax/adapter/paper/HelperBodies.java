@@ -387,11 +387,11 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
         if (a.op().equals("menu.open")) { menus.open(a, b.player(), audited); return; }
         if (a.op().equals("mc.reply")) {
-            Player owner = b.player();
+            Player owner = b.player(); Object replySession=connection;
             if (owner == null) { audited.accept(Result.rejected("no_owner_online", "owner offline")); return; }
             Moderator.Decision decision = moderator.moderate((String) a.args().get("text"), dataClass(b.owner));
             if (decision.dropped()) { audited.accept(Result.rejected("moderation_dropped", "line refused")); return; }
-            owner.sendMessage(Component.text("[AI] " + b.name + ": " + decision.text()));
+            if(connection!=replySession || replySession==null || !endpoint.connected(replySession) || bodies.get(b.id)!=b || b.player()!=owner || a.args().containsKey("owner_presence_epoch") && !b.presenceEpoch.equals(a.args().get("owner_presence_epoch"))) {audited.accept(Result.rejected("no_owner_online","owner custody changed"));return;} owner.sendMessage(Component.text("[AI] " + b.name + ": " + decision.text()));
             audited.accept(new Result("done", "shown", "", Map.of("shown", decision.text(), "moderation", decision.status())));
             return;
         }
@@ -902,8 +902,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         public Map<String,Object> ownerSnapshot() {
             Player p = player();
             if (p == null || !p.isOnline() || !p.getWorld().equals(entity.getWorld())) return null;
-            return OwnerSnapshot.capture(p,e -> e instanceof Player target ? playerId(target.getUniqueId())
-                : bodies.values().stream().filter(b -> b.entity.equals(e)).map(b -> b.id).findFirst().orElse("e_"+e.getUniqueId()));
+            var snapshot=new LinkedHashMap<>(OwnerSnapshot.capture(p,e -> e instanceof Player target ? playerId(target.getUniqueId())
+                : bodies.values().stream().filter(b -> b.entity.equals(e)).map(b -> b.id).findFirst().orElse("e_"+e.getUniqueId()))); snapshot.put("presence_epoch",presenceEpoch);return snapshot;
         }
         Player player() { return away.online() ? Bukkit.getPlayer(owner) : null; }
         Player protectionActor() { return workRefusal() == null ? (player() != null ? player() : actor) : null; }

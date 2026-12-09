@@ -129,8 +129,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public String ownerId() { return runtime.state.playerId(helper.owner()); }
     @Override public Map<String,Object> ownerSnapshot() {
         var p=owner(); if(p==null || !p.level().equals(entity.level()))return null;
-        return FabricOwnerSnapshot.capture(p,e -> e instanceof ServerPlayer target ? runtime.state.playerId(target.getUUID())
-            : runtime.bodies.values().stream().filter(b->b.entity==e).map(b->b.helper.id()).findFirst().orElse("e_"+e.getUUID()));
+        var snapshot=new LinkedHashMap<>(FabricOwnerSnapshot.capture(p,e -> e instanceof ServerPlayer target ? runtime.state.playerId(target.getUUID())
+            : runtime.bodies.values().stream().filter(b->b.entity==e).map(b->b.helper.id()).findFirst().orElse("e_"+e.getUUID())));
+        snapshot.put("presence_epoch",presenceEpoch);return snapshot;
     }
     @Override public Vec3 ownerPosition() { ServerPlayer p = owner(); return p == null ? null : new Vec3(p.getX(), p.getY(), p.getZ()); }
     @Override public String workRefusal() {
