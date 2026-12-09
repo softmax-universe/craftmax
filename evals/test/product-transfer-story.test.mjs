@@ -11,3 +11,10 @@ for(const id of ['US-OWN-07','US-OWN-20'])test(`${id} has exact independent tran
  const session=productTransferSession(s);await session.close();await assert.rejects(session.collect(s.steps[0],{signal:new AbortController().signal}),/closed/);
 });
 test('unrelated IDs cannot select transfer fixture',()=>{assert.throws(()=>productTransferExpectations('US-OWN-05'),/unsupported/);});
+for(const id of ['US-OWN-07','US-OWN-20'])for(const dataClass of ['minor','adult'])test(`${id} ${dataClass} validates capture path before fixture effects`,async()=>{
+ const story=make(id);
+ assert.throws(()=>productTransferSession(story,{dataClass,replayPath:new URL('../private-tape',import.meta.url).pathname}),/outside the checkout/);
+ const session=productTransferSession(story,{dataClass});
+ assert.equal(session.replay(),undefined);await session.close();await session.close();
+ await assert.rejects(session.collect(story.steps[0],{signal:new AbortController().signal}),/closed/);
+});
