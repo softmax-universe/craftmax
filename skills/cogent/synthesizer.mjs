@@ -49,6 +49,7 @@ export async function synthesizeSkill({ request, advertisedOps = [], provider, s
       const source = await deadline(signal => provider({ request: structuredClone(request), advertisedOps: ops, attempt, feedback: structuredClone(failures), signal }), providerTimeoutMs);
       stage = 'static_safety';
       const skill = sandboxSkill(source, ops);
+      if (request?.requiredOps?.some(op => !skill.requiredOps.includes(op))) throw new Error('candidate drops request requiredOps');
       if (Object.hasOwn(skills, skill.id)) throw new Error('skill ID already loaded');
       stage = 'simulation';
       const proof = await verifyInSimulator({ skill, advertisedOps: ops, simulator, maxTicks });

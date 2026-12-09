@@ -59,6 +59,30 @@ test('CG-2 missing_skill sim-verifies, hot-loads and executes immediately and af
   assert.equal(generations, 1); assert.equal(s.io.position.z, 3);
 });
 
+test('CG-2 compound separators refuse before provider, ticket, or act', async t => {
+  for (const separator of [';', '\n', '\r', '\r\n', '\u2028', '\u2029', '. ', '! ']) {
+    const s = await setup(t, request('compound', `visit a marker${separator}return to the gate`));
+    let generated = 0;
+    s.provider = async () => { generated++; return source; };
+    await assert.rejects(runPolicy(s), /control/);
+    assert.equal(generated, 0);
+    assert.equal(s.io.calls.filter(c => ['act', 'chat'].includes(c.method)).length, 0);
+    for (const name of ['requests.json', 'pending-tickets.json', 'factory-tickets.jsonl']) {
+      await assert.rejects(readFile(join(s.dataDir, name)), {code:'ENOENT'});
+    }
+  }
+});
+
+test('CG-2 default simulation refuses vacuous completion and files a gap, never live acts', async t => {
+  const s = await setup(t, {...request('vacuous', 'visit the marker'), requiredOps:['mc.goto']});
+  s.provider = fixtureProvider([source.replace(/step\(obs,mem\) \{[\s\S]*$/, 'step(obs,mem) { return {done:true}; } };')]);
+  const result = await runPolicy(s);
+  assert.equal(result.status, 'ticketed');
+  assert.equal(result.gap.failures[0].stage, 'simulation');
+  assert.equal(s.io.calls.filter(c => c.method === 'act').length, 0);
+  await assert.rejects(readFile(join(s.synthesizedDir, 'cg-two-marker.mjs')), {code:'ENOENT'});
+});
+
 test('CG-2 failed synthesis files once with failures, notifies, and never acts', async t => {
   const s = await setup(t, request('failure', 'invent a dance'));
   s.provider = fixtureProvider(['process.exit()']);

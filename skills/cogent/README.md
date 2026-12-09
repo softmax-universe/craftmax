@@ -229,42 +229,43 @@ always supplies current registration; direct runner tasks also preflight Wave 2
 requirements. `kind: "player"` is not a permission bypass. A survival-capable
 helper can unlock the same library without claiming player kind.
 
-`schema.mjs` reads the canonical `spec/v0.1/` directly; no copied contracts ship
-with this pack. `survival-contract.mjs` reuses those shared definitions but keeps
-the operator-authorized optional simulated seam. Some operation names now exist
-in the wire contract (notably craft/smelt), but that does not establish matching
-argument and terminal-result semantics. A real bridge must explicitly implement
-the seam or update the adapter and tests together. Do not enable mappings against
-a merely similarly named actuator.
+`schema.mjs` and `survival-contract.mjs` read canonical `spec/v0.1/` directly;
+no copied contracts ship. Production validates all nine operations' arguments
+and terminal results against those exact schemas. Config mappings require a
+connected actuator with compatible registered arguments; similar names grant
+nothing. The imported legacy scenario dialect exists only in explicitly named
+`tests/legacy-survival-*` helpers, never in production simulation or dispatch.
 
-Each optional payload is `{body, deadline_s, args}` (1..60 seconds). All resources
-are namespaced, all coordinates integers. Exact `args`:
+Each payload is `{body, deadline_s, args}` (deadline 1..60 seconds).
+Resource IDs are namespaced, except the harvest crop tokens below. Coordinates
+are integers (sow: x/z ±30,000,000, y -2048..2047; sleep: each ±30,000,000).
+All optional fields are marked `?`; unlisted argument fields are rejected.
 
-| Method | Args | Meaning owned by the body |
+| Method | Canonical args | Done code and evidence |
 | --- | --- | --- |
-| `mc.craft` | `item, count` | Produce up to count output items using normal recipes and an accessible/carried workbench; never conjure ingredients. |
-| `mc.smelt` | `item, count` | Process up to count input items using normal furnace/fuel access. |
-| `mc.torch` | `x, y, z` | Light the indicated reachable trail location from carried torches. |
-| `mc.harvest` | `crop, count` | Gather up to count perceivable ripe crop items with normal access/replant rails. |
-| `mc.till_sow` | `x, y, z, seed` | Plant one carried seed on the indicated soil. |
-| `mc.explore` | `goal, distance, y?` | Bounded search or safe body-owned descent/ascent; goal is search/descend/surface, distance 1..32. Descent must stop at liquid, unsafe drops or protected terrain. |
-| `mc.attack` | `mob` | Attack perceivable hostile species only; never choose a player, pet, passive or neutral creature. |
-| `mc.eat` | `item` | Consume one carried food item. |
-| `mc.sleep` | `x, y, z` | Sleep in the indicated accessible bed. |
+| `mc.craft` | `item, count` (1..64) | `crafted`: `{item,count}` (1..4096), matching requested item, at least requested count; recipe batches may round up. |
+| `mc.smelt` | `item, count` (1..64) | `smelted`: `{item,count}` (1..64); output item belongs to the server recipe registry, not a fixed vanilla map. |
+| `mc.torch` | `force?` boolean | `lit`: `{placed,pos?}`; `pos` required when placed=true. No coordinate-targeted lighting argument. |
+| `mc.harvest` | `crop, count` (1..64), `replant?` boolean | `harvested`: `{changed,replanted}`; changed 1..64, bounded by request; replanted 0..changed. Crop is `wheat`/`carrots`/`potatoes`/`beetroots`. Replant grants no body capability. |
+| `mc.till_sow` | `x,y,z,seed` | `sown`: matching `{pos,seed}`; no item/count evidence. |
+| `mc.explore` | `seconds` (1..60), `dir?` north/south/east/west, `distance?` (16..64), `block?,entity?` | `explored`: `{pos,found}` boolean. No goal/y descent argument. |
+| `mc.attack` | `mob, kill?` boolean | `attacked`: matching `{mob,killed}` boolean. Pack policy permits hostile species only, not players/pets/passive/neutral targets. |
+| `mc.eat` | `item?` | `eaten`: `{item,count}` (1..64); item must match when specified. |
+| `mc.sleep` | all of `x,y,z`, or none | `slept`: `{slept:true}`; no position evidence. |
 
-Optional receipts are `{status, code, note, evidence}`. Status is
-done/failed/rejected/timed_out. Craft/smelt use the canonical `crafted`/`smelted`
-codes and schemas; the offline-only verbs use their verb (`sleep`, etc.).
-Evidence has only `item`, `count`, `pos`, `mob` as applicable. Craft matches the
-requested item and rounds output up to whole recipe batches. Smelt output is
-chosen by the server recipe registry, not inferred from a fixed vanilla map;
-registration supplies no recipe yield, so validation cannot attest a particular
-recipe. Harvest matches the crop and bounds count to the request; eat requires matching item/count=1;
-till_sow requires matching seed/count=1/position; sleep/torch require matching
-position; explore requires terminal position; attack requires matching species.
-Rejected item-moving evidence is refused. Contradictory or missing terminal
-evidence holds durable unknown custody rather than retrying. Fresh inventory,
-not claimed output count, determines mining/crafting progress.
+Receipts are `{status,code,note,evidence}` with canonical
+`done/failed/rejected/timed_out/cancelled` status. Rejected receipts cannot claim
+progress. Contradictory or missing terminal evidence holds durable unknown
+custody rather than retrying. Fresh inventory, not a claimed output count,
+determines mining/crafting progress.
+
+Availability preflights connected operations, not unseen future strategy branches.
+`mine-iron` and `tech-tree` are conditional: already-held stock may complete
+through canonical craft/smelt, and visible ore may be collected; an imported
+branch emitting legacy goal-based explore/descent refuses before dispatch.
+`mine-down-safely` and `delve` require that unsupported legacy intent and are not
+advertised as canonical-compatible. No legacy goal is silently remapped to a
+cardinal search or a coordinate torch to automatic placement.
 
 Optionally map `config.survival` to a registered pull sensor accepting `{body}`.
 It returns `{body, food?, daylight?, light?, sky?}` with food 0..20 and light/sky
@@ -279,12 +280,14 @@ Wave 2 behavior and bounds:
 - `mine-stone`: count gains (default 8) or explicit held total, max 256; make a
   wooden pickaxe when needed, two bounded relocations, visible stone only.
 - `mine-iron`: count gains (default 3) or total, max 32; stone pickaxe first,
-  optional smelt=true, exposed ore or at most four body-owned search/descent legs.
+  optional smelt=true. Canonical production supports stocked/visible-ore branches;
+  legacy search/descent legs refuse, as described above.
 - `mine-down-safely`: `dig down to 12`, or params.y; no unsafe goto-through-rock
   substitute, and stops on observed liquid, close hostiles, low HP or no progress.
 - `tech-tree`: `make a wooden/stone/iron pickaxe`, or params.goal including
   diamond/diamond_pickaxe; resumes at the first inventory-unmet stage. At most
-  six ore-search legs; depleted fuel or ingredients fail visibly.
+  six ore-search legs in the legacy scenario only; canonical production refuses
+  those goal-based legs. Depleted fuel or ingredients fail visibly.
 - `delve`: diamond (default) or diamond_pickaxe, count 1..8; compose tech tree,
   keep at most 24 lit return waypoints, retreat to entry on danger/supply exhaustion.
   Supply a usable food/torch kit first. Armor equip and autonomous resupply are not
@@ -400,11 +403,12 @@ act schemas and advertised/declared ops are checked again before dispatch.
 The default simulator uses the existing deterministic survival fixture and the
 production `MinecraftRunner`, with a hard 1..200 tick bound. An optional trusted
 `simulator()` factory returns fresh `{io,config,verify?}` fixtures per replay;
-`verify({io,runner,result,ticks})` must return true when supplied, so a scenario
+`verify({io,runner,result,ticks,successfulActs})` must return true when supplied, so a scenario
 can enforce a world objective rather than trusting a candidate's `done` flag.
 A boolean "passed" result cannot bypass the runner. Failed/unknown receipts,
 crashes, invalid acts, objective failures and exhausted budgets cannot publish.
-The default gate proves clean termination, not arbitrary natural-language intent
+The default gate requires at least one successful canonical act plus clean
+termination, not arbitrary natural-language intent
 or live Paper correctness. Deployers should supply request-specific objectives.
 
 Only passing sources are published as owner-private `<id>.mjs` files (default

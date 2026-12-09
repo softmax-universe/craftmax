@@ -299,12 +299,26 @@ test('sandbox resource bounds reject intermediate amplification and sparse array
   }
 });
 
+test('default simulator rejects generated no-op completion and request requirements cannot be dropped', async t => {
+  await reset(t); const dir = await temp(t);
+  for (const candidate of [source('vacuous', 'return {done:true};'), source('no-required', 'return {done:true};').replace("['mc.goto']", '[]')]) {
+    const result = await synthesizeSkill({request:{text:'visit marker',requiredOps:['mc.goto']}, advertisedOps:ops, provider:fixtureProvider([candidate]), synthesizedDir:dir});
+    assert.equal(result.kind, 'synthesis_failed');
+    assert.match(result.failures[0].reason, /objective|requiredOps/);
+    assert.deepEqual(await readdir(dir), []);
+  }
+  // A trusted host may explicitly verify an observation-only objective.
+  const observed = await synthesizeSkill({request:'observe marker', advertisedOps:ops, provider:fixtureProvider([source('observe-mark', 'return {done:true};')]), simulator:async () => ({...(await simulator()), verify:({io}) => io.position.x === 0}), synthesizedDir:dir});
+  assert.equal(observed.kind, 'synthesized');
+  await reset(t);
+});
+
 test('default offline simulator and 200 tick boundary use the real runner, never a claimed pass', async t => {
   await reset(t); const dir=await temp(t);
   const result=await synthesizeSkill({request:'visit marker',advertisedOps:ops,provider:fixtureProvider([source()]),synthesizedDir:dir});
   assert.equal(result.kind,'synthesized'); assert.equal(result.verification.ticks,2);
   await reset(t);
-  const edge = source('tick-edge', 'mem.n = (mem.n ?? 0) + 1; if(mem.n === 200) return {done:true}; return {};');
+  const edge = source('tick-edge', 'mem.n = (mem.n ?? 0) + 1; if(mem.n === 200) return {done:true}; if(mem.n === 1) return {act:{kind:"goto",x:7,y:64,z:3,tag:"edge"}}; return {};');
   const passed = await synthesizeSkill({advertisedOps:ops,provider:fixtureProvider([edge]),synthesizedDir:dir});
   assert.equal(passed.kind,'synthesized'); assert.equal(passed.verification.ticks,200);
   await reset(t);
