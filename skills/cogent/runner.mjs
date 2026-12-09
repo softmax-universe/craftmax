@@ -77,6 +77,9 @@ export class MinecraftRunner {
         await this.checkpoint();
         let receipt;
         try {
+          // Persistence yields to other owners. Re-read authorization after it,
+          // not only before it; a revoked route cannot acquire an act meanwhile.
+          capability(await this.app(), 'act', name, payload);
           const raw = await this.io.act(name, payload, this.config.app);
           receipt = this.validateActReceipt(raw, op, payload);
         } catch (error) {

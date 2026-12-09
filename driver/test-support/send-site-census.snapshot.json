@@ -21887,7 +21887,7 @@
   },
   "skills/cogent/adapter.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "317329a46dc8ac6c2cdd52ef36692de707db0d9813208faae3fc9c684f5453ac",
+    "executableSignature": "1cc3133ca3e7d9f0f56f679b774a2708d8082e484a2bb350edd3367ffe502383",
     "callsSignature": "ad299135b0b41549c2b060add0b4bdd6875f21c6901ee9305b0bd419c4cc27e9",
     "callCount": 52,
     "sendSites": [],
@@ -21950,16 +21950,16 @@
   },
   "skills/cogent/capabilities.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "8f96c5c89fade256ad3d772e5c5c7ada3dd7340b3ca4df9d7aa4a90066e06d7f",
-    "callsSignature": "353df70c4e1958918bbd4eb449ea39bfab2704c46fa44e12685e14b689e0a7d7",
-    "callCount": 26,
+    "executableSignature": "e61569fb71bb02cc50ce383a84a86594a466bf3092d70ddc012f7f6c4606cea9",
+    "callsSignature": "8ddc68f32047fb1e83d3aea311faa61123df5d74641e6ddd7990df5d49cfcb2e",
+    "callCount": 31,
     "sendSites": [],
     "imports": [
       {
         "kind": "ImportDeclaration",
         "specifier": "./adapter.mjs",
         "target": "skills/cogent/adapter.mjs",
-        "signature": "96c385fdd9959bca313b050a7c4e1f6829326852b143ad40162692bf61061b17"
+        "signature": "a566d7e3f106cc661cebffc9d5652be6ff752005fa77f47f4e85870eb756b7e6"
       },
       {
         "kind": "ImportDeclaration",
@@ -22514,9 +22514,9 @@
   },
   "skills/cogent/runner.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4f6a69b035437609ee2dd012e485ec55de663d627eab2714a996a040e5a5e378",
-    "callsSignature": "07ea96f391742a4a0094f811ae1700e7d4941d048701290b8a7cc837a8a6b1fa",
-    "callCount": 50,
+    "executableSignature": "e2f60fedf68b6115e925c3fba573b25339182648221a07f7910d04d1b77f2c6c",
+    "callsSignature": "9c446a4f4585c00589f786b4fcfd35ebf13ed914c98d17fd04c1c2accb323740",
+    "callCount": 52,
     "sendSites": [
       {
         "context": "<module>/MinecraftRunner/tick/raw",

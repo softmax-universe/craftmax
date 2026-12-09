@@ -70,7 +70,7 @@ export function classification(file) {
   // Exact I/O-free world models used by runtime synthesis, not test runners or
   // privileged fixture hosts. Their AST/calls/imports remain fully snapshotted.
   if (['skills/cogent/tests/fixture.mjs', 'skills/cogent/tests/survival-fixture.mjs'].includes(file)) return 'reviewed-simulation';
-  if (file.startsWith('skills/cogent/tests/legacy-survival-')) return 'fixture-only';
+  if (file.startsWith('skills/cogent/tests/')) return 'fixture-only';
   if (/(?:^|\/)(?:test|test-support|conformance|spike|bench|demo|paper)(?:\/|$)/.test(file)
       || /\.test\.[cm]?js$/.test(file)
       || /(?:^|\/)[^/]*fixture[^/]*\.[cm]?js$/.test(file)

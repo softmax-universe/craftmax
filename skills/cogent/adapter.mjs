@@ -48,6 +48,9 @@ export function translate(act, config) {
     if (!allowed.has(key)) throw new Error(`unsupported ${op} argument: ${key}`);
     args[key] = value;
   }
+  if (op === 'mc.harvest') {
+    args.crop = ({ 'minecraft:wheat': 'wheat', 'minecraft:carrot': 'carrots', 'minecraft:potato': 'potatoes', 'minecraft:beetroot': 'beetroots' })[args.crop] ?? args.crop;
+  }
   const payload = { body: config.body, deadline_s: act.timeout ?? 60, args };
   validateContract(payload, file);
   if (op === 'mc.attack' && !new RegExp(hostilePattern).test(args.mob)) throw new Error('unsafe attack target');

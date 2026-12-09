@@ -6,6 +6,8 @@ import { translate } from '../adapter.mjs';
 import { contract, validateContract } from '../schema.mjs';
 import { OPTIONAL_OPERATIONS, optionalPayload, validateOptionalReceipt } from '../survival-contract.mjs';
 import { FixtureAide, config, expandSchema } from './fixture.mjs';
+import { SurvivalAide, fullConfig } from './survival-fixture.mjs';
+import { skillAvailability } from '../capabilities.mjs';
 const pos = { x: 1, y: 64, z: 2 };
 const cases = [
   ['mc.craft', { item: 'minecraft:stick', count: 1 }, 'crafted', { item: 'minecraft:stick', count: 4 }],
@@ -18,6 +20,39 @@ const cases = [
   ['mc.till_sow', { ...pos, seed: 'minecraft:wheat_seeds' }, 'sown', { pos, seed: 'minecraft:wheat_seeds' }],
   ['mc.explore', { seconds: 1, dir: 'east', distance: 16 }, 'explored', { pos, found: false }],
 ];
+for (const crop of [undefined, 'minecraft:carrot', 'minecraft:wheat', 'minecraft:potato', 'minecraft:beetroot']) test(`production get-food harvests ${crop ?? 'default'} using canonical crop tokens`, async () => {
+  const io = new SurvivalAide();
+  const runner = new MinecraftRunner({ io, config: fullConfig, task: { id: 'food', skill: 'get-food', params: { count: 2, ...(crop ? { crop } : {}) } } });
+  for (let i = 0; i < 10 && runner.state.status === 'running'; i++) await runner.tick();
+  assert.equal(runner.state.status, 'done', runner.state.error);
+  const act = io.calls.find(c => c.method === 'act');
+  assert.equal(act.payload.args.crop, ({ 'minecraft:wheat': 'wheat', 'minecraft:carrot': 'carrots', 'minecraft:potato': 'potatoes', 'minecraft:beetroot': 'beetroots' })[crop ?? 'minecraft:carrot']);
+  assert.equal(io.items[crop ?? 'minecraft:carrot'], 2);
+});
+for (const skill of ['mine-down-safely', 'mine-iron', 'delve', 'tech-tree']) test(`canonical discovery does not promise legacy ${skill} descent intent`, async () => {
+  const io = new SurvivalAide();
+  assert.equal(skillAvailability(skill, { registry: io.reg, config: fullConfig }).supported, false);
+  const runner = new MinecraftRunner({ io, config: fullConfig, task: { id: 'unsupported', skill, params: {} } });
+  assert.equal((await runner.tick()).status, 'failed');
+  assert.equal(io.calls.filter(c => c.method === 'act').length, 0);
+});
+test('capability revocation during awaited pre-dispatch save sends nothing and never replays', async () => {
+  const { options, count } = runnerFor('mc.attack', { mob: 'minecraft:zombie' }, { status: 'done', code: 'attacked', note: '', evidence: { mob: 'minecraft:zombie', killed: false } });
+  let snapshot;
+  const runner = new MinecraftRunner({ ...options, save: async state => {
+    if (state.status === 'in_flight') {
+      snapshot = structuredClone(state);
+      options.io.reg.apps[0].actuators = [];
+      await new Promise(resolve => setTimeout(resolve, 1));
+    }
+  } });
+  assert.equal((await runner.tick()).status, 'outcome_unknown');
+  assert.equal(count(), 0);
+  options.io.reg.apps[0].actuators.push({ name: 'canonical_action', args: expandSchema(optionalPayload('mc.attack'), 'ops/mc.attack.json') });
+  const restored = new MinecraftRunner({ ...options, snapshot });
+  assert.equal((await restored.tick()).status, 'outcome_unknown');
+  assert.equal(count(), 0);
+});
 function runnerFor(op, args, receipt) {
   const io = new FixtureAide(), cfg = structuredClone(config);
   cfg.operations[op] = 'canonical_action';

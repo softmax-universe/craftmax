@@ -41,6 +41,8 @@ test('cogent pack and exact vendored parser bytes stay inventoried without admit
 });
 
 test('standalone cogent policy rejects privileged fixtures even after snapshot refresh', () => {
+  const fake = mutate({ 'skills/cogent/policy.mjs': "import './tests/fake-aide.mjs';" });
+  assert(audit(fake, snapshot(fake)).some(e => e.includes('product reaches fixture-only:')));
   for (const helper of ['contract', 'runner', 'fixture']) {
     const file = `skills/cogent/tests/legacy-survival-${helper}.mjs`;
     assert.equal(classification(file), 'fixture-only');

@@ -1,5 +1,5 @@
 // Skill discovery is an availability hint; the runner refreshes registration at dispatch.
-import { registration } from './adapter.mjs';
+import { registration, capability } from './adapter.mjs';
 import { skills } from './library.mjs';
 const wave1Requirements = Object.freeze({
   'build-shelter': ['mc.blueprint', 'mc.collect'], 'gather-wood': ['mc.collect', 'mc.goto'],
@@ -37,6 +37,15 @@ export function skillAvailability(skill, { registry, config, params = {} } = {})
   const required = skillRequirements(skill, params);
   if (!required) return { supported: false, reason: `unknown skill: ${skill}` };
   const missing = required.filter(op => !config.operations?.[op] || app.actuators?.filter(a => a.name === config.operations[op] && a.args).length !== 1);
+  // Presence alone cannot make surface exploration into safe descent or make
+  // body-selected torch placement satisfy a coordinate-targeted strategy.
+  for (const [op, args] of [['mc.explore', { goal: 'descend', y: 16, distance: 8 }], ['mc.torch', { x: 0, y: 64, z: 0 }]]) {
+    if (op === 'mc.explore' && !['mine-iron', 'mine-down-safely', 'delve', 'tech-tree'].includes(skill)) continue;
+    if (op === 'mc.torch' && skill !== 'delve') continue;
+    if (!required.includes(op) || missing.includes(op)) continue;
+    try { capability(app, 'act', config.operations[op], { body: config.body, deadline_s: 60, args }); }
+    catch { missing.push(op); }
+  }
   if (skill === 'eat-when-hungry' && (!config.survival || app.sensors?.filter(s => s.name === config.survival && s.pull?.args).length !== 1)) missing.push('survival food sensor');
   return { supported: !missing.length, ...(missing.length ? { reason: `unsupported skill ${skill}: missing ${missing.join(', ')}`, missing } : {}) };
 }
