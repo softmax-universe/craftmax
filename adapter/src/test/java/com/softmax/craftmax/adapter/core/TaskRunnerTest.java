@@ -141,4 +141,24 @@ class TaskRunnerTest {
     @Test void negativeBlockCoordinatesUseFloor() {
         assertEquals(Map.of("x",-1,"y",80,"z",-2),TaskRunner.pos(new Vec3(-.2,80,-1.1)));
     }
+    @Test void farOwnerGotoRelocatesToOpenSpotNearOwner() {
+        world.pos = new Vec3(0, 80, 0);
+        world.owner = new Vec3(60, 80, 0);
+        runner.submit(new Action("far", "mc.goto", "h_1", 5, Map.of("player", "p_owner", "r", 2)), results::add);
+        tick(2);
+        assertEquals(1, results.size());
+        assertEquals("arrived", results.getFirst().code());
+        assertTrue(world.pos.distance(world.owner) <= 2.0);
+    }
+    @Test void stuckOwnerFollowRelocatesWhenOwnerHasOpenAir() {
+        var cave = new TaskRunnerTest.World() {
+            @Override public boolean blocked(Vec3 at) { return at.x() < 5; }
+        };
+        cave.pos = new Vec3(0, 80, 0);
+        cave.owner = new Vec3(20, 80, 0);
+        var r = new TaskRunner(cave, () -> now, (id, pos) -> stuck.add(id));
+        r.submit(new Action("cave-f", "mc.follow", "h_1", 10, Map.of("player", "p_owner", "dist", 2, "seconds", 8)), results::add);
+        for (int i = 0; i < 65; i++) { now += 50; r.tick(); }
+        assertTrue(cave.pos.distance(cave.owner) <= 2.0);
+    }
 }
