@@ -14,6 +14,27 @@ const events = ['mc.heard', 'menu.chosen', 'villager.clicked', 'body.appeared', 
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const refusal = code => Object.assign(new Error(code), { code });
 
+// App-owned operational context: consumers need no Minecraft standing prompt.
+const discoveryGuide = 'Never guess body or player IDs. Discover live bodies from mc_state / body_appeared, or pull mc_bodies only if advertised. Use the observed h_... body ID and its owner.player p_... ID from body_appeared or mc_bodies, not display names or account UUIDs. mc_state supplies body state and owner presence/position, not the owner player ID. Ask for clarification if body or owner selection is ambiguous.';
+const stateGuide = 'Subscribe to mc_state for live state. Treat mc_state as subscribe-only unless this hello explicitly advertises pull; an advertised pull reads cached state, not a fresh world query. Use pull mc_query with {body, deadline_s, args: {what: "inventory"}} for an inventory query; mc_query is a pull sensor, not an actuator.';
+const followGuide = 'mc_follow action args are {player, dist, seconds}, not duration_s: player is the observed owner.player, dist is 2..8 blocks, seconds is 1..60. Set deadline_s >= seconds (maximum 60); the default 30 is insufficient for longer follows. wait_for: "started" returns a matching task observation (source: "observation", status: "started"), not completion. The default wait_for: "completed" waits for the terminal Connector outcome; inspect source and result.status/code. Use mc_stop with args: {} to stop, not another follow or a replay.';
+const replyGuide = 'mc_reply action args are {text}: it speaks one line in Minecraft chat to the selected body\'s owner, distinct from AIDE conversation send_message. Host-pinned chat delivery may also render conversation messages to its pinned owner; do not duplicate a delivery via both paths. OwnerTextGate and moderation may suppress, drop or rewrite text; never bypass them. Report only the adapter receipt\'s result.evidence.shown and result.evidence.moderation (passed or rewritten), not the requested text as if shown. Local dispositions are not adapter receipts; uncertain actions or chat must not be replayed.';
+
+function describedArgs(schema) {
+  const value = inline(schema, schema.$id);
+  value.properties.body.description = 'Live h_... helper ID discovered from mc_state / body_appeared or advertised mc_bodies. Never guess; ask if ambiguous.';
+  value.properties.deadline_s.description = 'Action deadline in seconds, maximum 60 and subject to advertised limits. For mc_follow set deadline_s >= seconds.';
+  value.properties.args.description = 'Operation-specific arguments; do not mix nested args with flat action fields.';
+  if (schema === actionSchema('mc.follow')) {
+    const fields = value.properties.args.properties;
+    fields.player.description = 'Observed owner.player p_... ID from body_appeared or mc_bodies, never a name or guessed ID.';
+    fields.dist.description = 'Follow distance in blocks (2..8).';
+    fields.seconds.description = 'Follow duration (1..60 seconds), not duration_s. Set deadline_s >= seconds.';
+  }
+  if (schema === actionSchema('mc.reply')) value.properties.args.properties.text.description = 'Requested owner-only Minecraft chat line; gates/moderation may suppress or rewrite it. Only receipt evidence.shown proves displayed text.';
+  return value;
+}
+
 // Self-contained schemas: the remote harness cannot resolve repository-relative refs.
 function inline(value, base) {
   if (Array.isArray(value)) return value.map(v => inline(v, base));
@@ -30,10 +51,11 @@ function inline(value, base) {
 }
 // Adapt only at the AIDE boundary; the wire validator remains unchanged.
 function actArgs(schema, startConfirmation = false) {
-  const nested = inline(schema, schema.$id);
+  const nested = describedArgs(schema);
   nested.required = nested.required.filter(k => k !== 'deadline_s');
   nested.properties.deadline_s.default = 30;
-  if (startConfirmation) nested.properties.wait_for = { type: 'string', enum: ['started', 'completed'], default: 'completed' };
+  if (startConfirmation) nested.properties.wait_for = { type: 'string', enum: ['started', 'completed'], default: 'completed',
+    description: 'started returns a matching task observation, not completion; completed waits for the terminal outcome. Neither permits replay.' };
   const fields = nested.properties.args;
   // An action whose own fields collide with the envelope cannot be flattened.
   if (['body', 'deadline_s', 'args', 'wait_for'].some(k => k in (fields.properties ?? {}))) return nested;
@@ -55,7 +77,10 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
     const value = inline(schema, schema.$id);
     value.properties.server = { type: 'string' };
     value.required = [...value.required, 'server'];
-    return { name: aideName(op), description: `${op}: ${schema.description}`,
+    const context = op === 'mc.state' ? ` ${discoveryGuide} ${stateGuide}`
+      : op === 'body.appeared' ? ` ${discoveryGuide}`
+      : op === 'body.gone' ? ' This body is no longer live; rediscover before new actions.' : '';
+    return { name: aideName(op), description: `${op}: ${schema.description}${context}`,
       subscribe: { reports: op === 'mc.state' ? 'state' : 'events', min_interval_ms: 50 },
       ...(op === 'mc.state' ? { pull: { args: { type: 'object', additionalProperties: false, properties: { body: inline(actionSchema('mc.stop'), actionSchema('mc.stop').$id).properties.body } } } } : {}),
       value: op === 'mc.state' ? { type: 'object', required: ['bodies'], additionalProperties: false,
@@ -63,17 +88,23 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   });
   sensors.push({
     name: 'mc_bodies',
-    description: 'List live CraftMax helper bodies with their stable body ID (h_...), display name, kind, owner, and capabilities.',
+    description: `Pull {} to list live CraftMax helper bodies with body ID (h_...), display name, kind, owner.player (p_...), and capabilities. ${discoveryGuide}`,
     pull: { args: { type: 'object', additionalProperties: false, properties: {} } },
   });
   const query = actionSchema('mc.query');
   // Keep the read-only query registered even while disconnected; dispatch fails closed.
-  sensors.push({ name: 'mc_query', description: query.description, pull: { args: inline(query, query.$id) } });
+  sensors.push({ name: 'mc_query', description: `${query.description} ${stateGuide}`, pull: { args: describedArgs(query) } });
   return { app: structuredClone(app),
-    guide: 'Names replace wire dots with underscores (mc_goto = mc.goto). Pull mc_bodies first to discover live helper body IDs (h_...) and names; pull or subscribe to mc_state for live positions/inventory. Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull still requires {body, deadline_s, args}. Normalized acts must pass the strict CraftMax spec. Only live advertised actuators exist. Inspect source/status/code: local dispositions are not adapter receipts, and uncertain actions must not be replayed. Chat is pinned by the host to one body and owner, never inferred from model text.',
+    guide: ['CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).',
+      discoveryGuide, stateGuide,
+      'Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.',
+      followGuide, replyGuide,
+      'Chat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: "adapter" with result.status/code is a terminal adapter receipt; source: "local" or "protocol" is not world success. Reconcile uncertainty from fresh observations without replaying actions.'].join('\n\n'),
     sensors, actuators: opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = actionSchema(op);
-      return { name: aideName(op), description: `${op}: ${s.description}` + (op === 'mc.follow' ? ' Set wait_for: started for prompt confirmation from the matching mc.state task; not completion.' : ''), args: actArgs(s, op === 'mc.follow') };
+      const context = op === 'mc.follow' ? followGuide : op === 'mc.reply' ? replyGuide
+        : op === 'mc.stop' ? 'Stop the selected live body with args: {}; inspect the terminal receipt, not a follow-start observation.' : '';
+      return { name: aideName(op), description: `${op}: ${s.description} ${context} Use only a discovered live body that advertises this operation; never guess IDs.`, args: actArgs(s, op === 'mc.follow') };
     }) };
 }
 // Sort object keys, preserving schema array order. Route/ops insertion order never
@@ -100,7 +131,8 @@ export function relayURL(platformURL, workspaceId) {
 export class Aide2Bridge extends EventEmitter {
   #token;
   constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
-    reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024 }) {
+    reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024,
+    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0 }) {
     super();
     this.url = relayURL(platformURL, workspaceId);
     if (typeof token !== 'string' || !token || /\s/.test(token)) throw Error('invalid relay credential');
@@ -108,10 +140,11 @@ export class Aide2Bridge extends EventEmitter {
     if ((chatBody !== undefined || chatOwner !== undefined) &&
         (typeof chatBody !== 'string' || !chatBody || typeof chatOwner !== 'string' || !chatOwner)) throw Error('pin both chatBody and chatOwner');
     for (const n of [reconnectMs, timeoutMs, maxRequests]) if (!Number.isSafeInteger(n) || n < 1) throw Error('invalid bridge limit');
-    Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests });
+    if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
+    Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
     this.#token = token;
     this.running = false; this.epoch = 0; this.bound = false; this.present = null;
-    this.registered = null; this.registering = false;
+    this.registered = null; this.registering = false; this.emptyCatalogTimer = null;
     this.pending = new Map(); this.answered = new Map();
     this.subscriptions = new Map(); this.states = new Map(); this.owners = new Map(); this.bodies = new Map();
     this.onNotification = e => this.#event(e);
@@ -125,7 +158,7 @@ export class Aide2Bridge extends EventEmitter {
     this.connector.start(); this.#dial();
   }
   stop() {
-    this.running = false; clearTimeout(this.retry);
+    this.running = false; clearTimeout(this.retry); clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     this.connector.off('notification', this.onNotification);
     this.connector.off('status', this.onStatus);
     this.#disconnect();
@@ -220,10 +253,21 @@ export class Aide2Bridge extends EventEmitter {
     clearTimeout(p.timer); this.pending.delete(m.id);
     if (m.error) p.reject(refusal(m.error.data?.code ?? 'failed')); else p.resolve(m.result);
   }
-  #register() {
+  #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
     const params = registration(this.connector, this.app), encoded = registrationDigest(params);
+    if (params.actuators.length > 0 && this.emptyCatalogTimer) {
+      clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
+    }
     if (encoded === this.registered) return;
+    // Hold back empty-actuator re-registration across transient server restarts so Speaker/Factory
+    // do not see spurious actuator removal while Paper reboots and re-announces its bodies.
+    if (!forceEmpty && this.registered !== null && params.actuators.length === 0 && this.emptyCatalogGraceMs > 0) {
+      if (!this.emptyCatalogTimer) {
+        this.emptyCatalogTimer = setTimeout(() => { this.emptyCatalogTimer = null; this.#register(true); }, this.emptyCatalogGraceMs);
+      }
+      return;
+    }
     // Catalog-only hello retains subscriptions to sensors still registered.
     // Presence/connection changes clear them in #reset, without offline replay.
     const sensors = new Set(params.sensors.filter(s => s.subscribe).map(s => s.name));

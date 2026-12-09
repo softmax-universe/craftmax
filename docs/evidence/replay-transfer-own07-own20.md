@@ -48,6 +48,22 @@ source manifests are retained in `reply-filter/d1b-product-stories.jsonl`;
 previous results remain in Git history. Roof thresholds/RTT and all gates are
 unchanged. Roof replay itself remains unsupported by this leaf.
 
+## Current-main integration qualification
+
+After integrating main `267b066` (including adapter flight/area changes), rebuilt
+the adapter and reran all six ordinary OWN05/07/20 × minor/adult public CLI
+commands. All exited 0 with empty stderr; the replacement D1b artifact retains
+real output and the complete 633-path current-source manifest. Prior rows remain
+in Git history; no hash-only refresh was used.
+
+Four additional transfer capture processes passed on that assembled source.
+Stopped the owned Paper PID 3485783 and independently verified ports
+30665/30675/30680 closed. Executed every exact saved command from `/` with the
+absolute no-network preload: OWN07 minor/adult each replayed 35 inputs, OWN20
+minor/adult each replayed six, all exit 0 with no divergence and empty stderr.
+Private tapes and raw traces remain outside Git/artifacts. Adapter tests and jar
+build passed. Required story assertions, roof thresholds and CI gates are intact.
+
 ## Test boundaries
 
 `evals/test/replay-product-transfer.test.mjs` uses synthetic transports to cover
