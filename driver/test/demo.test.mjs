@@ -36,7 +36,8 @@ function harness(t,env={}) {
   for(const d of ['demo','adapter','bin']) mkdirSync(join(dir,d));
   const executable=(path,text)=>writeFileSync(join(dir,path),`#!/bin/bash\n${text}\n`,{mode:0o755});
   writeFileSync(join(dir,'demo/run.sh'),readFileSync(new URL('../../demo/run.sh',import.meta.url)),{mode:0o755});
-  executable('demo/jdk.sh','echo /fake/jdk');
+  executable('demo/jdk.sh',`if [ -n "\${JDK_FAILURE:-}" ]; then echo "jdk.sh: $JDK_FAILURE" >&2; exit 1; fi
+  echo /fake/jdk`);
   executable('demo/server.sh',`echo "server $1" >> "$TRACE"
 case "$1" in
  status) echo "paper: \${EXISTING:-stopped}";;
@@ -44,7 +45,7 @@ case "$1" in
  down) rm -f "$CRAFTMAX_STATE/live";;
  env) echo 'export MC_HOST=127.0.0.1';;
 esac`);
-  executable('bin/timeout',`
+  executable('bin/timeout',`echo "timeout $*" >> "$TRACE"
 if [[ "\${FAIL:-}" = watchdog && "$*" = *conformance* ]]; then exit 124; fi
 if [[ "\${FAIL:-}" = story-watchdog && "$*" = *allay-demo* ]]; then exit 124; fi
 exec /usr/bin/timeout "$@"`);
@@ -72,6 +73,10 @@ test('run installs Connector before tests/build and the default conformance cata
   assert.ok(install < trace.indexOf('npm --prefix driver test'));
   assert.ok(install < trace.indexOf('gradle'));
   assert.ok(install < trace.indexOf('npm --prefix driver run conformance'));
+  assert.match(trace,/timeout --foreground --kill-after=10s 40m npm --prefix driver run conformance -- --config conformance\/config\.demo\.json\n/);
+  assert.match(trace,/timeout --foreground --kill-after=10s 15m npm --prefix driver test\n/);
+  assert.match(trace,/timeout --foreground --kill-after=10s 15m node driver\/demo\/allay-demo\.mjs\n/);
+  assert.doesNotMatch(trace,/--suite /); // Do not silently narrow the shipped catalog.
 });
 test('hold success retains server only after story passed',t=>{const h=harness(t);assert.equal(h.run(['--hold']).status,0);assert.doesNotMatch(h.trace(),/server down/);});
 for(const failure of ['suites','story','watchdog','story-watchdog']) test(`hold failure (${failure}) stops and preserves nonzero exit`,t=>{const h=harness(t,{FAIL:failure});assert.notEqual(h.run(['--hold']).status,0);assert.match(h.trace(),/server down/);});
@@ -92,6 +97,13 @@ for(const signal of ['SIGTERM','SIGINT']) test(`shell-only ${signal} reaps block
   // Reparented children may briefly remain zombies, but may not keep executing.
   try { assert.equal(readFileSync(`/proc/${pid}/stat`,'utf8').split(' ')[2],'Z'); }
   catch(error){if(error.code!=='ENOENT')throw error;}
+});
+for(const failure of ['download of pinned JDK failed','checksum mismatch for pinned JDK']) test(`run fails before installs or startup on ${failure}`,t=>{
+  const h=harness(t,{JDK_FAILURE:failure});
+  const r=h.run();
+  assert.notEqual(r.status,0);
+  assert.ok(r.stderr.includes(failure),r.stderr);
+  assert.equal(h.trace(),'server status\n');
 });
 test('run refuses existing server and never stops it',t=>{const h=harness(t,{EXISTING:'running (123)'});assert.notEqual(h.run().status,0);assert.equal(h.trace(),'server status\n');});
 test('run refuses unknown flags before launching anything',t=>{const h=harness(t);assert.equal(h.run(['--bogus']).status,2);assert.equal(h.trace(),'');});

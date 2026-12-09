@@ -350,8 +350,11 @@ The underlying pinned body/toolkit is attached once per Minecraft actor because
 upstream `createBody` wraps the bot's methods; repeated attachment would stack
 stale wrappers. Concurrent attachment, failed attachment and failed cleanup fence
 the actor. A stale bridge cannot overwrite a newer session's observation context
-or release its ownership. Death/end closes the lifecycle; there is no automatic
-Minecraft rejoin/respawn, uncertain replay or persistent identity store.
+or release its ownership. Death/end closes the lifecycle by default. The explicit
+[survival orchestration](survival-skills.md) opt-in captures last-live inventory,
+unwinds before native respawn and permits a fresh session; it never injects a
+respawn command. There is no Minecraft rejoin, uncertain replay or persistent
+identity store.
 
 `createDisposablePlayerFixture({...options, disposable:true, reset})` additionally
 exposes `reset()`: release the old session, await operator scene setup, then permit
