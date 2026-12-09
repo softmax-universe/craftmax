@@ -5,15 +5,12 @@
 - `minds/model-port/README.md`: token refresh; no partial recordings.
 - Native shutdown: `coglets/minecraft-villager/README.md` (ACK after teardown; retain OS-exit proof).
 
-
 - Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
 - Fabric fixture/bridge: `demo/fabric-server.md` (never log env).
 
 - Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
-
 - Forestry: `minds/core/forestry.README.md`.
-
 
 - Learning: `minds/programs/LEARNING.md`; full privacy tags, durable typed expiry; confirm export/replay.
 
@@ -26,8 +23,7 @@
 
 - Image: `ops/image/PRODUCT.md`; synthetic≠Paper; socket-only EPIPE.
 
-
-- Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA. Preserve ratchets. Full: fresh owned Paper/jobs consent; `notRun`≠pass. Prose-only physical skip; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
+- Gate: install driver/minds/evals; `scripts/check.sh fast|full`, `CRAFTMAX_GATE_BASE`=base SHA. Preserve ratchets. Full: owned Paper/jobs consent; `notRun`≠pass. Prose-only physical skip; unknown paths fail closed. actionlint; no runner context in job-env.
 
 - Security: `docs/adr/001-connector-security.md`; `scripts/check.sh secrets IMAGE.tar`; fuzz: `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs`. Redact all credentials. CVEs: #212.
 
@@ -36,14 +32,14 @@
 
 ## Paper lifecycle and conformance
 
-- Paper: `demo/run.sh [--hold]` owns cleanup/ports. JDK before export. Watchdog40m catalog/15m others; retain suites/deadlines. Tailnet+WHITELIST≠auth. Data: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; never commit secrets.
+- Paper: `demo/run.sh [--hold]` owns cleanup/ports. JDK before export; watchdog40m catalog/15m others. Retain suites/deadlines. Data: `$CRAFTMAX_STATE/paper/plugins/CraftmaxAdapter`; never commit secrets.
 
 - Paper conformance:
   - Drain initial `mc.state` before result/replay assertions. RCON: await first response before marker; read slots individually (whole-inventory SNBT truncates); compare structurally.
   - Containers: separate protection fixture `./gradlew jar`, never bundled in `craftmax-adapter.jar`. Paper1.21.8: lowercase `lock`, integer summons center `+0.5`. Resolve live inventory after final snapshot/access/deadline gates for no-callback transfers (tile replacement trap).
   - `core/BlockWork` rechecks each tick and after protection callbacks with generation/cancel fences; count-only hand edits need `sendEquipmentChange` (63→64 regression). `stuck` uses TaskRunner's 3s monotonic gate, never tick budgets.
   - Menu: NBT name=`{type:"string",value:...}`, nullable HashedSlot `window_click.cursorItem`. Fence window/choices; cancel bottom/shift/number/drop/drag; local Stop online/offline. Driver `ws`1s handshake destroys TCP/wakes requests, no retry.
-  - Opening: restore `open all` via fresh RCON (restart closes sockets). Failures report phase/time/status/signal/error/output; `CRAFTMAX_CLOSE_EVIDENCE` retains logs. Cohort hashes use canonical UUIDs. Kill/release: clean both latches; pre-action audit baseline.
+  - Opening: restore `open all` via fresh RCON (restart closes sockets). Diagnostics retain phase/time/status/signal/error/output; `CRAFTMAX_CLOSE_EVIDENCE` retains logs. Canonical cohort UUIDs; clean both kill latches; pre-action audit baseline.
   - `villager`: echo click tokens (`node evals/stories/run.mjs --id US-VIL-01`..`04`); close runtime on transport/kill/policy replacement; never regenerate recordings.
   - Optional composites (`docs/demo/wire.md`): disabled by default; claim/visibility-gate reads, check deadlines after receipts, finish native commits/skips same tick, collect <=96 candidates / <=64 breaks. Required give is separate from optional composites; see #180 contract note.
   - Limits (`--suite limits`): idempotency before admission, audit refusals, full UTF-8 byte caps.
@@ -94,8 +90,6 @@
 
 - Timeline/inspector: `ops/{timeline,inspector}/README.md`; trusted journal/digests, refusals≠job failures. Prose withheld; roof capture≠operator/world replay.
 - Remaining recovery: `minds/core/remaining-resume.README.md` owns fresh-session stop/hazard/invalidation and source-vantage query fences. Fixed baselines; offline JSON restoration≠SIGKILL.
-
-
 
 - Reports: `ops/report/README.md`; private joins/escaping/full36k gate.
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
