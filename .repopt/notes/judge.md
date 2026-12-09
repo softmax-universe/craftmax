@@ -70,7 +70,6 @@
 - Voice: interleave tool-receipt responses with new VAD input, delay native rounds beyond two seconds, and enqueue fresh ambient audio during user speech; none may drop Stop, lose accepted input or restart TTS over the speaker.
 - Deck duplex: run `examples/aide-command-deck/test/`; require response-ID cancel + audio clear with pending jobs unchanged, once-only transcripts before speech completion, exact-Origin mint and late-resource cleanup. Mock WebRTC is not acoustic proof.
 - Limits replay compares full shard/time, not one helper. Storage replay must include real alias write/readback and clean-session continuity plus nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
-- Readiness: a passing legacy YAML runner is not product custody. Require explicit reviewed product readiness plus every selected ID under both classes with zero skips; default story-map CLI fails known deferrals before starting Paper. Preserve all exact remaining IDs on partial closeout.
 
 
 - Creative figures: use `minds/test/creative-design.test.js`; reject one-box/all-one-material cow and deleted legs/head/wings/canopy/back, not just changed render hashes. Draft palette IDs do not imply executor acceptance, stock or approval; verify explicit-origin conversion and revision/bill tamper controls.

@@ -155,3 +155,12 @@ test('barge-in before response.created cancels the eventual out-of-band response
   h.event('input_audio_buffer.speech_started');h.event('response.created',{response:{id:'late_speech'}});
   assert.equal(h.sent('response.cancel').at(-1).response_id,'late_speech');h.event('output_audio_buffer.started');assert.equal(h.contexts[0].volume.gain.value,0);h.duplex.stop();
 });
+test('an idle interruption cannot suppress a second barge-in before the next speech item is added',async()=>{
+  const h=harness();await h.connect();h.duplex.setMuted(false);
+  h.event('input_audio_buffer.speech_started');h.event('input_audio_buffer.speech_stopped');
+  h.duplex.reply({text:'new reply'});h.event('response.created',{response:{id:'new_reply'}});
+  const before=h.sent('output_audio_buffer.clear').length;
+  h.event('input_audio_buffer.speech_started');
+  assert.equal(h.sent('response.cancel').at(-1).response_id,'new_reply');
+  assert.equal(h.sent('output_audio_buffer.clear').length,before+1);h.duplex.stop();
+});

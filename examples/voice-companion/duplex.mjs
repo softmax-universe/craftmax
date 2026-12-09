@@ -2,7 +2,7 @@
 export class DuplexSpeech {
   constructor({send,clear,setSpeaking=()=>{},now=()=>performance.now(),truncate=true}) {Object.assign(this,{send,clear,setSpeaking,now,truncate});this.speaking=false;this.item=null;this.response=null;this.started=null;this.interrupted=false;}
   event(event) {
-    if(event.type==='response.created')this.response=event.response?.id??null;
+    if(event.type==='response.created'){this.response=event.response?.id??null;this.interrupted=false;}
     if(event.type==='response.done'&&event.response?.id===this.response)this.response=null;
     if(event.type==='response.output_item.added'&&event.item?.type==='message') {
       this.item=event.item.id;this.started=null;this.interrupted=false;
