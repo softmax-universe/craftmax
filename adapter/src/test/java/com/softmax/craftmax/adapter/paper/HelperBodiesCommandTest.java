@@ -189,7 +189,7 @@ class HelperBodiesCommandTest {
         Mob entity = spawned.getFirst();
         when(entity.getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
         when(entity.getEyeLocation()).thenReturn(new Location(world, 0, 78, 0));
-        var endpoint = mock(Endpoint.class); when(endpoint.statePerSMax()).thenReturn(20);
+        var endpoint = mock(Endpoint.class); when(endpoint.statePerSMax()).thenReturn(20); when(endpoint.connected(any())).thenReturn(true);
         field(helpers, "endpoint", endpoint); field(helpers, "connection", new Object());
         var now = new java.util.concurrent.atomic.AtomicLong();
         var cadence = new com.softmax.craftmax.adapter.core.StateCadence(now::get);
@@ -225,6 +225,16 @@ class HelperBodiesCommandTest {
             helpers.tick(); verify(owner, atLeastOnce()).getEyeLocation();
             verify(endpoint).event(eq("mc.state"), eq(id), argThat(s -> "owner-start".equals(s.get("task"))
                 && ((Map<?,?>)s.get("owner")).containsKey("snapshot")));
+            // Both queued server-thread disconnect and socket-only loss must fence
+            // the independent comparison before it can sample private eyes.
+            for (boolean socketOnly : List.of(true, false)) {
+                runner.cancel("stopped"); clearInvocations(owner, endpoint);
+                field(body, "statePending", false); field(helpers, "ticks", 19);
+                if (socketOnly) when(endpoint.connected(any())).thenReturn(false);
+                else field(helpers, "connection", null);
+                helpers.tick(); verify(owner, never()).getEyeLocation();
+                verify(endpoint, never()).event(eq("mc.state"), anyString(), anyMap());
+            }
         } finally { delegation.close(); }
     }
 

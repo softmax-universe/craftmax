@@ -199,7 +199,7 @@ final class FabricRuntime implements ActionHandler {
         return bodies.get(b.helper.id())==b && !b.entity.isRemoved() && h!=null && h.entity().equals(b.helper.entity());
     }
     void state(FabricBody b) {
-        if(connection != null && visible(b) && current(b)) b.cadence.publish(endpoint.statePerSMax(), () -> {
+        if(connection != null && endpoint.connected(connection) && visible(b) && current(b)) b.cadence.publish(endpoint.statePerSMax(), () -> {
             Object origin=connection; long generation=b.generation();
             var snapshot=b.state(); // Host age-class callbacks can retire this body.
             if(connection==origin && b.generation()==generation && current(b) && visible(b)) emit("mc.state",b,snapshot);
@@ -319,7 +319,7 @@ final class FabricRuntime implements ActionHandler {
             if(whisper!=null ? !b.helper.name().equalsIgnoreCase(whisper) : !lower.startsWith(name+",") && !lower.startsWith(name+":")) continue;
             Object origin=connection;long generation=b.generation();
             String age=dataClass(player.getUUID());
-            if(connection!=origin || b.generation()!=generation || !current(b) || !visible(b) || b.owner()!=player || !b.entity.level().equals(player.level()) || b.entity.distanceToSqr(player)>16*16) continue;
+            if(origin==null || connection!=origin || !endpoint.connected(origin) || b.generation()!=generation || !current(b) || !visible(b) || b.owner()!=player || !b.entity.level().equals(player.level()) || b.entity.distanceToSqr(player)>16*16) continue;
             var snapshot=b.ownerSnapshot();if(snapshot==null)continue;
             Map<String,Object> data=new LinkedHashMap<>(); data.put("player",b.ownerId()); data.put("data_class",age); data.put("text",text); data.put("owner_pos",FabricBody.pos(player.blockPosition())); data.put("looking_at",lookingAt(player)); data.put("owner_snapshot",snapshot);
             if(b.region!=null) data.put("region",b.region.wire());
@@ -333,7 +333,7 @@ final class FabricRuntime implements ActionHandler {
         for(var b:List.copyOf(bodies.values())) if(b.entity==entity && b.owner()==player && visible(b) && b.entity.distanceToSqr(player)<=16*16) {
             Object origin=connection;long generation=b.generation();
             String age=dataClass(player.getUUID());
-            if(connection!=origin || b.generation()!=generation || !current(b) || !visible(b) || b.owner()!=player || !b.entity.level().equals(player.level()) || b.entity.distanceToSqr(player)>16*16) continue;
+            if(origin==null || connection!=origin || !endpoint.connected(origin) || b.generation()!=generation || !current(b) || !visible(b) || b.owner()!=player || !b.entity.level().equals(player.level()) || b.entity.distanceToSqr(player)>16*16) continue;
             var snapshot=b.ownerSnapshot();if(snapshot==null)continue;
             Map<String,Object> data=new LinkedHashMap<>();data.put("player",b.ownerId());data.put("data_class",age);
             data.put("owner_pos",FabricBody.pos(player.blockPosition()));data.put("looking_at",lookingAt(player)); data.put("owner_snapshot",snapshot);emit("mc.clicked",b,data);

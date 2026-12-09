@@ -182,6 +182,15 @@ class CallbackParityRegressionTest {
             verify(r.endpoint,never()).event(eq("mc."+input),anyString(),anyMap());
         }
     }
+    @ParameterizedTest @org.junit.jupiter.params.provider.CsvSource({"heard,null", "clicked,null", "heard,socket", "clicked,socket"})
+    void ownerInstructionsWithoutEndpointCustodyDoNotReadGaze(String input,String mode) {
+        if(mode.equals("null"))r.closed(f.session);
+        else when(r.endpoint.connected(f.session)).thenReturn(false);
+        clearInvocations(p);
+        if(input.equals("heard"))r.heard(p,"Pip, move that block");else r.clicked(p,b.entity);
+        verify(p,never()).getEyePosition();verify(p,never()).getViewVector(anyFloat());
+        verify(r.endpoint,never()).event(startsWith("mc."),anyString(),anyMap());
+    }
     Map<String,Object> speech(String token){return Map.of("villager","h_villager","player",b.ownerId(),"click",token,"text","Hello");}
     @ParameterizedTest @ValueSource(strings={"private-unload","private-remove","ambient-unload","ambient-remove","private-replace","ambient-replace"})
     void speechCannotEscapeRetiredOrRemovedNpc(String mode) {

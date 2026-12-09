@@ -1,5 +1,4 @@
 package com.softmax.craftmax.adapter.paper;
-
 import com.softmax.craftmax.adapter.core.*;
 import com.softmax.craftmax.adapter.wire.Endpoint;
 import java.io.IOException;
@@ -24,7 +23,6 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
-
 /** Persistent demo bodies. Paper owns entities; core owns the ticked task lifecycle. */
 final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private static final List<String> OPS = List.of("mc.goto", "mc.follow", "mc.stop", "mc.dig", "mc.place", "mc.query", "mc.reply", "mc.take", "mc.store", "mc.give", "mc.view_container", "mc.pickup", "menu.open");
@@ -56,7 +54,6 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private final FixtureTerrain.Port terrainPort;
     private boolean terrainHealthy = true;
     private final String serverName, meshPeer, meshSide;
-
     HelperBodies(AdapterPlugin plugin) throws IOException {
         this.plugin = plugin;
         maxHelpersPerOwner = plugin.getConfig().getInt("max-helpers-per-owner", 1);
@@ -177,7 +174,6 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         // Register after initial chunk loading: load callbacks must not create rigs
         // that the startup stale-part sweep would immediately remove.
         plugin.getServer().getPluginManager().registerEvents(menus, plugin);
-
         // Load known chunks so hello can announce all helpers, including ones far from spawn.
         var section = index.getConfigurationSection("helpers");
         if (section != null) for (String id : section.getKeys(false)) {
@@ -304,7 +300,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private void state(Body b) { state(b, true); }
     private void state(Body b, boolean observeOwner) {
         if (!terrainReady()) return;
-        if (kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy() || connection == null) return;
+        if (kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy() || connection == null || !endpoint.connected(connection)) return;
         // Retain the cause across cadence retries, without upgrading a delegated
         // task-only publication into a private owner observation.
         b.ownerStatePending |= observeOwner;
@@ -452,7 +448,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             }
             // Background refresh is independent of who admitted the task. Pending
             // delegated task identity alone must not sample owner pose or eyes.
-            if (ticks % 20 == 0 && !OwnerSnapshot.sameState(b.state(),b.lastState)) state(b);
+            if (connection != null && endpoint.connected(connection) && ticks % 20 == 0 && !OwnerSnapshot.sameState(b.state(),b.lastState)) state(b);
             else if (b.statePending) state(b, false);
         }
     }
@@ -777,7 +773,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         for (Body b : bodies.values()) if (b.entity.equals(event.getRightClicked())) {
             event.setCancelled(true); // Both hands: never give/take an item through vanilla interaction.
             if (event.getHand() == EquipmentSlot.HAND && b.owner.equals(event.getPlayer().getUniqueId()) && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy()) {
-                if (connection == null) resting(b);
+                if (connection == null || !endpoint.connected(connection)) resting(b);
                 else emit("mc.clicked", b, grounding(b));
             }
             return;
@@ -808,7 +804,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (!b.player().getWorld().equals(b.entity.getWorld())) continue;
             // Fixed adapter-owned text only. Do not retain the utterance or an
             // interaction for a future connection, even when this is a whisper.
-            if (connection == null) { resting(b); continue; }
+            if (connection == null || !endpoint.connected(connection)) { resting(b); continue; }
             Player speaker = Bukkit.getPlayer(owner);
             if (speaker == null || !speaker.getWorld().equals(b.entity.getWorld())) continue;
             // Do not capture the owner's private gaze for a delegated utterance.
