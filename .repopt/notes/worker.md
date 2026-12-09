@@ -1,4 +1,5 @@
 # Worker notes
+- Deck HUD projection/debounce tests: `node --test examples/aide-command-deck/test/hud.test.mjs` (pure Node, no Paper/model); regenerate and inspect send census after HUD transport changes.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 - Usage: `minds/model-port/USAGE.md`; metering/replies/replay, `quickstart-usage-package.test.mjs`, Docker `/usage` allowlist.
 
