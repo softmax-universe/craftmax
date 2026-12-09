@@ -37,7 +37,7 @@ for (const scenario of ['come here','stop']) {
     assert.match(await f.r.run('execute if block 7 78 7 stone'),/Test passed/);
     assert.equal(r.bridge.states.get(f.body)?.data.task,clear.id,'same clear still running');
     assert.equal(wire.some(e=>e.direction==='to_runtime' && e.message?.id===clear.id),false,'clear has no terminal result yet');
-    await f.r.run('tp Owner -8 78 0');
+    await f.r.run('tp Owner -8.0 78.0 0.0');
     await until(()=>distance(f.o.bot.entity.position,{x:-8,y:78,z:0})<0.2);
     await r.chat(scenario); // Same shared frontend/thread as the Command Deck.
     let stopMark, frozenClient, stopPosition;

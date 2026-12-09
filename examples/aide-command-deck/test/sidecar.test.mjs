@@ -154,6 +154,34 @@ test('query inventory survives unchanged refreshes, yields only to newer state/c
   refresh();assert.deepEqual(store.snapshot().state.data.inventory,old.data.inventory);
 });
 
+test('controller action receipts override successful RPC acknowledgements',()=>{
+  for (const status of ['done','rejected','failed','stuck','cancelled']) {
+    for (const type of ['act','pull']) {
+      const store=new Sidecar(),observe=observeController(store);
+      observe({kind:'event',event:{id:'request',type,params:type==='act'?{actuator:'mc_follow'}:{sensor:'mc_query'}}});
+      const receipt={source:'adapter',result:{status,code:status==='rejected'?'not_in_claim':'test_code',note:'only the owner may be followed',evidence:{}}};
+      const result=type==='act'?{result:receipt}:{value:receipt};
+      observe({kind:'event',event:{id:'answer',type:'answered',params:{request_id:'request',result}}});
+      const action=store.snapshot().recent_events.find(e=>e.type==='action.result').data;
+      assert.equal(action.status,status);assert.equal(action.code,receipt.result.code);assert.equal(action.note,receipt.result.note);
+      assert.equal(store.snapshot().errors.length,status==='done'?0:1);
+    }
+  }
+});
+test('direct actions admit first, then expose adapter rejection, failure and stuck receipts',async()=>{
+  for(const status of ['done','rejected','failed','stuck']) {
+    const store=new Sidecar();let finish;
+    const bridge={ready:true,bodies:new Map([['h',{owner:{player:'p'}}]]),states:new Map()};
+    const connector={routes:new Map([['h',{}]]),act:()=>new Promise(r=>{finish=r;})};
+    const controls=deckControls({sidecar:store,relay:{},connector,bridge,body:'h',owner:'p'});
+    assert.equal(controls.action('mc.stop',{}).accepted,true);
+    assert.equal(store.snapshot().recent_events.at(-1).data.status,'admitted');
+    finish({source:'adapter',result:{status,code:'test_code',note:'test note',evidence:{}}});
+    await new Promise(r=>setImmediate(r));
+    const action=store.snapshot().recent_events.find(e=>e.type==='action.result').data;
+    assert.equal(action.status,status);assert.equal(action.code,'test_code');assert.equal(action.note,'test note');
+  }
+});
 test('bounded builder transcript projection and terminal caching',t=>{
   const root=mkdtempSync(join(tmpdir(),'sidecar-factory-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
   const data=join(root,'data/factory/builder/task1');mkdirSync(join(data,'sessions/s1'),{recursive:true});
