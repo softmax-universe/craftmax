@@ -1,9 +1,9 @@
 # Worker notes
 - Owner snapshot v1/query: `docs/interface.md`. Never use cached/client pose for commands. Refresh SDK file dependency after generation (`npm --prefix driver ci`), never during consumer tests.
 - Deck boundary/Paper commands: `connector/paper/command-deck.md`. Close setup driver before deck launch; recorded Pi transport replaces inference only, never dispatch/receipts/world observations.
-- Usage: `minds/model-port/USAGE.md`; meter provider boundaries, preserve replies/replay. Run documented usage/Village/HTTP + `driver/test/quickstart-usage-package.test.mjs`; keep Docker allowlist and writable `/usage` volume aligned.
+- Usage: `minds/model-port/USAGE.md`; meter provider boundaries, preserve replay; run its probes and `quickstart-usage-package.test.mjs`. Align Docker allowlist/writable `/usage`.
 
-- Command Deck: `examples/aide-command-deck/outcome.mjs` is shared by producers and embedded UI. Required invariant: inner adapter status controls action success; RPC admission and follow observations never mean done. Keep code/note visible and exercise streamed plus boot-replay chips with `node --test examples/aide-command-deck/test/*.test.mjs`.
+- Deck outcomes: shared `examples/aide-command-deck/outcome.mjs`; inner adapter status controls success, never RPC admission/follow-start. Test streamed/boot chips; keep code/note visible.
 
 ## Required invariants
 

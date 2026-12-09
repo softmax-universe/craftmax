@@ -40,7 +40,8 @@ final class OwnerSnapshot {
         }
         result.put("looking_at",block);
         var entities = player.getWorld().rayTraceEntities(eye,look,distance,0,
-            e -> e != player && e instanceof LivingEntity && (!(e instanceof Player p) || (p.getGameMode() != GameMode.SPECTATOR && player.canSee(p))));
+            e -> e != player && e instanceof LivingEntity living && !living.isInvisible() && player.canSee(e)
+                && (!(e instanceof Player p) || p.getGameMode() != GameMode.SPECTATOR));
         Entity entity = entities == null ? null : entities.getHitEntity();
         result.put("entity",entity == null ? null : Map.of("id",entityId.apply(entity),
             "type",entity.getType().getKey().toString(),"distance",Math.min(6,entities.getHitPosition().distance(eye.toVector()))));

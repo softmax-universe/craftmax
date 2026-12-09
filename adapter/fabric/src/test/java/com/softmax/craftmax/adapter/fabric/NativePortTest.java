@@ -110,6 +110,17 @@ class NativePortTest {
         });
         assertNull(body.ownerSnapshot().get("looking_at"));
     }
+    @Test void ownerRayFiltersInvisibleForegroundEntities() {
+        var invisible=mock(net.minecraft.world.entity.LivingEntity.class);
+        var visible=mock(net.minecraft.world.entity.LivingEntity.class);
+        when(invisible.isInvisibleTo(body.owner())).thenReturn(true);
+        when(level.getEntities(eq(body.owner()),any(AABB.class),any())).thenAnswer(c->{
+            java.util.function.Predicate<net.minecraft.world.entity.Entity> filter=c.getArgument(2);
+            assertFalse(filter.test(invisible));assertTrue(filter.test(visible));
+            return List.of();
+        });
+        assertNull(body.ownerSnapshot().get("entity"));
+    }
     @Test @SuppressWarnings("unchecked")
     void stateRetainsAuthoritativeOwnerIdOnlineAndOfflineWithoutVisiblePosition() {
         doReturn(false).when(body).visible(any(),any(),anyDouble());
@@ -587,11 +598,12 @@ class NativePortTest {
     }
     @Test void nativePointedOwnerChatSerializesAgainstHeardSchema() {
         ServerPlayer player=body.owner(); when(player.getUUID()).thenReturn(body.helper.owner()); when(player.blockPosition()).thenReturn(target);
+        var calls=new java.util.concurrent.atomic.AtomicInteger();
         when(level.clip(any())).thenAnswer(i->{
             net.minecraft.world.level.ClipContext ray=i.getArgument(0);
             assertEquals(player.getEyePosition(),ray.getFrom());
             assertEquals(player.getEyePosition().add(-6,0,0),ray.getTo());
-            assertFalse(ray.getBlockShape(Blocks.TALL_GRASS.defaultBlockState(),level,target).isEmpty());
+            assertEquals(calls.getAndIncrement()==0,ray.getBlockShape(Blocks.TALL_GRASS.defaultBlockState(),level,target).isEmpty(),"legacy collider stays unchanged; snapshot uses selectable outline");
             assertTrue(ray.getFluidShape(net.minecraft.world.level.material.Fluids.WATER.defaultFluidState(),level,target).isEmpty());
             return new BlockHitResult(new net.minecraft.world.phys.Vec3(1,64,0),net.minecraft.core.Direction.UP,target,false);
         });

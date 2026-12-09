@@ -420,9 +420,9 @@
   },
   "client-adapter/session.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "331f4b1f3598f41d1ed680cafdae8a481c97882ae852f23ddec784fa329737ec",
-    "callsSignature": "2f632c7e1522ac1abed74dfe6919664493c145b1d1a80796ed47b1aa1336a892",
-    "callCount": 747,
+    "executableSignature": "245e41d92ccdb2f5d6dd62f30ca561d9ba3006cfd674d0a8da46d85e69c3b964",
+    "callsSignature": "ef8ac6ebd17a05557d265947cb3d66a31f708b9e7ce9f902c35aef58f4dccb23",
+    "callCount": 748,
     "sendSites": [],
     "imports": [
       {

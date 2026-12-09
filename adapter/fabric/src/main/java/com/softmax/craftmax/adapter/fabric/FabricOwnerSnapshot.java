@@ -27,7 +27,7 @@ final class FabricOwnerSnapshot {
         }
         Entity selected=null; double nearest=distance;
         for(var e:player.level().getEntities(player,player.getBoundingBox().expandTowards(look.scale(6)).inflate(1),
-            e->e instanceof LivingEntity && !e.isSpectator())) {
+            e->e instanceof LivingEntity && !e.isSpectator() && !e.isInvisibleTo(player))) {
             var crossing=e.getBoundingBox().clip(eye,end);
             double d=e.getBoundingBox().contains(eye)?0:crossing.map(eye::distanceTo).orElse(7.0);
             if(d<nearest) {selected=e;nearest=d;}
