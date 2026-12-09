@@ -52,10 +52,11 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
   }); document.addEventListener('keyup',event=>{
     if(held==='key' && (event.key?.toLowerCase()==='v' || [' ','Enter'].includes(event.key))){event.preventDefault();stop();}
   });
-  const shutdown=()=>{interrupt();duplex?.stop();meter.stop();if(selector){mode='off';selector.value='off';mic.disabled=true;display('Voice off. Helper jobs are unchanged.');}};
-  window.addEventListener('blur',shutdown); document.addEventListener('visibilitychange',()=>{if(document.hidden)shutdown();}); window.addEventListener('pagehide',shutdown);
+  const shutdown=(keepPtt=false)=>{interrupt();duplex?.stop();meter.stop();if(selector && !(keepPtt && mode==='ptt')){mode='off';selector.value='off';mic.disabled=true;display('Voice off. Helper jobs are unchanged.');}};
+  window.addEventListener('blur',()=>shutdown(true)); document.addEventListener('visibilitychange',()=>{if(document.hidden)shutdown(false);}); window.addEventListener('pagehide',()=>shutdown(false));
   selector?.addEventListener('change',()=>{
     interrupt();duplex?.stop();mode=selector.value;mic.disabled=mode!=='ptt'||!supported;
+    if(mode==='ptt')selector.blur?.();
     if(mode==='duplex')void duplex?.start();else display(mode==='off'?'Voice off. Helper jobs are unchanged.':'Hold mic or V outside text fields · max 10 seconds.');
   });
   if(selector){mic.disabled=mode!=='ptt'||!supported;display('Voice off. Choose PTT or Duplex to enable the microphone.');}
