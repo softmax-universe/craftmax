@@ -2,10 +2,10 @@
 import { registration } from '../aide2.mjs';
 export const outputSchema = { type: 'object', additionalProperties: false,
   required: ['actuator', 'args'], properties: {
-    actuator: { const: 'mc_follow' },
-    args: { type: 'object', additionalProperties: false, required: ['body', 'dist', 'seconds'],
+    actuator: { type: 'string', enum: ['mc_follow', 'mc_reply', 'mc_stop'] },
+    args: { type: 'object', additionalProperties: false, required: ['body'],
       properties: { body: { type: 'string' }, player: { type: 'string' },
-        dist: { type: 'integer' }, seconds: { type: 'integer' } } } } };
+        dist: { type: 'integer' }, seconds: { type: 'integer' }, text: { type: 'string' } } } } };
 export function followRequest(state, rejection = null) {
   const connector = { routes: new Map([[state.body, { capabilities: { ops: ['mc.follow', 'mc.stop'] } }]]) };
   const reg = registration(connector);
