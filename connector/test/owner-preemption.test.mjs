@@ -57,6 +57,15 @@ test('recorded replacement requires terminal arrived, never retries a local refu
       :{source:'local',result:{status:'cancelled',code:'paced'}};} }));
   assert.deepEqual(calls,['mc_stop','mc_goto']);
 });
+for(const failed of ['goal.update','task.update'])for(const reply of [{error:'refused'},{status:'unknown'},null]){
+  test(`resolved ${failed} refusal/uncertainty cannot cross cancellation fence ${JSON.stringify(reply)}`,async()=>{
+    const calls=[];
+    await assert.rejects(replayPreemption(await recordedPreemption('come here'),{
+      bindings:{current_goal:'g_real',standalone_clear:'t_real'},body:'h_live',
+      ask:async type=>type===failed?reply:{},act:async op=>calls.push(op),confirm:async()=>calls.push('confirm')}));
+    assert.deepEqual(calls,[]);
+  });
+}
 for (const scenario of ['come here','stop']) {
   test(`actual v4 ${scenario}: retired builder cannot retake body after Stop`, {skip:!process.env.AIDE2_HARNESS_V4,timeout:30000},async t=>{
     const e=await endpoint(t,{ops:['mc.clear_area','mc.stop','mc.goto']});
@@ -75,7 +84,7 @@ for (const scenario of ['come here','stop']) {
       afterStop:async()=>{
         const n=e.applications.length;
         r.release(bindings.running_clear);
-        await until(()=>existsSync(join(r.directory,'data/builder',bindings.running_clear,'late-refused')));
+        await until(()=>existsSync(join(r.directory,'data/factory/builder',bindings.running_clear,'late-refused')));
         assert.equal(e.applications.length,n,'causally released old action never reaches adapter');
       }});
     const tasks=(await r.ask('task.list',{include_finished:true})).tasks;

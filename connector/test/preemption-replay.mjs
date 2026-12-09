@@ -12,7 +12,10 @@ export async function replayPreemption(steps, { bindings, body, ask, act, confir
   for (const { tool, args } of steps) {
     if (tool === 'goal_update' || tool === 'task_update') {
       const key = tool === 'goal_update' ? 'goal_id' : 'task_id';
-      results.push(await ask(tool.replace('_', '.'), { ...args, [key]: bindings[args[key]] }));
+      const reply = await ask(tool.replace('_', '.'), { ...args, [key]: bindings[args[key]] });
+      // The generic update contract returns {} only after the custody fence.
+      assert.deepEqual(reply, {}, 'cancellation must be definitively acknowledged');
+      results.push(reply);
     } else if (tool === 'mc_stop') {
       const receipt = await act(tool, { body }); results.push(receipt);
       assert.equal(receipt.source, 'adapter'); assert.equal(receipt.result?.status, 'done');

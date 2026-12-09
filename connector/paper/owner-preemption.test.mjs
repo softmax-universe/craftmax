@@ -8,7 +8,7 @@ import { fixture, until, sleep, distance, serverPos } from '../../driver/conform
 import { Connector } from '../index.mjs';
 import { endpointConfig } from '../../driver/src/client.mjs';
 import { preemptionRig } from '../test/preemption-rig.mjs';
-import { recordedPreemption, replayPreemption } from '../test/preemption-replay.mjs';
+import { recordedPreemption } from '../test/preemption-replay.mjs';
 
 for (const scenario of ['come here','stop']) {
   test(`Paper delegated clear -> owner ${scenario}: abandoned job stays cancelled`, {timeout:90000},async t=>{
@@ -18,7 +18,7 @@ for (const scenario of ['come here','stop']) {
     const c=new Connector({servers:[{id:'paper',...endpointConfig()}],minIntervalMs:1,log:e=>wire.push(e)});
     t.after(()=>console.log('paper preemption diagnostic',JSON.stringify(wire.filter(e=>e.message?.result || e.message?.method==='mc.clear_area').slice(-8))));
     t.after(()=>c.stop());
-    const r=await preemptionRig(t,c);
+    const r=await preemptionRig(t,c,{}, {speaker:true});
     assert.ok(c.routes.get(f.body).capabilities.ops.includes('mc.clear_area'),'enable CRAFTMAX_CLEAR_AREA=true before Paper startup');
     const bindings=await r.create();
     // Idle Allays return to their adapter anchor: RCON tp cannot position them.
@@ -39,10 +39,11 @@ for (const scenario of ['come here','stop']) {
     assert.equal(wire.some(e=>e.direction==='to_runtime' && e.message?.id===clear.id),false,'clear has no terminal result yet');
     await f.r.run('tp Owner -8.0 78.0 0.0');
     await until(()=>distance(f.o.bot.entity.position,{x:-8,y:78,z:0})<0.2);
-    await r.chat(scenario); // Same shared frontend/thread as the Command Deck.
+
     let stopMark, frozenClient, stopPosition;
     const clientBox=()=>Array.from({length:96},(_,i)=>f.o.blockAt(-4+i%12,78,Math.floor(i/12)));
-    const results=await replayPreemption(await recordedPreemption(scenario),{...r,bindings,body:f.body,
+    // Owner chat now causes the actual unmodified Speaker's recorded tool run.
+    const results=await r.speaker(await recordedPreemption(scenario),{bindings,body:f.body,request:scenario,
       afterStop:async()=>{
         stopMark=wire.length;
         await until(()=>r.bridge.states.get(f.body)?.data.task===null);
@@ -53,7 +54,7 @@ for (const scenario of ['come here','stop']) {
         await f.r.run('clone -4 78 0 7 78 7 50 78 0 replace');
         frozenClient=clientBox();
         r.release(bindings.running_clear);
-        await until(()=>existsSync(join(r.directory,'data/builder',bindings.running_clear,'late-refused')));
+        await until(()=>existsSync(join(r.directory,'data/factory/builder',bindings.running_clear,'late-refused')));
       }});
     const tasks=(await r.ask('task.list',{include_finished:true})).tasks;
     for(const id of ['running_clear','queued_clear','standalone_clear'])assert.equal(tasks.find(x=>x.id===bindings[id]).status,'cancelled');

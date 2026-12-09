@@ -41,7 +41,12 @@ This executes the unmodified Controller and Orchestrator with an authored
 builder. The builder survives SIGTERM and publishes another clear only after the
 cancellation and adapter Stop receipts; the test requires retired_generation and
 zero new adapter effects. It also checks cancelled queued/standalone work,
-unchanged unrelated work, and admission of the replacement goto.
+unchanged unrelated work, and terminal arrival of the replacement goto.
+`connector/test/preemption-speaker.test.mjs` additionally exercises the actual
+Speaker with an authored Pi RPC transport (no inference): status leaves work
+running, cancellation refusal prevents Stop, and Stop refusal prevents a
+confirmation or replacement. The generic Speaker handles every tool request;
+the test transport only supplies recorded decisions and consumes real replies.
 
 ## Owned Paper story
 
@@ -52,7 +57,9 @@ and ports throughout. Build the adapter normally, start `demo/server.sh up`, the
     eval "$(demo/server.sh env)"
     AIDE2_HARNESS_V4=/absolute/path/to/harness node --test --test-concurrency=1 connector/paper/owner-preemption.test.mjs
 
-Both come and stop interrupt a delegated 96-cell clear after a real committed
+Both come and stop enter through owner chat and the unmodified Speaker's actual
+tool-dispatch path, using the same recorded decisions. They interrupt a delegated
+96-cell clear after a real committed
 change. Checks cover cancellation state, causally released stale publication,
 wire silence after Stop, client block equality, independent RCON block equality,
 and actual client/server arrival (come) or stationary body (stop). The recorded
