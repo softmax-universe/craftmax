@@ -45,6 +45,7 @@ final class FabricMenus {
         ItemStack stop=new ItemStack(Items.BARRIER);stop.set(DataComponents.CUSTOM_NAME,Component.literal("Stop"));contents.setItem(26,stop);
         if(body.generation()!=generation || !valid(body,player,session)) return Result.rejected("unsupported","menu custody lost during moderation");
         close(player.getUUID());
+        if(body.generation()!=generation || !valid(body,player,session)) return Result.rejected("unsupported","menu custody lost during close");
         var opened=player.openMenu(new SimpleMenuProvider((id,inventory,owner)->{
             JobMenu menu=new JobMenu(id,inventory,contents,body,player,session,Map.copyOf(choices));
             menus.put(player.getUUID(),menu);return menu;

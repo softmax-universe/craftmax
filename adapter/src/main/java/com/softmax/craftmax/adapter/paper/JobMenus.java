@@ -73,6 +73,9 @@ final class JobMenus implements Listener {
         // An inventory-open listener can cancel, replace, kill or disconnect reentrantly.
         Menu old = menus.remove(owner.getUniqueId());
         if (old != null && owner.getOpenInventory().getTopInventory() == old.inventory) owner.closeInventory();
+        if (!menu.live.getAsBoolean() || !port.valid(menu.body,menu.owner)) {
+            done.accept(Result.rejected("unsupported","menu custody lost during close")); return;
+        }
         menus.put(owner.getUniqueId(), menu);
         owner.openInventory(inventory);
         if (!menu.live.getAsBoolean() || menus.get(menu.owner) != menu || !menu.enabled || !port.valid(menu.body, menu.owner)
