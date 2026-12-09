@@ -54,6 +54,23 @@ test('notification envelope sequence noise does not reopen or comment unchanged 
   assert.equal(compareScorecards(make(domain),before)[0].newEvidence,true);
 });
 
+test('earlier scenario activity cannot renumber unchanged later failure evidence',async()=>{
+  const evidence={scenarios:SCENARIO_IDS.map(id=>({id,trace:[
+    {type:'action_request',id:`request-${id}`,params:{body:`body-${id}`}},
+    {type:'action_receipt',id:`request-${id}`,result:{code:'stuck'}},
+  ]}))};
+  const make=e=>bindEvidence(card({id:SCENARIO_IDS[1],evidence:['/scenarios/1/trace']}),e);
+  const before=make(evidence),changed=structuredClone(evidence);
+  changed.scenarios[0].trace.unshift({type:'action_request',id:'unrelated',params:{body:'unrelated-body'}});
+  const after=make(changed);
+  assert.equal(compareScorecards(after,before)[0].newEvidence,false);
+  const api=issueStore();await reconcileFeedback(before,null,{issueApi:api});api.issues[0].state='closed';
+  assert.equal((await reconcileFeedback(after,before,{issueApi:api}))[0].action,'unchanged');
+  assert.equal(api.issues[0].state,'closed');assert.equal(api.issues[0].comments.length,0);
+  changed.scenarios[1].trace[1].id='foreign-request';
+  assert.equal(compareScorecards(make(changed),before)[0].newEvidence,true);
+});
+
 test('comparison joins scenario IDs and failure classes, never array position', () => {
   const prior = card({ id: SCENARIO_IDS[1], score: 9 });
   const current = card({ score: 2 });

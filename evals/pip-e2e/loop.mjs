@@ -91,8 +91,8 @@ function classEvidence(scenario, failureClass) {
 
 // Resolve citations before digesting: pointer text/model paraphrases are not observations.
 export function bindEvidence(card,evidence) {
-  // Canonicalize run-local identities across the FULL trace, before resolving
-  // citations, so request/receipt and body relationships survive renaming.
+  // Canonicalize each fresh scenario's FULL trace before resolving citations:
+  // preserve causal relationships without coupling independently owned worlds.
   const names=new Map();
   const canonical=(value,key='')=>{
     if(typeof value==='string'){
@@ -114,7 +114,11 @@ export function bindEvidence(card,evidence) {
           ? null:canonical(item,field)]));
     return value;
   };
-  const observationsByRun=canonical(evidence);
+  const observationsByRun=canonical({...evidence,scenarios:[]});
+  observationsByRun.scenarios=evidence.scenarios.map(scenario=>{
+    names.clear();
+    return canonical(scenario);
+  });
   for(const scenario of card.scenarios){
     scenario.evidenceDigests={};
     for(const failureClass of new Set(scenario.failures.map(f=>f.class))){

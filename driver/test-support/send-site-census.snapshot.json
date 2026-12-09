@@ -1221,33 +1221,6 @@
       }
     ]
   },
-  "connector/recipes.mjs": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "f1e8bee664d2501c4dc11e381dc9678b7f0222033992931a79309f437b81fe70",
-    "callsSignature": "9701d04400e23a83b6d880f982fd627e41bee8ce21bb6196866fe8966cb095ee",
-    "callCount": 167,
-    "sendSites": [],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "minecraft-data",
-        "target": null,
-        "signature": "db2a758a00b7096f8c88dc5858ad1ef2e860fd5ef50068056cf72e0c63a6b746"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "./data/recipes-1.21.8.json",
-        "target": null,
-        "signature": "7410b53f087b452eb4bb5e5f7fc736860ed319d1908694ab83e1bb5817a7c3fd"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "../minds/crafting/plan.js",
-        "target": "minds/crafting/plan.js",
-        "signature": "79b85b66ed49ef6594e4f571f2e1738bff7d589ce9c7df687ddfffc7be0cf8a4"
-      }
-    ]
-  },
   "connector/bin/trace.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "f1c8e0eb21db58f5c603c891123813bbe1992eea87b65ba631fdf5a6fac52741",
@@ -1989,6 +1962,33 @@
         "specifier": "node:url",
         "target": null,
         "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      }
+    ]
+  },
+  "connector/recipes.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "f1e8bee664d2501c4dc11e381dc9678b7f0222033992931a79309f437b81fe70",
+    "callsSignature": "9701d04400e23a83b6d880f982fd627e41bee8ce21bb6196866fe8966cb095ee",
+    "callCount": 167,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "minecraft-data",
+        "target": null,
+        "signature": "db2a758a00b7096f8c88dc5858ad1ef2e860fd5ef50068056cf72e0c63a6b746"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./data/recipes-1.21.8.json",
+        "target": null,
+        "signature": "7410b53f087b452eb4bb5e5f7fc736860ed319d1908694ab83e1bb5817a7c3fd"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../minds/crafting/plan.js",
+        "target": "minds/crafting/plan.js",
+        "signature": "79b85b66ed49ef6594e4f571f2e1738bff7d589ce9c7df687ddfffc7be0cf8a4"
       }
     ]
   },
@@ -10899,9 +10899,9 @@
   },
   "evals/pip-e2e/live.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4aa4c54d5516078671edd80297d730f9824b6cbab7c2f6b19b42494fb4d55311",
-    "callsSignature": "586e5d9b2d49b29a8856d3ff72da3f5dfc00d86b85b873ae09fd85e05e76a54e",
-    "callCount": 187,
+    "executableSignature": "4efb426bfd8e0148912155158ea32ef512af94d9a19481a4e051ec409b4fc027",
+    "callsSignature": "456a760772c6a42fe516b6a620e503026e56efa409bc82480bcc40f295dca0aa",
+    "callCount": 185,
     "sendSites": [
       {
         "context": "<module>/openLiveSession",
@@ -10987,7 +10987,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./observe.mjs",
         "target": "evals/pip-e2e/observe.mjs",
-        "signature": "3399f2df808abfd32292b43e9b676dcab9133127db5781a257546dd48195dc48"
+        "signature": "7ce2c475b645bff5bcd98871e88250c2e1482411b1cad35d8e86acf233e08bc5"
       },
       {
         "kind": "ImportExpression",
@@ -11023,9 +11023,9 @@
   },
   "evals/pip-e2e/loop.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4a399cb3f64661818abe343956cd05ea018a5a627f20edec4feece05fac0017b",
-    "callsSignature": "3c1c4fe6fa219131bf605376c2a16263897f44010380cd11f563a1bc186811ea",
-    "callCount": 237,
+    "executableSignature": "385473564866af7494a840de858285a3f5a183a1b472afcf59e73f4e9bef7594",
+    "callsSignature": "cb2ef1a9e62724565cab5579ea7d1b95bc20a5f3c8643393acb0f562a296dd4b",
+    "callCount": 240,
     "sendSites": [],
     "imports": [
       {
@@ -11080,9 +11080,9 @@
   },
   "evals/pip-e2e/observe.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "94bc9e0058b78d2fbd070dc0b33e7322f16b3906379ed93afc91a832e1662f46",
-    "callsSignature": "9abb2a75e53c4dcf6b1c9e42b70c1c1e7c6e65bc2285bbd577848ac313148dd0",
-    "callCount": 6,
+    "executableSignature": "bff95390a3a908fb53bd76c9def661d23229d1ee60a9da3eb952166c829e97c6",
+    "callsSignature": "714291db04ea54a47266e25eb2b18632b971e3a07243114b225dce1719d235dd",
+    "callCount": 9,
     "sendSites": [],
     "imports": []
   },
