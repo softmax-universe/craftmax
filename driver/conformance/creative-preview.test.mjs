@@ -52,7 +52,9 @@ async function stock(f,n){
  }
  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),10000),bot=f.o.bot;
  try{await Promise.all([once(bot,'forcedMove',{signal:abort.signal}),f.r.run('tp Owner -6 78 5')]);}finally{clearTimeout(timer);abort.abort();}
- const Vec=bot.entity.position.constructor,win=await bot.openContainer(bot.blockAt(new Vec(-6,78,7)));
+ const Vec=bot.entity.position.constructor,at=new Vec(-6,78,7);
+ await until(()=>['chest','trapped_chest','barrel'].includes(bot.blockAt(at)?.name));
+ const win=await bot.openContainer(bot.blockAt(at));
  const actual=()=>win.containerItems().map(i=>({slot:i.slot,item:`minecraft:${i.name}`,count:i.count})).sort((a,b)=>a.slot-b.slot);
  try{await until(()=>JSON.stringify(actual())===JSON.stringify(rows));assert.deepEqual(actual(),rows);}finally{await win.close();}
  assert.deepEqual(rows,n?[{slot:0,item:'minecraft:oak_planks',count:n}]:[],'source stock conservation (owner + individual RCON slots)');
@@ -126,6 +128,9 @@ test('CB-5 Paper: supported draft moved into air stays visible but cannot approv
  const grant=await preview(f,{op:'status'});assert.equal(grant.state,'confirmed');
  for(const operation of [{op:'cancel'},{op:'show',...args},{op:'begin',source,revision:'replacement',count:2}])
   assert.equal((await f.c.act('mc.preview',f.body,operation)).result.code,'authority_revoked');
+ // Fixture removes exactly the two observed planks before removing the chest;
+ // restoration below adds exactly two, with no helper transfer or item drops.
+ await f.r.run('data remove block -6 78 7 Items');
  await f.r.run('setblock -6 78 7 air');
  assert.equal((await f.c.act('mc.preview',f.body,{op:'consume',approval:grant.approval,digest:grant.digest})).result.code,'invalid_region');
  await f.r.run('setblock -6 78 7 chest');
