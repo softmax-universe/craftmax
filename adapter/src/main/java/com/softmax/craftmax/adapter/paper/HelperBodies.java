@@ -889,6 +889,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             Location l = p.getLocation(); return new Vec3(l.getX(), l.getY(), l.getZ());
         }
         public boolean canRoam(Vec3 to) {
+            if (!plugin.getConfig().getBoolean("enforce-claims", true)) {
+                return to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight();
+            }
             String path = "claims." + owner;
             if (!entity.getWorld().getUID().toString().equals(index.getString(path + ".world"))) return false;
             int x = index.getInt(path + ".x"), z = index.getInt(path + ".z");
@@ -905,6 +908,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         public SurvivalWork.Port survival() { return blockWorld; }
         public ContainerWork.Port containers() { return new ContainerWorld(entity, inventory, this::protectionActor, this::claimed); }
         boolean claimed(Location l) {
+            if (!plugin.getConfig().getBoolean("enforce-claims", true)) {
+                return l.getWorld() != null && l.getWorld().equals(entity.getWorld());
+            }
             String path = "claims." + owner;
             if (!l.getWorld().getUID().toString().equals(index.getString(path + ".world"))) return false;
             int x=index.getInt(path+".x"), z=index.getInt(path+".z");
