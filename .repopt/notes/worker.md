@@ -25,6 +25,7 @@
 - 1006/oversized-receipt diagnosis and bounded Paper probes: `session-gotchas.md#connector-disconnect-diagnosis`. Do not weaken receipt/watchdog contracts.
 - Client transport/lifecycle/native profiles: `client-adapter/README.md`; enforce replay/permanent-quarantine/ownership/native-evidence fences. Scalar RCON: `inventory[0]`≠selected hand. Survival `client-adapter/survival-skills.md`.
 
+
 ## Minds, owners and recovery
 
 - Palette: `minds/core/build.README.md`; Gradle/images/kit carry canonical JSON. Frozen RGB/membership, survival policy unchanged. `creative-palette.test.js`, `BuildPaletteTest`, Paper `--suite build`; `scripts/test-palette-packaging.py` proves allowlisted jar initialization.
@@ -60,6 +61,8 @@
 - Preemption: `connector/owner-preemption.README.md`; cancel goal/tasks → producer fence → terminal Stop → replacement.
 
 
+- CB-1 commands/goldens: `judge.md`.
+
 
 ## Suggested mechanisms
 
@@ -86,4 +89,5 @@
 
 ## Deck voice
 
-- `node --test examples/aide-command-deck/test/*.test.mjs`; v4: `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock. Server-only `OPENAI_API_KEY`/`VOICE_{STT,TTS}_*`; same chat control, opt-in retained-reply-ID TTS. Fence permission/abort/late audio; never replay uncertain admissions.
+- Deck: `connector/paper/command-deck.md`; close setup driver first; recorded Pi≠world. Tests: `examples/aide-command-deck/test/`; v4: `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock.
+- Voice: deck README; server-only keys/pinned chat/opt-in replies/no replay. Rearm cancel per response ID; no out-of-band truncation. Fence late audio/permission; close tracks/context. `outcome.mjs` inner status controls stream/boot code/note chips, not RPC/follow observations.
