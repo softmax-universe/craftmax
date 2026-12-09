@@ -76,6 +76,13 @@
             },
             "snapshot": {
               "$ref": "../defs.json#/$defs/owner_snapshot"
+            },
+            "stop_epoch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "description": "Opaque owner-menu Stop epoch. Stable per body incarnation until Stop, including while disconnected; reference adapter always emits it."
+
             }
           },
           "required": [
