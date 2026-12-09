@@ -20,7 +20,7 @@ try {
     if(lstatSync(source).isSymbolicLink()) throw new Error('source symlink forbidden');
     if(lstatSync(source).isDirectory()) {
       mkdirSync(target,{recursive:true});
-      for(const name of readdirSync(source).sort()) if(!(source.endsWith('/conformance') && excluded.has(name)) && !(source.endsWith('/kit') && name==='build.mjs')) copy(join(source,name),join(target,name));
+      for(const name of readdirSync(source).sort()) if(!(source.endsWith('/conformance') && excluded.has(name)) && !(source.endsWith('/kit') && name==='build.mjs') && !(source.endsWith('/src') && name==='creative-build-job.mjs')) copy(join(source,name),join(target,name));
     } else {
       const bytes=readFileSync(source);
       if(forbidden.some(term=>bytes.toString('utf8').toLowerCase().includes(term))) throw new Error(`partner boundary: ${relative(root,source)}`);
