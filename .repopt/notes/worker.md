@@ -1,6 +1,5 @@
 # Worker notes
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
-- Deck: `connector/paper/command-deck.md`; close setup driver. Recorded Pi replaces inference only. `examples/aide-command-deck/outcome.mjs`: inner adapter status, not admission/follow, controls success; preserve code/note and streamed/boot-replay chip tests.
 
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
