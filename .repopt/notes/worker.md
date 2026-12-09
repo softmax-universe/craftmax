@@ -1,4 +1,5 @@
 # Worker notes
+- Deck boundary/Paper commands: `connector/paper/command-deck.md`. Close setup driver before deck launch; recorded Pi transport replaces inference only, never dispatch/receipts/world observations.
 - Usage: `minds/model-port/USAGE.md`; meter provider boundaries, preserve replies/replay. Run documented usage/Village/HTTP + `driver/test/quickstart-usage-package.test.mjs`; keep Docker allowlist and writable `/usage` volume aligned.
 
 ## Required invariants
@@ -48,12 +49,12 @@
 
 ## Cogent skills
 
-- `skills/cogent/README.md`: in-repo AIDE pack, canonical `spec/v0.1`, tests and synthesized-directory defaults. Tickets persist before writes; failed GitHub reads remain retryable, lost POST replies require reconciliation.
-- Craft/smelt use canonical schemas; recipe yields belong to the server. Legacy webhook `type` retains record/raw dedupe key/headers/`{id,url?}` through the canonical sink; `kind` selects the strict protocol.
+- `skills/cogent/README.md`: AIDE pack/canonical schemas/recipe registry. Retain legacy file/webhook contracts. Fence POSTs, not GitHub reads; never replay uncertainty.
 - Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
 ## Suggested mechanisms
 
+- Coglet village CI runs only for `coglets/`, `driver/`, `connector/`, `minds/`, `spec/` or its workflow; use manual dispatch for other changes. Keep Rust cache targets aligned with `check.py` (local-runtime and the SDK qualifier share `host/target`).
 - CB-3 local `mc_build`: `connector/creative-build.README.md` owns approval/digest/lease and paginated receipt semantics. Configure trusted `buildApproval`; never admit model-minted approvals. Reserve saturated-cache Stop per body; retain failed IDs but permit bounded fresh recovery. Serialize ordinary endpoint deliveries across bodies; Stop bypasses held work. Run connector/driver creative-build tests and owned Paper `--suite build`; fixture queries also respect Connector pacing.
 
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).
