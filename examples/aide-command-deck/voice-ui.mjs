@@ -13,7 +13,7 @@ export function mountVoice({window,document,fetch,onError}) {
     speaking=false;
   }
   function stop(discard=false) {
-    held=null; if(discard || !recording)epoch++; const r=recording;if(!r)return; clearTimeout(r.timer);recording=null; if(!discard)uploading=true; if(r.recorder.state !== 'inactive')r.recorder.stop();
+    held=null; if(discard)uploading=false; if(discard || !recording)epoch++; const r=recording;if(!r)return; clearTimeout(r.timer);recording=null; if(!discard)uploading=true; if(r.recorder.state !== 'inactive')r.recorder.stop();
     r.stream.getTracks().forEach(t=>t.stop()); display(discard?'Recording discarded.':'Transcribing…');
   }
   function interrupt() {

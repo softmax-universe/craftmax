@@ -68,6 +68,15 @@ test('permission/recorder failure, oversize, cancellation and maximum duration r
   }
   const limited=harness();limited.down();await flush();[...limited.timers][0]();await flush();assert.equal(limited.calls.length,1);assert.ok(limited.tracks.every(t=>t.stopped));
 });
+test('oversized final dataavailable after release cannot leave PTT locked',async()=>{
+  const h=harness();h.down();await flush();
+  const recorder=h.recorders[0];
+  recorder.stop=()=>{recorder.state='inactive';queueMicrotask(()=>{
+    recorder.ondataavailable({data:new Blob([new Uint8Array(1_000_001)])});recorder.onstop();
+  });};
+  h.up();await flush();assert.equal(h.calls.length,0);assert.ok(h.tracks.every(t=>t.stopped));
+  h.down();await flush();assert.equal(h.recorders.length,2);h.up();await flush();assert.equal(h.calls.length,1);
+});
 test('TTS is opt-in, skips history/users/duplicates and serializes new cogent/assistant replies',async()=>{
   const h=harness();h.reply('muted');assert.equal(h.calls.length,0);h.voice.seed([{id:'history'}]);h.enable();
   h.reply('history');h.reply('user','user');h.reply('a');h.reply('a');h.reply('b','assistant');await flush();
