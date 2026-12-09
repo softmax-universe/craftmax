@@ -1,12 +1,13 @@
 // Local composite catalog, not server wire operations. Approval is host-owned.
 import {CreativeBuildJob,buildRequest,BUILD_OPS} from '../driver/src/creative-build-job.mjs';
+import {preflightBuild} from '../minds/core/build-plan.js';
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const invalid=code=>Object.assign(Error(code),{code});
 const position={type:'object',additionalProperties:false,required:['x','y','z'],properties:{x:{type:'integer'},y:{type:'integer'},z:{type:'integer'}}};
 const placements={type:'array',minItems:1,maxItems:4096,items:{...position,required:['x','y','z','block'],properties:{...position.properties,block:{type:'string',pattern:'^minecraft:[a-z0-9_]+$'}}}};
 const body={type:'string',pattern:'^h_[0-9a-f]{8,64}$'};
 export const buildActuator={name:'mc_build',description:'Local typed build job, NOT a server mc.build operation. Plan figures as multi-part voxel designs; preview/critique and obtain owner approval for this exact revision/source/site before building. Takes survival stock only from the approved chest. Returns a job ID and honest progress, not completion; pull mc_build_status until done is true. Correct observed cells are skipped; conflicts/refusals never overwrite. Report partial results truthfully, never call a partial torso a finished animal. No uncertain action replay.',
-  args:{type:'object',additionalProperties:false,required:['body','source','approval'],oneOf:[{required:['placements'],not:{required:['design']}},{required:['design'],not:{required:['placements']}}],properties:{body,source:position,placements,
+  args:{type:'object',additionalProperties:false,required:['body','source'],allOf:[{if:{required:['dry'],properties:{dry:{const:true}}},then:{},else:{required:['approval']}}],oneOf:[{required:['placements'],not:{required:['design']}},{required:['design'],not:{required:['placements']}}],properties:{body,source:position,placements,dry:{type:'boolean',description:'Snapshot-only draft preflight: zero adapter requests; never approval or reachability proof.'},snapshots:{type:'object',description:'Explicit survey/claim/stock revision snapshots, each with fresh boolean. No implicit scan.'},
     approval:{type:'string',pattern:'^[A-Za-z0-9_-]{1,128}$',description:'Single-use approval ID from the trusted owner preview/confirmation host, never invented by the model.'},
     design:{type:'object',additionalProperties:false,required:['revision','origin','cells'],properties:{revision:{type:'string',pattern:'^[A-Za-z0-9_-]{1,128}$'},origin:position,cells:placements}},
     deadline_s:{type:'integer',minimum:1,maximum:3600,default:300,description:'Whole job wall deadline; ordinary child acts remain bounded at 10s.'}}}};
@@ -18,13 +19,18 @@ export class CreativeBuilds {
   constructor(connector,approve){if(typeof approve!=='function')throw invalid('invalid');this.#connector=connector;this.#approve=approve;}
   active(body){const j=this.#bodies.get(body);return this.#pending.has(body)||j?.active===true||j?.cleanup===true;}
   async start(envelope) {
-    if(!object(envelope)||Object.keys(envelope).some(k=>!['body','deadline_s','source','placements','design','approval'].includes(k)))throw invalid('invalid');
-    const {body,deadline_s=300,...args}=envelope,route=this.#connector.routes.get(body);
+    if(!object(envelope)||Object.keys(envelope).some(k=>!['body','deadline_s','source','placements','design','approval','dry','snapshots'].includes(k)))throw invalid('invalid');
+    const {body,deadline_s=300,dry=false,snapshots,...args}=envelope,route=this.#connector.routes.get(body);
+    if(typeof dry!=='boolean'||!dry&&snapshots!==undefined)throw invalid('invalid');
     if(this.#closed||!supportsBuild(route))throw invalid('not_found');
     if(this.active(body))throw invalid('busy');
     if(this.#jobs.size+this.#pending.size>=128)throw invalid('capacity');
     if(!Number.isInteger(deadline_s)||deadline_s<1||deadline_s>3600)throw invalid('invalid');
-    const request=buildRequest(args);
+    const request=buildRequest(dry?{...args,approval:args.approval??'dry'}:args);
+    if(dry) {
+      const design={revision:request.revision??request.digest,origin:request.designOrigin};
+      return {source:'planner',dry:true,...preflightBuild({source:request.source,placements:request.placements},{...snapshots,design})};
+    }
     // The trusted port atomically consumes approval bound to owner/session,
     // digest/revision/source/claim. It returns fresh context + a restrictive
     // synchronous lease predicate, never an action or pre-made receipt.
@@ -55,7 +61,7 @@ export class CreativeBuilds {
           admit:safetyStop?()=>this.#connector.routes.get(body)===route:()=>valid()&&admit()});
       } finally {release?.();}
     };
-    job=new CreativeBuildJob({body,request,context:lease.context,valid,deliver,deadline_s});
+    job=new CreativeBuildJob({body,request,context:lease.context,preflight:lease.preflight,valid,deliver,deadline_s});
     if(!valid())throw invalid('approval_required');
     this.#jobs.set(job.id,job);this.#bodies.set(body,job);
     accepted=true;job.release=()=>lease.release?.();job.cleanup=!!lease.release;

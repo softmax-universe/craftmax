@@ -11,6 +11,9 @@ import {Connector} from '../index.mjs';
 import {Aide2Bridge,registration} from '../aide2.mjs';
 import {BUILD_OPS} from '../../driver/src/creative-build-job.mjs';
 import {CreativeBuilds} from '../creative-build.mjs';
+import {preflightBuild,billOfMaterials} from '../../minds/core/build-plan.js';
+import {snapshotsFor} from '../../minds/test-support/build-plan.js';
+import {buildRequest} from '../../driver/src/creative-build-job.mjs';
 import {world,placements,source,body,contextFor} from '../../driver/test-support/creative-build-fixture.mjs';
 import {endpoint,until} from './endpoint.mjs';
 async function setup(t,{approve, maxRequests=1024,connectionRate=1000}={}) {
@@ -50,6 +53,38 @@ test('catalog requires complete per-body capability set + trusted approval port;
   assert.equal(valid({body,source,placements,design:{},approval:'a'}),false);
   connector.routes.get(body).capabilities.ops.pop();assert.equal(registration(connector,undefined,{builds:true}).actuators.some(a=>a.name==='mc_build'),false);
 });
+
+test('dry composite uses only supplied snapshots: zero mc.* including missing/stale survey/stock and no approval consumption',async t=>{
+ let approvals=0;
+ const {start,e}=await setup(t,{approve:()=>{approvals++;throw Error('dry must never approve');}});
+ const cells=placements,s=snapshotsFor(cells);
+ for(const snapshots of [s,{}, {...s,survey:{...s.survey,fresh:false}}, {...s,stock:{...s.stock,fresh:false}}, {...s,stock:undefined}]) {
+  const response=await start({dry:true,snapshots,approval:undefined});
+  assert.ok(response.result,JSON.stringify(response));const out=response.result.result;
+  assert.equal(out.source,'planner');assert.equal(out.dry,true);assert.equal(out.executionAuthority,false);assert.equal(out.reachability,'unavailable');
+  assert.deepEqual(out.bill,billOfMaterials(cells,snapshots.survey,snapshots.stock));
+  if(!snapshots.survey?.fresh||!snapshots.stock?.fresh)assert.equal(out.status,'draft');
+ }
+ assert.equal(approvals,0);assert.deepEqual(e.applications,[]);
+});
+test('trusted complete unsupported preflight refuses connector admission with zero adapter actions',async t=>{
+ const floating=placements.map(p=>({...p,y:p.y+20}));
+ const {start,e}=await setup(t,{approve:({request})=>{
+  const current=snapshotsFor(request.placements,{revision:request.digest,origin:request.designOrigin}),report=preflightBuild({source:request.source,placements:request.placements},current);
+  return {context:contextFor(floating),preflight:{report,current},valid:()=>true};
+ }});
+ const response=await start({placements:floating});assert.equal(response.error.data.code,'unsupported_design');assert.deepEqual(e.applications,[]);
+});
+test('trusted preflight binds raw design origin/revision, not only normalized placement digest',async t=>{
+ const design={revision:'design-1',origin:{x:0,y:0,z:0},cells:placements};
+ const {start,e}=await setup(t,{approve:({request})=>{
+  const current=snapshotsFor(request.placements,{revision:'other-revision',origin:request.designOrigin});
+  return {context:contextFor(placements),preflight:{report:preflightBuild({source,placements},current),current},valid:()=>true};
+ }});
+ const response=await start({placements:undefined,design});assert.equal(response.error.data.code,'preflight_mismatch');assert.deepEqual(e.applications,[]);
+ const request=buildRequest({source,design,approval:'a'});assert.deepEqual(request.designOrigin,design.origin);
+});
+
 test('real AIDE WebSocket starts typed job, polls exact receipt-linked cells, and deduplicates request IDs',async t=>{
   const {start,status,w,e,relay}=await setup(t),id='same-request';
   const first=await start({},id);const r=first.result.result;assert.equal(r.source,'controller');assert.equal(r.done,false);
