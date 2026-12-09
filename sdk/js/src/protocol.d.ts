@@ -156,7 +156,7 @@ export type OpResult<K extends keyof OpArgsMap> = K extends keyof OpArgsMap ?
 export type HelloParams = { "token"?: string; "version": string; };
 export type HelloResult = { "limits": { "actions_per_s_body": number; "actions_per_s_connection": number; "deadline_s_max": number; "reply_chars": { "adult": number; "minor": number; }; "scan_radius_max": number; "state_bytes_max": number; "state_per_s_max": number; }; "server": string; "session"?: string; "version": "0.1"; };
 export interface EventDataMap {
-  "body.appeared": { "capabilities": { "bare_hand_drops"?: "block" | "vanilla"; "data_class": boolean; "handoff": boolean; "inventory_stacks": number; "moves": "fly" | "walk"; "ops": Array<string>; }; "kind": "allay" | "golem" | "player"; "name": string; "owner": { "away_work"?: "on" | "off"; "data_class": "minor" | "adult"; "delegates"?: Array<string>; "delegation_epoch"?: string; "online"?: boolean; "player": string; }; "pos": { "x": number; "y": number; "z": number; }; };
+  "body.appeared": { "capabilities": { "bare_hand_drops"?: "block" | "vanilla"; "creative"?: boolean; "data_class": boolean; "handoff": boolean; "inventory_stacks": number; "moves": "fly" | "walk"; "ops": Array<string>; }; "kind": "allay" | "golem" | "player"; "name": string; "owner": { "away_work"?: "on" | "off"; "data_class": "minor" | "adult"; "delegates"?: Array<string>; "delegation_epoch"?: string; "online"?: boolean; "player": string; }; "pos": { "x": number; "y": number; "z": number; }; };
   "body.arrived": { "server": string; };
   "body.departed": { "server": string; };
   "body.gone": { "reason": "killed" | "removed" | "died" | "switched_off"; };
@@ -169,7 +169,7 @@ export interface EventDataMap {
 }
 
 export interface EventParamsMap {
-  "body.appeared": { "at": number; "body": string; "data": { "capabilities": { "bare_hand_drops"?: "block" | "vanilla"; "data_class": boolean; "handoff": boolean; "inventory_stacks": number; "moves": "fly" | "walk"; "ops": Array<string>; }; "kind": "allay" | "golem" | "player"; "name": string; "owner": { "away_work"?: "on" | "off"; "data_class": "minor" | "adult"; "delegates"?: Array<string>; "delegation_epoch"?: string; "online"?: boolean; "player": string; }; "pos": { "x": number; "y": number; "z": number; }; }; "seq": number; };
+  "body.appeared": { "at": number; "body": string; "data": { "capabilities": { "bare_hand_drops"?: "block" | "vanilla"; "creative"?: boolean; "data_class": boolean; "handoff": boolean; "inventory_stacks": number; "moves": "fly" | "walk"; "ops": Array<string>; }; "kind": "allay" | "golem" | "player"; "name": string; "owner": { "away_work"?: "on" | "off"; "data_class": "minor" | "adult"; "delegates"?: Array<string>; "delegation_epoch"?: string; "online"?: boolean; "player": string; }; "pos": { "x": number; "y": number; "z": number; }; }; "seq": number; };
   "body.arrived": { "at": number; "body": string; "data": { "server": string; }; "seq": number; };
   "body.departed": { "at": number; "body": string; "data": { "server": string; }; "seq": number; };
   "body.gone": { "at": number; "body": string; "data": { "reason": "killed" | "removed" | "died" | "switched_off"; }; "seq": number; };
