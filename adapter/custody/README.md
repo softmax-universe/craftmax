@@ -147,6 +147,28 @@ defaults. It checks harmless readers, equal and denied record-field attempts,
 zero-length bulk destinations and a library-denied empty-set removal. This does
 NOT admit the full ordinary stack graph or grant production custody.
 
+### Resource-location item models
+
+`PaperResourceLocationPlan` retains the pinned original ResourceLocation and both
+namespace/path references as fixed storage, composing `JdkStringPlan` for raw
+String representation, caches, full backing arrays and static interpretation in
+the same atomic projection. It supports bounded nonempty canonical ASCII names
+and paths; unknown definitions/loaders, malformed Strings, invalid characters and
+exceeded aggregate work bounds refuse. It never calls plugin accessors.
+
+`PaperItemGraph` now composes `ITEM_MODEL` dependencies on admission and every
+publication, including newly published model IDs and removed retained aliases.
+Equal foreign AND exact-helper field/byte attempts revoke all independent
+consumers. Model publication consumes only its original acknowledged receipt;
+stale receipt reuse refuses. Unsupported publication stops the failed epoch.
+This closes one ordinary component profile, NOT the full ordinary item, item
+registry, authoritative server/helper binder or production admission.
+
+The disposable native fixture retains real original stone/dirt/cobblestone/oak
+planks stacks, prototypes and model identities and projects ONLY selected model
+interpretation on a separate TEST ledger. Neither bootstrap test helpers nor its
+granting ledger ship in the production monitor jar.
+
 ## Exact receipt consumer
 
 `CustodySession` retains one original lease, complete resource set and acknowledged

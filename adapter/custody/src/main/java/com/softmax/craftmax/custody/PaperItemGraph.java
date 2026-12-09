@@ -22,6 +22,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
     private final PinnedFastutilGraph fastutil;
     private final PaperPdcGraph nbt;
     private final PaperEmptyComponentPlan emptyComponents;
+    private final PaperResourceLocationPlan resourceLocations;
     private final JdkStorageGraph jdk;
     private final Class<?> stack, patched, simple, empty, custom, slot, emptyPatch;
     private final Field emptyDefault;
@@ -44,6 +45,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
         componentMaps.add(Class.forName("it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap", false, loader));
         nbt = new PaperPdcGraph(Class.forName("org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer", false, loader), maxChildren);
         emptyComponents = new PaperEmptyComponentPlan(loader,maxChildren);
+        resourceLocations = new PaperResourceLocationPlan(loader,maxChildren,maxChildren);
         Class<?> equipment = pin(loader, "net.minecraft.world.entity.EntityEquipment", "f1df75423be0246cfc58da34f54aaaf0263bb86a5be50f0f6f6a14c58deba01d");
         slot = pin(loader, "net.minecraft.world.entity.EquipmentSlot", "f71a05c5a8348fc0c069411687fcc4a10fc172ad8f70da50d9e13db002b6bb87");
         stack = pin(loader, "net.minecraft.world.item.ItemStack", "95a46c259489e6f827a969401ab19e3d77e729826c1597d9683720469fb75468");
@@ -81,7 +83,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
         }
         Class<?> types = pin(loader, "net.minecraft.core.component.DataComponents", "dafb9e21f66529fec0afae8fc243f0a9f30e74ce917e6b5f72685cccc95900b3");
         Class<?> type = Class.forName("net.minecraft.core.component.DataComponentType", false, loader);
-        for (String key : List.of("MAX_STACK_SIZE", "MAX_DAMAGE", "DAMAGE", "REPAIR_COST", "CUSTOM_DATA", "ATTRIBUTE_MODIFIERS", "TOOLTIP_DISPLAY")) {
+        for (String key : List.of("MAX_STACK_SIZE", "MAX_DAMAGE", "DAMAGE", "REPAIR_COST", "CUSTOM_DATA", "ATTRIBUTE_MODIFIERS", "TOOLTIP_DISPLAY", "ITEM_MODEL")) {
             Field f = types.getDeclaredField(key);
             if (f.getType() != type || !Modifier.isStatic(f.getModifiers()) || !Modifier.isFinal(f.getModifiers()) || !f.trySetAccessible())
                 throw new IllegalArgumentException("unsupported component constant: " + key);
@@ -91,6 +93,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
                 case "CUSTOM_DATA" -> custom;
                 case "ATTRIBUTE_MODIFIERS" -> emptyComponents.attributesType();
                 case "TOOLTIP_DISPLAY" -> emptyComponents.tooltipType();
+                case "ITEM_MODEL" -> resourceLocations.locationType();
                 default -> Integer.class;
             });
         }
@@ -137,13 +140,19 @@ final class PaperItemGraph implements NativeGraph.Reader {
     @Override public NativeGraph.Dependencies dependencies(List<Object> closure, Set<CustodyLedger.Resource> resources) {
         NativeGraph.Dependencies strings=nbt.dependencies(closure,resources);
         List<Object> defaults=closure.stream().filter(emptyComponents::accepts).toList();
-        if(defaults.isEmpty()) return strings;
+        List<Object> models=closure.stream().filter(resourceLocations::accepts).toList();
         List<BindingPlan.FixedStorage> fixed=new ArrayList<>(strings.storage());
-        fixed.addAll(emptyComponents.read(defaults,resources).fixedStorage());
-        return new NativeGraph.Dependencies(strings.edges(),fixed);
+        List<BindingPlan.Edge> edges=new ArrayList<>(strings.edges());
+        if(!defaults.isEmpty()) fixed.addAll(emptyComponents.read(defaults,resources).fixedStorage());
+        if(!models.isEmpty()) {
+            BindingPlan locations=resourceLocations.read(models,resources);
+            fixed.addAll(locations.fixedStorage()); edges.addAll(locations.edges());
+        }
+        return new NativeGraph.Dependencies(edges,fixed);
     }
     @Override public List<Object> children(Object value) {
         Class<?> type = value.getClass();
+        if(resourceLocations.accepts(value)) return List.of(); // validated/projected as fixed dependencies
         if(emptyComponents.accepts(value)) {
             emptyComponents.nodes(value); // validate here; fixed storage composes in dependencies
             return List.of();

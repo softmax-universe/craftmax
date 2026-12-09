@@ -237,6 +237,22 @@ public final class NativeProbeSupport {
         requireValid(current);
         old = current;
     }
+    /** TEST-only selected ordinary model profile; no production/session issuance. */
+    public static void acquireResourceLocations(Object[] locations) throws Exception {
+        if(locations.length==0) throw new IllegalArgumentException("test locations required");
+        var plan=new PaperResourceLocationPlan(locations[0].getClass().getClassLoader(),128,8192);
+        if(lease!=null) { LEDGER.release(lease); lease=null; }
+        retryBinding(()->lease=BOUNDARY.bindAndAcquire("test-resource-locations",()->plan.read(Arrays.asList(locations),Set.of(ITEM_RESOURCE))));
+        old=LEDGER.receipt(lease); requireHeld();
+    }
+    public static void resourceLocationHelper(Class<?> anchor,Runnable commit) throws Exception {
+        var prior=old;
+        var provenance=new WriterProvenance(anchor,"nativeLocationCommit",
+            "(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V",List.of());
+        commitAtQuiescence(prior,List.of(ITEM_RESOURCE),provenance,commit::run);
+        requireLost();
+        if(LEDGER.validate(prior)) throw new AssertionError("resource location borrowed helper authority");
+    }
     public static void acquireEmptyComponents(Object[] defaults) throws Exception {
         if(defaults.length==0) throw new IllegalArgumentException("test defaults required");
         var plan=new PaperEmptyComponentPlan(defaults[0].getClass().getClassLoader(),128);
