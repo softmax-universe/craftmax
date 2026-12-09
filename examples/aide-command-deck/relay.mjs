@@ -6,7 +6,7 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
     handleProtocols: protocols => protocols.has('aide.2') ? 'aide.2' : false});
   const pending = new Map(), notices = [];
   const frontendId = randomUUID();
-  let backend, frontend, thread, helloId, closed = false;
+  let backend, frontend, thread, helloId, closed = false, frontendBound = false;
   const same = value => typeof value === 'string' && Buffer.byteLength(value) === Buffer.byteLength(token) && timingSafeEqual(Buffer.from(value), Buffer.from(token));
   const send = (ws, frame) => {
     const text = JSON.stringify(frame);
@@ -16,6 +16,12 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
   const rejectPending = () => {
     for (const p of pending.values()) {clearTimeout(p.timer);p.reject(Error('Relay disconnected; outcome unknown; do not replay'));}
     pending.clear();
+  };
+  const bindFrontend = () => {
+    if (!backend || !frontend || frontendBound) return;
+    frontendBound = true;
+    send(frontend,{binding:{backend_id:workspace,version:'2',max_message_bytes:1048576}});
+    send(frontend,{jsonrpc:'2.0',id:randomUUID(),method:'aide.presence',params:{present:true}});
   };
   sockets.on('connection', (ws, req) => {
     const prefix = `/v2/workspaces/${workspace}/`;
@@ -33,15 +39,18 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
         if (!authenticated) {
           if (!same(frame.auth?.token) || (side === 'backend' ? backend : frontend)) throw Error('Auth or duplicate peer');
           authenticated = true;clearTimeout(timer);
-          if (side === 'backend') backend = ws;
-          else frontend = ws;
-          send(ws,{binding:{backend_id:workspace,version:'2',max_message_bytes:1048576}});
-          if (side === 'frontend') send(ws,{jsonrpc:'2.0',id:randomUUID(),method:'aide.presence',params:{present:!!backend}});
-          else if (frontend) send(frontend,{jsonrpc:'2.0',id:randomUUID(),method:'aide.presence',params:{present:true}});
+          if (side === 'backend') {
+            backend = ws;
+            send(ws,{binding:{backend_id:workspace,version:'2',max_message_bytes:1048576}});
+          } else frontend = ws;
+          // Binding admits hello. Wait for the backend rather than refusing a
+          // legitimate bridge permanently when Controller startup is slower.
+          bindFrontend();
           return;
         }
         if (side === 'frontend') {
           if (ws !== frontend) throw Error('Stale frontend');
+          if (!frontendBound || !backend) return ws.close(1012);
           if (frame.method === 'hello') {
             if (frame.params?.app?.id !== 'craftmax') throw Error('Only craftmax is admitted');
             helloId = frame.id;
@@ -71,7 +80,7 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
       clearTimeout(timer);
       if (frontend === ws) {
         if (backend) {try {send(backend,{frontend_id:frontendId,message:{jsonrpc:'2.0',id:randomUUID(),method:'frontend.closed'}});} catch { /* already lost */ }}
-        frontend = undefined;thread = undefined;rejectPending();
+        frontend = undefined;frontendBound = false;thread = undefined;rejectPending();
       }
       if (backend === ws) {backend = undefined;thread = undefined;rejectPending();frontend?.close(1012);}
     });

@@ -14536,9 +14536,9 @@
   },
   "examples/aide-command-deck/relay.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "671a0ee5cdccc9f5bbe1587ddefbab3f5b718b961fa38f2984bb7e743d4c73a0",
-    "callsSignature": "903cd56e6938c7a8397255b6967b0a02175acaa66fc5162a0f460fa8b3a1892d",
-    "callCount": 82,
+    "executableSignature": "eaac9914e0233d1b444329fbea1c0f33628c2a9fb27be2a3dac83a927b91c781",
+    "callsSignature": "ecab44a0fc8f3c880c75765158da0fc31e97a78115963cdfc2d221793ceea50a",
+    "callCount": 83,
     "sendSites": [
       {
         "context": "<module>/localRelay/send",
@@ -14547,22 +14547,22 @@
         "signature": "47503ff69d44b8db1c823b4e96f0465c02ff1b447c0afb5fb9c7b6a0906c0cc8"
       },
       {
+        "context": "<module>/localRelay/bindFrontend",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "bf456f4019935dc52bc4cf48d1d68151cd66f4d45211a5188cc01d12160c6434"
+      },
+      {
+        "context": "<module>/localRelay/bindFrontend",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "e21920e9faaf6dfda9d8bd7fda94032c75a1767c2bcea1ded3260b39bf66ca89"
+      },
+      {
         "context": "<module>/localRelay",
         "callee": "send",
         "type": "CallExpression",
         "signature": "8d18add11b156cd711af946bcacf78733e729770442c6664be59bf0d855f0de7"
-      },
-      {
-        "context": "<module>/localRelay",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "ec1a21ef468f99fe3927c8d8c1ba22b7689109582a357e3b9d71d442eb2aa26b"
-      },
-      {
-        "context": "<module>/localRelay",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "e21920e9faaf6dfda9d8bd7fda94032c75a1767c2bcea1ded3260b39bf66ca89"
       },
       {
         "context": "<module>/localRelay",
@@ -14705,8 +14705,8 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "b4320bf2459cf6a54954088574cdfabad532891ca8964d0235a12474a753d9e7",
-    "callsSignature": "544f876be79f20067e51c8889166071de5c00753b5f97dbf38dc61671b3a8a74",
+    "executableSignature": "387964945650c538cc4cf9baad67aed73e7a0ba9d3c6b7b8482fdc1b5876d243",
+    "callsSignature": "b634bf33bfc033490f9be30a040169cb4dbdc2a344672a67934fade59b6fa43e",
     "callCount": 156,
     "sendSites": [
       {

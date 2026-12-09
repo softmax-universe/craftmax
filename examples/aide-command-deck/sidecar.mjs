@@ -20,7 +20,7 @@ export function sanitize(value) {
     for(const secret of secrets)text=text.split(secret).join('[redacted]');
     return text.replace(/\b(?:sk-|ghp_|gho_|github_pat_|AIza)[A-Za-z0-9_-]+/g,'[redacted]')
       .replace(/(Bearer\s+)[^\s"',;}]+/gi,'$1[redacted]')
-      .replace(/((?:api[_-]?key|token|password|credential)\s*[=:]\s*)[^\s,;}]+/gi,'$1[redacted]');
+      .replace(/(["']?(?:api[_-]?key|token|password|credential|secret|authorization)["']?\s*[=:]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}]+)/gi,'$1[redacted]');
   };
   return JSON.parse(JSON.stringify(value,(key,item)=>/secret|token|password|credential|authorization|api.?key/i.test(key)?'[redacted]':typeof item==='string'?redact(item):item));
 }
@@ -144,8 +144,10 @@ export function observeController(sidecar) {
     if (!event || kind !== 'event' || seen.has(event.id)) return;
     seen.add(event.id);if(seen.size>2000)seen.delete(seen.values().next().value);
     const p=event.params ?? {};
+    // Reject before projecting onto any retained or streamed surface, not only
+    // the chat transcript. Diagnostics include thread identity, never its text.
+    if(['chat.message','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p})) return;
     sidecar.emit('bus',{publisher:name,event,direction:event.from?'-> AIDE':'<- Bus'});
-    if(['chat.message','chat.state'].includes(event.type)) sidecar.notice({method:event.type,params:p});
     if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || p.sensor === 'mc_query'))) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');
       const message_id = [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;

@@ -36,6 +36,17 @@ test('sanitize redacts nested configured keys and embedded vendor/Bearer secrets
   const output=JSON.stringify(sanitize({secret:'hidden',nested:{authorization:'opaque'},text:'Bearer opaque-value api_key=another-key sk-model-key ghp_testsecret custom-provider-secret'}));
   for(const value of ['hidden','opaque','another-key','sk-model-key','ghp_testsecret','custom-provider-secret'])assert.ok(!output.includes(value),value);
 });
+test('sanitize redacts quoted JSON and diagnostic credential assignments inside transcript strings',()=>{
+  const log_tail = [
+    '{"api_key": "opaque workspace value", "message": "safe"}',
+    "{'token': 'opaque single-quoted value'}",
+    'password="opaque spaced password" credential=opaque-credential secret:opaque-secret',
+    '{"authorization":"opaque-auth", "nested":{"api-key":"escaped\\\"value"}}',
+  ];
+  const output=JSON.stringify(sanitize({log_tail}));
+  for(const value of ['opaque','escaped'])assert.ok(!output.includes(value));
+  assert.ok(output.includes('safe'));
+});
 test('GET / boot snapshot escapes </script> and hydrates exact text',async t=>{
   const store=new Sidecar();store.pinThread('craftmax-thread');
   const evil='</script><script>alert(1)</script>';
@@ -56,6 +67,8 @@ test('pinThread rejects foreign chat.message and chat.state with diagnostics',()
   assert.equal(store.snapshot().status.busy,undefined);
   assert.equal(store.snapshot().errors.length,2);
   assert.match(store.snapshot().errors[0].data.message,/Rejected foreign/);
+  assert.ok(!JSON.stringify(store.snapshot()).includes('"text":"foreign"'));
+  assert.equal(store.snapshot().recent_events.filter(e=>e.type==='bus').length,1);
   assert.throws(()=>store.pinThread('other'),/Cannot replace/);
   store.notice({method:'chat.state',params:{thread:'one',busy:true}});assert.equal(store.snapshot().status.busy,true);
 });

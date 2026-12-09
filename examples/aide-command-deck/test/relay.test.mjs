@@ -13,6 +13,29 @@ const wait = async predicate => {
   const end=Date.now()+10000;
   while(!await predicate()) {if(Date.now()>end)throw Error('Timed out');await new Promise(r=>setTimeout(r,5));}
 };
+test('frontend-first startup waits for backend before admitting real bridge hello', {timeout:20000},async t=>{
+  const server=createServer();await once(server.listen(0,'127.0.0.1'),'listening');t.after(()=>server.close());
+  const origin=`http://127.0.0.1:${server.address().port}`,workspace=randomUUID(),token=randomUUID();
+  const relay=localRelay(server,workspace,token);t.after(()=>relay.close());
+  const e=await endpoint(t),connector=new Connector({servers:[e.config],minIntervalMs:1});
+  const bridge=new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token});
+  t.after(()=>bridge.stop());bridge.start();
+  await once(bridge.ws,'open');await new Promise(r=>setTimeout(r,30));
+  assert.equal(bridge.running,true);assert.ok(!bridge.ready);
+  assert.equal(bridge.ws.readyState,1,'frontend must remain connected while backend starts');
+  const backend=new WebSocket(`${origin.replace('http','ws')}/v2/workspaces/${workspace}/aide/2/backend`,'aide.2');
+  await once(backend,'open');let hellos=0;
+  backend.on('message',data=>{
+    const frame=JSON.parse(data);if(frame.message?.method!=='hello')return;
+    hellos++;assert.equal(frame.message.params.app.id,'craftmax');
+    backend.send(JSON.stringify({frontend_id:frame.frontend_id,message:{jsonrpc:'2.0',id:frame.message.id,result:{chat:{thread:'shared',last_seq:0}}}}));
+  });
+  backend.send(JSON.stringify({auth:{token}}));
+  await wait(()=>bridge.ready && relay.ready);
+  assert.equal(hellos,1);assert.equal(bridge.thread,'shared');
+  const pending=relay.request('chat.history');
+  backend.close();await assert.rejects(pending,/disconnected/);
+});
 test('authenticated local relay shares real bridge thread for UI and mc.heard, intercepts >64KiB history', {timeout:20000},async t=>{
   const server=createServer();await once(server.listen(0,'127.0.0.1'),'listening');
   t.after(()=>server.close());
