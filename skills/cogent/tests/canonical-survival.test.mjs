@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MinecraftRunner } from '../runner.mjs';
-import { MinecraftRunner as LegacyRunner } from './legacy-survival-runner.mjs';
 import { translate } from '../adapter.mjs';
 import { contract, validateContract } from '../schema.mjs';
 import { OPTIONAL_OPERATIONS, optionalPayload, validateOptionalReceipt } from '../survival-contract.mjs';
@@ -104,12 +103,10 @@ for (const [op, args] of [['mc.torch', pos], ['mc.explore', { goal: 'descend', y
   assert.equal(count(), 0);
   assert.equal(runner.state.intent, undefined);
 });
-test('invalid canonical receipt stays unknown across restart and test dialect cannot reinterpret checkpoint', async () => {
+test('invalid canonical receipt stays unknown across restart without replay', async () => {
   const { runner, options, count } = runnerFor('mc.attack', { mob: 'minecraft:zombie' }, { status: 'done', code: 'attacked', note: '', evidence: { mob: 'minecraft:zombie', killed: 'no' } });
   assert.equal((await runner.tick()).status, 'outcome_unknown');
   const restored = new MinecraftRunner({ ...options, snapshot: runner.state });
-  await restored.tick(); assert.equal(count(), 1);
-  assert.throws(() => new LegacyRunner({ ...options, snapshot: runner.state }), /binding changed/);
-  const legacy = new LegacyRunner(options);
-  assert.throws(() => new MinecraftRunner({ ...options, snapshot: legacy.state }), /binding changed/);
+  assert.equal((await restored.tick()).status, 'outcome_unknown');
+  assert.equal(count(), 1);
 });

@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MinecraftRunner } from './legacy-survival-runner.mjs';
+import { MinecraftRunner } from '../runner.mjs';
 import { skills, loadPhraseIndex } from '../library.mjs';
 import { skillRequest } from '../skill-recall.js';
 import { availableSkills, skillAvailability, wave2Requirements } from '../capabilities.mjs';
 import { FixtureAide, config as minimalConfig } from './fixture.mjs';
-import { SurvivalAide, fullConfig } from './legacy-survival-fixture.mjs';
-import { OPTIONAL_OPERATIONS, optionalArgs } from './legacy-survival-contract.mjs';
-import { translate } from './legacy-survival-runner.mjs';
+import { SurvivalAide, fullConfig } from './survival-fixture.mjs';
+import { OPTIONAL_OPERATIONS } from '../survival-contract.mjs';
+import { translate } from '../adapter.mjs';
 const names = Object.keys(wave2Requirements);
+const unsupported = new Set(['mine-down-safely', 'delve']);
 const mob = (kind = 'zombie', x = 5) => ({ kind: `minecraft:${kind}`, pos: { x, y: 64, z: 0 } });
 async function run(skill, params = {}, io = new SurvivalAide(), config = fullConfig, limit = 200) {
   const runner = new MinecraftRunner({ io, config: structuredClone(config), task: { id: 'wave2', skill, params } });
@@ -19,8 +20,8 @@ const scenarios = {
   'craft-tools': { params: { tier: 'wooden' }, check: io => assert.equal(io.items['minecraft:wooden_sword'], 1) },
   'mine-stone': { params: { count: 8 }, check: io => assert.equal(io.items['minecraft:cobblestone'], 72) },
   'mine-iron': { params: { count: 3, smelt: true }, check: io => assert.equal(io.items['minecraft:iron_ingot'], 3) },
-  'mine-down-safely': { params: { y: 12 }, check: io => assert.equal(io.position.y, 12) },
-  delve: { params: { count: 2 }, check: io => assert.equal(io.items['minecraft:diamond'], 2) },
+  'mine-down-safely': { params: { y: 12 } },
+  delve: { params: { count: 2 } },
   'tech-tree': { params: { goal: 'diamond_pickaxe' }, check: io => assert.equal(io.items['minecraft:diamond_pickaxe'], 1) },
   'prepare-for-night': { setup: io => io.blocks.set('3,64,0', 'minecraft:red_bed'), check: io => assert.equal(io.slept, true) },
   'eat-when-hungry': { check: io => assert.equal(io.food, 16) },
@@ -35,10 +36,16 @@ test('library has exactly 20 strategies and all 13 Wave 2 source phrase headers'
   for (const name of names) assert.ok(loadPhraseIndex().some(e => e.skill === name), name);
 });
 for (const name of names) {
-  test(`${name}: deterministic full-survival scenario reaches evidenced completion`, async () => {
+  test(`${name}: canonical scenario completes or refuses unsupported intent without effects`, async () => {
     const io = new SurvivalAide(), s = scenarios[name]; s.setup?.(io);
     const { result } = await run(name, s.params, io);
-    assert.equal(result.status, 'done', JSON.stringify(result)); s.check(io);
+    if (unsupported.has(name)) {
+      assert.equal(result.status, 'failed');
+      assert.match(result.failed, /unsupported skill/);
+      assert.equal(io.calls.filter(c => c.method === 'act').length, 0);
+    } else {
+      assert.equal(result.status, 'done', JSON.stringify(result)); s.check(io);
+    }
   });
   test(`${name}: minimal-helper capability profile is gated or uses only supported base acts`, async () => {
     const io = new FixtureAide();
@@ -53,34 +60,37 @@ for (const name of names) {
     }
   });
 }
-for (const name of names) test(`${name}: known rejected act never reports success`, async () => {
+for (const name of names.filter(name => !unsupported.has(name))) test(`${name}: known rejected act never reports success`, async () => {
   const io = new SurvivalAide(), s = scenarios[name]; s.setup?.(io);
   io.failures.push({ status: 'rejected', code: 'unsupported', note: 'simulated failure', evidence: {} });
   const { result } = await run(name, s.params, io);
   assert.equal(result.status, 'failed', JSON.stringify(result));
+  assert.equal(io.calls.filter(c => c.method === 'act').length, 1);
 });
-test('full 20 unlock from capabilities, not player kind; minimal player stays gated', () => {
+test('canonical profile exposes only 18 compatible strategies regardless of player kind', () => {
   const io = new SurvivalAide();
-  assert.equal(availableSkills(Object.keys(skills), { registry: io.reg, config: fullConfig }).length, 20);
+  assert.deepEqual(availableSkills(Object.keys(skills), { registry: io.reg, config: fullConfig }), Object.keys(skills).filter(name => !unsupported.has(name)));
   delete io.reg.apps[0].kind;
-  assert.equal(availableSkills(Object.keys(skills), { registry: io.reg, config: fullConfig }).length, 20);
+  assert.deepEqual(availableSkills(Object.keys(skills), { registry: io.reg, config: fullConfig }), Object.keys(skills).filter(name => !unsupported.has(name)));
   const min = new FixtureAide(); min.reg.apps[0].kind = 'player';
   assert.equal(skillAvailability('fight-hostile', { registry: min.reg, config: minimalConfig }).supported, false);
 });
-test('recall all Wave 2 commands with full profile; hides unsupported minimal commands', () => {
+test('recall gates Wave 2 commands against canonical and minimal profiles', () => {
   const full = new SurvivalAide(), min = new FixtureAide();
   const phrases = ['craft tools', 'mine stone', 'mine iron', 'dig down', 'delve', 'tech tree', 'prepare for night', 'eat', 'get food', 'fight', 'flee', 'guard me', 'seal the lava'];
   for (let i = 0; i < names.length; i++) {
     const context = { requester: 'p_owner', owner: 'p_owner', registry: full.reg, config: fullConfig };
-    const found = skillRequest(phrases[i], context); assert.equal(found?.skill, names[i], phrases[i]);
+    const found = skillRequest(phrases[i], context);
+    if (unsupported.has(names[i])) assert.equal(found, null, phrases[i]);
+    else assert.equal(found?.skill, names[i], phrases[i]);
     if (!skillAvailability(names[i], { registry: min.reg, config: minimalConfig }).supported) assert.equal(skillRequest(phrases[i], { ...context, registry: min.reg, config: minimalConfig }), null);
     assert.equal(skillRequest(phrases[i], { ...context, requester: 'p_other' }), null);
   }
   assert.deepEqual(skillRequest('make a stone pickaxe', { owner: 'p_owner', requester: 'p_owner' }), { skill: 'tech-tree', params: { goal: 'stone_pickaxe' } });
   assert.deepEqual(skillRequest('seal the water', { owner: 'p_owner', requester: 'p_owner' })?.params, { liquid: 'water' });
 });
-test('every optional verb translates explicit bounded namespaced params without npm', () => {
-  const samples = { craft: { item: 'minecraft:stick', count: 4 }, smelt: { item: 'minecraft:raw_iron', count: 3 }, torch: { x: 0, y: 64, z: 0 }, harvest: { crop: 'minecraft:carrot', count: 4 }, till_sow: { x: 0, y: 64, z: 0, seed: 'minecraft:wheat_seeds' }, explore: { goal: 'descend', y: 12, distance: 8 }, attack: { mob: 'minecraft:zombie' }, eat: { item: 'minecraft:bread' }, sleep: { x: 0, y: 64, z: 0 } };
+test('every optional verb translates bounded canonical params without npm', () => {
+  const samples = { craft: { item: 'minecraft:stick', count: 4 }, smelt: { item: 'minecraft:raw_iron', count: 3 }, torch: { force: false }, harvest: { crop: 'carrots', count: 4 }, till_sow: { x: 0, y: 64, z: 0, seed: 'minecraft:wheat_seeds' }, explore: { seconds: 5, dir: 'east', distance: 16 }, attack: { mob: 'minecraft:zombie' }, eat: { item: 'minecraft:bread' }, sleep: { x: 0, y: 64, z: 0 } };
   assert.equal(OPTIONAL_OPERATIONS.length, 9);
   for (const [kind,args] of Object.entries(samples)) {
     assert.deepEqual(translate({ kind, ...args, timeout: 30 }, fullConfig).payload.args, args);
@@ -149,9 +159,9 @@ test('craft prerequisites build tools from logs rather than fabricated inventory
   for (const item of ['oak_planks', 'stick', 'crafting_table', 'wooden_pickaxe']) assert.ok(made.includes(`minecraft:${item}`), item);
   assert.ok(io.items['minecraft:oak_log'] < 16);
 });
-test('safe descent refuses liquids and wrong-body survival observations', async () => {
+test('unsupported descent stays gated over liquids; wrong-body survival observations fail closed', async () => {
   const io = new SurvivalAide(); io.blocks.set('0,63,0', 'minecraft:lava');
-  assert.match((await run('mine-down-safely', {}, io)).result.failed, /liquid/);
+  assert.match((await run('mine-down-safely', {}, io)).result.failed, /unsupported skill/);
   assert.equal(io.calls.filter(c => c.method === 'act').length, 0);
   const other = new SurvivalAide(), pull = other.pull.bind(other);
   other.pull = async (...a) => a[0] === 'fixture_survival' ? { body: 'h_other', food: 1 } : pull(...a);

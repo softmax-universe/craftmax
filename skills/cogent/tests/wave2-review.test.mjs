@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MinecraftRunner } from './legacy-survival-runner.mjs';
+import { MinecraftRunner } from '../runner.mjs';
 import { skillAvailability } from '../capabilities.mjs';
 import { skillRequest } from '../skill-recall.js';
 import { validateOptionalReceipt } from '../survival-contract.mjs';
-import { SurvivalAide, fullConfig } from './legacy-survival-fixture.mjs';
+import { SurvivalAide, fullConfig } from './survival-fixture.mjs';
 const make = (io, skill, params = {}) => new MinecraftRunner({ io, config: fullConfig, task: { id: 'review-regression', skill, params } });
 for (const [op, item, output, code] of [
   ['mc.craft', 'minecraft:oak_planks', 'minecraft:oak_planks', 'crafted'],
@@ -41,10 +41,11 @@ test('craft output follows rounded recipe batches, not requested execution count
 });
 for (const status of ['done', 'failed', 'timed_out']) for (const op of ['mc.smelt', 'mc.harvest']) test(`${status} ${op} contradictory output retains custody without further dispatch`, async () => {
   const io = new SurvivalAide(); io.items['minecraft:stone_pickaxe'] = 1; io.items['minecraft:raw_iron'] = 3;
-  io.failures.push({ status, code: op === 'mc.smelt' ? ({ done: 'smelted', failed: 'interrupted', timed_out: 'deadline' })[status] : op.slice(3), note: '', evidence: { item: 'minecraft:diamond', count: op === 'mc.smelt' ? 4097 : 3 } });
+  io.failures.push({ status, code: ({ done: op === 'mc.smelt' ? 'smelted' : 'harvested', failed: 'interrupted', timed_out: 'deadline' })[status], note: '', evidence: op === 'mc.smelt' ? { item: 'minecraft:diamond', count: 4097 } : { changed: 4, replanted: 0 } });
   const r = op === 'mc.smelt' ? make(io, 'mine-iron', { count: 3, smelt: true }) : make(io, 'get-food', { count: 3 });
   assert.equal((await r.tick()).status, 'outcome_unknown');
   assert.equal(r.state.intent.op, op);
+  if (op === 'mc.harvest') assert.match(r.state.error, /contradicts harvest intent/);
   const count = io.calls.filter(c => c.method === 'act').length; await r.tick();
   const restored = new MinecraftRunner({ io, config: fullConfig, task: r.task, snapshot: r.state }); await restored.tick();
   assert.equal(io.calls.filter(c => c.method === 'act').length, count);

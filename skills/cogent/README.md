@@ -233,8 +233,8 @@ helper can unlock the same library without claiming player kind.
 no copied contracts ship. Production validates all nine operations' arguments
 and terminal results against those exact schemas. Config mappings require a
 connected actuator with compatible registered arguments; similar names grant
-nothing. The imported legacy scenario dialect exists only in explicitly named
-`tests/legacy-survival-*` helpers, never in production simulation or dispatch.
+nothing. Wave 2 tests use the production runner and canonical survival fixture,
+including fail-closed checks for unsupported descent and coordinate torch intents.
 
 Each payload is `{body, deadline_s, args}` (deadline 1..60 seconds).
 Resource IDs are namespaced, except the harvest crop tokens below. Coordinates
@@ -286,8 +286,8 @@ Wave 2 behavior and bounds:
   substitute, and stops on observed liquid, close hostiles, low HP or no progress.
 - `tech-tree`: `make a wooden/stone/iron pickaxe`, or params.goal including
   diamond/diamond_pickaxe; resumes at the first inventory-unmet stage. At most
-  six ore-search legs in the legacy scenario only; canonical production refuses
-  those goal-based legs. Depleted fuel or ingredients fail visibly.
+  six ore-search legs in the imported strategy; the canonical runner refuses
+  those goal-based legs before dispatch. Depleted fuel or ingredients fail visibly.
 - `delve`: diamond (default) or diamond_pickaxe, count 1..8; compose tech tree,
   keep at most 24 lit return waypoints, retreat to entry on danger/supply exhaustion.
   Supply a usable food/torch kit first. Armor equip and autonomous resupply are not
