@@ -394,7 +394,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # ws/build also runs build/haul restart recovery and ten path worlds.
+    # Conformance alone took 12m46s in run 48356990619; keep other shards at 15m.
+    timeout-minutes: ${{ matrix.shard == 'build' && matrix.transport == 'ws' && 30 || 15 }}
     strategy:
       fail-fast: false
       matrix:

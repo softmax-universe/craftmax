@@ -71,6 +71,14 @@ export function runPhase(phase,env,spawn=spawnSync) {
   assert.deepEqual(summary[0].summary,{stories:results.length,...Object.fromEntries(['passed','failed','skipped'].map(k=>[k,results.filter(r=>r.status===k).length]))});
   return {results,summary:summary[0].summary};
 }
+// Keep the isolated build's canonical resource inputs alongside adapter/spec.
+// Missing palette bytes still build a jar, but crash native placement at class initialization.
+export async function copyMutantSource(copy,sourceRoot=root) {
+  for(const name of ['adapter','spec','minds/core/build-palette.json'])
+    await cp(resolve(sourceRoot,name),join(copy,name),{recursive:true,filter:p=>!['build','.gradle'].includes(basename(p))});
+  const source=join(copy,'adapter/src/main/java/com/softmax/craftmax/adapter/paper/BlockWorld.java');
+  await writeFile(source,claimsOff(await readFile(source,'utf8')));
+}
 export async function main() {
   const entries=await loadCatalog(pathToFileURL(root));
   const work=await mkdtemp(join(tmpdir(),'craftmax-claims-'));
@@ -85,9 +93,7 @@ export async function main() {
   try {
     run('./gradlew',['--no-daemon','jar','-x','test'],resolve(root,'adapter'));
     const copy=join(work,'mutant');
-    for(const name of ['adapter','spec']) await cp(resolve(root,name),join(copy,name),{recursive:true,filter:p=>!['build','.gradle'].includes(basename(p))});
-    const source=join(copy,'adapter/src/main/java/com/softmax/craftmax/adapter/paper/BlockWorld.java');
-    await writeFile(source,claimsOff(await readFile(source,'utf8')));
+    await copyMutantSource(copy);
     run('./gradlew',['--no-daemon','jar','-x','test'],join(copy,'adapter'));
     const phases={};
     for(const phase of ['baseline','claims-off','restored']) {
