@@ -194,12 +194,15 @@ class BlockCustodyTest {
     private void taskCancellationDuringPreview(boolean stop) {
         BodyPort adapter=mock(BodyPort.class);when(adapter.blocks()).thenReturn(port);
         when(adapter.position()).thenReturn(new Vec3(0,64,0));
-        long[] now={0};List<Result> results=new ArrayList<>();
+        long[] now={0};int[] acknowledgements={0};List<Result> results=new ArrayList<>();
         TaskRunner runner=new TaskRunner(adapter,()->now[0],(id,pos)->fail("no stuck"));
         doAnswer(call->{
             assertInstanceOf(BlockPlaceEvent.class,call.getArgument(0));
             assertEquals(Material.DIRT,type.get());
-            if(stop) HelperTaskCustody.submit(inventory,runner,new Action("stop","mc.stop","h_pip",10,Map.of()),r->assertEquals("stopped",r.code()));
+            if(stop) HelperTaskCustody.submit(inventory,runner,new Action("stop","mc.stop","h_pip",10,Map.of()),r->{
+                assertEquals("stopped",r.code());assertSame(airType,type.get(),"Stop cannot confirm before compensation");
+                assertNull(runner.activeId());acknowledgements[0]++;
+            });
             else runner.cancel("stopped");
             assertTrue(results.isEmpty(),"do not publish cancellation before preview compensation");
             assertTrue(inventory.transaction().valid(),"only original authority remains for restoration");
@@ -211,6 +214,7 @@ class BlockCustodyTest {
         CustodyTransaction original=inventory.transaction();now[0]=2;runner.tick();runner.tick();
         assertEquals(1,results.size());assertEquals("cancelled",results.getFirst().status());
         assertEquals("stopped",results.getFirst().code());assertNull(runner.activeId());assertFalse(original.valid());
+        assertEquals(stop?1:0,acknowledgements[0],"deliver exactly one acknowledgement for each actual Stop");
         verify(old).update(true,false);verify(block).setType(Material.DIRT,false);
         verify(equipment,never()).setItemInMainHand(any());assertSame(item,hand.get());
         assertTrue(inventory.resumeCustody(inventory.custodyReceipt()));

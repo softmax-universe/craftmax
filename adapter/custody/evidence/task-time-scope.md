@@ -34,8 +34,10 @@ A scoped independent delta review found two real problems in the initial version
 - Closing authority from a synchronous Stop callback prevented the actual
   `BlockWorld` placement-preview `finally` from restoring its own temporary
   placement. Cancellation now denies further work immediately but defers task
-  cleanup/result/retirement until the current synchronous tick unwinds. The
-  original receipt can compensate the preview; foreign loss still cannot restore.
+  cleanup/result/retirement until the current synchronous tick unwinds. Stop
+  acknowledgement also waits for compensation and cleanup, not just its task's
+  cancellation result. The original receipt can compensate the preview; foreign
+  loss still cannot restore.
 - Host cancellation cleanup could throw before result delivery, orphaning the
   retained inventory scope. Runner retirement now runs in `finally` even when
   cleanup throws. During cleanup the old task slot stays busy; only after
@@ -48,12 +50,41 @@ old mappings, external helper sequences, original acknowledgement consumption,
 busy, Stop and legacy controls. These execute real adapter/core consumers with a
 TEST boundary ledger and mocked Bukkit, not production native admission.
 
+Prepared inventory proposals now also retain their original task identity BEFORE
+cloning/serialization callbacks. Closing only retained transaction references
+would leave a different route: a proposal from retired work could call the default
+`commitNative(prepared)` and borrow a later task's transaction when the lease and
+receipt had not changed. Three additional controls require denial for a retired
+proposal with the same unchanged lease, retirement without a successor, and an
+unscoped legacy proposal attempting to enter an admitted task. Fresh proposals
+from the actual current task remain usable. This is task association, not a new
+generation or receipt refresh.
+
 Command:
 
     adapter/gradlew -p adapter --no-daemon --max-workers=2 :test \
       --tests '*HelperTaskCustodyTest' --tests '*TaskAuthorityTest' \
       --tests '*CustodyTransactionTest' --tests '*BlockCustodyTest' \
       --tests '*TaskRunnerTest' --tests '*HelperBodiesCommandTest'
+
+A forced full `:test :custody:test check jar --rerun-tasks` before the final three
+prepared-proposal controls completed
+successfully with all three pinned Paper/concurrentutil/fastutil inputs. Parsed
+JUnit XML totals: adapter743, custody467; zero failures, errors or skips in either
+project. Earlier no-input custody results had142 skips and are not that full pass.
+An initial filtered command accidentally selected the custody subproject with
+adapter-only test names and exited1 (`No tests found`); explicit `:test` fixes the
+invocation, not the enforcement. The first full adapter run also exposed a mock
+that still expected the old two-argument submission overload; it now observes the
+actual authority/retirement overload without weakening its cadence/busy assertions.
+
+The final complete `:test :custody:test check jar` after the three proposal tests
+and explicit Stop-acknowledgement count assertion also passed: adapter746,
+custody467, zero failures/errors/skips. Adapter tests reran; unchanged custody
+tests were up-to-date from the forced all-input run above. Total1213 is the parsed
+JUnit case count, not1213 new tests or a production qualification claim. The
+adapter jar contains `HelperTaskCustody` but no custody/ASM/fixture classes; the
+production monitor jar excludes the TEST/native-probe support.
 
 ## Explicit limits
 

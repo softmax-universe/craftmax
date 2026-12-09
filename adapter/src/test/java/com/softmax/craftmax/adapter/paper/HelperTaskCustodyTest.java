@@ -135,4 +135,23 @@ class HelperTaskCustodyTest {
         assertFalse(original.valid());assertNull(runner.activeId());
         duringStop=()->{};submit("next","mc.store");runner.tick();assertEquals(1,commits);
     }
+    @Test void retiredProposalCannotBorrowLaterTasksSameUnchangedLease() {
+        bind();submit("old","mc.goto");HelperInventory.Prepared stale=inventory.prepare(new ItemStack[1]);
+        Object original=inventory.custodyReceipt();runner.cancel("stopped");submit("next","mc.goto");
+        assertSame(original,inventory.custodyReceipt(),"no intervening write or generation change");
+        assertThrows(CustodyGuard.Refused.class,()->inventory.commitNative(stale));
+        verify(equipment,never()).setItemInMainHand(any());
+        inventory.commitNative(inventory.prepare(new ItemStack[1]));
+        verify(equipment).setItemInMainHand(null);assertTrue(inventory.transaction().valid());
+    }
+    @Test void retiredProposalCannotRunAfterTaskCompletionWithoutAnySuccessor() {
+        bind();submit("old","mc.goto");HelperInventory.Prepared stale=inventory.prepare(new ItemStack[1]);
+        runner.cancel("stopped");assertThrows(CustodyGuard.Refused.class,()->inventory.commitNative(stale));
+        verify(equipment,never()).setItemInMainHand(any());
+    }
+    @Test void unscopedLegacyProposalCannotUpgradeToAnAdmittedTask() {
+        HelperInventory.Prepared stale=inventory.prepare(new ItemStack[1]);submit("new","mc.goto");
+        assertThrows(CustodyGuard.Refused.class,()->inventory.commitNative(stale));
+        verify(equipment,never()).setItemInMainHand(any());assertNull(inventory.custodyReceipt());
+    }
 }

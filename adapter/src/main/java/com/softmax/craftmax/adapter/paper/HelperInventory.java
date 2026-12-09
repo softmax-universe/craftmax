@@ -65,12 +65,13 @@ final class HelperInventory {
      * silently resolving equal replacements after a protection callback. */
     Prepared prepare(ItemStack[] slots) {
         if(slots==null || slots.length!=reserves.length+1) throw new IllegalArgumentException("inventory capacity mismatch");
+        CustodyTransaction originalTask=taskTransaction;
         CustodyGuard guard=custody(); Object expected=guard==null?null:guard.expected();
         ItemStack[] copies=cloneSlots(slots);
         byte[][] bytes=new byte[reserves.length][];
         for(int i=0;i<bytes.length;i++) if(copies[i+1]!=null)
             bytes[i]=Objects.requireNonNull(copies[i+1].serializeAsBytes(),"serialized reserve").clone();
-        return new Prepared(body.getEquipment(),body.getPersistentDataContainer(),copies[0],bytes,guard,expected);
+        return new Prepared(body.getEquipment(),body.getPersistentDataContainer(),copies[0],bytes,guard,expected,originalTask);
     }
     /** Single-use exact-receipt consumer. No cloning, serialization or packets
      * run under the permit. This method cannot create a custody grant. A failed
@@ -88,6 +89,8 @@ final class HelperInventory {
         if(prepared.owner!=this) throw new IllegalArgumentException("foreign prepared inventory");
         if(prepared.consumed) throw new IllegalStateException("prepared inventory already consumed");
         prepared.consumed=true;
+        if(prepared.task!=taskTransaction || (prepared.task!=null && !taskValid(prepared.task)))
+            throw new CustodyGuard.Refused("prepared inventory belongs to a retired or different task");
         if(custody()!=prepared.custody || (prepared.custody!=null && !prepared.custody.resume(prepared.expected)))
             throw new CustodyGuard.Refused("inventory custody changed during preparation");
         transaction.commit(()->{
@@ -115,12 +118,14 @@ final class HelperInventory {
         private final byte[][] bytes;
         private final CustodyGuard custody;
         private final Object expected;
+        private final CustodyTransaction task;
         private boolean consumed;
-        private Prepared(EntityEquipment equipment,org.bukkit.persistence.PersistentDataContainer pdc,ItemStack hand,byte[][] bytes,CustodyGuard custody,Object expected) {
+        private Prepared(EntityEquipment equipment,org.bukkit.persistence.PersistentDataContainer pdc,ItemStack hand,byte[][] bytes,CustodyGuard custody,Object expected,CustodyTransaction task) {
             this.equipment=Objects.requireNonNull(equipment,"helper equipment");
             this.pdc=Objects.requireNonNull(pdc,"helper PDC");
             this.hand=hand; this.bytes=bytes;
             this.custody=custody; this.expected=expected;
+            this.task=task;
         }
     }
     static ItemStack[] cloneSlots(ItemStack[] slots) { return Arrays.stream(slots).map(HelperInventory::copy).toArray(ItemStack[]::new); }

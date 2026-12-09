@@ -77,6 +77,7 @@
 - Ops: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`, `project.md`. Trusted journals/digests; refusals≠failures; withhold prose; roof≠world replay. Fleet roster/route/generation fences, watchdog<=10s/1s;1,000 simulated≠Paper/model, stops≠jobs/halt, short≠24h. On-call staging owner-descoped/proposal unagreed; no incident auto-release/certification. Release defaults to dry-run; Java needs driver+connector deps.
 
 - Preemption: `connector/owner-preemption.README.md`; cancel goal/tasks → producer fence → terminal Stop → replacement.
+- Command Deck: `connector/paper/command-deck.md`; close setup driver; recorded Pi replaces inference only. `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
 ## Suggested mechanisms
 
@@ -95,6 +96,7 @@
 - MCP: `driver/test/mcp.test.mjs`, `--suite mcp --suite examples`; real SDK stdio, retain `oneOf`/`not`/`ref`, close fixture connector pre-mutation, Mineflayer/RCON separately. Hello hints/flat+nested schemas/digest, wire unchanged. AIDE/FL-3: `project.md`; public-stub start≠terminal/counts≠harness telemetry/offline≠Paper. Scale: `ops/aide-scale/README.md`; ack=start≠completion, cgroup includes bwrap descendants, retain failures/stops.
 - `node ops/load/capture.mjs <fresh-repo-directory>` refuses overwrite/retains source+JSON hashes; `ops/load/run.sh --scenario alerts`; `node --test ops/oncall/docs.test.mjs`; owned Paper `CRAFTMAX_ONCALL_PAPER=1 node --test ops/oncall/kill-all.test.mjs`.
 - Custody: `adapter/custody/README.md`; grants OFF/sealed. ONE registered native candidate, no caller roots/writers. Atomic publication retains terminal mappings; no ledger→session cleanup; weak IDs never recycle. `beginFirst` refuses unassociated successors. `HelperTaskCustody` retains the submitted transaction/own acknowledgements across ticks/setters, retires before completion callbacks; delayed wire association and defaults/container/registration/writers remain unfinished.
+- Custody: `adapter/custody/README.md`; grants OFF/sealed. ONE registered native candidate; no caller roots/writers. Atomic publication retains terminal mappings; no ledger→session cleanup; weak IDs never recycle. `beginFirst` refuses unassociated successors. `HelperTaskCustody`: original transaction at submit, only own acknowledgements, retire before callbacks after preview compensation; Stop acknowledges after unwind. Delayed wire arrivals, normal defaults/container/registration/writers remain unfinished.
 
 - Image: `ops/image/PRODUCT.md`; AIDE2/v4 Node24.12, controller lock, dereference pinned links; Paper≠synthetic, socket-only EPIPE.
 - Custody: `minds/memory/custody.README.md`. Status/stock bypass accept/drain; synchronous stock only (query also emits state). Reconnect/resume request fresh state. Controls fence epochs/outbox before stop; recheck after reentrant authorization.

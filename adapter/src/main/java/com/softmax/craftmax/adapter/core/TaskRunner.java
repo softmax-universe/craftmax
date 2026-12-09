@@ -1,6 +1,8 @@
 package com.softmax.craftmax.adapter.core;
 
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
@@ -21,6 +23,7 @@ public final class TaskRunner {
         final Consumer<Result> done;
         final BooleanSupplier authority;
         final Runnable retired;
+        final List<Runnable> stopped=new ArrayList<>();
         String cancellation;
         boolean finishing;
         final long deadline, until;
@@ -62,11 +65,17 @@ public final class TaskRunner {
         Objects.requireNonNull(authority);
         Objects.requireNonNull(retired);
         if (a.op().equals("mc.stop")) {
+            Task previous=task;
             String id = activeId();
             cancel("stopped");
             Map<String, Object> evidence = new LinkedHashMap<>();
             evidence.put("cancelled", id);
-            done.accept(new Result("done", "stopped", "", evidence));
+            Runnable acknowledge=()->done.accept(new Result("done", "stopped", "", evidence));
+            // A Stop is not confirmed while a synchronous preview compensation
+            // or host cleanup still has effects left to perform.
+            if(previous!=null && task==previous && (previous.cancellation!=null || previous.finishing))
+                previous.stopped.add(acknowledge);
+            else acknowledge.run();
             return;
         }
         if (!authority.getAsBoolean()) { done.accept(Result.rejected("interrupted", "task authority unavailable")); return; }
@@ -288,6 +297,7 @@ public final class TaskRunner {
         } finally {
             task=null;t.retired.run();
         }
-        t.done.accept(result);
+        try { t.done.accept(result); }
+        finally { for(Runnable acknowledge:t.stopped) acknowledge.run(); }
     }
 }
