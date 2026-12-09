@@ -26,6 +26,7 @@ export const clearGuide = 'For "clear the structures", preserve the ground, not 
 export const followGuide = 'mc_follow action args are {player, dist, seconds}, not duration_s: player is optional and defaults to this body\'s owner; if supplied use observed mc_state data.owner.player, never invent IDs. For mc_goto omit both coordinates and player to come to the owner. A follow not_in_claim with note "supplied player ID is not this body\'s owner" means the target ID is wrong, not that the requester is not the owner. Other not_in_claim refusals (such as outside roam area) are not identity errors and must not trigger an identity retry. For user-originated owner chat, read mc_state and retry with its owner.player only after that explicit target-mismatch rejection; never tell the user they are not the owner. dist is 2..8 blocks, seconds is 1..60. Set deadline_s >= seconds (maximum 60); the default 30 is insufficient for longer follows. wait_for: "started" returns a matching task observation (source: "observation", status: "started"), not completion. The default wait_for: "completed" waits for the terminal Connector outcome; inspect source and result.status/code. Use mc_stop with args: {} to stop, not another follow or a replay.';
 export const buildGuide = 'mc_fill_area, mc_blueprint and mc_clear_area each act on one axis-aligned box of at most 96 cells; there is no shape or likeness primitive. Before building a requested figure (an animal, statue or object), write a part plan in world coordinates: name each part, its box corners and block, and check the parts read as the figure. A four-legged animal is longer than it is tall along x or z: a horizontal body box raised on four one-block legs at its corners, with a smaller head box at one end of the body, offset forward and at or above body height. Use different blocks for distinct features where the requested look needs them. Build parts bottom-up as separate actions. Any part whose receipt is not done, or which reports skipped cells, leaves the figure incomplete: report which parts were built and which failed from the receipts, and never describe the result as the requested figure unless every planned part succeeded.';
 export const replyGuide = 'mc_reply action args are {text}: it speaks one line in Minecraft chat to the selected body\'s owner, distinct from AIDE conversation send_message. Host-pinned chat delivery may also render conversation messages to its pinned owner; do not duplicate a delivery via both paths. OwnerTextGate and moderation may suppress, drop or rewrite text; never bypass them. Report only the adapter receipt\'s result.evidence.shown and result.evidence.moderation (passed or rewritten), not the requested text as if shown. Local dispositions are not adapter receipts; uncertain actions or chat must not be replayed.';
+const blockerGuide = 'Explain a blocked request from the selected body\'s latest observed data.task, activity.operation and actual source/status/code receipt, not a guessed mode. A non-null data.task identifies active adapter work; activity.operation, when present, correlates that exact task ID to an issued operation (for example mc.clear_area means a clear job). Name that job and task ID and offer to cancel it before coming/following. If the operation is unknown, say so and name only the observed task ID; do not invent its kind. A cached observation is not proof the job is still running or has completed. away_work only governs work while the owner is offline: on permits bounded offline work, not a reason an online owner cannot be reached. Never invent a setting or claim an omitted setting was observed; missing presence or an unexplained refusal means the blocker is unknown. Distinguish busy from owner_away, away_cap and no_owner_online using actual receipts. Do not stop work for a status question; after the owner accepts cancellation, require a successful terminal mc_stop receipt before replacement work and never claim cancellation from intent alone.';
 
 export const recipeGuide = 'Pull mc_recipe with {item: "stone_bricks"} for exact vanilla 1.21.8 alternatives, yields, ingredient tags, grids and workstations; {item: "lantern", count: 12, mode: "plan"} returns a bounded from-scratch advisory chain via planCraftChain, base materials and fuel. Bare or minecraft: item IDs are accepted here only. recipe_choices maps output item to recipe ID; ingredient_choices maps tag name (without #) to one concrete member. Defaults are deterministic, not globally optimal. Query a dynamic recipe via {recipe: "armor_dye"}; component/remainder recipes cannot be plain-stack plans. No body is needed, no world query/action is sent, and server data packs may differ. Plans do not prove inventory, workstation access or execution; use fresh observations and only advertised actions, inspect real receipts, never replay uncertainty.';
 export const paletteGuide = 'Building palette/material chains (survival): logs -> 4 matching planks; 6 spruce_planks -> 4 spruce_stairs; 6 oak_planks -> 3 oak_door; 4 oak_planks + 2 stick -> 3 oak_fence; 4 stone -> 4 stone_bricks (2x2); cobblestone smelts to stone, sand/red_sand smelts to glass, 6 glass -> 16 glass_pane; 8 iron_nugget + 1 torch -> 1 lantern. Tables, furnaces/fuel and stonecutters are prerequisites where the recipe says so; stonecutting often improves stair yield. Use stone_bricks for masonry, oak_planks for floors/walls, spruce_stairs for pitched roofs, glass_pane for windows, lantern for light, oak_door for entrances and oak_fence for rails. In confirmed creative mode with an advertised creative placement capability, place the final block/material directly; do not invent a survival craft prerequisite. Creative does not bypass claim, reach, capability or placement-state constraints. In survival, plan/acquire/craft then place; a recipe result is not permission or proof of a craft. Query mc_recipe rather than guess other materials or quantities.';
@@ -33,7 +34,7 @@ export const paletteGuide = 'Building palette/material chains (survival): logs -
 export const typedBuildGuide = 'mc_build is a local typed controller job, not a server capability. Plan a figure as a voxel design, preview/critique it and obtain exact owner approval first. Pull mc_build_status with the returned job_id; only done:true verifies all cells. skipped means observed already correct, not failed placement. Report placed/skipped/refused/missing materials honestly. mc_stop cancels the job. Without a trusted preview approval host, no build is admitted.';
 
 export const cogentGuides = Object.freeze(['CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).',
-      discoveryGuide, stateGuide,
+      discoveryGuide, stateGuide, blockerGuide,
       'Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.',
       followGuide, replyGuide, buildGuide, clearGuide, recipeGuide, paletteGuide, ownerPreemptionGuide,
       'Chat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: "adapter" with result.status/code is a terminal adapter receipt; source: "local" or "protocol" is not world success. Reconcile uncertainty from fresh observations without replaying actions.']);
@@ -99,7 +100,14 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
     const value = inline(schema, schema.$id);
     value.properties.server = { type: 'string' };
     value.required = [...value.required, 'server'];
-    const context = op === 'mc.state' ? ` ${discoveryGuide} ${stateGuide}`
+    if (op === 'mc.state') value.properties.activity = {
+      description:'App-only correlation of the latest observed task, not a terminal receipt or a freshness guarantee. Omitted for idle state; operation omitted when no matching current-session pending action is known.',
+      type:'object',additionalProperties:false,required:['task_id'],properties:{
+        task_id:{type:'string',minLength:1,maxLength:128},
+        operation:{type:'string',enum:opNames()},
+      },
+    };
+    const context = op === 'mc.state' ? ` ${discoveryGuide} ${stateGuide} ${blockerGuide}`
       : op === 'body.appeared' ? ` ${discoveryGuide}`
       : op === 'body.gone' ? ' This body is no longer live; rediscover before new actions.' : '';
     return { name: aideName(op), description: `${op}: ${schema.description}${context}`,
@@ -128,7 +136,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
     sensors, actuators: [...localClear, ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = op === 'mc.preview' ? structuredClone(actionSchema(op)) : actionSchema(op);
       if(op === 'mc.preview')s.properties.args.properties.op.enum=['show','begin','append','commit','status'];
-      const context = op === 'mc.follow' ? followGuide : op === 'mc.reply' ? replyGuide
+      const context = op === 'mc.follow' ? `${followGuide} ${blockerGuide}` : op === 'mc.reply' ? `${replyGuide} ${blockerGuide}`
         : op === 'mc.clear_area' ? `${buildGuide} ${clearGuide}`
         : ['mc.fill_area', 'mc.blueprint'].includes(op) ? buildGuide
         : op === 'mc.stop' ? `Stop the selected live body with args: {}; inspect the terminal receipt, not a follow-start observation. ${ownerPreemptionGuide}` : '';
@@ -471,7 +479,10 @@ export class Aide2Bridge extends EventEmitter {
     if (method === 'body.appeared' || method === 'body.gone') this.#prune();
     if (method === 'mc.state') {
       if (this.states.size >= 256 && !this.states.has(params.body)) { this.#disconnect(); return; }
-      this.states.set(params.body, { server, ...structuredClone(params) });
+      const state = {server, ...structuredClone(params)};
+      if (params.data.task !== null) state.activity = this.connector.pendingTask(params.body,params.data.task)
+        ?? {task_id:params.data.task};
+      this.states.set(params.body, state);
       if (params.data.owner.player) this.owners.set(params.body, params.data.owner.player);
     }
     const sensor = aideName(method), held = this.subscriptions.get(sensor);

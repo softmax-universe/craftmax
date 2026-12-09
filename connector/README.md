@@ -85,6 +85,18 @@ unions; descriptions and guides have no timestamps or route insertion order.
   advertises pull. This bridge preserves its advertised cached-state pull;
   it is not a fresh world query. Pull `mc_query` with
   `{body, deadline_s, args: {what: "inventory"}}` for inventory queries.
+- Blocker explanations use the selected body's latest `data.task` and actual
+  action `source/status/code`, not a guessed mode. The app-only `activity` beside
+  `data` adds `task_id` and, only for an exact current-route pending action match,
+  `operation` (for example `mc.clear_area`). Unknown tasks retain only their ID;
+  idle state has no `activity`. Cached observations are not terminal receipts or
+  freshness guarantees. No extra wire fields or raw action arguments are added.
+  Name the clear job/task and offer to cancel before coming. Status questions do
+  not cancel work; replacement requires owner agreement and a successful Stop
+  receipt. `away_work: on` permits bounded offline work, never prevents coming to
+  an online owner. Do not claim omitted settings were observed or invent a reason
+  for an unexplained refusal. This guidance lives in this app's hello and tool
+  descriptions, not the generic harness.
 - `mc_follow` action args are `{player, dist, seconds}`, not `duration_s`.
   Set `deadline_s >= seconds` (maximum 60); default 30 cannot cover longer
   follows. `wait_for: "started"` returns `source: "observation"`,
@@ -264,6 +276,18 @@ Verification (fake adapter endpoint, real loopback WebSockets; NOT physical Pape
     npm --prefix connector test
     npm --prefix driver test
     CRAFTMAX_AIDE_IDLE_MS=310000 node --test --test-name-pattern="idle ping/pong" connector/test/aide2.test.mjs
+
+The blocker regression is also discovered by `npm --prefix connector test`:
+`NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node evals/blockers/run.mjs`.
+It replays eight explicitly authored synthetic replies against the actual hello
+guide/schema and online/active-clear state (away off, omitted, and on). Three
+golden replies name the clear job/task and offer cancellation; five negative
+recordings include the reported away-mode excuse, an unobserved setting, appended
+false settings and the wrong job. Exact golden grading rejects extra unsupported
+prose; it is a finite regression oracle, not semantic moderation, live-model
+accuracy, or a Paper reproduction. Tests never regenerate recordings. Explicit
+authoring only: `node evals/blockers/author-recordings.mjs`; review full request
+and purpose/prompt/schema hash changes before replacing recordings.
 
 The long idle test uses production ping/silence intervals, asserts zero
 re-registration/backoff over 310s, then disables pongs to prove failure detection.

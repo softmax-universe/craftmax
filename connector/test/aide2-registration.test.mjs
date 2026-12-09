@@ -11,6 +11,19 @@ const contains = (text, fragments) => {
   for (const fragment of fragments) assert.ok(text.includes(fragment), `missing registration instruction: ${fragment}`);
 };
 
+test('blocker explanations are grounded in active tasks and receipts, not guessed settings', () => {
+  const reg = registration(connector());
+  for (const text of [reg.guide, sensor(reg, 'mc_state').description,
+    actuator(reg, 'mc_follow').description, actuator(reg, 'mc_reply').description]) {
+    contains(text, ['data.task', 'activity.operation', 'offer to cancel',
+      'away_work only governs work while the owner is offline',
+      'Never invent a setting', 'unknown', 'terminal mc_stop receipt']);
+  }
+  const fields = sensor(reg, 'mc_state').value.properties.bodies.items.properties;
+  assert.equal(fields.activity.properties.operation.type, 'string');
+  assert.ok(fields.activity.description.includes('not a terminal receipt'));
+});
+
 test('hello alone teaches generic consumers grounding, sensor access and receipt custody', () => {
   const reg = registration(connector());
   contains(reg.guide, ['Never guess body or player IDs', 'mc_state / body_appeared',
