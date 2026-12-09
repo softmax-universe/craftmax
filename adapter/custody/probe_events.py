@@ -29,6 +29,7 @@ def main():
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEventProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyLanguageProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyPdcStringProbe.java",
+                    ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/ProtectionFixture.java"]
     source_paths += sorted((ROOT / "adapter/src/main/java").rglob("*.java"))
     source_paths += [ROOT / "adapter/build.gradle", ROOT / "adapter/custody/build.gradle"]
@@ -176,6 +177,12 @@ def main():
                 if len(matches) != 1:
                     raise AssertionError("missing/duplicate native membership proof: " + membership_case)
             for category, cases in {
+                "empty-component": ("original-readers-and-unrelated-held", "backing-zero-bulk-identical",
+                                    "backing-zero-bulk-helper-denied", "empty-set-remove-attempt",
+                                    "original-prototype-and-storage-retained") + tuple(
+                    f"{field}-{operation}"
+                    for field in ("modifiers", "hiddenComponents", "hideTooltip", "elements", "allowNulls")
+                    for operation in ("identical", "helper-denied")),
                 "pdc-string": ("readers-and-unrelated-held", "helper-publication-and-stale-denial-held",
                                "tag-value-attempt-denied", "published-value-bytes", "removed-old-value-bytes", "removed-key-bytes") + tuple(
                     f"{target}-{field}-{operation}"
@@ -204,7 +211,7 @@ def main():
                         if len(matches) != 1:
                             raise AssertionError(f"missing/duplicate native instruction proof: {case}")
                         continue
-                    held = case in {"readers-and-unrelated-held", "helper-publication-and-stale-denial-held", "actual-language-reader-held", "actual-lookup-and-unrelated-held", "actual-section-readers-false", "actual-section-readers-true", "helper-own-count-and-stale-denial", "atomic-reader-and-palette"}
+                    held = case in {"original-readers-and-unrelated-held", "original-prototype-and-storage-retained", "readers-and-unrelated-held", "helper-publication-and-stale-denial-held", "actual-language-reader-held", "actual-lookup-and-unrelated-held", "actual-section-readers-false", "actual-section-readers-true", "helper-own-count-and-stale-denial", "atomic-reader-and-palette"}
                     expected = "state=HELD oldValid=true" if held else "state=LOST oldValid=false"
                     matches = [line for line in lines if line.startswith(f"native-{category}={case} {expected}")]
                     if len(matches) != 1:

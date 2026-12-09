@@ -10,8 +10,9 @@ import java.util.*;
  * their global registries are expressly outside this closure. Unknown component
  * keys, values, prototypes, subclasses and non-null entity/Bukkit backreferences
  * fail closed. In particular this slice does NOT yet admit the normal rich
- * vanilla item-name/enchantment/attribute defaults. A supported plain item has
- * only the scalar keys below (or an empty prototype), optionally custom_data.
+ * vanilla item-name/enchantment defaults. Empty attribute/tooltip values now
+ * compose fixed original storage, not arbitrary nonempty components. A supported
+ * plain item has only the keys below (or an empty prototype), optionally custom_data.
  * Invoke only under the binder's stable read/write boundary. */
 final class PaperItemGraph implements NativeGraph.Reader {
     private final Map<Class<?>, List<Field>> fields = new IdentityHashMap<>();
@@ -20,6 +21,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
     private final Set<Class<?>> componentMaps = Collections.newSetFromMap(new IdentityHashMap<>());
     private final PinnedFastutilGraph fastutil;
     private final PaperPdcGraph nbt;
+    private final PaperEmptyComponentPlan emptyComponents;
     private final JdkStorageGraph jdk;
     private final Class<?> stack, patched, simple, empty, custom, slot, emptyPatch;
     private final Field emptyDefault;
@@ -41,6 +43,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
         componentMaps.add(Class.forName("it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap", false, loader));
         componentMaps.add(Class.forName("it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap", false, loader));
         nbt = new PaperPdcGraph(Class.forName("org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer", false, loader), maxChildren);
+        emptyComponents = new PaperEmptyComponentPlan(loader,maxChildren);
         Class<?> equipment = pin(loader, "net.minecraft.world.entity.EntityEquipment", "f1df75423be0246cfc58da34f54aaaf0263bb86a5be50f0f6f6a14c58deba01d");
         slot = pin(loader, "net.minecraft.world.entity.EquipmentSlot", "f71a05c5a8348fc0c069411687fcc4a10fc172ad8f70da50d9e13db002b6bb87");
         stack = pin(loader, "net.minecraft.world.item.ItemStack", "95a46c259489e6f827a969401ab19e3d77e729826c1597d9683720469fb75468");
@@ -78,13 +81,18 @@ final class PaperItemGraph implements NativeGraph.Reader {
         }
         Class<?> types = pin(loader, "net.minecraft.core.component.DataComponents", "dafb9e21f66529fec0afae8fc243f0a9f30e74ce917e6b5f72685cccc95900b3");
         Class<?> type = Class.forName("net.minecraft.core.component.DataComponentType", false, loader);
-        for (String key : List.of("MAX_STACK_SIZE", "MAX_DAMAGE", "DAMAGE", "REPAIR_COST", "CUSTOM_DATA")) {
+        for (String key : List.of("MAX_STACK_SIZE", "MAX_DAMAGE", "DAMAGE", "REPAIR_COST", "CUSTOM_DATA", "ATTRIBUTE_MODIFIERS", "TOOLTIP_DISPLAY")) {
             Field f = types.getDeclaredField(key);
             if (f.getType() != type || !Modifier.isStatic(f.getModifiers()) || !Modifier.isFinal(f.getModifiers()) || !f.trySetAccessible())
                 throw new IllegalArgumentException("unsupported component constant: " + key);
             Object value = f.get(null);
             if (value == null) throw new IllegalArgumentException("uninitialized component constant");
-            componentValues.put(value, key.equals("CUSTOM_DATA") ? custom : Integer.class);
+            componentValues.put(value, switch(key) {
+                case "CUSTOM_DATA" -> custom;
+                case "ATTRIBUTE_MODIFIERS" -> emptyComponents.attributesType();
+                case "TOOLTIP_DISPLAY" -> emptyComponents.tooltipType();
+                default -> Integer.class;
+            });
         }
     }
     private static Class<?> pin(ClassLoader loader, String name, String hash) throws ClassNotFoundException {
@@ -127,10 +135,19 @@ final class PaperItemGraph implements NativeGraph.Reader {
     }
     @Override public Object owner(Object value) { return jdk.owner(value); }
     @Override public NativeGraph.Dependencies dependencies(List<Object> closure, Set<CustodyLedger.Resource> resources) {
-        return nbt.dependencies(closure,resources);
+        NativeGraph.Dependencies strings=nbt.dependencies(closure,resources);
+        List<Object> defaults=closure.stream().filter(emptyComponents::accepts).toList();
+        if(defaults.isEmpty()) return strings;
+        List<BindingPlan.FixedStorage> fixed=new ArrayList<>(strings.storage());
+        fixed.addAll(emptyComponents.read(defaults,resources).fixedStorage());
+        return new NativeGraph.Dependencies(strings.edges(),fixed);
     }
     @Override public List<Object> children(Object value) {
         Class<?> type = value.getClass();
+        if(emptyComponents.accepts(value)) {
+            emptyComponents.nodes(value); // validate here; fixed storage composes in dependencies
+            return List.of();
+        }
         if (items.contains(value) || componentValues.containsKey(value) || type == Integer.class) return List.of();
         if (type == EnumMap.class) {
             if (get(enumKeyType, value) != slot) throw new IllegalArgumentException("non-equipment EnumMap");

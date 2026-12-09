@@ -237,6 +237,31 @@ public final class NativeProbeSupport {
         requireValid(current);
         old = current;
     }
+    public static void acquireEmptyComponents(Object[] defaults) throws Exception {
+        if(defaults.length==0) throw new IllegalArgumentException("test defaults required");
+        var plan=new PaperEmptyComponentPlan(defaults[0].getClass().getClassLoader(),128);
+        if(lease!=null) { LEDGER.release(lease); lease=null; }
+        retryBinding(()->lease=BOUNDARY.bindAndAcquire("test-empty-defaults",()->plan.read(Arrays.asList(defaults),Set.of(ITEM_RESOURCE))));
+        old=LEDGER.receipt(lease); requireHeld();
+    }
+    public static java.lang.reflect.Field[] emptyComponentFields(Object attributes,Object tooltip) throws Exception {
+        var a=attributes.getClass().getDeclaredField("modifiers");
+        var h=tooltip.getClass().getDeclaredField("hiddenComponents");
+        var flag=tooltip.getClass().getDeclaredField("hideTooltip");
+        for(var f:List.of(a,h,flag)) f.setAccessible(true);
+        Object list=a.get(attributes);
+        var elements=list.getClass().getDeclaredField("elements"); var nullable=list.getClass().getDeclaredField("allowNulls");
+        elements.setAccessible(true); nullable.setAccessible(true);
+        return new java.lang.reflect.Field[]{a,h,flag,elements,nullable};
+    }
+    public static void emptyComponentHelper(Class<?> anchor,Runnable commit) throws Exception {
+        var prior=old;
+        var provenance=new WriterProvenance(anchor,"nativeEmptyCommit",
+            "(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V",List.of());
+        commitAtQuiescence(prior,List.of(ITEM_RESOURCE),provenance,commit::run);
+        requireLost();
+        if(LEDGER.validate(prior)) throw new AssertionError("empty default borrowed helper authority");
+    }
     public static void bindBlock(Object block) { retryBinding(() -> BOUNDARY.bindBlock(block, List.of(API_RESOURCE))); }
     public static void bindIdentity(Object storage) { retryBinding(() -> BOUNDARY.bind(storage, List.of(API_RESOURCE))); }
     private static void retryBinding(Runnable binding) {

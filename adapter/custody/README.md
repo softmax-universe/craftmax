@@ -123,6 +123,30 @@ attempts, exact-helper denial, legitimate native String publication consuming it
 original receipt, stale denial and removed/new backing aliases. Like the other
 fixtures it uses a partial TEST ledger, not MonitorRuntime's production ledger.
 
+### Original empty attribute and tooltip defaults
+
+`PaperEmptyComponentPlan` projects the pinned `ItemAttributeModifiers.modifiers`
+and `TooltipDisplay` objects without replacing their ordinary defaults. Exact
+Java21 empty nonnullable `ListN` storage includes its original object and full
+zero-length backing array. Exact fastutil `ReferenceSortedSets.EmptySet` has a
+pinned, verified stateless superclass chain; null/unknown/nonempty sets refuse.
+The containing component objects (including the tooltip flag) are fixed as well.
+No caller collection method runs during projection. Empty attribute readers
+cannot reach attribute Entry/Holder/format callbacks; this is not a profile for
+nonempty attributes, enchantment comparators, lore or rendered text.
+
+`PaperItemGraph` supports these two component keys and joins their fixed storage
+with existing PDC String dependencies from the SAME item closure, including
+replacement publication. Old aliases remain bound; helper permits cannot mutate
+the interpretation. Tests cover original identities, malformed/nullable/nonempty
+layouts, bounds, atomic refusal, two independent consumers, publication/original
+receipt consumption, stale denial, removed aliases and mixed custom-data Strings.
+The native partial-ledger fixture retains the real ordinary stack prototype and
+these defaults, rather than stripping them, while projecting ONLY these selected
+defaults. It checks harmless readers, equal and denied record-field attempts,
+zero-length bulk destinations and a library-denied empty-set removal. This does
+NOT admit the full ordinary stack graph or grant production custody.
+
 ## Exact receipt consumer
 
 `CustodySession` retains one original lease, complete resource set and acknowledged
@@ -220,9 +244,10 @@ size, lore, enchantments, repair cost, attribute modifiers, rarity, break sound,
 tooltip display, item name and item model. A useful complete binder must retain
 these real defaults, not replace the prototype with `DataComponentMap.EMPTY`.
 Besides their small scalar values, the native empty defaults include a Guava
-transforming lore view, an AVL enchantment map with comparator slots, a fastutil
-empty reference-sorted tooltip set and a sound `Holder.Reference`. Empty content
-does not make their storage/interpretation dependencies immutable.
+transforming lore view, an AVL enchantment map with comparator slots and a sound
+`Holder.Reference`. Those remain unsupported. The empty attribute ListN and
+reference-sorted tooltip set now have the fixed projection above, not complete
+item admission. Empty content alone never makes interpretation storage immutable.
 
 The initial name also has mutable component/style/translation-cache edges.
 `Language.instance` is a mutable static interpretation dependency. Its default

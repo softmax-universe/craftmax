@@ -22,8 +22,10 @@ class PaperItemGraphTest {
         Map.entry(N+"core.component.PatchedDataComponentMap", Set.of("prototype","patch","copyOnWrite")),
         Map.entry(N+"core.component.DataComponentMap$Builder$SimpleMap", Set.of("map")),
         Map.entry(N+"world.item.component.CustomData", Set.of("tag")),
+        Map.entry(N+"world.item.component.ItemAttributeModifiers", Set.of("modifiers")),
+        Map.entry(N+"world.item.component.TooltipDisplay", Set.of("hideTooltip","hiddenComponents")),
         Map.entry(N+"world.item.Items", Set.of("STONE")),
-        Map.entry(N+"core.component.DataComponents", Set.of("MAX_STACK_SIZE","MAX_DAMAGE","DAMAGE","REPAIR_COST","CUSTOM_DATA")),
+        Map.entry(N+"core.component.DataComponents", Set.of("MAX_STACK_SIZE","MAX_DAMAGE","DAMAGE","REPAIR_COST","CUSTOM_DATA","ATTRIBUTE_MODIFIERS","TOOLTIP_DISPLAY")),
         Map.entry("org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer", Set.of("customDataTags")),
         Map.entry(N+"nbt.CompoundTag", Set.of("tags")), Map.entry(N+"nbt.ListTag", Set.of("list")),
         Map.entry(N+"nbt.ByteArrayTag", Set.of("data")), Map.entry(N+"nbt.IntArrayTag", Set.of("data")),
@@ -87,7 +89,7 @@ class PaperItemGraphTest {
         loader = new FixtureLoader(Path.of(path));
         Class<?> u = Class.forName("sun.misc.Unsafe"); Field f = u.getDeclaredField("theUnsafe"); f.setAccessible(true); unsafe = f.get(null);
         allocate = u.getMethod("allocateInstance",Class.class);
-        for (String name : List.of("Object2ObjectOpenHashMap","AbstractObject2ObjectFunction","Reference2ObjectOpenHashMap","Reference2ObjectArrayMap","AbstractReference2ObjectFunction","Reference2ObjectMaps$EmptyMap","Reference2ObjectFunctions$EmptyFunction")) {
+        for (String name : List.of("Object2ObjectOpenHashMap","AbstractObject2ObjectFunction","Reference2ObjectOpenHashMap","Reference2ObjectArrayMap","AbstractReference2ObjectFunction","Reference2ObjectMaps$EmptyMap","Reference2ObjectFunctions$EmptyFunction","ReferenceSortedSets$EmptySet","ReferenceSets$EmptySet","ReferenceCollections$EmptyCollection","AbstractReferenceCollection")) {
             Class<?> t = Class.forName("it.unimi.dsi.fastutil.objects."+name);
             try (InputStream in = t.getResourceAsStream("/"+t.getName().replace('.','/')+".class")) {
                 NativeInputs.record(t.getClassLoader(),t.getName().replace('.','/'),in.readAllBytes());
