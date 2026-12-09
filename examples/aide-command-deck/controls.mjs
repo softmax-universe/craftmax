@@ -1,6 +1,6 @@
 // Trusted host-pinned controls. Admission is not world success; receipts stream separately.
 import { randomUUID } from 'node:crypto';
-import { failure } from './sidecar.mjs';
+import { actionOutcome, unsuccessful } from './outcome.mjs';
 export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
   let inventory;
   const live = () => {
@@ -57,9 +57,9 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
       const terminal = connector.act(op,body,args,{deadline_s:op==='mc.follow'?60:10,
         ...(op==='mc.follow'?{onStarted:confirmation}:{})});
       const report = (receipt,phase) => {
-        const bad=failure(receipt);
-        sidecar.emit('action.result',{id,op,receipt,phase,status:bad?'refused':'received',latency_ms:performance.now()-started,direction:'<- Paper'});
-        if(bad)sidecar.error({op,receipt});
+        const outcome=actionOutcome(receipt);
+        sidecar.emit('action.result',{id,op,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Paper'});
+        if(unsuccessful(outcome.status))sidecar.error({op,receipt});
         if(op==='mc.query' && args.what==='inventory' && receipt.source==='adapter' && receipt.result?.status==='done' &&
             bridge.ready && connector.routes.get(body) === route && bridge.epoch === epoch) {
           inventory = {route,epoch,seq:bridge.states.get(body)?.seq ?? -1,value:receipt.result.evidence.inventory ?? receipt.result.evidence};
@@ -67,7 +67,7 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
         }
       };
       if(op==='mc.follow')Promise.race([observed,terminal]).then(receipt=>report(receipt,'started-or-terminal')).catch(e=>sidecar.error({id,message:e.message}));
-      terminal.then(receipt=>report(receipt,'terminal')).catch(e=>sidecar.error({id,message:e.message}));
+      terminal.then(receipt=>report(receipt,'terminal')).catch(e=>report({error:{code:'transport_error',message:e.message}},'terminal'));
       return {accepted:true,id,wait_for:op==='mc.follow'?'started':'completed'};
     },
   };

@@ -39,3 +39,8 @@ Suggested mechanisms:
 - Use the appended quiz scenarios as pre-action guards. They are rubric guards, not an automated runtime reconciliation probe; hosted reads have no sub-2s guarantee. Keep separate recurrence rows to retain frequency.
 
 Evidence boundary: the read-only 24h digest at 11:51Z reported 369 friction runs (95 timeout, 252 failed, 22 vetter); these aggregate counts are not 369 distinct root causes. Inspected two builder histories with unreconciled creation, a Fabric builder with save failure and retained WIP, timed-out/failed vetter attempts, and this Scout's repeated missing-skill starts across Mac/Linux placement. None proves an actual lock holder or disk-full condition. An existing manager-owned repair already covers the red demo suite cluster. Exact private run/card references remain in the Scout card handoff, not this public repository. Scanned 107 idea/spec Markdown files including terminal records; no new proposal or fix-main card filed.
+
+## Connector disconnect diagnosis
+
+- Oversized `area-max-cells` can produce illegal >96-cell v0.1 receipts and immediate 1006 retries. Clamp plan and collect snapshots before effects; never relax receipt validation or truncate evidence. Repro/10m scripted AIDE+Paper: `connector/paper/area-cap.sh`; original causal audit: `docs/evidence/reconnect-area-cap/`.
+- A ~35s 1006 is not proof of heartbeat failure: AIDE's 30s action deadline + Connector's 5s result grace also terminates despite pongs. Inspect backoff `cause`/`receiveAgeMs`/`pendingAction` before changing watchdogs. `npm --prefix connector run paper:build-liveness` is an opt-in owned-Paper 95s scripted relay baseline, not proof of a repaired live recurrence (`docs/evidence/ws-build-investigation/`).
