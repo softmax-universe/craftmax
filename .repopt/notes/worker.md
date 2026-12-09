@@ -6,6 +6,7 @@
 
 - Grounding: admission commits tokens; pin receipt epoch/route/owner/thread; only host shown labels receipts.
 - Pose: private fresh owner capture; guarded native OUTLINE/loaded entity index.
+- Pose: own-owner fresh query/command only; guarded native OUTLINE reads. Entity index never loads chunks; off-ray missing AABB corners cannot truncate visible targets.
 
 ## Required invariants
 
@@ -57,6 +58,7 @@
 - CB-1: `judge.md`.
 
 - Preemption: `connector/owner-preemption.README.md`; cancel goal/tasks → producer fence → terminal Stop → replacement. Proven pre-send text refusals release only their own reservation; uncertain sends retain it. Regress Cancel → same target with a fresh shown receipt.
+- Preemption: `connector/owner-preemption.README.md`; cancel goal/tasks → producer fence → terminal Stop → replacement.
 
 ## Suggested mechanisms
 

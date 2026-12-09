@@ -47,7 +47,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private final DelegationCommands delegation;
     private String sessionId;
     private Endpoint endpoint;
-    private Object connection;
+    private volatile Object connection;
     private int ticks;
     private final MeshRegistry mesh;
     private final FixtureTerrain terrain;
@@ -782,9 +782,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void heard(AsyncPlayerChatEvent event) {
-        UUID owner = event.getPlayer().getUniqueId(); String text = event.getMessage();
-        // Capture immutable data on the async thread; lookup/class/kill/world access stays on the server thread.
-        plugin.getServer().getScheduler().runTask(plugin, () -> heard(owner, null, text));
+        UUID owner = event.getPlayer().getUniqueId(); String text = event.getMessage(); Object origin = connection;
+        // Pin ingress session; a later connection must never inherit queued speech.
+        plugin.getServer().getScheduler().runTask(plugin, () -> { if (connection == origin) heard(owner, null, text); });
     }
     @EventHandler(ignoreCancelled = true) public void whisper(PlayerCommandPreprocessEvent event) {
         String[] words = event.getMessage().split("\\s+", 3);

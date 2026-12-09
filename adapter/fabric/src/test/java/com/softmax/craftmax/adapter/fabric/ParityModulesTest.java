@@ -154,6 +154,22 @@ class ParityModulesTest {
         verify(r.endpoint,times(1)).event(eq("menu.chosen"),eq(b.helper.id()),anyMap());
         m=menu();r.connection=new Object();m.clicked(0,0,ContainerInput.PICKUP,p);assertFalse(m.consumed);
     }
+    @Test void reentrantCloseReplacementRetiresOldChoiceBeforeEyeReads() {
+        var old=menu();
+        when(p.openMenu(any())).thenAnswer(call->{
+            var provider=(net.minecraft.world.MenuProvider)call.getArgument(0);
+            p.containerMenu=provider.createMenu(2,mock(net.minecraft.world.entity.player.Inventory.class),p);
+            return java.util.OptionalInt.of(2);
+        });
+        doAnswer(call->{
+            assertEquals("menu_opened",act("menu.open",Map.of("title","Jobs","items",List.of())).code());
+            return null;
+        }).when(p).closeContainer();
+        clearInvocations(p,r.endpoint);
+        old.clicked(0,0,ContainerInput.PICKUP,p);
+        assertTrue(old.consumed);assertNotSame(old,r.menus.menus.get(p.getUUID()));
+        verify(p,never()).getEyePosition();verify(r.endpoint,never()).event(eq("menu.chosen"),anyString(),anyMap());
+    }
     @Test void staleMenuStopStillCancelsWithoutEmittingAJob(){
         var done=new ArrayList<Result>();b.runner.submit(new Action("moving","mc.goto",b.helper.id(),30,Map.of("x",2,"y",64,"z",0)),done::add);
         var m=menu();r.menus.disconnected();r.connection=new Object();m.clicked(26,0,ContainerInput.PICKUP,p);

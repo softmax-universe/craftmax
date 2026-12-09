@@ -122,6 +122,30 @@ class HelperBodiesCommandTest {
         helpers.handle(new Action("other-world","mc.query",body,5,Map.of("what","owner")),result::set);
         assertNull(result.get().evidence().get("owner_snapshot"));
     }
+    @Test void queuedChatCannotCrossRuntimeReplacementOrOfflineToOnline() throws Exception {
+        when(owner.isOnline()).thenReturn(true);when(owner.getWorld()).thenReturn(world);
+        var chunk=mock(Chunk.class);when(chunk.getWorld()).thenReturn(world);when(world.getChunkAt(any(Location.class))).thenReturn(chunk);
+        bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        var endpoint=mock(Endpoint.class);when(endpoint.connected(any())).thenReturn(true);field(helpers,"endpoint",endpoint);
+        var scheduler=mock(BukkitScheduler.class);var server=mock(Server.class);
+        when(plugin.getServer()).thenReturn(server);when(server.getScheduler()).thenReturn(scheduler);
+        var queued=new ArrayList<Runnable>();
+        doAnswer(c->{queued.add(c.getArgument(1));return null;}).when(scheduler).runTask(eq(plugin),any(Runnable.class));
+        for(String mode:List.of("same","replace","connect")) {
+            Object origin=mode.equals("connect")?null:new Object();field(helpers,"connection",origin);
+            var chat=mock(org.bukkit.event.player.AsyncPlayerChatEvent.class);
+            when(chat.getPlayer()).thenReturn(owner);when(chat.getMessage()).thenReturn("Pip, break that");
+            helpers.heard(chat);
+            if(!mode.equals("same"))field(helpers,"connection",new Object());
+            clearInvocations(owner,endpoint);queued.removeFirst().run();
+            if(mode.equals("same")) {
+                verify(owner,atLeastOnce()).getEyeLocation();verify(endpoint).event(eq("mc.heard"),anyString(),anyMap());
+            } else {
+                verify(owner,never()).getEyeLocation();verify(endpoint,never()).event(eq("mc.heard"),anyString(),anyMap());
+            }
+        }
+    }
     @Test @SuppressWarnings("unchecked") void ownerObservationDoesNotSpendTheLastPhysicalAwayAction() throws Exception {
         var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
         String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
@@ -239,11 +263,14 @@ class HelperBodiesCommandTest {
     }
 
     @Test void menuChoiceRetainsOriginCustodyThroughReentrantInventoryClose() throws Exception {
-        for (String mode : List.of("none","host","body","all","disconnect")) {
+        for (String mode : List.of("none","host","body","all","disconnect","replacement")) {
             boolean revoke=!mode.equals("none");
             var live=new java.util.concurrent.atomic.AtomicBoolean(true);
             var port=mock(JobMenus.Port.class);when(port.valid(anyString(),any())).thenReturn(true);
-            var menus=new JobMenus(plugin,mock(com.softmax.craftmax.adapter.core.DemoModerator.class),port);
+            var moderator=mock(com.softmax.craftmax.adapter.core.DemoModerator.class);
+            when(moderator.moderate(anyString(),any())).thenReturn(new com.softmax.craftmax.adapter.core.Moderator.Decision("Jobs","passed"));
+            when(port.custody(anyString())).thenReturn(()->true);
+            var menus=new JobMenus(plugin,moderator,port);
             var inventory=mock(org.bukkit.inventory.Inventory.class);var view=mock(org.bukkit.inventory.InventoryView.class);
             when(owner.getOpenInventory()).thenReturn(view);when(view.getTopInventory()).thenReturn(inventory);
             bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
@@ -253,8 +280,9 @@ class HelperBodiesCommandTest {
             var menuType=Class.forName(JobMenus.class.getName()+"$Menu");
             var ctor=menuType.getDeclaredConstructors()[0];ctor.setAccessible(true);
             Object origin=new Object();var tokens=(Map<String,Object>)field(menus,"custody");tokens.put("h_fixture",origin);
+            var views=(Map<UUID,Object>)field(menus,"views");Object viewToken=new Object();views.put(owner.getUniqueId(),viewToken);
             Object menu=ctor.newInstance("h_fixture",owner.getUniqueId(),inventory,Map.of(0,choice),
-                (java.util.function.BooleanSupplier)()->live.get() && tokens.get("h_fixture")==origin);
+                (java.util.function.BooleanSupplier)()->views.get(owner.getUniqueId())==viewToken && live.get() && tokens.get("h_fixture")==origin);
             ((Map<UUID,Object>)field(menus,"menus")).put(owner.getUniqueId(),menu);
             var scheduler=mock(org.bukkit.scheduler.BukkitScheduler.class);var server=mock(org.bukkit.Server.class);
             when(plugin.getServer()).thenReturn(server);when(server.getScheduler()).thenReturn(scheduler);
@@ -265,6 +293,15 @@ class HelperBodiesCommandTest {
                 case "body" -> menus.closeBody("h_fixture");
                 case "all" -> menus.closeAll();
                 case "disconnect" -> menus.disconnected();
+                case "replacement" -> {
+                    var replacement=mock(org.bukkit.inventory.Inventory.class);
+                    bukkit.when(()->Bukkit.createInventory(isNull(),eq(27),any(net.kyori.adventure.text.Component.class))).thenReturn(replacement);
+                    when(view.getTopInventory()).thenReturn(replacement);
+                    try(var stacks=mockConstruction(org.bukkit.inventory.ItemStack.class,(stack,context)->
+                        when(stack.getItemMeta()).thenReturn(mock(org.bukkit.inventory.meta.ItemMeta.class)))) {
+                        menus.open(new Action("replacement","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("menu_opened",r.code()));
+                    }
+                }
                 default -> {}
             } return null;}).when(owner).closeInventory();
             var click=mock(org.bukkit.event.inventory.InventoryClickEvent.class);
