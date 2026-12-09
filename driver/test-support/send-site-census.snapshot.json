@@ -1987,7 +1987,6 @@
       }
     ]
   },
-<<<<<<< HEAD
   "connector/reference/job-custody.mjs": {
     "classification": "legacy-callback",
     "executableSignature": "8548132b0d2207a5961dc0b5adfaf1754bbe87ba6930fd08b10804ba4335f7ec",
@@ -2022,97 +2021,6 @@
       }
     ]
   },
-  "connector/runtime/aide_fixture.mjs": {
-    "classification": "fixture-only",
-    "executableSignature": "1684561c472de2497f9dc1bb0ae16c35eec150d15788d27db967d029ac23dbcf",
-    "callsSignature": "d945b5afc26bf6d3247b152a4ac16e08f77138bccfe59aaf7e519615d5861cf0",
-    "callCount": 137,
-    "sendSites": [
-      {
-        "context": "<module>/out",
-        "callee": "process.stdout.write",
-        "type": "CallExpression",
-        "signature": "d6a1c0910171f5819de36dd78ff9b92c3f507954d40a3ddcf9fa7a5075b7d051"
-      },
-      {
-        "context": "<module>",
-        "callee": "ws.send",
-        "type": "CallExpression",
-        "signature": "9e3855e0a4d16c48c6a6e6814849372af918a150762295b1454d044670e21e5b"
-      },
-      {
-        "context": "<module>",
-        "callee": "ws.send",
-        "type": "CallExpression",
-        "signature": "cd35cb817a5f0d66267fd09e66fda6972fd5ba386466573ebdc66202fa2442ce"
-      },
-      {
-        "context": "<module>",
-        "callee": "backend.send",
-        "type": "CallExpression",
-        "signature": "7b9a0f1b369c29981d842a00f414cd607690ce3b5b8309b92ead890a0d33ef8e"
-      }
-    ],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:http",
-        "target": null,
-        "signature": "0f6e94eec51445a6256fffccfaa277a8e9ca4a88391afbbfa17ac48bc5e4a384"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:child_process",
-        "target": null,
-        "signature": "bdde4b63ab2fa4a1f4f96095f87f15c5be723b11bfd133b79952c5f69c78da7f"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:module",
-        "target": null,
-        "signature": "37d76e0e0b715f7a9ac4eb3a81e6d660b703c7ac3352b9690f5cb8a49a81d7a8"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:fs",
-        "target": null,
-        "signature": "d56e54a340bb17e692000b2970f8b6a0a0f9857e5179585c3c76b6de028a9cd6"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:path",
-        "target": null,
-        "signature": "143f6319539455d88195eb59edb10ddfb191f44b6a9e50174069a276de372374"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:readline",
-        "target": null,
-        "signature": "bac872c0205d0633000a6b51ec5c380e3c0b19e8ee5aab9d3c2f126937cd0809"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:sqlite",
-        "target": null,
-        "signature": "4a5a54140a272443bbba800f4c62ddadc307a284ea5b9b5f94eeeeeb1a546859"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:timers/promises",
-        "target": null,
-        "signature": "77a0cedff628f6a452c054435365aa890332a885e22ff1bb1206414bfca77703"
-      },
-      {
-        "kind": "ImportExpression",
-        "specifier": "./event-numbers.mjs",
-        "target": "connector/runtime/event-numbers.mjs",
-        "signature": "ffb82abd58621bd66c26711f08f8d3580fd4f381137d514abecd5c81b547f056"
-      }
-    ]
-  },
-=======
-
->>>>>>> origin/main
   "connector/runtime/endpoint.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "6b81112a6fa74018df0259121de40ea4fd4b2eedd185213f3f18af9317c9f675",
@@ -2201,7 +2109,6 @@
       }
     ]
   },
-
   "connector/runtime/minecraft-surface.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "d06052c3049fc32ab77b8b82de8df62d2faeb87ebd8f58325859031537dc0c15",
@@ -2304,7 +2211,6 @@
       }
     ]
   },
-
   "connector/runtime/product/authority.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "a99bc4f6e337f71b4d7e8cadd5bf2f72ac5cfdc95b83c6e91afc8dcb11510c59",
