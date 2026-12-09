@@ -79,7 +79,7 @@
 
 ## Operators and replay
 
-- Operator: README≠delivery; dry-run release default; tags/private assets≠certification. Java tests: driver+connector deps. Setup/landing: `session-gotchas.md`.
+- Operator: README≠delivery; dry-run default; private assets≠certification. Java tests need driver+connector deps; `session-gotchas.md`.
 - **AIDE & MCP:**
   - AIDE0.6/FL-1: method-first UUID notices/sense; catalog hello retains subscriptions, presence resets. Strict flat schemas. V4/idle: `connector/README.md`.
   - Scale: `ops/aide-scale/README.md`; `surface.event` ack=start≠completion. Cgroup CPU includes bwrap descendants; retain failures/stops.
@@ -94,7 +94,7 @@
 
 
 
-- Reports: `ops/report/README.md`; retain private joins/escaping/full36k gate.
+- Reports: `ops/report/README.md`; private joins/escaping/full36k gate.
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
 - Durable jobs: `minds/memory/recovery.README.md` (host/capture).
