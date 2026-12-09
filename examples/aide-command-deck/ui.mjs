@@ -1,4 +1,8 @@
 // Self-contained sidecar. All server-provided content is rendered as text.
+import {mountVoice} from './voice-ui.mjs';
+import {mountDuplex,micMeter} from './duplex-ui.mjs';
+import {DuplexSpeech} from '../voice-companion/duplex.mjs';
+import {VoiceTurns} from '../voice-companion/turns.mjs';
 import { actionOutcome } from './outcome.mjs';
 export const sidecarHTML = String.raw`<!doctype html>
 <html lang="en">
@@ -100,6 +104,8 @@ export const sidecarHTML = String.raw`<!doctype html>
     .markdown code,.mc-chip { font:12px/1.5 ui-monospace,Consolas,monospace; }
     .mc-chip { display:inline-block; color:var(--accent); border:1px solid #45654b; border-radius:4px; padding:0 4px; background:#203129; }
     .diagnostics { flex-shrink:0; max-height:25vh; overflow:auto; margin-top:8px; }
+    #voice-record { touch-action:none; user-select:none; }
+    #voice-record[aria-pressed="true"] { color:#ffb4ac; border-color:#ff6b62; background:#4b2020; }
     #drawer-open,#drawer-close,#drawer-scrim { display:none; }
     @media(min-width:860px) and (max-width:1100px) { .sidecar { grid-template-columns:265px minmax(0,1fr); gap:10px; padding:10px; } }
     @media(max-width:859px) {
@@ -149,6 +155,9 @@ export const sidecarHTML = String.raw`<!doctype html>
       <label for="chat-input">Message Speaker</label>
       <textarea id="chat-input" placeholder="Ask your helper…" aria-describedby="chat-hint"></textarea>
       <div class="row spread"><small id="chat-hint">Enter send · Shift Enter newline</small><div class="row"><button id="cancel" type="button">Cancel</button><button id="send" class="primary" type="submit">Send</button></div></div>
+      <div class="row"><label for="voice-mode">Voice</label><select id="voice-mode"><option value="off" selected>Off</option><option value="ptt">PTT</option><option value="duplex">Duplex</option></select><button id="voice-record" type="button" aria-label="Hold to talk" aria-pressed="false" aria-describedby="voice-status">Hold to talk · V</button><button id="voice-mute" type="button" aria-pressed="true">TTS muted</button></div>
+      <div class="row"><label for="voice-level">Mic level</label><meter id="voice-level" min="0" max="1" value="0">0</meter><span id="voice-barge" role="status" data-active="false">Helper jobs unaffected</span></div>
+      <div id="voice-status" class="notice" role="status" aria-live="polite"></div>
       <div id="chat-notice" class="notice" role="status"></div>
     </form>
   </section>
@@ -166,6 +175,9 @@ export const sidecarHTML = String.raw`<!doctype html>
 </main>
 <script>
   (function () { 'use strict'; const $ = id => document.getElementById(id);
+  const voiceMeter = (${micMeter.toString()})({window,node:document.getElementById('voice-level')});
+  const voice = (${mountVoice.toString()})({window,document,fetch,meter:voiceMeter,onError:(message,detail)=>localError(message,detail),
+    createDuplex:callbacks=>(${mountDuplex.toString()})({window,fetch,meter:voiceMeter,DuplexSpeech:(${DuplexSpeech.toString()}),VoiceTurns:(${VoiceTurns.toString()}),...callbacks})});
   const started = Date.now(); const LIMIT = 600; let overview = {};
   let activeTab = 'chat'; let transport = 'connecting'; let lastEventAt = null;
   let snapshots = 0; let reconnects = 0; let opened = false;
@@ -275,7 +287,7 @@ return node; };
   function renderAll() { renderIdentity(); renderChat(); renderRunning(); renderMessages(); renderErrors(); updateBadge(); } function ingest(event, type) { const payload = JSON.parse(event.data);
   return payload && typeof payload === 'object' && payload.type && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload : {id:event.lastEventId || undefined, type, time:undefined, data:payload}; }
   function snapshot(event) { try { const entry = ingest(event, 'snapshot');
-  overview = object(entry.data); messages = list(overview.recent_events).slice(-LIMIT); seen = new Set(messages.filter(item => item.id !== undefined).map(item => String(item.id)));
+  overview = object(entry.data); voice.seed(overview.chat); messages = list(overview.recent_events).slice(-LIMIT); seen = new Set(messages.filter(item => item.id !== undefined).map(item => String(item.id)));
   errors = []; for (const item of list(overview.errors)) { const normalized = typeof item === 'string' ? {type:'error',data:{message:item}} : item;
   if (!errors.some(previous => errorKey(previous) === errorKey(normalized))) errors.push(normalized); } errors = errors.slice(-LIMIT);
   actions = new Map(); for (const item of messages) { if (item.type === 'action.start' || item.type === 'action.result') recordAction(item);
@@ -292,7 +304,7 @@ return node; };
   case 'coglet.status': { const items = list(overview.coglets).filter(item => item.name !== data.name); overview.coglets = [...items, data]; renderRunning(); break;
   } case 'task.update': for (const key of ['tasks','goals']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; renderRunning(); break; case 'chat.message': {
   const chat = list(overview.chat); const index = chat.findIndex(item => data.id !== undefined && item.id === data.id); if (index < 0) chat.push(data); else chat[index] = data;
-  overview.chat = chat.slice(-LIMIT); renderChat(); break; } case 'action.start': case 'action.result': recordAction(entry); renderChat(); break;
+  overview.chat = chat.slice(-LIMIT); renderChat(); voice.reply(data); break; } case 'action.start': case 'action.result': recordAction(entry); renderChat(); break;
   case 'error': addError(entry); break; } if (!paused) renderMessages();
   } catch (error) { localError('Could not read ' + type + ' event', error.message); } } function openTab(name) {
   activeTab = name; for (const tab of document.querySelectorAll('[data-tab]')) { const selected = tab.dataset.tab === name;
@@ -322,11 +334,11 @@ return node; };
   } }); narrow.addEventListener('change', () => setDrawer(false, false));
   setDrawer(false, false); $('chat-form').addEventListener('submit', async event => { event.preventDefault();
   const input = $('chat-input'); const message = input.value.trim(); if (!message || inFlight) return; inFlight = true; $('send').disabled = true; $('chat-notice').textContent = 'Sending…';
-  try { await post('/api/chat', {text:message}); if (input.value.trim() === message) input.value = '';
+  voice.interrupt(); try { await post('/api/chat', {text:message}); if (input.value.trim() === message) input.value = '';
   $('chat-notice').textContent = 'Accepted. Waiting for streamed updates.'; } catch (error) { $('chat-notice').textContent = error.message; localError('Chat request failed', error.message); } finally { inFlight = false; $('send').disabled = false; }
   }); $('chat-input').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('chat-form').requestSubmit(); }
   }); $('cancel').addEventListener('click', async () => { $('cancel').disabled = true;
-  try { await post('/api/cancel', {}); $('chat-notice').textContent = 'Cancel requested. Waiting for streamed outcome.'; } catch (error) { $('chat-notice').textContent = error.message; localError('Cancel request failed', error.message); } finally { $('cancel').disabled = false; }
+  voice.interrupt(); try { await post('/api/cancel', {}); $('chat-notice').textContent = 'Cancel requested. Waiting for streamed outcome.'; } catch (error) { $('chat-notice').textContent = error.message; localError('Cancel request failed', error.message); } finally { $('cancel').disabled = false; }
   }); $('helper').addEventListener('change', async () => { const selected = $('helper').value;
   if (!selected) return; $('helper').disabled = true; $('helper-notice').textContent = 'Selecting helper…'; try { await post('/api/helper', {body:selected}); $('helper-notice').textContent = 'Selection accepted; identity follows the stream.'; }
   catch (error) { $('helper-notice').textContent = error.message; localError('Helper selection failed', error.message); } finally { renderIdentity(); } });

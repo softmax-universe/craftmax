@@ -1,0 +1,563 @@
+{
+  "version": 1,
+  "minecraft": "1.21.8",
+  "clientSha1": "a19d9badbea944a4369fd0059e53bf7286597576",
+  "method": "Rounded sRGB byte mean, alpha-weighted pixels, equal six base faces; no biome tint, overlay, lighting or resource pack. All animation frames averaged.",
+  "blocks": {
+    "minecraft:acacia_planks": [
+      168,
+      90,
+      50
+    ],
+    "minecraft:andesite": [
+      136,
+      136,
+      137
+    ],
+    "minecraft:bamboo_planks": [
+      193,
+      173,
+      80
+    ],
+    "minecraft:birch_planks": [
+      192,
+      175,
+      121
+    ],
+    "minecraft:black_concrete": [
+      8,
+      10,
+      15
+    ],
+    "minecraft:black_terracotta": [
+      37,
+      23,
+      16
+    ],
+    "minecraft:black_wool": [
+      21,
+      21,
+      26
+    ],
+    "minecraft:blackstone": [
+      42,
+      36,
+      41
+    ],
+    "minecraft:blue_concrete": [
+      45,
+      47,
+      143
+    ],
+    "minecraft:blue_terracotta": [
+      74,
+      60,
+      91
+    ],
+    "minecraft:blue_wool": [
+      53,
+      57,
+      157
+    ],
+    "minecraft:bricks": [
+      151,
+      98,
+      83
+    ],
+    "minecraft:brown_concrete": [
+      96,
+      60,
+      32
+    ],
+    "minecraft:brown_terracotta": [
+      77,
+      51,
+      36
+    ],
+    "minecraft:brown_wool": [
+      114,
+      72,
+      41
+    ],
+    "minecraft:calcite": [
+      223,
+      224,
+      221
+    ],
+    "minecraft:cherry_planks": [
+      227,
+      179,
+      173
+    ],
+    "minecraft:chiseled_red_sandstone": [
+      183,
+      97,
+      29
+    ],
+    "minecraft:chiseled_sandstone": [
+      219,
+      207,
+      160
+    ],
+    "minecraft:chiseled_stone_bricks": [
+      120,
+      119,
+      120
+    ],
+    "minecraft:clay": [
+      161,
+      166,
+      179
+    ],
+    "minecraft:cobbled_deepslate": [
+      77,
+      77,
+      81
+    ],
+    "minecraft:cobblestone": [
+      128,
+      127,
+      128
+    ],
+    "minecraft:cracked_stone_bricks": [
+      118,
+      118,
+      118
+    ],
+    "minecraft:crimson_planks": [
+      101,
+      49,
+      71
+    ],
+    "minecraft:crying_obsidian": [
+      33,
+      10,
+      60
+    ],
+    "minecraft:cut_red_sandstone": [
+      187,
+      100,
+      32
+    ],
+    "minecraft:cut_sandstone": [
+      220,
+      209,
+      163
+    ],
+    "minecraft:cyan_concrete": [
+      21,
+      119,
+      136
+    ],
+    "minecraft:cyan_terracotta": [
+      87,
+      91,
+      91
+    ],
+    "minecraft:cyan_wool": [
+      21,
+      138,
+      145
+    ],
+    "minecraft:dark_oak_planks": [
+      67,
+      43,
+      20
+    ],
+    "minecraft:deepslate": [
+      82,
+      82,
+      85
+    ],
+    "minecraft:deepslate_bricks": [
+      71,
+      71,
+      71
+    ],
+    "minecraft:deepslate_tiles": [
+      55,
+      55,
+      55
+    ],
+    "minecraft:diamond_block": [
+      98,
+      237,
+      228
+    ],
+    "minecraft:diorite": [
+      189,
+      188,
+      189
+    ],
+    "minecraft:dirt": [
+      134,
+      96,
+      67
+    ],
+    "minecraft:emerald_block": [
+      42,
+      203,
+      88
+    ],
+    "minecraft:end_stone": [
+      220,
+      223,
+      158
+    ],
+    "minecraft:end_stone_bricks": [
+      218,
+      224,
+      162
+    ],
+    "minecraft:glass": [
+      176,
+      214,
+      219
+    ],
+    "minecraft:gold_block": [
+      246,
+      208,
+      62
+    ],
+    "minecraft:granite": [
+      149,
+      103,
+      86
+    ],
+    "minecraft:grass_block": [
+      131,
+      112,
+      79
+    ],
+    "minecraft:gray_concrete": [
+      55,
+      58,
+      62
+    ],
+    "minecraft:gray_terracotta": [
+      58,
+      42,
+      36
+    ],
+    "minecraft:gray_wool": [
+      63,
+      68,
+      72
+    ],
+    "minecraft:green_concrete": [
+      73,
+      91,
+      36
+    ],
+    "minecraft:green_terracotta": [
+      76,
+      83,
+      42
+    ],
+    "minecraft:green_wool": [
+      85,
+      110,
+      28
+    ],
+    "minecraft:iron_block": [
+      220,
+      220,
+      220
+    ],
+    "minecraft:jungle_planks": [
+      160,
+      115,
+      81
+    ],
+    "minecraft:light_blue_concrete": [
+      36,
+      137,
+      199
+    ],
+    "minecraft:light_blue_terracotta": [
+      113,
+      109,
+      138
+    ],
+    "minecraft:light_blue_wool": [
+      58,
+      175,
+      217
+    ],
+    "minecraft:light_gray_concrete": [
+      125,
+      125,
+      115
+    ],
+    "minecraft:light_gray_terracotta": [
+      135,
+      107,
+      98
+    ],
+    "minecraft:light_gray_wool": [
+      142,
+      142,
+      135
+    ],
+    "minecraft:lime_concrete": [
+      94,
+      169,
+      25
+    ],
+    "minecraft:lime_terracotta": [
+      104,
+      118,
+      53
+    ],
+    "minecraft:lime_wool": [
+      112,
+      185,
+      26
+    ],
+    "minecraft:magenta_concrete": [
+      169,
+      48,
+      159
+    ],
+    "minecraft:magenta_terracotta": [
+      150,
+      88,
+      109
+    ],
+    "minecraft:magenta_wool": [
+      190,
+      69,
+      180
+    ],
+    "minecraft:mangrove_planks": [
+      118,
+      54,
+      49
+    ],
+    "minecraft:mossy_stone_bricks": [
+      115,
+      121,
+      105
+    ],
+    "minecraft:mud_bricks": [
+      137,
+      104,
+      79
+    ],
+    "minecraft:netherrack": [
+      98,
+      38,
+      38
+    ],
+    "minecraft:oak_planks": [
+      162,
+      131,
+      79
+    ],
+    "minecraft:obsidian": [
+      15,
+      11,
+      25
+    ],
+    "minecraft:orange_concrete": [
+      224,
+      97,
+      1
+    ],
+    "minecraft:orange_terracotta": [
+      162,
+      84,
+      38
+    ],
+    "minecraft:orange_wool": [
+      241,
+      118,
+      20
+    ],
+    "minecraft:pale_oak_planks": [
+      228,
+      218,
+      216
+    ],
+    "minecraft:pink_concrete": [
+      214,
+      101,
+      143
+    ],
+    "minecraft:pink_terracotta": [
+      162,
+      78,
+      79
+    ],
+    "minecraft:pink_wool": [
+      238,
+      141,
+      172
+    ],
+    "minecraft:polished_andesite": [
+      132,
+      135,
+      134
+    ],
+    "minecraft:polished_blackstone": [
+      53,
+      49,
+      57
+    ],
+    "minecraft:polished_blackstone_bricks": [
+      48,
+      43,
+      50
+    ],
+    "minecraft:polished_deepslate": [
+      72,
+      73,
+      73
+    ],
+    "minecraft:polished_diorite": [
+      193,
+      193,
+      195
+    ],
+    "minecraft:polished_granite": [
+      154,
+      107,
+      89
+    ],
+    "minecraft:polished_tuff": [
+      98,
+      104,
+      100
+    ],
+    "minecraft:purple_concrete": [
+      100,
+      32,
+      156
+    ],
+    "minecraft:purple_terracotta": [
+      118,
+      70,
+      86
+    ],
+    "minecraft:purple_wool": [
+      122,
+      42,
+      173
+    ],
+    "minecraft:quartz_block": [
+      236,
+      230,
+      223
+    ],
+    "minecraft:quartz_bricks": [
+      235,
+      229,
+      222
+    ],
+    "minecraft:red_concrete": [
+      142,
+      33,
+      33
+    ],
+    "minecraft:red_sandstone": [
+      186,
+      99,
+      29
+    ],
+    "minecraft:red_terracotta": [
+      143,
+      61,
+      47
+    ],
+    "minecraft:red_wool": [
+      161,
+      39,
+      35
+    ],
+    "minecraft:sandstone": [
+      218,
+      205,
+      158
+    ],
+    "minecraft:smooth_quartz": [
+      237,
+      230,
+      224
+    ],
+    "minecraft:smooth_red_sandstone": [
+      181,
+      98,
+      31
+    ],
+    "minecraft:smooth_sandstone": [
+      224,
+      214,
+      170
+    ],
+    "minecraft:spruce_planks": [
+      115,
+      85,
+      49
+    ],
+    "minecraft:stone": [
+      126,
+      126,
+      126
+    ],
+    "minecraft:stone_bricks": [
+      122,
+      122,
+      122
+    ],
+    "minecraft:terracotta": [
+      152,
+      94,
+      68
+    ],
+    "minecraft:tuff": [
+      108,
+      109,
+      103
+    ],
+    "minecraft:tuff_bricks": [
+      98,
+      103,
+      95
+    ],
+    "minecraft:warped_planks": [
+      43,
+      105,
+      99
+    ],
+    "minecraft:white_concrete": [
+      207,
+      213,
+      214
+    ],
+    "minecraft:white_terracotta": [
+      210,
+      178,
+      161
+    ],
+    "minecraft:white_wool": [
+      234,
+      236,
+      237
+    ],
+    "minecraft:yellow_concrete": [
+      241,
+      175,
+      21
+    ],
+    "minecraft:yellow_terracotta": [
+      186,
+      133,
+      35
+    ],
+    "minecraft:yellow_wool": [
+      249,
+      198,
+      40
+    ]
+  }
+}

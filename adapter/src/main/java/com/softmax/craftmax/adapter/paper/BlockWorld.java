@@ -158,7 +158,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             if(creativeMode) {
                 if(requested==null || !requested.isBlock() || requested.isAir()) return "no_item";
             } else {
-                if(requested==null || (!simple(requested) && !sapling)) return "no_item";
+                if(requested==null || (!BuildPalette.allows(requested) && !simple(requested) && !sapling)) return "no_item";
                 if(HelperInventory.find(inventory.snapshot(),requested,true)<0) return "no_item";
             }
             if(!b.getType().isAir()) return "occupied";
@@ -321,8 +321,27 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                 return data;
             }).toList();
     }
+    private Map<String,Object> ground() {
+        Location feet = entity.getLocation();
+        World world = entity.getWorld();
+        return GroundQuery.observe(feet.getBlockX(), feet.getBlockY(), feet.getBlockZ(), new GroundQuery.Port() {
+            public boolean available(int x, int y, int z) {
+                return y >= world.getMinHeight() && y < world.getMaxHeight()
+                    && world.isChunkLoaded(x >> 4, z >> 4) && claimed.test(new Location(world, x, y, z));
+            }
+            public String solidBlock(int x, int y, int z) {
+                Material material = world.getBlockAt(x, y, z).getType();
+                return material.isSolid() ? material.getKey().toString() : null;
+            }
+            public boolean visible(int x, int y, int z) {
+                Block block = world.getBlockAt(x, y, z);
+                return BlockWorld.this.visible(block.getLocation().add(.5, .999, .5), block, SCAN_RADIUS);
+            }
+        });
+    }
     public Map<String,Object> query(String what) {
         return switch(what) {
+            case "ground" -> ground();
             case "nearest_blocks" -> Map.of("what",what,"blocks",blocks(false, QUERY_LIMIT, true));
             case "inventory" -> Map.of("what",what,"inventory",inventory());
             case "entities" -> Map.of("what",what,"entities",entities());

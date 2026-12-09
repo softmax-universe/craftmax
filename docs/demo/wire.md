@@ -105,6 +105,7 @@ do not mix raw action sends with paced sends on a connection expecting a guarant
 | `body.appeared` | `kind`, `name`, `owner` (`player`, `data_class`, `online`, `away_work`), `pos`, `capabilities` | The helper is created or released from a kill, and after every `hello` |
 | `body.departed` | `server` (destination) | After the old task ends `cancelled` / `crossing`; old-server actions then return `not_here` |
 | `body.arrived` | `server` (this server) | The new adapter accepts the same helper ID; followed by `body.appeared` and fresh state |
+| `body.stopped` | `reason`: `owner_stop`, `stop_epoch` (string, 1–36 chars) | Owner-menu Stop barrier, before the cancelled task receipt; also emitted when idle |
 | `body.gone` | `reason`: `killed` (kill switch), `removed` (dismissed by its owner or staff), `died` | The helper stops existing or is latched off |
 | `mc.state` | `pos`, `hp`, `inventory`, `owner`, `near`, `scan`, `entities`, `task` (running action `id` or `null`) | After results (coalesced to `state_per_s_max` per body); after visible blocks or inventory change (checked once a second) |
 | `mc.clicked` | `player`, `data_class`, `owner_pos`, `looking_at` | The owner right-clicks the helper. Other players' clicks are not sent |
@@ -254,6 +255,18 @@ corner: `floor` requires size.y=1; `wall` size.z=1; `pillar` size.x=size.z=1;
 envelope/coordinate bounds apply. Invalid envelope/dimensions is `invalid_region`
 before any world change.
 
+For structure clearing, first query `mc.query {what:"ground"}` in an open column
+and confirm its local support Y against the neighbouring floor. It returns
+`{what:"ground",ground:null|{pos,block}}`: same column, first solid cell within
+16 cells below the helper feet voxel, loaded/claimed and visible only. A roof is
+not the natural ground below it; null/uneven/ambiguous observations need owner
+clarification. Set the box bottom to surface+1 and `floor_y` to the confirmed
+surface block Y, fixed across all chunks. `mc.clear_area` excludes every cell
+`y <= floor_y` before reads, approach planning or primitive creation. The original
+box volume still must fit the cap. Receipts count only eligible cells; protected
+cells are not reported as skipped. Omitting `floor_y` retains explicit excavation
+behaviour; do not use collect or unbounded dig to circumvent a structure floor.
+
 These composites do not navigate, acquire material, replace occupied blocks or
 unload a full hand. They reuse the single-step reach, sight, item, break timing
 and protection-event rules. Claim checks precede every cell read, and run again
@@ -301,7 +314,7 @@ Title (1–120 chars) and labels (1–300 chars) pass the same class-specific mo
 
 An ordinary left/right job click emits one `menu.chosen`, taking the job/params from the server's stored choices, not a client item. The event has the owner's pseudonymous ID and current data class, ray and position; a pending clipped region is consumed once. Choosing closes the view; closing by itself emits nothing. A second open replaces the first, and cached action IDs return results without reopening. Shift, number-key, drop, double-click and drag operations cannot transfer items or select jobs; stranger packets cannot authorize choices by guessing a window ID.
 
-Stop directly cancels the helper's task on the server as `cancelled` / `stopped`, with no `menu.chosen` and no runtime round trip. On runtime loss, existing tasks already cancel as `disconnected`; the old menu keeps its local Stop usable, but all job choices are inert and never queued/replayed. A new runtime closes old views. Claim changes, kill, dismissal, logout, world changes and restart also invalidate menus. Offline/different-world owners receive `no_owner_online`. The menu content is not a job executor: job dispatch and model-free skills remain separate work.
+Stop rotates the body's opaque `stop_epoch` and emits `body.stopped` (`reason: owner_stop`, `stop_epoch`) **before** cancelling its task as `cancelled` / `stopped`, so a task receipt cannot wake a controller before the Stop barrier. It emits no `menu.chosen` and needs no runtime round trip. The epoch is initialized once per native body incarnation, stays stable across observations and reconnects, and changes on every owner-menu Stop, even while idle or disconnected. The reference adapter includes it as `owner.stop_epoch` in `body.appeared` and `mc.state`; legacy producers may omit it. Disconnected Stops are not replayed as events: reconnect discovery carries the current epoch. This event/epoch is distinct from a runtime `mc.stop` request. On runtime loss, existing tasks already cancel as `disconnected`; the old menu keeps its local Stop usable, but all job choices are inert and never queued/replayed. A new runtime closes old views. Claim changes, kill, dismissal, logout, world changes and restart also invalidate menus. Offline/different-world owners receive `no_owner_online`. The menu content is not a job executor: job dispatch and model-free skills remain separate work.
 
 ## Villager clicks and answers
 

@@ -282,7 +282,7 @@ jobs:
             driver/package-lock.json
             evals/package-lock.json
       - name: Simulated owner fake, YAML runner and story coverage check
-        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund && npm --prefix evals test && node evals/stories/run.mjs --check-coverage
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund && npm --prefix evals test && node evals/stories/run.mjs --check-coverage
 
   adapter-unit:
     needs: changes
@@ -466,6 +466,9 @@ jobs:
           echo "JAVA_TOOL_OPTIONS=-Dcraftmax.closeDiagnostic=true" >> "$GITHUB_ENV"
       - name: Start Paper with the adapter
         run: demo/server.sh up
+      - name: Install Connector for typed build conformance
+        if: matrix.shard == 'build'
+        run: npm --prefix connector ci --no-audit --no-fund
       - name: Run conformance shard (${{ matrix.shard }})
         if: matrix.suites != ''
         run: |

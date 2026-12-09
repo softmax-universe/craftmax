@@ -221,6 +221,9 @@
     },
     "body.departed": {
       "file": "events/body.departed.json"
+    },
+    "body.stopped": {
+      "file": "events/body.stopped.json"
     }
   }
 }
