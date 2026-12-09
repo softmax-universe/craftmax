@@ -89,7 +89,7 @@ test('recorded whole-clear tool reply starts one job, polls real progress and pr
   const {r,e,b}=await setup(t);
   // Recorded tool selection, no live model and no intent regex. The discovered
   // catalog itself must teach one whole-region job rather than manual boxes.
-  event(e,'body.appeared',p=>{p.data.capabilities.ops=['mc.clear_area','mc.stop','mc.query','mc.goto'];});
+  event(e,'body.appeared',p=>{p.data.owner.stop_epoch='fixture-epoch';p.data.capabilities.ops=['mc.clear_area','mc.stop','mc.query','mc.goto'];});
   await until(()=>requests(r).at(-1)?.params.actuators.some(a=>a.name==='mc_clear')&&b.ready);
   const catalog=requests(r).at(-1).params;
   assert.match(catalog.guide,/mc_clear ONCE/);

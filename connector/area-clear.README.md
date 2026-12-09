@@ -4,6 +4,8 @@
 Minecraft-specific harness feature. It accepts one bounded inclusive region,
 preserved floor and exact block allowlist. The native `mc.clear_area` optional
 capability must be enabled; `mc.stop` and `mc.query` must also be advertised.
+Admission also requires a current authenticated `owner.stop_epoch`; older adapters
+without it refuse `stop_epoch_required` instead of starting uncancellable work.
 
 ## Required invariants
 
@@ -26,6 +28,10 @@ capability must be enabled; `mc.stop` and `mc.query` must also be advertised.
   `mc_stop`. Stop and whole-job expiry fence continuation immediately and dispatch
   a reserved native Stop independently of held child receipts. Only confirmed
   Stop releases ownership. Failed Stops allow at most eight fresh attempts.
+  Native owner-menu Stop emits `body.stopped` before cancellation receipts, so
+  it fences even between children. Its body-incarnation epoch survives socket
+  loss: a changed/missing epoch on fresh appearance cancels, never resumes.
+  Idle `task:null` alone is not a Stop. A fresh job binds the current epoch.
 - Adapter transport loss suspends the job. A fresh route must confirm a new Stop
   before current-world reconciliation. Confirmed cells are not replayed; an
   unknown cell is inspected/cleared afresh by the protected native executor with

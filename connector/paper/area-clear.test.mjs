@@ -56,11 +56,25 @@ test('whole-area 20x10x20 clear: real monotone progress, structures, floor, reco
   // Fresh solid patch: cancel during actual breaking, then both packet and RCON
   // views remain unchanged after the acknowledged Stop (not after request start).
   await f.r.run('fill -3 78 -3 3 79 3 dirt');await sleep(200);
+  // Open the adapter-owned Stop menu before work. Deliberately widen only the
+  // connector's pacing gap so the owner clicks BETWEEN native child receipts.
+  const menu=await c.act('menu.open',f.body,{title:'Clear control',items:[]});
+  assert.equal(menu.result.code,'menu_opened');
+  await until(()=>f.o.bot.currentWindow?.slots[26]?.name==='barrier');
+  const server=c.servers.get('paper'),gap=server.connectionGap;server.connectionGap=15000;
   const cancel=jobs.start({...request,min:{x:-3,y:78,z:-3},max:{x:3,y:79,z:3},deadline_s:120});
-  await until(()=>jobs.status({body:f.body,job_id:cancel.job_id}).removed>=2,30000);
-  const stop=await jobs.stop(f.body);assert.equal(stop.source,'adapter');assert.equal(stop.result.code,'stopped');
+  await until(()=>jobs.status({body:f.body,job_id:cancel.job_id}).removed>=2,60000);
+  const beforeStop=jobs.status({body:f.body,job_id:cancel.job_id});
+  const childCount=wire.filter(e=>e.direction==='to_adapter'&&e.message.method==='mc.clear_area').length;
+  await f.o.bot.clickWindow(26,0,0);
+  await until(()=>!jobs.active(f.body));
+  server.connectionGap=gap;
   const final=jobs.status({body:f.body,job_id:cancel.job_id});
-  assert.equal(final.status,'cancelled');assert.equal(final.done,false);assert.ok(final.cells_done<final.total);
+  assert.equal(final.status,'owner_stopped');assert.equal(final.done,false);assert.ok(final.cells_done<final.total);
+  assert.equal(final.cells_done,beforeStop.cells_done);assert.equal(final.stop_unconfirmed,false);
+  assert.ok(wire.some(e=>e.direction==='to_runtime'&&e.message.method==='body.stopped'));
+  assert.equal(wire.filter(e=>e.direction==='to_adapter'&&e.message.method==='mc.clear_area').length,childCount);
+  assert.equal(wire.some(e=>e.direction==='to_runtime'&&e.message.method==='menu.chosen'),false);
   await sleep(200);const before=scan();await sleep(1200);
   assert.deepEqual(scan(),before);assert.deepEqual(jobs.status({body:f.body,job_id:cancel.job_id}),final);
   assert.ok(before.dirt>0);assert.match(await f.r.run('execute if block 0 77 0 stone'),/Test passed/);

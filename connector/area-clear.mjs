@@ -20,6 +20,7 @@ const stopped=r=>receipt(r)&&r.result?.status==='done'&&r.result.code==='stopped
 const resolved=c=>c.outcome==='removed'||c.outcome==='skipped';
 const pose=p=>object(p)&&axes.every(k=>Number.isFinite(p[k]))&&p.x>=-30000000&&p.x<=30000000&&p.z>=-30000000&&p.z<=30000000;
 const local=code=>({source:'local',result:{status:'rejected',code}});
+const epoch=v=>typeof v==='string'&&v.length>0&&v.length<=36;
 const OPS=['mc.clear_area','mc.stop','mc.query'];
 
 export const clearActuator={name:'mc_clear',description:'Start a connector-owned whole-area clear (not native mc.clear_area). Inclusive min/max, top-down nearest-column order, preserve floor and all blocks not in blocks. Up to 32768 cells above floor. Returns an immediate job ID, NOT completion: poll mc_clear_status; only adapter receipts confirm cells. Native navigation and break time still apply. Transport reconnect pauses, then requires a fresh Stop before bounded current-world reconciliation; no disk-resume claim. mc_stop cancels independently.',
@@ -78,8 +79,10 @@ export class AreaClears {
     if(this.#jobs.size>=128)throw fail('capacity');
     const seen=this.#observed.get(e.body),trusted=seen?.route===route?seen:null;
     if(trusted?.owner?.online===false||route.closed===true)throw fail('authority_revoked');
+    if(!epoch(trusted?.owner?.stop_epoch))throw fail('stop_epoch_required');
     const origin=pose(trusted?.pos)?trusted.pos:pose(route.pos)?route.pos:e.min;
     const job={id:randomUUID(),body:e.body,request:e,route,owner:trusted?.owner?.player??route.owner?.player,
+      stopEpoch:trusted?.owner?.stop_epoch,
       cells:plan(e,origin),active:true,status:'running',code:null,version:0,terminal:false,
       stop_unconfirmed:false,stopTask:null,stopAttempts:0,barrierRoute:null,inflight:null,
       deadline:performance.now()+e.deadline_s*1000};
@@ -146,9 +149,18 @@ export class AreaClears {
     if(method==='body.gone'){this.#observed.delete(p.body);this.gone(p.body,true);return;}
     if(!route||route.server!==server)return;
     const old=this.#observed.get(p.body),j=this.#bodies.get(p.body);
+    if(method==='body.stopped') {
+      if(p.data?.reason!=='owner_stop'||!epoch(p.data.stop_epoch))return;
+      this.#observed.set(p.body,{...(old?.route===route?old:{}),route,
+        owner:{...(old?.route===route?old.owner:{}),stop_epoch:p.data.stop_epoch}});
+      if(j?.active&&!j.terminal)this.#cancel(j,'owner_stopped');
+      return;
+    }
     if(method==='body.appeared') {
       this.#observed.set(p.body,{route,pos:structuredClone(p.data?.pos),owner:structuredClone(p.data?.owner)});
       if(!j?.active)return;
+      if(j.stopEpoch!==undefined&&p.data?.owner?.stop_epoch!==j.stopEpoch){this.#cancel(j,'owner_stopped');return;}
+      j.stopEpoch??=p.data?.owner?.stop_epoch;
       if(p.data?.owner?.online===false||j.owner&&p.data?.owner?.player!==j.owner){this.#cancel(j,'authority_revoked');return;}
       j.owner??=p.data?.owner?.player;
       // An unsolicited presence replacement is not transport recovery.
@@ -157,6 +169,10 @@ export class AreaClears {
     } else if(method==='mc.state') {
       this.#observed.set(p.body,{route,pos:structuredClone(p.data?.pos),owner:{...(old?.route===route?old.owner:{}),...p.data?.owner}});
       if(j?.active&&p.data?.owner?.online===false)this.#cancel(j,'authority_revoked');
+      else if(j?.active&&Object.hasOwn(p.data?.owner??{},'stop_epoch')) {
+        if(j.stopEpoch!==undefined&&p.data.owner.stop_epoch!==j.stopEpoch)this.#cancel(j,'owner_stopped');
+        else if(epoch(p.data.owner.stop_epoch))j.stopEpoch??=p.data.owner.stop_epoch;
+      }
     }
   }
   #fresh(j,route) {

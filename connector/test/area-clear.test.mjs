@@ -28,7 +28,7 @@ class Fake extends EventEmitter {
   appear(b=body,emit=true,data={}) {
     const route={server:'s',generation:++this.sequence,capabilities:{ops:[...ops]}};
     this.routes.set(b,route);
-    if(emit)this.emit('notification',{server:'s',message:{method:'body.appeared',params:{body:b,data:{owner:{player:'p_00000001',online:true},pos:pos(0,4,0),...data}}}});
+    if(emit)this.emit('notification',{server:'s',message:{method:'body.appeared',params:{body:b,data:{pos:pos(0,4,0),...data,owner:{player:'p_00000001',online:true,stop_epoch:'default',...data.owner}}}}});
     return route;
   }
   state(data,b=body){this.emit('notification',{server:'s',message:{method:'mc.state',params:{body:b,data}}});}
@@ -62,7 +62,7 @@ class Fake extends EventEmitter {
   }
 }
 function setup(t) {
-  const c=new Fake(),m=new AreaClears(c);t.after(()=>m.close());
+  const c=new Fake(),m=new AreaClears(c);c.appear();t.after(()=>m.close());
   const start=e=>{const s=m.start(envelope(e));return {initial:s,status:()=>m.status({body:e?.body??body,job_id:s.job_id})};};
   return {c,m,start};
 }
@@ -81,6 +81,31 @@ test('native owner Stop fences between children and its epoch survives reconnect
     assert.equal(c.calls.filter(a=>a.op==='mc.clear_area').length,1);
     assert.equal(status().stop_unconfirmed,false);assert.equal(m.active(body),false);
   }
+});
+
+test('clear refuses missing Stop custody; foreign/malformed events cannot cancel and state epochs fence work',async t=>{
+  const {c,m,start}=setup(t);c.appear(body,true,{owner:{stop_epoch:undefined}});
+  assert.throws(()=>start(),{code:'stop_epoch_required'});assert.equal(c.calls.length,0);
+  c.state({owner:{player:'p_00000001',online:true,stop_epoch:'bound'}});
+  c.servers.get('s').connectionGap=150;
+  const {status}=start({max:pos(2,1,0)});await until(()=>status().cells_done===1);
+  for(const [server,data] of [['other',{reason:'owner_stop',stop_epoch:'new'}],['s',{reason:'owner_stop'}],['s',{reason:'other',stop_epoch:'new'}]])
+    c.emit('notification',{server,message:{method:'body.stopped',params:{body,data}}});
+  assert.equal(status().status,'running');
+  c.state({task:null});assert.equal(status().status,'running');
+  c.state({owner:{stop_epoch:'changed'}});await until(()=>!m.active(body));
+  assert.equal(status().status,'owner_stopped');assert.equal(status().cells_done,1);
+  const fresh=start({max:pos(0,1,0)});await until(()=>fresh.status().done);
+});
+
+test('native Stop wins over a held last-child receipt; late success cannot revive or credit it',async t=>{
+  const {c,m,start}=setup(t),held=deferred();
+  c.handler=a=>a.op==='mc.stop'?adapter(a,stopResult):held.promise;
+  const {status}=start({max:pos(0,1,0)});await until(()=>c.calls.length===1);
+  c.emit('notification',{server:'s',message:{method:'body.stopped',params:{body,data:{reason:'owner_stop',stop_epoch:'new'}}}});
+  await until(()=>!m.active(body));const final=status();
+  held.resolve(changed(c.calls[0]));await delay(10);
+  assert.equal(final.status,'owner_stopped');assert.equal(final.cells_done,0);assert.deepEqual(status(),final);
 });
 
 test('self-contained schemas, complete capabilities and strict request validation',t=>{
@@ -285,7 +310,7 @@ test('certified local paced no-send is retried; a protocol outcome never credits
 
 test('stale route poses are discarded; no sparse scan is treated as air',async t=>{
   const {c,start}=setup(t);c.appear(body,true,{pos:pos(10,10,10)});c.disconnect();c.appear(body,false);
-  c.state({scan:[],near:[],owner:{online:true}});
+  c.state({scan:[],near:[],owner:{online:true,stop_epoch:'default'}});
   const {initial,status}=start({max:pos(1,2,1)});
   assert.deepEqual([initial.cells[0].x,initial.cells[0].y,initial.cells[0].z],[0,2,0]);
   await until(()=>status().done);assert.equal(status().removed,8);assert.equal(status().skipped,0);
