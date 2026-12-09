@@ -195,3 +195,12 @@ test('bounded builder transcript projection and terminal caching',t=>{
   first.log_tail.push('mutation');assert.deepEqual(cachedBuilderDetail(root,task).log_tail,['worker output']);
   assert.deepEqual(builderDetail(root,{id:'../escape'}),{id:'../escape'});
 });
+
+test('periodic state.update telemetry does not bloat recent_events or break SSE snapshots',()=>{
+  const store=new Sidecar();
+  const bigState={blocks:Array.from({length:2000},(_,i)=>`minecraft:stone_${i}`)};
+  for(let i=0;i<60;i++) store.emit('state.update',{status:{connected:true},bodies:[],state:bigState});
+  const snap=store.snapshot();
+  assert.equal(snap.recent_events.length,0);
+  assert.ok(Buffer.byteLength(JSON.stringify(snap))<1048576,'SSE snapshot must stay under 1 MiB write cap');
+});
