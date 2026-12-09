@@ -13,7 +13,8 @@
     "paper:hour": "node paper/hour.mjs",
     "paper:hour-smoke": "node paper/hour-smoke.mjs",
     "paper:restart": "node paper/restart.mjs",
-    "paper:faults": "node --test --test-concurrency=1 paper/faults.test.mjs"
+    "paper:faults": "node --test --test-concurrency=1 paper/faults.test.mjs",
+    "paper:build-liveness": "node --test paper/ws-build-probe.test.mjs"
   },
   "dependencies": {
     "minecraft-data": "3.119.0",

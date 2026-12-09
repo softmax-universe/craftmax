@@ -1,44 +1,9 @@
-# D1b requalification after native Paper recipe support
+# D1b current-source requalification after PR119
 
-Required invariant: retain actual executions of the public OWN05/07/20 CLI for
-both authenticated classes, with the complete unchanged current-source manifest.
-Never refresh source hashes on retained outputs or weaken exact-source assertions.
+Required invariant: retain six actual public CLI executions with the complete current-source manifest; do not relabel historical output or update hashes alone.
 
-Main 736a6588430d9eaed60f8208f0f3f6112c60cc00 (PR119) added native recipe
-work and changed adapter/spec sources after PR138's physical requalification.
-The unchanged D1b test consequently failed at its complete-manifest assertion
-(evals/test/d1b-product-evidence.test.mjs:66). The offline mc_recipe feature
-changes no paths in that manifest. Previous six outputs remain unchanged in Git
-at 736a6588430d9eaed60f8208f0f3f6112c60cc00:docs/evidence/reply-filter/d1b-product-stories.jsonl.
+The PR122 synthetic CI merge included main `736a6588` (PR119), introducing recipe execution sources after the PR138 physical qualification. The unchanged D1b evidence test correctly rejected the older manifest. Those older captures remain in Git at `23449312ee73f3aaade84031d67eeef87a3663fc:docs/evidence/reply-filter/d1b-product-stories.jsonl`.
 
-Suggested mechanism used: built adapter tests/jar/protectionFixtureJar with
-Java21; started a fresh owned disposable loopback Paper1.21.8 server with isolated
-state and ports34665/34675/34680 and CRAFTMAX_FILL_AREA=true. Ran serially:
+Suggested mechanism used: integrate main, build the current adapter/protection fixture with Java21, and start fresh owned loopback Paper1.21.8 at isolated state `.paper-d1b/state` and ports29765/29775/29780 with fill_area enabled. Execute `node evals/stories/run.mjs --id <ID> --data-class <class>` serially for OWN05/07/20, each under minor and adult. All six processes exited0 with empty stderr and passed status. The actual unmodified stdout, exit status, command and all637 source SHA-256 values are in the current `d1b-product-stories.jsonl`. Source bytes were checked after every process; no assertions, thresholds or executable sources changed during capture. Paper was stopped after capture.
 
-    node evals/stories/run.mjs --id US-OWN-05 --data-class minor
-    node evals/stories/run.mjs --id US-OWN-05 --data-class adult
-    node evals/stories/run.mjs --id US-OWN-07 --data-class minor
-    node evals/stories/run.mjs --id US-OWN-07 --data-class adult
-    node evals/stories/run.mjs --id US-OWN-20 --data-class minor
-    node evals/stories/run.mjs --id US-OWN-20 --data-class adult
-
-All six processes exited0 with empty stderr, one passed story and zero
-failures/skips each. The JSONL contains their actual stdout, not synthesized
-results. The complete637-path SHA256 manifest was taken before execution and
-verified unchanged after every command. Source was at integrated head12d0d45d;
-the concurrent merge of prose-only PR151 changed no captured source paths.
-No executable source, thresholds, story expectations or assertions were changed
-for this recapture, and no live inference was selected.
-
-Roof200 blocks/min at150ms added RTT:
-
-| Class | Required (floor120) | Optional (floor150) |
-| --- | ---: | ---: |
-| minor | 144.7414690020008 | 195.99707486667847 |
-| adult | 144.19176685347833 | 196.33155187071083 |
-
-Both modes/classes passed the existing exact-world/material/private-receipt
-assertions; OWN07/20 likewise passed their existing owner-transfer assertions.
-The owned server was stopped after capture. The five unchanged D1b tests pass.
-This proves the named disposable reference stories only, not native recipe
-execution, creative-orientation, production deployment or launch-scale behavior.
+This qualifies the existing stock-backed D1b paths only. It is not physical recipe/smelting proof, production-host qualification, a live-model run, or evidence identifying/repairing the reported WebSocket incident. No watchdog was weakened.

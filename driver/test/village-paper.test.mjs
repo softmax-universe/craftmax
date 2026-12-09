@@ -9,6 +9,7 @@ import {createVillageSession} from '../../examples/demo-village.mjs';
 import {endpointConfig} from '../src/client.mjs';
 import {createModelPort,recordedBackend} from '../../minds/model-port/index.js';
 import {dialogue} from '../../minds/village-director/dialogue.js';
+import {queryOnlinePlayers} from '../../examples/village-presence.mjs';
 
 test('owned Paper: five routines, recorded mob conversation, actual player click and addressed chat',
   {skip:process.env.CRAFTMAX_VILLAGE_PAPER!=='1',timeout:120_000},async t=>{
@@ -21,10 +22,11 @@ test('owned Paper: five routines, recorded mob conversation, actual player click
     t.after(()=>{host.close();rmSync(root,{recursive:true,force:true});});
     const chat=[];f.o.bot.on('messagestr',text=>{if(/^\[AI\] (Tavi|Mira|Ada|Cora|Oren):/.test(text))chat.push(text);});
     await host.start();time=60_000;
+    host.director.setOnlinePlayers(await queryOnlinePlayers());
     host.director.tick();await host.director.idle();
     for(const v of host.director.villagers)assert.equal(v.route,1,`${v.name} reached the next landmark`);
     // Fake scheduler time does not advance Paper's independent rolling budgets.
-    for(let i=0;i<4;i++) {await sleep(1100);host.director.tick();await host.director.idle();time+=6000;}
+    for(let i=0;i<4;i++) {await sleep(1100);host.director.setOnlinePlayers(await queryOnlinePlayers());host.director.tick();await host.director.idle();time+=6000;}
     await until(()=>chat.length>=4);
     assert.deepEqual(chat.slice(0,4),['Tavi','Mira','Tavi','Mira'].map((name,i)=>`[AI] ${name}: ${dialogue[['forge','bread','agree','goodbye'][i]]}`));
     const entity=await until(()=>f.o.entities('villager').find(e=>f.o.customName(e)==='[AI] Tavi'));

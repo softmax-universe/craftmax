@@ -3,7 +3,7 @@ import { completeModel, modelLimits } from '../minds/model-port/stream.js';
 // Opt-in host adapter; the endpoint-facing Minecraft Connector is unchanged.
 // OpenAI-compatible chat-completions SSE, with credentials supplied by the host.
 export function streamingModelBackend({ url, model, headers = {}, fetchImpl = globalThis.fetch,
-  inactivityTimeoutMs, maxWallMs, clock } = {}) {
+  inactivityTimeoutMs, maxWallMs, clock, usageLogger, provider = 'openai-compatible', billing_mode = 'api' } = {}) {
   const endpoint = new URL(url);
   if (!['https:', 'http:'].includes(endpoint.protocol) || endpoint.username || endpoint.password || endpoint.search || endpoint.hash ||
       (endpoint.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname))) throw new TypeError('Invalid model endpoint');
@@ -19,7 +19,7 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
     try {
       const response = await fetchImpl(endpoint.href, {
         method: 'POST', headers: new Headers(suppliedHeaders), redirect: 'error', signal,
-        body: JSON.stringify({ model, stream: true, messages: [{ role: 'user', content: request.prompt }],
+        body: JSON.stringify({ model, stream: true, stream_options: {include_usage:true}, messages: [{ role: 'user', content: request.prompt }],
           response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: request.schema } },
           ...(request.reasoningEffort === undefined ? {} : { reasoning_effort: request.reasoningEffort }) }),
       });
@@ -55,6 +55,7 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
             let event;
             try { event = JSON.parse(data); } catch { throw new Error('Malformed model stream'); }
             if (event.error) throw new Error('Model stream failed');
+            if (event.usage) yield {type:'usage',usage:event.usage,model:event.model ?? model,provider,billing_mode};
             for (const choice of event.choices ?? []) {
               if (choice.index !== 0) throw new Error('Multiple model choices unsupported');
               if (choice.finish_reason != null && !['stop', 'tool_calls'].includes(choice.finish_reason)) throw new Error('Incomplete model output');
@@ -86,7 +87,8 @@ export function streamingModelBackend({ url, model, headers = {}, fetchImpl = gl
   return {
     // Model-port owns deadlines when consuming this normalized stream. The
     // standalone complete wrapper below uses the adapter's own configured limits.
+    usageMetadata:{component:'connector',provider,model,billing_mode},
     stream,
-    complete(request, { signal } = {}) { return completeModel({ stream }, request, { ...limits, signal }); },
+    complete(request, { signal } = {}) { return completeModel({stream,usageMetadata:{component:'connector',provider,model,billing_mode}}, request, {...limits,signal,usageLogger}); },
   };
 }
