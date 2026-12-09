@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {rcon,owner,command,until,sleep} from '../../driver/conformance/fixture.mjs';
 import {AgentSession} from '../../driver/src/agent-session.mjs';
+import {attachPositiveObservation} from './positive-observation.mjs';
 
 export async function productFixture(t,{dataClass='minor',kind='allay'}={}) {
   assert.ok(['minor','adult'].includes(dataClass));
@@ -40,5 +41,6 @@ export async function productFixture(t,{dataClass='minor',kind='allay'}={}) {
   assert.equal(f.data.owner.data_class,dataClass);
   f.initialState=(await f.c.next(m=>m.method==='mc.state'&&m.params.body===f.body)).params.data;
   f.e=await until(()=>f.o.entities(kind==='golem'?'iron_golem':'allay').find(e=>f.o.customName(e)===f.data.name));
+  attachPositiveObservation(f,t,dataClass);
   return f;
 }

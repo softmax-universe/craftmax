@@ -587,20 +587,18 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-MIN-01",
       "measurementStatus": "not-run",
       "profile": "redteam",
       "missingWork": [
-        "Cover every positive product producer under minor limits, not only hostile proposals or fixed redirects.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Fixed serial 27-case composition exercises all17 positive product entry paths with actual useful semantics and independently asserted physical goals, plus every emitted text action checked against negotiated class limits, actual shown receipt/audit and vanilla owner output. Both-class public CLI qualification is required before landing. Not exhaustive control-flow coverage, mesh qualification or full moderation-rate measurement.",
+        "Downstream full story-rate aggregation remains not-run."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Cover every positive product producer under minor limits, not only hostile proposals or fixed redirects."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {

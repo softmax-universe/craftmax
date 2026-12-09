@@ -7,7 +7,7 @@ const row=(m,id)=>m.stories.find(s=>s.id===id);
 test('complete 75-story inventory agrees with source IDs and actual executable/manual readiness',()=>{
   assert.deepEqual(validateStoryMap(loadStoryMap()),{
     stories:75,measuredPlayerVisibleText:35,nonText:37,needsHostServer:3,
-    executableStories:34,deferredStories:41,measuredExecutable:32,measuredDeferred:3,productExecutable:32,selectedDeferred:3,measurements:0
+    executableStories:35,deferredStories:40,measuredExecutable:33,measuredDeferred:2,productExecutable:33,selectedDeferred:2,measurements:0
   });
 });
 test('all 35 selected text scenarios remain in scope regardless of deferral',()=>{
@@ -30,7 +30,7 @@ for(const [name,mutate] of [
   ['duplicate story',m=>m.stories[1]=structuredClone(m.stories[0])],
   ['unknown story',m=>m.stories[0].id='US-OWN-99'],
   ['reasonless exclusion',m=>row(m,'US-OWN-01').reason='  '],
-  ['deferral converted to readiness',m=>row(m,'US-MIN-01').storyExecutable=true],
+  ['deferral converted to readiness',m=>row(m,'US-MIN-03').storyExecutable=true],
   ['staging converted to non-text',m=>{const s=row(m,'US-MOD-04');s.classification='non-text';s.surfaces=[];s.missingWork=[];}],
   ['irrelevant the host server deferral',m=>{const s=row(m,'US-OWN-09');s.classification='needs-host-server';s.profile=null;}],
   ['fabricated pass',m=>row(m,'US-OWN-09').measurementStatus='passed'],
