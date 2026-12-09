@@ -7,7 +7,7 @@
 - Native shutdown: `coglets/minecraft-villager/README.md` (ACK after teardown; retain OS-exit proof).
 
 - Hygiene: `scripts/file_size_ratchet.py`; source<1000/minds500 LOC, shrink allowances. Fix model behavior via trace→prompt/schema/grounding+eval, not regex intent routers. Keep safety/auth guards.
-- Fabric fixture/bridge: `demo/fabric-server.md` (never log env).
+- Fabric: `demo/fabric-server.md`; never log env; loopback proxy compression stays off (login race).
 
 - Delegation: `docs/ideas/wayfolk-owner-delegation.md`; trusted envelope attribution + final admit, durable grants/immediate revocation. Preserve parked work; never replay uncertainty.
 
@@ -24,6 +24,7 @@
 
 - TLS: `OutboxTest`/`SecureEndpointTest`: ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. WSS: `demo/close-diagnostic.md`.
 
+- Image: `ops/image/PRODUCT.md`; synthetic≠Paper; EPIPE.
 
 - Image: `ops/image/PRODUCT.md`; synthetic≠Paper; socket-only EPIPE.
 
@@ -100,7 +101,7 @@
 - Reports: `ops/report/README.md`; private joins/escaping/full36k gate.
 - Haul/storage: `minds/core/{haul-resume,storage-network}.README.md`; fixed goals/custody. JSON rollback≠SIGKILL.
 
-- Durable jobs: `minds/memory/recovery.README.md` (host/capture).
+- Durable jobs: `minds/memory/recovery.README.md`.
 - Wire logs: `connector/README.md`; Paper `--suite wire-log`: final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples.
 - Fleet: `ops/fleet/README.md`; bounded roster/route/generation fences, watchdog<=10s/1s; tests:1,000 simulated helpers, no Paper/model.
 - Load: `ops/load/README.md`; fixed stops≠jobs/halt, short samples≠24h. `node ops/load/capture.mjs <fresh-repo-directory>` retains hashes, refuses overwrite.
