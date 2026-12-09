@@ -50,8 +50,11 @@ must match an approved cell/material, and chest operations must match the source
 Cancel after a check cannot slip through as a later native write. Stop does not
 need a lease. A bare wire Stop revokes preview and lease synchronously. Only an
 internal barrier carrying the exact still-valid `preview_lease` retains it for
-material-wait recovery; explicit owner/menu Stop and terminal connector settlement
-revoke it. Wire cancel can carry an expected approval or lease so late cleanup
+material-wait recovery. Automatic failure/expiry barriers carry the original
+lease too: stale scoped Stops are refused without touching successor work and
+remain honestly unconfirmed, never retried as bare Stops. Explicit emergency
+Stop stays bare and bypasses even a held automatic barrier; terminal connector
+settlement uses exact-token cleanup to revoke its own lease. Wire cancel can carry an expected approval or lease so late cleanup
 cannot revoke a successor preview. Pending approval Stop fences an unsent consume
 and revokes a consumed grant. Scoped cancel also succeeds without mutation when
 the exact expected token is already absent, including after native Stop; it never
@@ -119,4 +122,4 @@ standalone partner kit, like the existing build/haul/mine integration tests.
 Reference Paper/offline fixtures do not imply CK has adopted this capability,
 production authentication, live model selection, figure recognition or launch
 throughput clearance.
-Confirmed or leased previews reject unscoped wire cancellation and draft replacement. Owner commands and exact-token trusted cleanup remain available; native Stop is always retained. The AIDE bridge exposes only mc.preview draft creation/upload and status, never cancel/consume/check; exact-token cleanup and lease operations remain trusted-host only. Confirmation and consumption require a loaded, owner-visible chest, trapped chest or barrel at the bound source; this readiness observation does not grant stock or bypass survival container checks.
+Confirmed or leased previews reject unscoped wire cancellation and draft replacement. Owner commands and exact-token trusted cleanup remain available; native Stop is always retained. The AIDE bridge and MCP expose only mc.preview draft creation/upload and status, never cancel/consume/check; exact-token cleanup and lease operations remain trusted-host only. Confirmation and consumption require a loaded, owner-visible chest, trapped chest or barrel at the bound source; this readiness observation does not grant stock or bypass survival container checks.

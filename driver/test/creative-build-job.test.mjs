@@ -120,3 +120,13 @@ test('confirmed Stop retires deadline while old movement receipt is held',{timeo
  leg.resolve();const out=await running;assert.equal(out.status,'cancelled');assert.equal(out.done,false);
  assert.equal(w.calls.filter(a=>a.kind==='mc.goto').length,1);
 });
+test('explicit emergency Stop bypasses a held automatic scoped barrier',async()=>{
+ const w=world(),gate=deferred();let held=false;const scopes=[];
+ const j=w.job({maxActions:1,deliver:async(a,admit,safety,internal)=>{
+  if(a.kind==='mc.stop'){scopes.push(internal);if(internal){held=true;await gate.promise;}}
+  return w.deliver(a,admit);
+ }});
+ const running=j.run();await until(()=>held);const out=await j.stop();
+ assert.equal(out.result.code,'stopped');assert.deepEqual(scopes,[true,false]);assert.equal(j.active,false);
+ gate.resolve();await running;assert.equal(j.active,false);
+});

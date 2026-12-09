@@ -63,7 +63,7 @@
 
 
 - Preemption: `connector/owner-preemption.README.md`; cancel goal/tasks → producer fence → terminal Stop → replacement.
-- CB-5 `adapter/preview.md`: chunk256/frame64KiB/cells4096/global32/8192, atomic render/fixed expiry. Consent precedes loaded/visible reads; hash world-min/extents. Bare Stop revokes; exact leased barrier keeps wait. Scoped absence cancel preserves successors; shared positive cleanup/no uncertain replay. Closed receipts; no kit ghosts.
+- CB-5 `adapter/preview.md`: chunk256/frame64KiB/cells4096/global32/8192; atomic render/expiry, consent before visible reads, world-min digest. Automatic barriers/cleanup keep original lease, never touch successors; bare explicit Stop bypasses held barriers. MCP/AIDE: authoring/status only. Scoped absence cancel/shared positive cleanup/no uncertain replay; no kit ghosts.
 
 ## Suggested mechanisms
 

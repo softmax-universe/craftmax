@@ -7606,15 +7606,15 @@
   },
   "driver/src/creative-build-job.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b1538adeec549b57ba472f2f7cfd66474a5e7d0f359fa7175ba5ec2e0db28f1c",
-    "callsSignature": "af766a78c431ec2ec90b58178a846581ec5835cce1399acd329f4e614cf460d9",
+    "executableSignature": "67e6dbe76eb9fc7a03dc40b9d98403aa6021f7d7ca8260fe5e3858438e300439",
+    "callsSignature": "23b8318904954a395bc56d34e667089d80eed77a531c07d9cb0007c388d169eb",
     "callCount": 121,
     "sendSites": [
       {
-        "context": "<module>/CreativeBuildJob/#barrier",
+        "context": "<module>/CreativeBuildJob/#barrier/task",
         "callee": "this.#deliver",
         "type": "CallExpression",
-        "signature": "e60093bcbe98a83c9462adf6eef89185ef68b565b1b4fa5aa3d5e35746563247"
+        "signature": "7c9e3e96efbb970eec461a39e55737187fd50b615bcf847b5eeb847e6e09dd4c"
       },
       {
         "context": "<module>/CreativeBuildJob/run/outcome",
@@ -7804,9 +7804,9 @@
   },
   "driver/src/mcp.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b7326bb17a615f4608616e65dd96c3c57e07e39e9552e4d5144287e1cff5e128",
-    "callsSignature": "a365212ffd324e6abd9f624c565f820733d05533bd0a6c3c8ba1821c711f7b8b",
-    "callCount": 55,
+    "executableSignature": "1174e9dddd4170c2c72f6c597b94019cb0c6d073e19657f5cc91b9715621cb26",
+    "callsSignature": "d45ad83a8aa48dae3443b304193348bbd6c43eee78593445acd32fe5f58fbeda",
+    "callCount": 61,
     "sendSites": [
       {
         "context": "<module>/createMcpServer",

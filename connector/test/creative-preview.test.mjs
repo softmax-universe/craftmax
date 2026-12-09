@@ -112,6 +112,35 @@ test('late successful check can never resurrect a released lease',async()=>{
  const check=lease.refresh();await lease.release();assert.equal(lease.valid(),false);finish();
  assert.equal(await check,false);assert.equal(lease.valid(),false);
 });
+test('revoked delayed check scopes automatic Stop and cleanup to old lease, preserving successor',async()=>{
+ const {c,calls}=fixture();let finishCheck,preview='old',activeLease='12345678-1234-1234-1234-123456789012';
+ const original=c.act;c.act=async(op,b,args,options)=>{
+  if(op==='mc.preview'&&args.op==='check')return new Promise(r=>finishCheck=r);
+  if(op==='mc.stop'){
+   calls.push({op,args,options});
+   if(options.previewLease&&options.previewLease!==activeLease)return {source:'adapter',result:{status:'rejected',code:'authority_revoked'}};
+   if(!options.previewLease){preview=null;activeLease=null;}
+   return {source:'adapter',result:{status:'done',code:'stopped'}};
+  }
+  if(args.op==='cancel'){
+   calls.push({op,args,options});if(args.lease===activeLease){preview=null;activeLease=null;}
+   return {source:'adapter',result:{status:'done',evidence:{preview:{state:'cancelled'}}}};
+  }
+  return original(op,b,args,options);
+ };
+ const jobs=new CreativeBuilds(c,previewApproval(c));
+ const job=await jobs.start({body,source:request.source,design:{revision:'v1',origin:{x:0,y:0,z:0},cells:request.placements},approval:request.approval});
+ while(!finishCheck)await new Promise(r=>setImmediate(r));
+ preview='successor';activeLease=null;
+ finishCheck({source:'adapter',result:{status:'rejected',code:'authority_revoked'}});
+ while(!calls.some(c=>c.args.op==='cancel'))await new Promise(r=>setImmediate(r));
+ const barriers=calls.filter(c=>c.op==='mc.stop');assert.equal(barriers.length,1);
+ assert.equal(barriers[0].options.previewLease,'12345678-1234-1234-1234-123456789012');
+ assert.equal(preview,'successor');assert.equal(calls.filter(c=>c.args.op==='cancel').at(-1).args.lease,barriers[0].options.previewLease);
+ assert.equal(jobs.status({body,job_id:job.job_id}).done,false);
+ assert.equal(jobs.status({body,job_id:job.job_id}).stop_unconfirmed,true,'refused scoped Stop is not forged success');
+ await jobs.stop(body);assert.equal(preview,null,'explicit emergency Stop is still bare');jobs.close();
+});
 test('pending approval cleanup failure never swallows native Stop',async()=>{
  const {c,calls}=fixture();let grant;const port=()=>new Promise(r=>grant=r);
  port.cancel=()=>{throw Error('preview_cleanup_uncertain');};const jobs=new CreativeBuilds(c,port);

@@ -39,7 +39,7 @@ export function buildRequest(args) {
 }
 
 export class CreativeBuildJob {
-  #memory;#deliver;#valid;#deadline;#cells;#halt=null;#calls=0;#maxActions;#wake;#running=false;#settled=false;#stopTask=null;#expiryTimer;
+  #memory;#deliver;#valid;#deadline;#cells;#halt=null;#calls=0;#maxActions;#wake;#running=false;#settled=false;#stopTask=null;#stopInternal=true;#expiryTimer;
   constructor({body,request,context,valid,deliver,deadline_s=300,maxActions=32768}) {
     if(!validBuildContext(context)||typeof valid!=='function'||typeof deliver!=='function'
       ||!Number.isInteger(deadline_s)||deadline_s<1||deadline_s>3600
@@ -57,19 +57,23 @@ export class CreativeBuildJob {
   get active(){return !this.#settled||!!this.#memory.stop;}
   // Called synchronously before an external Stop, disconnect or replacement.
   halt(code='cancelled'){this.#halt??=code;this.#wake?.();}
-  #barrier() {
-    if(this.#stopTask)return this.#stopTask;
+  #barrier(internal=true) {
+    if(this.#stopTask&&(internal||!this.#stopInternal))return this.#stopTask;
+    this.#stopInternal=internal;
     this.#memory.stop={unconfirmed:true};
-    this.#stopTask=Promise.resolve().then(()=>this.#deliver({kind:'mc.stop',body:this.body,payload:{}},()=>true,true))
+    // Automatic cancellation belongs to this build's original preview lease.
+    // A revoked scoped Stop may be refused; never retry it as a bare Stop that
+    // could revoke an owner-created successor. Explicit emergency Stop is bare.
+    const task=Promise.resolve().then(()=>this.#deliver({kind:'mc.stop',body:this.body,payload:{}},()=>true,true,internal))
       .then(outcome=>{
         if(outcome?.source==='adapter'&&outcome.result?.status==='done'&&outcome.result.code==='stopped') {
           this.#memory.stop=null;this.#settled=true;clearTimeout(this.#expiryTimer);
         }
         return outcome;
-      }).catch(()=>({source:'local'})).finally(()=>{this.#stopTask=null;});
-    return this.#stopTask;
+      }).catch(()=>({source:'local'})).finally(()=>{if(this.#stopTask===task)this.#stopTask=null;});
+    this.#stopTask=task;return task;
   }
-  async stop() {this.halt('cancelled');return this.#barrier();}
+  async stop() {this.halt('cancelled');return this.#barrier(false);}
   async run() {
     if(this.#running)throw fail('busy');this.#running=true;
     this.#expiryTimer=setTimeout(()=>{

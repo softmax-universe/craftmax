@@ -149,6 +149,11 @@ class GhostPreviewsSupportTest {
         assertTrue(previews.permits(internal));previews.stop(internal);assertTrue(previews.valid("body",id));
         previews.stop(new Action("explicit","mc.stop","body",10,Map.of()));
         assertFalse(previews.valid("body",id));assertFalse(previews.permits(internal));
+        var successor=show();
+        assertFalse(previews.permits(internal),"old automatic Stop is rejected before runner or preview cleanup");
+        assertEquals(successor,status());
+        previews.stop(new Action("emergency","mc.stop","body",10,Map.of()));
+        assertEquals("authority_revoked",act(Map.of("op","status")).code());
     }
 
     @Test void invalidConsentDoesNotReadTerrainAndHiddenOrUnloadedCellsAreUnknown() {
