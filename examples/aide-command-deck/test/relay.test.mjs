@@ -33,8 +33,9 @@ test('frontend-first startup waits for backend before admitting real bridge hell
   backend.send(JSON.stringify({auth:{token}}));
   await wait(()=>bridge.ready && relay.ready);
   assert.equal(hellos,1);assert.equal(bridge.thread,'shared');
-  const pending=relay.request('chat.history');
-  backend.close();await assert.rejects(pending,/disconnected/);
+  const pending=Array.from({length:64},()=>relay.request('chat.history').catch(e=>e));
+  assert.throws(()=>relay.request('chat.send',{text:'unsent'}),/capacity/);
+  backend.close();for(const outcome of await Promise.all(pending))assert.match(outcome.message,/disconnected/);
 });
 test('authenticated local relay shares real bridge thread for UI and mc.heard, intercepts >64KiB history', {timeout:20000},async t=>{
   const server=createServer();await once(server.listen(0,'127.0.0.1'),'listening');
@@ -82,5 +83,5 @@ test('authenticated local relay shares real bridge thread for UI and mc.heard, i
   const bad=new WebSocket(`${origin.replace('http','ws')}/v2/workspaces/${workspace}/aide/2/frontend`,'aide.2');
   await once(bad,'open');bad.send(JSON.stringify({auth:{token:'wrong'}}));
   assert.equal((await once(bad,'close'))[0],1008);
-  await assert.rejects(relay.request('hello'),/Only shared-thread/);
+  assert.throws(()=>relay.request('hello'),/Only shared-thread/);
 });

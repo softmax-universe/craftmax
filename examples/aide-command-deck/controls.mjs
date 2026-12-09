@@ -25,10 +25,21 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
     chat:text=>admit('chat.send',{text,context:{body,owner}}),
     cancel:()=>admit('chat.cancel',{}),
     history:async()=>{
-      const result = await relay.request('chat.history');
-      if(!sidecar.acceptThread(result.thread))throw Error('Foreign history thread');
-      for(const message of result.messages ?? [])sidecar.notice({method:'chat.message',params:{thread:result.thread,message}});
-      return result;
+      let after_seq=0,result,messages=[];
+      for(let page=0;page<1000;page++) {
+        result = await relay.request('chat.history',{after_seq,limit:200});
+        if(!sidecar.acceptThread(result.thread))throw Error('Foreign history thread');
+        const batch=result.messages ?? [];
+        messages=[...messages,...batch].slice(-sidecar.limit);
+        if(!result.more) {
+          for(const message of messages)sidecar.notice({method:'chat.message',params:{thread:result.thread,message}});
+          return {...result,messages};
+        }
+        const next=batch.at(-1)?.seq;
+        if(!Number.isSafeInteger(next) || next<=after_seq)throw Error('History cursor did not advance');
+        after_seq=next;
+      }
+      throw Error('History page limit exceeded');
     },
     action(op,args={}) {
       live();
@@ -49,7 +60,7 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
         const bad=failure(receipt);
         sidecar.emit('action.result',{id,op,receipt,phase,status:bad?'refused':'received',latency_ms:performance.now()-started,direction:'<- Paper'});
         if(bad)sidecar.error({op,receipt});
-        if(op==='mc.query' && receipt.source==='adapter' && receipt.result?.status==='done' &&
+        if(op==='mc.query' && args.what==='inventory' && receipt.source==='adapter' && receipt.result?.status==='done' &&
             bridge.ready && connector.routes.get(body) === route && bridge.epoch === epoch) {
           inventory = {route,epoch,seq:bridge.states.get(body)?.seq ?? -1,value:receipt.result.evidence.inventory ?? receipt.result.evidence};
           sidecar.emit('state.update',{state:projectState(),inventory_at:new Date().toISOString()});

@@ -28,7 +28,7 @@ export class Sidecar {
   constructor(limit = 500) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) throw Error('Invalid buffer limit');
     this.thread = null;
-    this.limit = limit; this.sequence = 0; this.clients = new Set();
+    this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
     this.view = {status:{connected:false,flaps:0},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[]};
   }
   pinThread(thread) {
@@ -70,8 +70,16 @@ export class Sidecar {
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
     v.recent_events = [...v.recent_events,event].slice(-this.limit);
     const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
-    for (const res of this.clients) if (!res.write(frame)) res.destroy();
+    for (const res of this.clients) this.write(res,frame);
     return event;
+  }
+  write(res,frame) {
+    if (res.writableLength + Buffer.byteLength(frame) > 1048576) {res.destroy();return;}
+    if (!res.write(frame) && !this.draining.has(res)) {
+      const timer=setTimeout(()=>{this.draining.delete(res);res.destroy();},5000);
+      this.draining.set(res,timer);
+      res.once('drain',()=>{clearTimeout(timer);this.draining.delete(res);});
+    }
   }
   error(value) {
     const data = typeof value === 'string' ? {message:value} : value;
@@ -80,12 +88,12 @@ export class Sidecar {
   stream(req,res) {
     if (this.clients.size >= 20) {res.writeHead(503);res.end();return;}
     res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache','connection':'keep-alive','x-accel-buffering':'no'});
-    res.write(`retry: 1500\nevent: snapshot\ndata: ${JSON.stringify(this.snapshot())}\n\n`);
+    this.write(res,`retry: 1500\nevent: snapshot\ndata: ${JSON.stringify(this.snapshot())}\n\n`);
     this.clients.add(res);
-    const heartbeat = setInterval(() => {if(!res.write(': heartbeat\n\n')) res.destroy();},15000);
-    res.on('close',()=>{clearInterval(heartbeat);this.clients.delete(res);});
+    const heartbeat = setInterval(() => this.write(res,': heartbeat\n\n'),15000);
+    res.on('close',()=>{clearInterval(heartbeat);clearTimeout(this.draining.get(res));this.draining.delete(res);this.clients.delete(res);});
   }
-  close() {for(const res of this.clients) res.end();this.clients.clear();}
+  close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
 export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,selectHelper,action,getState,getTasks}) {
   if (!origin || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
@@ -98,7 +106,7 @@ export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,s
       // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.
       if (origin && req.headers.host !== new URL(origin).host) throw Error('Foreign host');
       if (req.method === 'GET') {
-        if (path === '/') {res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(html.replace('<script>', '<script id="cm-boot-snapshot" type="application/json">'+JSON.stringify(sidecar.snapshot()).replaceAll('<','\\u003c')+'</script><script>'));}
+        if (path === '/') {res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(html.replace('<script>', () => '<script id="cm-boot-snapshot" type="application/json">'+JSON.stringify(sidecar.snapshot()).replaceAll('<','\\u003c')+'</script><script>'));}
         else if (path === '/api/history') json(200,await history());
         else if (path === '/api/overview') json(200,sidecar.snapshot());
         else if (path === '/api/stream') sidecar.stream(req,res);

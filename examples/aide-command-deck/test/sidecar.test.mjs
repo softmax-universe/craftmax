@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer,request} from 'node:http';
-import {once} from 'node:events';
+import {once,EventEmitter} from 'node:events';
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -49,7 +49,7 @@ test('sanitize redacts quoted JSON and diagnostic credential assignments inside 
 });
 test('GET / boot snapshot escapes </script> and hydrates exact text',async t=>{
   const store=new Sidecar();store.pinThread('craftmax-thread');
-  const evil='</script><script>alert(1)</script>';
+  const evil='</script><script>alert(1)</script> $& $` $\' $$';
   store.emit('chat.message',{id:'1',thread:'craftmax-thread',text:evil});
   const origin=await serve(t,store);
   const html=await fetch(origin).then(r=>r.text());
@@ -79,6 +79,37 @@ test('bounded buffers and lifecycle metrics preserve stopped state',()=>{
   observe({kind:'coglet.status',name:'factory/builder/t1',health:'stopped'});
   observe({kind:'call.result',name:'factory/builder/t1',latency_ms:17,reply:{result:{}}});
   assert.equal(store.snapshot().coglets[0].health,'stopped');assert.equal(store.snapshot().coglets[0].p95_ms,17);
+});
+test('large healthy SSE frames drain; excessive backlog is disconnected',()=>{
+  const store=new Sidecar(),res=new EventEmitter();let destroyed=false;
+  res.writableLength=0;res.write=()=>false;res.destroy=()=>{destroyed=true;};
+  store.write(res,'x'.repeat(100000));assert.equal(destroyed,false);assert.equal(store.draining.size,1);
+  res.emit('drain');assert.equal(store.draining.size,0);
+  res.writableLength=1048576;store.write(res,'overflow');assert.equal(destroyed,true);store.close();
+});
+test('history advances every page, retains recent window and refuses foreign/nonadvancing pages',async()=>{
+  const store=new Sidecar(2);store.pinThread('one');const cursors=[];
+  const relay={request:async(method,p)=>{cursors.push(p.after_seq);return p.after_seq===0?
+    {thread:'one',messages:[{seq:1,text:'old'},{seq:2,text:'middle'}],more:true}:
+    {thread:'one',messages:[{seq:3,text:'recent'}],more:false};}};
+  const controls=deckControls({sidecar:store,relay});
+  assert.deepEqual((await controls.history()).messages.map(m=>m.seq),[2,3]);
+  assert.deepEqual(cursors,[0,2]);assert.deepEqual(store.snapshot().chat.map(m=>m.text),['middle','recent']);
+  relay.request=async()=>({thread:'other',messages:[],more:false});await assert.rejects(controls.history(),/Foreign/);
+  relay.request=async()=>({thread:'one',messages:[],more:true});await assert.rejects(controls.history(),/did not advance/);
+});
+test('local chat refusal reaches HTTP without claiming admission; noninventory query cannot overwrite inventory',async t=>{
+  const store=new Sidecar();store.pinThread('one');let finish;
+  const old={body:'h',seq:1,data:{inventory:['dirt']}};
+  const bridge={ready:true,bodies:new Map([['h',{owner:{player:'p'}}]]),states:new Map([['h',old]])};
+  const connector={routes:new Map([['h',{}]]),act:()=>new Promise(r=>{finish=r;})};
+  const relay={ready:true,request:()=>{throw Error('Chat request capacity reached');}};
+  const controls=deckControls({sidecar:store,relay,connector,bridge,body:'h',owner:'p'});
+  const origin=await serve(t,store,controls);
+  const response=await fetch(origin+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:'keep draft'})});
+  assert.equal(response.status,400);assert.equal((await response.json()).accepted,undefined);
+  controls.action('mc.query',{what:'nearby'});finish({source:'adapter',result:{status:'done',evidence:{nearby:['stone']}}});
+  await new Promise(r=>setImmediate(r));assert.deepEqual(controls.projectState().data.inventory,['dirt']);
 });
 test('chat admission <15ms and direct action admission <50ms with pending turns/receipts',async t=>{
   const store=new Sidecar();store.pinThread('thread');

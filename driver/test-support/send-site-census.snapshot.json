@@ -14469,9 +14469,9 @@
   },
   "examples/aide-command-deck/controls.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "d9868ec2f406545cb71a752d722c36a5ccc55b3b6641dc145e7aee084bbd7e96",
-    "callsSignature": "a9d1137625eb0b5cef46e64d494816224df52812464a1b7cc890ed63a704993e",
-    "callCount": 52,
+    "executableSignature": "52527554ebbf1dcac2dded184a3f34df1454bbc5a983cf9042165e2a61f09168",
+    "callsSignature": "a1e4ae0cac065b62fcec4f4220d7beec7b5bd57fa94360727a7718cbe84fd183",
+    "callCount": 57,
     "sendSites": [
       {
         "context": "<module>/deckControls/admit",
@@ -14480,10 +14480,10 @@
         "signature": "bd8493117363d935862caab1597ace108ae67234e4e3872b1d1e2aefdf4544fe"
       },
       {
-        "context": "<module>/deckControls/result",
+        "context": "<module>/deckControls",
         "callee": "relay.request",
         "type": "CallExpression",
-        "signature": "691a3071aa284e5c8defeeb605705f9cf0372446cf04d3d374a1a74730d812ab"
+        "signature": "d762580cd8beef81f345b5bc323274a4a6280718ced0843e8997264fe0c56d5f"
       },
       {
         "context": "<module>/deckControls/terminal",
@@ -14536,9 +14536,9 @@
   },
   "examples/aide-command-deck/relay.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "eaac9914e0233d1b444329fbea1c0f33628c2a9fb27be2a3dac83a927b91c781",
-    "callsSignature": "ecab44a0fc8f3c880c75765158da0fc31e97a78115963cdfc2d221793ceea50a",
-    "callCount": 83,
+    "executableSignature": "ccfa301cd81d4c104109bce6bd728381f939a83a8c09aa534449b2e1843f811a",
+    "callsSignature": "7d083ee372dfb9ec0170201f09622acae0db9ac526fb95211374db3ef80fea6b",
+    "callCount": 79,
     "sendSites": [
       {
         "context": "<module>/localRelay/send",
@@ -14705,27 +14705,33 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "387964945650c538cc4cf9baad67aed73e7a0ba9d3c6b7b8482fdc1b5876d243",
-    "callsSignature": "b634bf33bfc033490f9be30a040169cb4dbdc2a344672a67934fade59b6fa43e",
-    "callCount": 156,
+    "executableSignature": "58b0c4b55b88c4a79a5966daedfa906d1d40b5ea3f67429330e181217e4ab26c",
+    "callsSignature": "570e4994d0f0040253735342cc97e1372f495a9f4108df20fa9e58d3de9cc585",
+    "callCount": 172,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",
+        "callee": "this.write",
+        "type": "CallExpression",
+        "signature": "714d346e78db23f2878177c70e30b1a1ba40b8e5b71aa382622a40401dc6f13d"
+      },
+      {
+        "context": "<module>/Sidecar/write",
         "callee": "res.write",
         "type": "CallExpression",
         "signature": "eeb0b8cbf4666f48115ba769e2b78e67cffbb9f06feeab70b8f752fd9c8af3fa"
       },
       {
         "context": "<module>/Sidecar/stream",
-        "callee": "res.write",
+        "callee": "this.write",
         "type": "CallExpression",
-        "signature": "e915e19a06f7cc19a2b96247bd787b896311e7bdd337e62cf00195b21d97b379"
+        "signature": "054fc2208deba71c5cf4bff57ef242aee305e6a2f941dc212f29c2d0415bdfaa"
       },
       {
         "context": "<module>/Sidecar/stream/heartbeat",
-        "callee": "res.write",
+        "callee": "this.write",
         "type": "CallExpression",
-        "signature": "15cde37bed923b724e6f6fe4e9e306f4d44cbac2c79e4faeb5d2f7d3bf516c0f"
+        "signature": "2fd689b4b381113db242247fde6327c0725c3e1ce28cd215174188a076472442"
       }
     ],
     "imports": [

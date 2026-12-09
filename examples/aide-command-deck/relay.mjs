@@ -88,16 +88,19 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
   return {
     notices, get ready() {return !!backend && !!frontend && !!thread;}, get thread() {return thread;},
     request(method, params = {}) {
-      if (!['chat.send','chat.cancel','chat.history'].includes(method)) return Promise.reject(Error('Only shared-thread chat RPCs allowed'));
-      if (!backend || !frontend || !thread || closed) return Promise.reject(Error('CraftMax conversation not ready'));
-      if (pending.size >= 64) return Promise.reject(Error('Chat request capacity reached'));
+      if (!['chat.send','chat.cancel','chat.history'].includes(method)) throw Error('Only shared-thread chat RPCs allowed');
+      if (!backend || !frontend || !thread || closed) throw Error('CraftMax conversation not ready');
+      if (pending.size >= 64) throw Error('Chat request capacity reached');
       const id = 'deck:'+randomUUID();
-      return new Promise((resolve,reject) => {
-        const timer = setTimeout(() => {pending.delete(id);reject(Error('Chat RPC timed out; do not replay'));},timeoutMs);
-        pending.set(id,{resolve,reject,timer});
-        try {send(backend,{frontend_id:frontendId,message:{jsonrpc:'2.0',id,method,params}});}
-        catch(e) {clearTimeout(timer);pending.delete(id);reject(e);}
-      });
+      let resolve,reject;
+      const completion=new Promise((yes,no)=>{resolve=yes;reject=no;});
+      const timer = setTimeout(() => {pending.delete(id);reject(Error('Chat RPC timed out; do not replay'));},timeoutMs);
+      pending.set(id,{resolve,reject,timer});
+      // Local refusal must be synchronous so HTTP never claims admission for
+      // an unsent frame. Only outcomes of admitted RPCs use the promise.
+      try {send(backend,{frontend_id:frontendId,message:{jsonrpc:'2.0',id,method,params}});}
+      catch(e) {clearTimeout(timer);pending.delete(id);throw e;}
+      return completion;
     },
     close() {closed = true;rejectPending();for(const ws of sockets.clients)ws.terminate();sockets.close();},
   };
