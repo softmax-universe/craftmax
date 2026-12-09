@@ -95,6 +95,15 @@ for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','exa
     assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
   });
 
+test('recorded Pi transport is fixture-only and cannot enter a product host',()=>{
+  const file='connector/paper/deck-recorded-pi.mjs';
+  assert.equal(census.modules.get(file)?.classification,'fixture-only');
+  assert(!census.reachable.has(file));
+  assert(reviewed[file], 'missing recorded transport inventory');
+  const changed=mutate({[host]:`import '../../${file}';`});
+  assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+});
+
 test('Command Deck stays inventoried and product-unreachable even after snapshot refresh',()=>{
   for(const name of ['run','controls','relay','sidecar','ui','factory']) {
     const file=`examples/aide-command-deck/${name}.mjs`;

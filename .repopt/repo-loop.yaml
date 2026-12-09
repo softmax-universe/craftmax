@@ -9,8 +9,8 @@ merge_command: "gh pr merge --squash"
 
 concurrency:
   min: 1
-  default: 8
-  max: 12
+  default: 12
+  max: 32
   merge_queue_backpressure_limit: 10
   red_main_cap: 3
 
@@ -163,6 +163,7 @@ roles:
     unsteered_bundle: true
   accelerate:
     prompt: ".repopt/roles/accelerate.md"
+    cadence_minutes: 360
   retro:
     prompt: ".repopt/roles/retro.md"
     commit_cadence: 10
