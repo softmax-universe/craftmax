@@ -630,6 +630,16 @@ class NativePortTest {
         var schemas=com.softmax.craftmax.adapter.wire.Schemas.load(); var codec=new com.softmax.craftmax.adapter.wire.Codec(schemas);
         var emitted=new ArrayList<com.fasterxml.jackson.databind.JsonNode>();
         doAnswer(i->{ emitted.add(codec.event(i.getArgument(0),1,1,body.helper.id(),i.getArgument(2))); return null; }).when(observed).emit(eq("mc.heard"),eq(body),anyMap());
+        // Available chunk reads must not escape through ServerLevel#getBlockState,
+        // even for the legacy hit material after the collider traversal completes.
+        var loaded=level.getChunkSource().getChunkNow(0,0);
+        when(loaded.getBlockState(any(BlockPos.class))).thenAnswer(i->{
+            BlockPos p=i.getArgument(0);
+            if(p.equals(new BlockPos(1,65,0)))return Blocks.SHORT_GRASS.defaultBlockState();
+            if(p.equals(new BlockPos(0,65,0)))return Blocks.STONE.defaultBlockState();
+            return Blocks.AIR.defaultBlockState();
+        });
+        clearInvocations(level);
         observed.heard(player,"Pip, move that block"); assertEquals(1,emitted.size());
         var params=emitted.getFirst().path("params");
         assertTrue(schemas.validate("events/mc.heard.json",params).isEmpty(),params.toString());
@@ -637,6 +647,7 @@ class NativePortTest {
         assertFalse(params.at("/data/looking_at").has("pos"));
         assertEquals("minecraft:short_grass",params.at("/data/owner_snapshot/looking_at/block").asText());
         verify(level,never()).clip(any());
+        verify(level,never()).getBlockState(any(BlockPos.class));
     }
     @Test void nativeThreadGuardRejectsOffThreadMutation() {
         when(runtime.server.isSameThread()).thenReturn(false);

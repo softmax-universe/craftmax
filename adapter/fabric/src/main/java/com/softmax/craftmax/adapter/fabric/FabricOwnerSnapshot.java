@@ -106,7 +106,7 @@ final class FabricOwnerSnapshot {
         @Override public int getMinY() { return level.getMinY(); }
     }
     private static Map<String,Object> xyz(Vec3 p) {return Map.of("x",p.x,"y",p.y,"z",p.z);}
-    private static Map<String,Object> block(ServerPlayer player,BlockPos p) {
+    static Map<String,Object> block(ServerPlayer player,BlockPos p) {
         Map<String,Object> result=new LinkedHashMap<>(FabricBody.pos(p));
         result.put("block",FabricBody.blockId(new LoadedBlocks((ServerLevel)player.level()).getBlockState(p)));return result;
     }

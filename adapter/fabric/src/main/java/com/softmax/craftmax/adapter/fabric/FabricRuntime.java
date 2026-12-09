@@ -297,9 +297,7 @@ final class FabricRuntime implements ActionHandler {
         var ray=FabricOwnerSnapshot.trace(player,net.minecraft.world.level.ClipContext.Block.COLLIDER,
             net.minecraft.world.phys.shapes.CollisionContext.of(player));
         if(ray.hit()==null) return null;
-        var p=ray.hit().getBlockPos();
-        Map<String,Object> result=new LinkedHashMap<>(FabricBody.pos(p));
-        result.put("block",FabricBody.blockId(player.level().getBlockState(p))); return result;
+        return FabricOwnerSnapshot.block(player,ray.hit().getBlockPos());
     }
     void heard(ServerPlayer player,String text) {
         heard(player,null,text);
