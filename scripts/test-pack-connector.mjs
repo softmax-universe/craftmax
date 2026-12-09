@@ -28,6 +28,10 @@ try {
     if (!gateway.Gateway || !registration({routes:new Map()}).guide) throw Error('missing exports');
     console.log('consumer imports PASS (no gateway listeners started)');
   `], { cwd: dir, stdio: 'inherit', timeout: 15_000 });
+  execFileSync(process.execPath, ['--input-type=module', '-'], {
+    cwd: dir, input: "await import('craftmax-connector/gateway'); console.log('stdin import PASS')\n",
+    stdio: ['pipe', 'inherit', 'inherit'], timeout: 15_000,
+  });
   assert.equal(lstatSync(path.join(dir, 'node_modules/craftmax-connector/node_modules/@softmax/craftmax-client')).isSymbolicLink(), false);
   const adapter = path.join(dir, 'adapter');
   mkdirSync(adapter);

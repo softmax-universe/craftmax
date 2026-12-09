@@ -452,4 +452,7 @@ async function main() {
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { server.close(); gateway.stop(); process.exit(0) })
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) await main()
+// npm bin entry points are symlinks; stdin/eval entry points need not be files.
+let entry
+try { entry = process.argv[1] && realpathSync(process.argv[1]) } catch {}
+if (entry === fileURLToPath(import.meta.url)) await main()
