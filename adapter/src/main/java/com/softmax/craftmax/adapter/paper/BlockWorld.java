@@ -65,6 +65,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         Location at=e instanceof LivingEntity living ? living.getEyeLocation() : e.getLocation().add(0,e.getHeight()/2,0);
         return visible(at,null,16);
     }
+    private boolean creative() { return plugin.getConfig().getBoolean("creative-helper", false); }
     private double reach() { return Math.max(0.1,Math.min(4,plugin.getConfig().getDouble("reach",4))); }
     private Block support(Action a, Block b) {
         String face=(String)a.args().getOrDefault("face","side");
@@ -92,6 +93,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(!claimed.test(b.getLocation())) return "not_in_claim";
         if(entity.getLocation().distanceSquared(center)>reach()*reach() || !visible(center,b,reach())) return "out_of_reach";
         Player p=owner.get();
+        if (!plugin.getConfig().getBoolean("require-owner-online", true) && p == null) return null;
         return p==null || !p.getWorld().equals(entity.getWorld()) ? "no_owner_online" : null;
     }
     // A restrictive reference-adapter guard, not a hidden-block observation.
@@ -114,26 +116,35 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(entity.getLocation().distanceSquared(center)>reach()*reach() || !visible(center,b,reach())) return "out_of_reach";
         if(original!=null && !snapshot(a).equals(original)) return "target_changed";
         ItemStack h=hand();
+        boolean creativeMode = creative();
         if(a.op().equals("mc.dig")) {
             if(a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(block(a))) return "target_changed";
-            if(!simple(b.getType()) || protectedLog(b)) return "unbreakable";
-            if(HelperInventory.receive(inventory.snapshot(),new ItemStack(b.getType()),1)!=1) return "inventory_full";
+            if(creativeMode) {
+                if(b.getType().isAir() || b.getType()==Material.BEDROCK || b.getState() instanceof TileState) return "unbreakable";
+            } else {
+                if(!simple(b.getType()) || protectedLog(b)) return "unbreakable";
+                if(HelperInventory.receive(inventory.snapshot(),new ItemStack(b.getType()),1)!=1) return "inventory_full";
+            }
         } else {
             Material requested=Material.matchMaterial((String)a.args().get("block"));
             boolean sapling=requested!=null && Set.of(Material.OAK_SAPLING,Material.SPRUCE_SAPLING,
                 Material.BIRCH_SAPLING,Material.JUNGLE_SAPLING,Material.ACACIA_SAPLING,
                 Material.DARK_OAK_SAPLING,Material.CHERRY_SAPLING).contains(requested);
-            if(requested==null || (!simple(requested) && !sapling)) return "no_item";
-            if(HelperInventory.find(inventory.snapshot(),requested,true)<0) return "no_item";
+            if(creativeMode) {
+                if(requested==null || !requested.isBlock() || requested.isAir()) return "no_item";
+            } else {
+                if(requested==null || (!simple(requested) && !sapling)) return "no_item";
+                if(HelperInventory.find(inventory.snapshot(),requested,true)<0) return "no_item";
+            }
             if(!b.getType().isAir()) return "occupied";
             if(sapling && (!a.args().getOrDefault("face","top").equals("top") || !Set.of(
                 Material.DIRT,Material.GRASS_BLOCK,Material.PODZOL,Material.MOSS_BLOCK,Material.ROOTED_DIRT)
                 .contains(b.getRelative(BlockFace.DOWN).getType()))) return "no_support";
             BoundingBox box=new BoundingBox(b.getX(),b.getY(),b.getZ(),b.getX()+1,b.getY()+1,b.getZ()+1);
             if(entity.getWorld().getNearbyEntities(box,e->e.getBoundingBox().overlaps(box)).size()>0) return "occupied";
-            if(support(a,b)==null) return "no_support";
+            if(!creativeMode && support(a,b)==null) return "no_support";
         }
-        if(owner.get()==null) return "no_owner_online";
+        if(owner.get()==null && plugin.getConfig().getBoolean("require-owner-online", true)) return "no_owner_online";
         return null;
     }
     public long breakMillis(Action a) {
@@ -171,37 +182,45 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(refusal!=null) return new Result("failed","interrupted",refusal,Map.of());
         Block b=at(a); Player p=owner.get();
         boolean dig=a.op().equals("mc.dig");
+        boolean creativeMode = creative();
         ItemStack[] before=inventory.snapshot(), observed=HelperInventory.cloneSlots(before); BlockState old=b.getState();
-        ItemStack used=dig?new ItemStack(b.getType()):before[HelperInventory.find(before,Material.matchMaterial((String)a.args().get("block")),true)].clone();
         Material material=dig ? Material.AIR : Material.matchMaterial((String)a.args().get("block"));
-        if(dig) {
-            BlockBreakEvent event=new BlockBreakEvent(b,p); event.setDropItems(false); event.setExpToDrop(0);
-            Bukkit.getPluginManager().callEvent(event);
-            if(event.isCancelled()) return new Result("failed","interrupted","protection refused",Map.of());
-        } else {
-            // Normal placement listeners inspect the proposed block during their callback.
-            transaction.commit(()->applyType(b,material));
-            var proposed=b.getBlockData();
-            BlockPlaceEvent event=new BlockPlaceEvent(b,old,support(a,b),used,p,true,EquipmentSlot.HAND);
-            try { Bukkit.getPluginManager().callEvent(event); }
-            finally {
-                // Never restore over an identical foreign replacement: value
-                // equality is not the original server observation.
-                transaction.requireValid();
-                if(b.getBlockData().equals(proposed)) transaction.commit(()->restore(old));
+        ItemStack used=dig ? new ItemStack(b.getType())
+            : (creativeMode ? new ItemStack(material, 1) : before[HelperInventory.find(before, material, true)].clone());
+        if(p != null) {
+            if(dig) {
+                BlockBreakEvent event=new BlockBreakEvent(b,p); event.setDropItems(false); event.setExpToDrop(0);
+                Bukkit.getPluginManager().callEvent(event);
+                if(event.isCancelled()) return new Result("failed","interrupted","protection refused",Map.of());
+            } else {
+                // Normal placement listeners inspect the proposed block during their callback.
+                Block against = support(a, b);
+                if (against == null) against = b.getRelative(BlockFace.DOWN);
+                transaction.commit(()->applyType(b,material));
+                var proposed=b.getBlockData();
+                BlockPlaceEvent event=new BlockPlaceEvent(b,old,against,used,p,true,EquipmentSlot.HAND);
+                try { Bukkit.getPluginManager().callEvent(event); }
+                finally {
+                    // Equality cannot restore authority over a foreign replacement.
+                    transaction.requireValid();
+                    if(b.getBlockData().equals(proposed)) transaction.commit(()->restore(old));
+                }
+                if(event.isCancelled() || !event.canBuild()) return new Result("failed","interrupted","protection refused",Map.of());
             }
-            if(event.isCancelled() || !event.canBuild()) return new Result("failed","interrupted","protection refused",Map.of());
         }
         // Protection callbacks can move the owner/body, edit claims, blocks or the hand.
         refusal=check(a,original);
         if(!active.getAsBoolean() || !entity.isValid() || refusal!=null || !Arrays.equals(before,inventory.snapshot())) return new Result("failed","interrupted","world changed during callback",Map.of());
-        if(dig) HelperInventory.receive(before,new ItemStack(old.getType()),1);
-        else HelperInventory.remove(before,used,1);
-        HelperInventory.Prepared prepared=inventory.prepare(before);
-        if(!active.getAsBoolean() || !entity.isValid() || check(a,original)!=null || !Arrays.equals(observed,inventory.snapshot()))
-            return new Result("failed","interrupted","world changed during preparation",Map.of());
-        inventory.commitNative(prepared,transaction,()->applyType(b,material));
-        inventory.publishEquipment();
+        if(creativeMode) transaction.commit(()->applyType(b,material));
+        else {
+            if(dig) HelperInventory.receive(before,new ItemStack(old.getType()),1);
+            else HelperInventory.remove(before,used,1);
+            HelperInventory.Prepared prepared=inventory.prepare(before);
+            if(!active.getAsBoolean() || !entity.isValid() || check(a,original)!=null || !Arrays.equals(observed,inventory.snapshot()))
+                return new Result("failed","interrupted","world changed during preparation",Map.of());
+            inventory.commitNative(prepared,transaction,()->applyType(b,material));
+            inventory.publishEquipment();
+        }
         rememberMutation(b);
         // Vanilla equipment detection ignores count-only differences. Publish the actual
         // hand so the independent client agrees with inventory/state even on 63 -> 64.
@@ -396,8 +415,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(a.op().equals("mc.torch")) {
             List<Block> nearby=survivalNearby(active);
             if(!active.getAsBoolean()) return null;
+            boolean creativeMode = creative();
             ItemStack[] before=inventory.snapshot(); int slot=HelperInventory.find(before,Material.TORCH,true);
-            if(slot<0) return survivalRefusal("missing_materials");
+            if(!creativeMode && slot<0) return survivalRefusal("missing_materials");
             if(!Boolean.TRUE.equals(a.args().get("force")) && nearby.stream().anyMatch(b->b.getType()==Material.TORCH || b.getType()==Material.WALL_TORCH))
                 return new Result("done","lit","visible torch already nearby",Map.of("placed",false));
             Location feet=entity.getLocation();
@@ -408,7 +428,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                 BoundingBox box=new BoundingBox(b.getX(),b.getY(),b.getZ(),b.getX()+1,b.getY()+1,b.getZ()+1);
                 if(!entity.getWorld().getNearbyEntities(box,e->e.getBoundingBox().overlaps(box)).isEmpty()) continue;
                 var floorData=floor.getBlockData();
-                ItemStack[] after=HelperInventory.cloneSlots(before); HelperInventory.remove(after,new ItemStack(Material.TORCH),1);
+                ItemStack[] after=HelperInventory.cloneSlots(before);
+                if(!creativeMode) HelperInventory.remove(after,new ItemStack(Material.TORCH),1);
                 String refusal=survivalChange(transaction,b,Material.TORCH.createBlockData(),new ItemStack(Material.TORCH),before,after,false,
                     ()->active.getAsBoolean() && survivalBlock(floor.getX(),floor.getY(),floor.getZ(),active)!=null && floor.getBlockData().equals(floorData) &&
                         entity.getWorld().getNearbyEntities(box,e->e.getBoundingBox().overlaps(box)).isEmpty());

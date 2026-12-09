@@ -96,6 +96,42 @@ class BlockCustodyTest {
         verify(block,times(1)).setType(Material.DIRT,false); // own preview only
         verify(old,never()).update(anyBoolean(),anyBoolean()); verify(equipment,never()).setItemInMainHand(any());
     }
+    private void creativeDig() {
+        plugin.getConfig().set("creative-helper",true);
+        type.set(supportType); data.set(dirt); when(old.getType()).thenReturn(Material.STONE);
+        doAnswer(i->{fixture.store();type.set(airType);data.set(air);return null;}).when(block).setType(Material.AIR,false);
+    }
+    private Action dig() { return new Action("dig","mc.dig","h_pip",10,Map.of("x",0,"y",64,"z",1)); }
+    @Test void creativeDigConsumesReceiptWithoutWritingEquipmentOrPreparingStock() {
+        creativeDig(); Object before=inventory.custodyReceipt();
+        doAnswer(i->{assertTrue(inventory.resumeCustody(before),"callback must not borrow native permit");return null;}).when(plugins).callEvent(any());
+        try(var constructed=mockConstruction(ItemStack.class)) {
+            assertEquals("broken",port.commit(dig(),"minecraft:dirt",()->true).code());
+        }
+        verify(block).setType(Material.AIR,false); verify(equipment,never()).setItemInMainHand(any());
+        assertSame(item,hand.get()); assertFalse(inventory.resumeCustody(before));
+        assertTrue(inventory.resumeCustody(inventory.custodyReceipt()));
+    }
+    @Test void ownerOptionalCreativeDigStillUsesOriginalCustodyWithoutProtectionCallback() {
+        creativeDig(); plugin.getConfig().set("require-owner-online",false);
+        port=new BlockWorld(plugin,body,inventory,()->null,l->true,UUID::toString,id->"adult",null,null,null);
+        Object before=inventory.custodyReceipt();
+        try(var constructed=mockConstruction(ItemStack.class)) {
+            assertEquals("broken",port.commit(dig(),"minecraft:dirt",()->true).code());
+        }
+        verify(plugins,never()).callEvent(any()); verify(block).setType(Material.AIR,false);
+        verify(equipment,never()).setItemInMainHand(any()); assertSame(item,hand.get());
+        assertFalse(inventory.resumeCustody(before)); assertTrue(inventory.resumeCustody(inventory.custodyReceipt()));
+    }
+    @Test void creativeForeignCallbackCannotRefreshWorldOnlyFinalCommit() {
+        creativeDig(); Object before=inventory.custodyReceipt();
+        doAnswer(i->{fixture.foreignIdenticalStore();return null;}).when(plugins).callEvent(any());
+        try(var constructed=mockConstruction(ItemStack.class)) {
+            assertEquals("interrupted",port.commit(dig(),"minecraft:dirt",()->true).code());
+        }
+        verify(block,never()).setType(Material.AIR,false); verify(equipment,never()).setItemInMainHand(any());
+        assertFalse(inventory.resumeCustody(before));
+    }
     @Test void cancellationRestoresOnlyUnderOwnFreshlyAdvancedReceipt() {
         doAnswer(i->{((BlockPlaceEvent)i.getArgument(0)).setCancelled(true);return null;}).when(plugins).callEvent(any());
         assertEquals("interrupted",port.commit(place,"minecraft:air",()->true).code());

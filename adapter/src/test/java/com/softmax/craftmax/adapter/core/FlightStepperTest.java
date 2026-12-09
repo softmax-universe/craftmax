@@ -55,4 +55,19 @@ class FlightStepperTest {
 		assertEquals(FlightStepper.Phase.ARRIVED, s.phase());
 		assertEquals(here, s.step(here, p -> false));
 	}
+
+	@Test void descendsAroundPillarBlockingDirectPath() {
+		// Solid 1x1 pillar at x in [0,1), z in [10,11), y in [77,92) — exact tower scenario.
+		FlightStepper.Collider pillar = p -> {
+			if (p.y() < 77) return true;
+			double h = 0.175;
+			return p.x() + h > 0 && p.x() - h < 1 && p.z() + h > 10 && p.z() - h < 11 && p.y() < 92 && p.y() + 0.6 > 77;
+		};
+		Vec3 start = new Vec3(0.5, 92.2, 10.5);
+		Vec3 target = new Vec3(0.5, 84.0, 10.5);
+		FlightStepper s = new FlightStepper(target, SPEED, 1.5, 60);
+		Vec3[] end = new Vec3[1];
+		assertEquals(FlightStepper.Phase.ARRIVED, run(s, start, pillar, 200, end));
+		assertTrue(end[0].distance(target) <= 1.5);
+	}
 }
