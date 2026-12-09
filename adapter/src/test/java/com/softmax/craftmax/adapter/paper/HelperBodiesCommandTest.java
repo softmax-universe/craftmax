@@ -122,6 +122,31 @@ class HelperBodiesCommandTest {
         helpers.handle(new Action("other-world","mc.query",body,5,Map.of("what","owner")),result::set);
         assertNull(result.get().evidence().get("owner_snapshot"));
     }
+    @Test @SuppressWarnings("unchecked") void coalescedOwnerQuitJoinRetainsPresenceEpochWithoutStoppingAwayWork() throws Exception {
+        var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String id=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        Object body=((Map<String,Object>)field(helpers,"bodies")).get(id);
+        when(owner.isOnline()).thenReturn(true);when(owner.getWorld()).thenReturn(world);
+        bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        var chunk=mock(Chunk.class);when(chunk.getWorld()).thenReturn(world);when(world.getChunkAt(any(Location.class))).thenReturn(chunk);
+        when(spawned.getFirst().getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
+        var endpoint=mock(Endpoint.class);when(endpoint.connected(any())).thenReturn(true);when(endpoint.statePerSMax()).thenReturn(1);
+        field(helpers,"endpoint",endpoint);field(helpers,"connection",new Object());
+        var now=new java.util.concurrent.atomic.AtomicLong();field(body,"stateCadence",new com.softmax.craftmax.adapter.core.StateCadence(now::get));
+        when(spawned.getFirst().getEyeLocation()).thenReturn(new Location(world,0,78,0));
+        var events=new ArrayList<Map<String,Object>>();
+        doAnswer(c->{events.add(c.getArgument(2));return null;}).when(endpoint).event(eq("mc.state"),eq(id),anyMap());
+        var publish=HelperBodies.class.getDeclaredMethod("state",body.getClass());publish.setAccessible(true);
+        publish.invoke(helpers,body);assertEquals(1,events.size());
+        String epoch=(String)((Map<?,?>)events.getFirst().get("owner")).get("presence_epoch");assertNotNull(epoch);
+        var quit=mock(org.bukkit.event.player.PlayerQuitEvent.class);when(quit.getPlayer()).thenReturn(owner);helpers.quit(quit);
+        var join=mock(org.bukkit.event.player.PlayerJoinEvent.class);when(join.getPlayer()).thenReturn(owner);helpers.joined(join);
+        assertEquals(1,events.size(),"quit/join are coalesced by the existing limiter");
+        now.set(1_000_000_000L);publish.invoke(helpers,body);assertEquals(2,events.size());
+        Map<?,?> returned=(Map<?,?>)events.getLast().get("owner");assertEquals(true,returned.get("online"));
+        assertNotEquals(epoch,returned.get("presence_epoch"));
+        verify(endpoint,never()).event(eq("body.stopped"),anyString(),anyMap());
+    }
     @Test void queuedChatCannotCrossRuntimeReplacementOrOfflineToOnline() throws Exception {
         when(owner.isOnline()).thenReturn(true);when(owner.getWorld()).thenReturn(world);
         var chunk=mock(Chunk.class);when(chunk.getWorld()).thenReturn(world);when(world.getChunkAt(any(Location.class))).thenReturn(chunk);

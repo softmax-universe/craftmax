@@ -747,7 +747,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (voice != null) voice.unpair(event.getPlayer().getUniqueId());
         clearSelection(event.getPlayer());
         for (Body b : bodies.values()) if (b.owner.equals(event.getPlayer().getUniqueId())) {
-            b.actor = event.getPlayer();
+            b.actor = event.getPlayer(); b.presenceEpoch = UUID.randomUUID().toString();
             b.away.left(b.runner.activeId() != null);
             String refusal = b.workRefusal();
             if (refusal != null) b.runner.cancel(refusal);
@@ -823,7 +823,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private final class Body implements BodyPort {
         final String id, name;
         final UUID owner;
-        String stopEpoch = UUID.randomUUID().toString();
+        String stopEpoch = UUID.randomUUID().toString(), presenceEpoch = UUID.randomUUID().toString();
         final Mob entity;
         final HelperInventory inventory;
         final GolemVisual visual;
@@ -960,7 +960,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             Map<String, Object> ownerState = new LinkedHashMap<>(); ownerState.put("player", ownerId()); ownerState.put("online", away.online()); ownerState.put("away_work", away.setting());
             ownerState.put("delegates", delegation.roster(owner,HelperBodies.this::playerId));
             ownerState.put("delegation_epoch", delegation.epoch(owner));
-            ownerState.put("stop_epoch", stopEpoch);
+            ownerState.put("stop_epoch", stopEpoch); ownerState.put("presence_epoch", presenceEpoch);
             // Task-only state also skips entity visibility scans: a nearby owner
             // would otherwise be sampled through visible(Entity)'s eye lookup.
             boolean observe = observeOwner && retainChunk();
