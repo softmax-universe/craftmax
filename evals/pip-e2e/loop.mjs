@@ -114,8 +114,8 @@ export function bindEvidence(card,evidence) {
           ? null:canonical(item,field)]));
     return value;
   };
-  const observationsByRun=canonical({...evidence,scenarios:[]});
-  observationsByRun.scenarios=evidence.scenarios.map(scenario=>{
+  const observationsByRun=canonical(Array.isArray(evidence.scenarios)?{...evidence,scenarios:[]}:evidence);
+  if(Array.isArray(evidence.scenarios))observationsByRun.scenarios=evidence.scenarios.map(scenario=>{
     names.clear();
     return canonical(scenario);
   });
