@@ -116,6 +116,45 @@ test('online owner with away off sees the actual clear task, not an away-mode bl
   assert.equal(b.states.get(bodyId(1)).activity,undefined);
 });
 
+test('recorded pip come here needs only mc_state; wrong target retries without owner denial', async t => {
+  const { createModelPort, recordedBackend } = await import('../../minds/model-port/index.js');
+  const { followRequest } = await import('./owner-follow-recording.mjs');
+  const { r, e, b } = await setup(t);
+  const owner = example('body.appeared').params.data.owner.player;
+  // The consumer never pulls/subscribes to body_appeared or mc_bodies.
+  event(e, 'mc.state', p => { p.data.owner.player = owner; });
+  await until(() => b.states.has(bodyId(1)));
+  const state = (await r.request('pull', { sensor: 'mc_state' })).result.value.bodies[0];
+  assert.equal(state.data.owner.player, owner);
+  e.respond = (ws, m) => {
+    assert.equal(validateMessage('to_adapter', m).ok, true);
+    const target = m.params.args.player ?? owner;
+    const result = target === owner
+      ? { status: 'done', code: 'deadline_reached', note: '', evidence: { pos: state.data.pos } }
+      : { status: 'rejected', code: 'not_in_claim', note: "supplied player ID is not this body's owner", evidence: {} };
+    ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }));
+  };
+  const port = createModelPort({ backend: recordedBackend({ directory: new URL('./recordings/owner-follow/', import.meta.url) }) });
+  const replay = async rejection => {
+    const reply = await port.dispatch({ kind: 'llm.complete', correlation_id: 'come', payload: followRequest(state, rejection) });
+    assert.ok(reply.payload.reply, JSON.stringify(reply));
+    assert.equal(reply.payload.reply.actuator, 'mc_follow');
+    return r.request('act', reply.payload.reply);
+  };
+  assert.equal((await replay(null)).result.result.result.status, 'done');
+  await new Promise(resolve => setTimeout(resolve, 250));
+  const wrong = await r.request('act', { actuator: 'mc_follow', args: { body: bodyId(1), player: 'p_wrongid', dist: 3, seconds: 1 } });
+  const rejection = wrong.result.result.result;
+  assert.equal(rejection.code, 'not_in_claim');
+  await new Promise(resolve => setTimeout(resolve, 250));
+  assert.equal((await replay(rejection)).result.result.result.status, 'done');
+  assert.deepEqual(e.applications.map(m => m.method), ['mc.follow', 'mc.follow', 'mc.follow']);
+  assert.equal(e.applications[0].params.args.player, undefined, 'default owner needs no ID');
+  assert.equal(e.applications[2].params.args.player, owner, 'retry uses observed real owner');
+  assert.ok(!e.applications.some(m => m.method === 'mc.reply'), 'no owner-denial chat');
+});
+
+
 test('mc_recipe is local, read-only, available without bodies, and uses normal duplicate-ID custody', async t => {
   const { r, e, c, b } = await setup(t);
   const before = e.applications.length;

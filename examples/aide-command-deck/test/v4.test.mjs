@@ -1,0 +1,30 @@
+// Opt-in current coworld-neutral v4 Controller/message-router, no model or Paper required.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync,rmSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {endpoint,bodyId} from '../../../connector/test/endpoint.mjs';
+import {launch} from '../run.mjs';
+const harness=process.env.AIDE2_HARNESS_V4;
+test('real v4 workspace launcher: one craftmax conversation for deck and mc.heard',{skip:!harness,timeout:30000},async t=>{
+  const {workspace}=await import(pathToFileURL(join(resolve(harness),'controller/test/workspace.mjs')));
+  const directory=workspace(['message-router']);
+  t.after(()=>rmSync(directory,{recursive:true,force:true}));
+  const e=await endpoint(t),owner=JSON.parse(readFileSync(new URL('../../../spec/v0.1/examples/valid/event.body.appeared.json',import.meta.url))).message.params.data.owner.player;
+  const tokenFile=join(directory,'adapter.token');writeFileSync(tokenFile,e.config.token,{mode:0o600});
+  const runtime=await launch({AIDE2_HARNESS_V4:harness,AIDE_WORKSPACE:directory,CRAFTMAX_BODY:bodyId(1),CRAFTMAX_OWNER:owner,ADAPTER_TOKEN_FILE:tokenFile,ADAPTER_URL:e.config.url,COMMAND_DECK_PORT:'0'});
+  t.after(()=>runtime.close());
+  const wait=async f=>{const end=Date.now()+15000;while(!await f()){if(Date.now()>end)throw Error('Timed out');await new Promise(r=>setTimeout(r,10));}};
+  await wait(()=>runtime.bridge.ready && runtime.bridge.bodies.size===1);
+  const post=text=>fetch(runtime.origin+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text})}).then(r=>r.json());
+  assert.equal((await post('deck first')).accepted,true);
+  runtime.bridge.connector.emit('notification',{server:e.config.id,message:{method:'mc.heard',params:{body:bodyId(1),at:Date.now(),data:{player:owner,text:'owner in game'}}}});
+  await wait(()=>runtime.sidecar.snapshot().chat.length>=2);
+  const history=await fetch(runtime.origin+'/api/history').then(r=>r.json());
+  assert.equal(history.thread,runtime.bridge.thread);
+  assert.ok(history.messages.some(m=>m.text==='deck first'));
+  assert.ok(history.messages.some(m=>m.text==='owner in game'));
+  assert.equal(new Set(runtime.sidecar.snapshot().chat.map(m=>m.thread)).size,1);
+  assert.equal(runtime.bridge.ready,true);
+});
