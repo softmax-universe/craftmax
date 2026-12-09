@@ -1,4 +1,5 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
+- Neutral-harness acceptance: run CraftMax-owned forbidden-identifier mutants and recorded-Pi Paper follow/goto/stop/build; admission or scripted decisions alone are not physical success or model-grounding proof.
 - Usage: `minds/model-port/USAGE.md`; verify snapshot-model costs, no nested double count or reasoning double charge, unknown != zero, timer-only summary, zero/stale/in-flight presence fences, and packaged sidecar logging with read-only cwd.
 - Product AIDE2 proof: distinguish admission ACK from frontend.answered terminal receipt; compare original journal SDK envelope and exercise kill/EOF. Public relay/session tests are not private-backend/Paper acceptance.
 
@@ -34,6 +35,8 @@
 - Table crafting needs real Vec3 activation and native menu layout/reopen tests; reject held-item/sneak authority after look. Interrupted opened menus require permanent native retirement unless the pinned lexical craft continuation is independently reconciled; actual cursor/grid return alone is insufficient.
 - Village: require recorded alternation/memory, late-reply interruption, product gate/drop custody and graph rejection of disposable hosts. Privacy stories need a no-click socket window, clicker positive control, real shown/audit match and nearby silence. Finite selection is not unconstrained prose; synthetic receipts are not Paper proof.
 
+
+- Command Deck: test real bridge shared frontend for deck/mc.heard, >64KiB internal-history interception, foreign-thread busy/message rejection and escaped boot JSON. Local admission timing is not model/Paper latency.
 
 ## Contract and partner boundaries
 

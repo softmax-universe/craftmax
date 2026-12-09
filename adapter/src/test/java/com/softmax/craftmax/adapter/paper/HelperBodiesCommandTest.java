@@ -384,6 +384,30 @@ class HelperBodiesCommandTest {
         verify(runner, times(1)).submit(any(), any());
     }
 
+    @Test @SuppressWarnings("unchecked")
+    void stateRetainsAuthoritativeOwnerIdWhenOfflineAndUnobserved() throws Exception {
+        HelperBodies helpers=new HelperBodies(plugin);
+        command(helpers,owner,"spawn","Pip");
+        var equipment=mock(org.bukkit.inventory.EntityEquipment.class);
+        when(spawned.getFirst().getEquipment()).thenReturn(equipment);
+        var bodiesField=HelperBodies.class.getDeclaredField("bodies"); bodiesField.setAccessible(true);
+        Object body=((Map<String,Object>)bodiesField.get(helpers)).values().iterator().next();
+        var stateMethod=body.getClass().getDeclaredMethod("state"); stateMethod.setAccessible(true);
+        var ownerId=HelperBodies.class.getDeclaredMethod("playerId",UUID.class); ownerId.setAccessible(true);
+        var state=(Map<String,Object>)stateMethod.invoke(body);
+        var ownerState=(Map<String,Object>)state.get("owner");
+        assertEquals(ownerId.invoke(helpers,owner.getUniqueId()),ownerState.get("player"));
+        assertTrue(((String)ownerState.get("player")).matches("p_[0-9a-f]{64}"));
+        assertEquals(false,ownerState.get("online"));
+        assertFalse(ownerState.containsKey("pos"));
+    }
+
+    @Test void gotoHudUsesOwnerDescriptionForOmittedTarget() {
+        assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of())));
+        assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("player","p_owner"))));
+        assertEquals("Moving to (1, 80, 2)",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("x",1,"y",80,"z",2))));
+    }
+
     @Test void invalidNonPositiveCapsFailBeforeSpawning() {
         for (int cap : List.of(0, -1)) {
             config.set("max-helpers-per-owner", cap);

@@ -83,6 +83,19 @@ class NativePortTest {
         when(level.getEntitiesOfClass(eq(net.minecraft.world.entity.item.ItemEntity.class),any(AABB.class))).thenReturn(List.of(item));
         return item;
     }
+    @Test @SuppressWarnings("unchecked")
+    void stateRetainsAuthoritativeOwnerIdOnlineAndOfflineWithoutVisiblePosition() {
+        doReturn(false).when(body).visible(any(),any(),anyDouble());
+        doReturn(List.of()).when(body).scan(anyInt(),anyInt());
+        doReturn(List.of()).when(body).entities();
+        var online=(Map<String,Object>)body.state().get("owner");
+        assertEquals(runtime.state.playerId(body.helper.owner()),online.get("player"));
+        assertEquals(true,online.get("online")); assertFalse(online.containsKey("pos"));
+        doReturn(null).when(body).owner();
+        var offline=(Map<String,Object>)body.state().get("owner");
+        assertEquals(online.get("player"),offline.get("player"));
+        assertEquals(false,offline.get("online")); assertFalse(offline.containsKey("pos"));
+    }
     @Test void entityLoadOfAlreadyPublishedBodyPreservesItsRunnerAndSelection() {
         when(entity.getUUID()).thenReturn(body.helper.entity());
         runtime.state.helpers.put(body.helper.id(),body.helper);
