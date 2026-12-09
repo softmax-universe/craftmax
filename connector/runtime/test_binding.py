@@ -209,7 +209,6 @@ class RuntimeTests(unittest.TestCase):
     def test_fractional_selected_events_cross_authenticated_sdk_and_node_ws(self):
         # Same real-process diagnostic path as attachment 698, now positive for
         # schema-valid fractional hp. Synthetic endpoint, NOT Paper acceptance.
-        from aide_shim import Binding, event_to_aide
         self.connect()
         messages = []
         expected_payloads = []
@@ -224,14 +223,13 @@ class RuntimeTests(unittest.TestCase):
             self.control(type='wire', message=wire)
             observation = self.receive('event')
             self.assertEqual(observation['kind'], 'mc.state')
-            messages.append(event_to_aide(Binding(COGLET, 'numbers', {}),
-                            dict(type='event', body=observation), str(seq)))
+            messages.append(dict(type='event', body=observation))
         relay = subprocess.run(['node', str(HERE / 'numbers_ws_fixture.mjs')],
                                input=json.dumps(messages), text=True, capture_output=True, timeout=10)
         self.assertEqual(relay.returncode, 0, relay.stderr)
         delivered = json.loads(relay.stdout)
-        self.assertEqual([m['params']['data']['message']['body']['payload'] for m in delivered], expected_payloads)
-        self.assertEqual([m['params']['data']['message']['body']['payload']['hp'] for m in delivered],
+        self.assertEqual([m['body']['payload'] for m in delivered], expected_payloads)
+        self.assertEqual([m['body']['payload']['hp'] for m in delivered],
                          [19.5, 19.333333333333332, 0.1, 20])
         self.assertNotIn('__craftmax_decimal_v1__', relay.stdout)
 

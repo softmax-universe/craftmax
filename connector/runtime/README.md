@@ -192,25 +192,41 @@ game field. An original object owning that marker key is escaped as
 `{marker:{object:[[key, encodedValue], ...]}}`, then reconstructed exactly once;
 even literal marker-shaped data and `__proto__` keys remain data, not tags/code.
 
-`event-numbers.mjs` inverts ONLY selected game-event payloads inside the existing
-authenticated AIDE `surface.event` envelope, BEFORE Node sends it on the backend
-WebSocket. It joins coefficient digits and exponent into decimal text and calls
-`Number` once; multiplying floating-point limbs/exponents would lose bits (and
-underflow subnormals). Controls, scope, action arguments/outcomes and game-server
-WebSockets never use this inverse. The existing test backend relay calls it; the
-future product supervisor MUST also call it with its configured selected kinds.
-The final image includes both codecs but still does not include that supervisor.
-Raw surface consumers must explicitly implement this documented private carriage.
+`event-numbers.mjs` inverts ONLY selected game-event payloads. The shipped
+AIDE 2 0.6.0 product backend (`product/backend.mjs`) calls `unpackEvent` for its
+selected kinds after the authenticated surface session, before AIDE 2 delivery.
+It joins coefficient digits and exponent into decimal text and calls `Number`
+once; multiplying floating-point limbs/exponents would lose bits (and underflow
+subnormals). Controls, action arguments/outcomes and game-server WebSockets never
+use this inverse. Raw surface consumers must implement this private carriage.
 
 Malformed markers, nonfinite values, unsupported JSON types and excessive depth
-fail closed. Existing SDK frame/depth bounds and shim JSON-safe checks are not
-relaxed. There is no schema change, rounding, omission, replay or new authority.
+fail closed. Existing SDK frame/depth bounds and live session JSON-safe checks
+are unchanged. There is no schema change, rounding, omission, replay or authority.
 
 Verification: `python -m unittest discover -s connector/runtime -p 'test_*.py' -v`
-includes the real UID/PID-authenticated binding -> AF_UNIX SDK -> unchanged shim
--> Node inverse -> actual local WebSocket receiver, with schema-valid hp 19.5,
-19.333333333333332, 0.1 and integer 20. Whole payloads must match. Four additional
-Python tests cover 2,011 exact binary64 round trips, marker collisions, unchanged
-integers, bounds and unsafe-integer refusal. `node --test connector/test/event-numbers.test.mjs`
-adds six decoder/scope/malformed-marker/depth/relay-latch/EOF-exit checks. Synthetic game endpoint
-diagnostics are NOT Paper stories, complete-service smoke or mid-job upgrades.
+includes the real UID/PID-authenticated binding -> AF_UNIX SDK -> Node inverse ->
+actual local WebSocket receiver, with schema-valid hp 19.5, 19.333333333333332,
+0.1 and integer 20. Whole payloads must match. Python tests cover 2,011 exact
+binary64 round trips, marker collisions, unchanged integers and bounds.
+`node --test connector/test/event-numbers.test.mjs` covers exact decoding,
+malformed markers, unsafe integers and depth. Product session/backend tests
+separately cover fail-closed transport and terminal receipt custody. Synthetic
+endpoint diagnostics are NOT Paper stories or mid-job upgrades.
+
+## AIDE 2 and retained native guest acceptance
+
+The AIDE 1.0.0 shim and its private harness fixtures are removed. Current AIDE
+integration is exclusively [AIDE 2 0.6.0](../README.md#aide-2-app-bridge), through
+`connector/aide2.mjs`; shipped product instructions live in
+[`ops/image/PRODUCT.md`](../../ops/image/PRODUCT.md).
+
+The independent [native/WAMR guest](guest-fixture/README.md) and
+`paper.test.mjs` remain: after building that pinned guest, installing dependencies
+and starting an owned disposable Paper with `demo/server.sh`, load its environment
+and run `node --test connector/runtime/paper.test.mjs`. Optional
+`CRAFTMAX_RUNTIME_CAPTURE=/absolute/new-guest.json` captures current source hashes,
+actual durable outcomes, adapter audit and owner/RCON views. There is no AIDE
+backend selector. The existing `test_binding.py`, `test_adapter_kill.py` and
+`test_host_turn.py` retain binding, adapter-origin kill and lease-turn coverage;
+no SDK/vendor pin, `spec/v0.1` schema or endpoint watchdog changes are needed.

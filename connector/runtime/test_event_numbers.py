@@ -10,7 +10,8 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from event_numbers import MARKER, pack_event
-from aide_shim import snapshot
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'vendor'))
+from coglet_surface.codec import encode_profile, decode_profile
 
 HERE = Path(__file__).resolve().parent
 
@@ -22,7 +23,7 @@ class EventNumberTests(unittest.TestCase):
             f"import {{unpackEvent}} from {json.dumps(module)}; let raw=''; "
             "for await (const c of process.stdin) raw+=c; "
             "console.log(JSON.stringify(unpackEvent(JSON.parse(raw))));"],
-            input=json.dumps(snapshot(pack_event(value))), text=True, capture_output=True, timeout=10)
+            input=json.dumps(decode_profile(encode_profile(pack_event(value)))), text=True, capture_output=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
 
@@ -62,9 +63,6 @@ class EventNumberTests(unittest.TestCase):
             nested = [nested]
         with self.assertRaises(ValueError):
             pack_event(nested)
-        # Existing shim safe-integer policy is not relaxed by this carriage.
-        with self.assertRaises(ValueError):
-            snapshot(pack_event({'hp': 2**53}))
 
 
 if __name__ == '__main__':

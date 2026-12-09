@@ -184,7 +184,7 @@ block move through both pinned AIDE/bubblewrap and an actual shim-free
 coglet-runtime/WAMR guest, with durable receipts and owner/RCON/audit agreement.
 Adapter-origin kill fences the active AIDE session in50,309us and reaps its
 policy group in277,243us in the retained reference run. No production/fleet SLA;
-see [shim scope and evidence](../../../connector/runtime/aide-shim.md).
+see [AIDE 2 0.6.0 scope and historical evidence](../../ideas/aide-shim.md).
 
 
 The separate endpoint transport and authenticated coglet surface-0.1 runtime
