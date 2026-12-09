@@ -282,6 +282,15 @@ export class Connector extends EventEmitter {
     clearTimeout(p.timer);
     const result = { id, ...outcome };
     if (outcome.source === 'adapter') this.#actionObservations.set(result, p.observation);
+    // The reserved stop slot cannot bypass the adapter's own rolling limits.
+    // A refused safety stop is not physical quiescence: retire this transport,
+    // whose close cancels its tasks, before publishing the refusal. Never replay
+    // the stop or ordinary pending work. Other helpers on this endpoint also
+    // lose their route and must reconcile on a fresh connection.
+    if (p.safetyStop && outcome.source !== 'local' &&
+        !(outcome.result?.status === 'done' && outcome.result.code === 'stopped')) {
+      this.#disconnect(s, true);
+    }
     p.resolve(result);
     queueMicrotask(() => this.#completeDrain(s));
   }
@@ -315,11 +324,12 @@ export class Connector extends EventEmitter {
   /** No hidden queue or replay. Pacing rejection means nothing was sent.
    * Each call receives a fresh transport ID; caller correlations belong to the host.
    */
-  async act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, admit = () => true } = {}) {
+  async act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, admit = () => true, safetyStop = false } = {}) {
     const route = this.routes.get(body);
     const s = this.servers.get(route?.server);
     const id = `action-${randomUUID()}`;
     const refuse = (code) => ({ id, source: 'local', result: local(code) });
+    if (typeof admit !== 'function' || typeof safetyStop !== 'boolean' || safetyStop && op !== 'mc.stop') return refuse('bad_args');
     if (!this.running || !s?.ready || route.generation !== s.generation) return refuse('disconnected');
     if (s.draining) return refuse('draining');
     if (trace) {
@@ -354,6 +364,8 @@ export class Connector extends EventEmitter {
       // Expire absent helpers too; admission memory is bounded by recent sends,
       // not every helper ever seen during a long-lived connection.
       for (const [key, next] of s.bodyNext) if (at >= next) s.bodyNext.delete(key);
+      // One reserved stop slot per routed body, not an unbounded pacing bypass.
+      if (safetyStop && op === 'mc.stop') return [...s.pending.values()].some(p=>p.op==='mc.stop' && p.observation?.body===body);
       return s.pending.size >= this.options.maxPending ||
         at - s.lastSend < s.connectionGap || at < (s.bodyNext.get(body) ?? -Infinity);
     };
@@ -363,20 +375,28 @@ export class Connector extends EventEmitter {
       if (paced()) return Promise.resolve(refuse('paced'));
       const ws = s.ws;
       const admission = s.admission = Symbol();
+      let finalAdmission;
       // Both host hooks can reenter. No callbacks may follow final admission.
       try {
         this.#log(s, 'to_adapter', msg);
+        // Restrictive host fence only; it cannot bypass schema, route, text or
+        // adapter authorization. Text context must be checked after this hook,
+        // since even an approving hook may have revoked text availability.
+        finalAdmission = admit();
+        if (finalAdmission !== true && typeof finalAdmission !== 'function') return Promise.resolve(refuse('authority_revoked'));
         if (verify && !verify()) return Promise.resolve(refuse('text_suppressed'));
-        if (admit() !== true) return Promise.resolve(refuse('authority_revoked'));
       } catch {
         this.#disconnect(s, true, ws);
         return Promise.resolve(refuse('disconnected'));
       }
       if (!this.running || s.ws !== ws || !s.ready || s.draining || this.routes.get(body) !== route) return Promise.resolve(refuse('disconnected'));
       if (s.admission !== admission || paced()) return Promise.resolve(refuse('paced'));
+      // A prepared admission may supply a callback-free custody predicate. Run
+      // it after text lookups and injected clocks, immediately before send custody.
+      if (typeof finalAdmission === 'function' && finalAdmission() !== true) return Promise.resolve(refuse('host_action_superseded'));
       return new Promise((resolve) => {
         const timer = setTimeout(() => this.#disconnect(s, true, ws), deadline_s * 1000 + this.options.resultGraceMs);
-        s.pending.set(id, { op, body, route, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
+        s.pending.set(id, { op, safetyStop, body, route, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
         try {
           // No host callback follows final admission. This is a send attempt, not
           // proof of delivery; only a received adapter result confirms it.

@@ -54,7 +54,7 @@ const fixtureTools = new Set([
 
   'connector/runtime/paper_echo.mjs', 'connector/runtime/kill_echo.mjs',
 ]);
-const legacy = new Set(['minds/memory/index.js', 'minds/memory/recovery.js', 'minds/away/runtime.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']);
+const legacy = new Set(['minds/memory/index.js', 'minds/memory/recovery.js', 'minds/memory/custody.js', 'connector/reference/job-custody.mjs', 'minds/away/runtime.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']);
 const pureDirs = ['minds/core/', 'minds/programs/', 'minds/instructions/', 'minds/replies/', 'minds/menu/', 'minds/basement-owner/', 'minds/basement-mesh/'];
 const pureExceptions = new Set(['minds/programs/measure.js']);
 export function classification(file) {

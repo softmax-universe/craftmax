@@ -49,7 +49,8 @@ test('village voice ingress is reviewed and cannot acquire disposable fixture ca
 
 test('hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable', () => {
   for (const file of ['driver/test-support/fixture-client.mjs', 'driver/conformance/talk.test.mjs',
-    'connector/runtime/fixture.mjs', 'connector/runtime/paper_echo.mjs', 'minds/memory/index.js', 'minds/memory/recovery.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']) {
+    'connector/runtime/fixture.mjs', 'connector/runtime/paper_echo.mjs', 'minds/memory/index.js', 'minds/memory/recovery.js',
+    'minds/memory/custody.js', 'connector/reference/job-custody.mjs', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']) {
     const module = census.modules.get(file);
     assert(module, `missing ${file}`);
     assert(['fixture-only', 'legacy-callback'].includes(module.classification));
