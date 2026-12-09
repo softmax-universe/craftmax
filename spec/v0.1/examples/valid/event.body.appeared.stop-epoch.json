@@ -1,0 +1,44 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "body.appeared",
+    "params": {
+      "seq": 1,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "kind": "allay",
+        "name": "[AI] Pip",
+        "owner": {
+          "player": "p_19c2b04d",
+          "data_class": "adult",
+          "online": true,
+          "away_work": "off",
+          "stop_epoch": "4e37da7e-133d-48da-8dcc-b64a649bc044"
+        },
+        "pos": {
+          "x": 8,
+          "y": 78,
+          "z": 8
+        },
+        "capabilities": {
+          "moves": "fly",
+          "inventory_stacks": 1,
+          "ops": [
+            "mc.goto",
+            "mc.follow",
+            "mc.dig",
+            "mc.place",
+            "mc.query",
+            "mc.stop",
+            "mc.reply"
+          ],
+          "handoff": false,
+          "data_class": true
+        }
+      }
+    }
+  }
+}

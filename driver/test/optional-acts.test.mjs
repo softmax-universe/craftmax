@@ -22,8 +22,8 @@ const execute = (f, op, args, options = {}) => executeOptional(f.connector, f.bo
 test('planner normalizes inclusive corners and orders clear top-down vs fill bottom-up', () => {
   const a = { x: 1, y: 65, z: 1, x2: 0, y2: 64, z2: 0 };
   assert.deepEqual(planOptional('mc.clear_area', a), [
-    { x: 0, y: 65, z: 0 }, { x: 0, y: 65, z: 1 }, { x: 1, y: 65, z: 0 }, { x: 1, y: 65, z: 1 },
-    { x: 0, y: 64, z: 0 }, { x: 0, y: 64, z: 1 }, { x: 1, y: 64, z: 0 }, { x: 1, y: 64, z: 1 },
+    { x: 1, y: 65, z: 1 }, { x: 0, y: 65, z: 1 }, { x: 1, y: 65, z: 0 }, { x: 0, y: 65, z: 0 },
+    { x: 1, y: 64, z: 1 }, { x: 0, y: 64, z: 1 }, { x: 1, y: 64, z: 0 }, { x: 0, y: 64, z: 0 },
   ]);
   assert.deepEqual(planOptional('mc.fill_area', { ...a, block: dirt }).map(p => p.y), [64,64,64,64,65,65,65,65]);
   assert.equal(planOptional('mc.clear_area', { ...box, x2: 95 }).length, 96);

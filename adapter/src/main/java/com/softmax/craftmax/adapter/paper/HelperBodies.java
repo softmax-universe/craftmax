@@ -133,13 +133,18 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             public void chosen(String id, String job, Map<String,Object> params) {
                 Body b = bodies.get(id);
                 if (b == null || !valid(id, b.owner)) return;
-                Map<String,Object> data = grounding(b); data.put("job", job); data.put("params", params);
+                Map<String,Object> data = PlayerGrounding.capture(b.player(), b.ownerId(), dataClass(b.owner)); data.put("job", job); data.put("params", params);
                 if (b.region != null) { data.put("region", b.region.wire()); b.region = null; }
                 emit("menu.chosen", b, data);
             }
             public void stop(String id) {
                 Body b = bodies.get(id);
-                if (b != null) { if (previews!=null) previews.cancel(id); b.clearSelection(); b.runner.cancel("stopped"); state(b); }
+                if (b == null) return;
+                if (previews!=null) previews.cancel(id);
+                b.clearSelection(); b.stopEpoch = UUID.randomUUID().toString();
+                // Fence the controller before cancellation can deliver its task receipt.
+                emit("body.stopped", b, Map.of("reason", "owner_stop", "stop_epoch", b.stopEpoch));
+                b.runner.cancel("stopped"); state(b);
             }
         });
         villagers = new AiVillagers(plugin, moderator, this::playerId, this::dataClass, id -> !kills.killed(id) && auditHealthy());
@@ -228,6 +233,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             Files.move(temporary, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) { throw new IllegalStateException("cannot save kill switches", e); }
     }
+    private int claimRadius() { return Math.max(8, Math.min(64, plugin.getConfig().getInt("claim-radius", 8))); }
     private String playerId(UUID uuid) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(playerKey, "HmacSHA256"));
@@ -301,7 +307,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         caps.put("ops", advertisedOps(b)); caps.put("handoff", mesh != null); caps.put("data_class", true);
         if (plugin.getConfig().getBoolean("creative-helper", false)) caps.put("creative", true);
         emit("body.appeared", b, Map.of("kind", b.kind(), "name", "[AI] " + b.name,
-            "owner", Map.of("player", b.ownerId(), "data_class", dataClass(b.owner), "online", b.away.online(), "away_work", b.away.setting(), "delegates", delegation.roster(b.owner,this::playerId), "delegation_epoch", delegation.epoch(b.owner)), "pos", b.wirePos(),
+            "owner", Map.of("player", b.ownerId(), "data_class", dataClass(b.owner), "online", b.away.online(), "away_work", b.away.setting(), "delegates", delegation.roster(b.owner,this::playerId), "delegation_epoch", delegation.epoch(b.owner), "stop_epoch", b.stopEpoch), "pos", b.wirePos(),
             "capabilities", caps));
     }
     private void state(Body b) {
@@ -586,7 +592,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 Location l = player.getLocation(); String path = "claims." + player.getUniqueId();
                 index.set(path + ".world", l.getWorld().getUID().toString());
                 index.set(path + ".x", l.getBlockX()); index.set(path + ".z", l.getBlockZ()); save();
-                player.sendMessage("helper: claimed 16 x 16 plot");
+                int width = 2 * claimRadius();
+                player.sendMessage("helper: claimed " + width + " x " + width + " plot");
             }
             case "spawn", "spawn-team" -> {
                 if (!opening.allows(player.getUniqueId())) { player.sendMessage("helper: switched_off"); break; }
@@ -742,17 +749,6 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
     }
     private static RegionSelection.Point point(Location l) { return new RegionSelection.Point(l.getBlockX(), l.getBlockY(), l.getBlockZ()); }
-    private Map<String, Object> grounding(Body b) {
-        Player p = b.player();
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("player", b.ownerId()); data.put("data_class", dataClass(b.owner));
-        data.put("owner_pos", point(p.getLocation()).wire());
-        var ray = p.rayTraceBlocks(6, FluidCollisionMode.NEVER);
-        var hit = ray == null ? null : ray.getHitBlock();
-        Map<String, Object> looking = hit == null ? null : new LinkedHashMap<>(point(hit.getLocation()).wire());
-        if (looking != null) looking.put("block", hit.getType().getKey().toString());
-        data.put("looking_at", looking); return data;
-    }
     @EventHandler public void quit(org.bukkit.event.player.PlayerQuitEvent event) {
         if (voice != null) voice.unpair(event.getPlayer().getUniqueId());
         clearSelection(event.getPlayer());
@@ -785,7 +781,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             event.setCancelled(true); // Both hands: never give/take an item through vanilla interaction.
             if (event.getHand() == EquipmentSlot.HAND && b.owner.equals(event.getPlayer().getUniqueId()) && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy()) {
                 if (connection == null) resting(b);
-                else emit("mc.clicked", b, grounding(b));
+                else emit("mc.clicked", b, PlayerGrounding.capture(b.player(), b.ownerId(), dataClass(b.owner)));
             }
             return;
         }
@@ -816,7 +812,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             // Fixed adapter-owned text only. Do not retain the utterance or an
             // interaction for a future connection, even when this is a whisper.
             if (connection == null) { resting(b); continue; }
-            Map<String, Object> data = grounding(b); data.put("text", bounded);
+            Map<String, Object> data = PlayerGrounding.capture(b.player(), b.ownerId(), dataClass(b.owner)); data.put("text", bounded);
             Player speaker = Bukkit.getPlayer(owner);
             if (speaker == null || !speaker.getWorld().equals(b.entity.getWorld())) continue;
             data.put("player", playerId(owner));
@@ -838,6 +834,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private final class Body implements BodyPort {
         final String id, name;
         final UUID owner;
+        String stopEpoch = UUID.randomUUID().toString();
         final Mob entity;
         final HelperInventory inventory;
         final GolemVisual visual;
@@ -866,8 +863,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             String path = "claims." + owner; World w = entity.getWorld();
             if (!w.getUID().toString().equals(index.getString(path + ".world"))) return null;
             int x = index.getInt(path + ".x"), z = index.getInt(path + ".z");
-            return new RegionSelection.Box(new RegionSelection.Point(x-8, w.getMinHeight(), z-8),
-                new RegionSelection.Point(x+7, w.getMaxHeight()-1, z+7));
+            int r = claimRadius();
+            return new RegionSelection.Box(new RegionSelection.Point(x-r, w.getMinHeight(), z-r),
+                new RegionSelection.Point(x+r-1, w.getMaxHeight()-1, z+r-1));
         }
         Body(String id, UUID owner, String name, Mob entity) {
             this.id = id; this.owner = owner; this.name = name; this.entity = entity; anchor = entity.getLocation();
@@ -932,7 +930,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (!entity.getWorld().getUID().toString().equals(index.getString(path + ".world"))) return false;
             int x = index.getInt(path + ".x"), z = index.getInt(path + ".z");
             int margin = away.online() ? plugin.getConfig().getInt("roam-margin", 16) : 0;
-            return to.x() >= x-8-margin && to.x() < x+8+margin && to.z() >= z-8-margin && to.z() < z+8+margin
+            int r = claimRadius();
+            return to.x() >= x-r-margin && to.x() < x+r+margin && to.z() >= z-r-margin && to.z() < z+r+margin
                 && to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight();
         }
         public boolean claimedBlock(AreaWork.Cell cell) {
@@ -940,9 +939,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             return cell.y() >= w.getMinHeight() && cell.y() < w.getMaxHeight()
                 && claimed(new Location(w, cell.x(), cell.y(), cell.z()));
         }
-        @Override public int maxAreaCells() {
-            return AreaWork.cellLimit(plugin.getConfig().getInt("area-max-cells", AreaWork.MAX_CELLS));
-        }
+        @Override public int maxAreaCells() { return AreaWork.cellLimit(plugin.getConfig().getInt("area-max-cells", AreaWork.MAX_CELLS)); }
         public BlockWork.Port blocks() { return blockWorld; }
         public SurvivalWork.Port survival() { return blockWorld; }
         public RecipeWork.Port recipes() { return new RecipeWorld(entity, inventory, this::protectionActor, this::claimed); }
@@ -954,7 +951,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             String path = "claims." + owner;
             if (!l.getWorld().getUID().toString().equals(index.getString(path + ".world"))) return false;
             int x=index.getInt(path+".x"), z=index.getInt(path+".z");
-            return l.getBlockX()>=x-8 && l.getBlockX()<x+8 && l.getBlockZ()>=z-8 && l.getBlockZ()<z+8;
+            int r = claimRadius();
+            return l.getBlockX()>=x-r && l.getBlockX()<x+r && l.getBlockZ()>=z-r && l.getBlockZ()<z+r;
         }
         Map<String, Object> wirePos() { return TaskRunner.pos(position()); }
         Map<String, Object> state() {
@@ -964,6 +962,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             Map<String, Object> ownerState = new LinkedHashMap<>(); ownerState.put("player", ownerId()); ownerState.put("online", away.online()); ownerState.put("away_work", away.setting());
             ownerState.put("delegates", delegation.roster(owner,HelperBodies.this::playerId));
             ownerState.put("delegation_epoch", delegation.epoch(owner));
+            ownerState.put("stop_epoch", stopEpoch);
             boolean observe = retainChunk();
             Vec3 op = ownerPosition();
             if (observe && op != null && blockWorld.visible(player())) ownerState.put("pos", TaskRunner.pos(op));

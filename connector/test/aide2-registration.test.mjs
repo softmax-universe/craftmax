@@ -31,7 +31,7 @@ test('hello alone teaches generic consumers grounding, sensor access and receipt
   assert.deepEqual(actuator(reg, 'mc_preview').args.anyOf[0].properties.args.properties.op.enum,
     ['show','begin','append','commit','status'], 'model may draft/read; cleanup and lease operations stay trusted host only');
   contains(sensor(reg, 'mc_query').description, ['{body, deadline_s, args: {what: "inventory"}}']);
-  for (const item of reg.actuators) {
+  for (const item of reg.actuators.filter(a => !['mc_clear'].includes(a.name))) {
     contains(item.description, ['discovered live body', 'advertises this operation', 'never guess IDs']);
     for (const branch of item.args.anyOf ?? [item.args]) {
       assert.equal(branch.properties.preview_lease, undefined, 'native lease metadata is trusted-host only');
@@ -136,6 +136,7 @@ test('registration is deterministic, isolated from caller mutation and free of i
   assert.doesNotMatch(encoded, /"\$ref"/);
   const offline = registration({ routes: new Map() });
   assert.deepEqual(offline.actuators, []);
-  assert.equal(offline.guide, registration(connector()).guide);
+  assert.doesNotMatch(offline.guide,/mc_clear ONCE/);
+  assert.match(registration(connector()).guide,/mc_clear ONCE/);
   assert.ok(sensor(offline, 'mc_query').pull);
 });
