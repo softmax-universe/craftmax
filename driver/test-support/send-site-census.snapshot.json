@@ -17605,7 +17605,7 @@
   },
   "minds/model-port/usage.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "5f8973c8b0a95d53ce993aa04e323f6f0b4ba1d50029e26eb59a5f388bda4011",
+    "executableSignature": "2f63ea79c948d64fcb321e022061ca1ade50967e815edc99b64b5d20fb413178",
     "callsSignature": "5fb5b21803a5aca24aad88d378ee46f98ec483d60d2fad9eeda21f711cdd7ef9",
     "callCount": 53,
     "sendSites": [],
