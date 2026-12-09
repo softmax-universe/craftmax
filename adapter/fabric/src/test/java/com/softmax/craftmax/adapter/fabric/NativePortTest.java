@@ -578,7 +578,7 @@ class NativePortTest {
             net.minecraft.world.level.ClipContext ray=i.getArgument(0);
             assertEquals(player.getEyePosition(),ray.getFrom());
             assertEquals(player.getEyePosition().add(-6,0,0),ray.getTo());
-            assertTrue(ray.getBlockShape(Blocks.TALL_GRASS.defaultBlockState(),level,target).isEmpty());
+            assertFalse(ray.getBlockShape(Blocks.TALL_GRASS.defaultBlockState(),level,target).isEmpty());
             assertTrue(ray.getFluidShape(net.minecraft.world.level.material.Fluids.WATER.defaultFluidState(),level,target).isEmpty());
             return new BlockHitResult(new net.minecraft.world.phys.Vec3(1,64,0),net.minecraft.core.Direction.UP,target,false);
         });
