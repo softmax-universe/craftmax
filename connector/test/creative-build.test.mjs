@@ -121,6 +121,21 @@ test('saturated Stop preserves failed reply IDs but permits bounded fresh recove
   const count=e.applications.length;assert.deepEqual(await relay.request('act',params,'failed-stop'),failed);
   assert.deepEqual(await relay.request('act',params,'fresh-stop'),recovered);assert.equal(e.applications.length,count);
 });
+test('internal material barrier carries exact preview lease while explicit Stop never does',async t=>{
+  const lease='12345678-1234-1234-1234-123456789012';
+  const {start,w,b,e,relay}=await setup(t,{approve:()=>({previewLease:lease,context:contextFor(placements),valid:()=>true})});
+  const deliver=w.deliver;let refused=false;
+  w.deliver=async(a,...rest)=>{
+    if(a.kind==='mc.take'&&!refused){refused=true;w.stock['minecraft:oak_planks']=0;w.stock['minecraft:stone']=0;
+      return {source:'adapter',id:'empty',result:{status:'rejected',code:'no_item',note:'',evidence:{}}};}
+    return deliver(a,...rest);
+  };
+  const r=(await start()).result.result;
+  await until(()=>b.builds.status({body,job_id:r.job_id}).status==='waiting-material');
+  const internal=e.applications.filter(a=>a.method==='mc.stop');assert.equal(internal.length,1);assert.equal(internal[0].params.preview_lease,lease);
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});assert.equal(stopped.result.result.result.code,'stopped');
+  const explicit=e.applications.filter(a=>a.method==='mc.stop').at(-1);assert.equal(explicit.params.preview_lease,undefined);
+});
 test('route replacement invalidates approval lease and no pending continuation crosses generations',async t=>{
   const {start,w,b,e,c}=await setup(t);w.stock['minecraft:oak_planks']=0;
   const r=(await start()).result.result;await until(()=>b.builds.status({body,job_id:r.job_id}).status==='waiting-material');

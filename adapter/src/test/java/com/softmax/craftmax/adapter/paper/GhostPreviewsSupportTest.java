@@ -22,6 +22,7 @@ class GhostPreviewsSupportTest {
     private final List<Cell> cells = List.of(new Cell(0,78,0,"minecraft:oak_planks"),
             new Cell(1,78,0,"minecraft:oak_planks"));
     private Player owner;
+    private World world;
     private GhostPreviews previews;
 
     @BeforeEach @SuppressWarnings("unchecked") void setup() {
@@ -36,10 +37,11 @@ class GhostPreviewsSupportTest {
         }
         AdapterPlugin plugin = mock(AdapterPlugin.class);
         when(plugin.getConfig()).thenReturn(new YamlConfiguration());
-        World world = mock(World.class);
+        world = mock(World.class);
         when(world.getUID()).thenReturn(UUID.randomUUID());
         when(world.getMinHeight()).thenReturn(-64);
         when(world.getMaxHeight()).thenReturn(320);
+        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
         when(world.getBlockAt(anyInt(),anyInt(),anyInt())).thenAnswer(call -> {
             var p = new Pos(call.getArgument(0),call.getArgument(1),call.getArgument(2));
             var block = mock(org.bukkit.block.Block.class);
@@ -52,6 +54,7 @@ class GhostPreviewsSupportTest {
             return display;
         });
         owner = mock(Player.class);
+        when(owner.getEyeLocation()).thenReturn(new Location(world,0,80,-4));
         when(owner.getUniqueId()).thenReturn(UUID.randomUUID());
         var binding = new Binding("body",owner.getUniqueId().toString(),"session","claim");
         var host = new GhostPreviews.Host(binding,owner,world,Map.of(),p -> true);
@@ -113,10 +116,38 @@ class GhostPreviewsSupportTest {
         assertEquals("draft",status().get("state"));
         assertFalse(status().containsKey("approval"));
         var denied = act(Map.of("op","consume","approval",oldGrant.get("approval"),"digest",floating.get("digest")));
-        assertEquals("no_support",denied.code());
+        assertEquals("authority_revoked",denied.code());
         assertEquals("draft",status().get("state"));
         assertEquals(4,displays.size());
         for (BlockDisplay display : displays.subList(2,4)) verify(display,never()).remove();
+    }
+
+    @Test void plainStopRevokesLeaseButExactInternalBarrierPreservesIt() {
+        var p=show();command(p,"confirm");var grant=status();
+        var lease=preview(Map.of("op","consume","approval",grant.get("approval"),"digest",grant.get("digest")));
+        String id=(String)lease.get("lease");
+        var internal=new Action("barrier","mc.stop","body",10,Map.of(),Map.of(),id);
+        assertTrue(previews.permits(internal));previews.stop(internal);assertTrue(previews.valid("body",id));
+        previews.stop(new Action("explicit","mc.stop","body",10,Map.of()));
+        assertFalse(previews.valid("body",id));assertFalse(previews.permits(internal));
+    }
+
+    @Test void invalidConsentDoesNotReadTerrainAndHiddenOrUnloadedCellsAreUnknown() {
+        var p=show();clearInvocations(world);
+        for(boolean supported:List.of(true,false)) {
+            if(!supported)terrain.clear();
+            assertEquals("authority_revoked",act(Map.of("op","consume","approval","invented","digest",p.get("digest"))).code());
+        }
+        verify(world,never()).getBlockAt(anyInt(),anyInt(),anyInt());
+        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(false);
+        assertNull(GhostPreviewSupport.visibleMaterial(owner,world,cells.getFirst().pos()));
+        verify(world,never()).getBlockAt(anyInt(),anyInt(),anyInt());
+        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
+        var obstruction=mock(org.bukkit.block.Block.class);when(obstruction.getX()).thenReturn(99);
+        when(world.rayTraceBlocks(any(Location.class),any(org.bukkit.util.Vector.class),anyDouble(),any(FluidCollisionMode.class),anyBoolean()))
+                .thenReturn(new org.bukkit.util.RayTraceResult(new org.bukkit.util.Vector(),obstruction,org.bukkit.block.BlockFace.NORTH));
+        assertNull(GhostPreviewSupport.visibleMaterial(owner,world,cells.getFirst().pos()));
+        verify(world,never()).getBlockAt(anyInt(),anyInt(),anyInt());
     }
 
     @Test void freshSupportIsRequiredAgainAtConsumption() {

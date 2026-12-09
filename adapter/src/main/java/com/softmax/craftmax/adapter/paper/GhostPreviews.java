@@ -65,9 +65,7 @@ final class GhostPreviews {
         }
     }
     private static boolean supported(Host h,Preview p) {
-        return GhostPreviewSupport.supported(p.cells(),at ->
-                at.y()<h.world().getMinHeight()||at.y()>=h.world().getMaxHeight()
-                ? null : h.world().getBlockAt(at.x(),at.y(),at.z()).getType());
+        return GhostPreviewSupport.supported(p.cells(),at -> GhostPreviewSupport.visibleMaterial(h.owner(),h.world(),at));
     }
     private static List<Cell> order(Pos source,List<Cell> cells) {
         var pending=new ArrayList<>(cells);var out=new ArrayList<Cell>();Pos at=source;
@@ -150,9 +148,10 @@ final class GhostPreviews {
             Preview p=core.current(a.body()).orElse(null);
             if(p==null || !p.binding().equals(h.binding())){cancel(a.body());return Result.rejected("authority_revoked","preview expired or replaced");}
             if(op.equals("consume")) {
+                String token=(String)a.args().get("approval"),hash=(String)a.args().get("digest");
+                if(!core.approved(token,h.binding(),hash))return Result.rejected("authority_revoked","exact owner approval required");
                 // Approval is not a support snapshot: terrain may change after the owner clicks.
                 if(!supported(h,p))return Result.rejected("no_support","unsupported or obstructed draft; edit the preview before building");
-                String token=(String)a.args().get("approval"),hash=(String)a.args().get("digest");
                 Lease l=core.consume(token,h.binding(),hash,3600000).orElse(null);
                 if(l==null)return Result.rejected("authority_revoked","exact owner approval required");
                 leases.put(a.body(),l);
@@ -218,7 +217,8 @@ final class GhostPreviews {
         Preview p=core.current(body).orElse(null);Upload u=core.upload(body).orElse(null);
         if((p!=null&&p.binding().owner().equals(owner.toString()))||(u!=null&&u.binding().owner().equals(owner.toString())))cancel(body);
     }}
-    void stopDraft(String body){if(!leases.containsKey(body))cancel(body);}
+    void stopDraft(String body){cancel(body);}
+    void stop(Action a){if(a.previewLease().isEmpty())cancel(a.body());}
     void cancel(String body){core.cancel(body);approvals.remove(body);leases.remove(body);bodies.remove(body);}
     void tick(){core.tick();for(String body:new ArrayList<>(bodies)){
         Host h=hosts.apply(body);Preview p=core.current(body).orElse(null);Upload u=core.upload(body).orElse(null);

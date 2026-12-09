@@ -48,14 +48,17 @@ Lease-bearing ordinary build acts carry `preview_lease` outside `args`. Native
 admission and every running task tick recheck live server custody. Placement
 must match an approved cell/material, and chest operations must match the source.
 Cancel after a check cannot slip through as a later native write. Stop does not
-need a lease. Ordinary controller Stop barriers retain a consumed lease for
+need a lease. A bare wire Stop revokes preview and lease synchronously. Only an
+internal barrier carrying the exact still-valid `preview_lease` retains it for
 material-wait recovery; explicit owner/menu Stop and terminal connector settlement
 revoke it. Wire cancel can carry an expected approval or lease so late cleanup
 cannot revoke a successor preview. Pending approval Stop fences an unsent consume
 and revokes a consumed grant. Scoped cancel also succeeds without mutation when
 the exact expected token is already absent, including after native Stop; it never
 cancels a successor. A consumed token cannot admit a second job. No
-uncertain operation is retried.
+uncertain operation is retried. Consent is validated before any readiness reads;
+readiness sees only loaded, owner-visible cells within 16 blocks, never hidden
+terrain. Unknown support cannot confirm; per-effect reach remains authoritative.
 
 ## Suggested embedding mechanism
 

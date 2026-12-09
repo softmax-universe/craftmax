@@ -5,10 +5,40 @@ import com.softmax.craftmax.adapter.core.BuildPreview.Pos;
 import java.util.*;
 import java.util.function.Function;
 import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.Location;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.entity.Player;
 
 /** Draft readiness only: never substitutes for BlockWorld's atomic placement checks. */
 final class GhostPreviewSupport {
     private static final int[][] FACES = {{0,-1,0},{0,1,0},{-1,0,0},{1,0,0},{0,0,-1},{0,0,1}};
+
+    /** Owner-visible readiness only; never load chunks or inspect hidden cells. */
+    static Material visibleMaterial(Player owner, World world, Pos p) {
+        if(p.y()<world.getMinHeight()||p.y()>=world.getMaxHeight()||!world.isChunkLoaded(p.x()>>4,p.z()>>4))return null;
+        Location eye=owner.getEyeLocation();
+        if(eye==null||!world.equals(eye.getWorld()))return null;
+        // Visible face centers also admit the top of a solid target; a visible
+        // neighbor never authorizes a hidden cell behind it.
+        double[][] samples={{.5,.5,.5},{.5,.999,.5},{.5,.001,.5},{.001,.5,.5},{.999,.5,.5},{.5,.5,.001},{.5,.5,.999}};
+        for(double[] offset:samples) {
+            var target=new Location(world,p.x()+offset[0],p.y()+offset[1],p.z()+offset[2]);
+            var delta=target.toVector().subtract(eye.toVector());double distance=delta.length();
+            if(distance>16)continue;
+            boolean loaded=true;
+            for(int step=0;step<=Math.ceil(distance);step++) {
+                var at=eye.clone().add(delta.clone().multiply(distance==0?0:Math.min(step/distance,1)));
+                if(!world.isChunkLoaded(at.getBlockX()>>4,at.getBlockZ()>>4)){loaded=false;break;}
+            }
+            if(!loaded)continue;
+            var hit=distance<.001?null:world.rayTraceBlocks(eye,delta.normalize(),distance,FluidCollisionMode.ALWAYS,false);
+            var block=hit==null?null:hit.getHitBlock();
+            if(hit==null||(block!=null&&block.getX()==p.x()&&block.getY()==p.y()&&block.getZ()==p.z()))
+                return world.getBlockAt(p.x(),p.y(),p.z()).getType();
+        }
+        return null;
+    }
 
     /** Every connected component must grow from an actual solid world frontier.
      * Planned solid cells may carry that frontier, but cannot seed a floating cycle.

@@ -400,7 +400,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         // A runtime's confirmed Stop is also a menu replacement barrier. A
         // still-open old Stop button must not cancel one step of a newer job
         // while leaving its external multi-step continuation alive.
-        if (a.op().equals("mc.stop")) { menus.closeBody(b.id); if (previews!=null) previews.stopDraft(b.id); }
+        if (a.op().equals("mc.stop")) { menus.closeBody(b.id); if (previews!=null) previews.stop(a); }
         // Never relabel an executing task with a rejected incoming action.
         if (a.op().equals("mc.stop") || b.runner.activeId()==null) { b.delegatedAction=a.delegation(); b.previewLease=a.previewLease(); }
         b.runner.submit(a, audited);

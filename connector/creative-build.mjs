@@ -36,7 +36,7 @@ export class CreativeBuilds {
     if(!lease||typeof lease.valid!=='function'||lease.valid()!==true)throw invalid('approval_required');
     const valid=()=>!this.#closed&&this.#connector.routes.get(body)===route&&supportsBuild(route)&&lease.valid()===true;
     let job;
-    const deliver=async(a,admit,safetyStop)=>{
+    const deliver=async(a,admit,safetyStop,internalBarrier=false)=>{
       // Serialize ordinary build deliveries across bodies, including awaited text
       // admission. Stop bypasses this lane, including a held child receipt.
       let release;
@@ -51,7 +51,7 @@ export class CreativeBuilds {
           if(wait<=0)break;
           await new Promise(r=>setTimeout(r,Math.ceil(wait)+1));
         }
-        return await this.#connector.act(a.kind,body,a.payload,{deadline_s:10,safetyStop,...(!safetyStop&&lease.previewLease?{previewLease:lease.previewLease}:{}),
+        return await this.#connector.act(a.kind,body,a.payload,{deadline_s:10,safetyStop,...((!safetyStop||internalBarrier)&&lease.previewLease?{previewLease:lease.previewLease}:{}),
           admit:safetyStop?()=>this.#connector.routes.get(body)===route:()=>valid()&&admit()});
       } finally {release?.();}
     };

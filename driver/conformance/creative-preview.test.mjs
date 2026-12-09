@@ -98,8 +98,11 @@ test('CB-5 Paper: owner-only ghost, exact approval/edit fences, confirmed surviv
  const leaseDraft=await preview(f,{op:'show',...args});await command(f.o,`/helper preview ${leaseDraft.id} confirm`,'confirmed');
  const leaseGrant=await preview(f,{op:'status'});
  const activeLease=await preview(f,{op:'consume',approval:leaseGrant.approval,digest:leaseGrant.digest});
+ const barrier=await f.c.act('mc.stop',f.body,{}, {previewLease:activeLease.lease});assert.equal(barrier.result.code,'stopped');
+ assert.equal((await preview(f,{op:'check',lease:activeLease.lease,digest:activeLease.digest})).state,'leased','exact internal barrier preserves material-wait lease');
  const wrong=await f.c.act('mc.place',f.body,{...placements[0],block:'minecraft:stone'},{previewLease:activeLease.lease});assert.equal(wrong.result.code,'authority_revoked');
- await command(f.o,`/helper preview ${activeLease.id} cancel`,'cancelled');
+ const explicit=await f.c.act('mc.stop',f.body,{});assert.equal(explicit.result.code,'stopped');
+ const absence=await preview(f,{op:'cancel',lease:activeLease.lease});assert.equal(absence.state,'cancelled');
  const stale=await f.c.act('mc.place',f.body,placements[0],{previewLease:activeLease.lease});assert.equal(stale.result.code,'authority_revoked');
  for(const c of placements)await blockViews(f,c,c.block);
  // Connection replacement and owner disconnect both remove all displays.
@@ -126,7 +129,7 @@ test('CB-5 Paper: supported draft moved into air stays visible but cannot approv
  await command(f.o,`/helper preview ${floating.id} confirm`,'unsupported draft');
  const refused=await preview(f,{op:'status'});assert.equal(refused.state,'draft');assert.equal(refused.approval,undefined);
  const denied=await f.c.act('mc.preview',f.body,{op:'consume',approval:grant.approval,digest:floating.digest});
- assert.equal(denied.result.code,'no_support');await displays(f,2);
+ assert.equal(denied.result.code,'authority_revoked');await displays(f,2);
  for(const c of placements){await blockViews(f,c,'minecraft:air');await blockViews(f,{...c,y:c.y+4},'minecraft:air');}
  await stock(f,2);assert.deepEqual(await inventory(),before);
  // Current support is checked again after a legitimate confirmation, not cached at the click.

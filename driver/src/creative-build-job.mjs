@@ -96,7 +96,7 @@ export class CreativeBuildJob {
         if(++this.#calls>this.#maxActions){this.halt('capacity');break;}
         const admit=()=>!this.#halt&&performance.now()<this.#deadline&&this.#authorized();
         const before=this.#memory.job.completed.length,target=this.#memory.job.target;
-        const outcome=await this.#deliver(a,admit,a.kind==='mc.stop');
+        const outcome=await this.#deliver(a,admit,a.kind==='mc.stop',a.kind==='mc.stop');
         // A late/foreign/local disposition cannot confirm cells or resume work.
         if(this.#halt)break;
         if(!outcome||outcome.source!=='adapter'||typeof outcome.id!=='string') {this.halt('uncertain');break;}

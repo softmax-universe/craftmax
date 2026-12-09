@@ -3,7 +3,7 @@
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
 
-- Deck: shared `examples/aide-command-deck/outcome.mjs`; inner adapter status controls success, not RPC admission/follow observations. Keep code/note visible; test streamed/boot-replay chips in `examples/aide-command-deck/test/`.
+- Deck: close setup driver (`connector/paper/command-deck.md`); recorded Pi replaces inference, not effects. Shared `examples/aide-command-deck/outcome.mjs`: inner adapter status controls success, not admission/follow. Show code/note; test streamed/boot-replay chips.
 
 ## Required invariants
 
@@ -57,7 +57,7 @@
 - CB-1 commands/goldens: `judge.md`.
 - Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
-- CB-5 `adapter/preview.md`: chunks256/frame64KiB/draft4096/shared32/8192; atomic commit/fixed expiry. Confirm+consume require current support. Hash canonical world-min origin/extents, not local encoding. Scoped cancel proves exact-token absence without touching successors; shared positive release/no uncertainty replay. State-closed receipts; ghost exams excluded from kits.
+- CB-5 `adapter/preview.md`: chunks256/frame64KiB/draft4096/shared32/8192; atomic commit/fixed expiry. Consent precedes loaded/owner-visible support reads. Hash world-min origin/extents. Bare Stop revokes; exact lease-bearing internal barrier alone preserves material-wait custody. Scoped cancel proves token absence without touching successors; shared positive release/no uncertain replay. Closed receipt states; ghost exams excluded from kits.
 
 ## Suggested mechanisms
 

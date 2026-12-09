@@ -170,6 +170,15 @@ public final class BuildPreview {
         return Optional.of(e.approval);
     }
 
+    /** Validate consent before any host readiness reads, without consuming it. */
+    public synchronized boolean approved(String token, Binding binding, String digest) {
+        tick();
+        Entry e = binding == null ? null : bodies.get(binding.body());
+        return e != null && e.approval != null && e.lease == null
+                && e.approval.token().equals(token) && e.preview.binding().equals(binding)
+                && e.preview.digest().equals(digest);
+    }
+
     /** Exact immutable binding+digest; successful consumption retires all preview displays.
      * A lease has its own bounded deadline, independent of the preview deadline. */
     public synchronized Optional<Lease> consume(String approvalToken, Binding binding,

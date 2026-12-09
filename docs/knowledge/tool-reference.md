@@ -3156,6 +3156,11 @@ Kind: instant. Done code: `stopped`. Source: `spec/v0.1/ops/mc.stop.json`.
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact live preview lease for an internal controller barrier (for example material wait). Only this scoped Stop preserves that lease. A bare Stop revokes all preview custody. An invalid scoped lease refuses without stopping successor work.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
