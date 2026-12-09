@@ -86,7 +86,12 @@ final class GhostPreviews {
         if(h==null || !a.delegation().isEmpty())return Result.rejected("authority_revoked","preview owner/session unavailable");
         try {
             String op=(String)a.args().get("op");
-            if(op.equals("cancel")){cancel(a.body());return result(Map.of("state","cancelled"));}
+            if(op.equals("cancel")){
+                Lease l=leases.get(a.body());Approval grant=approvals.get(a.body());
+                if(a.args().containsKey("lease")&&(l==null||!l.id().equals(a.args().get("lease"))))return Result.rejected("authority_revoked","stale lease");
+                if(a.args().containsKey("approval")&&(grant==null||!grant.token().equals(a.args().get("approval"))))return Result.rejected("authority_revoked","stale approval");
+                cancel(a.body());return result(Map.of("state","cancelled"));
+            }
             if(op.equals("show")) {
                 Pos source=pos((Map<?,?>)a.args().get("source"));
                 var cells=((List<?>)a.args().get("placements")).stream().map(v->{var p=(Map<?,?>)v;Pos at=pos(p);return new Cell(at.x(),at.y(),at.z(),(String)p.get("block"));}).toList();
@@ -98,7 +103,7 @@ final class GhostPreviews {
                 String token=(String)a.args().get("approval"),hash=(String)a.args().get("digest");
                 Lease l=core.consume(token,h.binding(),hash,3600000).orElse(null);
                 if(l==null)return Result.rejected("authority_revoked","exact owner approval required");
-                leases.put(a.body(),l);approvals.remove(a.body());
+                leases.put(a.body(),l);
             }
             if(op.equals("check")) {
                 Lease l=leases.get(a.body());
@@ -109,7 +114,7 @@ final class GhostPreviews {
             // Status cells are paged to bound the wire result.
             int cursor=((Number)a.args().getOrDefault("cursor",0)).intValue();if(cursor>p.cells().size())throw new IllegalArgumentException();
             e.put("cells",p.cells().subList(cursor,Math.min(cursor+64,p.cells().size())).stream().map(GhostPreviews::cell).toList());e.put("cursor",cursor);e.put("next_cursor",cursor+64<p.cells().size()?cursor+64:null);
-            if(approvals.containsKey(a.body()))e.put("approval",approvals.get(a.body()).token());
+            if(!leases.containsKey(a.body())&&approvals.containsKey(a.body()))e.put("approval",approvals.get(a.body()).token());
             if(leases.containsKey(a.body())){e.put("lease",leases.get(a.body()).id());e.put("context",h.context());}
             return result(e);
         }catch(IllegalArgumentException|IllegalStateException e){return Result.rejected("invalid_region","invalid or over-cap preview");}

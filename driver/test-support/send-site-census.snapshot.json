@@ -1123,9 +1123,9 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "6eba0448a7c351067b8e2d4c8f6ef172c19cde3e5d0adcdc35cd9c5ab1ee3649",
-    "callsSignature": "1c255f552a59d858fcfff264fa4987983a06ff493bfdf430fa5d791d9644b6e7",
-    "callCount": 377,
+    "executableSignature": "01030dbeddc3d7ee091340b1551f5c3f613566ce6b69ef2ef1df941ca26269fc",
+    "callsSignature": "1f4fededfdb74106a4f441d759ea811401bd89f684d0a2484331231a473480a6",
+    "callCount": 378,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -1256,9 +1256,9 @@
   },
   "connector/creative-build.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d43309b5db3d99e0ee68e9435a022ee4641b6aa49587bb6b4277713e722cff85",
-    "callsSignature": "069234fb370f69c933059a82504f06a83470a2bacf276e5ab9659f7936e681ad",
-    "callCount": 78,
+    "executableSignature": "3eea1151b6b2fe9daa3e4e9568d8d89161c3290fd5fb1d95cd6b73b9df4e807b",
+    "callsSignature": "a823af8c5b04c2d8e0f720a515ea687953cff6e4d1eb0fe28493761a3bc7d8ac",
+    "callCount": 96,
     "sendSites": [
       {
         "context": "<module>/CreativeBuilds/start/deliver",
@@ -1278,15 +1278,15 @@
   },
   "connector/creative-preview.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "f53d055199e1224931612eac1da4626f5d478a76ad88db7f3e72c61537b1b52d",
-    "callsSignature": "79be5ba92e86d2dcde7c8f2ecb668fb5d8ba170e2537a0598d82c82559fc29a7",
-    "callCount": 18,
+    "executableSignature": "0172b459e6617eab90176b2ead7a492fbe1e1ba5a19a29985bf3328190f29dfe",
+    "callsSignature": "0eef1c0f91d83f2f51ff38525a42c0094e458e0615bbd082ada6f606857b755e",
+    "callCount": 23,
     "sendSites": [
       {
         "context": "<module>/previewApproval/call/out",
         "callee": "connector.act",
         "type": "CallExpression",
-        "signature": "d5ac4682b68f8cb132e02562f9459e52a0f2baa0edfa7eae8a2b3ed25f5af2b5"
+        "signature": "dadb54a24dbdcdfd6c6b15250115c3c459ab4172e44e8fefc39593a3cd897edc"
       }
     ],
     "imports": []

@@ -28,9 +28,10 @@ export class CreativeBuilds {
     // The trusted port atomically consumes approval bound to owner/session,
     // digest/revision/source/claim. It returns fresh context + a restrictive
     // synchronous lease predicate, never an action or pre-made receipt.
-    const pending={};this.#pending.set(body,pending);
+    const pending={cancel:()=>this.#approve.cancel?.({body,request,route})};this.#pending.set(body,pending);
+    let lease,accepted=false;
     try {
-    const lease=await this.#approve({body,request:structuredClone(request),route});
+    lease=await this.#approve({body,request:structuredClone(request),route,current:()=>this.#pending.get(body)===pending});
     if(this.#pending.get(body)!==pending)throw invalid("cancelled");
     if(!lease||typeof lease.valid!=='function'||lease.valid()!==true)throw invalid('approval_required');
     const valid=()=>!this.#closed&&this.#connector.routes.get(body)===route&&supportsBuild(route)&&lease.valid()===true;
@@ -57,8 +58,9 @@ export class CreativeBuilds {
     job=new CreativeBuildJob({body,request,context:lease.context,valid,deliver,deadline_s});
     if(!valid())throw invalid('approval_required');
     this.#jobs.set(job.id,job);this.#bodies.set(body,job);
-    void job.run();return job.snapshot();
-    } finally {if(this.#pending.get(body)===pending)this.#pending.delete(body);}
+    accepted=true;job.release=()=>lease.release?.();
+    void job.run().finally(()=>job.release()).catch(()=>{});return job.snapshot();
+    } finally {if(this.#pending.get(body)===pending)this.#pending.delete(body);if(!accepted)await lease?.release?.();}
   }
   status(p) {
     if(!object(p)||Object.keys(p).some(k=>!['body','job_id','cursor'].includes(k)))throw invalid('invalid');
@@ -66,7 +68,7 @@ export class CreativeBuilds {
     if(!job||job.body!==p.body)throw invalid('not_found');
     return job.snapshot(p.cursor??0);
   }
-  async stop(body) {this.#pending.delete(body);const job=this.#bodies.get(body);return job?.active?job.stop():null;}
-  gone(body){this.#pending.delete(body);this.#bodies.get(body)?.halt('disconnected');}
-  close(){this.#closed=true;this.#pending.clear();for(const j of this.#jobs.values())j.halt('disconnected');}
+  async stop(body) {const p=this.#pending.get(body);this.#pending.delete(body);await p?.cancel?.();const job=this.#bodies.get(body);if(!job?.active)return null;const out=await job.stop();await job.release?.();return out;}
+  gone(body){const p=this.#pending.get(body);this.#pending.delete(body);void Promise.resolve(p?.cancel?.()).catch(()=>{});this.#bodies.get(body)?.halt('disconnected');}
+  close(){this.#closed=true;for(const b of this.#pending.keys())this.gone(b);for(const j of this.#jobs.values()){j.halt('disconnected');void Promise.resolve(j.release?.()).catch(()=>{});}}
 }

@@ -36,3 +36,18 @@ test('asynchronous approval reserves body and cancellation fences late approval 
  const start=jobs.start(envelope);assert.equal(jobs.active(body),true);await assert.rejects(jobs.start(envelope),/busy/);
  await jobs.stop(body);release({context,valid:()=>true});await assert.rejects(start,/cancelled/);assert.equal(calls.length,0);assert.equal(jobs.active(body),false);jobs.close();
 });
+test('Stop while default consume is paced prevents consume and revokes only its approval',async()=>{
+ const {c,calls}=fixture();c.options.now=()=>Date.now();c.servers.get('s').lastSend=Date.now();c.servers.get('s').connectionGap=40;
+ const jobs=new CreativeBuilds(c,previewApproval(c));
+ const start=jobs.start({body,source:request.source,design:{revision:'v1',origin:{x:0,y:0,z:0},cells:request.placements},approval:request.approval});
+ const rejected=assert.rejects(start,/cancelled/);await jobs.stop(body);await rejected;
+ assert.deepEqual(calls.map(c=>c.args),[{op:'cancel',approval:request.approval}]);jobs.close();
+});
+test('late consumed grant is released after Stop',async()=>{
+ const {c,calls}=fixture(),port=previewApproval(c);let finish;
+ const original=c.act;c.act=(...a)=>a[2].op==='consume'?new Promise(r=>finish=()=>original(...a).then(r)):original(...a);
+ const jobs=new CreativeBuilds(c,port);
+ const start=jobs.start({body,source:request.source,design:{revision:'v1',origin:{x:0,y:0,z:0},cells:request.placements},approval:request.approval});
+ const rejected=assert.rejects(start,/cancelled/);await jobs.stop(body);finish();await rejected;
+ assert.ok(calls.some(c=>c.args.op==='cancel'&&c.args.lease));assert.equal(jobs.active(body),false);jobs.close();
+});

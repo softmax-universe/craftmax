@@ -2,7 +2,7 @@
 - Deck boundary/Paper commands: `connector/paper/command-deck.md`. Close setup driver before deck launch; recorded Pi transport replaces inference only, never dispatch/receipts/world observations.
 - Usage: `minds/model-port/USAGE.md`; meter provider boundaries, preserve replies/replay. Run documented usage/Village/HTTP + `driver/test/quickstart-usage-package.test.mjs`; keep Docker allowlist and writable `/usage` volume aligned.
 
-- Command Deck: `examples/aide-command-deck/outcome.mjs` is shared by producers and embedded UI. Required invariant: inner adapter status controls action success; RPC admission and follow observations never mean done. Keep code/note visible and exercise streamed plus boot-replay chips with `node --test examples/aide-command-deck/test/*.test.mjs`.
+- Deck `examples/aide-command-deck/outcome.mjs`: producer/UI status; admission/follow≠done. Visible code/note; streamed/boot chips tested below.
 
 ## Required invariants
 
@@ -22,8 +22,8 @@
 - TLS (`OutboxTest`/`SecureEndpointTest`): ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. NDJSON one line/write + TCP_NODELAY; preserve drain/close tests. WSS: `demo/close-diagnostic.md`; image socket-only EPIPE: `ops/image/PRODUCT.md`.
 - Connector/mesh: `connector/{README.md,runtime/README.md}`. `test_host_turn.py`: checkpoints, no timer/SDK/watchdog changes. SIGUSR1 stops/reaps; persist durable kill/cancellation. `poll_child` masks polls only, restores in `finally`, checks detachment; never mask DB/fsync/queues/waits or swallow `TimeoutExpired`; test locked `_poll`/`send`, EOF stderr. String hold IDs; revoke after fresh-generation health, no drain cancellation; ready lease≤grant + post-fsync fence. Expiry test: admit early, fsync entered<expiry≤released.
 - Faults arm at `mc.state.task`; separate dedup/replay tests, live proxy controls/close tracking. Restart: force-load plots, jitter1–2s→2–4s (hello reset), recovery10s/no replay; rotate delegation epoch and story traces before SDK cap.
-- Oversized `area-max-cells` can produce illegal >96-cell v0.1 receipts and immediate 1006 retries. Clamp plan and collect snapshots before effects; never relax receipt validation or truncate evidence. Repro/10m scripted AIDE+Paper: `connector/paper/area-cap.sh`; original causal audit: `docs/evidence/reconnect-area-cap/`.
-- A ~35s 1006 is not proof of heartbeat failure: AIDE's 30s action deadline + Connector's 5s result grace also terminates despite pongs. Inspect backoff `cause`/`receiveAgeMs`/`pendingAction` before changing watchdogs. `npm --prefix connector run paper:build-liveness` is an opt-in owned-Paper 95s scripted relay baseline, not proof of a repaired live recurrence (`docs/evidence/ws-build-investigation/`).
+- `area-max-cells`: clamp plans/collect snapshots to96 before effects; >96 receipts cause1006. Never relax validation/truncate evidence. Repro: `connector/paper/area-cap.sh`; audit `docs/evidence/reconnect-area-cap/`.
+- 35s1006 may be AIDE30s deadline+Connector5s grace despite pongs. Inspect backoff `cause`/`receiveAgeMs`/`pendingAction` first. `npm --prefix connector run paper:build-liveness`: owned-Paper95s relay baseline≠live fix (`docs/evidence/ws-build-investigation/`).
 - Client transport/lifecycle/native profiles: `client-adapter/README.md`; enforce replay/permanent-quarantine/ownership/native-evidence fences. Scalar RCON: `inventory[0]`≠selected hand. Survival `client-adapter/survival-skills.md`.
 
 ## Minds, owners and recovery
@@ -51,13 +51,13 @@
 
 - Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
-- CB-5: `adapter/preview.md`: bounded owner-only ghosts/native leases, reserved async consumption, paged status. Menu Stop and refused/overflowed edits revoke consent. Ghost exams stay outside partner kits.
+- CB-5: `adapter/preview.md`: bounded ghosts/leases, reserved consumption, paged status. Stop/overflow revoke consent; terminal jobs release capacity. Ghost exams stay outside partner kits.
 
 ## Suggested mechanisms
 
-- Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs` proves isolated imports, bundled SDK, checksum/bin health/refusal (Node24+). Pack tracked source and recipe dependencies; preserve host links/text-ledger paths. Test advertised sensors through CogentLink: mc_recipe sends no world acts. Keep exported `cogentGuides` verbatim in `docs/cogent-guide.md`.
+- Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs`: isolated imports/SDK/checksum/bin health+refusal (Node24+). Pack tracked source/recipe deps; preserve host links/text-ledger paths. CogentLink sensors: mc_recipe emits no acts. Mirror `cogentGuides` in `docs/cogent-guide.md`.
 - Coglet village CI runs only for `coglets/`, `driver/`, `connector/`, `minds/`, `spec/` or its workflow; use manual dispatch for other changes. Keep Rust cache targets aligned with `check.py` (local-runtime and the SDK qualifier share `host/target`).
-- CB-3 local `mc_build`: `connector/creative-build.README.md` owns approval/digest/lease and paginated receipt semantics. Configure trusted `buildApproval`; never admit model-minted approvals. Reserve saturated-cache Stop per body; retain failed IDs but permit bounded fresh recovery. Serialize ordinary endpoint deliveries across bodies; Stop bypasses held work. Run connector/driver creative-build tests and owned Paper `--suite build`; fixture queries also respect Connector pacing.
+- CB-3 `mc_build`: `connector/creative-build.README.md`. Trusted approval/digest/lease, paginated receipts; no model grants. Reserve saturated-cache Stop; retain failed IDs, allow bounded fresh recovery. Serialize endpoint bodies except Stop. Run connector/driver creative-build tests + Paper build; pace fixture queries.
 
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).
 - `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`; `node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/`; `node evals/villager/run.mjs` (minds deps/offline guard), coordinate-backed directions/citations required.

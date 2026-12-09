@@ -70,8 +70,12 @@ test('CB-5 Paper: owner-only ghost, exact approval/edit fences, confirmed surviv
  await f.r.run('item replace block -6 78 7 container.0 with minecraft:oak_planks 1');await assert.rejects(stock(f,0),/source stock conservation/);
  await f.r.run('item replace block -6 78 7 container.0 with minecraft:air');await stock(f,0);
  await assert.rejects(jobs.start({body:f.body,source,design:{revision:args.revision,origin:{x:0,y:0,z:0},cells:placements},approval:confirmation.approval}),/approval_required/);
+ // Terminal controller settlement releases native capacity/authority automatically.
+ await until(async()=>{const r=await f.c.act('mc.preview',f.body,{op:'status'});return r.result?.code==='authority_revoked';});
  // Native final-effect fence: even an already consumed lease is not reusable after cancel.
- const activeLease=await preview(f,{op:'status'});
+ const leaseDraft=await preview(f,{op:'show',...args});await command(f.o,`/helper preview ${leaseDraft.id} confirm`,'confirmed');
+ const leaseGrant=await preview(f,{op:'status'});
+ const activeLease=await preview(f,{op:'consume',approval:leaseGrant.approval,digest:leaseGrant.digest});
  const wrong=await f.c.act('mc.place',f.body,{...placements[0],block:'minecraft:stone'},{previewLease:activeLease.lease});assert.equal(wrong.result.code,'authority_revoked');
  await command(f.o,`/helper preview ${activeLease.id} cancel`,'cancelled');
  const stale=await f.c.act('mc.place',f.body,placements[0],{previewLease:activeLease.lease});assert.equal(stale.result.code,'authority_revoked');
