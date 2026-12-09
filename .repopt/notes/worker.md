@@ -2,7 +2,6 @@
 - Deck: `connector/paper/command-deck.md`. Close setup driver first; recorded Pi replaces inference, not dispatch/receipts/world observations.
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
-- Deck producers/UI share `examples/aide-command-deck/outcome.mjs`: inner adapter status controls success, never RPC admission/follow observations. Keep code/note visible; test streamed/boot-replay chips with the Deck suite below.
 - Deck: shared `examples/aide-command-deck/outcome.mjs`; inner adapter status controls success, not RPC admission/follow observations. Keep code/note visible; test streamed/boot-replay chips in `examples/aide-command-deck/test/`.
 
 ## Required invariants
@@ -70,6 +69,5 @@
 - Image: `ops/image/PRODUCT.md`: AIDE2/v4 Node24.12; controller lock; dereference pinned links. Paper≠synthetic; socket-only EPIPE.
 - Custody: `minds/memory/custody.README.md`. Status/stock bypass accept/drain; synchronous stock only (query also emits state). Reconnect/resume request fresh state. Controls fence epochs/outbox before stop; recheck after reentrant authorization.
 - Owner-offline custody stops every family and requires explicit resume. Confirmed cancel releases family context ownership while retaining the cancelled ledger/consumed IDs; test cross-family successors, not only same-kind jobs.
-- Fast-loop daemon: `examples/aide-fast-loop/DAEMON.md`; imported tests read canonical spec. One command owner/body; reserve before discovery and refuse concurrent commands (including Stop), never queue. Idle Stop tolerates stale observations. Reports hash the local daemon, no external checkout.
 - small-jobs-product: pre-effect follow/collect/give captures; observer faults latch for flush, close fences late receipts. D1b drift needs six real CLI executions, never hash refresh.
 - Fast-loop daemon: `examples/aide-fast-loop/DAEMON.md`; canonical-spec tests. One reserved owner/body command; concurrent commands (including Stop) refused, not queued. Idle Stop tolerates stale state. Reports hash local daemon.

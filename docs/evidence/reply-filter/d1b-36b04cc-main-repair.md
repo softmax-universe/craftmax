@@ -82,3 +82,14 @@ Fresh Roof200 measurements at 150ms added RTT (blocks/min):
 No threshold, source check, suite or safety limit changed. Main also exceeded
 its worker-note hygiene budget after new notes landed; redundant entries were
 removed while retaining their fuller canonical guidance in the same file.
+
+## Palette integration and current evidence
+
+Main `f2a9c37f` (#148) subsequently added the build palette and changed watched
+sources. Integration retains that main commit's actual six 641-path captures
+byte-for-byte, not this repair's older 638-path results. Their fresh owned-Paper
+provenance is documented in `../creative-palette.md#current-assembled-qualification`.
+The unchanged current-source D1b regression passes on the combined tree. This
+repair's captures remain historical at `d75802a8`; no output was rehashed or
+relabeled. Duplicate Deck/daemon notes from the union merge were removed while
+retaining equivalent guidance and the unchanged 4000-token cap.
