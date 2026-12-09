@@ -50,8 +50,11 @@
 
 - `skills/cogent/` is the in-repo AIDE-side pack; schemas read `spec/v0.1/` directly. Run `node --test skills/cogent/tests/*.test.mjs` and the examples fast check. Synthesized definitions default to `~/.local/share/craftmax/skills/cogent/`. Tickets use the canonical connector sink and persist `submitting` before delivery; reconcile unknown replies instead of retrying.
 - Craft/smelt use canonical request/receipt schemas (`crafted`/`smelted`); craft requests output rounded to whole recipe batches, not executions. Runtime registration has no recipe yield; don't invent vanilla-only authority for custom servers. Legacy Factory webhook `type` retains the record/raw dedupe key/headers and `{id,url?}` exchange inside the canonical sink; `kind` selects the new protocol. Both persist before POST and fence lost replies.
+- Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
 ## Suggested mechanisms
+
+- CB-3 local `mc_build`: `connector/creative-build.README.md` owns approval/digest/lease and paginated receipt semantics. Configure trusted `buildApproval`; never admit model-minted approvals. Reserve saturated-cache Stop per body; retain failed IDs but permit bounded fresh recovery. Serialize ordinary endpoint deliveries across bodies; Stop bypasses held work. Run connector/driver creative-build tests and owned Paper `--suite build`; fixture queries also respect Connector pacing.
 
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).
 - `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`; `node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/`; `node evals/villager/run.mjs` (minds deps/offline guard), coordinate-backed directions/citations required.

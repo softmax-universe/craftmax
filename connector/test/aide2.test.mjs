@@ -452,8 +452,14 @@ test('duplicate in-flight acts dispatch only once; bounded ID cache fails closed
   await until(() => r.messages.filter(m => m.id === 'inflight').length === 2);
   assert.equal(e.applications.length, 1);
   await r.request('unsubscribe', { sensor: 'mc_state' }, 'second');
-  assert.equal((await r.request('act', request.params, 'over-cap')).error.data.code, 'busy');
+  assert.equal((await r.request('act', {actuator:'mc_goto',args:args({x:0,y:79,z:0})}, 'over-cap')).error.data.code, 'busy');
   assert.equal(e.applications.length, 1);
+  e.hold=false;
+  const stopped=await r.request('act',request.params,'emergency-stop');
+  assert.equal(stopped.result.result.result.code,'stopped');
+  assert.equal(e.applications.length,2);
+  assert.deepEqual(await r.request('act',request.params,'emergency-stop'),stopped);
+  assert.equal(e.applications.length,2);
 });
 
 test('late hello on a lost connection cannot revive it; stop cancels handshake/RPCs', async t => {
