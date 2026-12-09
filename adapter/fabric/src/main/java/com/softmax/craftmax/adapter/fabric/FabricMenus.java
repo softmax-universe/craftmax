@@ -20,13 +20,23 @@ final class FabricMenus {
     final FabricRuntime runtime;
     final Map<UUID,JobMenu> menus=new HashMap<>();
     final Map<UUID,Object> views=new HashMap<>();
+    final Map<UUID,Integer> opening=new HashMap<>();
     FabricMenus(FabricRuntime runtime) {this.runtime=runtime;}
     boolean valid(FabricBody body,ServerPlayer player,Object session) {
         return session!=null && runtime.connection==session && runtime.endpoint.connected(session)
             && runtime.bodies.get(body.helper.id())==body && !body.entity.isRemoved() && body.entity.isAlive() && runtime.visible(body) && body.owner()==player;
     }
-    @SuppressWarnings("unchecked")
     Result open(Action action,FabricBody body) {
+        UUID id=body.helper.owner();opening.merge(id,1,Integer::sum);
+        try {return openInner(action,body);} finally {
+            int remaining=opening.get(id)-1;
+            if(remaining>0)opening.put(id,remaining);
+            else {opening.remove(id);if(!menus.containsKey(id))views.remove(id);}
+        }
+    }
+    private void releaseView(UUID owner,Object view) {if(!opening.containsKey(owner))views.remove(owner,view);}
+    @SuppressWarnings("unchecked")
+    private Result openInner(Action action,FabricBody body) {
         ServerPlayer player=body.owner(); Object session=runtime.connection;
         if(player==null || !valid(body,player,session)) return Result.rejected("no_owner_online","owner unavailable");
         long generation=body.generation();Object previous=views.get(player.getUUID());
@@ -47,7 +57,7 @@ final class FabricMenus {
         if(views.get(player.getUUID())!=previous || body.generation()!=generation || !valid(body,player,session)) return Result.rejected("unsupported","menu custody lost during moderation");
         Object view=new Object();views.put(player.getUUID(),view);
         close(player.getUUID());
-        if(views.get(player.getUUID())!=view || body.generation()!=generation || !valid(body,player,session)) {views.remove(player.getUUID(),view);return Result.rejected("unsupported","menu custody lost during close");}
+        if(views.get(player.getUUID())!=view || body.generation()!=generation || !valid(body,player,session)) {releaseView(player.getUUID(),view);return Result.rejected("unsupported","menu custody lost during close");}
         var opened=player.openMenu(new SimpleMenuProvider((id,inventory,owner)->{
             if(views.get(player.getUUID())!=view || body.generation()!=generation || !valid(body,player,session))return null;
             JobMenu menu=new JobMenu(id,inventory,contents,body,player,session,Map.copyOf(choices),view);
@@ -55,14 +65,14 @@ final class FabricMenus {
         },Component.literal(title.text())));
         JobMenu menu=menus.get(player.getUUID());
         if(opened.isEmpty() || menu==null || menu.view!=view || player.containerMenu!=menu || body.generation()!=generation || !valid(body,player,session)) {
-            if(menu!=null && menu.view==view)close(player.getUUID());views.remove(player.getUUID(),view);return Result.rejected("unsupported","menu open refused");
+            if(menu!=null && menu.view==view)close(player.getUUID());releaseView(player.getUUID(),view);return Result.rejected("unsupported","menu open refused");
         }
         return new Result("done","menu_opened","",Map.of("slots",choices.size()));
     }
     void close(UUID owner) {close(owner,false);}
     private void close(UUID owner,boolean retainView) {
         JobMenu menu=menus.remove(owner);
-        if(menu!=null && !retainView)views.remove(owner,menu.view);
+        if(menu!=null && !retainView)releaseView(owner,menu.view);
         if(menu!=null) { menu.enabled=false; if(menu.player.containerMenu==menu) menu.player.closeContainer(); }
     }
     void disconnected() {menus.values().forEach(menu->menu.enabled=false);}
@@ -108,11 +118,11 @@ final class FabricMenus {
             // custody. No callback-derived field may follow this final fence.
             if(views.get(this.player.getUUID())==view && body.generation()==generation && valid(body,this.player,session))
                 runtime.emit("menu.chosen",body,data);
-            } finally {views.remove(this.player.getUUID(),view);}
+            } finally {releaseView(this.player.getUUID(),view);}
         }
         @Override public void removed(Player player) {
             // Contents are UI-only; no vanilla extraction or drop on close.
-            if(menus.remove(this.player.getUUID(),this))views.remove(this.player.getUUID(),view);
+            if(menus.remove(this.player.getUUID(),this))releaseView(this.player.getUUID(),view);
         }
     }
 }

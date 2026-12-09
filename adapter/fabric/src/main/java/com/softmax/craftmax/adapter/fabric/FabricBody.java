@@ -36,7 +36,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     FabricGolemRig rig;
     final TaskRunner runner;
     final AwayWork away;
-    String presenceEpoch=UUID.randomUUID().toString();
+    String presenceEpoch=UUID.randomUUID().toString(),stopEpoch=UUID.randomUUID().toString();
     // Admission can invoke third-party claim/protection callbacks before TaskRunner
     // installs its task. Idle Stop must invalidate that pending submission too.
     private long generation;
@@ -59,7 +59,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         configure();
     }
     void cancel(String reason) {
-        generation++;
+        generation++;stopEpoch=UUID.randomUUID().toString();
         if(admitting) admissionCancellation=reason;
         runner.cancel(reason);
     }
@@ -79,7 +79,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     void submit(Action action,java.util.function.Consumer<Result> done) {
         if(action.op().equals("mc.stop")) {
-            generation++;
+            generation++;stopEpoch=UUID.randomUUID().toString();
             if(admitting) admissionCancellation="stopped";
             runner.submit(action,done);
             return;
@@ -131,7 +131,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         var p=owner(); if(p==null || !p.level().equals(entity.level()))return null;
         var snapshot=new LinkedHashMap<>(FabricOwnerSnapshot.capture(p,e -> e instanceof ServerPlayer target ? runtime.state.playerId(target.getUUID())
             : runtime.bodies.values().stream().filter(b->b.entity==e).map(b->b.helper.id()).findFirst().orElse("e_"+e.getUUID())));
-        snapshot.put("presence_epoch",presenceEpoch);snapshot.put("stop_epoch",Long.toString(generation));return snapshot;
+        snapshot.put("presence_epoch",presenceEpoch);snapshot.put("stop_epoch",stopEpoch);return snapshot;
     }
     @Override public Vec3 ownerPosition() { ServerPlayer p = owner(); return p == null ? null : new Vec3(p.getX(), p.getY(), p.getZ()); }
     @Override public String workRefusal() {

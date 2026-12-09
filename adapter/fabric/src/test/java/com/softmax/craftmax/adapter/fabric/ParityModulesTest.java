@@ -169,13 +169,36 @@ class ParityModulesTest {
         verify(r.endpoint,never()).event(eq("body.stopped"),anyString(),anyMap());
     }
     @Test void nativeStopRefusesAlreadyQueuedReplyWithOldCancellationEpoch() {
-        String presence=b.presenceEpoch,epoch=Long.toString(b.generation());
+        String presence=b.presenceEpoch,epoch=b.stopEpoch;
         var m=menu();m.clicked(26,0,ContainerInput.PICKUP,p);clearInvocations(p);
         assertEquals(presence,b.presenceEpoch);
         assertEquals("no_owner_online",act("mc.reply",Map.of("text","Hello","owner_presence_epoch",presence,"owner_stop_epoch",epoch)).code());
         verify(p,never()).sendSystemMessage(any());
-        assertEquals("shown",act("mc.reply",Map.of("text","Hello","owner_presence_epoch",presence,"owner_stop_epoch",Long.toString(b.generation()))).code());
+        assertEquals("shown",act("mc.reply",Map.of("text","Hello","owner_presence_epoch",presence,"owner_stop_epoch",b.stopEpoch)).code());
         verify(p).sendSystemMessage(any());assertTrue(r.menus.views.isEmpty());
+    }
+    @Test void reloadCannotRenewAnOldStopFenceAlone() {
+        String epoch=b.stopEpoch;r.state.helpers.put(b.helper.id(),b.helper);
+        when(f.entity.getUUID()).thenReturn(b.helper.entity());
+        r.unloaded(f.entity);r.adopt(f.entity);FabricBody replacement=r.bodies.get(b.helper.id());
+        assertNotSame(b,replacement);assertNotEquals(epoch,replacement.stopEpoch);b=replacement;clearInvocations(p);
+        assertEquals("no_owner_online",act("mc.reply",Map.of("text","Hello","owner_stop_epoch",epoch)).code());
+        verify(p,never()).sendSystemMessage(any());
+        assertEquals("shown",act("mc.reply",Map.of("text","Hello","owner_stop_epoch",b.stopEpoch)).code());verify(p).sendSystemMessage(any());
+    }
+    @Test void nestedOpenCloseCannotRestoreAnOuterEmptyView() throws Exception {
+        when(p.openMenu(any())).thenAnswer(call->{var provider=(net.minecraft.world.MenuProvider)call.getArgument(0);
+            p.containerMenu=provider.createMenu(2,mock(net.minecraft.world.entity.player.Inventory.class),p);return OptionalInt.of(2);});
+        var moderator=mock(Moderator.class);var field=FabricRuntime.class.getDeclaredField("moderator");field.setAccessible(true);field.set(r,moderator);
+        var nested=new AtomicBoolean();
+        when(moderator.moderate(anyString(),any())).thenAnswer(call->{
+            if(nested.compareAndSet(false,true)) {
+                assertEquals("menu_opened",act("menu.open",Map.of("title","Jobs","items",List.of())).code());r.menus.close(p.getUUID());
+            }
+            return new Moderator.Decision("Jobs","passed");
+        });
+        assertEquals("unsupported",act("menu.open",Map.of("title","Jobs","items",List.of())).code());
+        assertTrue(r.menus.menus.isEmpty());assertTrue(r.menus.views.isEmpty());assertTrue(r.menus.opening.isEmpty());
     }
     @Test void reentrantCloseReplacementRetiresOldChoiceBeforeEyeReads() {
         var old=menu();

@@ -39,11 +39,22 @@ final class JobMenus implements Listener {
     private final Map<UUID, Menu> menus = new HashMap<>();
     private final Map<String,Object> custody = new HashMap<>();
     private final Map<UUID,Object> views = new HashMap<>();
+    private final Map<UUID,Integer> opening = new HashMap<>();
     JobMenus(AdapterPlugin plugin, DemoModerator moderator, Port port) {
         this.plugin = plugin; this.moderator = moderator; this.port = port;
     }
-    @SuppressWarnings("unchecked")
     void open(Action a, Player owner, Consumer<Result> done) {
+        if(owner==null){openInner(a,null,done);return;}
+        UUID id=owner.getUniqueId();opening.merge(id,1,Integer::sum);
+        try {openInner(a,owner,done);} finally {
+            int remaining=opening.get(id)-1;
+            if(remaining>0)opening.put(id,remaining);
+            else {opening.remove(id);if(!menus.containsKey(id))views.remove(id);}
+        }
+    }
+    private void releaseView(UUID owner,Object view) {if(!opening.containsKey(owner))views.remove(owner,view);}
+    @SuppressWarnings("unchecked")
+    private void openInner(Action a, Player owner, Consumer<Result> done) {
         if (owner == null || !port.valid(a.body(), owner.getUniqueId())) {
             done.accept(Result.rejected("no_owner_online", "owner unavailable in helper world")); return;
         }
@@ -83,7 +94,7 @@ final class JobMenus implements Listener {
         Menu old = menus.remove(owner.getUniqueId());
         if (old != null && owner.getOpenInventory().getTopInventory() == old.inventory) owner.closeInventory();
         if (!menu.live.getAsBoolean() || !port.valid(menu.body,menu.owner)) {
-            views.remove(menu.owner,view);
+            releaseView(menu.owner,view);
             done.accept(Result.rejected("unsupported","menu custody lost during close")); return;
         }
         menus.put(owner.getUniqueId(), menu);
@@ -91,7 +102,7 @@ final class JobMenus implements Listener {
         if (!menu.live.getAsBoolean() || menus.get(menu.owner) != menu || !menu.enabled || !port.valid(menu.body, menu.owner)
             || owner.getOpenInventory().getTopInventory() != inventory) {
             if (menus.get(menu.owner) == menu) close(menu.owner);
-            views.remove(menu.owner,view);
+            releaseView(menu.owner,view);
             done.accept(Result.rejected("unsupported", "menu view refused")); return;
         }
         done.accept(new Result("done", "menu_opened", "", Map.of("slots", choices.size())));
@@ -101,7 +112,7 @@ final class JobMenus implements Listener {
     void close(UUID owner) { close(owner,false); }
     private void close(UUID owner, boolean retainView) {
         Menu menu = menus.remove(owner);
-        if(menu!=null && !retainView)views.remove(owner,menu.view);
+        if(menu!=null && !retainView)releaseView(owner,menu.view);
         Player p = Bukkit.getPlayer(owner);
         if (menu != null && p != null && p.getOpenInventory().getTopInventory() == menu.inventory) p.closeInventory();
     }
@@ -134,7 +145,7 @@ final class JobMenus implements Listener {
                 try {
                     close(menu.owner,true);
                     if (menu.live.getAsBoolean() && port.valid(menu.body,menu.owner)) port.chosen(menu.body, choice.job(), choice.params());
-                } finally { views.remove(menu.owner,menu.view); }
+                } finally { releaseView(menu.owner,menu.view); }
             });
         }
     }
@@ -145,6 +156,6 @@ final class JobMenus implements Listener {
     }
     @EventHandler public void closed(InventoryCloseEvent event) {
         Menu menu = menus.get(event.getPlayer().getUniqueId());
-        if (menu != null && event.getInventory() == menu.inventory) { menus.remove(menu.owner);views.remove(menu.owner,menu.view); }
+        if (menu != null && event.getInventory() == menu.inventory) { menus.remove(menu.owner);releaseView(menu.owner,menu.view); }
     }
 }

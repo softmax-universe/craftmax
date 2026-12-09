@@ -2532,6 +2532,18 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/mc.reply.json`.
     "args": {
       "additionalProperties": false,
       "properties": {
+        "owner_presence_epoch": {
+          "description": "Optional restrictive custody fence copied from an adapter-origin owner snapshot. The adapter refuses delivery after owner presence changes. It grants no permissions.",
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        },
+        "owner_stop_epoch": {
+          "description": "Optional restrictive cancellation fence copied from an adapter-origin owner snapshot. Refuses delivery after native owner Stop; grants no permissions.",
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        },
         "text": {
           "maxLength": 1000,
           "minLength": 1,
@@ -4585,6 +4597,18 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "pos": {
           "$ref": "#/$defs/precise_pos"
+        },
+        "presence_epoch": {
+          "description": "Adapter-origin owner-presence custody epoch for restrictive reply admission; not model authority.",
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        },
+        "stop_epoch": {
+          "description": "Adapter-origin cancellation custody epoch for restrictive reply admission. Changes on native owner Stop; may also change on other cancellation.",
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
         },
         "under_feet": {
           "oneOf": [

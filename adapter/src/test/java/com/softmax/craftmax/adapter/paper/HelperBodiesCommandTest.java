@@ -312,6 +312,27 @@ class HelperBodiesCommandTest {
         } finally { delegation.close(); }
     }
 
+    @Test void nestedOpenCloseCannotRestoreAnOuterEmptyMenuView() throws Exception {
+        var port=mock(JobMenus.Port.class);when(port.valid(anyString(),any())).thenReturn(true);when(port.custody(anyString())).thenReturn(()->true);
+        var moderator=mock(com.softmax.craftmax.adapter.core.DemoModerator.class);var menus=new JobMenus(plugin,moderator,port);
+        var inventory=mock(org.bukkit.inventory.Inventory.class);var view=mock(org.bukkit.inventory.InventoryView.class);
+        when(owner.getOpenInventory()).thenReturn(view);when(view.getTopInventory()).thenReturn(inventory);
+        bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        bukkit.when(()->Bukkit.createInventory(isNull(),eq(27),any(net.kyori.adventure.text.Component.class))).thenReturn(inventory);
+        var nested=new java.util.concurrent.atomic.AtomicBoolean();
+        when(moderator.moderate(anyString(),any())).thenAnswer(call->{
+            if(nested.compareAndSet(false,true)) {
+                menus.open(new Action("inner","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("menu_opened",r.code()));
+                menus.close(owner.getUniqueId());
+            }
+            return new com.softmax.craftmax.adapter.core.Moderator.Decision("Jobs","passed");
+        });
+        try(var stacks=mockConstruction(org.bukkit.inventory.ItemStack.class,(stack,context)->when(stack.getItemMeta()).thenReturn(mock(org.bukkit.inventory.meta.ItemMeta.class)))) {
+            menus.open(new Action("outer","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("unsupported",r.code()));
+        }
+        assertTrue(((Map<?,?>)field(menus,"menus")).isEmpty());assertTrue(((Map<?,?>)field(menus,"views")).isEmpty());assertTrue(((Map<?,?>)field(menus,"opening")).isEmpty());
+        verify(owner,times(1)).openInventory(inventory);
+    }
     @Test void menuChoiceRetainsOriginCustodyThroughReentrantInventoryClose() throws Exception {
         for (String mode : List.of("none","host","body","all","disconnect","replacement")) {
             boolean revoke=!mode.equals("none");
