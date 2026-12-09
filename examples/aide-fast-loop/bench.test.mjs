@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gates, p95 } from './bench.mjs';
+import { gates, p95, waitIdle } from './bench.mjs';
 import { options } from './start.mjs';
 const good = () => ({ count: 20, samples: ['follow', 'stop', 'dig'].flatMap(command => Array.from({length:20}, () => ({command}))),
   latency: { follow: {p95_ms:10}, stop:{p95_ms:10}, dig:{p95_ms:10} }, builder_wakes:0, registration_changed:0,
@@ -16,6 +16,13 @@ test('wakes, flaps, disconnects and short idle cannot pass', () => {
   for(const key of ['builder_wakes','registration_changed','disconnects']) {const r=good();r[key]=1;assert.throws(()=>gates(r));}
   const r=good();r.idle_elapsed_ms=299999;assert.throws(()=>gates(r));
 });
+test('idle wait rechecks monotonic duration when a timer wakes fractionally early', async () => {
+  let time = 0, calls = 0;
+  const elapsed = await waitIdle(1200, { now: () => time, sleep: async ms => { calls++; time += ms - 0.5; } });
+  assert(elapsed >= 1200);
+  assert.equal(calls, 2);
+});
+
 test('launcher rejects unknown flags and underpowered sample counts', () => {
   for(const args of [['--samples','0'],['--samples','19'],['--samples','NaN'],['--bogus'],['--state']]) assert.throws(()=>options(args));
   assert.equal(options(['--samples','20','--attach']).attach,true);

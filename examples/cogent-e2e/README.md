@@ -1,27 +1,24 @@
 # Cogent skill synthesis demo
 
-This example runs the sibling Coglet Minecraft policy through CraftMax's actual
+This example runs the in-repo `skills/cogent/` policy through CraftMax's actual
 Connector and AIDE 2 bridge. The local backend peer is a bounded WebSocket relay,
 not a hosted service or a replacement policy. Both modes use the same policy,
 recall library, sandbox, simulator verifier, hot-loader and persistent tickets.
 
 ## Install and offline smoke
 
-Node 22+, and adjacent public checkouts:
+Node 22+ and this CraftMax checkout:
 
 ```sh
-git clone https://github.com/softmax-universe/coglet ../coglet
-# Tested contract (includes strict owner delegation metadata):
-git -C ../coglet checkout 5bd57a9d4ac5b315f18dc849ce1aa91e6c87b00d
 npm --prefix driver ci
 npm --prefix connector ci
 npm --prefix minds ci --ignore-scripts
-node examples/cogent-e2e/run.mjs --offline --coglet-dir ../coglet
+node examples/cogent-e2e/run.mjs --offline
 ```
 
-`COGLET_DIR` also works; the default is `../coglet` relative to the current working
-directory. Missing checkouts fail with clone/path instructions. No external API
-key, JVM or network service is needed offline (only local WebSocket/HTTP sockets).
+Imports resolve relative to this repository, not the working directory or a
+sibling checkout. No external API key, JVM or network service is needed offline
+(only local WebSocket/HTTP sockets).
 `--out PATH` retains checkpoints, generated JS, `tickets.jsonl`, alias mapping and
 `report.json`; use a fresh private directory. Without it a temporary directory is
 printed. These files can contain player requests: do not publish them unreviewed.
@@ -57,9 +54,9 @@ export JAVA_HOME="$(demo/jdk.sh home)"
 (cd adapter && ./gradlew --no-daemon test jar)
 demo/server.sh up
 eval "$(demo/server.sh env)"
-node examples/cogent-e2e/run.mjs --disposable --coglet-dir ../coglet
+node examples/cogent-e2e/run.mjs --disposable
 # Interactive owner chat or CLI (same policy; /refresh and /quit controls):
-node examples/cogent-e2e/run.mjs --disposable --interactive --coglet-dir ../coglet
+node examples/cogent-e2e/run.mjs --disposable --interactive
 demo/server.sh down
 ```
 
@@ -77,9 +74,9 @@ relax minor policy or bypass adapter moderation.
 
 ## Ticket adapter and safety boundaries
 
-CG-2's policy sink uses `{id,url}` and a different payload than CM-1. A loopback
-HTTP adapter projects the payload onto CM-1's strict schema and calls
-`connector/ticket-sink.mjs`'s real file sink. A private report maps a letters-only
+The policy uses `connector/ticket-sink.mjs` directly with its strict ticket and
+`{ticket_id,url,status}` receipt. A loopback webhook calls the same real file sink
+and aliases only the returned ID for safe demo chat. A private report maps a letters-only
 `factory-...` chat alias to the exact UUID/file receipt. URLs, diagnostic op names
 and arbitrary prose are not sent in chat. The receipt must prove the exact rendered
 line was shown; replacement/moderation is a failure, not an in-world success.

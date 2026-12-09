@@ -35,6 +35,12 @@ subsystems:
   driver:
     paths: ["driver/", "demo/", "docs/evidence/faults/", ".github/workflows/demo.yml"]
     fast_check: "npm --prefix driver test"
+  skills:
+    paths: ["skills/"]
+    fast_check: "node --test skills/cogent/tests/*.test.mjs"
+  examples:
+    paths: ["examples/", ".github/workflows/cogent-e2e.yml", ".github/workflows/aide-fast-loop.yml"]
+    fast_check: "node --test examples/cogent-e2e/demo.test.mjs examples/aide-fast-loop/*.test.mjs"
   connector:
     paths: ["connector/"]
     fast_check: "npm --prefix connector test"

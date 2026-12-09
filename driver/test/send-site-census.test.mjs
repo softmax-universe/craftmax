@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
-import {audit, buildCensus, collectSources, snapshot} from '../test-support/send-site-census.mjs';
+import {audit, buildCensus, classification, collectSources, snapshot} from '../test-support/send-site-census.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const sources = collectSources(root);
@@ -28,6 +29,62 @@ test('AST census admits only exact reviewed module, invocation and import identi
   }
 });
 
+test('cogent pack and exact vendored parser bytes stay inventoried without admitting new senders', () => {
+  for (const file of ['skills/cogent/policy.mjs', 'skills/cogent/runner.mjs', 'skills/cogent/schema.mjs']) {
+    assert(reviewed[file], `missing in-repo pack inventory: ${file}`);
+    assert(census.reachable.has(file), 'standalone policy CLI must root its runtime closure');
+  }
+  const vendor = 'skills/cogent/vendor/acorn.mjs';
+  assert.equal(census.modules.get(vendor).classification, 'reviewed-dependency');
+  rejected(mutate({[vendor]: 'export const escaped = socket => socket.send("raw");'}), /unreviewed executable AST: skills\/cogent\/vendor\/acorn.mjs/);
+  rejected(mutate({'skills/cogent/runner.mjs': 'export const escaped = socket => socket.send("raw");'}), /unreviewed calls: skills\/cogent\/runner.mjs/);
+});
+
+test('standalone cogent policy rejects privileged fixtures even after snapshot refresh', () => {
+  const fake = mutate({ 'skills/cogent/policy.mjs': "import './tests/fake-aide.mjs';" });
+  assert(audit(fake, snapshot(fake)).some(e => e.includes('product reaches fixture-only:')));
+  // The alternate survival dialect has been removed; keep the same fence
+  // exercised against the existing privileged fake instead of dead imports.
+  assert.equal(classification('skills/cogent/tests/fake-aide.mjs'), 'fixture-only');
+  assert(!census.reachable.has('skills/cogent/tests/fake-aide.mjs'));
+  for (const file of ['skills/cogent/policy.mjs', 'skills/cogent/tests/fixture.mjs', 'skills/cogent/tests/survival-fixture.mjs']) {
+    const changed = mutate({ [file]: 'import "' + (file.includes('/tests/') ? '../../../' : '../../') + 'driver/src/rcon.mjs";' });
+    assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
+  }
+  for (const file of ['skills/cogent/tests/fixture.mjs', 'skills/cogent/tests/survival-fixture.mjs']) {
+    assert.equal(census.modules.get(file).classification, 'reviewed-simulation');
+    assert(census.reachable.has(file));
+  }
+});
+
+test('vendored parser digest distinguishes original bytes with identical UTF-8 decoding', () => {
+  const vendor = 'skills/cogent/vendor/acorn.mjs';
+  const a = Buffer.concat([Buffer.from('// '), Buffer.from([0x80]), Buffer.from('\nexport const parser = 1;')]);
+  const b = Buffer.from(a); b[3] = 0x81;
+  assert.equal(a.toString('utf8'), b.toString('utf8'));
+  const digest = bytes => buildCensus(root, new Map([[vendor, bytes]])).modules.get(vendor).executableSignature;
+  assert.notEqual(digest(a), digest(b));
+  assert.equal(digest(a), createHash('sha256').update(a).digest('hex'));
+  const bytes = fs.readFileSync(new URL('../../skills/cogent/vendor/acorn.mjs', import.meta.url));
+  assert.equal(census.modules.get(vendor).executableSignature, createHash('sha256').update(bytes).digest('hex'), 'import closure retains raw bytes');
+  assert(Buffer.isBuffer(sources.get(host)), 'root collection retains raw bytes too');
+});
+
+test('vendored parser dependency edges retain fixture fences after snapshot refresh', () => {
+  const vendor = 'skills/cogent/vendor/acorn.mjs';
+  for (const edge of [
+    'import "../../../examples/cogent-e2e/run.mjs";',
+    'export * from "../../../examples/cogent-e2e/run.mjs";',
+    'if (false) import("../../../examples/cogent-e2e/run.mjs");',
+    'if (false) require("../../../examples/cogent-e2e/run.mjs");',
+  ]) {
+    const changed = mutate({ [host]: 'import "../../skills/cogent/vendor/acorn.mjs";', [vendor]: edge });
+    assert(changed.reachable.has(vendor));
+    assert(changed.reachable.has('examples/cogent-e2e/run.mjs'));
+    assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
+  }
+});
+
 test('multi-owner gateway is product ingress and cannot reach fixture capabilities', () => {
   for (const name of ['gateway', 'cogent']) {
     const file = `connector/gateway/${name}.mjs`;
@@ -36,6 +93,7 @@ test('multi-owner gateway is product ingress and cannot reach fixture capabiliti
   }
   const changed = mutate({'connector/gateway/gateway.mjs': 'import "../../driver/src/rcon.mjs";'});
   assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
+
 });
 
 test('browser voice runtime is inventoried as product ingress, Java bridge fixture stays unreachable', () => {
