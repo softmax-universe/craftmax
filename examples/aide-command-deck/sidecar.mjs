@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { voiceRoutes } from './voice.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
+import {slowActivity} from './activity.mjs';
 export function hint(value) {
   const text = JSON.stringify(value);
   for (const [pattern, advice] of [
@@ -51,7 +52,11 @@ export class Sidecar {
       ...p.message,id:p.message.id ?? `${p.thread}:${p.message.seq}`,time:p.message.at,thread:p.thread,
     });
     if (message.method === 'chat.state') this.emit('state.update',{status:{...this.view.status,busy:p.busy,
+      live_activity:slowActivity(this.view.status.busy?this.view.status.live_activity:null,p),
       activity:p.activity,started_at:p.busy?(this.view.status.started_at ?? Date.now()):null}});
+    if(message.method==='chat.message' && p.message?.role==='assistant' && this.view.status.busy) {
+      this.emit('state.update',{status:{...this.view.status,live_activity:slowActivity(this.view.status.live_activity,{busy:true,summary:p.message.text})}});
+    }
     return true;
   }
   snapshot() { return structuredClone(this.view); }

@@ -2,6 +2,7 @@
 import {openSync,closeSync,fstatSync,readSync,readdirSync,readFileSync,statSync} from 'node:fs';
 import {join} from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import {builderActivity} from './activity.mjs';
 const terminal = new Set(['done','completed','failed','cancelled','canceled','rejected']);
 // Cache only terminal immutable projections, bounded per workspace/task.
 const cache = new Map();
@@ -43,16 +44,23 @@ export function builderDetail(root,task) {
     else if(f.name.endsWith('.jsonl'))files.push({name,time:statSync(name).mtimeMs});
   }}catch { /* not started */ }};
   scan(join(data,'sessions'));
-  const logs=[];let verification;
+  const logs=[],records=[];let verification,started_at=task.started_at ?? task.created_at;
   for(const file of files.sort((a,b)=>a.time-b.time).slice(-2)) {
+    // Read the header separately: a bounded tail of a long session omits it.
+    const fd=openSync(file.name,'r');
+    try {const buffer=Buffer.alloc(4096),n=readSync(fd,buffer,0,buffer.length,0);
+      const header=JSON.parse(buffer.subarray(0,n).toString('utf8').split('\n')[0]);
+      if(!started_at && header.type==='session')started_at=header.timestamp;
+    }catch { /* incomplete header */ }finally{closeSync(fd);}
     for(const line of tail(file.name).split('\n')) {try {
       const record=JSON.parse(line), message=record.message;
+      records.push({session:file.name,record});
       for(const part of message?.content ?? []) {
         if(part.type==='text' && typeof part.text==='string')logs.push(part.text.slice(-2000));
         if(part.type==='toolCall' && part.name==='verdict')verification={session_record:record.id,at:record.timestamp,args:part.arguments};
       }
     }catch { /* partial live line */ }}
   }
-  return {...task,log_tail:logs.slice(-12),verification:verification ?? null,
+  return {...task,live_activity:builderActivity(records,{phase:task.loop?.phase,started_at}),log_tail:logs.slice(-12),verification:verification ?? null,
     links:(String(task.description ?? '')+' '+String(task.summary ?? '')).match(/https?:\/\/[^\s<>"']+/g) ?? []};
 }
