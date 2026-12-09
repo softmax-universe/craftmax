@@ -1,5 +1,8 @@
 // Self-contained sidecar. All server-provided content is rendered as text.
 import {mountVoice} from './voice-ui.mjs';
+import {mountDuplex,micMeter} from './duplex-ui.mjs';
+import {DuplexSpeech} from '../voice-companion/duplex.mjs';
+import {VoiceTurns} from '../voice-companion/turns.mjs';
 import { actionOutcome } from './outcome.mjs';
 export const sidecarHTML = String.raw`<!doctype html>
 <html lang="en">
@@ -152,7 +155,8 @@ export const sidecarHTML = String.raw`<!doctype html>
       <label for="chat-input">Message Speaker</label>
       <textarea id="chat-input" placeholder="Ask your helper…" aria-describedby="chat-hint"></textarea>
       <div class="row spread"><small id="chat-hint">Enter send · Shift Enter newline</small><div class="row"><button id="cancel" type="button">Cancel</button><button id="send" class="primary" type="submit">Send</button></div></div>
-      <div class="row"><button id="voice-record" type="button" aria-label="Hold to talk" aria-pressed="false" aria-describedby="voice-status">Hold to talk · V</button><button id="voice-mute" type="button" aria-pressed="true">TTS muted</button></div>
+      <div class="row"><label for="voice-mode">Voice</label><select id="voice-mode"><option value="off" selected>Off</option><option value="ptt">PTT</option><option value="duplex">Duplex</option></select><button id="voice-record" type="button" aria-label="Hold to talk" aria-pressed="false" aria-describedby="voice-status">Hold to talk · V</button><button id="voice-mute" type="button" aria-pressed="true">TTS muted</button></div>
+      <div class="row"><label for="voice-level">Mic level</label><meter id="voice-level" min="0" max="1" value="0">0</meter><span id="voice-barge" role="status" data-active="false">Helper jobs unaffected</span></div>
       <div id="voice-status" class="notice" role="status" aria-live="polite"></div>
       <div id="chat-notice" class="notice" role="status"></div>
     </form>
@@ -171,7 +175,9 @@ export const sidecarHTML = String.raw`<!doctype html>
 </main>
 <script>
   (function () { 'use strict'; const $ = id => document.getElementById(id);
-  const voice = (${mountVoice.toString()})({window,document,fetch,onError:(message,detail)=>localError(message,detail)});
+  const voiceMeter = (${micMeter.toString()})({window,node:document.getElementById('voice-level')});
+  const voice = (${mountVoice.toString()})({window,document,fetch,meter:voiceMeter,onError:(message,detail)=>localError(message,detail),
+    createDuplex:callbacks=>(${mountDuplex.toString()})({window,fetch,meter:voiceMeter,DuplexSpeech:(${DuplexSpeech.toString()}),VoiceTurns:(${VoiceTurns.toString()}),...callbacks})});
   const started = Date.now(); const LIMIT = 600; let overview = {};
   let activeTab = 'chat'; let transport = 'connecting'; let lastEventAt = null;
   let snapshots = 0; let reconnects = 0; let opened = false;

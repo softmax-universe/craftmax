@@ -1,7 +1,11 @@
 // Voice is another ingress to host-pinned chat, never mc.heard or a new app.
-import {providerSTT} from '../../connector/voice/sidecar.mjs'; import {providerTTS} from '../../connector/voice/tts.mjs'; export function configuredVoice(env=process.env) {
+import {providerSTT} from '../../connector/voice/sidecar.mjs'; import {providerTTS} from '../../connector/voice/tts.mjs';
+import {openAIProvider} from '../voice-companion/provider.mjs';
+import {deckSessionConfig} from './voice-session.mjs';
+export function configuredVoice(env=process.env) {
   if (!env.OPENAI_API_KEY) return {}; return {transcribe:providerSTT({key:env.OPENAI_API_KEY,endpoint:env.VOICE_STT_ENDPOINT,model:env.VOICE_STT_MODEL}),
     speak:providerTTS({key:env.OPENAI_API_KEY,endpoint:env.VOICE_TTS_ENDPOINT,model:env.VOICE_TTS_MODEL,voice:env.VOICE_TTS_VOICE}),
+    realtime:openAIProvider({key:env.OPENAI_API_KEY,config:deckSessionConfig}),
   }; }
 export function voiceRoutes({sidecar,chat,transcribe,speak,timeoutMs=15000}) {
   const busy=new Set(); return async (req,res,json) => {
