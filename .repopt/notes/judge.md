@@ -35,6 +35,8 @@
 - Village: require recorded alternation/memory, late-reply interruption, product gate/drop custody and graph rejection of disposable hosts. Privacy stories need a no-click socket window, clicker positive control, real shown/audit match and nearby silence. Finite selection is not unconstrained prose; synthetic receipts are not Paper proof.
 
 
+- Command Deck: test real bridge shared frontend for deck/mc.heard, >64KiB internal-history interception, foreign-thread busy/message rejection and escaped boot JSON. Local admission timing is not model/Paper latency.
+
 ## Contract and partner boundaries
 
 - Roof gate: reject duplicate/missing changed cells, partial stock, native refusal fallback, stale-custody completion, or receipt-only world proof. Benchmark/core130 regression and approved product120/optional150 at150ms are different gates.
