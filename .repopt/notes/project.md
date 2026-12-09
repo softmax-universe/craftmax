@@ -10,6 +10,7 @@
 - Evidence: reference≠production, fixture≠physical/scale, census/coverage≠execution, replay/prefix≠world. Never regenerate recordings to mask drift. Operations `worker.md`; client proof `judge.md`, `docs/evidence/client-adapter/`.
 - Owner movement: mc.state data.owner.player is authoritative (legacy omission allowed); follow player and coordinate-free goto default to body owner. Explicit non-owner IDs still reject. Recorded connector replay proves tool plumbing, not live speaker accuracy.
 - Hello/tickets: `connector/README.md`; advertised pulls only.
+- Hello/tickets: `connector/README.md`; advertised pulls only. Command Deck: `examples/aide-command-deck/README.md`, single craftmax frontend/thread; local admission is not completion.
 
 ## Safety, bodies and fixtures
 
