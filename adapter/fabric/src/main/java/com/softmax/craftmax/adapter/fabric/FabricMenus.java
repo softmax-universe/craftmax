@@ -87,6 +87,9 @@ final class FabricMenus {
             consumed=true;close(this.player.getUUID());
             var data=new LinkedHashMap<String,Object>();data.put("job",choice.job());data.put("params",choice.params());
             data.put("player",body.ownerId());data.put("data_class",runtime.dataClass(body.helper.owner()));
+            // The class provider may revoke session/body custody synchronously.
+            // Fence before private reads, not only before publishing their result.
+            if(body.generation()!=generation || !valid(body,this.player,session)) return;
             data.put("owner_pos",FabricBody.pos(this.player.blockPosition()));data.put("looking_at",FabricRuntime.lookingAt(this.player));data.put("owner_snapshot",body.ownerSnapshot());
             // AgeClassProvider and native view callbacks may synchronously revoke
             // custody. No callback-derived field may follow this final fence.
