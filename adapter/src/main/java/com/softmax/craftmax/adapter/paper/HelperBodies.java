@@ -301,11 +301,16 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             "owner", Map.of("player", b.ownerId(), "data_class", dataClass(b.owner), "online", b.away.online(), "away_work", b.away.setting(), "delegates", delegation.roster(b.owner,this::playerId), "delegation_epoch", delegation.epoch(b.owner), "stop_epoch", b.stopEpoch), "pos", b.wirePos(),
             "capabilities", caps));
     }
-    private void state(Body b) {
+    private void state(Body b) { state(b, true); }
+    private void state(Body b, boolean observeOwner) {
         if (!terrainReady()) return;
         if (kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy() || connection == null) return;
+        // Retain the cause across cadence retries, without upgrading a delegated
+        // task-only publication into a private owner observation.
+        b.ownerStatePending |= observeOwner;
         b.statePending = !b.stateCadence.publish(endpoint.statePerSMax(), () -> {
-            Map<String, Object> state = b.state(); emit("mc.state", b, state); b.lastState = state;
+            Map<String, Object> state = b.state(b.ownerStatePending);
+            emit("mc.state", b, state); b.lastState = state; b.ownerStatePending = false;
         });
     }
     @Override public void opened(Object c) {
@@ -405,6 +410,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             // Publish accepted task identity on the next tick (after runner.tick),
             // through the existing cadence cap, not the one-second background diff.
             b.statePending = true;
+            b.ownerStatePending |= a.delegation().isEmpty();
         }
     }
     @Override public void refused(Action action, Result refusal, Consumer<Result> done) {
@@ -444,7 +450,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 b.lastHud = HelperHud.renderStatus(b.player(), b.name, b.runner.activeId() != null,
                     b.statusText, b.externalStatus, b.lastHud, ticks);
             }
-            if (b.statePending || (ticks % 20 == 0 && !OwnerSnapshot.sameState(b.state(),b.lastState))) state(b);
+            // Background refresh is independent of who admitted the task. Pending
+            // delegated task identity alone must not sample owner pose or eyes.
+            if (ticks % 20 == 0 && !OwnerSnapshot.sameState(b.state(),b.lastState)) state(b);
+            else if (b.statePending) state(b, false);
         }
     }
     private void cross(Body b, Vec3 to) {
@@ -849,6 +858,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         Map<String, Object> lastState;
         final StateCadence stateCadence = new StateCadence(System::nanoTime);
         boolean statePending;
+        boolean ownerStatePending;
         RegionSelection.Point corner;
         RegionSelection.Box region;
         void clearSelection() { corner = null; region = null; }
@@ -955,7 +965,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             return l.getBlockX()>=x-r && l.getBlockX()<x+r && l.getBlockZ()>=z-r && l.getBlockZ()<z+r;
         }
         Map<String, Object> wirePos() { return TaskRunner.pos(position()); }
-        Map<String, Object> state() {
+        Map<String, Object> state() { return state(true); }
+        Map<String, Object> state(boolean observeOwner) {
             Map<String, Object> state = new LinkedHashMap<>(); state.put("pos", wirePos()); state.put("hp", entity.getHealth());
             var hand = entity.getEquipment().getItemInMainHand();
             state.put("inventory", inventory.wire());
@@ -963,8 +974,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             ownerState.put("delegates", delegation.roster(owner,HelperBodies.this::playerId));
             ownerState.put("delegation_epoch", delegation.epoch(owner));
             ownerState.put("stop_epoch", stopEpoch);
-            boolean observe = retainChunk();
-            Vec3 op = ownerPosition();
+            // Task-only state also skips entity visibility scans: a nearby owner
+            // would otherwise be sampled through visible(Entity)'s eye lookup.
+            boolean observe = observeOwner && retainChunk();
+            Vec3 op = observe ? ownerPosition() : null;
             if (observe && op != null && blockWorld.visible(player())) ownerState.put("pos", TaskRunner.pos(op));
             if (observe && op != null) { var snapshot = ownerSnapshot(); if (snapshot != null) ownerState.put("snapshot",snapshot); }
             state.put("owner", ownerState);

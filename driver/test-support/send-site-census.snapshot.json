@@ -1123,15 +1123,21 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b2b854ea88d137784fb8ac10b7f2f4b6b6e0c32eac0592e319c74db677f6ed69",
-    "callsSignature": "dc7735301eae801c3936505a4eb9fbe3c5788f602c51b901033541d3ebb55acd",
-    "callCount": 416,
+    "executableSignature": "e72e71548019b9f8357ebca7e3a9d0222f97a690d658e81f090d171d94cea153",
+    "callsSignature": "87272747791555733ac455ea9da37357d2624b532b84589cced79e43a81c60b8",
+    "callCount": 426,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
         "callee": "this.ws.send",
         "type": "CallExpression",
         "signature": "56f49804e8d0dfdc57e477fff29c12bb8c3aee16da78f7199a55372db7943049"
+      },
+      {
+        "context": "<module>/Aide2Bridge/#ownerChat/completion",
+        "callee": "this.ownerChat.send",
+        "type": "CallExpression",
+        "signature": "bf3a0a95235467828ddec251080dbf13dae84dde923c69b1c915e2688bbecdc6"
       },
       {
         "context": "<module>/Aide2Bridge/#request",
@@ -1671,7 +1677,7 @@
   },
   "connector/local-relay.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b4f934bd11010d42532e614bf03601c804eab40c922aec52c0da84ee47e37beb",
+    "executableSignature": "eb2bb1aabc24d46200a01432670ec7ffae808a94bfd6f4b6925bab8087288d27",
     "callsSignature": "7d083ee372dfb9ec0170201f09622acae0db9ac526fb95211374db3ef80fea6b",
     "callCount": 79,
     "sendSites": [
@@ -15716,10 +15722,17 @@
   },
   "examples/aide-command-deck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "895fd96f02c52c661fdc5c3377acd485ae229cb6896a8930227c78e86963dd61",
-    "callsSignature": "f53f0969988fd9753f335023cd5276b40baa5201ec19a4222d6ae6f82a6e5b96",
-    "callCount": 92,
-    "sendSites": [],
+    "executableSignature": "e2738987d042e74e7d9a63a53601a8f548652f6f2ed968aa83d027aa4ce8cf02",
+    "callsSignature": "f95a6d9ab726281436fafe401054f73c5166670d27d7e035f815da0afa7dc5f8",
+    "callCount": 93,
+    "sendSites": [
+      {
+        "context": "<module>/launch",
+        "callee": "relay.request",
+        "type": "CallExpression",
+        "signature": "84dcd5267237722f1ae9facfaca770680a122c92c356e3e6d61834802d78f8ec"
+      }
+    ],
     "imports": [
       {
         "kind": "ImportDeclaration",
