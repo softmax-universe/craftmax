@@ -1119,7 +1119,7 @@ Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
 
 ### mc.follow
 
-Follow the owner for seconds at distance dist; end done at duration, or timed_out if deadline passes first.
+Follow the owner (player may be omitted to select the body owner) for seconds at distance dist; end done at duration, or timed_out if deadline passes first.
 
 Kind: task. Done code: `deadline_reached`. Source: `spec/v0.1/ops/mc.follow.json`.
 
@@ -1159,7 +1159,7 @@ Kind: task. Done code: `deadline_reached`. Source: `spec/v0.1/ops/mc.follow.json
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.follow.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Follow the owner for seconds at distance dist; end done at duration, or timed_out if deadline passes first.",
+  "description": "Follow the owner (player may be omitted to select the body owner) for seconds at distance dist; end done at duration, or timed_out if deadline passes first.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -1180,7 +1180,6 @@ Kind: task. Done code: `deadline_reached`. Source: `spec/v0.1/ops/mc.follow.json
         }
       },
       "required": [
-        "player",
         "dist",
         "seconds"
       ],
@@ -1293,7 +1292,7 @@ Kind: task. Done code: `given`. Source: `spec/v0.1/ops/mc.give.json`.
 
 ### mc.goto
 
-Move within r blocks of integer coordinates or the visible owner (player), however the body moves.
+Move within r blocks of integer coordinates or the visible owner (player), however the body moves. Omit both coordinates and player to target the body owner; partial coordinates are invalid.
 
 Kind: task. Done code: `arrived`. Source: `spec/v0.1/ops/mc.goto.json`.
 
@@ -1333,7 +1332,7 @@ Kind: task. Done code: `arrived`. Source: `spec/v0.1/ops/mc.goto.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.goto.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Move within r blocks of integer coordinates or the visible owner (player), however the body moves.",
+  "description": "Move within r blocks of integer coordinates or the visible owner (player), however the body moves. Omit both coordinates and player to target the body owner; partial coordinates are invalid.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -1389,10 +1388,7 @@ Kind: task. Done code: `arrived`. Source: `spec/v0.1/ops/mc.goto.json`.
           },
           "properties": {
             "player": {}
-          },
-          "required": [
-            "player"
-          ]
+          }
         }
       ],
       "properties": {

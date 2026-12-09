@@ -20,7 +20,7 @@ test('hello alone teaches generic consumers grounding, sensor access and receipt
     'mc_query is a pull sensor, not an actuator', 'no default deadline',
     'selected body must advertise the operation', 'source: "adapter"', 'result.status/code',
     'source: "local" or "protocol" is not world success', 'without replaying actions']);
-  contains(sensor(reg, 'mc_state').description, ['Subscribe to mc_state', 'unless this hello explicitly advertises pull', 'not the owner player ID']);
+  contains(sensor(reg, 'mc_state').description, ['Subscribe to mc_state', 'unless this hello explicitly advertises pull', 'authoritative owner player ID']);
   contains(sensor(reg, 'body_appeared').description, ['owner.player', 'Never guess', 'ambiguous']);
   contains(sensor(reg, 'mc_bodies').description, ['Pull {}', 'owner.player (p_...)', 'capabilities']);
   assert.equal(sensor(reg, 'mc_state').subscribe.reports, 'state');
@@ -66,7 +66,7 @@ test('follow and reply descriptions teach start versus completion and actual sho
   for (const text of [reg.guide, follow.description]) contains(text, [
     '{player, dist, seconds}', 'not duration_s', 'deadline_s >= seconds', 'maximum 60',
     'source: "observation", status: "started"', 'not completion',
-    'wait_for: "completed"', 'terminal Connector outcome', 'mc_stop with args: {}']);
+    'wait_for: "completed"', 'terminal Connector outcome', 'mc_stop with args: {}', 'player is optional', 'never invent IDs', 'read mc_state and retry', 'only after that explicit target-mismatch rejection', 'not identity errors', 'never tell the user they are not the owner']);
   for (const text of [reg.guide, reply.description]) contains(text, [
     '{text}', 'Minecraft chat', 'distinct from AIDE conversation send_message',
     'do not duplicate', 'OwnerTextGate and moderation', 'suppress, drop or rewrite',
@@ -90,7 +90,7 @@ test('descriptive schemas retain strict nested/flat validation and query envelop
   const reg = registration(connector()), ajv = new Ajv({ strict: false });
   const body = 'h_00000001', player = 'p_00000001';
   const follow = ajv.compile(actuator(reg, 'mc_follow').args);
-  for (const args of [{ player, dist: 3, seconds: 60 }, { player, dist: 2, seconds: 1 }]) {
+  for (const args of [{ player, dist: 3, seconds: 60 }, { player, dist: 2, seconds: 1 }, { dist: 3, seconds: 1 }]) {
     assert.equal(follow({ body, deadline_s: 60, args }), true);
     assert.equal(follow({ body, deadline_s: 60, ...args, wait_for: 'started' }), true);
   }
