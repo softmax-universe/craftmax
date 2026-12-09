@@ -40,8 +40,12 @@ Current work retains PR #174 and integrates main through `5837c19c`.
 - Full connector before the last offline-guide assertion update: 341 discovered,
   334 pass, one stale guide equality assertion failed, six skipped. The stale
   assertion is now replaced by capability-aware checks and passes focused.
-  Do not call this an all-green final aggregate. Driver full aggregate remains
-  unverified; previous review attempt timed out without a final summary.
+  Do not call this an all-green final aggregate. Final driver aggregate completed:
+  1811 discovered, 1808 passed, two failed, one skipped. Failures are the old
+  ascending-corner optional planner expectation and the AST send-site census.
+  Update the former to the reviewed first-corner contract; review/refresh ONLY
+  changed/new module census entries, preserving unrelated snapshot order.
+  Raw driver TAP and successful two-case minds rerun are retained here.
 - GitHub PR checks and branch run listing returned only GitGuardian / no Actions
   runs even after ready-for-review and push. Required protection still includes
   regression-gate, regression-gate-physical, demo, repopt-hygiene, villager-pack,
