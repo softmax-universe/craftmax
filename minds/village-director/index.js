@@ -22,7 +22,7 @@ const success = r => r?.result?.status==='done';
  */
 export class VillageDirector {
   constructor({villagers, port, act, speak, now=()=>performance.now(),
-    routineMs=60_000, gapMs=6_000, cooldownMs=45_000, turns=4}) {
+    routineMs=60_000, gapMs=6_000, cooldownMs=45_000, turns=4, presenceTtlMs=15_000}) {
     if(!Number.isInteger(turns)||turns<2||turns>4 || [routineMs,gapMs,cooldownMs].some(n=>!Number.isFinite(n)||n<1))
       throw TypeError('invalid village timing/turn budget');
     if(!Array.isArray(villagers)||villagers.length<2||villagers.length>6
@@ -34,6 +34,22 @@ export class VillageDirector {
     this.memory=[]; this.conversation=null; this.nextSpeech=now(); this.nextMeeting=now();
     this.epoch=0; this.sequence=0; this.closed=false; this.working=false; this.cursor=0;
     this.pauseUntil=0; this.lastSeq=0; this.pending=new Set();
+    if(!Number.isFinite(presenceTtlMs)||presenceTtlMs<1)throw TypeError('invalid presence TTL');
+    this.presenceTtlMs=presenceTtlMs;this.online_players=null;this.presenceAt=-Infinity;
+  }
+  setOnlinePlayers(count) {
+    if(count!==null && (!Number.isSafeInteger(count)||count<0))throw TypeError('invalid online_players');
+    this.online_players=count;this.presenceAt=this.now();
+    if(!count)this.pauseForPlayers();
+  }
+  pauseForPlayers() {
+    if(this.conversation){this.epoch++;this.conversation=null;}
+    this.modelAbort?.abort();
+  }
+  playersOnline() {
+    const online=this.online_players>0 && this.now()-this.presenceAt<this.presenceTtlMs;
+    if(!online)this.pauseForPlayers();
+    return online;
   }
   remember(kind, value) {
     if(['sighting','topic'].includes(kind) && this.memory.some(e=>e.kind===kind&&e.value===value))return;
@@ -60,7 +76,7 @@ export class VillageDirector {
     }
     return {villager:v, epoch:this.epoch};
   }
-  close() { this.closed=true; this.epoch++; this.conversation=null; this.memory=[]; }
+  close() { this.modelAbort?.abort();this.closed=true; this.epoch++; this.conversation=null; this.memory=[]; }
   track(promise) {
     this.pending.add(promise);
     promise.catch(error=>{this.failure=error;this.close();});
@@ -70,7 +86,7 @@ export class VillageDirector {
   async idle() { await Promise.all([...this.pending]); }
   tick() {
     if(this.failure)throw this.failure;
-    if(this.closed || this.now()<this.pauseUntil)return;
+    if(this.closed || !this.playersOnline() || this.now()<this.pauseUntil)return;
     for(const v of this.villagers) {
       if(v.moving || this.now()<v.nextMove || this.conversation?.pair.includes(v))continue;
       const route=personas[v.name].route;
@@ -104,7 +120,8 @@ export class VillageDirector {
   }
   async turn() {
     const c=this.conversation, epoch=this.epoch;
-    const current=()=>!this.closed&&this.epoch===epoch&&this.conversation===c;
+    const controller=this.modelAbort=new AbortController();
+    const current=()=>!this.closed&&this.playersOnline()&&this.epoch===epoch&&this.conversation===c;
     const speaker=c.pair[c.turn%2], listener=c.pair[(c.turn+1)%2];
     try {
       const look=await this.act('villager.look',speaker.id,{target:listener.id},{deadline_s:2});
@@ -115,7 +132,7 @@ export class VillageDirector {
         memory:this.memory, history:c.history, lines:dialogue,
       });
       const reply=await this.port.dispatch({kind:'llm.complete',correlation_id:`village-${++this.sequence}`,
-        payload:{purpose:'village-conversation',prompt,schema:replySchema}});
+        payload:{purpose:'village-conversation',prompt,schema:replySchema}}, {signal:controller.signal});
       if(!current())return;
       const key=reply.payload?.reply?.line;
       if(!Object.hasOwn(dialogue,key??'') || c.history.at(-1)?.line===key) {this.finish();return;}
@@ -127,6 +144,7 @@ export class VillageDirector {
       c.turn++;
       if(c.turn>=this.turns)this.finish();
     } finally {
+      if(this.modelAbort===controller)this.modelAbort=null;
       // No catch/retry: missing recordings and transport failures must be visible.
       this.nextSpeech=Math.max(this.nextSpeech,this.now()+this.gapMs);
     }

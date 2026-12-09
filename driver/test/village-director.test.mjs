@@ -38,7 +38,7 @@ async function fixture(t,{drop=false,holdAmbient=false}={}) {
     port:createModelPort({backend:recordedBackend({directory:new URL('../../minds/village-director/recordings/',import.meta.url)})}),
     endpoint:{url:`ws://127.0.0.1:${server.address().port}`},now:()=>time});
   t.after(async()=>{host.close();for(const s of server.clients)s.terminate();await new Promise(r=>server.close(r));rmSync(root,{recursive:true,force:true});});
-  await host.start();
+  await host.start();host.director.presenceTtlMs=1e9;host.director.setOnlinePlayers(1);
   return {host,frames,root,ambientSent,
     failAmbient:()=>ws.send(JSON.stringify({jsonrpc:'2.0',id:ambientId,error:{code:-32602,message:'fixture refusal',data:{code:'bad_args'}}})),
     time:n=>{time=n;},drop:value=>{moderationDrop=value;},event:e=>ws.send(JSON.stringify(e))};
