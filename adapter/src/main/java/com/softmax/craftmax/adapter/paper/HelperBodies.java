@@ -367,9 +367,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             audited.accept(Result.rejected("no_owner_online", "owner offline")); return;
         }
         if (!a.op().equals("mc.stop")) {
-            String gate = b.away.runningRefusal();
+            boolean reqOwner = plugin.getConfig().getBoolean("require-owner-online", true);
+            String gate = reqOwner ? b.away.runningRefusal() : null;
             if (gate == null && b.runner.activeId() != null && !Set.of("mc.query", "mc.reply", "menu.open").contains(a.op())) gate = "busy";
-            if (gate == null) gate = b.away.admit();
+            if (gate == null && reqOwner) gate = b.away.admit();
             if (gate != null) { audited.accept(Result.rejected(gate, "away work or task admission refused")); return; }
         }
         if (a.op().equals("menu.open")) { menus.open(a, b.player(), audited); return; }
@@ -922,7 +923,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         Player protectionActor() { return workRefusal() == null ? (player() != null ? player() : actor) : null; }
         public String workRefusal() {
             if (!delegation.valid(owner,delegatedAction,HelperBodies.this::playerId)) return "authority_revoked";
-            return terrainHealthy ? away.runningRefusal() : "killed";
+            if (!terrainHealthy) return "killed";
+            return plugin.getConfig().getBoolean("require-owner-online", true) ? away.runningRefusal() : null;
         }
         public Vec3 ownerPosition() {
             Player p = player();

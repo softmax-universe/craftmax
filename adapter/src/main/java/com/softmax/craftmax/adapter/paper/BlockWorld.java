@@ -92,6 +92,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(!claimed.test(b.getLocation())) return "not_in_claim";
         if(entity.getLocation().distanceSquared(center)>reach()*reach() || !visible(center,b,reach())) return "out_of_reach";
         Player p=owner.get();
+        if (!plugin.getConfig().getBoolean("require-owner-online", true) && p == null) return null;
         return p==null || !p.getWorld().equals(entity.getWorld()) ? "no_owner_online" : null;
     }
     // A restrictive reference-adapter guard, not a hidden-block observation.
@@ -133,7 +134,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             if(entity.getWorld().getNearbyEntities(box,e->e.getBoundingBox().overlaps(box)).size()>0) return "occupied";
             if(support(a,b)==null) return "no_support";
         }
-        if(owner.get()==null) return "no_owner_online";
+        if(owner.get()==null && plugin.getConfig().getBoolean("require-owner-online", true)) return "no_owner_online";
         return null;
     }
     public long breakMillis(Action a) {
@@ -166,18 +167,20 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         ItemStack[] before=inventory.snapshot(); BlockState old=b.getState();
         ItemStack used=dig?new ItemStack(b.getType()):before[HelperInventory.find(before,Material.matchMaterial((String)a.args().get("block")),true)].clone();
         Material material=dig ? Material.AIR : Material.matchMaterial((String)a.args().get("block"));
-        if(dig) {
-            BlockBreakEvent event=new BlockBreakEvent(b,p); event.setDropItems(false); event.setExpToDrop(0);
-            Bukkit.getPluginManager().callEvent(event);
-            if(event.isCancelled()) return new Result("failed","interrupted","protection refused",Map.of());
-        } else {
-            // Normal placement listeners inspect the proposed block during their callback.
-            b.setType(material,false);
-            var proposed=b.getBlockData();
-            BlockPlaceEvent event=new BlockPlaceEvent(b,old,support(a,b),used,p,true,EquipmentSlot.HAND);
-            try { Bukkit.getPluginManager().callEvent(event); }
-            finally { if(b.getBlockData().equals(proposed)) old.update(true,false); }
-            if(event.isCancelled() || !event.canBuild()) return new Result("failed","interrupted","protection refused",Map.of());
+        if(p != null) {
+            if(dig) {
+                BlockBreakEvent event=new BlockBreakEvent(b,p); event.setDropItems(false); event.setExpToDrop(0);
+                Bukkit.getPluginManager().callEvent(event);
+                if(event.isCancelled()) return new Result("failed","interrupted","protection refused",Map.of());
+            } else {
+                // Normal placement listeners inspect the proposed block during their callback.
+                b.setType(material,false);
+                var proposed=b.getBlockData();
+                BlockPlaceEvent event=new BlockPlaceEvent(b,old,support(a,b),used,p,true,EquipmentSlot.HAND);
+                try { Bukkit.getPluginManager().callEvent(event); }
+                finally { if(b.getBlockData().equals(proposed)) old.update(true,false); }
+                if(event.isCancelled() || !event.canBuild()) return new Result("failed","interrupted","protection refused",Map.of());
+            }
         }
         // Protection callbacks can move the owner/body, edit claims, blocks or the hand.
         refusal=check(a,original);
