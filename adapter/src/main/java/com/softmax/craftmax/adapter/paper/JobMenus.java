@@ -14,6 +14,7 @@ import org.bukkit.inventory.*;
 final class JobMenus implements Listener {
     interface Port {
         boolean valid(String body, UUID owner);
+        default java.util.function.BooleanSupplier custody(String body) { return () -> true; }
         String dataClass(UUID owner);
         void chosen(String body, String job, Map<String, Object> params);
         void stop(String body);
@@ -23,10 +24,11 @@ final class JobMenus implements Listener {
         final String body;
         final UUID owner;
         final Inventory inventory;
+        final java.util.function.BooleanSupplier live;
         final Map<Integer, Choice> choices;
         boolean enabled = true, consumed;
-        Menu(String body, UUID owner, Inventory inventory, Map<Integer, Choice> choices) {
-            this.body = body; this.owner = owner; this.inventory = inventory; this.choices = choices;
+        Menu(String body, UUID owner, Inventory inventory, Map<Integer, Choice> choices, java.util.function.BooleanSupplier live) {
+            this.body = body; this.owner = owner; this.inventory = inventory; this.choices = choices; this.live = live;
         }
     }
     private final AdapterPlugin plugin;
@@ -41,6 +43,7 @@ final class JobMenus implements Listener {
         if (owner == null || !port.valid(a.body(), owner.getUniqueId())) {
             done.accept(Result.rejected("no_owner_online", "owner unavailable in helper world")); return;
         }
+        var live = port.custody(a.body());
         String dataClass = port.dataClass(owner.getUniqueId());
         Moderator.Decision title = moderator.moderate((String)a.args().get("title"), dataClass);
         if (title.dropped()) { done.accept(Result.rejected("moderation_dropped", "menu refused")); return; }
@@ -66,13 +69,13 @@ final class JobMenus implements Listener {
         ItemStack stop = new ItemStack(Material.BARRIER);
         var meta = stop.getItemMeta(); meta.displayName(Component.text("Stop")); stop.setItemMeta(meta);
         inventory.setItem(26, stop);
-        Menu menu = new Menu(a.body(), owner.getUniqueId(), inventory, choices);
+        Menu menu = new Menu(a.body(), owner.getUniqueId(), inventory, choices, live);
         // An inventory-open listener can cancel, replace, kill or disconnect reentrantly.
         Menu old = menus.remove(owner.getUniqueId());
         if (old != null && owner.getOpenInventory().getTopInventory() == old.inventory) owner.closeInventory();
         menus.put(owner.getUniqueId(), menu);
         owner.openInventory(inventory);
-        if (menus.get(menu.owner) != menu || !menu.enabled || !port.valid(menu.body, menu.owner)
+        if (!menu.live.getAsBoolean() || menus.get(menu.owner) != menu || !menu.enabled || !port.valid(menu.body, menu.owner)
             || owner.getOpenInventory().getTopInventory() != inventory) {
             if (menus.get(menu.owner) == menu) close(menu.owner);
             done.accept(Result.rejected("unsupported", "menu view refused")); return;
@@ -109,10 +112,10 @@ final class JobMenus implements Listener {
             Choice choice = menu.choices.get(slot);
             plugin.getServer().getScheduler().runTask(plugin, () -> {
                 // Closing/replacement, kill, logout or disconnect before this tick invalidates choice.
-                if (menus.get(menu.owner) != menu || !menu.enabled || !port.valid(menu.body, menu.owner)
+                if (!menu.live.getAsBoolean() || menus.get(menu.owner) != menu || !menu.enabled || !port.valid(menu.body, menu.owner)
                     || p.getOpenInventory().getTopInventory() != menu.inventory) return;
                 close(menu.owner);
-                port.chosen(menu.body, choice.job(), choice.params());
+                if (menu.live.getAsBoolean() && port.valid(menu.body,menu.owner)) port.chosen(menu.body, choice.job(), choice.params());
             });
         }
     }

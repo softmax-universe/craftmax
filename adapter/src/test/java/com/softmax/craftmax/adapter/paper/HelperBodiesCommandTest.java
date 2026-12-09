@@ -238,6 +238,32 @@ class HelperBodiesCommandTest {
         } finally { delegation.close(); }
     }
 
+    @Test void menuChoiceRetainsOriginCustodyThroughReentrantInventoryClose() throws Exception {
+        for (boolean revoke : List.of(false,true)) {
+            var live=new java.util.concurrent.atomic.AtomicBoolean(true);
+            var port=mock(JobMenus.Port.class);when(port.valid(anyString(),any())).thenReturn(true);
+            var menus=new JobMenus(plugin,mock(com.softmax.craftmax.adapter.core.DemoModerator.class),port);
+            var inventory=mock(org.bukkit.inventory.Inventory.class);var view=mock(org.bukkit.inventory.InventoryView.class);
+            when(owner.getOpenInventory()).thenReturn(view);when(view.getTopInventory()).thenReturn(inventory);
+            bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+            var choiceType=Class.forName(JobMenus.class.getName()+"$Choice");
+            var choiceCtor=choiceType.getDeclaredConstructors()[0];choiceCtor.setAccessible(true);
+            Object choice=choiceCtor.newInstance("dig",Map.of());
+            var menuType=Class.forName(JobMenus.class.getName()+"$Menu");
+            var ctor=menuType.getDeclaredConstructors()[0];ctor.setAccessible(true);
+            Object menu=ctor.newInstance("h_fixture",owner.getUniqueId(),inventory,Map.of(0,choice),(java.util.function.BooleanSupplier)live::get);
+            ((Map<UUID,Object>)field(menus,"menus")).put(owner.getUniqueId(),menu);
+            var work=new ArrayList<Runnable>();
+            doAnswer(c->{work.add(c.getArgument(1));return null;}).when(scheduler).runTask(eq(plugin),any(Runnable.class));
+            doAnswer(c->{if(revoke)live.set(false);return null;}).when(owner).closeInventory();
+            var click=mock(org.bukkit.event.inventory.InventoryClickEvent.class);
+            when(click.getWhoClicked()).thenReturn(owner);when(click.getView()).thenReturn(view);
+            when(click.getClick()).thenReturn(org.bukkit.event.inventory.ClickType.LEFT);when(click.getRawSlot()).thenReturn(0);
+            menus.click(click);assertEquals(1,work.size());work.getFirst().run();
+            verify(port,times(revoke?0:1)).chosen(eq("h_fixture"),eq("dig"),eq(Map.of()));
+        }
+    }
+
     private YamlConfiguration persisted() {
         return YamlConfiguration.loadConfiguration(directory.resolve("bodies.yml").toFile());
     }

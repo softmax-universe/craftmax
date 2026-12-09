@@ -10,6 +10,10 @@ import org.bukkit.entity.Player;
 
 /** ActionBar status HUD formatting and `/helper hud` command handling. */
 final class HelperHud {
+    static void resting(org.bukkit.entity.Player player, org.bukkit.World world, String name) {
+        if (player != null && player.getWorld().equals(world))
+            player.sendMessage(Component.text("[AI] " + name + ": resting while disconnected."));
+    }
     private HelperHud() {}
 
     static String shortItem(Object raw) {
