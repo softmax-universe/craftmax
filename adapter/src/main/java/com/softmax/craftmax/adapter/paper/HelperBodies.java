@@ -330,7 +330,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     @Override public void closed(Object c) {
         CloseDiagnostic.record("paper-close-entry", c, "session=" + sessionId + " current=" + (connection == c));
         if (connection != c) return;
-        connection = null; previews.clear();
+        connection = null; if (previews!=null) previews.clear();
         if (voice != null) voice.clear();
         villagers.closed();
         menus.disconnected();
