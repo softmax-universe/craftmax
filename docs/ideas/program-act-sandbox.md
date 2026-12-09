@@ -2,7 +2,7 @@
 status: idea
 priority: low
 issue: 140
-source: coworld-minecraft bot/skills/program.js, bot/skills/program-child.cjs, docs/PROGRAM.md (threat model, skill library); coglet skills/minecraft/skill-sandbox.mjs; craftmax minds/programs/ (#88)
+source: coworld-minecraft bot/skills/program.js, bot/skills/program-child.cjs, docs/PROGRAM.md (threat model, skill library); craftmax skills/cogent/skill-sandbox.mjs (imported from coglet); craftmax minds/programs/ (#88)
 created: 2026-12-09
 ---
 
