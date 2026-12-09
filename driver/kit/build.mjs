@@ -56,6 +56,7 @@ try {
   copy(join(root,'minds/village-director/dialogue.js'),join(kit,'driver/vendor/village-director/dialogue.js'));
   for(const name of readdirSync(join(root,'minds/core')).filter(n=>n.endsWith('.js')))
     copy(join(root,'minds/core',name),join(kit,'driver/vendor/core',name));
+  copy(join(root,'minds/core/build-palette.json'),join(kit,'driver/vendor/core/build-palette.json'));
   for(const name of ['index.js','labels.js'])
     copy(join(root,'minds/menu',name),join(kit,'driver/vendor/menu',name));
   for(const directory of ['programs','instructions','limits','replies'])

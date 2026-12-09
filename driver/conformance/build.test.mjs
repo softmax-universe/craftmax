@@ -8,6 +8,7 @@ import {xyz,blockViews,handViews} from './blocks-fixture.mjs';
 import {once} from 'node:events';
 import {until} from './fixture.mjs';
 import {step,initialMemory} from '../../minds/core/index.js';
+import {BUILD_BLOCKS} from '../../minds/core/build-palette.js';
 import {inspectorCapture} from './inspector-capture.mjs';
 const source={x:-6,y:78,z:7},origin={x:0,y:78,z:0},block='minecraft:oak_planks';
 async function chest(f,count) {
@@ -164,6 +165,43 @@ if(!selected) test('explicit mixed block list groups stacks, then repeated build
  assert.equal(repeated.results.filter(r=>['mc.take','mc.place','mc.store'].includes(r.kind)).length,0);
  await conserved(f,budget,placements);assert.deepEqual(f.c.violations,[]);
  t.diagnostic('mixed block-list=8/8; two material trips; repeat=8 skipped/0 mutations; wire/owner/RCON agree');
+});
+if(!selected) test('CB-2: every full-cube palette block from chest stock, no free materials',{timeout:600000},async t=>{
+ const f=await setup(t);let checked=0;
+ for(let start=0;start<BUILD_BLOCKS.length;start+=27) {
+  // Each batch is a separate measured fixture budget. Verify its leftovers before
+  // removing them and its placed cells; the next batch then adds exactly two/item.
+  await f.r.run('fill -1 78 -1 7 79 4 air');
+  const blocks=BUILD_BLOCKS.slice(start,start+27);
+  const items=count=>blocks.map((item,slot)=>`{Slot:${slot}b,id:"${item}",count:${count}}`).join(',');
+  await f.r.run(`setblock ${xyz(source)} chest`);
+  await f.r.run(`data merge block ${xyz(source)} {Items:[${items(2)}]}`);
+  await blockViews(f,source,'minecraft:chest');
+  const budget=Object.fromEntries(blocks.map(item=>[item,2]));
+  await conserved(f,budget);
+  const placements=blocks.map((block,i)=>({x:i%7,y:78,z:Math.floor(i/7),block}));
+  const out=await drive(f,{source,placements},{id:`palette-${start}`});
+  assert.equal(out.memory.job.status,'done',diagnosis(out.memory.job));
+  assert.equal(out.memory.job.placed,blocks.length);
+  assert.equal(out.results.filter(r=>r.status!=='done').length,0);
+  for(const p of placements)await blockViews(f,p,p.block);
+  await conserved(f,budget,placements);
+  assert.deepEqual(totals(await stock(f)),Object.fromEntries(blocks.map(item=>[item,1])),'all unused stock returned');
+  // Repeated designs neither consume stock nor place anything again.
+  const repeat=await drive(f,{source,placements},{id:`palette-repeat-${start}`});
+  assert.equal(repeat.memory.job.status,'done');assert.equal(repeat.memory.job.skipped,blocks.length);
+  assert.equal(repeat.results.filter(r=>['mc.take','mc.place','mc.store'].includes(r.kind)).length,0);
+  await conserved(f,budget,placements);
+  if(start===0) {
+   await f.r.run(`data merge block ${xyz(source)} {Items:[${items(2)}]}`);
+   await assert.rejects(conserved(f,budget,placements),/per-material conservation/,'retained-source duplication negative control');
+   await f.r.run(`data merge block ${xyz(source)} {Items:[${items(1)}]}`);
+   await conserved(f,budget,placements);
+  }
+  checked+=blocks.length;
+  t.diagnostic(`palette ${checked}/${BUILD_BLOCKS.length}: wire placements, owner blocks/chest/equipment and per-slot RCON conservation agree`);
+ }
+ assert.equal(checked,BUILD_BLOCKS.length);assert.deepEqual(f.c.violations,[]);
 });
 // CB-3 exercises the production Connector + local composite, not a privileged
 // conformance executor. RCON only arranges stock and observes independent state.

@@ -7,6 +7,9 @@ adapter/build/
 adapter/.gradle/
 !spec/
 !spec/**
+!minds/
+!minds/core/
+!minds/core/build-palette.json
 !demo/
 !demo/jdk.sh
 !demo/server.sh

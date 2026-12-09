@@ -61,7 +61,7 @@ final class GhostPreviews {
         if(cells.size()>maxCells || !h.claimed().test(source))throw new IllegalArgumentException("preview bounds");
         for(Cell c:cells) {
             if(c.y()<h.world().getMinHeight()||c.y()>=h.world().getMaxHeight()||!h.claimed().test(c.pos()))throw new IllegalArgumentException("preview claim");
-            if(!Set.of("dirt","stone","cobblestone","oak_planks","glass","grass_block","iron_block","deepslate","netherrack","diamond_block","gold_block","emerald_block").contains(c.block().replace("minecraft:","")) || !c.block().startsWith("minecraft:"))throw new IllegalArgumentException("preview palette");
+            if(!c.block().startsWith("minecraft:")||!BuildPalette.allows(Material.matchMaterial(c.block())))throw new IllegalArgumentException("preview palette");
         }
     }
     private static List<Cell> order(Pos source,List<Cell> cells) {
