@@ -31,7 +31,7 @@ for preparing new skills, never as an extra execution hop on the known-command p
 The builder (or the host provisioning the coworld) does this once in the Minecraft shared workspace:
 
 1. Copy `examples/aide-fast-loop/daemon.mjs` from this repository into the shared-workspace clone as
-   `daemon.mjs`, and make it executable (`chmod +x minecraft-fast-loop.js`).
+   `daemon.mjs`, and make it executable (`chmod +x daemon.mjs`).
 2. Next to it, write `minecraft-fast-loop.json` with the actual live body ID and pseudonymous p_ owner ID obtained from the
    trusted host/adapter. Example shape only; replace both placeholders:
 
