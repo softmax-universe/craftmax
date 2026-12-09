@@ -9,6 +9,9 @@ final class NativeGraph {
     @FunctionalInterface interface Reader {
         List<Object> children(Object value);
         default Object owner(Object value) { return null; }
+        /** Recheck contextual invariants on retained original roots after a
+         * delegate/backing mutation, before releasing the write barrier. */
+        default void validatePublication(Object value) { }
         /** Fixed interpretation, read from this SAME closure at admission and
          * each publication. Not mutable terminals and never helper-writable. */
         default Dependencies dependencies(List<Object> closure, Set<CustodyLedger.Resource> resources) {
@@ -55,6 +58,7 @@ final class NativeGraph {
         return List.copyOf(result);
     }
     Object owner(Object value) { return reader.owner(value); }
+    void validatePublication(Object value) { reader.validatePublication(value); }
     Projection project(Object root, Set<CustodyLedger.Resource> resources) {
         List<Object> nodes = closure(root);
         Dependencies dependencies = Objects.requireNonNull(reader.dependencies(nodes, resources));

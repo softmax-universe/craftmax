@@ -133,6 +133,11 @@ public final class BoundaryHooks {
         if (!java.lang.reflect.Modifier.isStatic(method.getModifiers())
                 && owner.getName().startsWith("java.util.") && StoreNames.collectionWrite(method.getName()))
             return before(receiver, null, site);
+        if (!java.lang.reflect.Modifier.isStatic(method.getModifiers()) && owner.getName().startsWith("java.util.")
+                && method.getName().equals("toArray") && method.getParameterCount()==1) {
+            if(method.getParameterTypes()[0]==Object[].class) return before(arguments[0],null,site);
+            return opaque(site); // generator may return an already leased array
+        }
         if (owner == java.lang.reflect.Array.class && method.getName().startsWith("set"))
             return before(arguments[0], null, site);
         if (owner == System.class && method.getName().equals("arraycopy"))

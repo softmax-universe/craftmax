@@ -23,6 +23,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--native", action="store_true", help="test partial native semantic entries with a separate TEST ledger")
+    parser.add_argument("--prewarm", action="store_true", help="generate ONLY this fresh owned world before instrumented startup")
     args = parser.parse_args()
     source_paths = [ROOT / "adapter/custody/probe_events.py",
                     ROOT / "demo/server.sh",
@@ -78,6 +79,12 @@ def main():
             monitor_jar = ROOT / "adapter/custody/build/libs/craftmax-custody-monitor.jar"
             env["JAVA_TOOL_OPTIONS"] += (f" -javaagent:{probe_jar}={monitor_jar}"
                                           " -Dcraftmax.custody.nativeProbe=true")
+        if args.prewarm:
+            warm = env.copy()
+            warm["JAVA_TOOL_OPTIONS"] = "-XX:ActiveProcessorCount=2"
+            subprocess.run([str(ROOT / "demo/server.sh"), "up"], cwd=ROOT, env=warm, check=True, timeout=480)
+            subprocess.run([str(ROOT / "demo/server.sh"), "down"], cwd=ROOT, env=warm, check=True, timeout=60)
+            (state / "paper.log").rename(state / "prewarm.log")
         subprocess.run([str(ROOT / "demo/server.sh"), "up"], cwd=ROOT, env=env, check=True, timeout=480)
         log = state / "paper.log"
         deadline = time.monotonic() + 30
@@ -239,6 +246,7 @@ def main():
         result = {"result": "partial-native-fences-with-pdc-graph" if args.native else "event-only-custody-disproved", "productionGrants": False,
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(state)}
+        result["prewarmedOwnedWorld"] = args.prewarm
         if built_sources != source_hashes():
             raise AssertionError("probe source changed during build/execution; evidence cannot describe one input")
         result["sourceSha256"] = built_sources

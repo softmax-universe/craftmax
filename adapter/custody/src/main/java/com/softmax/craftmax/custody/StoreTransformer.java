@@ -27,7 +27,7 @@ final class StoreTransformer {
         "computeIfPresent", "merge", "sort", "setValue", "poll", "pollFirst", "pollLast",
         "offer", "offerFirst", "offerLast", "push", "pop", "addFirst", "addLast",
         "removeFirst", "removeLast", "removeFirstOccurrence", "removeLastOccurrence",
-        "putFirst", "putLast", "pollFirstEntry", "pollLastEntry");
+        "putFirst", "putLast", "pollFirstEntry", "pollLastEntry", "ensureCapacity", "trimToSize");
 
     byte[] transform(byte[] original) { return transform(original, StoreTransformer.class.getClassLoader()); }
 
@@ -191,13 +191,17 @@ final class StoreTransformer {
                             return;
                         }
                         int destination = staticDestination(owner, method);
+                        if(opcode!=INVOKESTATIC && owner.startsWith("java/util/") && method.equals("toArray")
+                                && desc.equals("([Ljava/lang/Object;)[Ljava/lang/Object;")) destination=0;
                         boolean collection = opcode != INVOKESTATIC && owner.startsWith("java/util/")
                             && COLLECTION_WRITES.contains(method);
                         boolean reflective = opcode != INVOKESTATIC && owner.equals("java/lang/reflect/Field")
                             && method.startsWith("set") && !method.equals("setAccessible");
                         boolean invocation = owner.equals("java/lang/reflect/Method") && method.equals("invoke");
                         boolean varHandle = owner.equals("java/lang/invoke/VarHandle") && opaqueInvocation(owner, method);
-                        boolean opaque = opaqueInvocation(owner, method);
+                        boolean opaque = opaqueInvocation(owner, method) || opcode!=INVOKESTATIC
+                            && owner.startsWith("java/util/") && method.equals("toArray")
+                            && desc.equals("(Ljava/util/function/IntFunction;)[Ljava/lang/Object;");
                         if (destination >= 0 || collection || reflective || opaque || invocation) {
                             Type[] args = Type.getArgumentTypes(desc);
                             int[] locals = new int[args.length];
@@ -272,6 +276,7 @@ final class StoreTransformer {
         return hiddenDefinition(owner, method) || staticDestination(owner, method) >= 0 || opaqueInvocation(owner, method)
             || (owner.equals("java/lang/reflect/Method") && method.equals("invoke"))
             || (owner.startsWith("java/util/") && COLLECTION_WRITES.contains(method))
+            || (owner.startsWith("java/util/") && method.equals("toArray"))
             || (owner.equals("java/lang/reflect/Field") && method.startsWith("set") && !method.equals("setAccessible"));
     }
 

@@ -142,6 +142,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
         Object owner=containers.owner(value);
         return owner==null?jdk.owner(value):owner;
     }
+    @Override public void validatePublication(Object value) { containers.validatePublication(value); }
     @Override public NativeGraph.Dependencies dependencies(List<Object> closure, Set<CustodyLedger.Resource> resources) {
         NativeGraph.Dependencies strings=nbt.dependencies(closure,resources);
         List<Object> defaults=closure.stream().filter(emptyComponents::accepts).toList();

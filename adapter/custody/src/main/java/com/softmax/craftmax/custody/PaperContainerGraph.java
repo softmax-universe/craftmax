@@ -58,7 +58,8 @@ final class PaperContainerGraph implements NativeGraph.Reader {
         Object current=value;
         Set<Object> seen=Collections.newSetFromMap(new IdentityHashMap<>());
         for(int depth=0;depth<64;depth++) {
-            Field edge=current.getClass()==arraysIterator?iteratorArray:owners.get(current.getClass());
+            Field edge=current.getClass()==arraysIterator?iteratorArray:
+                current.getClass()==arraysList?array:owners.get(current.getClass());
             if(edge==null) return current==value?null:current;
             if(!seen.add(current)) throw new IllegalArgumentException("cyclic native list alias");
             current=get(edge,current);
@@ -97,6 +98,9 @@ final class PaperContainerGraph implements NativeGraph.Reader {
         Object root=owner(value);
         if(root!=null) return List.of(root);
         throw new IllegalArgumentException("unsupported native list node");
+    }
+    @Override public void validatePublication(Object value) {
+        if(value.getClass()==nonNull) children(value);
     }
     private void checkArray(Object[] elements) {
         if(elements==null || elements.length>maxChildren || elements.getClass()!=Object[].class

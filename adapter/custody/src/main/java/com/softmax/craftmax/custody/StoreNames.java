@@ -10,7 +10,7 @@ final class StoreNames {
         "computeIfPresent", "merge", "sort", "setValue", "poll", "pollFirst", "pollLast",
         "offer", "offerFirst", "offerLast", "push", "pop", "addFirst", "addLast",
         "removeFirst", "removeLast", "removeFirstOccurrence", "removeLastOccurrence",
-        "putFirst", "putLast", "pollFirstEntry", "pollLastEntry");
+        "putFirst", "putLast", "pollFirstEntry", "pollLastEntry", "ensureCapacity", "trimToSize");
     private static final Set<String> BULK = Set.of("copy", "fill", "sort", "parallelSort", "setAll",
         "parallelSetAll", "shuffle", "swap", "rotate", "reverse", "replaceAll", "addAll");
     static boolean collectionWrite(String method) { return COLLECTION.contains(method); }

@@ -32,6 +32,13 @@ public class StorageWriter {
     public void mapNoOp(Map<String,Object> map) { map.remove("absent"); }
     public void iteratorRemove(Iterator<?> iterator) { iterator.remove(); }
     public void collectionClear(Collection<?> view) { view.clear(); }
+    public void ensureCapacity(ArrayList<?> list,int capacity) { list.ensureCapacity(capacity); }
+    public void trimToSize(ArrayList<?> list) { list.trimToSize(); }
+    public Object[] toArray(Collection<?> source,Object[] destination) { return source.toArray(destination); }
+    public Object[] reflectedToArray(Collection<?> source,Object[] destination) throws Exception {
+        return (Object[])Collection.class.getMethod("toArray",Object[].class).invoke(source,(Object)destination);
+    }
+    public java.util.function.Function<Object[],Object[]> toArrayReference(Collection<?> source) { return source::toArray; }
     public void listIteratorSet(ListIterator<Object> iterator, Object value) { iterator.set(value); }
     public void copy(List<Object> destination, List<Object> source) { Collections.copy(destination, source); }
     public void reflective(Object target, int value) throws Exception {

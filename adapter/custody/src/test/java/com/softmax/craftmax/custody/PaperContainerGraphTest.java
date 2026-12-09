@@ -148,6 +148,53 @@ class PaperContainerGraphTest {
         List<Object> other=original(true);equal(other.subList(0,1));assertTrue(ledger.validate(old));
         assertNull(lists.owner(new Object()));
     }
+    @Test void secondArraysListOverRetainedBackingAndAllItsAliasesLoseOriginalReceipt() throws Exception {
+        List<Object> root=original(false);List<Object> second=Arrays.asList(elements(root));
+        List<Object> retained=new ArrayList<>();
+        for(List<Object> view:List.of(second,second.subList(0,1),second.reversed(),Collections.checkedList(second,Object.class))) {
+            retained.add(view);ListIterator<Object> iterator=view.listIterator();iterator.next();retained.add(iterator);
+        }
+        for(Object alias:retained) {
+            Lease l=acquire(root,A);Receipt old=ledger.receipt(l);equal(alias);lost(l,old);ledger.release(l);
+        }
+    }
+    @Test void dynamicCapacityWritersFenceAndPublishReplacementBackingUnderHelperPermit() throws Exception {
+        for(boolean helper:List.of(false,true)) for(String method:List.of("ensureCapacity","trimToSize")) {
+            List<Object> root=original(true);ArrayList<?> delegate=(ArrayList<?>)field(root.getClass(),"list").get(root);
+            if(method.equals("trimToSize")) delegate.ensureCapacity(64);
+            Lease l=acquire(root,A);Receipt old=ledger.receipt(l);Object[] before=elements(root);
+            Mutation mutation=()->{if(method.equals("ensureCapacity")) call(method,new Class<?>[]{ArrayList.class,int.class},delegate,64);
+                else call(method,new Class<?>[]{ArrayList.class},delegate);};
+            if(helper) {
+                ledger.helperWrite(l,old,Set.of(A),()->true,mutation);Receipt current=ledger.receipt(l);
+                assertTrue(ledger.validate(current));assertFalse(ledger.validate(old));
+                assertNotSame(before,elements(root));call("array",new Class<?>[]{Object[].class,Object.class},elements(root),f.stack);lost(l,current);
+            } else {mutation.run();lost(l,old);}
+            ledger.release(l);
+        }
+    }
+    @Test void collectionToArrayFencesDestinationNotSourceIncludingReflectionAndRetainedReference() throws Exception {
+        List<Object> root=original(false);Collection<Object> source=Arrays.asList(f.stack,f.stack);
+        for(String method:List.of("toArray","reflectedToArray","reference")) {
+            Object[] destination=elements(root);java.util.function.Function<Object[],Object[]> function=null;
+            if(method.equals("reference")) function=(java.util.function.Function<Object[],Object[]>)writerType
+                .getMethod("toArrayReference",Collection.class).invoke(writer,source);
+            Lease l=acquire(root,A);Receipt old=ledger.receipt(l);
+            if(function!=null) function.apply(destination);
+            else call(method,new Class<?>[]{Collection.class,Object[].class},source,destination);
+            assertSame(f.stack,root.get(0));lost(l,old);ledger.release(l);
+        }
+        Lease l=acquire(root,A);Receipt old=ledger.receipt(l);
+        call("toArray",new Class<?>[]{Collection.class,Object[].class},root,new Object[2]);assertTrue(ledger.validate(old));
+    }
+    void malformedHelperPublication(boolean dynamic) throws Exception {
+        List<Object> root=original(dynamic);Object delegate=field(root.getClass(),"list").get(root);
+        Lease l=acquire(root,A);Receipt old=ledger.receipt(l);
+        assertThrows(Exception.class,()->ledger.helperWrite(l,old,Set.of(A),()->true,()->call("list",new Class<?>[]{List.class,Object.class},delegate,null)));
+        assertFalse(ledger.validate(old));assertNotEquals(State.HELD,ledger.receipt(l).state());
+    }
+    @Test void fixedDelegateNullPublicationStopsBeforeReceiptCanBeAcknowledged() throws Exception { malformedHelperPublication(false); }
+    @Test void dynamicDelegateNullPublicationStopsBeforeReceiptCanBeAcknowledged() throws Exception { malformedHelperPublication(true); }
     @Test void everyAliasResolvesToOriginalNativeListOrBackingWithoutUserAccessors() throws Exception {
         for(boolean dynamic:List.of(false,true)) {
             List<Object> root=original(dynamic);Object delegate=field(root.getClass(),"list").get(root);

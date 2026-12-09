@@ -494,6 +494,14 @@ final class WriteBoundary {
                         Set<Resource> current = Set.copyOf(bindings.getOrDefault(value, Set.of()));
                         if (!current.isEmpty()) propagate(value, current);
                     }
+                    // Delegate/backing mutations must preserve the enclosing
+                    // inventory's contextual slot/default invariants too. Use
+                    // retained bound roots, not an admission-leaking reader cache.
+                    for(var binding:bindings.entrySet()) for(Resource resource:exact) {
+                        if(!binding.getValue().contains(resource)) continue;
+                        NativeGraph graph=graphs.get(resource);
+                        if(graph!=null) graph.validatePublication(binding.getKey());
+                    }
                 } catch (RuntimeException | Error failure) {
                     ledger.stop("native publication closure failed at " + site);
                     throw failure;
