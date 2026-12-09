@@ -37,6 +37,7 @@ def main():
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyResourceLocationProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEntityRegistrationProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyContainerListProbe.java",
+                    ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyBarrelTerminalProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/ProtectionFixture.java"]
     source_paths += sorted((ROOT / "adapter/src/main/java").rglob("*.java"))
     source_paths += [ROOT / "adapter/build.gradle", ROOT / "adapter/custody/build.gradle"]
@@ -233,6 +234,9 @@ def main():
                                    "retained-subiterator-equal", "retained-reverseiterator-equal", "retained-checkediterator-equal",
                                    "original-backing-equal", "generated-array-backing-equal", "stream-generated-backing-equal",
                                    "original-items-edge-equal", "exact-helper-original-receipt-stale-denial"),
+                "barrel-terminal": ("original-readers-unrelated-held", "equal-items", "equal-components",
+                                    "equal-persistentDataContainer", "equal-maxStack", "equal-lootTable", "equal-lootTableSeed",
+                                    "equal-retained-list-alias", "equal-original-backing", "original-helper-receipt-stale-denial"),
             }.items():
                 for case in cases:
                     if category == "instruction":
@@ -243,6 +247,8 @@ def main():
                     held = (category == "resource-location" and case.endswith(("-original-readers-and-unrelated-held", "-original-prototype-and-storage-retained"))) or case in {"original-id-uuid-readers-held", "original-helper-and-lookup-retained", "original-readers-and-unrelated-held", "original-prototype-and-storage-retained", "readers-and-unrelated-held", "helper-publication-and-stale-denial-held", "actual-language-reader-held", "actual-lookup-and-unrelated-held", "actual-section-readers-false", "actual-section-readers-true", "helper-own-count-and-stale-denial", "atomic-reader-and-palette"}
                     expected = "state=HELD oldValid=true" if held else "state=LOST oldValid=false"
                     if category == "container-list" and case in {"original-empty-list-readers-unrelated-held", "exact-helper-original-receipt-stale-denial"}:
+                        expected = "state=HELD oldValid=true"
+                    if category == "barrel-terminal" and case in {"original-readers-unrelated-held", "original-helper-receipt-stale-denial"}:
                         expected = "state=HELD oldValid=true"
                     matches = [line for line in lines if line.startswith(f"native-{category}={case} {expected}")]
                     if len(matches) != 1:

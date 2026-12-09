@@ -189,6 +189,7 @@ final class CustodyEventProbe {
                     plugin.getLogger().info("CUSTODY_EVENT_PROBE native-instruction="+observation);
                 CustodyEntityRegistrationProbe.run(plugin,body,Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null));
                 CustodyContainerListProbe.run(plugin,world,Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null));
+                CustodyBarrelTerminalProbe.run(plugin,world,Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null));
                 plugin.getLogger().info("CUSTODY_EVENT_PROBE native-transformed=" + nativeCall("transformed"));
             }
             complete = true;

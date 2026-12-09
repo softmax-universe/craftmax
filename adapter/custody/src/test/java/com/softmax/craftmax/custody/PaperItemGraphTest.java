@@ -39,7 +39,7 @@ class PaperItemGraphTest {
     NativeGraph graph;
     Object prototype, patch, components, stack;
 
-    static final class FixtureLoader extends ClassLoader implements AutoCloseable {
+    static class FixtureLoader extends ClassLoader implements AutoCloseable {
         final JarFile jar;
         boolean record = true;
         FixtureLoader(Path path) throws IOException { super(PaperItemGraphTest.class.getClassLoader()); jar = new JarFile(path.toFile()); }

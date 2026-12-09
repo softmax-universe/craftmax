@@ -50,8 +50,10 @@ the old mapping and refuses a successor rather than giving delayed old actions
 the new generation. Proper server-side instruction/action association remains
 required before enabling successors.
 
-This does not close the gaps above. The candidate explicitly refuses container
-terminals; ordinary unsupported item defaults still refuse. Its native writer
+This does not close the gaps above. The candidate composes original single-barrel
+terminal item/component/PDC storage alongside chunk/membership roots, but refuses
+chests, shulkers, loot alternatives and ordinary unsupported items. Complete
+container metadata/interpretation remains unqualified. Its native writer
 policy denies, and the production qualification predicate remains false.
 Modeled tests of sealed production-mode issuance are not production Paper grants.
 No new complete native positive result, final cold approval or merge is claimed.

@@ -197,8 +197,9 @@ identity keys do not retain failed-admission entities/worlds, and IDs never recy
 Graph policies remain stable across attempts instead of changing with each reader.
 
 This is integration progress, NOT a complete producer. Complete continuous
-server/helper registration and interpretation remain unqualified. Native container
-terminals explicitly refuse, ordinary unsupported item defaults still refuse,
+server/helper registration and interpretation remain unqualified. The candidate
+now composes exact single-barrel terminal storage as described below; chests,
+shulkers, loot alternatives and ordinary unsupported item defaults still refuse,
 the native writer policy denies, and the production ledger's independent
 qualification predicate remains false. No complete native grant is claimed.
 
@@ -264,6 +265,26 @@ native capture limits, and `evidence/generated-array-scope.md` for the executed
 destination-safe toArray fix and original EMPTY-list native proof. Production
 admission and complete double-chest/helper
 composition remain UNQUALIFIED; this list fragment must not enable grants.
+
+### Single-barrel terminal composition
+
+`PaperContainerTerminalPlan` joins the original barrel items and block-entity
+components under the SAME stable item policy as helper equipment, with original
+block-entity PDC under a separate graph/resource. Those terminal resources are
+distinct from the chunk palette resource: one resource must not silently acquire
+two incompatible graph policies. Fixed loot-table/seed and stack-limit edges
+cannot borrow helper authority. The registered candidate collects these terminals
+with live/pending/captured membership, selected sections and entity registration
+in ONE supplier, and helper registration depends on all terminal resources too.
+
+Only the exact pinned single-barrel class is supported by this composer. Either
+chest half, shulkers, loot alternatives, null/unknown storage, unsupported items
+and exceeded bounds refuse the entire candidate. No list, default stack or
+prototype is replaced. This is a production-candidate integration increment,
+NOT a complete terminal/metadata profile or production qualification; complete
+world/helper registration, ordinary item interpretation, both chest halves and
+actual adapter writer qualification remain open. The production ledger and
+candidate writer policy remain independently refusing.
 
 ## Exact receipt consumer
 

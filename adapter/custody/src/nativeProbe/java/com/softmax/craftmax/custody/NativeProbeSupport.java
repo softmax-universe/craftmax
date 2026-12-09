@@ -50,6 +50,23 @@ public final class NativeProbeSupport {
         old = LEDGER.receipt(lease); requireHeld();
     }
     public static void acquireBlockEntities(Object chunk, Object[] entities) throws Exception {
+        acquireBlockEntities(chunk,entities,false);
+    }
+    private static final CustodyLedger.Resource TERMINAL_ITEMS = new CustodyLedger.Resource("probe","barrel-items");
+    private static final CustodyLedger.Resource TERMINAL_PDC = new CustodyLedger.Resource("probe","barrel-pdc");
+    private static PaperContainerTerminalPlan terminalPlan;
+    /** Same production terminal composer + chunk/membership plans, still a
+     * partial TEST ledger, NOT registered-helper or production grant evidence. */
+    public static void acquireBarrelTerminal(Object chunk,Object barrel) throws Exception {
+        if(itemGraph==null) itemGraph=new NativeGraph(new PaperItemGraph(barrel.getClass().getClassLoader(),8192),16384,32768);
+        if(terminalPlan==null) {
+            Class<?> data=Class.forName("org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer",false,barrel.getClass().getClassLoader());
+            NativeGraph tags=new NativeGraph(new PaperPdcGraph(data,8192),16384,32768);
+            terminalPlan=new PaperContainerTerminalPlan(barrel.getClass().getClassLoader(),itemGraph,tags);
+        }
+        acquireBlockEntities(chunk,new Object[]{barrel},true);
+    }
+    private static void acquireBlockEntities(Object chunk,Object[] entities,boolean terminals) throws Exception {
         if (lease != null) { LEDGER.release(lease); lease = null; }
         var membership = new PaperBlockEntityPlan(chunk,262144,65536);
         var registration = new PaperChunkRegistrationPlan(chunk,262144,65536);
@@ -76,6 +93,10 @@ public final class NativeProbeSupport {
             BindingPlan c=membership.read(chunk,world,targets,CHUNK_RESOURCE);
             List<BindingPlan.Edge> edges=new ArrayList<>(a.edges()); edges.addAll(c.edges());
             List<BindingPlan.FixedStorage> fixed=new ArrayList<>(a.fixedStorage()); fixed.addAll(c.fixedStorage());
+            if(terminals) for(Object entity:entities) {
+                BindingPlan terminal=terminalPlan.read(entity,CHUNK_RESOURCE,TERMINAL_ITEMS,TERMINAL_PDC);
+                edges.addAll(terminal.edges());fixed.addAll(terminal.fixedStorage());
+            }
             return new BindingPlan(a.storage(),edges,fixed);
         }));
         old=LEDGER.receipt(lease); requireHeld();
@@ -234,6 +255,18 @@ public final class NativeProbeSupport {
         try {
             LEDGER.helperWrite(lease,prior,List.of(ITEM_RESOURCE),provenance,()->{throw new AssertionError("stale container setter executed");});
             throw new AssertionError("stale container receipt refreshed");
+        } catch(IllegalStateException expected) { }
+        old=current;
+    }
+    public static void barrelTerminalHelper(Class<?> anchor,Object list,Runnable commit) throws Exception {
+        var prior=old;
+        var provenance=new WriterProvenance(anchor,"nativeBarrelCommit","(Ljava/util/List;Ljava/lang/Object;)V",List.of(list.getClass()));
+        commitAtQuiescence(prior,List.of(CHUNK_RESOURCE,TERMINAL_ITEMS,TERMINAL_PDC),provenance,commit::run);
+        var current=LEDGER.receipt(lease);requireValid(current);
+        if(current.sequence()<=prior.sequence() || LEDGER.validate(prior)) throw new AssertionError("barrel terminal receipt not consumed");
+        try {
+            LEDGER.helperWrite(lease,prior,List.of(TERMINAL_ITEMS),provenance,()->{throw new AssertionError("stale barrel setter executed");});
+            throw new AssertionError("stale barrel receipt refreshed");
         } catch(IllegalStateException expected) { }
         old=current;
     }

@@ -16,7 +16,7 @@ final class PaperCustodyBinder {
     private static final StackWalker WALKER=StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
     private final CustodyAdmission admission;
     private final NativeIdentities identities=new NativeIdentities(65_536);
-    private record ItemProfile(NativeGraph items,NativeGraph tags) {}
+    private record ItemProfile(NativeGraph items,NativeGraph tags,PaperContainerTerminalPlan containers) {}
     private final IdentityHashMap<ClassLoader,ItemProfile> itemProfiles=new IdentityHashMap<>();
     private final IdentityHashMap<ClassLoader,PaperChunkSectionPlan> sectionProfiles=new IdentityHashMap<>();
 
@@ -148,8 +148,9 @@ final class PaperCustodyBinder {
             ItemProfile profile=itemProfiles.get(loader);
             if(profile==null) {
                 if(itemProfiles.size()>=256) throw new IllegalStateException("native profile capacity exhausted");
-                profile=new ItemProfile(new NativeGraph(new PaperItemGraph(loader,8192),32768,65536),
-                    new NativeGraph(new PaperPdcGraph(pdc.getClass(),8192),32768,65536));
+                NativeGraph itemGraph=new NativeGraph(new PaperItemGraph(loader,8192),32768,65536);
+                NativeGraph tagGraph=new NativeGraph(new PaperPdcGraph(pdc.getClass(),8192),32768,65536);
+                profile=new ItemProfile(itemGraph,tagGraph,new PaperContainerTerminalPlan(loader,itemGraph,tagGraph));
                 itemProfiles.put(loader,profile);
             }
             NativeGraph items=profile.items(),tags=profile.tags();
@@ -193,12 +194,17 @@ final class PaperCustodyBinder {
                     if((Integer)get(field(vec,"x"),pos)==x && (Integer)get(field(vec,"y"),pos)==y
                             && (Integer)get(field(vec,"z"),pos)==z) { entityAt=entry.getValue(); break; }
                 }
-                // Terminal container inventory composition is not yet qualified.
-                // Refuse nonempty entities rather than silently omitting a half,
-                // loot alternative, native item list, or a replacement container.
-                if(entityAt!=null) throw new IllegalArgumentException("container terminal profile is not qualified");
+                // Compose exact original single-barrel storage in this SAME
+                // supplier. Other entities, either chest half and unsupported
+                // ordinary items still refuse the whole candidate, never narrow it.
+                if(entityAt!=null) {
+                    long containerId=identity(entityAt);
+                    plans.add(profile.containers().read(entityAt,resource,
+                        new Resource("native-container-items",Long.toString(containerId)),
+                        new Resource("native-container-pdc",Long.toString(containerId))));
+                }
                 targets.computeIfAbsent(key,ignored->new ArrayList<>()).add(
-                    new PaperBlockEntityPlan.Target(new PaperBlockEntityPlan.Position(x,y,z),null));
+                    new PaperBlockEntityPlan.Target(new PaperBlockEntityPlan.Position(x,y,z),entityAt));
             }
             for(var entry:chunks.entrySet()) {
                 long key=entry.getKey(); int x=(int)key,z=(int)(key>>>32); Object chunk=entry.getValue();
@@ -214,6 +220,7 @@ final class PaperCustodyBinder {
             }
             Set<Resource> allResources=new HashSet<>(Set.of(equipmentResource,pdcResource));
             for(BindingPlan.Block block:blocks) allResources.addAll(block.resources());
+            for(BindingPlan nativePlan:plans) allResources.addAll(nativePlan.resources());
             // Bind BOTH native lookup alternatives and original lifecycle/backlinks
             // in the SAME supplier as world/equipment/PDC, for every consumer.
             plans.add(new PaperEntityRegistrationPlan(helper,65536,32768).read(helper,nativeWorld,allResources));
