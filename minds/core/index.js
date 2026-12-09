@@ -15,6 +15,7 @@ import { walkingHaulStep } from './walk-haul.js';
 export { walkingHaulStep } from './walk-haul.js';
 import { mineStep } from './mine.js';
 export { mineStep } from './mine.js';
+export { initialForestryMemory, forestryStep, forestryTree } from './forestry.js';
 export { initialHaulMemory, haulStep } from './haul.js';
 const copy = value => JSON.parse(JSON.stringify(value));
 const same = (a, b) => canonical(a) === canonical(b);

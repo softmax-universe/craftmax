@@ -1,0 +1,31 @@
+name: cogent-e2e
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: craftmax
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: softmax-universe/coglet
+          ref: 5bd57a9d4ac5b315f18dc849ce1aa91e6c87b00d
+          path: coglet
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install public dependencies
+        working-directory: craftmax
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+      - name: Real policy and loopback AIDE 2 smoke (no keys or JVM)
+        working-directory: craftmax
+        run: |
+          node --test examples/cogent-e2e/demo.test.mjs
+          node examples/cogent-e2e/run.mjs --offline --coglet-dir ../coglet

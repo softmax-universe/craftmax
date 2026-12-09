@@ -343,18 +343,29 @@ test('dig target read reentrant close prevents input and success', async () => {
   assert.equal(f.calls.length, 0);
 });
 
-function placementFixture() {
-  const f = fixture(); f.o.near = [block('air')];
+function placementFixture(material='dirt') {
+  const f = fixture(); f.o.near = [block('air')];f.o.inventory[0].name=material;
   f.bridge.inspectBlock = () => ({ pos: { ...point }, block: f.o.near[0]?.name,
     sessionId: f.o.sessionId, sequence: ++f.o.sequence, visible: true, distance: 2,
     eyeDistance: 2, overlaps: false, grounded: true, supportFace: 'top' });
   f.bridge.port.run = async (_id, op, args) => {
-    assert.equal(op, 'mc.place'); assert.equal(args.block, 'dirt');
-    f.o.sequence++; f.o.near = [block('dirt')]; f.o.inventory[0].count--;
+    assert.equal(op, 'mc.place'); assert.equal(args.block, material);
+    f.o.sequence++; f.o.near = [block(material)]; f.o.inventory[0].count--;
     return { status: 'done', completion: 'observed_effect', cleanup: 'released' };
   };
   return f;
 }
+test('obsidian uses the same policy, reach and exact material-loss placement contract',async()=>{
+  for(const variant of ['good','no_loss','policy','reach']){
+    const f=placementFixture('obsidian'),run=f.bridge.port.run,inspect=f.bridge.inspectBlock;
+    if(variant==='no_loss')f.bridge.port.run=async(...a)=>{const r=await run(...a);f.o.inventory[0].count++;return r;};
+    if(variant==='policy')f.session=createWireSession({bridge:f.bridge,bodyId:'h_lab',name:'[AI] Player',owner:{player:'p_test',data_class:'minor'},authorize:()=> 'not_in_claim'});
+    if(variant==='reach')f.bridge.inspectBlock=()=>({...inspect(),distance:5});
+    const r=await f.session.act(request('mc.place',{...point,block:'minecraft:obsidian'}));
+    assert.equal(r.status,variant==='good'?'done':variant==='no_loss'?'failed':'rejected');
+    if(variant==='good')assert.equal(r.evidence.changed[0].to,'minecraft:obsidian');
+  }
+});
 const placeRequest = () => request('mc.place', { ...point, block: 'minecraft:dirt', face: 'top' });
 
 test('place requires a fresh visible block change AND exactly one own item consumed without movement', async () => {

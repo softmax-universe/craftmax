@@ -83,7 +83,7 @@ test('actual #231 observations regrade; corrupt world cannot be hidden by passed
 test('story deferrals cannot become passes; executable failures name the exact story',()=>{
   // Comparator fixture, not a claimed Paper run.
   const rows=c.stories.map(s=>({id:s.id,status:Object.hasOwn(s,'manual')?'skipped':'passed',transcript:(s.steps??[]).map(()=>({ok:true}))}));
-  const m=storyMetrics(c,rows);assert.equal(m['stories.passed'].value,27);
+  const m=storyMetrics(c,rows);assert.equal(m['stories.passed'].value,30);
   const deferred=rows.find(r=>r.status==='skipped');deferred.status='passed';assert.throws(()=>storyMetrics(c,rows),/deferral/);
   deferred.status='skipped';
   const failed=rows.find(r=>c.members.executable.includes(r.id));failed.status='failed';failed.transcript[0].ok=false;
@@ -147,9 +147,17 @@ test('CI runs offline and physical gates before landing; retains full shards',as
   const aggregate=workflow.jobs.demo.steps[0].run;
   for(const result of ['success','failure','cancelled','skipped','']) {
     const script=aggregate.replace(/\$\{\{ needs\.regression-gate-physical\.result \}\}/g,result)
-      .replace(/\$\{\{ needs\.[a-z-]+\.result \}\}/g,'success');
+      .replace(/\$\{\{ needs\.[a-z0-9-]+\.result \}\}/g,'success');
     const actual=spawnSync('bash',['-e','-c',script],{encoding:'utf8'});
     assert.equal(actual.status,result==='success'?0:1,`${result}: ${actual.stderr}`);
+  }
+  const fabric=workflow.jobs['fabric-26-3-smoke'];
+  assert.ok(fabric['timeout-minutes']<=20);
+  assert.ok(workflow.jobs.demo.needs.includes('fabric-26-3-smoke'));
+  for(const result of ['failure','cancelled','']) {
+    const script=aggregate.replace(/\$\{\{ needs\.fabric-26-3-smoke\.result \}\}/g,result)
+      .replace(/\$\{\{ needs\.[a-z0-9-]+\.result \}\}/g,'success');
+    assert.equal(spawnSync('bash',['-e','-c',script],{encoding:'utf8'}).status,1);
   }
   assert.match(workflow.jobs['paper-conformance-shard'].if,/full_suite/);
   assert.match(workflow.jobs['paper-conformance-shard'].steps.map(s=>s.run??'').join('\n'),/scripts\/check\.sh jobs/);

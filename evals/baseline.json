@@ -805,7 +805,7 @@
       "tolerance": 0
     },
     "catalog.executable": {
-      "value": 27,
+      "value": 30,
       "tier": "fast",
       "direction": "higher",
       "tolerance": 0
@@ -2317,7 +2317,7 @@
       "tolerance": 0
     },
     "stories.passed": {
-      "value": 27,
+      "value": 30,
       "tier": "stories",
       "direction": "higher",
       "tolerance": 0
@@ -2549,6 +2549,42 @@
       "tier": "stories",
       "direction": "higher",
       "tolerance": 0
+    },
+    "stories.US-OWN-05.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-05.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-07.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-07.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-20.passed": {
+      "value": 1,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
+    },
+    "stories.US-OWN-20.assertions": {
+      "value": 3,
+      "tier": "stories",
+      "direction": "higher",
+      "tolerance": 0
     }
   },
   "members": {
@@ -2669,7 +2705,9 @@
       "US-OWN-02",
       "US-OWN-03",
       "US-OWN-04",
+      "US-OWN-05",
       "US-OWN-06",
+      "US-OWN-07",
       "US-OWN-08",
       "US-OWN-09",
       "US-OWN-11",
@@ -2680,6 +2718,7 @@
       "US-OWN-17",
       "US-OWN-18",
       "US-OWN-19",
+      "US-OWN-20",
       "US-OWN-22",
       "US-OWN-23",
       "US-SRV-07",

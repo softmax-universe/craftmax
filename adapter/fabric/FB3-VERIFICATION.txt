@@ -1,0 +1,106 @@
+FB-3 verification
+
+Exact Fabric acceptance (Java 25):
+  export JAVA_HOME="$(demo/jdk.sh --major 25 home)"
+  (cd adapter/fabric && ./gradlew --no-daemon check test jar)
+Result: exit 0; 131 tests, 0 failures, 0 errors, 0 skipped (--rerun-tasks).
+On macOS, JAVA was set to the downloaded Temurin 25 binary before this command
+so jdk.sh selects the real JDK rather than Apple's /usr/bin/java launcher shim.
+
+Reentrant host admission / parity remediation:
+  Required invariant: completed Stop invalidates in-flight admission, even when
+  there was no installed task; invalidated work cannot execute on a later tick.
+  Mechanism: Fabric-local generation fencing around TaskRunner admission; reject
+  nested admission and suppress ticks until the provisional submission is either
+  retained or synchronously cancelled. Both wire Stop and menu slot 26 advance
+  the generation, as do kill, replacement, disconnect and body retirement.
+  Stop bypasses only away-only refusal states (owner_away and away_cap). Missing
+  private reply delivery is refused before spending the offline work allowance.
+  Menu fields are assembled before a final session/body/policy/generation check;
+  moderation cannot reopen a menu after Stop or kill/release either.
+  NPC delivery requires the exact registered live walker after callbacks. Retired
+  NPC windows are removed without revoking another NPC's pending fallback. Private
+  delivery, ambient delivery and scripted fallback recheck their final custody;
+  fallback repeats live-player identity, world, radius and opening eligibility.
+  Thirty-five new cases use the real host SPI and runtime with controlled native
+  ports. They include idle Stop in block/container/movement admission, menu Stop,
+  kill/release, elapsed and cold away expiry, one-action budget conservation,
+  age-provider menu revocation, NPC removal/replacement, and fallback exclusion.
+  Socket loss with otherwise eligible fallback is a positive control.
+  Native/mock expansion hit the default test heap once; the reproducible test
+  task now explicitly uses a 1 GiB heap. No tests are skipped. Bootstrap path
+  assertions compare filesystem identity, including macOS /var symlink aliases.
+  This is native-port unit proof, not new physical-client or server smoke proof.
+
+Late host-callback custody remediation:
+  ClaimPolicy is callback-capable, including during final validation after native
+  protection callbacks. Recheck active task generation, policy refusal and deadline
+  after that validation, before block/cargo/container effects or container disclosure.
+  Ten parameterized regression cases cover late kill and deterministic deadline
+  crossing in place, dig, take, store and view. Before the repair, six of the initial
+  eight mutation cases failed (block kill and all four deadline cases); after the
+  repair the then-current 96-test acceptance passed. These use real native blocks/items,
+  real SPI dispatch and mocked server ports, not full real-client conformance.
+
+Golem cargo review remediation:
+  Nine slots (vanilla hand + eight persistent Fabric attachment reserves), while
+  Allay capacity stays one. Mixed materials and distinct component variants use
+  free reserves; store/place select requested material; dig uses reserve capacity.
+  Transfers remain bounded to 64 and recheck detached full-cargo snapshots after
+  every native use/open/transfer callback, as do protected block mutations.
+  Eight regression tests cover these invariants, advertised/query capacity,
+  capacity exhaustion/partial transfer, component-sensitive whole-cargo fences,
+  cancellation, codec recovery and re-adoption. Plain JUnit mocks attachment
+  registration/target methods (Fabric's registry needs mixin accessors); the real
+  production API/serialization path is separately exercised by the native probe.
+  Removed the inherited checkpoint's generated scripts/__pycache__ binaries.
+
+Packaged native cargo restart proof (disposable loopback Fabric 26.3,
+loader 0.20.1, Fabric API 0.169.0+26.3):
+  Production adapter + separate protection fixture + disposable probe mod loaded.
+  Probe created a native helper with nine component-bearing slots, counts 1..9
+  (total 45), distinct custom names and mixed stone/dirt; forced its chunk and
+  called native saveEverything. First process emitted FB3_NATIVE_CARGO_SAVED.
+  A second fresh Java process loaded the same world and helper identity; the
+  real adapter re-adopted it and matched every native stack/count/component.
+  Emitted FB3_NATIVE_CARGO_RESTART_PASS; both server processes exited 0.
+  This proves native entity-NBT persistence and recovery, not live-client
+  conformance or cross-server mesh handoff. Host mesh must preserve equipment
+  and Fabric attachments; the existing host SPI does not auto-replicate bodies.
+
+Review remediation (2026-12-08):
+  Kill/rollout exclusion disables and closes old menu choices permanently;
+  replacement runtime closes views, while socket loss retains local Stop.
+  Ground routes reach supported arrival-sphere intersections even when no cell
+  center fits (goal 5,65,5, r=1, floor at feet Y=64), without air snaps.
+  /villager quest <online-player-name> <JSON object> supplies bounded opaque
+  server-owned context, with nested values, detached snapshots and quit cleanup.
+  Nine added regression tests cover these invariants including permission checks.
+  Independent source review found no blockers; exact-final-head cold review and
+  required hosted CI remain necessary before merge.
+  A preliminary test run exceeded the default mock-test heap on exhaustive route
+  search. The verified final implementation tries a checked near-sphere route
+  first and retains bounded core-search fallback; at that revision, no heap increase
+  or skipped test was needed (the later expanded suite's heap change is above).
+
+Prior packaged native smoke (disposable loopback Fabric 26.3 / loader 0.20.1):
+  Production adapter + Fabric API + separate protection fixture loaded.
+  Registered the CraftMax ticket type before registry freeze.
+  Adopted a persisted Golem and observed real tagged BlockDisplay rig entities.
+  Spawned a mobile enrolled NPC via the real Brigadier command.
+  Authenticated WebSocket hello and sent villager.move.
+  Receipt: done / arrived, evidence pos x=2, y=64, z=2.
+  Native console observation: NPC Pos [2.5d, 64.0d, 2.5d].
+  Protection fixture cmprotect status responded mode=off.
+  Global kill/release persisted; server shutdown exited 0.
+  This is native rig/movement/startup proof, not full owner/client conformance.
+
+Paper regression attempt (Java 21):
+  First run: 551 tests, 4 failed. Connector/driver node dependencies were absent;
+  two failures explicitly reported missing ws / @softmax/craftmax-client. Other
+  failures: browser bridge returned null content; SecureEndpoint subprocess failed.
+  After npm ci in connector and driver, rerun exceeded the 120-second command
+  budget. No passing Paper regression is claimed. No Paper/core sources changed.
+
+Remaining review:
+  Cold review and CI/merge required. Complete real-client conformance is FB-4.

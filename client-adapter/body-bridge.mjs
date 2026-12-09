@@ -14,8 +14,10 @@ import { installHarvestFence, runNativeHarvest } from './survival-harvest.mjs';
 import { installTillSowFence, runNativeTillSow } from './survival-till-sow.mjs';
 import { installCraftFence, runNativeCraft } from './survival-craft.mjs';
 import { installSmeltFence, runNativeSmelt } from './survival-smelt.mjs';
+import { installTradeFence, runNativeTrade } from './survival-trade.mjs';
 import { runWithTargetReach } from './survival-reach.mjs';
 import {installLivestockFence,runNativeLivestock} from './survival-livestock.mjs';
+import {installInteractFence,runNativeInteract} from './survival-interact.mjs';
 import { checkedSurvivalProfiles } from './survival-profiles.mjs';
 
 // One pinned body/toolkit per Minecraft actor: createBody decorates bot methods.
@@ -24,7 +26,7 @@ const kernels = new WeakMap();
 
 // Each bridge owns a fresh wire-session port/cache over one released player body.
 export async function createBodyBridge(bot, upstream, observationContext, { sessionId = randomUUID(), log = console, protection = null, survivalOps = [], survivalProfiles = [] } = {}) {
-  if (!Array.isArray(survivalOps) || survivalOps.some(op => !['mc.eat', 'mc.torch', 'mc.sleep', 'mc.explore', 'mc.attack', 'mc.harvest', 'mc.till_sow', 'mc.craft', 'mc.smelt', 'mc.feed', 'mc.breed'].includes(op))) throw new Error('unknown survival operation');
+  if (!Array.isArray(survivalOps) || survivalOps.some(op => !['mc.eat', 'mc.torch', 'mc.sleep', 'mc.explore', 'mc.attack', 'mc.harvest', 'mc.till_sow', 'mc.craft', 'mc.smelt','mc.trade', 'mc.feed', 'mc.breed', 'mc.interact', 'mc.ignite'].includes(op))) throw new Error('unknown survival operation');
   survivalOps = [...new Set(survivalOps)];
   survivalProfiles = checkedSurvivalProfiles(survivalProfiles, survivalOps);
   if (!bot.entity || !observationContext?.events) throw new Error('spawned bot and observation event log required');
@@ -78,14 +80,17 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
   if (survivalOps.includes('mc.till_sow')) installTillSowFence(bot,kernel);
   if (survivalOps.includes('mc.craft')) installCraftFence(bot,kernel);
   if (survivalOps.includes('mc.smelt')) installSmeltFence(bot,kernel);
+  if(survivalOps.includes('mc.trade'))installTradeFence(bot,kernel);
   if(survivalOps.some(op=>['mc.feed','mc.breed'].includes(op)))installLivestockFence(bot,kernel);
-  const port = createTaskPort({ body, frame, sessionId, cleanupMs: survivalOps.includes('mc.eat') ? 3000 : 2000, optionalTasks: survivalOps.filter(op => ['mc.eat','mc.sleep','mc.attack','mc.till_sow','mc.craft','mc.smelt'].includes(op)).map(op => op === 'mc.sleep' ? 'bed' : op.slice(3)), cancelPending:reason=>{ kernel.smeltExecution?.cancel?.(reason); kernel.exploreExecution?.cancel?.(reason); kernel.sleepExecution?.cancel(reason); if(kernel.cancelOpen) { kernel.cancelOpen(); if(!['protection_refused','not_in_claim'].includes(reason)) throw new Error('unconfirmed container open cancellation'); } },
+  if(survivalOps.some(op=>['mc.interact','mc.ignite'].includes(op)))installInteractFence(bot,kernel);
+  const port = createTaskPort({ body, frame, sessionId, cleanupMs: survivalOps.includes('mc.eat') ? 3000 : 2000, optionalTasks: survivalOps.filter(op => ['mc.eat','mc.sleep','mc.attack','mc.till_sow','mc.craft','mc.smelt','mc.trade'].includes(op)).map(op => op === 'mc.sleep' ? 'bed' : op.slice(3)), cancelPending:reason=>{ kernel.smeltExecution?.cancel?.(reason); kernel.exploreExecution?.cancel?.(reason); kernel.sleepExecution?.cancel(reason); if(kernel.cancelOpen) { kernel.cancelOpen(); if(!['protection_refused','not_in_claim'].includes(reason)) throw new Error('unconfirmed container open cancellation'); } },
     subscribeRefusal: protection === 'cogent-guard' ? (callback, act) => attachGuard(bot, callback, act) : undefined,
     validateAct(act, observation) {
     if (kernel.torchExecution) { try { kernel.torchExecution.check(); } catch { return false; } }
     if (kernel.exploreExecution) { try { kernel.exploreExecution.check(); } catch { return false; } }
     if (kernel.attackExecution) { try { kernel.attackExecution.check(); } catch { return false; } }
     if (kernel.smeltExecution) { try { kernel.smeltExecution.check(); } catch { return false; } }
+    if (kernel.tradeExecution) { try { kernel.tradeExecution.check(); } catch { return false; } }
     if (kernel.craftExecution) { try { kernel.craftExecution.check(); } catch { return false; } }
     if (kernel.tillSowExecution) { try { kernel.tillSowExecution.check(); } catch { return false; } }
     if (kernel.harvestExecution) { try { kernel.harvestExecution.check(); } catch { return false; } }
@@ -110,6 +115,13 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
     port, body, observe: frame,
     survivalOps: Object.freeze(survivalOps),
     survivalProfiles,
+    runInteract(id,op,args,options) {
+      if(!survivalOps.includes(op))throw new PortError('unsupported','interaction not enabled');
+      if(kernel.interactPromise)throw new PortError('busy','interaction owns actor');
+      const pending=Promise.resolve().then(()=>runNativeInteract({bot,kernel,op,args,options,inspect:p=>this.inspectBlock(p),nearOthers:upstream.nearOthers,protection}));
+      kernel.interactPromise=pending;
+      return pending.finally(()=>{if(kernel.interactPromise===pending)kernel.interactPromise=null;});
+    },
     runLivestock(id,op,args,options) {
       if(!survivalOps.includes(op))throw new PortError('unsupported','feeding not enabled');
       if(kernel.livestockPromise)throw new PortError('busy','feeding owns native actor');
@@ -131,6 +143,13 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
       const pending=Promise.resolve().then(()=>runNativeSmelt({bot,kernel,port,id,args,options,survivalProfiles,inspect:p=>this.inspectBlock(p),mayBreak:upstream.mayBreak}));
       kernel.smeltPromise=pending;
       return pending.finally(()=>{if(kernel.smeltPromise===pending)kernel.smeltPromise=null;});
+    },
+    runTrade(id,args,options) {
+      if(!survivalOps.includes('mc.trade'))throw new PortError('unsupported','trade not enabled');
+      if(kernel.tradePromise)throw new PortError('busy','trade owns actor');
+      const pending=Promise.resolve().then(()=>runNativeTrade({bot,kernel,port,id,args,options,nearOthers:upstream.nearOthers}));
+      kernel.tradePromise=pending;
+      return pending.finally(()=>{if(kernel.tradePromise===pending)kernel.tradePromise=null;});
     },
     runCraft(id,args,options) {
       if (!survivalOps.includes('mc.craft')) throw new PortError('unsupported','craft not enabled');
@@ -290,7 +309,7 @@ export async function createBodyBridge(bot, upstream, observationContext, { sess
     async close() {
       connected = false;
       try {
-        const settled = await Promise.allSettled([port.close(), kernel.livestockPromise, kernel.sleepPromise, kernel.explorePromise, kernel.attackPromise, kernel.harvestPromise, kernel.tillSowPromise, kernel.craftPromise, kernel.smeltPromise]);
+        const settled = await Promise.allSettled([port.close(), kernel.interactPromise, kernel.livestockPromise, kernel.sleepPromise, kernel.explorePromise, kernel.attackPromise, kernel.harvestPromise, kernel.tillSowPromise, kernel.craftPromise, kernel.smeltPromise, kernel.tradePromise]);
         const failed = settled.find(x => x.status === 'rejected');
         if (failed) throw failed.reason;
         if (kernel.fenced) throw new PortError('cleanup_failed', 'native actor fenced');

@@ -27,7 +27,7 @@ jobs:
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund
       - name: Verify gates and offline subscribed-policy path (no Paper/model)
         working-directory: craftmax
-        run: node --test examples/aide-fast-loop/bench.test.mjs && node examples/aide-fast-loop/bench.mjs --offline --output offline.json
+        run: node --test examples/aide-fast-loop/*.test.mjs && node examples/aide-fast-loop/bench.mjs --offline --output offline.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

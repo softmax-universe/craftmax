@@ -27,7 +27,7 @@ import org.bukkit.util.Vector;
 
 /** Persistent demo bodies. Paper owns entities; core owns the ticked task lifecycle. */
 final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
-    private static final List<String> OPS = List.of("mc.goto", "mc.follow", "mc.stop", "mc.dig", "mc.place", "mc.query", "mc.reply", "mc.take", "mc.store", "mc.view_container", "mc.pickup", "menu.open");
+    private static final List<String> OPS = List.of("mc.goto", "mc.follow", "mc.stop", "mc.dig", "mc.place", "mc.query", "mc.reply", "mc.take", "mc.store", "mc.give", "mc.view_container", "mc.pickup", "menu.open");
     private final AdapterPlugin plugin;
     private final int maxHelpersPerOwner;
     private final NamespacedKey idKey, ownerKey, nameKey, partKey;
@@ -46,6 +46,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private final AiVillagers villagers;
     private final ActionAudit audit;
     private VoiceBridge voice;
+    private final DelegationCommands delegation;
     private String sessionId;
     private Endpoint endpoint;
     private Object connection;
@@ -109,6 +110,11 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 throw new IOException("invalid safety snapshot; refusing to start unlocked");
         }
         classes = YamlConfiguration.loadConfiguration(classesFile);
+        delegation = new DelegationCommands(plugin, this::dataClass, owner -> {
+            for (Body b : bodies.values()) if (b.owner.equals(owner)) {
+                if (!b.delegatedAction.isEmpty()) b.runner.cancel("authority_revoked"); state(b);
+            }
+        });
         kills = new KillSwitch(safety.getBoolean("global"), new HashSet<>(safety.getStringList("helpers")));
         java.io.File moderationFile = new java.io.File(plugin.getDataFolder(), "moderation.yml");
         if (!moderationFile.exists()) plugin.saveResource("moderation.yml", false);
@@ -283,7 +289,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (!terrainReady()) return;
         if (kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy()) return;
         emit("body.appeared", b, Map.of("kind", b.kind(), "name", "[AI] " + b.name,
-            "owner", Map.of("player", b.ownerId(), "data_class", dataClass(b.owner), "online", b.away.online(), "away_work", b.away.setting()), "pos", b.wirePos(),
+            "owner", Map.of("player", b.ownerId(), "data_class", dataClass(b.owner), "online", b.away.online(), "away_work", b.away.setting(), "delegates", delegation.roster(b.owner,this::playerId), "delegation_epoch", delegation.epoch(b.owner)), "pos", b.wirePos(),
             "capabilities", Map.of("moves", b.walker()?"walk":"fly", "inventory_stacks", b.walker()?9:1, "ops", advertisedOps(b), "handoff", mesh != null, "data_class", true)));
     }
     private void state(Body b) {
@@ -324,6 +330,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (terrain != null && (a.op().equals("mc.place") || AreaWork.supports(a.op()) || SurvivalWork.OPS.contains(a.op()))) {
             audited.accept(Result.rejected("unsupported", "terrain fixture supports ordinary dirt digs only")); return;
         }
+        if (a.op().startsWith("villager.") && !a.delegation().isEmpty()) { audited.accept(Result.rejected("authority_revoked","villager delegation unsupported")); return; }
         if (a.op().startsWith("villager.")) { villagers.act(a, r -> audit.finish(a, (String)a.args().get("player"), auditSession, r, done)); return; }
         if (mesh != null) {
             var custody = mesh.get(a.body());
@@ -347,6 +354,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 audited.accept(Result.rejected(code, "offline helper is unloaded"));
             } else audited.accept(Result.rejected("unknown_body", "no such helper"));
             return;
+        }
+        if (!delegation.valid(b.owner,a.delegation(),this::playerId)) { audited.accept(Result.rejected("authority_revoked", "delegation revoked")); return; }
+        if (!a.delegation().isEmpty() && b.runner.activeId()!=null && b.delegatedAction.isEmpty()) {
+            audited.accept(Result.rejected("busy", "owner has priority")); return;
         }
         if (kills.killed(b.id) || !audit.healthy()) { audited.accept(Result.rejected("killed", "safety lock is latched")); return; }
         if (!opening.allows(b.owner)) { audited.accept(Result.rejected("switched_off", "owner outside staged opening")); return; }
@@ -375,8 +386,15 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         // still-open old Stop button must not cancel one step of a newer job
         // while leaving its external multi-step continuation alive.
         if (a.op().equals("mc.stop")) menus.closeBody(b.id);
+        // Never relabel an executing task with a rejected incoming action.
+        if (a.op().equals("mc.stop") || b.runner.activeId()==null) b.delegatedAction=a.delegation();
         b.runner.submit(a, audited);
-        if (a.id().equals(b.runner.activeId())) b.visualAction = a.op();
+        if (a.id().equals(b.runner.activeId())) {
+            b.visualAction = a.op();
+            // Publish accepted task identity on the next tick (after runner.tick),
+            // through the existing cadence cap, not the one-second background diff.
+            b.statePending = true;
+        }
     }
     @Override public void refused(Action action, Result refusal, Consumer<Result> done) {
         Body b = bodies.get(action.body());
@@ -492,6 +510,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
     }
     void shutdown() {
+        delegation.close();
         if (voice != null) voice.shutdown();
         villagers.shutdown();
         menus.closeAll();
@@ -505,6 +524,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (!(sender instanceof Player player)) { sender.sendMessage("helper: player command"); return true; }
         Body existing = bodies.values().stream().filter(b -> b.owner.equals(player.getUniqueId())).findFirst().orElse(null);
         switch (args[0]) {
+            case "delegate" -> { return delegation.command(player,args); }
             case "unpair" -> {
                 if (args.length != 1) return false;
                 if (voice != null) voice.unpair(player.getUniqueId());
@@ -588,6 +608,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (player == null) { sender.sendMessage("helper: player must be online"); return true; }
             if (voice != null) voice.unpair(player.getUniqueId());
             classes.set(player.getUniqueId().toString(), args[2]);
+            delegation.rotate(player.getUniqueId());
+            for (Body b : bodies.values()) if (b.owner.equals(player.getUniqueId())) {
+                if (!b.delegatedAction.isEmpty()) b.runner.cancel("authority_revoked"); state(b);
+            }
             try { classes.save(classesFile); } catch (IOException e) { throw new IllegalStateException("cannot save classes", e); }
             sender.sendMessage("helper: class " + args[2]); return true;
         }
@@ -725,6 +749,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     @EventHandler public void worldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) { clearSelection(event.getPlayer()); }
     private void clearSelection(Player p) { menus.close(p.getUniqueId()); for (Body b : bodies.values()) if (b.owner.equals(p.getUniqueId())) b.clearSelection(); }
     @EventHandler(ignoreCancelled = true) public void clicked(PlayerInteractEntityEvent event) {
+        if (event instanceof ContainerWorld.TransferInteraction) return;
         for (Body b : bodies.values()) if (b.entity.equals(event.getRightClicked())) {
             event.setCancelled(true); // Both hands: never give/take an item through vanilla interaction.
             if (event.getHand() == EquipmentSlot.HAND && b.owner.equals(event.getPlayer().getUniqueId()) && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy()) {
@@ -744,14 +769,14 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         String[] words = event.getMessage().split("\\s+", 3);
         if (words.length != 3 || !Set.of("/msg", "/tell", "/w").contains(words[0].toLowerCase(Locale.ROOT))) return;
         UUID owner = event.getPlayer().getUniqueId();
-        boolean addressed = bodies.values().stream().anyMatch(b -> b.owner.equals(owner) && b.name.equalsIgnoreCase(words[1]));
+        boolean addressed = bodies.values().stream().anyMatch(b -> delegation.allowed(b.owner,owner) && b.name.equalsIgnoreCase(words[1]));
         if (addressed) { event.setCancelled(true); heard(owner, words[1], words[2]); }
     }
     private void heard(UUID owner, String whisper, String text) { heard(owner, whisper, text, null); }
     private void heard(UUID owner, String whisper, String text, String onlyBody) {
         for (Body b : bodies.values()) {
             if (onlyBody != null && !onlyBody.equals(b.id)) continue;
-            if (!b.owner.equals(owner) || kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy() || b.player() == null) continue;
+            if (!delegation.allowed(b.owner,owner) || kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy() || b.player() == null) continue;
             if (whisper == null && !text.matches("(?is)^" + java.util.regex.Pattern.quote(b.name) + "(?:[,:]\\s*|\\s+).+")) continue;
             if (whisper != null && !b.name.equalsIgnoreCase(whisper)) continue;
             if (text.isBlank()) continue;
@@ -761,7 +786,16 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             // interaction for a future connection, even when this is a whisper.
             if (connection == null) { resting(b); continue; }
             Map<String, Object> data = grounding(b); data.put("text", bounded);
-            if (b.region != null) { data.put("region", b.region.wire()); b.region = null; }
+            Player speaker = Bukkit.getPlayer(owner);
+            if (speaker == null || !speaker.getWorld().equals(b.entity.getWorld())) continue;
+            data.put("player", playerId(owner));
+            data.put("owner_pos", point(speaker.getLocation()).wire());
+            var ray = speaker.rayTraceBlocks(6, FluidCollisionMode.NEVER);
+            var hit = ray == null ? null : ray.getHitBlock();
+            Map<String,Object> looking = hit == null ? null : new LinkedHashMap<>(point(hit.getLocation()).wire());
+            if (looking != null) looking.put("block",hit.getType().getKey().toString());
+            data.put("looking_at",looking);
+            if (b.owner.equals(owner) && b.region != null) { data.put("region", b.region.wire()); b.region = null; }
             emit("mc.heard", b, data);
         }
     }
@@ -782,6 +816,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         boolean walker() { return entity instanceof IronGolem; }
         String kind() { return walker()?"golem":"allay"; }
         final TaskRunner runner;
+        Map<String,String> delegatedAction=Map.of();
         final AwayWork away;
         Player actor; // attribution only: never use this retained offline reference for UI/presence.
         final BlockWorld blockWorld;
@@ -844,7 +879,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         public String ownerId() { return playerId(owner); }
         Player player() { return away.online() ? Bukkit.getPlayer(owner) : null; }
         Player protectionActor() { return workRefusal() == null ? (player() != null ? player() : actor) : null; }
-        public String workRefusal() { return terrainHealthy ? away.runningRefusal() : "killed"; }
+        public String workRefusal() {
+            if (!delegation.valid(owner,delegatedAction,HelperBodies.this::playerId)) return "authority_revoked";
+            return terrainHealthy ? away.runningRefusal() : "killed";
+        }
         public Vec3 ownerPosition() {
             Player p = player();
             if (p == null || !p.getWorld().equals(entity.getWorld())) return null;
@@ -878,6 +916,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             var hand = entity.getEquipment().getItemInMainHand();
             state.put("inventory", inventory.wire());
             Map<String, Object> ownerState = new LinkedHashMap<>(); ownerState.put("online", away.online()); ownerState.put("away_work", away.setting());
+            ownerState.put("delegates", delegation.roster(owner,HelperBodies.this::playerId));
+            ownerState.put("delegation_epoch", delegation.epoch(owner));
             boolean observe = retainChunk();
             Vec3 op = ownerPosition();
             if (observe && op != null && blockWorld.visible(player())) ownerState.put("pos", TaskRunner.pos(op));

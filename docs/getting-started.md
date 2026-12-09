@@ -164,6 +164,84 @@ still apply. The live host is a disposable demo, not a production mind host.
 See [the director contract](../minds/village-director/README.md) for credentials,
 ports, safety boundaries, recorded offline tests and the optional real-Paper test.
 
+
+## Full-duplex laptop voice + independent Coglet village
+
+Requirements: Node 22+, Rust with `wasm32-wasip1`, a C/C++ toolchain, vanilla
+Minecraft Java 1.21.8, and a server-side OpenAI API key supplied by your secret
+manager. Java 21 is fetched by the demo launcher when needed. OpenAI Realtime is
+implemented; Gemini Live is not required or silently substituted.
+
+On your laptop, launch the owned disposable world, all six native WASM Coglets,
+and the loopback browser companion with one command:
+
+```sh
+CRAFTMAX_VOICE_ADULT_PLAYER=YourExactMinecraftName demo/coglet-village.sh --recorded --voice
+```
+
+`CRAFTMAX_VOICE_ADULT_PLAYER` is an explicit operator declaration that this player
+is adult and consents to the owned voice fixture. The launcher classifies only
+that exact named player as adult; never use it for a minor or an unknown player.
+Supply `OPENAI_API_KEY` through your environment/secret manager, not command-line
+arguments or Git. `--recorded` selects deterministic villager movement, NOT an
+offline speech provider. Live microphone/STT/Realtime/TTS uses OpenAI and incurs
+provider charges. For model-selected village dialogue, replace `--recorded` with
+a trusted `CRAFTMAX_MODEL_MODULE` as described in the
+[villager README](../coglets/minecraft-villager/README.md). Villagers still select
+finite reviewed lines; arbitrary conversational prose is not implemented.
+
+Join `127.0.0.1:25665` as the declared player. The fixture grants that player
+operator access locally; use `/tp YourExactMinecraftName 5 78 10` to visit the
+village, `/helper claim`, `/helper spawn Pip`, and `/helper spawn Dot golem`.
+The companion waits for both helpers owned by that player before enrolling its
+native roster. Later helper additions/replacements require restarting the run;
+they are never silently granted authority. Open the printed private Voice
+Companion URL on this same laptop, then click “Consent and start microphone”.
+The fragment is a local bootstrap capability, removed from browser history by
+the page; do not share the URL. No browser extension or Minecraft mod is needed.
+
+The microphone stays live with WebRTC echo cancellation, noise suppression, AGC,
+server VAD and far-field noise reduction. Say “Pip, follow”, “Dot, status”, or look
+at Tavi/Mira/Ada/Cora/Oren and speak. Explicit names override gaze, but neither can
+override the 12-block same-world radius, current adult owner, or enrolled body
+checks. Server-observed gaze includes block occlusion; browser/model positions
+are never trusted. Transcripts and voice tool calls share one input-item dedupe
+key. Explicit “Pip, stop” is a native helper command; interrupting spoken audio
+only clears/truncates speech and never cancels active helper work.
+
+`build-shelter` uses the helper guest's small fixed oak-plank plan three blocks
+east of the player's floored position. Stock the helper first; a clear supported
+claimed site is required. `gather-wood` and `scout-stash` use the physically looked-at
+block as their anchor. Claims, reach, inventory, deadlines and protection remain
+ordinary adapter refusals; there is no optimistic success or effect retry.
+
+Only confirmed moderated ambient `villager.said` Surface events reach proximity
+TTS, with five distinct voices, a bounded serial queue and squared distance
+attenuation through Web Audio. Private click replies do not broadcast. Events
+expire after eight seconds; old/out-of-range audio and synthesis failures are
+silence. User VAD speech suspends ambient playback until the user stops speaking.
+Use headphones to avoid acoustic feedback.
+
+Disconnect closes the peer and microphone but intentionally leaves helper jobs
+running. The tab stops after ten minutes; restart the owned run to pair again.
+Ctrl-C stops the companion, guests and owned Paper server. Offline names and a
+loopback capability are NOT production identity: do not expose these listeners,
+forward ports, or use this fixture against a production world. The companion
+stores no audio recordings; the provider receives microphone audio and villager
+TTS text. Addressed transcripts enter native model requests/journals, not the
+villager memory Index, and provider retention policies apply.
+
+Offline checks (no keys, no model calls):
+
+```sh
+node --test driver/test/voice-companion.test.mjs
+node --test coglets/minecraft-villager/runtime/paper-observations.test.mjs
+```
+
+These checks use synthetic provider replies and loopback endpoints. They are not
+proof of real microphone quality, live OpenAI negotiation, or physical Paper
+voice acceptance. See `examples/voice-companion/README.md` for the boundaries.
+
 ## Step 1 — Download or Build the Reference Paper Test Plugin
 
 Use a fresh disposable Paper `1.21.8` server directory, not an existing production server (replace `/path/to/disposable-paper` throughout this guide).

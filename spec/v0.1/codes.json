@@ -30,7 +30,11 @@
       "eaten",
       "slept",
       "fed",
-      "bred"
+      "bred",
+      "given",
+      "traded",
+      "interacted",
+      "ignited"
     ],
     "rejected": [
       "unknown_body",
@@ -62,7 +66,8 @@
       "blocked",
       "not_night",
       "hostile_near",
-      "already_satisfied"
+      "already_satisfied",
+      "authority_revoked"
     ],
     "failed": [
       "no_path",
@@ -78,7 +83,8 @@
       "body_gone",
       "switched_off",
       "owner_away",
-      "away_cap"
+      "away_cap",
+      "authority_revoked"
     ],
     "timed_out": [
       "deadline"
@@ -115,7 +121,11 @@
     "mc.eat": "eaten",
     "mc.sleep": "slept",
     "mc.feed": "fed",
-    "mc.breed": "bred"
+    "mc.breed": "bred",
+    "mc.give": "given",
+    "mc.trade": "traded",
+    "mc.interact": "interacted",
+    "mc.ignite": "ignited"
   },
   "jsonrpc_errors": [
     {

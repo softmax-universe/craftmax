@@ -306,6 +306,7 @@ spec/v0.1/transport/*
 !minds/instructions/index.js
 !minds/instructions/observations.js
 !minds/limits/index.js
+!minds/memory/privacy.js
 !minds/memory/index.js
 !minds/memory/recovery.js
 !minds/memory/storage.js

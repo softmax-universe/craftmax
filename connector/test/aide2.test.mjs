@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,7 +19,13 @@ async function relay(t, { holdHello = false } = {}) {
   await once(wss, 'listening');
   const r = { wss, messages: [], connections: 0, holdHello,
     platformURL: `http://127.0.0.1:${wss.address().port}` };
-  r.send = m => r.ws.send(JSON.stringify(m));
+  r.notices = [];
+  r.send = m => {
+    if (['aide.presence', 'chat.message', 'chat.state'].includes(m.method)) {
+      m = { id: randomUUID(), ...m }; r.notices.push(m);
+    }
+    r.ws.send(JSON.stringify(m));
+  };
   r.reply = (m, result) => r.send({ jsonrpc: '2.0', id: m.id, result });
   r.hello = m => r.reply(m, { chat: { thread: 'fixture-thread', busy: false } });
   r.request = async (method, params, id = `backend-${++r.nextId}`) => {
@@ -77,6 +84,51 @@ async function setup(t, options = {}) {
 }
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
+
+test('catalog-only hello preserves subscriptions and sequence; presence revokes them', async t => {
+  const { r, e, b } = await setup(t);
+  await r.request('subscribe', { sensor: 'mc_state' });
+  const count = () => r.messages.filter(m => m.method === 'sense').length;
+  await until(() => count() === 1);
+  const before = requests(r).length;
+  event(e, 'body.appeared', p => { p.data.capabilities.ops = ['mc.stop']; });
+  await until(() => requests(r).length > before && b.ready && !b.registering);
+  assert.equal(b.subscriptions.size, 1);
+  event(e, 'mc.state');
+  await until(() => count() >= 2);
+  const seq = r.messages.filter(m => m.method === 'sense').map(m => m.params.seq);
+  assert.deepEqual(seq, seq.map((_, i) => i + 1));
+  r.send({ jsonrpc: '2.0', method: 'aide.presence', params: { present: false } });
+  await until(() => !b.ready);
+  assert.equal(b.subscriptions.size, 0);
+});
+
+for (const code of [1008, 4001, 4003]) test(`relay refusal ${code} permanently stops without replay`, async t => {
+  const { r, b, c, e } = await setup(t);
+  r.ws.close(code);
+  await until(() => !b.running);
+  await new Promise(resolve => setTimeout(resolve, 65));
+  assert.equal(r.connections, 1); assert.equal(c.running, false);
+  assert.equal(b.pending.size, 0); assert.equal(b.subscriptions.size, 0);
+  assert.equal(e.applications.length, 0);
+});
+
+test('duplicate pull/subscribe/unsubscribe IDs retain original result and subscription state', async t => {
+  const { r, b, e } = await setup(t);
+  for (const [method, params] of [
+    ['pull', { sensor: 'mc_bodies' }],
+    ['subscribe', { sensor: 'mc_state', interval_ms: 80 }],
+    ['unsubscribe', { sensor: 'mc_state' }],
+  ]) {
+    const id = randomUUID(), first = await r.request(method, params, id);
+    const held = b.subscriptions.get('mc_state');
+    assert.deepEqual(await r.request(method, { sensor: 'unknown' }, id), first);
+    assert.equal(b.subscriptions.get('mc_state'), held);
+  }
+  const failed = await r.request('unknown.future', {});
+  assert.equal(failed.error.code, -32000); assert.equal(failed.error.data.code, 'unsupported');
+  assert.equal(e.applications.length, 0);
+});
 
 test('discovery pulls expose live metadata and latest filtered state, pruning gone/disconnected/reset bodies', async t => {
   const { r, e, b, c } = await setup(t);
@@ -276,6 +328,10 @@ test('subscribe latest state, ordered bounded event batches and unsubscribe', as
   assert.equal(heard()[1].params.events.length, 64); assert.equal(heard()[1].params.dropped, 5);
   assert.equal(heard()[1].params.events.at(-1).data.text, 'chat 69');
   assert.equal((await r.request('subscribe', { sensor: 'mc_heard', interval_ms: -1 })).error.data.code, 'invalid');
+  const frames = r.messages.filter(m => m.method);
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  for (const frame of frames) assert.match(frame.id, uuid);
+  assert.equal(new Set(frames.map(m => m.id)).size, frames.length);
 });
 
 test('capability change and endpoint disconnect withdraw stale registration/routes', async t => {
@@ -338,6 +394,15 @@ test('bidirectional pinned owner chat uses text gate; no user echo, history or d
   chat('cogent', 2);
   await new Promise(resolve => setTimeout(resolve, 65)); assert.equal(e.applications.length, 1);
   assert.equal(r.messages.some(m => m.method === 'chat.history'), false);
+  // A status update is not a request, even with an ID colliding with an act.
+  const same = randomUUID();
+  await r.request('pull', { sensor: 'mc_bodies' }, same);
+  r.send({ jsonrpc: '2.0', id: same, method: 'chat.state', params: { thread: 'fixture-thread', busy: false } });
+  r.send({ jsonrpc: '2.0', method: 'chat.state', params: { thread: 'fixture-thread', busy: true } });
+  await r.request('pull', { sensor: 'mc_bodies' }); // Same-socket processing barrier.
+  assert.equal(r.messages.filter(m => m.id === same).length, 1);
+  assert.equal(r.messages.some(m => r.notices.some(n => n.id !== same && n.id === m.id)), false,
+    'presence, chat.message and chat.state never receive replies');
 });
 
 test('every event sensor uses its spec-derived value shape', async t => {
@@ -345,7 +410,7 @@ test('every event sensor uses its spec-derived value shape', async t => {
   for (const op of ['menu.chosen', 'villager.clicked', 'body.appeared', 'body.gone']) {
     const sensor = op.replaceAll('.', '_');
     await r.request('subscribe', { sensor });
-    // Make appeared keep the same union: a hello would deliberately end subscriptions.
+    // Keep this test focused on event shapes, not catalog refresh.
     const sent = event(e, op);
     await until(() => r.messages.some(m => m.method === 'sense' && m.params.sensor === sensor));
     const got = r.messages.find(m => m.method === 'sense' && m.params.sensor === sensor).params.events[0];
@@ -464,4 +529,63 @@ test('capability changes during in-flight hello converge once; unchanged events 
   assert.deepEqual(requests(r).at(-1).params, registration(b.connector));
   await new Promise(resolve => setTimeout(resolve, 40));
   assert.equal(requests(r).length, before + 2);
+});
+
+for (const flat of [false, true]) test(`follow start confirmation (${flat ? 'flat' : 'nested'}) requires matching adapter task, keeps terminal custody and never replays`, async t => {
+  const { r, e, c } = await setup(t);
+  e.hold = true;
+  const params = { actuator: 'mc_follow', args: { ...args({ player: example('body.appeared').params.data.owner.player, dist: 3, seconds: 60 }), deadline_s: 60, wait_for: 'started' } };
+  if (flat) {
+    const { args: fields, ...envelope } = params.args;
+    params.args = { ...envelope, ...fields };
+  }
+  const schema = registration(c).actuators.find(a => a.name === 'mc_follow').args;
+  assert.equal(new Ajv({ strict: false }).compile(schema)(params.args), true);
+  const began = performance.now();
+  const response = r.request('act', params, 'follow-start');
+  await until(() => e.applications.length === 1);
+  const action = e.applications[0];
+  assert.equal(action.params.wait_for, undefined, 'bridge option never escapes onto the adapter wire');
+  event(e, 'mc.state', p => { p.data.task = 'another-action'; });
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(r.messages.some(m => m.id === 'follow-start'), false);
+  const state = event(e, 'mc.state', p => { p.data.task = action.id; });
+  const reply = await response;
+  assert.ok(performance.now() - began < 2000);
+  assert.deepEqual(reply.result.result, { id: action.id, source: 'observation', status: 'started', body: bodyId(1), state: state.params });
+  assert.equal(c.health()[0].pending, 1, 'start is not terminal completion');
+  assert.deepEqual(await r.request('act', params, 'follow-start'), reply);
+  assert.equal(e.applications.length, 1);
+  e.latest.send(JSON.stringify({ jsonrpc: '2.0', id: action.id, result: { status: 'done', code: 'deadline_reached', note: '', evidence: { pos: { x: 1, y: 64, z: 1 } } } }));
+  await until(() => c.health()[0].pending === 0);
+  assert.deepEqual(await r.request('act', params, 'follow-start'), reply, 'late terminal does not rewrite start receipt');
+  assert.equal(e.applications.length, 1);
+});
+
+test('follow start refuses a too-short duration deadline and preserves pre-start refusal', async t => {
+  const { r, e } = await setup(t);
+  const params = { actuator: 'mc_follow', args: { ...args({ player: example('body.appeared').params.data.owner.player, dist: 3, seconds: 60 }), wait_for: 'started' } };
+  assert.equal((await r.request('act', params)).error.data.code, 'invalid');
+  assert.equal(e.applications.length, 0);
+  e.respond = (ws, m) => ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { status: 'rejected', code: 'busy', note: '', evidence: {} } }));
+  params.args.deadline_s = 60;
+  const reply = await r.request('act', params);
+  assert.equal(reply.result.result.source, 'adapter');
+  assert.equal(reply.result.result.result.code, 'busy');
+});
+
+
+test('same-connection body replacement cannot confirm an old follow start', async t => {
+  const {r,e,c,b}=await setup(t); e.hold=true;
+  const starts=[];
+  const terminal=c.act('mc.follow',bodyId(1),{player:example('body.appeared').params.data.owner.player,dist:3,seconds:60},{deadline_s:60,onStarted:s=>starts.push(s)});
+  await until(()=>e.applications.length===1);
+  const action=e.applications[0];
+  event(e,'body.gone'); event(e,'body.appeared');
+  await until(()=>b.ready && c.routes.size===1);
+  event(e,'mc.state',p=>{p.data.task=action.id;});
+  await new Promise(resolve=>setTimeout(resolve,30));
+  assert.equal(starts.length,0);
+  assert.equal(c.health()[0].pending,1);
+  c.stop(); await terminal;
 });

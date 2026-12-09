@@ -3,7 +3,7 @@ import { EventEmitter, once } from 'node:events';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+
 import { setTimeout as delay } from 'node:timers/promises';
 import { Connector } from '../../connector/index.mjs';
 import { Aide2Bridge, registrationDigest } from '../../connector/aide2.mjs';
@@ -14,14 +14,23 @@ export async function until(predicate, timeout = 20000) {
   throw Error('Timed out waiting for live discovery/receipt');
 }
 
-// The offline backend is explicitly a protocol fixture, not a v4 substitute in
-// live acceptance. Both modes use production Connector + Aide2Bridge over WS.
+// Standard frontend attachment only. Policy, Speaker and telemetry belong to
+// the separately provisioned harness; no private implementation loads here.
+export function attachEndpoint({ serverConfig, platformURL, workspaceId, token, body, player }) {
+  const connector = new Connector({ servers: [serverConfig] });
+  const bridge = new Aide2Bridge({ connector, platformURL, workspaceId, token, chatBody: body, chatOwner: player });
+  bridge.start();
+  return { bridge, connector, close() { bridge.stop(); connector.stop(); } };
+}
+
+// Public protocol-only reference stub. Both adapter modes use the production
+// Connector + Aide2Bridge over WS; this does not emulate a model or builder.
 export async function createSession({ offline = false, serverConfig, body, player, port = 0, handler, discoveryTimeout = 20000, onWire = () => {} } = {}) {
   const s = new EventEmitter();
   Object.assign(s, { latest: new Map(), receipts: [], registration: null,
     metrics: { registration_changed: 0, builder_wakes: 0, disconnects: 0, senses: 0 }, pending: new Map() });
   const server = createServer((req, res) => {
-    if (backend?.inference(req, res)) return;
+
     if (handler) handler(req, res);
     else { res.writeHead(404); res.end(); }
   });
@@ -51,7 +60,7 @@ export async function createSession({ offline = false, serverConfig, body, playe
     server.closeAllConnections(); await new Promise(r => server.close(r));
   };
   try {
-    if (offline) {
+    {
       fixture = new WebSocketServer({ server, handleProtocols: protocols => protocols.has('aide.2') ? 'aide.2' : false });
       fixture.on('connection', (ws, req) => {
         if (s.socket || req.url !== `/v2/workspaces/${workspace}/aide/2/frontend`) return ws.close(1008);
@@ -77,10 +86,6 @@ export async function createSession({ offline = false, serverConfig, body, playe
         s.pending.set(id, { resolve, reject, timer });
         s.socket.send(JSON.stringify({ jsonrpc: '2.0', id, method, params }));
       });
-    } else {
-      const { liveBackend } = await import('./v4.mjs');
-      backend = await liveBackend({ server, url, workspace, token, reading, session: s });
-      s.call = backend.call;
     }
     connector = s.connector = new Connector({ servers: [serverConfig], log: record => onWire(record) });
     connector.on('status', status => {
@@ -105,8 +110,7 @@ export async function createSession({ offline = false, serverConfig, body, playe
       assert.ok(++requests <= 90000, 'Demo session request budget exhausted: restart and reconcile');
       return request(method, params);
     };
-    await until(() => bridge.ready && connector.routes.size > 0 && (offline ? s.registration?.actuators.length : backend.address()), discoveryTimeout);
-    if (!offline) s.registration = backend.registration();
+    await until(() => bridge.ready && connector.routes.size > 0 && s.registration?.actuators.length, discoveryTimeout);
     await until(() => !bridge.registering);
     await s.call('subscribe', { sensor: 'mc_state', interval_ms: 50 });
     const catalog = (await s.call('pull', { sensor: 'mc_bodies', args: {} })).value.bodies;

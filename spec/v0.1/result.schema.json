@@ -142,6 +142,33 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 2
+        },
+        "given": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "mode": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/mode"
+        },
+        "offers": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/offers"
+        },
+        "delta": {
+          "$ref": "ops/mc.trade.json#/$defs/done/properties/evidence/properties/delta"
+        },
+        "open": {
+          "type": "boolean"
+        },
+        "axis": {
+          "type": "string",
+          "enum": [
+            "x",
+            "z"
+          ]
+        },
+        "lit": {
+          "const": true
         }
       }
     }
@@ -182,7 +209,11 @@
             "eaten",
             "slept",
             "fed",
-            "bred"
+            "bred",
+            "given",
+            "traded",
+            "interacted",
+            "ignited"
           ]
         }
       }
@@ -224,7 +255,8 @@
             "blocked",
             "not_night",
             "hostile_near",
-            "already_satisfied"
+            "already_satisfied",
+            "authority_revoked"
           ]
         }
       }
@@ -260,7 +292,8 @@
             "body_gone",
             "switched_off",
             "owner_away",
-            "away_cap"
+            "away_cap",
+            "authority_revoked"
           ]
         }
       }

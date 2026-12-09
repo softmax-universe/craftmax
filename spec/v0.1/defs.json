@@ -274,6 +274,25 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 96
+    },
+    "delegation": {
+      "description": "Trusted runtime attribution for delegated work. Bound to the current adapter-issued owner delegation epoch; omission retains owner authority. Never model-selected.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "player",
+        "epoch"
+      ],
+      "properties": {
+        "player": {
+          "$ref": "#/$defs/player_id"
+        },
+        "epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
     }
   }
 }

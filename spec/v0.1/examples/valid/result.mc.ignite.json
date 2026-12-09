@@ -1,0 +1,23 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.ignite",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "mc.ignite-1",
+    "result": {
+      "status": "done",
+      "code": "ignited",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 2,
+          "y": 77,
+          "z": 0
+        },
+        "axis": "x",
+        "lit": true
+      }
+    }
+  }
+}

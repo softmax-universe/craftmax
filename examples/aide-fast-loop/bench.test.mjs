@@ -20,3 +20,15 @@ test('launcher rejects unknown flags and underpowered sample counts', () => {
   for(const args of [['--samples','0'],['--samples','19'],['--samples','NaN'],['--bogus'],['--state']]) assert.throws(()=>options(args));
   assert.equal(options(['--samples','20','--attach']).attach,true);
 });
+
+test('endpoint configuration is complete, credential-free and encrypted off loopback', () => {
+  for (const args of [
+    ['--platform-url', 'http://127.0.0.1:8080'],
+    ['--harness-dir', '/private'],
+    ['--platform-url', 'http://example.com', '--workspace', 'test', '--token-file', '/token'],
+    ['--platform-url', 'https://user:password@example.com', '--workspace', 'test', '--token-file', '/token'],
+  ]) assert.throws(() => options(args));
+  const opts = options(['--platform-url', 'https://example.com', '--workspace', 'test', '--token-file', '/token']);
+  assert.equal(opts.workspace, 'test');
+  assert.equal(opts.tokenFile, '/token');
+});

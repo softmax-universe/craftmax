@@ -1,0 +1,19 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "mc.ignite-1",
+    "method": "mc.ignite",
+    "params": {
+      "body": "h_test",
+      "deadline_s": 10,
+      "args": {
+        "x": 2,
+        "y": 77,
+        "z": 0,
+        "axis": "x"
+      }
+    }
+  }
+}

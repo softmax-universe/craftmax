@@ -1,113 +1,124 @@
 # AIDE fast loop
 
-A local, public/MIT-only Paper 1.21.8 + AIDE 2 + v4 demonstration. Known
-structured commands use an always-subscribed Coglet policy; free-form chat uses
-v4 Speaker with its own fast model and thinking setting. Factory is not on the
-known-command path. This is trusted, single-user loopback development tooling,
-not a hosted relay, credential issuer or production deployment.
+Public MIT example: Paper 1.21.8 + production Connector/Aide2Bridge + a
+protocol-only AIDE 2 reference stub and subscribed Coglet MinecraftRunner policy.
+No private harness checkout, container, model, builder or inference key is needed.
+This is trusted single-user loopback development tooling, not a hosted service.
+A separately provisioned harness can replace the stub through the standard AIDE 2
+frontend endpoint; its implementation and model configuration stay outside this repo.
 
 ## Start
 
-Prerequisites: Node 22+, npm, bash, curl, Python 3 and Docker (Linux host
-networking). Java 21 is downloaded/checksummed by the existing demo bootstrap.
-Clone the public siblings next to this repository:
+Prerequisites: Node 22+, npm, git, bash, curl and Python 3. Java 21 and Paper
+1.21.8 build 60 are downloaded/checksummed by the existing demo bootstrap.
+Clone the public MIT Coglet policy sibling, pinned to the version exercised in CI:
 
 ```sh
 git clone https://github.com/softmax-universe/coglet.git ../coglet
-git clone https://github.com/softmax-universe/aide-harness-v4.git ../aide-harness-v4
-node examples/aide-fast-loop/start.mjs --coglet-dir ../coglet
+git -C ../coglet checkout cc69c8be11a5795d4392f2b2be558eb97e962a56
+EULA=TRUE node examples/aide-fast-loop/start.mjs --coglet-dir ../coglet
 ```
 
-The launcher installs dependencies, builds the adapter and normal v4 image,
-starts the disposable Paper server, then starts the production Connector,
-Aide2Bridge, v4 Controller/Factory/Speaker and subscribed policy. Starting the
-disposable server accepts the Minecraft EULA. It uses an offline-mode server:
-keep it loopback-only. Join with a 1.21.8 client at 127.0.0.1:28665, run
-`/helper claim` then `/helper spawn Pip`, and open http://127.0.0.1:28800.
-Discovery uses the authenticated `mc_bodies` pull, not a synthetic player's ID.
-Multiple candidates require `--body h_...` or `--player p_...`; no first-body
-fallback. The UI renders a wrapping, text-only transcript.
+`EULA=TRUE` accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the
+owned disposable server. The launcher installs dependencies, builds the adapter,
+starts Paper, and starts the public Node demo. Join at 127.0.0.1:28665 with a
+1.21.8 client, `/helper claim`, `/helper spawn Pip`, then open
+http://127.0.0.1:28800. The UI displays a wrapping text-only transcript and
+structured follow/stop/dig controls. The stub has no free-form Speaker chat.
+Stop is a sequential command here, not an emergency interrupt of concurrent work.
 
-Set `OPENROUTER_API_KEY` in the launch process for Speaker chat. No model key is
-needed for structured buttons or benchmarking. The default Speaker model is
-`openrouter/openai/gpt-5.4-mini`; override `AIDE_SPEAKER_MODEL` and
-`AIDE_SPEAKER_THINKING=off|low|medium` (default off). `AIDE_THINKING_LEVEL` is
-accepted as a launcher alias. Provider credentials cross Docker's stdin, never
-its arguments/configuration or a model config file. No credentials ship here.
-In-game chat/reply is intentionally disabled: the UI is the input/output surface.
+Discovery uses `mc_bodies`, never a synthetic owner ID. Multiple candidates
+require `--body h_...` or `--player p_...`. The policy refreshes state/capabilities
+and the `mc_state` subscription stays warm; idle keepalive uses production
+Connector ping/pong, never helper actions. Unknown outcomes latch the policy:
+reconcile before restart, never blindly retry. No durable recovery is promised.
 
-`--attach --state /path/to/server-state` uses an existing loopback demo server
-and never shuts it down. Match `MC_PORT`, `RCON_PORT`, `ADAPTER_PORT` to that
-server (defaults 28665/28675/28680). Only one adapter connection can own Paper;
-stop other demos/MCP clients first. Owned servers are stopped on exit/error;
-worlds and logs remain in the printed cache path. `--skip-build` reuses already
-installed dependencies, adapter jar and `aide-harness-v4:fast-loop` image.
-`DOCKER` can name an executable wrapper (preserve the launch environment if the
-wrapper uses sudo); `AIDE_FAST_LOOP_IMAGE` selects a prebuilt image.
+`--attach --state /absolute/server-state` reuses an existing local demo server
+and never shuts it down. Match `MC_PORT`, `RCON_PORT`, `ADAPTER_PORT` (defaults
+28665/28675/28680). Only one adapter connection can own Paper; do not run another
+demo/MCP connection simultaneously. `--skip-build` reuses installed dependencies
+and adapter jar. Owned servers stop on exit/error; worlds/logs remain in the cache.
 
-Docker runs read-only with dropped capabilities and ephemeral workspace/tmp.
-The trusted local v4 sandbox needs outer seccomp/AppArmor relaxation on Linux;
-its inner model sandbox remains. Do not use untrusted image/code checkouts.
-
-## Benchmark and the exact acceptance boundary
+## Attach a separately provisioned harness
 
 ```sh
-# CI: no Paper, no Docker, no model, public sibling policy checkout required.
+EULA=TRUE node examples/aide-fast-loop/start.mjs \
+  --platform-url http://127.0.0.1:8080 \
+  --workspace YOUR_WORKSPACE --token-file /absolute/private/harness.token
+```
+
+This mode starts/attaches Paper and connects Aide2Bridge to
+`/v2/workspaces/{workspace}/aide/2/frontend` using the `aide.2` WebSocket
+subprotocol and first-frame authentication. HTTPS is mandatory off loopback.
+The token is read in-process, never an argv value or committed file. The harness
+must implement the standard binding/presence/hello/pull/subscribe/act protocol.
+The app advertises exact operation schemas, `mc_bodies` and `mc_state`; the harness
+owns subscriptions, known-command policy, fast-model Speaker, chat UI and telemetry.
+Configure model/thinking in that harness, not here. For in-game chat pin BOTH
+`--body` and `--player` from trusted live discovery; otherwise chat is disabled.
+There is no local stub/UI/policy running alongside the external harness. Its
+launcher remains in its own distribution. No private harness code is imported,
+vendored, published or licensed by this example.
+
+## Benchmark: required invariant and proof boundary
+
+```sh
 npm --prefix driver ci
 npm --prefix connector ci
 npm --prefix minds ci --ignore-scripts
-node --test examples/aide-fast-loop/bench.test.mjs
+node --test examples/aide-fast-loop/*.test.mjs
 node examples/aide-fast-loop/bench.mjs --offline --output offline.json
 
-# Physical acceptance: fresh owned Paper, fixture player and actual v4 Controller.
-node examples/aide-fast-loop/bench.mjs --coglet-dir ../coglet --output live.json
+# Fresh owned Paper, fixture player; destructive, never --attach.
+EULA=TRUE node examples/aide-fast-loop/bench.mjs --coglet-dir ../coglet --output live.json
 ```
 
-Live mode owns a fresh disposable world and a Mineflayer fixture owner. RCON is
-only terrain/owner setup and independent world verification; helper mutations
-travel through Coglet MinecraftRunner -> v4 event port -> Controller-held AIDE 2
-relay -> production Aide2Bridge -> Connector -> Paper. `--attach` is refused for
-this destructive benchmark. Keep the fixture owner connected throughout.
+Twenty samples per operation (60 total) are mandatory; increase with `--samples N`.
+Each sample starts at structured policy command entry and includes discovery,
+fresh state pulls and the AIDE 2 round trips. The existing `follow-friend` skill
+handles follow/stop; a small `dig-block` adapter uses the same receipt-aware
+`T.run` primitive and MinecraftRunner. This is not owner-chat ingress latency.
+Local/refused/unknown outcomes fail closed; no discarded samples or action retries.
 
-Each command is measured from policy command entry, including discovery and
-fresh state pulls. Twenty samples per command (60 total) are mandatory; increase
-with `--samples N`. The policy uses the existing `follow-friend` skill for follow
-and stop; a tiny `dig-block` adapter uses Coglet's same receipt-aware `T.run`
-primitive and MinecraftRunner. All decisions refresh state and capabilities;
-local dispositions, refusals, missing receipts and unknown outcomes fail closed.
-An unknown result latches the policy until the operator reconciles/restarts; no
-automatic action retries. This example does not promise durable restart recovery.
+Required invariant: nearest-rank p95 strictly <1000ms per operation. Follow means
+command-to-authenticated-task-start: `mc_state.task` must equal the exact wire ID,
+body, server and connection generation. Its matching terminal receipt is still
+awaited and reported separately, NOT gated: `mc.follow` requires integer seconds
+>=1. Stop/dig require terminal adapter `done` receipts. Live dig uses ordinary
+dirt (750ms break plus transport); this is not a promise for harder materials.
+RCON is setup/grading only, with independent Mineflayer air verification after dig.
 
-Required invariant: nearest-rank p95 is strictly less than 1000 ms for follow
-starting and stop/dig terminal completion. Follow start requires a subscribed
-`mc_state` observation whose `task` equals the actual sent wire request ID,
-bound to the exact body, server and connection generation. The matching adapter
-terminal receipt is still awaited and reported separately. Follow cannot
-terminate successfully under one second: the public wire contract requires
-integer `seconds >= 1`. Do not label start latency as completion or a model SLA.
-These gates intentionally exclude model inference; Speaker chat latency is not
-claimed to be subsecond.
+Live stub mode waits a full 300 seconds idle, requires zero transport disconnects
+and zero received hello catalog digest changes, and checks warm discovery afterward.
+The `registration_changed` JSON counter measures catalog digest changes, NOT a full
+harness's `registration.changed` events. `builder_wakes=0` is by construction:
+there is no builder/model in this reference stub. Neither field is a claim of
+full-harness stability. Offline mode uses the same policy, real loopback WS,
+production Connector/bridge and wire schema validation against a synthetic adapter;
+its 1200ms idle is explicitly labelled and proves neither Paper physics nor
+five-minute stability. Endpoint-mode benchmarks are refused: use the harness's
+own instrumentation for Speaker/builder/registration telemetry. Model inference
+is excluded from all latency gates here.
 
-Live output also requires zero builder process starts after startup and zero
-`registration.changed` events during a real five-minute idle window, with zero
-transport disconnects. Counters are cumulative Controller observations, not a
-bounded UI event history. The initial registration can wake Factory to learn the
-app; startup counts are reported separately. Factory stays enabled during the
-measurement. Idle uses Connector's production ping/pong, never synthetic helper
-actions. Warm pulls and the live body route are checked after idle. Dig receipts
-are checked against an independent Mineflayer block observation.
+The retained `live-paper.json` is historical evidence from an earlier, separately
+provisioned harness run, not proof that the current public stub launched that
+harness. Its exact measurements and provenance are in the PR body. New live output
+is labelled `live-paper-protocol-stub`; never substitute offline numbers for it.
 
-The no-model startup study can end `blocked` after bounded credential refusals;
-that is a non-workable Factory state, not a benchmark action failure. It remains
-visible in startup counts. The bridge keeps all request deduplication entries:
-the demo fails closed at 90,000 requests and requires restart/reconciliation,
-rather than evicting IDs or replaying work. Relay loss also latches the session
-unhealthy; automatic reconnect is not evidence of a restored subscription.
+## Existing owner-chat benchmark
 
-Offline mode exercises the same policy, runner, schemas, real loopback
-WebSockets, Connector and bridge with an explicitly synthetic adapter/backend;
-it does not exercise v4, Minecraft physics, LLMs or prove five-minute physical
-stability. Its shortened idle window is labelled in JSON. CI pins its public
-Coglet checkout; update that pin only with matching offline/live requalification.
-The live JSON includes all raw samples and follow start proof IDs. Keep measured
-live numbers in the PR body, not fabricated fixtures or offline latency claims.
+The independently landed `launch.mjs` / `benchmark.mjs` / `relay.mjs` /
+`report.mjs` entrypoints remain available for users who already have their pinned
+external policy distribution. They are not prerequisites for `start.mjs` or
+`bench.mjs --offline`. That older launcher fetches an external policy repository
+unless `AIDE_HARNESS_REPO` supplies an unmodified checkout; repository access is a
+separate prerequisite. Its fixed glass workload and owner-chat timing boundary
+are different from the structured-command benchmark above. Do not mix reports.
+
+It uses fresh dynamic loopback ports and state under `$TMPDIR`, 20 addressed
+owner-chat commands per operation, exact task-start proof for follow, terminal
+stop/dig receipts, independent Paper/client air checks for glass, >=300s idle and
+>=20 real pongs. Interrupted cleanup is shielded, retried once, and all fixture
+ports must close. Evidence refuses overwrite and excludes token/config files.
+It does not launch a full harness, Speaker, builder or Coglet runtime.
+Regression checks: `node --test driver/test/aide-fast-loop.test.mjs`.

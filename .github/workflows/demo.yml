@@ -98,6 +98,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      CRAFTMAX_FILL_AREA: 'true'
       CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
 
     steps:
@@ -431,6 +432,8 @@ jobs:
             world_replay: "node --test evals/replay/world-paper.test.mjs"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -669,6 +672,9 @@ jobs:
 
   paper-stories-and-soak:
     env:
+      # Both complete catalog runners exercise required + optional roof paths.
+      # Job scope also reaches the mutation harness's three fresh Paper starts.
+      CRAFTMAX_FILL_AREA: ${{ (matrix.group == 'stories' || matrix.group == 'mutation') && 'true' || 'false' }}
       # Only the connector kill-all rehearsal uses a second helper.
       CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.group == 'connector' && 2 || 1 }}
     needs: changes
@@ -682,6 +688,8 @@ jobs:
         group: [connector, programs, stories, mutation, soak]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -928,6 +936,50 @@ jobs:
           path: ${{ runner.temp }}/connector-mesh/
           if-no-files-found: error
 
+  # Separate Fabric job: never add this work to the fast Paper smoke budget.
+  fabric-26-3-smoke:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+      FABRIC_XMX: 1G
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build Fabric adapter on Java 25
+        run: |
+          echo "CRAFTMAX_STATE=$RUNNER_TEMP/craftmax-fabric-fixture" >> "$GITHUB_ENV"
+          python3 demo/test_fabric_server.py
+          bash -n demo/fabric-server.sh
+          export JAVA_HOME="$(demo/jdk.sh --major 25 home)"
+          (cd adapter/fabric && ./gradlew --no-daemon --max-workers=2 check test jar)
+          npm --prefix driver ci --no-audit --no-fund
+          node --test driver/test/owner-physics.test.mjs
+      - name: Start disposable Fabric 26.3 and pinned owner proxy
+        run: demo/fabric-server.sh up
+      - name: Allay MVP conformance (all thirteen suites, no model)
+        run: |
+          eval "$(demo/fabric-server.sh env)"
+          npm --prefix driver run conformance -- --config conformance/config.fabric.json --suite connection --suite bodies --suite results --suite movement --suite blocks --suite sight --suite talk --suite kill --suite reconnect --suite containers --suite pointing --suite limits --suite opening
+      - name: Stop owned Fabric and proxy
+        if: always()
+        run: demo/fabric-server.sh down
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fabric-26-3-evidence
+          path: |
+            ${{ env.CRAFTMAX_STATE }}/fabric.log
+            ${{ env.CRAFTMAX_STATE }}/proxy.log
+            ${{ env.CRAFTMAX_STATE }}/install.log
+            ${{ env.CRAFTMAX_STATE }}/fabric/config/craftmax/actions.jsonl
+          if-no-files-found: ignore
+
+
   demo:
     needs:
       - changes
@@ -946,6 +998,7 @@ jobs:
       - kit-qualification
       - paper-connector-restart
       - paper-connector-mesh
+      - fabric-26-3-smoke
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -974,6 +1027,7 @@ jobs:
             "${{ needs.paper-golem.result }}" \
             "${{ needs.paper-connector-restart.result }}" \
             "${{ needs.paper-connector-mesh.result }}" \
+            "${{ needs.fabric-26-3-smoke.result }}" \
             "${{ needs.kit-qualification.result }}"; do
             if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
               echo "Upstream job failed or cancelled: $res"

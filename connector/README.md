@@ -137,8 +137,9 @@ notifications carry `sensor`, subscription-local `seq` (starting at 1), and eith
 `value` or `events`/`dropped`. Replacement subscribe resets sequence/interval.
 Minimum interval is 50ms; events retain at most 64 pending entries per sensor and
 report overflow. Initial state is pushed immediately, then only on changes;
-state snapshots retain at most 256 bodies. A re-registration ends subscriptions,
-as specified by AIDE. Events pending at that boundary are discarded, not replayed.
+state snapshots retain at most 256 bodies. Under the 0.6.0 contract, catalog-only
+hello retains subscriptions to still-registered sensors. Presence changes or
+connection loss end subscriptions and discard pending events, without replay.
 
 Transport bounds: fatal UTF-8/lexical-depth/node/string checks, 64KiB incoming
 frames, 100 frames/s (burst 200), 1MiB outgoing/backpressure ceiling, bounded RPC
@@ -166,6 +167,36 @@ The long idle test uses production ping/silence intervals, asserts zero
 re-registration/backoff over 310s, then disables pongs to prove failure detection.
 
 Optional independent upstream-wire check (otherwise explicitly skipped):
+
+    # Clean aide-harness-v4 checkout pinned to a95c88151e4b7ad1cbe33f611f37be59cb43a2a1
+    # Node >=24.12 is required by the upstream TypeScript/SQLite backend.
+    npm --prefix ../aide-harness-v4/controller ci
+    AIDE2_HARNESS_V4="$PWD/../aide-harness-v4" node --test connector/test/aide2-v4.test.mjs
+
+This runs the actual unmodified v4 Controller, AIDE interface, Message Router and
+demo relay, with a deterministic registered test coglet (no model or Paper).
+It checks FL-1 discovery/flat acts,
+subscribe/sense/unsubscribe, exact error envelopes, backend chat idempotency,
+UUID chat notifications reaching the pinned-owner text gate, and frontend close.
+
+The pinned harness repository is private. Public CI runs the self-contained wire
+regressions on Node22 and Node24; it does not claim backend interop. The actual
+backend test is opt-in with an authorized clean checkout, and reports a skip
+without `AIDE2_HARNESS_V4`. No harness source or cross-repository credentials are
+published here.
+
+The bridge speaks AIDE 2 0.6.0 (`aide-sdk` tag `v0.6.0`, `PROTOCOL.md`):
+`aide.presence`, `chat.message` and `chat.state` dispatch by method even with IDs;
+outbound requests and every `sense` get fresh UUIDs. Notifications get no replies.
+Legacy id-less notices remain accepted, without granting extra action authority.
+The slim bridge is retained instead of adopting the SDK: the v0.6.0 SDK automatically
+reads chat history and retries delivery, unlike this live-only, no-replay host.
+Its Node >=24 engine also exceeds CraftMax's Node22 baseline; npm returned 404
+for `@softmax-universe/aide@0.6.0` during evaluation. No dependencies or upstream
+source are vendored. IngressBudget/maxPayload, strict Connector schemas, host
+chat pins and terminal 1008/4001/4003 stops remain in force.
+
+Historical 0.5.x interoperability remains separately opt-in:
 
     # Clean checkout pinned to aed968bd6d28cd81dd81c54accaff313a32beb89
     npm --prefix ../aide-harness ci --ignore-scripts
@@ -662,3 +693,15 @@ model port, and compares all recorded-window action IDs/results against real
 extra, duplicate or altered records. The suite runs in the heavy demo CI lane,
 not PR smoke; it is excluded from the partner-only kit because it imports the
 Connector, model port and private server audit, not just the adapter interface.
+
+AIDE 2 continuous follow confirmation
+------------------------------------
+mc_follow additionally advertises bridge-only wait_for: started|completed
+(default completed), outside its nested args. started requires deadline_s >=
+args.seconds and returns source: observation, status: started only after the
+same live route incarnation emits mc.state with task equal to the action's
+wire ID. This is not a synthetic mc.result or terminal completion. The option
+never crosses onto the adapter wire. Connector's optional onStarted callback
+provides that observation while its normal act promise and pending/deadline
+remain responsible for the eventual terminal result/disconnect. Replaced
+bodies cannot confirm old tasks; duplicate bridge IDs never replay actions.

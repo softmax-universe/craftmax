@@ -38,7 +38,7 @@ The order to build these in, and what each depends on, is in [roadmap.md](../roa
 | [Add the job menu (menu.open, menu.chosen) to the spec, reference adapter and suite](menu-ops.md) | `shipped` | high | [#27](https://github.com/softmax-universe/craftmax/issues/27) | [roadmap](../roadmap.md) M1 |
 | [Add AI villagers to the spec, reference adapter and suite, with the scripted fallback](villager-ops.md) | `shipped` | high | [#28](https://github.com/softmax-universe/craftmax/issues/28) | [roadmap](../roadmap.md) M1 |
 | [Put the adapter's limits in hello and enforce them, with a bounded mc.state](rate-limits-state-cap.md) | `shipped` | high | [#29](https://github.com/softmax-universe/craftmax/issues/29) | [roadmap](../roadmap.md) M1 |
-| [Freeze a required owner-transfer primitive before enabling give](owner-transfer-primitive.md) | `idea` | medium | [#180](https://github.com/softmax-universe/craftmax/issues/180) | #26 give deferral; US-OWN-20 |
+| [Required owner transfer: mc.give](owner-transfer-primitive.md) | `in-progress` | medium | [#180](https://github.com/softmax-universe/craftmax/issues/180) | Authorized required contract + adapter; physical US-OWN-20 qualification separate |
 | [Add the owner-away setting to the wire and enforce it in the reference adapter](owner-away-setting.md) | `shipped` | medium | [#30](https://github.com/softmax-universe/craftmax/issues/30) | [roadmap](../roadmap.md) M1 |
 | [Add a staged-opening control to the reference adapter and the suite](staged-opening.md) | `shipped` | medium | [#31](https://github.com/softmax-universe/craftmax/issues/31) | [roadmap](../roadmap.md) M1 |
 | [Run two reference adapters behind a proxy and test a helper crossing the border mid-job](two-server-border.md) | `shipped` | medium | [#32](https://github.com/softmax-universe/craftmax/issues/32) | [roadmap](../roadmap.md) M1 |
@@ -121,18 +121,18 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 | [coglet-duplex-village](coglet-duplex-village.md) | in-progress | high | adapter, connector, minds, examples | Full-duplex laptop voice + multi-Coglet Living Village |
 | [cogent-skill-synthesis-loop](cogent-skill-synthesis-loop.md) | ready | high | connector, examples | Cogent skill synthesis, capability-gap ticketing & end-to-end demo |
 | [low-latency-fast-loop-aide](low-latency-fast-loop-aide.md) | ready | high | connector, examples | Low-latency fast-loop AIDE 2 execution & keepalive |
+| [wayfolk-forestry-and-replant](wayfolk-forestry-and-replant.md) | shipped | high | minds, client_adapter | Opt-in reference: protected whole-tree cuts, durable ≤4-dirt cleanup and matching saplings; qualified unit/Paper evidence |
 | [fabric-26-3-adapter](fabric-26-3-adapter.md) | ready | high | adapter, driver | Fabric 26.3 / Java 25 server adapter, shared adapter-core & pluggable Host SPI |
-| [wayfolk-forestry-and-replant](wayfolk-forestry-and-replant.md) | proposed | high | minds, client_adapter | Whole-tree forestry with build protection, dirt-pillar cleanup & replanting |
 | [wayfolk-craft-chain-and-smelting](wayfolk-craft-chain-and-smelting.md) | shipped | high | minds, client_adapter | Recursive craft-chain planner & stateful furnace batching |
 | [wayfolk-storage-reservations-and-capacity](wayfolk-storage-reservations-and-capacity.md) | shipped | high | minds | Owner-wide reservations, coordinate-only multi-chest routing & exact observed transfer recovery (opt-in reference seam) |
 | [wayfolk-bounded-resource-discovery](wayfolk-bounded-resource-discovery.md) | shipped | high | minds | Pure bounded discovery, walked-only return edges, protected supports; [host contract](../../minds/core/discovery.README.md) |
 | [wayfolk-site-survey-and-roads](wayfolk-site-survey-and-roads.md) | shipped | medium | minds | Job-bound empty-site surveys, confirmed safe defaults and additive ≤1-step roads; [typed host contract](../../minds/core/build-survey.README.md) |
 | [wayfolk-job-custody-and-pause-resume](wayfolk-job-custody-and-pause-resume.md) | proposed | high | minds, connector | Durable job custody, interrupted-job reconciliation & explicit pause/resume |
-| [wayfolk-owner-delegation](wayfolk-owner-delegation.md) | proposed | medium | adapter, spec, minds | Host-gated owner delegation with dual-checkpoint rechecks & work parking |
+| [wayfolk-owner-delegation](wayfolk-owner-delegation.md) | shipped | medium | adapter, spec, minds | Host-gated owner delegation with dual-checkpoint rechecks & work parking |
 | [wayfolk-browser-voice-pairing](wayfolk-browser-voice-pairing.md) | shipped | medium | connector, adapter, examples | Zero-client-mod browser-paired voice sidecar for helpers |
 | [wayfolk-mc-knowledgebase-and-prompt-hygiene](wayfolk-mc-knowledgebase-and-prompt-hygiene.md) | shipped | medium | minds, docs | Version-pinned MC 1.21.8 knowledgebase, schema-generated tool docs & reasoning split |
-| [wayfolk-zero-llm-upkeep](wayfolk-zero-llm-upkeep.md) | proposed | high | minds | Zero-LLM background homestead upkeep with modest stock ceilings |
-| [wayfolk-scoped-memory-privacy](wayfolk-scoped-memory-privacy.md) | proposed | high | minds | Scoped memory privacy (`owner_private` vs. `plot_shared` vs. `village_public`) |
+| [wayfolk-zero-llm-upkeep](wayfolk-zero-llm-upkeep.md) | shipped | high | minds | Zero-LLM background homestead upkeep with modest stock ceilings |
+| [wayfolk-scoped-memory-privacy](wayfolk-scoped-memory-privacy.md) | shipped | high | minds | Reader-scoped typed memory; private facts never pass to delegates or anonymous turns |
 | [wayfolk-token-activity-timeout](wayfolk-token-activity-timeout.md) | shipped | high | minds, connector | Token-activity inactivity timeout for streaming LLM calls |
 | [wayfolk-sleep-consolidation-and-demo-learning](wayfolk-sleep-consolidation-and-demo-learning.md) | shipped | medium | minds | Opt-in scoped idle consolidation and owner-confirmed structural demonstration drafts |
 | [wayfolk-death-recovery-and-survival-skills](wayfolk-death-recovery-and-survival-skills.md) | proposed | medium | client_adapter, minds | Client-adapter death drop recovery, pastures, villager trading & bounded Nether round-trips |

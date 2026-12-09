@@ -1,5 +1,6 @@
 // Explicit executable-host inventory: a new story cannot silently inherit proof.
 const bindings = new Map([
+  ['US-OWN-05',{fixture:'paper-product-roof',mode:'mind',mind:'product-roof'}],
   ['US-OWN-15',{fixture:'paper-product-instruction',mode:'mind',mind:'helper-core'}],
   ['US-OWN-11',{fixture:'paper-product-instruction',mode:'mind',mind:'product-owner-wall'}],
   ['US-OWN-18',{fixture:'paper-product-instruction',mode:'mind',mind:'product-recovery'}],
@@ -13,14 +14,15 @@ const bindings = new Map([
   ['US-NBR-01',{fixture:'paper-claims',mode:'script',mind:null}],
   ['US-OWN-14',{fixture:'paper-product-follow',mode:'mind',mind:'small-jobs-product'}],
   ['US-OWN-08',{fixture:'paper-menu',mode:'mind',mind:'helper-menu'}],
-  ['US-OWN-17',{fixture:'paper-away',mode:'mind',mind:'reference-away'}],
+  ['US-OWN-17',{fixture:'paper-product-instruction',mode:'mind',mind:'product-away'}],
   ...['US-OWN-03','US-OWN-04','US-OWN-06','US-OWN-13'].map(id=>
     [id,{fixture:'paper-product-job',mode:'mind',mind:'helper-core'}]),
   ...['US-VIL-01','US-VIL-02','US-VIL-03','US-VIL-04','US-VIL-05'].map(id=>
     [id,{fixture:'paper-villager',mode:'mind',mind:'demo-villager-product'}])
 ]);
 const unsupported = new Map([
-  ...['US-OWN-17'].map(id=>[id,'paper-product-instruction'])
+
+  ...['US-OWN-07','US-OWN-20'].map(id=>[id,'paper-product-transfer'])
 ]);
 const reason='no lossless normalized pre-effect capture binding yet';
 export function storyBinding(story) {

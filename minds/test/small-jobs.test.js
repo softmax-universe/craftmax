@@ -4,8 +4,8 @@ import { initialSmallJobsMemory, smallJobsStep } from '../core/small-jobs.js';
 
 const body = 'h_small', owner = 'p_owner', stone = 'minecraft:oak_log';
 const claim = [{ min: { x: -8, y: 0, z: -8 }, max: { x: 7, y: 200, z: 7 } }];
-const ops = ['mc.follow', 'mc.goto', 'mc.stop', 'mc.reply', 'mc.query', 'mc.dig', 'mc.pickup'];
-const fresh = (overrides = {}) => initialSmallJobsMemory(body, { owner, claim, ops, deadline_s_max: 10, ...overrides });
+const ops = ['mc.follow', 'mc.goto', 'mc.stop', 'mc.reply', 'mc.query', 'mc.dig', 'mc.pickup', 'mc.give'];
+const fresh = (overrides = {}) => initialSmallJobsMemory(body, { owner, claim, ops, deadline_s_max: 10, ownerDelivery:true, ...overrides });
 const state = online => ({ kind: 'mc.state', body, payload: { owner: { online }, pos: { x: 0, y: 78, z: 0 } } });
 const start = (kind, params = {}, id = kind) => ({ kind: 'job.start', body, payload: { id, kind, params } });
 const result = (m, code, evidence = {}, status = 'done') => ({ kind: 'mc.result', body,
@@ -133,7 +133,9 @@ test('small jobs: collect uses fresh observed in-claim matching blocks, never tr
   out = scan(out, [{ pos: target, block: stone }, { pos: { x: 8, y: 78, z: 0 }, block: stone }]);
   assert.equal(out.actions[0].kind, 'mc.goto'); assert.equal(out.memory.pending.phase, 'return');
   out = step(result(out.memory, 'arrived', { pos: target }), out.memory);
-  assert.match(out.actions[0].payload.text, /1 of 16 oak_log/);
+  assert.equal(out.actions[0].kind, 'mc.give');
+    out = step(result(out.memory, 'given', {item:stone,given:out.actions[0].payload.count}), out.memory);
+    assert.match(out.actions[0].payload.text, /1 of 16 oak_log/);
   assert.equal(out.memory.job.collected, 1);
   assert.equal(out.memory.job.status, 'done');
   assert.equal(out.memory.history.filter(a => a.kind === 'mc.dig').length, 1);
@@ -152,6 +154,8 @@ test('small jobs: ten actual inventory gains with sixteen requested, determinist
     }
     out = scan(out, []);
     out = step(result(out.memory, 'arrived', { pos: target }), out.memory);
+    assert.equal(out.actions[0].kind, 'mc.give');
+    out = step(result(out.memory, 'given', {item:stone,given:out.actions[0].payload.count}), out.memory);
     assert.match(out.actions[0].payload.text, /10 of 16 oak_log/);
     assert.equal(out.memory.job.collected, 10);
     outputs.push(out); return JSON.stringify(outputs);
@@ -165,6 +169,8 @@ test('small jobs: exact count and hand capacity stop collection; baseline items 
     out = scan(out, [{ pos: target, block: stone }]); out = dig(out); out = inv(out, baseline + 1);
     assert.equal(out.memory.pending.phase, 'return');
     out = step(result(out.memory, 'arrived', { pos: target }), out.memory);
+    assert.equal(out.actions[0].kind, 'mc.give');
+    out = step(result(out.memory, 'given', {item:stone,given:out.actions[0].payload.count}), out.memory);
     assert.match(out.actions[0].payload.text, new RegExp(`1 of ${count}`));
   }
 });
@@ -200,13 +206,24 @@ test('small jobs: missing claim, incompatible held item and absent capabilities 
   assert.equal(out.memory.job.status, 'needs-help');
 });
 
-test('small jobs: optional give is gated, no invented drop operation or transfer result; world proof remains pending', () => {
-  for (const reported of [ops, [...ops, 'mc.give']]) {
-    const out = job('give', { item: stone, count: 10 }, { ops: reported });
-    assert.equal(out.memory.job.status, 'unsupported');
-    assert.deepEqual(out.actions.map(a => a.kind), ['mc.reply']);
-    assert.doesNotMatch(JSON.stringify(out.actions), /mc\.(drop|give|say)/);
+test('small jobs: required give returns only to configured owner and requires exact confirmed transfer', () => {
+  const absent=job('give',{item:stone,count:10},{ops:ops.filter(op=>op!=='mc.give')});
+  assert.equal(absent.memory.job.status,'unsupported');assert.deepEqual(absent.actions,[]);
+  let out=job('give',{item:stone,count:10});
+  assert.deepEqual(out.actions[0].payload,{player:owner,r:2});
+  out=step(result(out.memory,'arrived',{pos:target}),out.memory);
+  assert.deepEqual(out.actions[0].payload,{item:stone,count:10});
+  const pending=out;
+  for(const evidence of [{item:stone,given:9},{item:stone,given:11},{item:'minecraft:dirt',given:10}]) {
+    const bad=step(result(pending.memory,'given',evidence),pending.memory);
+    assert.equal(bad.memory.job.status,'needs-help');
   }
+  out=step(result(out.memory,'given',{item:stone,given:10}),out.memory);
+  assert.equal(out.memory.job.status,'done');assert.equal(out.memory.job.given,10);
+  assert.deepEqual(step(start('give',{item:stone,count:10}),out.memory).actions,[]);
+  let stopped=step(start('wait',{},'new-wait'),pending.memory);
+  assert(stopped.memory.stop);
+  assert.deepEqual(step(result(pending.memory,'given',{item:stone,given:10}),stopped.memory).actions,[]);
 });
 
 test('small jobs: invalid jobs/configuration and duplicate IDs cannot dispatch', () => {

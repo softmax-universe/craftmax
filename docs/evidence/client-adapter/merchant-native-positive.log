@@ -1,0 +1,46 @@
+Picked up JAVA_TOOL_OPTIONS:  -XX:ActiveProcessorCount=4
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :jar UP-TO-DATE
+> Task :assemble UP-TO-DATE
+> Task :compileTestJava NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :check UP-TO-DATE
+> Task :build UP-TO-DATE
+
+BUILD SUCCESSFUL in 2s
+3 actionable tasks: 3 up-to-date
+Picked up JAVA_TOOL_OPTIONS:  -XX:ActiveProcessorCount=4
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :compileJava UP-TO-DATE
+> Task :specManifest UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :jar UP-TO-DATE
+> Task :shadowJar UP-TO-DATE
+> Task :compileConformanceJava UP-TO-DATE
+> Task :processConformanceResources UP-TO-DATE
+> Task :conformanceClasses UP-TO-DATE
+> Task :protectionFixtureJar UP-TO-DATE
+
+[Incubating] Problems report is available at: file:///Users/daveey/Library/Caches/hermes-worker/work/bd0da655-e117-4e0b-a4b4-58a7c2ae4c10/work/adapter/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2s
+8 actionable tasks: 8 up-to-date
+up: paper 44665, rcon 44675, adapter 44680 on 127.0.0.1 (whitelist false); state in /Users/daveey/Library/Caches/hermes-worker/work/bd0da655-e117-4e0b-a4b4-58a7c2ae4c10/tmp/craftmax-player.Gusfueat
+PASS native merchant: visible real offers, one purchase, authoritative whole-inventory delta, RCON stock/counts, replay, policy refusal, empty cursor/menu
+Upstream 5effc0c6668f554775ab3b50255d4ef414305e9a
+Player fixture state/logs: /Users/daveey/Library/Caches/hermes-worker/work/bd0da655-e117-4e0b-a4b4-58a7c2ae4c10/tmp/craftmax-player.Gusfueat
+stopped paper (18401)

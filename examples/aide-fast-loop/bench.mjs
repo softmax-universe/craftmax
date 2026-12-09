@@ -46,7 +46,7 @@ export async function benchmark({ offline = false, cogletDir, count = 20, output
         current.start_proof = { ...wire, task: state.data.task, seq: state.seq, at: state.at };
       }
     });
-    await session.backend?.settleStartup();
+
     const startup = { ...session.metrics };
     for (let i = 0; i < count; i++) {
       for (const command of ['follow', 'stop', 'dig']) {
@@ -83,7 +83,9 @@ export async function benchmark({ offline = false, cogletDir, count = 20, output
     assert.equal(idlePull.value.bodies.length, 1);
     if (offline) assert.equal(endpoint.applications, applications, 'Idle used an action as keepalive');
     const report = {
-      mode: offline ? 'offline-protocol-fixture' : 'live-paper-v4', paper: offline ? null : '1.21.8 build 60',
+      mode: offline ? 'offline-protocol-fixture' : 'live-paper-protocol-stub', paper: offline ? null : '1.21.8 build 60',
+      builder_observation: 'No builder exists in this protocol-only stub; zero is by construction, not full-harness telemetry.',
+      registration_observation: 'Changes of the actual AIDE hello catalog digest, not full-harness registration.changed events.',
       count, boundary: 'Policy command entry through AIDE 2; follow=start, stop/dig=terminal. Model inference is excluded.',
       follow_completion: 'Reported separately, not subject to <1s: mc.follow requires integer seconds >=1.',
       latency: Object.fromEntries(['follow', 'stop', 'dig'].map(command => [command, {
@@ -108,9 +110,8 @@ export async function benchmark({ offline = false, cogletDir, count = 20, output
 async function main() {
   const { options, launch } = await import('./start.mjs');
   const opts = options(process.argv.slice(2));
-  if (!opts.offline && !process.env.FAST_LOOP_CONTAINER) return launch({ ...opts, benchmark: true });
+  if (!opts.offline) return launch({ ...opts, benchmark: true });
   if (opts.offline) return benchmark({ offline: true, cogletDir: opts.cogletDir, count: opts.count, output: opts.output });
-  const { runLive } = await import('./worker.mjs');
-  return runLive({ ...opts, benchmark: true });
+
 }
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) main().catch(e => { console.error(e.stack); process.exitCode = 1; });

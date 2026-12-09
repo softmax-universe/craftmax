@@ -284,6 +284,106 @@ class HelperBodiesCommandTest {
         } finally {if(bridge!=null)bridge.shutdown();node.destroyForcibly();async.shutdownNow();}
     }
 
+    @Test @Timeout(20) @SuppressWarnings("unchecked")
+    void delegationCommandDurabilityRevocationEpochAndOwnerPriority() throws Exception {
+        UUID id=owner.getUniqueId();
+        var classes=new YamlConfiguration();classes.set(id.toString(),"adult");
+        classes.save(directory.resolve("classes.yml").toFile());
+        config.set("delegation.enabled",true);
+        Player friend=player("00000000-0000-0000-0000-000000000003");
+        bukkit.when(()->Bukkit.getPlayerExact("Friend")).thenReturn(friend);
+        var tasks=new ConcurrentLinkedQueue<Runnable>();
+        var server=mock(Server.class);var scheduler=mock(BukkitScheduler.class);
+        when(plugin.isEnabled()).thenReturn(true);when(plugin.getServer()).thenReturn(server);
+        when(plugin.getLogger()).thenReturn(java.util.logging.Logger.getAnonymousLogger());
+        when(server.getScheduler()).thenReturn(scheduler);
+        doAnswer(c->{tasks.add(c.getArgument(1));return null;}).when(scheduler).runTask(eq(plugin),any(Runnable.class));
+        HelperBodies helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        var df=HelperBodies.class.getDeclaredField("delegation");df.setAccessible(true);
+        DelegationCommands delegation=(DelegationCommands)df.get(helpers);
+        command(helpers,owner,"delegate","add","Friend");
+        pump(tasks,()->!delegation.roster(id,UUID::toString).isEmpty() && tasks.isEmpty());
+        // Complete the main-thread durable callback before taking its advertised epoch.
+        long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);
+        while(tasks.isEmpty() && System.nanoTime()<until) Thread.sleep(5);
+        Runnable task;while((task=tasks.poll())!=null)task.run();
+        assertTrue(Files.readString(directory.resolve("delegates.txt")).contains(friend.getUniqueId().toString()));
+        var playerId=HelperBodies.class.getDeclaredMethod("playerId",UUID.class);playerId.setAccessible(true);
+        String principal=(String)playerId.invoke(helpers,friend.getUniqueId());
+        var grant=Map.of("player",principal,"epoch",delegation.epoch(id));
+        assertTrue(delegation.valid(id,grant,u->{try{return (String)playerId.invoke(helpers,u);}catch(Exception e){throw new RuntimeException(e);}}));
+        var bf=HelperBodies.class.getDeclaredField("bodies");bf.setAccessible(true);
+        Object b=((Map<String,Object>)bf.get(helpers)).get(body);
+        var runner=mock(com.softmax.craftmax.adapter.core.TaskRunner.class);
+        when(runner.activeId()).thenReturn("owner-movement");field(b,"runner",runner);
+        var result=new AtomicReference<Result>();
+        helpers.handle(new Action("delegate-stop","mc.stop",body,5,Map.of(),grant),result::set);
+        assertEquals("busy",result.get().code(),"delegate must never stop an owner's active movement");
+        verify(runner,never()).submit(any(),any());
+        // Real runner: rejected owner submissions and synchronous queries must
+        // not replace the authority of the accepted delegated movement.
+        var port=mock(com.softmax.craftmax.adapter.core.BodyPort.class);
+        when(port.canRoam(any())).thenReturn(true);
+        when(port.position()).thenReturn(new com.softmax.craftmax.adapter.core.Vec3(0,77,0));
+        var active=new com.softmax.craftmax.adapter.core.TaskRunner(port,()->0L,(taskId,pos)->{});
+        field(b,"runner",active);
+        var away=b.getClass().getDeclaredField("away");away.setAccessible(true);
+        ((com.softmax.craftmax.adapter.core.AwayWork)away.get(b)).returned();
+        when(owner.isOnline()).thenReturn(true);
+        bukkit.when(()->Bukkit.getPlayer(id)).thenReturn(owner);
+        var movement=new AtomicReference<Result>();
+        helpers.handle(new Action("delegate-move","mc.goto",body,5,Map.of("x",0,"y",77,"z",0),grant),movement::set);
+        assertEquals("delegate-move",active.activeId(),String.valueOf(movement.get()));
+        helpers.handle(new Action("owner-busy","mc.goto",body,5,Map.of("x",1,"y",77,"z",0)),result::set);
+        assertEquals("busy",result.get().code());
+        helpers.handle(new Action("owner-query","mc.query",body,5,Map.of("what","inventory")),result::set);
+        assertEquals("delegate-move",active.activeId());
+        var binding=b.getClass().getDeclaredField("delegatedAction");binding.setAccessible(true);
+        assertEquals(grant,binding.get(b));
+        command(helpers,owner,"delegate","remove","Friend");
+        pump(tasks,()->movement.get()!=null);
+        assertEquals("authority_revoked",movement.get().code());
+        assertNull(active.activeId());
+        assertFalse(delegation.allowed(id,friend.getUniqueId()),"revocation is synchronous");
+        pump(tasks,()->{try {return Files.exists(directory.resolve("delegates.txt"))
+            && !Files.readString(directory.resolve("delegates.txt")).contains(friend.getUniqueId().toString())
+            && !Files.exists(directory.resolve("delegates.txt.poison"));} catch(java.io.IOException e){return false;}});
+        helpers.handle(new Action("stale-dispatch","mc.stop",body,5,Map.of(),grant),result::set);
+        assertEquals("authority_revoked",result.get().code());
+        delegation.close();
+    }
+
+    @Test @SuppressWarnings("unchecked")
+    void acceptedTaskSchedulesPromptCadenceBoundedStateButBusyRefusalDoesNot() throws Exception {
+        HelperBodies helpers = new HelperBodies(plugin);
+        command(helpers, owner, "spawn", "Pip");
+        String body = persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        var bodiesField = HelperBodies.class.getDeclaredField("bodies"); bodiesField.setAccessible(true);
+        Object b = ((Map<String,Object>)bodiesField.get(helpers)).get(body);
+        var pending = b.getClass().getDeclaredField("statePending"); pending.setAccessible(true);
+        var away = b.getClass().getDeclaredField("away"); away.setAccessible(true);
+        ((com.softmax.craftmax.adapter.core.AwayWork)away.get(b)).returned();
+        when(owner.isOnline()).thenReturn(true);
+        bukkit.when(() -> Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        var active = new AtomicReference<String>();
+        var runner = mock(com.softmax.craftmax.adapter.core.TaskRunner.class);
+        when(runner.activeId()).thenAnswer(call -> active.get());
+        doAnswer(call -> { active.set(((Action)call.getArgument(0)).id()); return null; })
+            .when(runner).submit(any(), any());
+        field(b, "runner", runner); pending.setBoolean(b, false);
+        helpers.handle(new Action("follow-start", "mc.follow", body, 30,
+            Map.of("player", "p_owner", "dist", 3, "seconds", 30)), result -> fail("accepted task is still active"));
+        assertTrue(pending.getBoolean(b), "do not wait for the one-second background state diff");
+        pending.setBoolean(b, false);
+        var refused = new AtomicReference<Result>();
+        helpers.handle(new Action("busy-follow", "mc.follow", body, 30,
+            Map.of("player", "p_owner", "dist", 3, "seconds", 30)), refused::set);
+        assertEquals("busy", refused.get().code());
+        assertFalse(pending.getBoolean(b), "a rejected request must not publish an invented task start");
+        verify(runner, times(1)).submit(any(), any());
+    }
+
     @Test void invalidNonPositiveCapsFailBeforeSpawning() {
         for (int cap : List.of(0, -1)) {
             config.set("max-helpers-per-owner", cap);

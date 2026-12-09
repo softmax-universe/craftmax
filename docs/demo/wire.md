@@ -96,7 +96,7 @@ do not mix raw action sends with paced sends on a connection expecting a guarant
 
 ## One task at a time
 
-`mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.clear_area`, `mc.fill_area` and `mc.blueprint` and all nine optional survival/farming operations are **tasks**: a helper runs one at a time. A task sent while another runs is `rejected` / `busy`. `mc.stop`, `mc.query`, `mc.reply`, `menu.open` and `villager.say` are **instant**: they are accepted at any time and don't interrupt a task (except that `mc.stop` cancels it).
+`mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.give`, `mc.view_container`, `mc.pickup`, `mc.clear_area`, `mc.fill_area` and `mc.blueprint` and all nine optional survival/farming operations are **tasks**: a helper runs one at a time. A task sent while another runs is `rejected` / `busy`. `mc.stop`, `mc.query`, `mc.reply`, `menu.open` and `villager.say` are **instant**: they are accepted at any time and don't interrupt a task (except that `mc.stop` cancels it).
 
 ## Events
 
@@ -135,6 +135,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.place` | `x`, `y`, `z`, `block`, optional `face` | The block is there (`placed`) | `changed`, inventory evidence |
 | `mc.take` | `x`, `y`, `z`, `item`, `count` | At least one item moved from an authorized container (`taken`) | `item`, positive actual `count`, `held` (stack or null) |
 | `mc.store` | `x`, `y`, `z`, `item`, `count` | At least one held item moved into the container (`stored`) | `item`, positive actual `count`, `held` |
+| `mc.give` | `item`, `count` (integer 1–64) | Items transferred only to the authenticated helper owner (`given`) | `item`, positive actual `given` (1–64) |
 | `mc.view_container` | `x`, `y`, `z` | Authorized container inspected (`container_viewed`) | `items`: occupied `{slot,item,count}` entries, at most 54; slots 0–53 |
 | `mc.pickup` | none | Fitting dropped items within 8 blocks gathered (`picked_up`) | `item`, positive actual `count`, `held` |
 | `mc.collect` | `block`, `count` (1–64 blocks) | Visible snapshot exhausted or count blocks broken (`collected`); shortfall in note | `changed`, `skipped`, `completed`, optional `held` |
@@ -142,6 +143,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.fill_area` | box, `block`, optional `hollow` | Empty selected cells filled (`area_filled`) | Same bounded progress |
 | `mc.blueprint` | `shape`, `x,y,z`, `size:{x,y,z}`, `block` | Named shape built (`blueprint_built`) | Same bounded progress |
 | `mc.craft` | `item`, `count` (1–64 recipe executions) | Confirmed output gained (`crafted`) | Actual output `item`, `count` (1–4096) |
+| `mc.trade` | `mode:list`, or `mode:buy`, `index` (0–63), `times:1`, exact `expected` offer | Visible offers or one confirmed purchase (`traded`) | `mode`, `offers` (`index`, `give`, `get`, `remaining`), exact whole-inventory `delta` |
 | `mc.smelt` | Input `item`, `count` (1–64) | Confirmed output collected (`smelted`) | Actual output `item`, `count` |
 | `mc.torch` | optional `force` | Torch confirmed or nearby visible torch made placement unnecessary (`lit`) | `placed`, `pos` when placed |
 | `mc.harvest` | `crop` (wheat/carrots/potatoes/beetroots), `count` (1–64) | Authorized ripe crops harvested (`harvested`) | Confirmed integer `changed`, `replanted` counts |
@@ -149,6 +151,8 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.explore` | `seconds` (1–60), optional `dir` (north/south/east/west), `distance` (16–64), `block`, `entity` | Bounded surface outing completed or target perceived (`explored`) | Final `pos`, `found` |
 | `mc.feed` | Farm `animal` (cow/sheep/pig/chicken/rabbit) | One adult fed (`fed`) | `animal`, `fed: 1` |
 | `mc.breed` | Farm `animal` (same whitelist) | Two distinct adults fed (`bred`), not offspring proof | `animal`, `fed: 2` |
+| `mc.interact` | `x,y,z`, `open` boolean | Stationary fence-gate state set (`interacted`), optional player capability | `pos`, `open`, `changed` (0 or 1) |
+| `mc.ignite` | `x,y,z` bottom minimum-coordinate interior cell, `axis` x/z | Light a validated 2x3-interior obsidian portal with flint and steel (`ignited`), optional player capability | `pos`, `axis`, `lit:true` |
 | `mc.attack` | Hostile `mob`, optional `kill` | Authorized hostile attacked, requested kill confirmed (`attacked`) | `mob`, `killed` |
 | `mc.eat` | optional food `item` | Confirmed safe food consumed (`eaten`) | Actual `item`, `count` |
 | `mc.sleep` | none or complete `x,y,z` | Slept in an owned perceived bed and woke (`slept`) | `slept: true` |
@@ -225,8 +229,7 @@ operator sets `optional-acts.clear_area`, `.fill_area`, `.blueprint`, `.collect`
 restarts (`CRAFTMAX_CLEAR_AREA`, `CRAFTMAX_FILL_AREA`, `CRAFTMAX_BLUEPRINT`,
 `CRAFTMAX_COLLECT` in the disposable launcher). `body.appeared` lists only enabled
 operations. A disabled operation returns `unsupported`; it never silently starts
-another task. Give is not executable: without a required owner-transfer primitive,
-the driver gives `unsupported` with no mutation, not chest delivery.
+another task. Owner delivery uses the required `mc.give` primitive, not chest delivery.
 
 Collect uses one ordinary visibility-bounded `nearest_blocks` query snapshot,
 filters the requested block, deduplicates positions, sorts descending y then x,z,
@@ -340,19 +343,36 @@ Only the clicker sees the moderated runtime or scripted line, never nearby playe
 {"jsonrpc":"2.0","id":"v-8","result":{"status":"done","code":"shown","note":"","evidence":{"shown":"Welcome to town.","moderation":"passed"}}}
 ```
 
+### Required owner delivery
+
+`mc.give` has no recipient argument: only the authenticated helper owner can receive.
+The owner must be online in the same world and within four blocks; both helper and
+recipient must be in the owner's claim. Wrong item is `no_item`; no owner storage
+space is `inventory_full` with no transfer. Partial positive progress is `done` /
+`given`, with `evidence.item` and the actual `evidence.given`. Components and total
+counts are preserved; nothing is dropped. Armor/offhand/cursor are not storage.
+
+The reference adapter offers helper-interaction and recipient inventory open/click
+protection callbacks before transfer, then rechecks live owner/body identity,
+claims, reach, both inventory snapshots, cancellation and deadline before one
+main-thread commit. A veto or changed snapshot is `failed` / `interrupted`.
+Standard task-slot, Stop/disconnect and connection-local idempotent receipts apply.
+
 ## Status and reason codes
 
 `status` is one of `done`, `failed`, `rejected`, `cancelled`, `timed_out`. `rejected` means the action never started. `code` is stable; `note` is for people and may change.
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `eaten`, `slept`, `looked` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked` | See the table above |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
 | `rejected` | `owner_away` | Owner offline with away work off |
 | `rejected` | `away_cap` | Offline action/time budget exhausted or actor unavailable after recovery |
 | `cancelled` | `owner_away` | Owner logged out with away work off |
 | `cancelled` | `away_cap` | Offline elapsed-time cap reached |
+| `rejected` | `authority_revoked` | Delegated grant absent or epoch stale |
+| `cancelled` | `authority_revoked` | Delegated authority revoked during work |
 | `rejected` | `switched_off` | Owner excluded by the operator staged-opening control |
 | `rejected` | `killed` | The kill switch is on for this helper or for all |
 | `rejected` | `unsupported` | The helper doesn't report this operation |
@@ -395,3 +415,18 @@ actions reject as `switched_off`. Re-entry sends `body.appeared` and current
 state with the same body ID; old tasks never resume. Independent kill latches
 still take precedence. Other owners are unaffected. Persisted cohorts survive
 restart; the reference commands and hash are documented in adapter.md.
+
+## Delegated authority (disabled by default)
+
+Optional `owner.delegates` and `owner.delegation_epoch` on appeared/state describe
+host-authorized delegation, not rights inferred from chat or model output.
+A trusted host attaches `delegation: {player, epoch}` alongside `body`,
+`deadline_s` and `args` on each delegated action. SDK/Connector `act` accept it as
+an option, together with a restrictive `admit` callback checked at final socket
+admission. `minds/limits/dispatch.js` binds these to the exact retained effect.
+Never omit attribution on a delegated action: omission is legacy owner authority.
+Stale/revoked authority returns `rejected`/`authority_revoked`; ticked delegated
+work can terminate `cancelled`/`authority_revoked`. Delegate stops cannot cancel
+owner movement. Server claim, minor, moderation and kill policy still apply.
+Use authenticated owner `/helper delegate add|remove <player>` and explicit host
+policy to enable; ordinary models/clients cannot manage the roster.

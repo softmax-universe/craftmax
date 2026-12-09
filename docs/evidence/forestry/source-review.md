@@ -1,0 +1,9 @@
+**APPROVE `f44ba3698344eac22b63f788891b1f7daa454be9`** for source against `origin/main` at `373a7e2148b593d26ddee173c67473d214ea5ca6`. I found no blocking source defects.
+
+The mixed-dirt case is a safe missing-supply refusal. The wire reports item IDs and counts, so the reducer sees three dirt. Paper checks the actual stacks and accepts only plain dirt. When the second placement is rejected with `no_item`, the reducer clears that pending entry, waits for Stop and a fresh position, removes the one confirmed dirt block, and ends in `needs-help`. No log is cut, no scaffold remains, and the plain dirt is recovered.
+
+The acceptance criteria require at most four live plain-dirt scaffold blocks inside the claim, a durable cleanup ledger, and cleanup before job completion. The no-break criterion applies to the player-build refusal. The criteria do not require a metadata-blind inventory preflight to detect a plain-dirt shortage before any temporary placement. Earlier refusal would be an optional improvement if the host had authoritative usable-item counts.
+
+Approval relies on the README’s trusted-host requirements, including the Paper log guard after protection callbacks, exclusive scaffold custody through cleanup, and trunk and root-soil custody for recovery and replanting.
+
+With pinned Node `v22.16.0`, all 92 forestry and core tests passed, as did the targeted driver schema, log-schema, and send-site census suites. An in-memory reducer probe independently confirmed the `no_item` cleanup path. I made no tracked edits. Full tests, physical/D1 qualification, required CI, and merge remain separate gates.

@@ -54,6 +54,8 @@ final class TlsListener implements AutoCloseable {
         Object state = null;
         int code = 1006;
         try (transport) {
+            // Interactive NDJSON must not wait for delayed ACKs between small TLS records.
+            transport.setTcpNoDelay(true);
             // Keep the underlying socket so forced teardown never waits on JSSE's blocked write lock.
             SSLSocket socket = (SSLSocket)context.getSocketFactory().createSocket(transport,
                 transport.getInetAddress().getHostAddress(), transport.getPort(), true);
@@ -75,8 +77,9 @@ final class TlsListener implements AutoCloseable {
                 private void write(String text) throws IOException {
                     writeLock.lock();
                     try {
-                        socket.getOutputStream().write(text.getBytes(StandardCharsets.UTF_8));
-                        socket.getOutputStream().write('\n'); socket.getOutputStream().flush();
+                        // One complete NDJSON line per write/record, including the delimiter.
+                        socket.getOutputStream().write((text + '\n').getBytes(StandardCharsets.UTF_8));
+                        socket.getOutputStream().flush();
                     } finally { writeLock.unlock(); }
                 }
                 public void send(String text) {

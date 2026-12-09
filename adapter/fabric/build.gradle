@@ -1,0 +1,65 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+    id 'com.gradleup.shadow' version '9.3.1'
+}
+group = 'com.softmax.craftmax'
+version = '0.1.0'
+repositories { mavenCentral() }
+configurations { bundled }
+dependencies {
+    minecraft 'com.mojang:minecraft:26.3'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.169.0+26.3'
+    implementation 'com.softmax.craftmax:craftmax-adapter-core:0.1.0'
+    bundled 'com.softmax.craftmax:craftmax-adapter-core:0.1.0'
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-core:5.21.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'org.slf4j:slf4j-nop:2.0.16'
+}
+java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+sourceSets {
+    conformance {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += output + compileClasspath
+    }
+}
+tasks.register('protectionFixtureJar', Jar) {
+    dependsOn tasks.named('conformanceClasses')
+    archiveFileName = 'craftmax-fabric-protection-fixture.jar'
+    from sourceSets.conformance.output
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+tasks.withType(JavaCompile).configureEach { options.release = 25; options.encoding = 'UTF-8' }
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+    from('../../LICENSE') { into 'META-INF'; rename { 'CRAFTMAX-LICENSE' } }
+}
+test {
+    useJUnitPlatform()
+    // Native registry bootstrap plus reentrant host-hook mocks exceed the 512 MiB default.
+    maxHeapSize = '1g'
+    dependsOn 'protectionFixtureJar'
+    dependsOn 'shadowJar'
+    systemProperty 'craftmax.jar', layout.buildDirectory.file('libs/craftmax-fabric-adapter.jar').get().asFile.absolutePath
+    systemProperty 'craftmax.root', rootDir.toPath().resolve('../..').normalize().toString()
+}
+jar { archiveFileName = 'craftmax-fabric-adapter-plain.jar'; finalizedBy 'shadowJar', 'protectionFixtureJar' }
+shadowJar {
+    archiveFileName = 'craftmax-fabric-adapter.jar'
+    configurations = [project.configurations.bundled]
+    dependencies { exclude(dependency('org.slf4j:.*')) }
+    def shaded = 'com.softmax.craftmax.adapter.fabric.shaded'
+    relocate 'org.java_websocket', "${shaded}.java_websocket"
+    relocate 'com.networknt', "${shaded}.networknt"
+    relocate 'com.fasterxml', "${shaded}.fasterxml"
+    relocate 'com.ethlo', "${shaded}.ethlo"
+    relocate 'org.yaml.snakeyaml', "${shaded}.snakeyaml"
+    mergeServiceFiles()
+    exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA', 'module-info.class'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}

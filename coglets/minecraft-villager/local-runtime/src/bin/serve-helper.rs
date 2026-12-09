@@ -97,7 +97,10 @@ fn validate_command(intent: &Value, config: &Value) -> Result<()> {
             "follow",
             "stop",
             "status",
-            "come here"
+            "come here",
+            "build-shelter",
+            "gather-wood",
+            "scout-stash"
         ]
         .contains(&s)),
         "unsupported helper command"
@@ -134,8 +137,13 @@ async fn command(
     )?;
     links.release(guest, router, config, result).await
 }
-#[tokio::main]
-async fn main() -> Result<()> {
+fn main() -> Result<()> {
+    if let Some(terminal) = craftmax_village_local_runtime::process::finish(serve())? {
+        send(&terminal)?;
+    }
+    Ok(())
+}
+async fn serve() -> Result<Option<Value>> {
     let a: Vec<String> = std::env::args().skip(1).collect();
     if a.len() != 6 {
         bail!("usage: serve-helper WASM ROSTER SOURCE_ARCHIVE RECIPE POLICY NEW_PRIVATE_DIR");
@@ -163,10 +171,16 @@ async fn main() -> Result<()> {
     let result = run(&a, directory, &mut router, &token).await;
     router.fence();
     let closed = router.close().await;
-    result?;
-    closed
+    let terminal = result?;
+    closed?;
+    Ok(terminal)
 }
-async fn run(a: &[String], directory: &Path, router: &mut LocalRouter, token: &str) -> Result<()> {
+async fn run(
+    a: &[String],
+    directory: &Path,
+    router: &mut LocalRouter,
+    token: &str,
+) -> Result<Option<Value>> {
     let mut config: Value = serde_json::from_slice(&coglet_cli::read(Path::new(&a[1]), 4096)?)?;
     ensure!(
         config
@@ -184,8 +198,9 @@ async fn run(a: &[String], directory: &Path, router: &mut LocalRouter, token: &s
     router.fence();
     links.fence();
     let closed = links.close().await;
-    result?;
-    closed
+    let terminal = result?;
+    closed?;
+    Ok(terminal)
 }
 async fn run_guest(
     a: &[String],
@@ -194,7 +209,7 @@ async fn run_guest(
     links: &mut PhysicalLinks,
     config: Value,
     token: &str,
-) -> Result<()> {
+) -> Result<Option<Value>> {
     let mut guest = HelperGuest::open(
         Path::new(&a[0]),
         config.clone(),
@@ -224,7 +239,7 @@ async fn run_guest(
             router.fence();
             links.close().await?;
             guest.shutdown(router.logical_time() + 1)?;
-            return Ok(());
+            return Ok(None);
         }
         ensure!(
             size <= 32768 && line.last() == Some(&b'\n'),
@@ -268,8 +283,10 @@ async fn run_guest(
                 router.fence();
                 links.close().await?;
                 router.close().await?;
-                send(&guest.shutdown(router.logical_time() + 1).context("private shutdown")?)?;
-                return Ok(());
+                let stopped = guest
+                    .shutdown(router.logical_time() + 1)
+                    .context("private shutdown")?;
+                return Ok(Some(stopped));
             }
         }
     }

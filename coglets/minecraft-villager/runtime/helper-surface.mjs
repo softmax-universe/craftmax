@@ -54,7 +54,7 @@ export class HelperSurface {
     this.#parents.clear();
   }
   async command(command,body,at) {
-    if(!this.current(body)||!['menu','follow','stop','status','come here'].includes(command))throw Error('helper command unavailable');
+    if(!this.current(body)||!['menu','follow','stop','status','come here','build-shelter','gather-wood','scout-stash'].includes(command))throw Error('helper command unavailable');
     // Calibrate conservatively from SEND time, never receipt time. Native clock
     // and Surface deadline share an epoch without tolerance or liveness widening.
     const sent=performance.now(),clock=await this.#helper.exchange({op:'clock'});
@@ -64,7 +64,7 @@ export class HelperSurface {
     if(this.#parents.size>=24&&command!=='stop')throw Error('helper parent queue full');
     const correlation=id(),intent={request:id(),owner:this.#config.owner,executor:this.#config.executor,
       body:'h_helper',target:'owner-seat',turn:id(),call:id(),epoch:1,deadline:this.#now()+30_000_000,
-      catalog:HELPER_PIN,kind:'minecraft.helper.command',payload:{command,body,...(command==='come here'?{at:structuredClone(at)}:{})}};
+      catalog:HELPER_PIN,kind:'minecraft.helper.command',payload:{command,body,...(['come here','build-shelter','gather-wood','scout-stash'].includes(command)?{at:structuredClone(at)}:{}),...(command==='build-shelter'?{block:'minecraft:oak_planks'}:{})}};
     let resolve,reject;const done=new Promise((a,b)=>{resolve=a;reject=b;});
     // Attach a rejection handler even while awaiting native admission.
     done.catch(()=>{});this.#parents.set(correlation,{resolve,reject,intent:structuredClone(intent)});
