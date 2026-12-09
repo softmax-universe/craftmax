@@ -1,4 +1,5 @@
 # CraftMax project notes
+- Usage: `minds/model-port/USAGE.md`; JSONL/metrics, null unknowns, no replay changes. Village zero/unknown/stale presence pauses.
 
 ## Required invariants
 
@@ -52,6 +53,6 @@
 - Offline Wasm packaging only: `minds/wasm/README.md`, `docs/evidence/wasm-spike/`; deterministic/sibling-policy Cogent E2E `examples/cogent-e2e/`; SDK ws/ajv only `sdk/js/README.md`; voice `examples/voice-companion/`; quickstart `EULA=TRUE docker compose up --build`, disposable loopback/mandatory text gate.
 - Write-boundary custody: `adapter/custody/README.md` owns invariant/mechanisms/proof limits. Registered adapter candidate entry is wired; production grants/writers remain OFF. Partial native or sealed-mode modeled tests do not admit recovery. Full default/container/registration custody and instruction-to-action generation association remain unfinished; selected events cannot auto-grant successors. Original receipts, both chest halves and aliases remain mandatory. No schema/deploy/signing/soak change.
 
-- Product: `ops/image/PRODUCT.md`; AIDE2/v4; shim verification-only.
+- Product: `ops/image/PRODUCT.md`; AIDE2 0.6.0/v4; legacy shim retired. Native/WAMR guest and binding/adapter-kill coverage remain in `connector/runtime/`.
 - Retained-goal controls: `minds/memory/custody.README.md`; reference host/API, not production #296. Public custody lifecycle is separate from family reducer phases.
 - Transfer replay OWN07/20 uses actual small-jobs-product collect/give transitions, not helper-core. Historical aggregate excludes these hosts; no world-delivery claim.

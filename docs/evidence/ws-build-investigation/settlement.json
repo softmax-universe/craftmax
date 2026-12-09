@@ -1,0 +1,29 @@
+{
+  "base_sha": "73433c2",
+  "duration_ms": 95260.035701,
+  "builds": 139,
+  "ops": {
+    "mc.fill_area": 70,
+    "mc.blueprint": 69,
+    "mc.query": 139
+  },
+  "active_window_closes": [],
+  "active_window_backoffs": [],
+  "active_window_resting_notices": 0,
+  "generation": 1,
+  "connector_tests": {
+    "tests": 292,
+    "pass": 290,
+    "skip": 2,
+    "fail": 0
+  },
+  "adapter_tests": {
+    "tests": 613,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "verdict": "not_reproduced",
+  "repair_claim": false,
+  "scope": "Real Paper 1.21.8 and Aide2Bridge with scripted loopback relay/backend. Repeated two-cell builds with operator terrain/material reset, no live AIDE model, no single long action or large-build proof. Production watchdog/deadline/cancellation/replay semantics unchanged."
+}

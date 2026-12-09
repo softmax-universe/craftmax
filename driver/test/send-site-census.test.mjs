@@ -49,7 +49,7 @@ test('village voice ingress is reviewed and cannot acquire disposable fixture ca
 
 test('hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable', () => {
   for (const file of ['driver/test-support/fixture-client.mjs', 'driver/conformance/talk.test.mjs',
-    'connector/runtime/fixture.mjs', 'connector/runtime/paper_echo.mjs', 'minds/memory/index.js', 'minds/memory/recovery.js',
+    'connector/runtime/fixture.mjs', 'minds/memory/index.js', 'minds/memory/recovery.js',
     'minds/memory/custody.js', 'connector/reference/job-custody.mjs', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']) {
     const module = census.modules.get(file);
     assert(module, `missing ${file}`);
@@ -86,7 +86,7 @@ test('staff village builder remains fixture-only and product-unreachable',()=>{
   assert(!census.reachable.has(file));
 });
 
-for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','examples/quickstart-sidecar.mjs'])
+for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','examples/quickstart-sidecar.mjs','examples/village-presence.mjs'])
   test(`disposable village host is graph-fenced even after snapshot refresh: ${file}`,()=>{
     assert.equal(census.modules.get(file).classification,'fixture-only');
     assert(!census.reachable.has(file));
