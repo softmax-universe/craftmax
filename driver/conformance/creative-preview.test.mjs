@@ -119,10 +119,17 @@ test('CB-5 Paper: supported draft moved into air stays visible but cannot approv
  await f.r.run('setblock -6 78 7 chest');
  await f.r.run('data merge block -6 78 7 {Items:[{Slot:0b,id:"minecraft:oak_planks",count:2}]}');
  const inventory=async()=>{const r=await f.c.act('mc.query',f.body,{what:'inventory'});assert.equal(r.result.status,'done');return r.result.evidence.inventory;};
+ await stock(f,2);
  const before=await inventory();
  const p=await preview(f,{op:'show',...args});await displays(f,2);
  await command(f.o,`/helper preview ${p.id} confirm`,'confirmed');
  const grant=await preview(f,{op:'status'});assert.equal(grant.state,'confirmed');
+ for(const operation of [{op:'cancel'},{op:'show',...args},{op:'begin',source,revision:'replacement',count:2}])
+  assert.equal((await f.c.act('mc.preview',f.body,operation)).result.code,'authority_revoked');
+ await f.r.run('setblock -6 78 7 air');
+ assert.equal((await f.c.act('mc.preview',f.body,{op:'consume',approval:grant.approval,digest:grant.digest})).result.code,'invalid_region');
+ await f.r.run('setblock -6 78 7 chest');
+ await f.r.run('data merge block -6 78 7 {Items:[{Slot:0b,id:"minecraft:oak_planks",count:2}]}');
  await command(f.o,`/helper preview ${p.id} move 0 4 0`,'Ghost draft');
  const floating=await preview(f,{op:'status'});assert.notEqual(floating.id,p.id);assert.equal(floating.state,'draft');
  await displays(f,2);
@@ -146,13 +153,15 @@ test('CB-5 Paper: supported draft moved into air stays visible but cannot approv
   await stock(f,2);assert.deepEqual(await inventory(),before);
  } finally {
   await f.r.run('fill 0 77 0 1 77 0 stone');
-  await preview(f,{op:'cancel'});await displays(f,0);
+  await command(f.o,`/helper preview ${grounded.id} cancel`,'cancelled');await displays(f,0);
  }
  t.diagnostic('unsupported transformed draft remains2 visible cells; no approval/lease, terrain or stock effects; terrain support rechecked at consume');
 });
 
 test('CB-5 Paper: refused overflow edits and native menu Stop revoke confirmed consent',{timeout:30000},async t=>{
  const f=await fixture(t);
+ await f.r.run('setblock -6 78 7 chest');
+ await Promise.all([once(f.o.bot,'forcedMove'),f.r.run('tp Owner -6 78 5')]);
  for(const control of ['overflow','menu-stop']) {
   const p=await preview(f,{op:'show',...args});
   await command(f.o,`/helper preview ${p.id} confirm`,'confirmed');
