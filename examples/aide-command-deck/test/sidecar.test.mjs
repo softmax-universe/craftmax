@@ -91,6 +91,25 @@ test('chat admission <15ms and direct action admission <50ms with pending turns/
   assert.throws(()=>controls.action('mc.goto',{x:0,y:0,z:0}),/observed owner/);
   assert.throws(()=>controls.action('mc.follow',{player:'p_foreign'}),/pinned/);
 });
+test('query inventory survives unchanged refreshes, yields only to newer state/custody',async()=>{
+  const store=new Sidecar(), old={body:'h',seq:10,data:{inventory:[{item:'dirt',count:1}]}};
+  let finish;
+  const bridge={ready:true,epoch:1,bodies:new Map([['h',{owner:{player:'p'}}]]),states:new Map([['h',old]])};
+  const connector={routes:new Map([['h',{}]]),act:()=>new Promise(r=>{finish=r;})};
+  const controls=deckControls({sidecar:store,relay:{},connector,bridge,body:'h',owner:'p'});
+  const refresh=()=>store.emit('state.update',{state:controls.projectState()});
+  refresh();controls.action('mc.query',{what:'inventory'});
+  finish({source:'adapter',result:{status:'done',evidence:{inventory:[{item:'stone',count:3}]}}});
+  await new Promise(r=>setImmediate(r));
+  refresh();refresh();assert.deepEqual(store.snapshot().state.data.inventory,[{item:'stone',count:3}]);
+  bridge.states.set('h',{...old,seq:11,data:{pos:{x:1,y:2,z:3}}});refresh();
+  assert.deepEqual(store.snapshot().state.data.inventory,[{item:'stone',count:3}]);
+  bridge.states.set('h',{...old,seq:12});refresh();assert.deepEqual(store.snapshot().state.data.inventory,old.data.inventory);
+  controls.action('mc.query',{what:'inventory'});connector.routes.set('h',{});
+  finish({source:'adapter',result:{status:'done',evidence:{inventory:['foreign']}}});await new Promise(r=>setImmediate(r));
+  refresh();assert.deepEqual(store.snapshot().state.data.inventory,old.data.inventory);
+});
+
 test('bounded builder transcript projection and terminal caching',t=>{
   const root=mkdtempSync(join(tmpdir(),'sidecar-factory-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
   const data=join(root,'data/factory/builder/task1');mkdirSync(join(data,'sessions/s1'),{recursive:true});

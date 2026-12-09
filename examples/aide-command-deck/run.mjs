@@ -70,7 +70,7 @@ export async function launch(env = process.env) {
         const live = bridge.ready && connector.routes.has(body);
         sidecar.emit('state.update',{status:{...sidecar.view.status,body,connected:!!live,mode:'aide2',
           adapter:env.ADAPTER_URL ?? 'local Paper',speaker_model:env.AIDE_SPEAKER_MODEL ?? 'workspace configured',factory_model:env.AIDE_PI_MODEL ?? 'workspace configured'},
-          bodies:live?[...bridge.bodies.values()]:[],state:live?bridge.states.get(body) ?? null:null});
+          bodies:live?[...bridge.bodies.values()]:[],state:controls.projectState()});
         if(existsSync(join(directory,'data/factory/orchestrator/orchestrator.sqlite')))sidecar.emit('task.update',await factorySnapshot(directory));
       }catch(e){sidecar.error({message:e.message});}finally{refreshing=false;}
     };

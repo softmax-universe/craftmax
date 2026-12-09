@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { failure } from './sidecar.mjs';
 export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
+  let inventory;
   const live = () => {
     if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('Pinned helper/owner is not live');
   };
@@ -12,7 +13,15 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
     relay.request(method,params).catch(e=>sidecar.error({id,message:e.message}));
     return {accepted:true,id,thread:relay.thread};
   };
+  const projectState = () => {
+    const current = bridge.states.get(body);
+    if(!bridge.ready || !connector.routes.has(body)) {inventory = undefined;return null;}
+    if(inventory && (inventory.route !== connector.routes.get(body) || inventory.epoch !== bridge.epoch ||
+        (current?.data?.inventory !== undefined && Number.isSafeInteger(current.seq) && current.seq > inventory.seq))) inventory = undefined;
+    return inventory && current ? {...current,data:{...current.data,inventory:inventory.value}} : current ?? null;
+  };
   return {
+    projectState,
     chat:text=>admit('chat.send',{text,context:{body,owner}}),
     cancel:()=>admit('chat.cancel',{}),
     history:async()=>{
@@ -29,6 +38,7 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
         const pos = bridge.states.get(body)?.data?.owner?.pos;
         if(!pos || ['x','y','z'].some(k=>!Number.isFinite(pos[k]) || pos[k]!==args[k]))throw Error('Goto requires the observed owner XYZ');
       }
+      const route = connector.routes.get(body), epoch = bridge.epoch;
       const id = randomUUID(), started = performance.now();
       sidecar.emit('action.start',{id,op,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Paper',status:'admitted'});
       let confirmation;
@@ -39,8 +49,10 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
         const bad=failure(receipt);
         sidecar.emit('action.result',{id,op,receipt,phase,status:bad?'refused':'received',latency_ms:performance.now()-started,direction:'<- Paper'});
         if(bad)sidecar.error({op,receipt});
-        if(op==='mc.query' && receipt.source==='adapter' && receipt.result?.status==='done') {
-          sidecar.emit('state.update',{state:{...sidecar.view.state,data:{...sidecar.view.state?.data,inventory:receipt.result.evidence.inventory ?? receipt.result.evidence}},inventory_at:new Date().toISOString()});
+        if(op==='mc.query' && receipt.source==='adapter' && receipt.result?.status==='done' &&
+            bridge.ready && connector.routes.get(body) === route && bridge.epoch === epoch) {
+          inventory = {route,epoch,seq:bridge.states.get(body)?.seq ?? -1,value:receipt.result.evidence.inventory ?? receipt.result.evidence};
+          sidecar.emit('state.update',{state:projectState(),inventory_at:new Date().toISOString()});
         }
       };
       if(op==='mc.follow')Promise.race([observed,terminal]).then(receipt=>report(receipt,'started-or-terminal')).catch(e=>sidecar.error({id,message:e.message}));
