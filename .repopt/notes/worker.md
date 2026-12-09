@@ -54,6 +54,7 @@
 
 - Operators: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`; reports: `project.md`. Trusted journals/digests, refusals≠job failures; withhold prose; roof capture≠operator/world replay. Fleet roster/route/generation fences, watchdog<=10s/1s;1,000 simulated≠Paper/model; fixed stops≠jobs/halt; short≠24h. On-call reference/staging owner-descoped/proposal unagreed; no incident auto-release. Docs/assets≠certification; release dry-run default; Java needs driver+connector deps.
 
+- CB-1 commands/goldens: `judge.md`.
 - Command Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; actual v4 via `AIDE2_HARNESS_V4` + Node24.12+. No shadow hello/turn lock; intercept deck RPC replies before bridge forwarding, pin thread/body/owner.
 
 - CB-5 `adapter/preview.md`: chunks256/frame64KiB/draft4096/shared32/8192; atomic commit/fixed expiry. Confirm+consume require current support. Hash canonical world-min origin/extents, not local encoding. Scoped cancel proves exact-token absence without touching successors; shared positive release/no uncertainty replay. State-closed receipts; ghost exams excluded from kits.
