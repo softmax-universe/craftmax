@@ -167,6 +167,12 @@ if(!selected) test('explicit mixed block list groups stacks, then repeated build
 });
 if(!selected) test('CB-2: every full-cube palette block from chest stock, no free materials',{timeout:600000},async t=>{
  const f=await setup(t);let checked=0;
+ // This catalog tests placement/conservation, not ambient vegetation growth:
+ // batch two puts dirt directly beside grass, which can spread before readback.
+ const tickRule=await f.r.run('gamerule randomTickSpeed');
+ const oldTickSpeed=tickRule.match(/: (\d+)$/)?.[1];assert.ok(oldTickSpeed,tickRule);
+ try {
+ await f.r.run('gamerule randomTickSpeed 0');
  for(let start=0;start<BUILD_BLOCKS.length;start+=27) {
   // Each batch is a separate measured fixture budget. Verify its leftovers before
   // removing them and its placed cells; the next batch then adds exactly two/item.
@@ -201,6 +207,7 @@ if(!selected) test('CB-2: every full-cube palette block from chest stock, no fre
   t.diagnostic(`palette ${checked}/${BUILD_BLOCKS.length}: wire placements, owner blocks/chest/equipment and per-slot RCON conservation agree`);
  }
  assert.equal(checked,BUILD_BLOCKS.length);assert.deepEqual(f.c.violations,[]);
+ } finally {await f.r.run(`gamerule randomTickSpeed ${oldTickSpeed}`);}
 });
 // CB-3 exercises the production Connector + local composite, not a privileged
 // conformance executor. RCON only arranges stock and observes independent state.
