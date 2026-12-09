@@ -99,7 +99,7 @@ class NativePortTest {
     }
     @Test void ownerRayUsesPaperEmptyShapeContextForScaffolding() {
         var pos=new BlockPos(3,65,1);
-        when(player.isHolding(net.minecraft.world.item.Items.SCAFFOLDING)).thenReturn(true);
+        when(body.owner().isHolding(net.minecraft.world.item.Items.SCAFFOLDING)).thenReturn(true);
         when(level.clip(any())).thenAnswer(c->{
             net.minecraft.world.level.ClipContext context=c.getArgument(0);
             var state=Blocks.SCAFFOLDING.defaultBlockState();
