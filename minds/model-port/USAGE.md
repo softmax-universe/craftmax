@@ -32,6 +32,12 @@ aggregate JSONL rows by session to observe several running hosts. Do not share a
 metrics path between processes. Rotate/archive files between sessions; this is
 local telemetry, not a provider billing reconciliation or retention service.
 
+Quickstart Compose mounts the private `llm-usage` volume at `/usage` and sets
+`CRAFTMAX_USAGE_LOG=/usage/llm-usage.jsonl`; the rest of the sidecar remains
+read-only. Token initialization gives UID 1000 ownership and mode 0700. Preserve
+this volume when restarting; `docker compose down -v` deletes its telemetry.
+Only one sidecar writes this path; do not scale it without unique per-process paths.
+
 A summary prints after 50 calls or within 10 minutes of the first unreported
 call, even when no additional calls complete. Timers are unref'd so they do not
 keep an otherwise stopped host alive. All examples share the logger in-process.
