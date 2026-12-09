@@ -15,6 +15,10 @@ if(process.argv[1]!==here){
   const path=process.env.PREEMPT_TAPE, out=x=>console.log(JSON.stringify(x));
   let tape,pending=[],current,count=0;
   const settle=()=>{writeFileSync(path+'.done','');out({type:'message_end',message:{role:'assistant',stopReason:'stop'}});out({type:'agent_settled'});};
+  const refuse=async()=>{
+    pending=tape.refusal?[{name:'send_message',args:{content:tape.refusal}}]:[];
+    await advance();
+  };
   const advance=async()=>{
     if(!pending.length)return settle();
     current=pending.shift();
@@ -35,12 +39,12 @@ if(process.argv[1]!==here){
       appendFileSync(path+'.results',JSON.stringify({name:current.name,reply:JSON.parse(frame.value)})+'\n');
       const reply=JSON.parse(frame.value);
       let result;try{result=JSON.parse(reply.result);}catch{result=reply.result;}
-      if(reply.error || current.name.endsWith('_update') && result!=='Done'){settle();continue;}
+      if(reply.error || current.name.endsWith('_update') && result!=='Done'){await refuse();continue;}
       if(current.name==='aide_capabilities' && !JSON.stringify(result).includes('Owner control of running work'))throw Error('Missing app-owned guidance');
       if(current.name==='aide_act'){
         const receipt=result?.result?.result;
         const code=current.args.actuator==='mc_stop'?'stopped':'arrived';
-        if(receipt?.source!=='adapter' || receipt.result?.status!=='done' || receipt.result.code!==code){settle();continue;}
+        if(receipt?.source!=='adapter' || receipt.result?.status!=='done' || receipt.result.code!==code){await refuse();continue;}
         if(current.args.actuator==='mc_stop'){
           writeFileSync(path+'.stop','');
           const {existsSync}=await import('node:fs');

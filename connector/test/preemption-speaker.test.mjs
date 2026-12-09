@@ -17,13 +17,20 @@ for(const scenario of ['status/how-to','cancel refused','stop refused']){
     await until(()=>e.applications.some(m=>m.method==='mc.clear_area'));
     const steps=await recordedPreemption(scenario==='status/how-to'?scenario:'come here');
     if(scenario==='cancel refused')bindings.current_goal='not-a-real-goal';
-    if(scenario==='cancel refused')await assert.rejects(r.speaker(steps,{bindings,body:bodyId(1),request:scenario}),/not_found|not found|Unknown|exist/);
-    else {
-      const results=await r.speaker(steps,{bindings,body:bodyId(1),request:scenario});
-      if(scenario==='stop refused')assert.equal(results.at(-1).result.status,'rejected');
-    }
+    // Authored refusal replies, not a claim of live-model intent accuracy.
+    const refusal=scenario==='cancel refused'
+      ?'I could not cancel Clear all stone structures and flatten area: the goal was not found. I have not stopped the job or started coming to you; cancellation remains unresolved.'
+      :scenario==='stop refused'
+        ?'The goal was cancelled, but stopping the body was refused (not_in_claim). I cannot confirm that movement has stopped, so I have not started coming to you.'
+        :undefined;
+    const results=await r.speaker(steps,{bindings,body:bodyId(1),request:scenario,refusal});
+    if(scenario==='cancel refused')assert.match(JSON.stringify(results.find(x=>x.error)),/not_found|not found|Unknown|exist/);
+    if(scenario==='stop refused')assert.equal(results.at(-2).result.status,'rejected');
+    if(refusal)assert.equal(results.at(-1),refusal);
     assert.equal(e.applications.some(m=>m.method==='mc.goto'),false);
-    assert.equal(r.observations.some(o=>o.event?.type==='message.post' && o.event.params?.messages?.some(m=>m.role==='assistant')),false);
+    const confirmations=r.observations.filter(o=>o.kind==='event' && o.event?.type==='message.post')
+      .flatMap(o=>o.event.params?.messages??[]).filter(m=>m.role==='assistant');
+    assert.deepEqual(confirmations.map(m=>m.content),refusal?[refusal]:[]);
     assert.equal(e.applications.some(m=>m.method==='mc.stop'),scenario==='stop refused');
     const goal=(await r.ask('goal.list',{include_finished:true})).goals[0];
     assert.equal(goal.status,scenario==='stop refused'?'dropped':'active');

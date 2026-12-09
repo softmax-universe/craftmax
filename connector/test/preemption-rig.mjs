@@ -106,7 +106,7 @@ export async function preemptionRig(t, connector, bridgeOptions = {}, { speaker 
       standalone_clear: standalone.task_id, unrelated_research: unrelated.task_id };
   };
   return { bridge, controller, observations, directory, frontend, ask, act, create,
-    speaker:async(steps,{bindings,body,request,afterStop=async()=>{}})=>{
+    speaker:async(steps,{bindings,body,request,refusal,afterStop=async()=>{}})=>{
       assert.ok(speaker);
       const route=connector.routes.get(body),s=connector.servers.get(route?.server);
       const calls=[{name:'aide_capabilities',args:{}},...steps.map(({tool,args})=>{
@@ -116,7 +116,7 @@ export async function preemptionRig(t, connector, bridgeOptions = {}, { speaker 
         const key=tool==='goal_update'?'goal_id':tool==='task_update'?'task_id':null;
         return {name:tool,args:key?{...args,[key]:bindings[args[key]]}:args};
       })];
-      writeFileSync(tape,JSON.stringify({request,calls}));
+      writeFileSync(tape,JSON.stringify({request,calls,refusal}));
       await relay.request('chat.send',{text:request});
       await until(()=>existsSync(tape+'.stop')||existsSync(tape+'.done'),30000);
       if(existsSync(tape+'.stop')){await afterStop();writeFileSync(tape+'.continue','');}
@@ -124,10 +124,13 @@ export async function preemptionRig(t, connector, bridgeOptions = {}, { speaker 
       const rows=readFileSync(tape+'.results','utf8').trim().split('\n').map(x=>JSON.parse(x));
       const results=[];
       for(const row of rows){
-        assert.ok(!row.reply.error,JSON.stringify(row));
+        if(row.reply.error){
+          assert.ok(refusal,JSON.stringify(row));
+          results.push({error:row.reply.error});continue;
+        }
         let result;try{result=JSON.parse(row.reply.result);}catch{result=row.reply.result;}
         if(row.name==='send_message'){
-          const text=steps.find(x=>x.tool==='send_message').args.content;
+          const text=refusal??steps.find(x=>x.tool==='send_message').args.content;
           await until(()=>relay.notices.some(m=>m.method==='chat.message' && m.params.message.role==='cogent' && m.params.message.text===text));
           results.push(text);
         }else results.push(row.name==='aide_act'?result.result.result:result);
