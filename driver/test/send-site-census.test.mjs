@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
-import {audit, buildCensus, collectSources, snapshot} from '../test-support/send-site-census.mjs';
+import {audit, buildCensus, classification, collectSources, snapshot} from '../test-support/send-site-census.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const sources = collectSources(root);
@@ -41,6 +41,13 @@ test('cogent pack and exact vendored parser bytes stay inventoried without admit
 });
 
 test('standalone cogent policy rejects privileged fixtures even after snapshot refresh', () => {
+  for (const helper of ['contract', 'runner', 'fixture']) {
+    const file = `skills/cogent/tests/legacy-survival-${helper}.mjs`;
+    assert.equal(classification(file), 'fixture-only');
+    assert(!census.reachable.has(file));
+    const changed = mutate({ 'skills/cogent/policy.mjs': `import './tests/legacy-survival-${helper}.mjs';` });
+    assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
+  }
   for (const file of ['skills/cogent/policy.mjs', 'skills/cogent/tests/fixture.mjs', 'skills/cogent/tests/survival-fixture.mjs']) {
     const changed = mutate({ [file]: 'import "' + (file.includes('/tests/') ? '../../../' : '../../') + 'driver/src/rcon.mjs";' });
     assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
