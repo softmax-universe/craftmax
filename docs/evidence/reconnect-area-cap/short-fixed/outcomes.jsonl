@@ -1,0 +1,4 @@
+{"at":1796811678053,"op":"mc.clear_area","id":"action-20294e6d-b8fe-4fbb-a0b6-8d03a8043405","source":"adapter","result":{"status":"rejected","code":"invalid_region","note":"invalid 96-cell envelope","evidence":{}}}
+{"at":1796811688286,"op":"mc.follow","id":"action-a9fa8e93-748c-49cf-bedc-bada6ad62562","source":"adapter","result":{"status":"done","code":"deadline_reached","note":"","evidence":{"pos":{"x":2,"y":78,"z":0}}}}
+{"at":1796811688333,"op":"mc.clear_area","id":"action-ea8d4742-9e3a-4285-8e45-8848d8757956","source":"adapter","result":{"status":"rejected","code":"invalid_region","note":"invalid 96-cell envelope","evidence":{}}}
+{"at":1796811688543,"op":"mc.clear_area","id":"action-ba2a6ee3-7496-470f-8cc3-97ab68433633","source":"adapter","result":{"status":"done","code":"area_cleared","note":"","evidence":{"changed":[],"skipped":[{"pos":{"x":2,"y":79,"z":0},"code":"already_air"},{"pos":{"x":2,"y":79,"z":1},"code":"already_air"}],"completed":0}}}

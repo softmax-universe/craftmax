@@ -82,7 +82,7 @@ function entry(file) {
   return classification(file) !== 'fixture-only' && (
     /^driver\/(?:src|bin|examples)\//.test(file) || /^examples\//.test(file)
     || /^connector\/[^/]+\.[cm]?js$/.test(file)
-    || /^connector\/(?:runtime|voice)\//.test(file)
+    || /^connector\/(?:runtime|voice|gateway)\//.test(file)
     || file === 'skills/cogent/policy.mjs');
 }
 export function collectSources(root) {
