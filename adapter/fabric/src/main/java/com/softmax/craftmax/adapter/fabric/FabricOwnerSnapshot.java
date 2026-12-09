@@ -18,7 +18,7 @@ final class FabricOwnerSnapshot {
         var eye=player.getEyePosition(); var look=player.getViewVector(1); var end=eye.add(look.scale(6));
         // Bukkit's player.rayTraceBlocks uses OUTLINE with an empty shape context.
         // Keep the native ports equal even for held-item-dependent scaffolding shapes.
-        var hit=player.level().clip(new ClipContext(eye,end,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,(Entity)null));
+        var hit=player.level().clip(new ClipContext(eye,end,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,net.minecraft.world.phys.shapes.CollisionContext.empty()));
         Map<String,Object> target=null;
         double distance=6;
         if(hit.getType()==HitResult.Type.BLOCK && player.level().hasChunkAt(hit.getBlockPos())) {

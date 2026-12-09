@@ -14,6 +14,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.softmax.craftmax.adapter.wire.Schemas;
 
 class OwnerSnapshotTest {
+    @Test void idleStateIgnoresOnlyCaptureTimeWithoutMutatingEmittedEvidence() {
+        Map<String,Object> first=Map.of("owner",Map.of("snapshot",Map.of("captured_at",1L,"yaw",0)));
+        Map<String,Object> later=Map.of("owner",Map.of("snapshot",Map.of("captured_at",2L,"yaw",0)));
+        Map<String,Object> turned=Map.of("owner",Map.of("snapshot",Map.of("captured_at",2L,"yaw",90)));
+        assertTrue(OwnerSnapshot.sameState(first,later));assertFalse(OwnerSnapshot.sameState(first,turned));
+        assertFalse(OwnerSnapshot.sameState(first,null));
+        assertEquals(1L,((Map<?,?>)((Map<?,?>)first.get("owner")).get("snapshot")).get("captured_at"));
+    }
     @Test void freshNativePoseBlockFaceDistanceAndFeetPassStrictSchema() {
         Player p=mock(Player.class); World w=mock(World.class);
         Location feet=new Location(w,-112.25,77,-46.5,90,20);

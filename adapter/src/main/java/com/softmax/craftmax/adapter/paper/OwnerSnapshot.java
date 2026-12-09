@@ -10,6 +10,17 @@ import org.bukkit.util.Vector;
 /** Main-thread, owner-only observations. Never accepts a client-claimed pose. */
 final class OwnerSnapshot {
     private OwnerSnapshot() {}
+    /** Capture time is evidence freshness, not a physical state change. */
+    static boolean sameState(Map<String,Object> a, Map<String,Object> b) {
+        return Objects.equals(withoutCaptureTime(a),withoutCaptureTime(b));
+    }
+    private static Map<String,Object> withoutCaptureTime(Map<String,Object> state) {
+        if (state == null || !(state.get("owner") instanceof Map<?,?> owner)
+            || !(owner.get("snapshot") instanceof Map<?,?> snapshot)) return state;
+        var stableSnapshot = new LinkedHashMap<>(snapshot); stableSnapshot.remove("captured_at");
+        var stableOwner = new LinkedHashMap<Object,Object>(owner); stableOwner.put("snapshot",stableSnapshot);
+        var stable = new LinkedHashMap<>(state); stable.put("owner",stableOwner); return stable;
+    }
     static Map<String,Object> capture(Player player, Function<Entity,String> entityId) {
         Location feet = player.getLocation(), eye = player.getEyeLocation();
         Vector look = eye.getDirection();

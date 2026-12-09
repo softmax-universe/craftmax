@@ -439,7 +439,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 b.lastHud = HelperHud.renderStatus(b.player(), b.name, b.runner.activeId() != null,
                     b.statusText, b.externalStatus, b.lastHud, ticks);
             }
-            if (b.statePending || (ticks % 20 == 0 && !b.state().equals(b.lastState))) state(b);
+            if (b.statePending || (ticks % 20 == 0 && !OwnerSnapshot.sameState(b.state(),b.lastState))) state(b);
         }
     }
     private void cross(Body b, Vec3 to) {
