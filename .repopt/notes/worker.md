@@ -3,6 +3,8 @@
 - Deck boundary/Paper commands: `connector/paper/command-deck.md`. Close setup driver before deck launch; recorded Pi transport replaces inference only, never dispatch/receipts/world observations.
 - Usage: `minds/model-port/USAGE.md`; meter provider boundaries, preserve replies/replay. Run documented usage/Village/HTTP + `driver/test/quickstart-usage-package.test.mjs`; keep Docker allowlist and writable `/usage` volume aligned.
 
+- Command Deck: `examples/aide-command-deck/outcome.mjs` is shared by producers and embedded UI. Required invariant: inner adapter status controls action success; RPC admission and follow observations never mean done. Keep code/note visible and exercise streamed plus boot-replay chips with `node --test examples/aide-command-deck/test/*.test.mjs`.
+
 ## Required invariants
 
 - Boundaries `project.md`; acceptance `judge.md`; setup/resume/unknown-write reconciliation and failure triage: `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
@@ -53,6 +55,7 @@
 
 ## Suggested mechanisms
 
+- Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs` proves isolated imports, bundled SDK, checksum/bin health/refusal (Node24+). Pack tracked source and recipe dependencies; preserve host links/text-ledger paths. Test advertised sensors through CogentLink: mc_recipe sends no world acts. Keep exported `cogentGuides` verbatim in `docs/cogent-guide.md`.
 - Coglet village CI runs only for `coglets/`, `driver/`, `connector/`, `minds/`, `spec/` or its workflow; use manual dispatch for other changes. Keep Rust cache targets aligned with `check.py` (local-runtime and the SDK qualifier share `host/target`).
 - CB-3 local `mc_build`: `connector/creative-build.README.md` owns approval/digest/lease and paginated receipt semantics. Configure trusted `buildApproval`; never admit model-minted approvals. Reserve saturated-cache Stop per body; retain failed IDs but permit bounded fresh recovery. Serialize ordinary endpoint deliveries across bodies; Stop bypasses held work. Run connector/driver creative-build tests and owned Paper `--suite build`; fixture queries also respect Connector pacing.
 
