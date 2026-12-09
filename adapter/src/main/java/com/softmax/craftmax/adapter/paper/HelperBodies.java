@@ -138,7 +138,11 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             }
             public void stop(String id) {
                 Body b = bodies.get(id);
-                if (b != null) { b.clearSelection(); b.runner.cancel("stopped"); state(b); }
+                if (b == null) return;
+                b.clearSelection(); b.stopEpoch = UUID.randomUUID().toString();
+                // Fence the controller before cancellation can deliver its task receipt.
+                emit("body.stopped", b, Map.of("reason", "owner_stop", "stop_epoch", b.stopEpoch));
+                b.runner.cancel("stopped"); state(b);
             }
         });
         villagers = new AiVillagers(plugin, moderator, this::playerId, this::dataClass, id -> !kills.killed(id) && auditHealthy());
@@ -294,7 +298,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         caps.put("ops", advertisedOps(b)); caps.put("handoff", mesh != null); caps.put("data_class", true);
         if (plugin.getConfig().getBoolean("creative-helper", false)) caps.put("creative", true);
         emit("body.appeared", b, Map.of("kind", b.kind(), "name", "[AI] " + b.name,
-            "owner", Map.of("player", b.ownerId(), "data_class", dataClass(b.owner), "online", b.away.online(), "away_work", b.away.setting(), "delegates", delegation.roster(b.owner,this::playerId), "delegation_epoch", delegation.epoch(b.owner)), "pos", b.wirePos(),
+            "owner", Map.of("player", b.ownerId(), "data_class", dataClass(b.owner), "online", b.away.online(), "away_work", b.away.setting(), "delegates", delegation.roster(b.owner,this::playerId), "delegation_epoch", delegation.epoch(b.owner), "stop_epoch", b.stopEpoch), "pos", b.wirePos(),
             "capabilities", caps));
     }
     private void state(Body b) {
@@ -828,6 +832,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private final class Body implements BodyPort {
         final String id, name;
         final UUID owner;
+        String stopEpoch = UUID.randomUUID().toString();
         final Mob entity;
         final HelperInventory inventory;
         final GolemVisual visual;
@@ -956,6 +961,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             Map<String, Object> ownerState = new LinkedHashMap<>(); ownerState.put("player", ownerId()); ownerState.put("online", away.online()); ownerState.put("away_work", away.setting());
             ownerState.put("delegates", delegation.roster(owner,HelperBodies.this::playerId));
             ownerState.put("delegation_epoch", delegation.epoch(owner));
+            ownerState.put("stop_epoch", stopEpoch);
             boolean observe = retainChunk();
             Vec3 op = ownerPosition();
             if (observe && op != null && blockWorld.visible(player())) ownerState.put("pos", TaskRunner.pos(op));
