@@ -385,7 +385,6 @@ export class Connector extends EventEmitter {
         finalAdmission = admit();
         if (finalAdmission !== true && typeof finalAdmission !== 'function') return Promise.resolve(refuse('authority_revoked'));
         if (verify && !verify()) return Promise.resolve(refuse('text_suppressed'));
-        if (finalAdmission === true && admit() !== true) return Promise.resolve(refuse('authority_revoked'));
       } catch {
         this.#disconnect(s, true, ws);
         return Promise.resolve(refuse('disconnected'));

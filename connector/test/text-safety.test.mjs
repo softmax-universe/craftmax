@@ -201,6 +201,17 @@ test('approving action admission cannot bypass a revoked text context',async t=>
   assert.equal(r.result.code,'text_safety_error');assert.equal(e.applications.length,0);
 });
 
+test('boolean admission is prepared once before final text verification',async t=>{
+  let allowed=true,calls=0;
+  const {c,e}=await setup(t,{textSafety:safety(t,()=>({...context(),available:allowed}))});
+  e.hold=false;
+  const r=await c.act('mc.reply',bodyId(1),{text:'Hello'},
+    {admit:()=>{if(++calls===2)allowed=false;return true;}});
+  // No reentrant admission callback may run after the last text-context read.
+  assert.equal(calls,1);assert.equal(allowed,true);
+  assert.equal(r.source,'adapter');assert.equal(e.applications.length,1);
+});
+
 test('public Connector send API inventory has no request/raw/filter-bypass method',()=>{
   // actionObservation is a read-only completed-receipt lookup, not a send path.
   assert.deepEqual(Object.getOwnPropertyNames(Connector.prototype).sort(),['act','actionObservation','constructor','health','reconcileServers','start','stop']);
