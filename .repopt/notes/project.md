@@ -2,7 +2,7 @@
 
 - Fabric adapter: `adapter/fabric/README.md`; fixture/CI: `demo/fabric-server.md`.
 
-- Tickets/CM-1: sinks/digest: `connector/README.md`.
+- Hello/tickets: `connector/README.md`; advertised pulls only.
 
 - Forestry reference/guard/custody: `minds/core/forestry.README.md`.
 - Learning: `minds/programs/LEARNING.md` (reference only).
