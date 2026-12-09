@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture,until,sleep} from '../../driver/conformance/fixture.mjs';
-import {Connector} from '../index.mjs';
+import {recordedHourConnector} from './hour-connector.mjs';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {endpointConfig} from '../../driver/src/client.mjs';
 import {AreaClears} from '../area-clear.mjs';
 import {throughput} from './area-clear-bench.mjs';
@@ -10,7 +13,9 @@ import {throughput} from './area-clear-bench.mjs';
 test('whole-area 20x10x20 clear: real monotone progress, structures, floor, reconnect and cancellation', {timeout:1200000}, async t=>{
   const f=await fixture(t),wire=[];
   f.c.close();await f.c.whenClosed();
-  const c=new Connector({servers:[{id:'paper',...endpointConfig()}],log:e=>wire.push(e)});
+  const ledgerRoot=mkdtempSync(join(tmpdir(),'area-clear-text-'));t.after(()=>rmSync(ledgerRoot,{recursive:true,force:true}));
+  const c=recordedHourConnector({servers:[{id:'paper',...endpointConfig()}],ledgerRoot,
+    body:f.body,owner:f.data.owner.player,ownerOnline:()=>Boolean(f.o.bot.entity),log:e=>wire.push(e)});
   const jobs=new AreaClears(c);
   t.after(()=>{jobs.close();c.stop();});
   c.start();await until(()=>c.routes.has(f.body));
