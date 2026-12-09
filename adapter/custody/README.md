@@ -234,13 +234,34 @@ only the pinned original Allay and IronGolem identities. All equipment/PDC/selec
 world resources depend on this plan in the same production candidate supplier.
 Unknown/malformed/missing lookup alternatives refuse the entire candidate.
 
-This projects storage for two lookup alternatives, not complete admission:
-ConcurrentHashMap view/iterator/MapEntry owner resolution is still missing (see
-`evidence/entity-registration-scope.md`), as are server/plugin/world
-registration, spatial/enumeration lookup, normal item/palette interpretation,
-containers, instruction association and native writer qualification remain open.
+This projects storage for two lookup alternatives, not complete admission.
+ConcurrentHashMap view/iterator/MapEntry aliases are now projected (see
+`evidence/uuid-alias-verification.md`). Server/plugin/world registration,
+spatial/enumeration lookup, normal item/palette interpretation, complete container
+composition, instruction association and native writer qualification remain open.
 The production predicate and native writer policy still refuse. Modeled layout
 controls and partial TEST-ledger native fixtures are not production grants.
+
+## Original container-list building block
+
+`PaperContainerGraph`, composed into the SAME `PaperItemGraph`, retains original
+pinned NonNullList storage, its default ItemStack and full fixed/dynamic backing
+capacity. It follows exact bootstrap iterator/sublist/reverse/decorator aliases,
+including a SECOND Arrays.asList wrapper over the same retained array. Unknown,
+null-active-slot, wrong-element-type and over-capacity layouts refuse without
+calling collection/plugin accessors. This does not replace native inventories or
+strip item prototypes; ordinary unsupported stack components still refuse.
+
+Bootstrap ArrayList capacity replacement and Collection.toArray(T[]) destinations
+now have pre-write barriers and completion rescans, including reflection and
+method-reference bridges. Generator-toArray coverage is conservatively opaque:
+its callback can supply existing leased storage. Contextual original NonNullList
+invariants are revalidated on completion through retained boundary bindings, not
+an admission-leaking reader cache. Removed original aliases stay fenced.
+
+See `evidence/container-list-scope.md` for exact controls, mutant outcomes and
+native capture limits. Production admission and complete double-chest/helper
+composition remain UNQUALIFIED; this list fragment must not enable grants.
 
 ## Exact receipt consumer
 
