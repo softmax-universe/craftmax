@@ -121,6 +121,17 @@ test('dynamic and remainder-bearing recipes are honest about plain-stack plannin
   const p = plan('cake');
   assert.equal(p.status, 'blocked'); assert.deepEqual(p.steps, []);
   assert.equal(queryRecipe({ recipe: 'armor_dye' }).recipes[0].output, null);
+  const componentRecipes = Object.entries(snapshot.recipes).filter(([, r]) => r.result?.components);
+  assert.equal(componentRecipes.length, 16);
+  for (const [id, definition] of componentRecipes) {
+    const r = queryRecipe({ recipe: id }).recipes[0];
+    assert.deepEqual(r.definition.result.components, definition.result.components);
+    assert.equal(r.plannable, false, id);
+    const p = plan(definition.result.id);
+    assert.equal(p.status, 'blocked', id);
+    assert.deepEqual(p.steps, [], id);
+    assert.equal(p.blocker.code, 'unsupported_or_cyclic_recipe', id);
+  }
   const dirt = queryRecipe({ item: 'dirt', mode: 'plan' });
   assert.equal(dirt.recipes.length, 0); assert.deepEqual(materials(dirt.plan), { dirt: 1 });
   assert.match(dirt.coverage, /not necessarily unobtainable/);

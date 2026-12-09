@@ -51,7 +51,7 @@ function describe(id, r) {
   // Remainders and component transformations are queryable, not plain-stack plans.
   const remainders = ingredients.some(i => i.alternatives.some(item => /(?:milk|water|lava)_bucket|honey_bottle|dragon_breath/.test(item)));
   return { id, type, workstation, output: r.result ? { item: r.result.id, count: r.result.count ?? 1 } : null,
-    ingredients, plannable: supported.has(type) && !remainders,
+    ingredients, plannable: supported.has(type) && !remainders && !r.result?.components,
     ...(r.cookingtime ? { cooking_ticks: r.cookingtime, fuel: type === 'campfire_cooking' ? null : { item: 'minecraft:coal', count: 1, batches: 8, note: 'Coal smelts eight items, including in the faster blast furnace/smoker (which also burn fuel faster). Conservative fresh-fuel budget; other vanilla fuels exist.' } } : {}),
     definition: r };
 }
