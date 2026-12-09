@@ -147,3 +147,29 @@ test('legacy GitHub tokenEnv is honored and missing credentials do not create a 
   assert.equal((await fileFactoryTicket(options)).id, '42');
   assert.equal(calls, 2);
 });
+
+test('actual webhook header preflight rejects locally and permits corrected retry', async t => {
+  const options = await setup(t), previous = process.env.FACTORY_HEADER_TEST;
+  t.after(() => { if (previous === undefined) delete process.env.FACTORY_HEADER_TEST; else process.env.FACTORY_HEADER_TEST = previous; });
+  options.sink = { kind: 'webhook', url: 'https://fixture.invalid/intake', bearerEnv: 'FACTORY_HEADER_TEST' };
+  let calls = 0;
+  options.fetchImpl = async () => { calls++; return Response.json({ ticket_id: 'fixed-42', url: null, status: 'created' }); };
+  process.env.FACTORY_HEADER_TEST = '\u20ac'; // Not a valid HTTP ByteString.
+  await assert.rejects(fileFactoryTicket(options), TypeError);
+  assert.equal(calls, 0);
+  await assert.rejects(readFile(options.stateFile), { code: 'ENOENT' });
+  process.env.FACTORY_HEADER_TEST = 'fixture-valid';
+  assert.equal((await fileFactoryTicket(options)).id, 'fixed-42');
+  assert.equal(calls, 1);
+});
+
+test('legacy pending state normalizes a complete duplicate receipt without delivery', async t => {
+  const options = await setup(t), { writeFile } = await import('node:fs/promises');
+  for (const url of [null, 'https://factory.invalid/42']) {
+    await writeFile(options.stateFile, JSON.stringify({ tickets: [{ id: 42, ...(url ? { url } : {}),
+      dedupe_key: 'craftmax:gap:mc.trade', gap_kind: 'missing_capability', missingOps: ['mc.trade'], status: 'pending' }] }));
+    const result = await fileFactoryTicket({ ...options, sink: { submit() { throw Error('duplicate must not deliver'); } } });
+    assert.deepEqual(result.receipt, { ticket_id: '42', url, status: 'duplicate' });
+    assert.equal(result.duplicate, true);
+  }
+});

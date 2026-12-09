@@ -113,7 +113,7 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
   if (!object(config) || !['file', 'webhook', 'github'].includes(config.kind)) throw Error('invalid ticket sink kind');
   const { kind, timeoutMs = 10000 } = config;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000) throw Error('invalid ticket timeout');
-  let destination, send;
+  let destination, send, preflight = () => {};
   if (kind === 'file') {
     if (!text(config.path, 4096)) throw Error('ticket file path required');
     destination = path.resolve(config.path);
@@ -122,6 +122,14 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
     destination = endpoint(config.url);
     if (config.bearerEnv !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(config.bearerEnv)) throw Error('invalid bearer env name');
     const legacyHeaders = legacyWebhook ? Object.fromEntries(new Headers(config.headers).entries()) : {};
+    const requestHeaders = ticket => {
+      const headers = new Headers(legacyHeaders);
+      headers.set('Content-Type', 'application/json');
+      for (const [key, value] of Object.entries(credential(config.bearerEnv))) headers.set(key, value);
+      headers.set('Idempotency-Key', legacyWebhook ? ticket.dedupe_key : hash(ticket.dedupe_key));
+      return headers;
+    };
+    preflight = ticket => { requestHeaders(ticket); };
     send = async (ticket, factoryRecord) => {
       // Old Factory receivers consume the durable record and return {id, url?}.
       // Keep that exchange inside this sink, not a second transport in policy.
@@ -129,10 +137,7 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
         gap_kind: ticket.gap_kind, gap: { kind: ticket.gap_kind, missingOps: ticket.missing_ops, targetRepo: ticket.target_repo },
         request: ticket.player_request, worldSummary: {}, advertisedOps: ticket.advertised_ops,
         missingOps: ticket.missing_ops, status: 'submitting' };
-      const headers = new Headers(legacyHeaders);
-      headers.set('Content-Type', 'application/json');
-      for (const [key, value] of Object.entries(credential(config.bearerEnv))) headers.set(key, value);
-      headers.set('Idempotency-Key', legacyWebhook ? ticket.dedupe_key : hash(ticket.dedupe_key));
+      const headers = requestHeaders(ticket);
       const result = await jsonRequest(destination, { method: 'POST', headers: Object.fromEntries(headers.entries()),
         body: JSON.stringify(legacyWebhook ? record : ticket) }, timeoutMs, fetchImpl);
       if (!legacyWebhook) return receipt(result);
@@ -175,8 +180,8 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
   }
   return { targetRepo: kind === 'github' ? config.repo : null, validate(input) {
     const ticket = validateInput(input);
-    if (kind === 'github') credential(config.tokenEnv ?? 'GITHUB_TOKEN');
-    else if (kind === 'webhook') credential(config.bearerEnv);
+    if (kind === 'github') new Headers(credential(config.tokenEnv ?? 'GITHUB_TOKEN'));
+    preflight(ticket);
     return ticket;
   }, submit(input, factoryRecord) {
     const ticket = validateInput(input);
@@ -231,7 +236,8 @@ export async function fileFactoryTicket({ gap, request, worldSummary = {}, adver
     const existing = state.tickets.find(t => t.dedupe_key === dedupe_key && t.status !== 'resolved');
     if (existing) {
       if (existing.status === 'submitting') throw new Error('Factory delivery outcome unknown; reconcile pending ticket before retry');
-      return { ...existing, duplicate: true, receipt: { ...existing.receipt, status: 'duplicate' } };
+      const prior = existing.receipt ?? { ticket_id: ['string', 'number'].includes(typeof existing.id) ? String(existing.id) : existing.id, url: existing.url ?? null };
+      return { ...existing, duplicate: true, receipt: receipt({ ...prior, status: 'duplicate' }) };
     }
     const ticket = validateTicket({ dedupe_key, gap_kind: gap.kind ?? gap.gap_kind,
       target_repo: delivery.targetRepo ?? gap.targetRepo ?? 'softmax-universe/craftmax',
