@@ -158,7 +158,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             if(creativeMode) {
                 if(requested==null || !requested.isBlock() || requested.isAir()) return "no_item";
             } else {
-                if(requested==null || (!simple(requested) && !sapling)) return "no_item";
+                if(requested==null || (!BuildPalette.allows(requested) && !simple(requested) && !sapling)) return "no_item";
                 if(HelperInventory.find(inventory.snapshot(),requested,true)<0) return "no_item";
             }
             if(!b.getType().isAir()) return "occupied";

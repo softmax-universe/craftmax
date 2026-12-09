@@ -60,6 +60,7 @@ sourceSets.main.resources.srcDir(tasks.named('specManifest'))
 processResources {
 	inputs.property 'version', project.version
 	filesMatching('plugin.yml') { expand 'version': inputs.properties.version }
+	from('../minds/core/build-palette.json')
 	from(specDir) {
 		into 'spec/v0.1'
 		exclude 'examples/**', '*.md'
