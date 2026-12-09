@@ -188,6 +188,7 @@ public final class Codec {
                 case "mc.state" -> {
                     if (payload.get("owner") instanceof ObjectNode owner) {
                         owner.remove("snapshot");
+                        owner.remove("presence_epoch");
                         if (owner.has("pos") && !legacyOwnerPosition(owner.get("pos"))) owner.remove("pos");
                     }
                 }

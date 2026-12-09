@@ -36,6 +36,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     FabricGolemRig rig;
     final TaskRunner runner;
     final AwayWork away;
+    String presenceEpoch=UUID.randomUUID().toString();
     // Admission can invoke third-party claim/protection callbacks before TaskRunner
     // installs its task. Idle Stop must invalidate that pending submission too.
     private long generation;
@@ -336,7 +337,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         Map<String,Object> owner = new LinkedHashMap<>(); owner.put("player",ownerId()); owner.put("online",owner()!=null); owner.put("away_work",away.setting());
         if(owner()!=null && visible(owner().getEyePosition(),null,16)) owner.put("pos",TaskRunner.pos(ownerPosition()));
         refreshOwner(); boolean online=owner()!=null || away.runningRefusal()==null;
-        owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);
+        owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);owner.put("presence_epoch",presenceEpoch);
         var snapshot=ownerSnapshot(); if(snapshot!=null)owner.put("snapshot",snapshot);
         result.put("owner",owner); result.put("near",online?scan(4,128):List.of()); result.put("scan",online?scan(16,Integer.MAX_VALUE):List.of()); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;
     }

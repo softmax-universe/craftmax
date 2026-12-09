@@ -77,6 +77,10 @@ final class FabricRuntime implements ActionHandler {
         }
     }
     static Path resolve(Path base,String value) { Path p=Path.of(value); return p.isAbsolute()?p:base.resolve(p); }
+    void ownerLeft(ServerPlayer player) {
+        assertThread();villagers.quit(player);
+        for(FabricBody b:bodies.values())if(b.helper.owner().equals(player.getUUID()))b.presenceEpoch=UUID.randomUUID().toString();
+    }
     void assertThread() { if(!server.isSameThread()) throw new IllegalStateException("CraftMax native access off server thread"); }
     String dataClass(UUID owner) { return host.ageClasses().dataClass(owner.toString()); }
     boolean claimed(UUID owner,String dimension,Vec3 target) { return host.claims().allows(owner.toString(),dimension,target); }

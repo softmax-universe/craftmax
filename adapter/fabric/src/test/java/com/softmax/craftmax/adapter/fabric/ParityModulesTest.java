@@ -154,6 +154,14 @@ class ParityModulesTest {
         verify(r.endpoint,times(1)).event(eq("menu.chosen"),eq(b.helper.id()),anyMap());
         m=menu();r.connection=new Object();m.clicked(0,0,ContainerInput.PICKUP,p);assertFalse(m.consumed);
     }
+    @Test void ownerLossEpochSurvivesImmediateReturnWithoutStoppingTheBody() {
+        String initial=b.presenceEpoch;long generation=b.generation();
+        r.ownerLeft(p);
+        assertNotEquals(initial,b.presenceEpoch);assertEquals(generation,b.generation());
+        var state=b.state();assertEquals(true,((Map<?,?>)state.get("owner")).get("online"));
+        assertEquals(b.presenceEpoch,((Map<?,?>)state.get("owner")).get("presence_epoch"));
+        verify(r.endpoint,never()).event(eq("body.stopped"),anyString(),anyMap());
+    }
     @Test void reentrantCloseReplacementRetiresOldChoiceBeforeEyeReads() {
         var old=menu();
         when(p.openMenu(any())).thenAnswer(call->{

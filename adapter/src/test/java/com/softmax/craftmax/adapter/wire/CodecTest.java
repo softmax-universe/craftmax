@@ -44,6 +44,14 @@ class CodecTest {
         }
     }
 
+    @Test void ownerPresenceEpochIsNegotiatedAndDoesNotMutateSource() {
+        var owner=new java.util.LinkedHashMap<String,Object>();owner.put("online",true);owner.put("presence_epoch","owner-generation");
+        Map<String,Object> data=Map.of("owner",owner);
+        var extended=CODEC.sessionEvent("mc.state",1,1,"h_test",data,true,65536);
+        var legacy=CODEC.sessionEvent("mc.state",1,1,"h_test",data,false,65536);
+        assertEquals("owner-generation",extended.at("/params/data/owner/presence_epoch").asText());
+        assertFalse(legacy.at("/params/data/owner").has("presence_epoch"));assertTrue(owner.containsKey("presence_epoch"));
+    }
 	@Test void notJsonIsAParseErrorWithNullId() {
 		for (String t : List.of("{", "not json", "", "{\"a\":1} trailing", "{\"a\":1,\"a\":2}", "NaN")) {
 			Inbound.Refused r = refused(t);

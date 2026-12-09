@@ -42,7 +42,7 @@ public final class CraftmaxFabric implements DedicatedServerModInitializer {
         });
 
         CommandRegistrationCallback.EVENT.register((dispatcher,registries,environment)->FabricCommands.register(dispatcher,()->runtime));
-        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{if(runtime!=null)runtime.villagers.quit(handler.player);});
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{if(runtime!=null)runtime.ownerLeft(handler.player);});
         ServerLifecycleEvents.SERVER_STARTED.register(server -> server.execute(() -> {
             try {
                 Path dir=FabricLoader.getInstance().getConfigDir().resolve("craftmax"); Files.createDirectories(dir);

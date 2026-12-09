@@ -7,6 +7,7 @@
 - Grounding: admission commits tokens; pin receipt epoch/route/owner/thread; only host shown labels receipts.
 - Pose: private fresh owner capture; guarded native OUTLINE/loaded entity index.
 - Pose: own-owner fresh query/command only; guarded native OUTLINE reads. Entity index never loads chunks; off-ray missing AABB corners cannot truncate visible targets.
+- Pose: own-owner fresh query/command; guarded OUTLINE reads, loaded-only entity index. Pin queued chat session and menu view across callbacks. Negotiated presence_epoch retains quit/return across coalescing; do not rotate Stop or cancel away work.
 
 ## Required invariants
 
