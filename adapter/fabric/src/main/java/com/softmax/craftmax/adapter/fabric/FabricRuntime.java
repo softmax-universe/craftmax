@@ -235,7 +235,7 @@ final class FabricRuntime implements ActionHandler {
         if(a.op().equals("menu.open")) {terminal.accept(menus.open(a,b));return;}
         if(!a.op().equals("mc.stop")) {
             if(b.runner.activeId()!=null && !Set.of("mc.reply","mc.query").contains(a.op())){terminal.accept(Result.rejected("busy","one task per body"));return;}
-            b.refreshOwner(); String refusal=b.away.admit();
+            b.refreshOwner(); String refusal=a.op().equals("mc.query") && "owner".equals(a.args().get("what")) ? b.away.admitObservation() : b.away.admit();
             if(refusal!=null) {terminal.accept(Result.rejected(refusal,"away budget exhausted"));return;}
         }
         if(a.op().equals("mc.reply")) {

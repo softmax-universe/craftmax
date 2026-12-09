@@ -379,7 +379,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             boolean reqOwner = plugin.getConfig().getBoolean("require-owner-online", true);
             String gate = reqOwner ? b.away.runningRefusal() : null;
             if (gate == null && b.runner.activeId() != null && !Set.of("mc.query", "mc.reply", "menu.open").contains(a.op())) gate = "busy";
-            if (gate == null && reqOwner) gate = b.away.admit();
+            if (gate == null && reqOwner) gate = a.op().equals("mc.query") && "owner".equals(a.args().get("what")) ? b.away.admitObservation() : b.away.admit();
             if (gate != null) { audited.accept(Result.rejected(gate, "away work or task admission refused")); return; }
         }
         if (a.op().equals("menu.open")) { menus.open(a, b.player(), audited); return; }

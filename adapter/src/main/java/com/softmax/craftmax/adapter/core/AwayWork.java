@@ -33,10 +33,17 @@ public final class AwayWork {
         return null;
     }
     public String admit() {
+        return admit(true);
+    }
+    /** Preserve every admission refusal without spending physical-work allowance. */
+    public String admitObservation() {
+        return admit(false);
+    }
+    private String admit(boolean consume) {
         String refusal = runningRefusal();
         if (refusal != null) return refusal;
         if (!online && actions >= cap) return "away_cap";
-        if (!online) actions++;
+        if (!online && consume) actions++;
         return null;
     }
     public boolean keepLoaded(boolean active) {
