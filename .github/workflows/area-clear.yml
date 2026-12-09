@@ -1,0 +1,60 @@
+name: Whole-area clear qualification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'connector/**'
+      - 'adapter/**'
+      - 'driver/**'
+      - 'sdk/**'
+      - 'spec/**'
+      - 'demo/**'
+      - '.github/workflows/area-clear.yml'
+  schedule:
+    - cron: '27 */6 * * *'
+permissions:
+  contents: read
+jobs:
+  area-clear-paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CRAFTMAX_CLEAR_AREA: 'true'
+      CRAFTMAX_CREATIVE_HELPER: 'true'
+      CRAFTMAX_CLAIM_RADIUS: '16'
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install locked dependencies
+        run: |
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+      - name: Build owned adapter
+        run: cd adapter && ./gradlew --no-daemon --max-workers=2 jar -x test
+      - name: Start owned disposable Paper
+        run: demo/server.sh up
+      - name: Clear 4000 cells, reconcile reconnect, cancel and measure throughput (no model)
+        shell: bash
+        run: |
+          set -o pipefail
+          eval "$(demo/server.sh env)"
+          node --test connector/paper/area-clear.test.mjs | tee area-clear.tap
+      - name: Stop owned Paper
+        if: always()
+        run: demo/server.sh down
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: area-clear-paper
+          path: |
+            area-clear.tap
+            ~/.cache/craftmax/server/paper.log
+          if-no-files-found: warn

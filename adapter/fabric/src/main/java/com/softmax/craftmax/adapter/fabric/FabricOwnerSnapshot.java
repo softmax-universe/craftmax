@@ -45,7 +45,8 @@ final class FabricOwnerSnapshot {
         result.put("entity",selected==null?null:Map.of("id",entityId.apply(selected),
             "type",BuiltInRegistries.ENTITY_TYPE.getKey(selected.getType()).toString(),"distance",Math.min(6,nearest)));
         var below=BlockPos.containing(player.getX(),player.getY()-.01,player.getZ());
-        result.put("under_feet",player.level().isInWorldBounds(below)&&player.level().hasChunkAt(below)?block(player,below):null);
+        var feetBlocks=new LoadedBlocks((ServerLevel)player.level());
+        result.put("under_feet",player.level().isInWorldBounds(below)&&feetBlocks.loaded(below)?block(player,below):null);
         return result;
     }
     record Ray(BlockHitResult hit,double distance) {}
@@ -87,23 +88,26 @@ final class FabricOwnerSnapshot {
         // Outside build height is known empty, not unknown. Still fence the horizontal
         // column, including shape-neighbour reads above/below the buildable volume.
         boolean loaded(BlockPos p) {
-            return level.isInWorldBounds(new BlockPos(p.getX(),level.getMinY(),p.getZ())) && level.hasChunkAt(p);
+            return level.isInWorldBounds(new BlockPos(p.getX(),level.getMinY(),p.getZ())) && level.hasChunkAt(p)
+                && level.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4)!=null;
         }
         private void requireLoaded(BlockPos p) { if(!loaded(p))throw new UnknownCell(); }
         @Override public BlockState getBlockState(BlockPos p) {
             requireLoaded(p);
-            return level.isOutsideBuildHeight(p)?net.minecraft.world.level.block.Blocks.AIR.defaultBlockState():level.getBlockState(p.immutable());
+            return level.isOutsideBuildHeight(p)?net.minecraft.world.level.block.Blocks.AIR.defaultBlockState():
+                level.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4).getBlockState(p.immutable());
         }
         @Override public FluidState getFluidState(BlockPos p) { return getBlockState(p).getFluidState(); }
         @Override public BlockEntity getBlockEntity(BlockPos p) {
-            requireLoaded(p);return level.isOutsideBuildHeight(p)?null:level.getBlockEntity(p);
+            requireLoaded(p);return level.isOutsideBuildHeight(p)?null:
+                level.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4).getBlockEntities().get(p);
         }
         @Override public int getHeight() { return level.getHeight(); }
         @Override public int getMinY() { return level.getMinY(); }
     }
     private static Map<String,Object> xyz(Vec3 p) {return Map.of("x",p.x,"y",p.y,"z",p.z);}
-    private static Map<String,Object> block(ServerPlayer player,BlockPos p) {
+    static Map<String,Object> block(ServerPlayer player,BlockPos p) {
         Map<String,Object> result=new LinkedHashMap<>(FabricBody.pos(p));
-        result.put("block",FabricBody.blockId(player.level().getBlockState(p)));return result;
+        result.put("block",FabricBody.blockId(new LoadedBlocks((ServerLevel)player.level()).getBlockState(p)));return result;
     }
 }

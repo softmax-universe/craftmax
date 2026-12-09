@@ -85,6 +85,15 @@
           "maximum": 20
         }
       }
+    },
+    "extensions": {
+      "description": "Extensions enabled by the first successful hello. Omitted when none are enabled.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "const": "owner_snapshot_v1"
+      }
     }
   }
 }

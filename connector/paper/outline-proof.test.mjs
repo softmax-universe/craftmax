@@ -9,5 +9,6 @@ test('pinned Paper native outline preserves loaded border targets without loadin
     const result=await r.run('cmprotect outline-proof');
     console.log(result);
     assert.match(result,/outline-proof PASS targets=stone,dandelion,scaffolding face=north border=unloaded chunks=unchanged/);
+    assert.match(result,/diagonal=hit entity=hit/);
   } finally { r.close(); }
 });

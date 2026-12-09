@@ -2,12 +2,16 @@ package com.softmax.craftmax.adapter.wire;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.softmax.craftmax.adapter.core.ActionHandler;
 import java.net.ServerSocket;
 import java.net.URI;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -62,6 +66,12 @@ class EndpointTest {
 		return "{\"jsonrpc\":\"2.0\",\"id\":\"" + id + "\",\"method\":\"hello\",\"params\":{\"version\":\"" + version + "\",\"token\":\"" + token + "\"}}";
 	}
 
+    private static String poseHello(String id) throws Exception {
+        var extended = (ObjectNode) JSON.readTree(hello(id, "0.1", TOKEN));
+        ((ObjectNode) extended.get("params")).putArray("extensions").add("owner_snapshot_v1");
+        return extended.toString();
+    }
+
 	@BeforeEach void allocatePort() throws Exception {
 		try (ServerSocket s = new ServerSocket(0)) {
 			port = s.getLocalPort();
@@ -87,7 +97,7 @@ class EndpointTest {
 	}
 
 	@AfterEach void stop() throws Exception {
-		endpoint.shutdown();
+		if (endpoint != null) endpoint.shutdown();
 	}
 
 	Client connect() throws Exception {
@@ -112,7 +122,8 @@ class EndpointTest {
         assertEquals("unknown_body",c.call(call.formatted("1","h_a")).at("/result/code").asText());
         var refused=c.call(call.formatted("2","h_a")); assertEquals("rate_limited",refused.at("/result/code").asText());
         assertTrue(refused.at("/result/evidence/retry_after_ms").asInt()>0);
-        var h=c.call(hello("again","0.1",TOKEN));
+        var h=c.call(poseHello("again"));
+        assertFalse(h.at("/result").has("extensions"));
         assertEquals(2,h.at("/result/limits/actions_per_s_connection").asInt());
         assertEquals(1,h.at("/result/limits/actions_per_s_body").asInt());
         assertEquals(4096,h.at("/result/limits/state_bytes_max").asInt()); assertEquals(3,h.at("/result/limits/state_per_s_max").asInt());
@@ -143,6 +154,92 @@ class EndpointTest {
         assertNotEquals(nonce,next.at("/result/session").asText());
         assertEquals(List.of(),SpecExamplesTest.toRuntime(next,"hello"));
         replacement.closeBlocking();first.closeBlocking();
+    }
+
+    @Test void legacyAndOptedInConnectionsReceiveTheirOwnEventShapes() throws Exception {
+        var legacy = new LinkedHashMap<String, ObjectNode>();
+        var source = new LinkedHashMap<String, Map<String, Object>>();
+        var pose = eventData("mc.heard.owner-snapshot").get("owner_snapshot");
+        for (String method : List.of("mc.state", "mc.heard", "mc.clicked", "menu.chosen")) {
+            ObjectNode baseline = eventData(method);
+            legacy.put(method, baseline);
+            ObjectNode enriched = baseline.deepCopy();
+            if (method.equals("mc.state")) ((ObjectNode) enriched.get("owner")).set("snapshot", pose);
+            else enriched.set("owner_snapshot", pose);
+            source.put(method, JSON.convertValue(enriched, new TypeReference<>() {}));
+        }
+
+        var activations = new java.util.concurrent.atomic.AtomicInteger();
+        var handler = new ActionHandler() {
+            @Override public void handle(com.softmax.craftmax.adapter.core.Action action,
+                    java.util.function.Consumer<com.softmax.craftmax.adapter.core.Result> done) {}
+            @Override public void opened(Object session) {
+                activations.incrementAndGet();
+                publish(source);
+            }
+        };
+        endpoint = new Endpoint(EndpointConfig.of("127.0.0.1", port, TOKEN, "compat"),
+                SpecExamplesTest.SCHEMAS, Runnable::run, handler, Logger.getLogger("compat"));
+        endpoint.start();
+        awaitListening();
+        String plain = hello("plain", "0.1", TOKEN);
+        String optIn = poseHello("opt-in");
+
+        Client old = connect();
+        JsonNode oldHello = old.call(plain);
+        assertFalse(oldHello.at("/result").has("extensions"));
+        assertEquals(List.of(), SpecExamplesTest.toRuntime(oldHello, "hello"));
+        expectPoseEvents(old, legacy, null, 1);
+        JsonNode repeat = old.call(optIn);
+        assertEquals(oldHello.at("/result"), repeat.at("/result"));
+        publish(source);
+        expectPoseEvents(old, legacy, null, 5);
+        assertEquals(1, activations.get());
+
+        Client modern = connect();
+        JsonNode negotiated = modern.call(optIn);
+        assertEquals("owner_snapshot_v1", negotiated.at("/result/extensions/0").asText());
+        assertEquals(List.of(), SpecExamplesTest.toRuntime(negotiated, "hello"));
+        expectPoseEvents(modern, legacy, pose, 1);
+        assertEquals(4003, old.closed.get(5, TimeUnit.SECONDS));
+
+        assertEquals(negotiated.at("/result"), modern.call(plain).at("/result"));
+        publish(source);
+        expectPoseEvents(modern, legacy, pose, 5);
+        assertEquals(2, activations.get());
+
+        Client nextLegacy = connect();
+        assertFalse(nextLegacy.call(plain).at("/result").has("extensions"));
+        expectPoseEvents(nextLegacy, legacy, null, 1);
+        nextLegacy.closeBlocking();
+    }
+
+    private static ObjectNode eventData(String fixture) throws Exception {
+        return (ObjectNode) JSON.readTree(SpecExamplesTest.SPEC.resolve(
+                "examples/valid/event." + fixture + ".json").toFile()).at("/message/params/data");
+    }
+
+    private void publish(Map<String, Map<String, Object>> source) {
+        source.forEach((method, data) -> endpoint.event(method, "h_test", data));
+    }
+
+    private static void expectPoseEvents(Client client, Map<String, ObjectNode> legacy, JsonNode pose,
+                                         int firstSeq) throws Exception {
+        int seq = firstSeq;
+        for (var entry : legacy.entrySet()) {
+            String method = entry.getKey();
+            JsonNode frame = client.next();
+            assertEquals(method, frame.path("method").asText());
+            assertEquals(seq++, frame.at("/params/seq").asInt());
+            assertEquals(List.of(), SpecExamplesTest.toRuntime(frame, null));
+            // Exact legacy fixture payloads also reject keys absent from the older strict schema.
+            ObjectNode expected = entry.getValue().deepCopy();
+            if (pose != null) {
+                if (method.equals("mc.state")) ((ObjectNode) expected.get("owner")).set("snapshot", pose);
+                else expected.set("owner_snapshot", pose);
+            }
+            assertEquals(expected, frame.at("/params/data"));
+        }
     }
 
 	@Test void aBadTokenIsRefusedAndClosed4001() throws Exception {

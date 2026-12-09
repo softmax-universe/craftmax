@@ -30,7 +30,7 @@ async function select(f,a,b,response='region selected') {
 }
 
 test('owner ray and position on chat, whisper and click agree with client and server',async t=>{
-  const f=await fixture(t),at=await serverPos(f);
+  const f=await fixture(t,{extensions:['owner_snapshot_v1']}),at=await serverPos(f);
   await f.r.run('setblock 0 79 3 dirt');
   await until(()=>f.o.blockAt(0,79,3)==='dirt');
   await aim(f,.5,79.5,3.5);
@@ -70,7 +70,7 @@ test('owner ray and position on chat, whisper and click agree with client and se
 });
 
 test('no block or a block beyond six blocks produces explicit null, not guessed ground',async t=>{
-  const f=await fixture(t);
+  const f=await fixture(t,{extensions:['owner_snapshot_v1']});
   await aim(f,0,100,0);
   assert.equal(f.o.bot.blockAtCursor(6),null);
   {const data=await heard(f);assert.equal(data.looking_at,null);assert.equal(data.owner_snapshot.looking_at,null);}

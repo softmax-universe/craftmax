@@ -67,14 +67,20 @@ class OwnerSnapshotTest {
         when(p.canSee(e)).thenReturn(true);
         LivingEntity invisible=mock(LivingEntity.class);when(invisible.isInvisible()).thenReturn(true);when(p.canSee(invisible)).thenReturn(true);
         Player spectator=mock(Player.class);when(spectator.getGameMode()).thenReturn(GameMode.SPECTATOR);when(p.canSee(spectator)).thenReturn(true);
-        when(w.rayTraceEntities(any(Location.class),any(Vector.class),eq(2.0),eq(0.0),any())).thenAnswer(c->{
-            java.util.function.Predicate<Entity> filter=c.getArgument(4);
+        when(e.getBoundingBox()).thenReturn(new org.bukkit.util.BoundingBox(-.5,78,1,.5,79,1.5));
+        when(w.getNearbyEntities(any(org.bukkit.util.BoundingBox.class),any())).thenAnswer(c->{
+            java.util.function.Predicate<Entity> filter=c.getArgument(1);
             assertFalse(filter.test(spectator));assertFalse(filter.test(invisible));assertTrue(filter.test(e));
-            return new RayTraceResult(new Vector(0,78.62,1),e);
+            return List.of(e);
         });
         var snapshot=OwnerSnapshot.capture(p,x->"e_cow");
         assertEquals(Map.of("id","e_cow","type","minecraft:cow","distance",1.0),snapshot.get("entity"));
-        verify(w).rayTraceEntities(any(Location.class),any(Vector.class),eq(2.0),eq(0.0),any());
+        verify(w).getNearbyEntities(any(org.bukkit.util.BoundingBox.class),any());
+        when(e.getBoundingBox()).thenReturn(new org.bukkit.util.BoundingBox(-1,78,-1,1,79,2));
+        var inside=OwnerSnapshot.entityRay(w,new Location(w,0,78.62,0),new Vector(0,0,1),.5,x->x==e);
+        assertNotNull(inside);assertEquals(0,inside.getHitPosition().distance(new Vector(0,78.62,0)));
+        when(e.getBoundingBox()).thenReturn(new org.bukkit.util.BoundingBox(-1,78,.5,1,79,2));
+        assertNull(OwnerSnapshot.entityRay(w,new Location(w,0,78.62,0),new Vector(0,0,1),.5,x->x==e));
     }
     private static Block block(int x,int y,int z,Material type) {
         var b=mock(Block.class);when(b.getX()).thenReturn(x);when(b.getY()).thenReturn(y);when(b.getZ()).thenReturn(z);when(b.getType()).thenReturn(type);return b;

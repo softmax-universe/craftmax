@@ -29,7 +29,7 @@ test('hello alone teaches generic consumers grounding, sensor access and receipt
   assert.equal(sensor(reg, 'mc_query').subscribe, undefined);
   assert.equal(actuator(reg, 'mc_query'), undefined);
   contains(sensor(reg, 'mc_query').description, ['{body, deadline_s, args: {what: "inventory"}}']);
-  for (const item of reg.actuators) {
+  for (const item of reg.actuators.filter(a=>a.name!=='mc_clear')) {
     if(item.name==='mc_grounding') {
       assert.deepEqual(item.args.required,['body','command_id','selection']);
       assert.equal(item.args.additionalProperties,false);
@@ -138,6 +138,7 @@ test('registration is deterministic, isolated from caller mutation and free of i
   assert.doesNotMatch(encoded, /"\$ref"/);
   const offline = registration({ routes: new Map() });
   assert.deepEqual(offline.actuators, []);
-  assert.equal(offline.guide, registration(connector()).guide);
+  assert.doesNotMatch(offline.guide,/mc_clear ONCE/);
+  assert.match(registration(connector()).guide,/mc_clear ONCE/);
   assert.ok(sensor(offline, 'mc_query').pull);
 });

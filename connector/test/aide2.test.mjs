@@ -115,6 +115,39 @@ test('recorded deictic decisions receive exact command snapshots through game an
   }
 });
 
+test('recorded whole-clear tool reply starts one job, polls real progress and preempts through public bridge', async t => {
+  const {r,e,b}=await setup(t);
+  // Recorded tool selection, no live model and no intent regex. The discovered
+  // catalog itself must teach one whole-region job rather than manual boxes.
+  event(e,'body.appeared',p=>{p.data.owner.stop_epoch='fixture-epoch';p.data.capabilities.ops=['mc.clear_area','mc.stop','mc.query','mc.goto'];});
+  await until(()=>requests(r).at(-1)?.params.actuators.some(a=>a.name==='mc_clear')&&b.ready);
+  const catalog=requests(r).at(-1).params;
+  assert.match(catalog.guide,/mc_clear ONCE/);
+  const tool=catalog.actuators.find(a=>a.name==='mc_clear');assert.ok(tool);
+  const {createModelPort,recordedBackend}=await import('../../minds/model-port/index.js');
+  const {clearRequest}=await import('./area-clear-recording.mjs');
+  const port=createModelPort({backend:recordedBackend({directory:new URL('./recordings/area-clear/',import.meta.url)})});
+  const reply=await port.dispatch({kind:'llm.complete',correlation_id:'clear',payload:clearRequest()});
+  assert.equal(reply.payload.reply?.actuator,'mc_clear',JSON.stringify(reply));
+  const recorded=reply.payload.reply.args;
+  assert.equal(new Ajv({strict:false}).compile(tool.args)(recorded),true);
+  const held=[];
+  e.respond=(ws,m)=>{
+    if(m.method==='mc.clear_area'){held.push({ws,m});return;}
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'stopped',note:'',evidence:{cancelled:null}}}));
+  };
+  const start=await r.request('act',{actuator:'mc_clear',args:recorded});
+  const s=start.result.result;assert.equal(s.total,4000);assert.equal(s.cells_done,0);assert.equal(s.done,false);
+  await until(()=>held.length===1);
+  const blocked=await r.request('act',{actuator:'mc_goto',args:args({x:1,y:78,z:1})});
+  assert.equal(blocked.error.data.code,'busy');
+  const stop=await r.request('act',{actuator:'mc_stop',args:args()});
+  assert.equal(stop.result.result.result.code,'stopped');
+  const status=await r.request('pull',{sensor:'mc_clear_status',args:{body:recorded.body,job_id:s.job_id}});
+  assert.equal(status.result.value.status,'cancelled');assert.equal(status.result.value.cells_done,0);
+  assert.equal(b.clears.active(recorded.body),false);
+});
+
 test('recorded pip come here needs only mc_state; wrong target retries without owner denial', async t => {
   const { createModelPort, recordedBackend } = await import('../../minds/model-port/index.js');
   const { followRequest } = await import('./owner-follow-recording.mjs');
@@ -349,7 +382,7 @@ test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration
   assert.throws(() => relayURL('https://platform.example', '../escape'));
   const { c, r } = await setup(t);
   const reg = requests(r).at(-1).params;
-  assert.deepEqual(reg.sensors.map(s => s.name), ['mc_state', 'mc_heard', 'menu_chosen', 'villager_clicked', 'body_appeared', 'body_gone', 'mc_bodies', 'mc_query', 'mc_recipe']);
+  assert.deepEqual(reg.sensors.map(s => s.name), ['mc_state', 'mc_heard', 'menu_chosen', 'villager_clicked', 'body_appeared', 'body_gone', 'mc_bodies', 'mc_query', 'mc_clear_status', 'mc_recipe']);
   assert.equal(reg.sensors[0].subscribe.reports, 'state');
   assert.deepEqual(Object.keys(reg.sensors[0].pull.args.properties), ['body']);
   assert.ok(reg.sensors.slice(1, 6).every(s => s.subscribe.reports === 'events'));
@@ -362,7 +395,7 @@ test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration
   assert.equal(ajv.compile(query.pull.args)(args({ what: 'inventory' })), true);
   assert.equal(ajv.compile(query.pull.args)(args({ what: 'xray' })), false);
   c.routes.get(bodyId(1)).capabilities.ops = opNames();
-  assert.equal(registration(c).actuators.length, opNames().length);
+  assert.equal(registration(c).actuators.length, opNames().length+1); // wire minus query, plus mc_clear and mc_grounding
 });
 
 test('act/pull preserve adapter receipt, validate args and never replay duplicate IDs', async t => {

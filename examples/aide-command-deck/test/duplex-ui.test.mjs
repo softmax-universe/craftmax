@@ -131,7 +131,11 @@ test('denial, negotiation failure, expiry, disconnect, provider errors and unsup
 });
 test('real HTTP deck controls retain an admitted pending helper action across VAD; explicit Cancel remains separate',{timeout:3000},async t=>{
   const store=new Sidecar();store.pinThread('thread');const action=deferred(),admitted=deferred(),rpc=[],acts=[];
-  const connector={routes:new Map([['body',{}]]),act:(...args)=>{acts.push(args);return action.promise;}};
+  const connector={routes:new Map([['body',{}]]),act:(...args)=>{
+    acts.push(args);
+    if(args[0]==='mc.query')return Promise.resolve({source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:null}}});
+    return action.promise;
+  }};
   const bridge={ready:true,epoch:1,bodies:new Map([['body',{owner:{player:'owner'}}]]),states:new Map()};
   const relay={ready:true,thread:'thread',request:async(method,params)=>{rpc.push({method,params});admitted.resolve();return {};}};
   const controls=deckControls({sidecar:store,relay,connector,bridge,body:'body',owner:'owner'});
@@ -147,6 +151,10 @@ test('real HTTP deck controls retain an admitted pending helper action across VA
   h.event('input_audio_buffer.committed',{item_id:'user1'});h.event('conversation.item.input_audio_transcription.completed',{item_id:'user1',transcript:'What are you doing?'});
   // Await the actual HTTP admission, not an arbitrary sleep.
   await admitted.promise;assert.deepEqual(rpc.map(c=>c.method),['chat.send']);
+  assert.deepEqual(acts.map(a=>a[0]),['mc.follow','mc.query']);
+  assert.deepEqual(acts[1][2],{what:'owner'});
+  assert.equal(rpc[0].params.context.owner_snapshot,null);
+  assert.equal(store.snapshot().recent_events.filter(e=>e.type==='action.result').length,0,'pose query must not settle the pending action');
   const cancel=await fetch(origin+'/api/cancel',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:'{}'});assert.equal(cancel.status,200);assert.deepEqual(rpc.map(c=>c.method),['chat.send','chat.cancel']);
   action.resolve({source:'adapter',result:{status:'done'}});await flush();assert.ok(store.snapshot().recent_events.some(e=>e.type==='action.result'));h.duplex.stop();
 });

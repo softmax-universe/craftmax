@@ -102,7 +102,7 @@ export declare class Connector {
      * @param {Partial<import('./protocol.d.ts').HelloParams>} options
      * @returns {Promise<import('./protocol.d.ts').HelloResult>}
      */
-    connect({ version, token }?: Partial<import('./protocol.d.ts').HelloParams>): Promise<import('./protocol.d.ts').HelloResult>;
+    connect({ version, token, extensions }?: Partial<import('./protocol.d.ts').HelloParams>): Promise<import('./protocol.d.ts').HelloResult>;
     /** Single canonical request only. Text uses the same mandatory gate as act.
      * Await text sends; non-text raw writes retain their synchronous semantics.
      * Intentional malformed/hostile probes belong in test-support/fixture-client.

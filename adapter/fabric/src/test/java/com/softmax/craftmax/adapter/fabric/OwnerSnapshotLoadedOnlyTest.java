@@ -42,6 +42,12 @@ class OwnerSnapshotLoadedOnlyTest {
         doReturn(BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:cow"))).when(e).getType();
         return e;
     }
+    @Test void ticketedHolderWithPendingFullChunkDoesNotLoadRayMaterialOrFeet() {
+        when(f.level.hasChunkAt(any(BlockPos.class))).thenReturn(true);
+        when(f.level.getChunkSource().getChunkNow(anyInt(),anyInt())).thenReturn(null);
+        var result=capture();assertNull(result.get("looking_at"));assertNull(result.get("entity"));assertNull(result.get("under_feet"));
+        verify(f.level,never()).getBlockState(any());verify(f.level,never()).getBlockEntity(any());
+    }
     @Test void unknownCellStopsRayWithoutCallingLoadingClipOrInventingBlockHit() {
         assertNull(capture().get("looking_at"));
         verify(f.level,never()).clip(any());
