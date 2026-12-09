@@ -42,6 +42,8 @@
 - Required `mc.give` supersedes #180 unsupported-only deferral: implicit owner/count1..64/done+given `evidence.item`+given; David authorized public contract, Softmax owns it, physical qualification separate. Optional #26 `collect/clear/fill/blueprint` protected AreaWork/BlockWork, no auto-navigation; trusted claim/visibility reads for fallback, collect required query/dig. Owned Paper `--suite optional` restarts; do not conflate optional composites with required give.
 - Replay limits: full shard checkpoint pre-effect/recorded time+replies+receipts/no metrics key. OWN11 wall+nested core, not script; OWN18 parent spans killed children with real init/pre-effect fsync+ACK; OWN22 nested direct+alias/private tapes. None proves world delivery. `ops/report/README.md` owns private joins/digests/projected-result validation/bulk escaping/full36k latency; never unhash text.
 
+- Creative design CB-1: `minds/design/README.md`; bounded JSON geometry/artifact + four offline PNG views. Drafts confer no stock/approval/buildability; `toBuildParams` reuses typed validation. Recorded six-figure rubric/goldens are not live-model or Paper evidence.
+
 ## Suggested mechanisms
 
 - Landing/CI/DAG: `OPTIMIZE.md` §§1,3–4, `.repopt/repo-loop.yaml`. After loop/idea/spec edits: `repopt doctor . --run-probes --quiz`. Friction/accounting/holds/fix-main ownership/exact-worker skills: `session-gotchas.md`; repo-manager never `raise_caps`.
