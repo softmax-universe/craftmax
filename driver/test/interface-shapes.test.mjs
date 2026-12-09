@@ -23,10 +23,12 @@ test('give has implicit owner, bounded required count, and positive actual evide
   assert.equal(validateResult('mc.give',{...done(evidence),code:'stored'}).ok,false);
 });
 
-test('goto accepts exactly one complete coordinate or player target', () => {
+test('goto accepts complete coordinates or explicit/implicit owner target', () => {
   accepts('mc.goto', point);
   accepts('mc.goto', { player: 'p_owner', r: 2 });
-  for (const args of [{}, { x: 1, y: 64 }, { ...point, player: 'p_owner' },
+  accepts('mc.goto', {});
+  accepts('mc.goto', { r: 2 });
+  for (const args of [{ x: 1, y: 64 }, { ...point, player: 'p_owner' },
     { player: 'p_owner', x: 1 }, { player: 'owner' }, { pos: point },
     { ...point, y: 64.5 }, { ...point, r: 0 }, { ...point, r: 9 }]) refuses('mc.goto', args);
 });
@@ -47,10 +49,11 @@ test('place uses flat coordinates, block and optional named face', () => {
   refuses('mc.place', { pos: point, block: 'minecraft:dirt' });
 });
 
-test('follow uses owner player, dist and seconds, not an implicit owner or radius', () => {
+test('follow defaults to owner but requires bounded dist and seconds', () => {
   const args = { player: 'p_owner', dist: 3, seconds: 10 };
   accepts('mc.follow', args);
-  for (const field of ['player', 'dist', 'seconds']) {
+  accepts('mc.follow', { dist: 3, seconds: 10 });
+  for (const field of ['dist', 'seconds']) {
     const missing = { ...args }; delete missing[field]; refuses('mc.follow', missing);
   }
   for (const bad of [{ r: 3 }, { ...args, r: 3 }, { ...args, dist: 1 }, { ...args, seconds: 0 },

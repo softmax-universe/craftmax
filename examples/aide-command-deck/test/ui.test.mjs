@@ -1,0 +1,183 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync,readdirSync} from 'node:fs';
+import {sidecarHTML as html} from '../ui.mjs';
+
+const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const fixture = () => ({status:{body:'helper-a',busy:true}, bodies:[{body:'helper-a',name:'Oak'}], state:{body:'helper-a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}},tasks:[{id:'t',title:'Build shelter',status:'running'}],goals:[{title:'Stay safe',status:'active'}]});
+function harness({boot=fixture(),mobile=false,fetcher}={}) {
+  const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map();
+  let document;
+  class Node {
+    constructor(tag='div') { this.tagName=tag.toUpperCase(); this.children=[]; this.dataset={}; this.attrs={}; this.events=new Map(); this.value=''; this.disabled=false; this.hidden=false; this._text=''; this.className=''; this.inert=false; }
+    set textContent(v) { this._text=String(v); this.children=[]; }
+    get textContent() { return this._text + this.children.map(n=>n.textContent).join(''); }
+    append(...children) { this.children.push(...children); }
+    replaceChildren(...children) { this.children=children; this._text=''; }
+    setAttribute(k,v) { this.attrs[k]=String(v); }
+    removeAttribute(k) { delete this.attrs[k]; }
+    addEventListener(k,fn) { this.events.set(k,fn); }
+    focus() { document.activeElement=this; }
+    querySelectorAll(selector) {
+      const all=this.children.flatMap(n=>[n,...n.querySelectorAll('*')]);
+      if (selector==='*') return all;
+      if (selector==='details[data-key]') return all.filter(n=>n.tagName==='DETAILS' && n.dataset.key!==undefined);
+      if (selector.includes('button:not')) return all.filter(n=>!n.disabled && ['BUTTON','SELECT','SUMMARY','INPUT','TEXTAREA'].includes(n.tagName));
+      return [];
+    }
+    async fire(type,extra={}) { let prevented=false; await this.events.get(type)?.({preventDefault(){prevented=true;},...extra}); return prevented; }
+    requestSubmit() { return this.fire('submit'); }
+  }
+  for (const match of html.matchAll(/<([a-z]+)\b([^>]*\bid="([^"]+)"[^>]*)>/g)) {
+    const node = new Node(match[1]);
+    for (const attr of match[2].matchAll(/([\w-]+)="([^"]*)"/g)) {
+      node.attrs[attr[1]]=attr[2];
+      if (attr[1].startsWith('data-')) node.dataset[attr[1].slice(5)]=attr[2];
+    }
+    node.hidden=/\bhidden\b/.test(match[2]); nodes.set(match[3],node);
+  }
+  const filters=['all','actions','bus','state','errors'].map(filter=>{ const n=new Node('button');n.dataset.filter=filter;return n; });
+  const telemetry=new Node('header'), body=new Node('body'), classes=new Set();
+  body.classList={toggle(name,on){if(on)classes.add(name);else classes.delete(name);},contains:name=>classes.has(name)};
+  const drawer=nodes.get('helper-drawer');
+  drawer.append(...['drawer-close','helper','action-follow','action-goto','action-stop','action-inventory'].map(id=>nodes.get(id)));
+  document={body,activeElement:null,getElementById:id=>nodes.get(id)??null,createElement:tag=>new Node(tag),createTextNode:text=>{const n=new Node('#text');n.textContent=text;return n;},querySelector:()=>telemetry,querySelectorAll:selector=>selector==='[data-tab]'?[...nodes.values()].filter(n=>n.dataset.tab):selector==='[data-filter]'?filters:[],addEventListener:(name,fn)=>docEvents.set(name,fn)};
+  if (boot!==null) { const n=new Node('script');n.type='application/json';n.textContent=typeof boot==='string'?boot:JSON.stringify(boot);nodes.set('cm-boot-snapshot',n); }
+  let constructedWithTask;
+  class EventSource {
+    static CLOSED=2;
+    constructor(path) { assert.equal(path,'/api/stream');this.readyState=0;constructedWithTask=nodes.get('current-task').textContent; }
+    addEventListener(name,fn){streamEvents.set(name,fn);}
+    close(){this.readyState=2;}
+  }
+  const media={matches:mobile,addEventListener(name,fn){this.change=fn;}};
+  const context={document,EventSource,window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options)=>{calls.push({path,...options,body:JSON.parse(options.body)});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
+  vm.runInNewContext(script,context,{timeout:1000});
+  return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
+}
+const walk = node => [node,...node.children.flatMap(walk)];
+
+test('boot snapshot hydrates mission and vitals before SSE construction, even while Speaker busy',()=>{
+  const h=harness();
+  assert.equal(h.constructedWithTask,'Build shelter');
+  assert.equal(h.$('active-goal').textContent,'Stay safe');
+  assert.match(h.$('vital-fields').textContent,/HP18Helper XYZ0.0 \/ 64.0 \/ 0.0Owner XYZ3.0 \/ 64.0 \/ 4.0Distance5.0 blocks/);
+  assert.equal(h.$('send').disabled,false);
+  assert.equal(h.$('action-follow').disabled,false);
+});
+test('safe Markdown renders bold, lists, fences, inline code and literal hostile HTML',()=>{
+  const boot=fixture();boot.chat=[{role:'assistant',text:'**Ready** mc.follow and `literal`\n- one\n- <img src=x onerror=alert(1)>\n```html\n<script>evil()</script>\n```\n[click](javascript:alert(1))'}];
+  const h=harness({boot}), nodes=walk(h.$('chat-list'));
+  assert.ok(nodes.some(n=>n.tagName==='STRONG' && n.textContent==='Ready'));
+  assert.ok(nodes.some(n=>n.className==='mc-chip' && n.textContent==='mc.follow'));
+  assert.equal(nodes.filter(n=>n.tagName==='LI').length,2);
+  assert.ok(nodes.some(n=>n.tagName==='PRE' && n.textContent==='<script>evil()</script>'));
+  assert.equal(nodes.filter(n=>['IMG','SCRIPT','A'].includes(n.tagName)).length,0);
+  assert.match(h.$('chat-list').textContent,/<img src=x onerror=alert\(1\)>/);
+});
+test('direct actions POST exact operation and live owner arguments; inventory receipt is visible',async()=>{
+  const h=harness();
+  for (const name of ['follow','goto','stop','inventory']) await h.$('action-'+name).fire('click');
+  assert.deepEqual(h.calls.map(c=>({path:c.path,method:c.method,body:c.body})),[
+    {path:'/api/action',method:'POST',body:{op:'mc.follow',args:{player:'David',dist:3,seconds:60}}},
+    {path:'/api/action',method:'POST',body:{op:'mc.goto',args:{x:3,y:64,z:4}}},
+    {path:'/api/action',method:'POST',body:{op:'mc.stop',args:{}}},
+    {path:'/api/action',method:'POST',body:{op:'mc.query',args:{what:'inventory'}}}
+  ]);
+  assert.match(h.$('inventory').textContent,/stone/);assert.match(h.$('inventory-status').textContent,/synced/);
+  const state=fixture().state;state.data.owner.player='NewOwner';state.data.owner.pos.x=9;
+  h.event('state.update',{state},'s');await h.$('action-follow').fire('click');await h.$('action-goto').fire('click');
+  assert.equal(h.calls[4].body.args.player,'NewOwner');assert.equal(h.calls[5].body.args.x,9);
+});
+test('unknown or offline owner and invalid coordinates cannot dispatch movement',()=>{
+  const boot=fixture();boot.state.data.owner={online:false,player:'David',pos:{x:null,y:64,z:0}};
+  const h=harness({boot});assert.equal(h.$('action-follow').disabled,true);assert.equal(h.$('action-goto').disabled,true);
+  assert.match(h.$('vital-fields').textContent,/Distanceunknown/);assert.equal(h.$('action-stop').disabled,false);
+});
+test('inventory reading never leaks to another selected helper',async()=>{
+  const h=harness();await h.$('action-inventory').fire('click');
+  h.event('state.update',{status:{body:'helper-b'},state:{body:'helper-b',data:{}}},'switch');
+  assert.doesNotMatch(h.$('inventory').textContent,/stone/);
+});
+test('inventory state supersedes an older query and query survives position-only updates',async()=>{
+  const h=harness();await h.$('action-inventory').fire('click');
+  h.event('state.update',{state:fixture().state},'move');assert.match(h.$('inventory').textContent,/stone/);
+  const state=fixture().state;state.data.inventory=[{item:'oak_log'}];h.event('state.update',{state},'inventory');
+  assert.match(h.$('inventory').textContent,/oak_log/);assert.doesNotMatch(h.$('inventory').textContent,/stone/);
+});
+test('chat locks only its admission request; busy Speaker state cannot lock send',async()=>{
+  let release;
+  const h=harness({fetcher:()=>new Promise(resolve=>{release=()=>resolve({ok:true,text:async()=>'{"accepted":true}'});})});
+  h.$('chat-input').value='First';const pending=h.$('chat-form').fire('submit');assert.equal(h.$('send').disabled,true);
+  release();await pending;assert.equal(h.$('send').disabled,false);
+  h.event('state.update',{status:{busy:true}},'busy');assert.equal(h.$('send').disabled,false);
+  h.$('chat-input').value='Second';const next=h.$('chat-form').fire('submit');release();await next;
+  assert.deepEqual(h.calls.map(c=>c.body.text),['First','Second']);
+});
+test('task events update pinned mission and terminal work is excluded across tabs',async()=>{
+  const h=harness();await h.$('tab-messages').fire('click');
+  h.event('task.update',{tasks:[{title:'Old',status:'completed'},{title:'New',status:'working'}],goals:[{title:'Done',status:'done'}]},'task');
+  assert.equal(h.$('current-task').textContent,'New');assert.equal(h.$('active-goal').textContent,'No active goal reported');
+  assert.equal(h.$('panel-chat').hidden,true);assert.equal(h.$('panel-messages').hidden,false);assert.equal(h.$('mission-strip').hidden,false);
+  await h.$('tab-messages').fire('keydown',{key:'ArrowRight'});assert.equal(h.$('tab-errors').attrs['aria-selected'],'true');
+});
+test('drawer is modal only below 860, closes with scrim/Escape, traps focus, resets on desktop',async()=>{
+  const h=harness({mobile:true});assert.equal(h.$('helper-drawer').inert,true);
+  await h.$('drawer-open').fire('click');assert.equal(h.document.body.classList.contains('drawer-open'),true);
+  assert.equal(h.$('workspace').inert,true);assert.equal(h.$('helper-drawer').attrs['aria-modal'],'true');
+  assert.equal(h.document.activeElement,h.$('drawer-close'));
+  assert.equal(h.key({key:'Tab',shiftKey:true}),true);assert.equal(h.document.activeElement,h.$('action-inventory'));
+  assert.equal(h.key({key:'Escape'}),true);assert.equal(h.$('workspace').inert,false);assert.equal(h.document.activeElement,h.$('drawer-open'));
+  await h.$('drawer-open').fire('click');await h.$('drawer-scrim').fire('click');assert.equal(h.$('helper-drawer').inert,true);
+  await h.$('drawer-open').fire('click');h.media.matches=false;h.media.change();assert.equal(h.$('helper-drawer').inert,false);assert.equal(h.$('workspace').inert,false);
+});
+test('malformed boot and failed action preserve local diagnostics',async()=>{
+  const bad=harness({boot:'not json'});assert.match(bad.$('errors').textContent,/Could not read stream snapshot/);
+  const h=harness({fetcher:async()=>({ok:false,status:503,text:async()=>'{"error":"Unavailable"}'})});
+  await h.$('action-stop').fire('click');assert.match(h.$('errors').textContent,/Direct action failed/);assert.match(h.$('action-notice').textContent,/Unavailable/);
+  assert.equal(h.$('action-stop').disabled,false);
+});
+test('action chips use inner receipt status, code and note on stream and boot replay',()=>{
+  for(const status of ['done','rejected','failed','stuck','cancelled']) {
+    const data={id:'act1',op:'mc.follow',status:'done',latency_ms:48,receipt:{result:{result:{source:'adapter',result:{status,code:'not_in_claim',note:'only the owner may be followed',evidence:{}}}}}};
+    for(const replay of [false,true]) {
+      const boot=fixture();if(replay)boot.recent_events=[{type:'action.result',id:1,data}];
+      const h=harness({boot});if(!replay){h.event('action.start',{id:'act1',op:'mc.follow',status:'running'},'start');h.event('action.result',data,'end');}
+      const chip=walk(h.$('chat-list')).find(n=>n.tagName==='DETAILS');
+      assert.match(chip.children[0].textContent,new RegExp(status+' · not_in_claim · 48ms'));
+      assert.equal(chip.className,status==='done'?'action':'action bad');assert.equal(chip.title,'only the owner may be followed');
+      assert.match(chip.textContent,/only the owner may be followed/);
+    }
+  }
+});
+test('admission, observation and bare transport success never render done',()=>{
+  const h=harness();
+  for(const [index,receipt] of [{accepted:true},{status:'done'},{result:{status:'done'}},{source:'local',result:{status:'done'}},{source:'observation',status:'started'}].entries()) {
+    h.event('action.result',{id:'a'+index,op:'mc.follow',status:'done',receipt},'e'+index);
+  }
+  assert.doesNotMatch(h.$('chat-list').textContent,/ · done/);
+  assert.match(h.$('chat-list').textContent,/ · started/);
+});
+test('direct HTTP inner refusal shows code and note instead of accepted or done',async()=>{
+  const h=harness({fetcher:async()=>({ok:true,text:async()=>JSON.stringify({result:{result:{source:'adapter',result:{status:'rejected',code:'not_in_claim',note:'only the owner may be followed'}}}})})});
+  await h.$('action-follow').fire('click');
+  assert.equal(h.$('action-notice').textContent,'rejected · not_in_claim · only the owner may be followed');
+});
+test('telemetry counts calls and active factory tasks, not completed Minecraft actions',()=>{
+  const h=harness(), before=h.$('factory-status').textContent;
+  h.event('action.result',{id:'r',op:'mc.follow',receipt:{source:'adapter',result:{status:'rejected',code:'not_in_claim'}}},'r');
+  assert.equal(h.$('factory-status').textContent,before);
+  assert.match(before,/1 active/);
+});
+test('standalone source is under 1000 physical lines; no HTML injection APIs or external resources',()=>{
+  const source=readFileSync(new URL('../ui.mjs',import.meta.url),'utf8');
+  const directory=new URL('../',import.meta.url);
+  const physicalLines=readdirSync(directory).filter(name=>name.endsWith('.mjs')).reduce((sum,name)=>sum+readFileSync(new URL(name,directory),'utf8').trimEnd().split('\n').length,0);
+  assert.ok(physicalLines<1000,'demo production source must remain under 1000 physical lines, got '+physicalLines);
+  assert.doesNotMatch(source,/innerHTML|outerHTML|insertAdjacentHTML|document\.write|https?:\/\/|@import|<link\b|<script[^>]+src=/i);
+  assert.match(html,/\.action\.bad summary \{ color:var\(--danger\); \}/);
+  assert.match(html,/@media\(max-width:859px\)/);assert.match(html,/@media\(min-width:860px\) and \(max-width:1100px\)/);
+  assert.match(html,/grid-template-columns:320px minmax\(0,1fr\)/);assert.match(html,/background:#191f20; transform:translateX/);
+  const mission=html.indexOf('id="mission-strip"'), chat=html.indexOf('id="panel-chat"');assert.ok(mission<chat);
+});

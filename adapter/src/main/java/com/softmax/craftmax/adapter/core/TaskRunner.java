@@ -90,9 +90,9 @@ public final class TaskRunner {
             if (code != null) { done.accept(Result.rejected(code, "block rule refused")); return; }
             task = new Task(a, done, clock.getAsLong()); task.blocks = work; return;
         }
-        if (a.args().containsKey("player")) {
-            if (!a.args().get("player").equals(body.ownerId())) {
-                done.accept(Result.rejected("not_in_claim", "only the owner may be followed")); return;
+        if (targetsOwner(a)) {
+            if (a.args().containsKey("player") && !body.ownerId().equals(a.args().get("player"))) {
+                done.accept(Result.rejected("not_in_claim", "supplied player ID is not this body's owner")); return;
             }
             if (body.ownerPosition() == null) {
                 done.accept(Result.rejected("no_owner_online", "owner unavailable")); return;
@@ -103,8 +103,14 @@ public final class TaskRunner {
         task = new Task(a, done, clock.getAsLong());
         task.progressPos = body.position(); task.lastProgress = clock.getAsLong();
     }
+    /** Omission means the body's owner, never the requester or an arbitrary nearby player. */
+    public static boolean targetsOwner(Action a) {
+        return a.op().equals("mc.follow") || (a.op().equals("mc.goto")
+            && (a.args().containsKey("player") || (!a.args().containsKey("x")
+                && !a.args().containsKey("y") && !a.args().containsKey("z"))));
+    }
     private Vec3 target(Action a) {
-        if (a.args().containsKey("player")) return body.ownerPosition();
+        if (targetsOwner(a)) return body.ownerPosition();
         return new Vec3(number(a, "x"), number(a, "y"), number(a, "z"));
     }
     private static double number(Action a, String key) { return ((Number) a.args().get(key)).doubleValue(); }
@@ -168,7 +174,7 @@ public final class TaskRunner {
         }
         if(body.walks()) body.navigate(target,radius,now,() -> permitted(t) && clock.getAsLong()<t.deadline);
         else {
-            boolean toOwner = t.action.args().containsKey("player");
+            boolean toOwner = targetsOwner(t.action);
             double dist = body.position().distance(target);
             if (toOwner && (dist > 32.0 || (t.stuck && now - t.lastProgress >= 3000))) {
                 Vec3 spot = findOpenNear(target);

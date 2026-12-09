@@ -28,6 +28,16 @@ test('AST census admits only exact reviewed module, invocation and import identi
   }
 });
 
+test('multi-owner gateway is product ingress and cannot reach fixture capabilities', () => {
+  for (const name of ['gateway', 'cogent']) {
+    const file = `connector/gateway/${name}.mjs`;
+    assert.equal(census.modules.get(file)?.classification, 'reviewed-runtime');
+    assert(census.reachable.has(file), `missing gateway ingress ${file}`);
+  }
+  const changed = mutate({'connector/gateway/gateway.mjs': 'import "../../driver/src/rcon.mjs";'});
+  assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
+});
+
 test('browser voice runtime is inventoried as product ingress, Java bridge fixture stays unreachable', () => {
   for (const file of ['connector/voice/client.js', 'connector/voice/run.mjs', 'connector/voice/sidecar.mjs']) {
     assert.equal(census.modules.get(file)?.classification, 'reviewed-runtime');
@@ -94,6 +104,25 @@ for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','exa
     assert(changed.errors.some(e=>e.includes('product reaches fixture-only:')));
     assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
   });
+
+test('recorded Pi transport is fixture-only and cannot enter a product host',()=>{
+  const file='connector/paper/deck-recorded-pi.mjs';
+  assert.equal(census.modules.get(file)?.classification,'fixture-only');
+  assert(!census.reachable.has(file));
+  assert(reviewed[file], 'missing recorded transport inventory');
+  const changed=mutate({[host]:`import '../../${file}';`});
+  assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+});
+
+test('Command Deck stays inventoried and product-unreachable even after snapshot refresh',()=>{
+  for(const name of ['run','controls','relay','sidecar','ui','factory','outcome']) {
+    const file=`examples/aide-command-deck/${name}.mjs`;
+    assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
+    assert(!census.reachable.has(file),file);
+    const changed=mutate({[host]:`import '../../${file}';`});
+    assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+  }
+});
 
 test('Cogent demo files stay inventoried and product-unreachable even after snapshot refresh',()=>{
   const files=['run','live','offline','aide-loopback','demo-scenarios','support'].map(n=>`examples/cogent-e2e/${n}.mjs`);
