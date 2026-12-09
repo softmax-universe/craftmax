@@ -132,6 +132,7 @@ port: $ADAPTER_PORT
 token-file: $DIR/adapter.token
 server-name: ${SERVER_NAME:-demo-a}
 max-helpers-per-owner: ${CRAFTMAX_MAX_HELPERS_PER_OWNER:-1}
+area-max-cells: ${CRAFTMAX_AREA_MAX_CELLS:-96}
 mesh:
   registry: '${CRAFTMAX_MESH_REGISTRY:-}'
   fixture-terrain: '${CRAFTMAX_FIXTURE_TERRAIN:-}'
