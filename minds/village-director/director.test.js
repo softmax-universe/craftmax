@@ -8,9 +8,10 @@ const done=(code,evidence={})=>({result:{status:'done',code,evidence}});
 function harness(options={}) {
   let time=0;const acts=[],speech=[],requests=[];
   const port=options.port??createModelPort({backend:scriptedBackend(async r=>{requests.push(r);return {line:'forge'};})});
-  const d=new VillageDirector({villagers,port,now:()=>time,
+  const d=new VillageDirector({villagers,port,now:()=>time,presenceTtlMs:1e9,
     act:async(op,body,args)=>{acts.push({op,body,args});return done(op==='villager.move'?'arrived':'looked',op==='villager.move'?{pos:args}:{});},
     speak:async(body,text)=>{speech.push({body,text,time});return done('shown',{shown:text,moderation:'passed'});},...options});
+  d.setOnlinePlayers(1);
   return {d,acts,speech,requests,time:n=>{time=n;},async tick(){d.tick();await d.idle();}};
 }
 const visit=(seq,text)=>({method:'villager.clicked',params:{seq,body:'h_tavi',data:{villager:'h_tavi',player:'p_private',click:'secret-click',data_class:'minor',quest_state:{secret:true},...(text?{text}:{})}}});
@@ -84,4 +85,30 @@ test('invalid output and missing recordings never cause fabricated dialogue or r
   missing.d.remember('gossip','no matching recording');
   await assert.rejects(missing.tick(),/Missing model recording/);
   assert.equal(missing.d.closed,true);
+});
+
+test('zero, unknown and stale player counts pause inference; returning players resume',async()=>{
+  const h=harness({presenceTtlMs:100});
+  h.d.setOnlinePlayers(null);await h.tick();assert.equal(h.requests.length,0);
+  h.d.setOnlinePlayers(0);h.time(60_000);await h.tick();assert.equal(h.requests.length,0);
+  assert.equal(h.acts.length,0);
+  h.d.setOnlinePlayers(1);await h.tick();await h.tick();
+  // Routines can move townsfolk; put the pair together to isolate the gate.
+  h.d.villagers[0].pos={x:0,y:78,z:0};h.d.villagers[1].pos={x:2,y:78,z:0};
+  await h.tick();assert.equal(h.requests.length,1);
+  h.time(60_101);await h.tick();assert.equal(h.requests.length,1);
+  assert.equal(h.d.conversation,null);
+  assert.throws(()=>h.d.setOnlinePlayers(-1),/online_players/);
+});
+test('last player leaving between look and inference prevents the call',async()=>{
+  let release;const h=harness({act:()=>new Promise(r=>{release=r;})});
+  h.d.tick();h.d.setOnlinePlayers(0);release(done('looked'));await h.d.idle();
+  assert.equal(h.requests.length,0);assert.equal(h.speech.length,0);
+});
+test('last player leaving aborts live inference and fences late replies across return',async()=>{
+  let release,signal,calls=0;
+  const h=harness({port:{dispatch:(_a,o)=>{calls++;signal=o.signal;return new Promise(r=>{release=r;});}}});
+  h.d.tick();await new Promise(r=>setImmediate(r));assert.equal(calls,1);
+  h.d.setOnlinePlayers(0);assert.equal(signal.aborted,true);h.d.setOnlinePlayers(1);
+  release({payload:{reply:{line:'forge'}}});await h.d.idle();assert.equal(h.speech.length,0);
 });

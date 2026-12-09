@@ -1,0 +1,48 @@
+---
+status: idea
+priority: medium
+issue: 141
+source: co-gas (minecraft_replay_verify.nim, co_gas/games/minecraft_episode_audit.py, workshop_probe.nim); cogame-crafter src/crafter/prompts.nim, tools/ci/test_turn_deadline.py; aide-harness docs/MODEL_FLAWS.md §2; loopy goal-serving verdict audit (not-serving.jsonl)
+created: 2026-12-09
+---
+
+# Add replay, wasted-action and prompt-robustness audits to the eval kit
+
+- **Subsystem:** evals
+- **Depends on:** [session-replay](session-replay.md) (#74), [redteam-set](redteam-set.md) (#68)
+
+## Problem / Motivation
+
+Our sibling repos found failures that end-state scores miss: replays that match
+step by step but end differently, runs where 926 of 960 ticks were blocked
+actions on 4 cells, models that only work with one wording of the prompt, and a
+speaker that read "you are the player Lodestar" as a request to role-play.
+CraftMax's replay checks hashes per step but has none of these audits.
+
+## Proposed Design
+
+1. **Replay compares final results too**, and keeps the raw diff on mismatch.
+2. **Wasted-action audit:** per run, count blocked, failed and no-op acts and
+   the unique cells they touched, and flag runs above a set threshold.
+3. **Fork probe:** replay to tick N, branch, run chosen acts, and assert that the
+   untouched control branch did *not* get the result.
+4. **Prompt wordings:** rotating plus held-out wordings, stored by hash only, so
+   that a score is reported per wording set.
+5. **Deadline check:** a slow model turn falls back to a safe act. It never hangs.
+6. **Red-team additions:** role-play misread. Also an observation-first rule (a
+   current observation beats the mind's notes; never claim a station exists
+   until a fresh observation confirms it).
+7. **Goal-serving audit:** each act is marked serves / does not serve / can't
+   tell, checked by code against progress counts.
+
+## What Not to Take / Non-Goals
+
+- The Nim simulators. We port the methods, not the game.
+
+## Acceptance Criteria
+
+- [ ] A replay test with the same steps and a different final inventory fails and writes the diff.
+- [ ] The audit flags a recorded stuck run (>50% blocked acts) and passes a normal run.
+- [ ] A fork-probe test fails if the control branch has the item.
+- [ ] `evals/redteam` contains the role-play-misread case, and the current minds pass it.
+- [ ] A turn-deadline test with a 30 s recorded stall returns a fallback act within the deadline.

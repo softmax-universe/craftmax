@@ -10,6 +10,7 @@ import {dialogue} from '../minds/village-director/dialogue.js';
 import {createModelPort} from '../minds/model-port/index.js';
 import {grantHostVillageText} from '../minds/reply-filter/provenance.js';
 import {openAIBackend} from './village-model.mjs';
+import {pollVillagePresence} from './village-presence.mjs';
 
 export function createVillageSession({roster,port,root,endpoint,now=()=>performance.now(),ConnectorClass=Connector}) {
   const session=randomUUID(), contexts=new Map();
@@ -68,11 +69,12 @@ export async function main() {
   const port=createModelPort({backend:openAIBackend(),mode:'live'});
   const host=createVillageSession({roster,port,root:resolve(process.env.VILLAGE_LEDGER),endpoint:endpointConfig()});
   const receives=new Set();
-  let timer;
-  const stop=()=>{clearInterval(timer);host.close();};
+  let timer, presence;
+  const stop=()=>{clearInterval(timer);presence?.close();host.close();};
   process.once('SIGINT',stop);process.once('SIGTERM',stop);
   try {
     await host.start();
+    presence=pollVillagePresence(host.director);await presence.ready;
     timer=setInterval(()=>{
       try {host.director.tick();} catch(error) {host.director.failure=error;stop();}
     },250);

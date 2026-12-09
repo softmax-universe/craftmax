@@ -34,7 +34,6 @@ ENTRYPOINT ["python3", "/app/ops/image/service.py"]
 CMD ["version"]
 
 FROM runtime AS verification
-COPY connector/runtime/aide_shim.py connector/runtime/aide_session.py /app/connector/runtime/
 COPY connector/test/endpoint.mjs /app/connector/test/endpoint.mjs
 COPY connector/runtime/test_*.py connector/runtime/fixture.mjs /app/connector/runtime/
 COPY connector/runtime/numbers_ws_fixture.mjs /app/connector/runtime/
