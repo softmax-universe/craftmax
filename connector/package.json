@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test test/*.test.mjs gateway/*.test.mjs",
     "it": "node --test test/reconnect.test.mjs test/mesh.test.mjs",
     "paper:mesh": "node paper/mesh.mjs",
     "paper:hour": "node paper/hour.mjs",
@@ -19,6 +19,8 @@
   },
   "dependencies": {
     "minecraft-data": "3.119.0",
-    "ws": "8.23.1"
+    "ws": "8.23.1",
+    "ajv": "8.20.0",
+    "@softmax-universe/aide": "https://github.com/softmax-universe/aide-sdk/releases/download/v0.6.0/softmax-universe-aide-0.6.0.tgz"
   }
 }
