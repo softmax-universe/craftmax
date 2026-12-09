@@ -1,7 +1,8 @@
 # Worker notes
 
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
-- Deck: `connector/paper/command-deck.md`; close setup driver; recorded Pi replaces inference only.
+
+
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
 
@@ -28,6 +29,11 @@
 - 35s1006 may be AIDE30s deadline+Connector5s grace despite pongs. Inspect backoff `cause`/`receiveAgeMs`/`pendingAction` first. `npm --prefix connector run paper:build-liveness`: owned-Paper95s relay baseline≠live fix (`docs/evidence/ws-build-investigation/`).
 - 1006/oversized-receipt diagnosis and bounded Paper probes: `session-gotchas.md#connector-disconnect-diagnosis`. Do not weaken receipt/watchdog contracts.
 - Client transport/lifecycle/native profiles: `client-adapter/README.md`; enforce replay/permanent-quarantine/ownership/native-evidence fences. Scalar RCON: `inventory[0]`≠selected hand. Survival `client-adapter/survival-skills.md`.
+- Connector/mesh: `connector/{README.md,runtime/README.md}`. `test_host_turn.py`: checkpoints, no timer/SDK/watchdog changes. SIGUSR1 stops/reaps; persist durable kill/cancellation. `poll_child` masks polls only, restores in `finally`, checks detachment; never mask DB/fsync/queues/waits or swallow `TimeoutExpired`; test locked `_poll`/`send`, EOF stderr. String hold IDs; revoke after fresh-generation health, no drain cancellation; ready lease≤grant + post-fsync fence. Expiry test: admit early, fsync entered<expiry≤released.
+- Faults: arm `mc.state.task`, separate dedup/replay, live proxy/close tracking. Restart: force-load plots, jitter1–2s→2–4s/hello reset, recovery10s/no replay; rotate epoch/traces before SDK cap.
+- Disconnect/oversized receipts: `session-gotchas.md#connector-disconnect-diagnosis`; preserve receipt/watchdogs.
+- Client fences: `client-adapter/README.md` (replay/permanent-quarantine/ownership/native proof); `inventory[0]`≠selected hand. Survival: `client-adapter/survival-skills.md`.
+
 
 ## Minds, owners and recovery
 
@@ -86,4 +92,5 @@
 
 ## Deck voice
 
-- `node --test examples/aide-command-deck/test/*.test.mjs`; v4: `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock. Server-only `OPENAI_API_KEY`/`VOICE_{STT,TTS}_*`; same chat control, opt-in retained-reply-ID TTS. Fence permission/abort/late audio; never replay uncertain admissions.
+- Deck: `connector/paper/command-deck.md`; close setup driver first; recorded Pi≠world. Tests: `examples/aide-command-deck/test/`; v4: `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock.
+- Voice: deck README; server-only keys/pinned chat/opt-in replies/no replay. Rearm cancel per response ID; no out-of-band truncation. Fence late audio/permission; close tracks/context. `outcome.mjs` inner status controls stream/boot code/note chips, not RPC/follow observations.
