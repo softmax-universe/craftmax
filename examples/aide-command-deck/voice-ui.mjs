@@ -52,8 +52,8 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
   }); document.addEventListener('keyup',event=>{
     if(held==='key' && (event.key?.toLowerCase()==='v' || [' ','Enter'].includes(event.key))){event.preventDefault();stop();}
   });
-  const shutdown=(keepPtt=false)=>{interrupt();duplex?.stop();meter.stop();if(selector && !(keepPtt && mode==='ptt')){mode='off';selector.value='off';mic.disabled=true;display('Voice off. Helper jobs are unchanged.');}};
-  window.addEventListener('blur',()=>shutdown(true)); document.addEventListener('visibilitychange',()=>{if(document.hidden)shutdown(false);}); window.addEventListener('pagehide',()=>shutdown(false));
+  const shutdown=()=>{interrupt();duplex?.stop();meter.stop();if(selector){mode='off';selector.value='off';mic.disabled=true;display('Voice off. Helper jobs are unchanged.');}};
+  window.addEventListener('blur',()=>{if(mode==='ptt'&&(held||recording||acquiring)){stop(true);meter.stop();}}); window.addEventListener('pagehide',shutdown);
   selector?.addEventListener('change',()=>{
     interrupt();duplex?.stop();mode=selector.value;mic.disabled=mode!=='ptt'||!supported;
     if(mode==='ptt')selector.blur?.();

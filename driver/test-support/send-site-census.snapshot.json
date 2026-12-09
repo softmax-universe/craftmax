@@ -15914,9 +15914,9 @@
   },
   "examples/aide-command-deck/voice-ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f8d063972dd067b7c533c648eeaeedc733cbbdc8118665381354e1345aa299c7",
-    "callsSignature": "6e74c0f761e3035b58e3559050248f099a766bfd568971f6092504a61471e65a",
-    "callCount": 139,
+    "executableSignature": "d3a1ac0aa37b30b989656ed3bd3ab610a859b942406f3f9def410aada58061a7",
+    "callsSignature": "ab21d0750edb86a30f0ab49fb0cbdd481960978ba5d526d5400dc52d5ed96176",
+    "callCount": 137,
     "sendSites": [
       {
         "context": "<module>/mountVoice/start/response",
