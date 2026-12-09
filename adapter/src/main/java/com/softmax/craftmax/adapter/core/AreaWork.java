@@ -191,6 +191,11 @@ public final class AreaWork {
         if(!result.status().equals("done")) return new Result("failed","interrupted",result.note(),evidence());
         changed.addAll((List<?>)result.evidence().get("changed"));
         if(result.evidence().containsKey("held")) {held=result.evidence().get("held");hasHeld=true;}
-        block=null;cursor++;return completion();
+        block=null;cursor++;
+        Result done=completion();
+        // Start the next protected dig on this commit tick rather than paying
+        // an extra idle tick per block. BlockWork durations are >=1ms, so this
+        // tail call cannot commit a second block or recurse again at `now`.
+        return done!=null ? done : tick(now,active);
     }
 }

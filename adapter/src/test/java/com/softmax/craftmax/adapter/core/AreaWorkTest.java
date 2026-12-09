@@ -154,6 +154,15 @@ class AreaWorkTest {
             assertEquals(0,v.count);assertEquals(1,v.results.size());assertEquals(slow?"deadline":"killed",v.results.getFirst().code());
         }
     }
+    @Test void nextDigStartsOnPreviousCommitTickWithoutReducingBreakTime(){
+        World w=new World();
+        w.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");w.world.put(new AreaWork.Cell(1,1,0),"minecraft:dirt");
+        w.submit(action("mc.clear_area",box(0,1,0,1,1,0)));
+        w.tick(2);assertEquals(0,w.count); // Still requires the full 100ms.
+        w.tick(1);assertEquals(1,w.count);
+        w.tick(1);assertEquals(1,w.count); // Next block cannot commit early.
+        w.tick(1);assertEquals(2,w.count);assertEquals("done",w.results.getFirst().status());
+    }
     @Test void finalCellPublishesDoneWithoutAnExtraTickNearDeadline(){
         for(String op:List.of("mc.clear_area","mc.fill_area","mc.blueprint")){
             World w=new World();
