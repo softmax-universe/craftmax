@@ -98,3 +98,16 @@ test('failed explicit Stop retains slot until a later confirmed Stop',async()=>{
  assert.equal(j.active,true);assert.equal(j.snapshot().stop_unconfirmed,true);
  reject=false;await j.stop();assert.equal(j.active,false);
 });
+test('confirmed Stop retires deadline while old movement receipt is held',{timeout:4000},async()=>{
+ const w=world(),leg=deferred();let entered=false,successor=false;
+ const j=w.job({deadline_s:1,deliver:async(a,admit)=>{
+   if(a.kind==='mc.stop')successor=false;
+   const r=await w.deliver(a,admit);if(a.kind==='mc.goto'){entered=true;await leg.promise;}return r;
+ }});
+ const running=j.run();await until(()=>entered);await j.stop();assert.equal(j.active,false);
+ // The facade can now admit another operation; keep the old child held beyond expiry.
+ successor=true;await new Promise(r=>setTimeout(r,1100));
+ assert.equal(successor,true);assert.equal(w.calls.filter(a=>a.kind==='mc.stop').length,1);
+ leg.resolve();const out=await running;assert.equal(out.status,'cancelled');assert.equal(out.done,false);
+ assert.equal(w.calls.filter(a=>a.kind==='mc.goto').length,1);
+});

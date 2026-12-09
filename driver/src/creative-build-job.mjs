@@ -32,7 +32,7 @@ export function buildRequest(args) {
 }
 
 export class CreativeBuildJob {
-  #memory;#deliver;#valid;#deadline;#cells;#halt=null;#calls=0;#maxActions;#wake;#running=false;#settled=false;#stopTask=null;
+  #memory;#deliver;#valid;#deadline;#cells;#halt=null;#calls=0;#maxActions;#wake;#running=false;#settled=false;#stopTask=null;#expiryTimer;
   constructor({body,request,context,valid,deliver,deadline_s=300,maxActions=32768}) {
     if(!validBuildContext(context)||typeof valid!=='function'||typeof deliver!=='function'
       ||!Number.isInteger(deadline_s)||deadline_s<1||deadline_s>3600
@@ -56,7 +56,7 @@ export class CreativeBuildJob {
     this.#stopTask=Promise.resolve().then(()=>this.#deliver({kind:'mc.stop',body:this.body,payload:{}},()=>true,true))
       .then(outcome=>{
         if(outcome?.source==='adapter'&&outcome.result?.status==='done'&&outcome.result.code==='stopped') {
-          this.#memory.stop=null;this.#settled=true;
+          this.#memory.stop=null;this.#settled=true;clearTimeout(this.#expiryTimer);
         }
         return outcome;
       }).catch(()=>({source:'local'})).finally(()=>{this.#stopTask=null;});
@@ -65,7 +65,12 @@ export class CreativeBuildJob {
   async stop() {this.halt('cancelled');return this.#barrier();}
   async run() {
     if(this.#running)throw fail('busy');this.#running=true;
-    const timer=setTimeout(()=>{this.halt('timeout');void this.#barrier();},Math.max(0,this.#deadline-performance.now()));
+    this.#expiryTimer=setTimeout(()=>{
+      // Confirmed cancellation relinquishes this body's custody even if an old
+      // child receipt is held. Its deadline must never Stop successor work.
+      if(this.#settled&&!this.#memory.stop)return;
+      this.halt('timeout');void this.#barrier();
+    },Math.max(0,this.#deadline-performance.now()));
     try {
       const queue=this.actions;delete this.actions;
       while(!this.#halt) {
@@ -108,7 +113,7 @@ export class CreativeBuildJob {
         if(this.#memory.stop||!this.#settled)await this.#barrier();
       }
     } catch {this.halt('uncertain');this.#memory.stop={unconfirmed:true};}
-    finally{clearTimeout(timer);this.#settled=true;}
+    finally{clearTimeout(this.#expiryTimer);this.#settled=true;}
     return this.snapshot();
   }
   snapshot(cursor=0) {
