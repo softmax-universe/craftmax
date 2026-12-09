@@ -23,3 +23,19 @@ Repository metadata lookup and hosted checks are network-bound: no sub-2s claim.
 Scanned all 84 current idea/spec Markdown files, including terminal statuses. Kit and spawn guards already exist; exact-head review already has a quiz row. Keep recurring quiz misses instead of deleting frequency evidence. Consolidate repeated worker text to stay below 4000 estimated tokens per note.
 
 Recent worker/tool transcripts and failure handoffs were inspected read-only; only generalized rules and already-public CI/source references are recorded here. No private transcript text, paths, card identifiers, archive content or tapes are included. No runtime, workflow, protected manifest or publication changes.
+
+## Session-friction pass, 2026-12-08
+
+Required invariants:
+
+- Unknown `session.create` outcomes must be reconciled before resending work. A cleared hold, fresh request ID, elapsed timeout or vetter `auto_resolved` label alone is not an authoritative outcome. Preserve request identity privately; never infer absence from a missing reply.
+- Conversation-save failure is infrastructure evidence, not a product regression or proof of disk exhaustion/DB contention. Before any resend, read back existing branch/WIP, PR and external effects. Do not delete state, kill unrelated processes or bypass storage guards. A process-exclusion prerequisite needs the actual writer path, live handles and an explanation of why existing locks cannot be reused.
+- Repo-manager cannot `raise_caps`. Read live progress-aware accounting and holds; escalate exhausted authority rather than change caps. Reuse the existing fix-main owner for the same suite/base failure cluster; attach new evidence there rather than duplicate the repair.
+- `unknown_skill` requires checking the exact requested skill on the selected worker. Pool/OS placement alone does not establish availability; do not retry an unchanged missing-skill environment.
+
+Suggested mechanisms:
+
+- Read authoritative request/session outcome and reconcile observed side effects, then resume the retained WIP/PR. Route infrastructure evidence to its existing owner; no new CraftMax source fix or speculative cross-lane dependency is warranted by these errors alone.
+- Use the appended quiz scenarios as pre-action guards. They are rubric guards, not an automated runtime reconciliation probe; hosted reads have no sub-2s guarantee. Keep separate recurrence rows to retain frequency.
+
+Evidence boundary: the read-only 24h digest at 11:51Z reported 369 friction runs (95 timeout, 252 failed, 22 vetter); these aggregate counts are not 369 distinct root causes. Inspected two builder histories with unreconciled creation, a Fabric builder with save failure and retained WIP, timed-out/failed vetter attempts, and this Scout's repeated missing-skill starts across Mac/Linux placement. None proves an actual lock holder or disk-full condition. An existing manager-owned repair already covers the red demo suite cluster. Exact private run/card references remain in the Scout card handoff, not this public repository. Scanned 107 idea/spec Markdown files including terminal records; no new proposal or fix-main card filed.

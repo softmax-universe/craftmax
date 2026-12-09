@@ -1,4 +1,6 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
+
+- Session failures are not product verdicts: unreconciled creation, save failure, vetter timeout or cleared hold proves neither reconciliation nor code failure/success. Require authoritative request/session outcome and read back WIP/PR/CI before resuming; new request IDs are not reconciliation. Generic save warnings do not prove disk-full or a lock holder; process exclusion needs writer-path/handle/lock evidence (`session-gotchas.md`).
 - Forestry: require real in-flight pause/disconnect, server/client scaffold air, dirt conservation, matching sapling and non-cancelled marker callback. Test capacity reservation, unsent cleanup and idle/active/settled custody revocation; material equality alone cannot prove block identity.
 
 - AIDE0.6/FL-1: UUID chat/presence must not consume the request cache or get replies; sense needs unique UUIDs. Verify actual pinned v4 interop, not a replacement backend. Catalog hello retains subscriptions; presence revokes. Discovery prunes/reset; flat schemas retain constraints. Idle needs stable registration and missing-pong control.
