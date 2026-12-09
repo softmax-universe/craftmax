@@ -34,6 +34,13 @@ test('T-MIND-pure: 1,000 recorded steps match golden actions/memory and two byte
 // Host ports, recordings and tests remain outside this boundary.
 const forbidden = /\b(?:Date|fetch|Promise|async|await|import|require|process|globalThis|setTimeout|setInterval|setImmediate|queueMicrotask|eval|Function|WebAssembly|Atomics|SharedArrayBuffer)\b|Math\s*(?:\.\s*random|\[)|\b(?:fs|crypto|performance)\b|\.\s*then\s*\(/;
 function pureSource(source, url, root) {
+  // Static JSON is inert data. Keep it confined just like pure JS module edges;
+  // dynamic imports, host modules and untyped imports remain forbidden.
+  source=source.replace(/^import\s+\w+\s+from\s+'([^']+)'\s+with\s+\{type:\s*'json'\};$/gm,(line,target)=>{
+    assert.match(target,/^\.\/[\w./-]+\.json$/);
+    assert.ok(new URL(target,url).href.startsWith(root.href),'JSON edge escapes pure core');
+    return '';
+  });
   return source.replace(/^(?:import|export)\s+\{[\w\s,]+\}\s+from\s+'([^']+)';$/gm, (line, target) => {
     const resolved=new URL(target,url);
     assert.match(target,/^\.\/[\w./-]+\.js$/);
@@ -53,6 +60,11 @@ test('T-MIND-pure: all core modules pass purity lint; prohibited examples fail',
   await scan(root);
   for(const source of ["import { x } from 'node:fs';", "import { x } from './../model-port/index.js';", "export { x } from './../../../outside.js';"]) assert.throws(()=>pureSource(source,new URL('index.js',root),root));
   assert.doesNotMatch(pureSource("import { haulStep } from './haul.js';",new URL('index.js',root),root),forbidden);
+  assert.doesNotMatch(pureSource("import data from './build-palette.json' with {type: 'json'};",new URL('index.js',root),root),forbidden);
+  for(const target of ['../outside.json','./../../outside.json','node:fs','./build-palette.js'])
+    assert.throws(()=>pureSource(`import data from '${target}' with {type: 'json'};`,new URL('index.js',root),root));
+  assert.match(pureSource("import data from './build-palette.json';",new URL('index.js',root),root),forbidden);
+  assert.match(pureSource("import('./build-palette.json', {with:{type:'json'}})",new URL('index.js',root),root),forbidden);
   for (const example of ['Date.now()', 'Math.random()', 'fetch(url)', "require('fs')", 'setTimeout(f)', 'async function f() {}', 'new Promise(f)', 'p.then(f)', 'import x from "x"']) assert.match(example, forbidden);
 });
 
