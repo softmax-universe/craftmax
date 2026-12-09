@@ -16,7 +16,7 @@ export const supportsBuild=route=>BUILD_OPS.every(op=>route?.capabilities.ops.in
 export class CreativeBuilds {
   #connector;#approve;#jobs=new Map();#bodies=new Map();#pending=new Map();#closed=false;#dispatch=Promise.resolve();
   constructor(connector,approve){if(typeof approve!=='function')throw invalid('invalid');this.#connector=connector;this.#approve=approve;}
-  active(body){return this.#pending.has(body)||this.#bodies.get(body)?.active===true;}
+  active(body){const j=this.#bodies.get(body);return this.#pending.has(body)||j?.active===true||j?.cleanup===true;}
   async start(envelope) {
     if(!object(envelope)||Object.keys(envelope).some(k=>!['body','deadline_s','source','placements','design','approval'].includes(k)))throw invalid('invalid');
     const {body,deadline_s=300,...args}=envelope,route=this.#connector.routes.get(body);
@@ -58,15 +58,15 @@ export class CreativeBuilds {
     job=new CreativeBuildJob({body,request,context:lease.context,valid,deliver,deadline_s});
     if(!valid())throw invalid('approval_required');
     this.#jobs.set(job.id,job);this.#bodies.set(body,job);
-    accepted=true;job.release=()=>lease.release?.();
-    void job.run().finally(()=>job.release()).catch(()=>{});return job.snapshot();
+    accepted=true;job.release=()=>lease.release?.();job.cleanup=!!lease.release;
+    void job.run().finally(()=>job.release()).then(()=>{job.cleanup=false;},()=>{job.cleanup=false;job.cleanupError=true;});return job.snapshot();
     } finally {if(this.#pending.get(body)===pending)this.#pending.delete(body);if(!accepted)await lease?.release?.();}
   }
   status(p) {
     if(!object(p)||Object.keys(p).some(k=>!['body','job_id','cursor'].includes(k)))throw invalid('invalid');
     const job=this.#jobs.get(p.job_id);
     if(!job||job.body!==p.body)throw invalid('not_found');
-    return job.snapshot(p.cursor??0);
+    const out=job.snapshot(p.cursor??0);if((job.cleanup&&!job.active)||job.cleanupError){out.done=false;out.status=job.cleanupError?'cleanup_failed':'settling';}return out;
   }
   async stop(body) {const p=this.#pending.get(body),job=this.#bodies.get(body);this.#pending.delete(body);await p?.cancel?.();if(!job?.active)return null;const out=await job.stop();await job.release?.();return out;}
   gone(body){const p=this.#pending.get(body);this.#pending.delete(body);void Promise.resolve(p?.cancel?.()).catch(()=>{});this.#bodies.get(body)?.halt('disconnected');}
