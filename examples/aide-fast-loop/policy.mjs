@@ -1,15 +1,12 @@
 // The demo host supplies only owner-bound AIDE IO, never raw adapter access.
 import assert from 'node:assert/strict';
-import { pathToFileURL } from 'node:url';
-import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { until } from './session.mjs';
 
-export async function fastPolicy(session, cogletDir) {
-  const load = file => import(pathToFileURL(join(cogletDir, 'skills/minecraft', file)));
-  const [{ MinecraftRunner }, { skills }, { T }] = await Promise.all([
-    load('runner.mjs'), load('library.mjs'), load('_toolbox.js'),
-  ]);
+import { MinecraftRunner } from '../../skills/cogent/runner.mjs';
+import { skills } from '../../skills/cogent/library.mjs';
+import { T } from '../../skills/cogent/_toolbox.js';
+export async function fastPolicy(session) {
   // A single-block demo command uses the same receipt-aware primitive as the
   // reusable skills. It is deliberately not a new prose/intent router.
   const library = { ...skills, 'dig-block': {

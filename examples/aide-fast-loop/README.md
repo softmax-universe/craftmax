@@ -1,7 +1,7 @@
 # AIDE fast loop
 
 Public MIT example: Paper 1.21.8 + production Connector/Aide2Bridge + a
-protocol-only AIDE 2 reference stub and subscribed Coglet MinecraftRunner policy.
+protocol-only AIDE 2 reference stub and subscribed in-repo MinecraftRunner policy (`skills/cogent/`).
 No private harness checkout, container, model, builder or inference key is needed.
 This is trusted single-user loopback development tooling, not a hosted service.
 A separately provisioned harness can replace the stub through the standard AIDE 2
@@ -11,12 +11,10 @@ frontend endpoint; its implementation and model configuration stay outside this 
 
 Prerequisites: Node 22+, npm, git, bash, curl and Python 3. Java 21 and Paper
 1.21.8 build 60 are downloaded/checksummed by the existing demo bootstrap.
-Clone the public MIT Coglet policy sibling, pinned to the version exercised in CI:
+The policy and its tests ship in this repository; no sibling checkout is needed:
 
 ```sh
-git clone https://github.com/softmax-universe/coglet.git ../coglet
-git -C ../coglet checkout cc69c8be11a5795d4392f2b2be558eb97e962a56
-EULA=TRUE node examples/aide-fast-loop/start.mjs --coglet-dir ../coglet
+EULA=TRUE node examples/aide-fast-loop/start.mjs
 ```
 
 `EULA=TRUE` accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the
@@ -69,7 +67,7 @@ node --test examples/aide-fast-loop/*.test.mjs
 node examples/aide-fast-loop/bench.mjs --offline --output offline.json
 
 # Fresh owned Paper, fixture player; destructive, never --attach.
-EULA=TRUE node examples/aide-fast-loop/bench.mjs --coglet-dir ../coglet --output live.json
+EULA=TRUE node examples/aide-fast-loop/bench.mjs --output live.json
 ```
 
 Twenty samples per operation (60 total) are mandatory; increase with `--samples N`.
