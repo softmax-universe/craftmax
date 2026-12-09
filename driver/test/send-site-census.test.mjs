@@ -119,6 +119,16 @@ test('Cogent demo files stay inventoried and product-unreachable even after snap
   rejected(changedSender,/unreviewed calls: examples\/cogent-e2e\/aide-loopback.mjs/);
 });
 
+test('fast-loop daemon and bridge verifier stay fixture-only even after snapshot refresh', () => {
+  for (const file of ['examples/aide-fast-loop/daemon.mjs', 'examples/aide-fast-loop/verify-minecraft-bridge.mjs']) {
+    assert.equal(census.modules.get(file)?.classification, 'fixture-only');
+    assert(!census.reachable.has(file));
+    assert(reviewed[file], `missing exact inventory: ${file}`);
+    const changed = mutate({ [host]: `import '../../${file}';` });
+    assert(audit(changed, snapshot(changed)).some(error => error.includes('product reaches fixture-only:')));
+  }
+});
+
 test('load capture and stop-probe send sites remain fixture-only and product-unreachable', () => {
   for (const file of ['ops/load/capture.mjs', 'ops/load/fleet.mjs']) {
     const module = census.modules.get(file);
