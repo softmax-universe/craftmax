@@ -4488,6 +4488,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             },
             "player": {
               "$ref": "../defs.json#/$defs/player_id"
+            },
+            "stop_epoch": {
+              "description": "Opaque owner-menu Stop epoch. Stable per body incarnation until Stop, including while disconnected; reference adapter always emits it.",
+              "maxLength": 36,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [

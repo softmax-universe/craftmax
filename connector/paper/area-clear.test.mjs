@@ -63,7 +63,7 @@ test('whole-area 20x10x20 clear: real monotone progress, structures, floor, reco
   await f.r.run('fill -3 78 -3 3 79 3 dirt');await sleep(200);
   // Open the adapter-owned Stop menu before work. Deliberately widen only the
   // connector's pacing gap so the owner clicks BETWEEN native child receipts.
-  const menu=await c.act('menu.open',f.body,{title:'Clear control',items:[]});
+  const menu=await c.act('menu.open',f.body,{title:'Helper jobs',items:[]});
   assert.equal(menu.result.code,'menu_opened');
   await until(()=>f.o.bot.currentWindow?.slots[26]?.name==='barrier');
   const server=c.servers.get('paper'),gap=server.connectionGap;server.connectionGap=15000;
