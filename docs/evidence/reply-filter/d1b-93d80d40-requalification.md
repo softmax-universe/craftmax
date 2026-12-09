@@ -9,3 +9,5 @@ Suggested mechanism executed: build the adapter and separate protection fixture 
 Elapsed seconds in that order: 177.32, 173.86, 14.98, 13.95, 4.03, 3.66. Roof200 at150ms added RTT measured required/optional blocks/min: minor 140.6800/193.5409; adult 142.8449/192.4715. Unchanged required120/optional150 floors, exact-cell, inventory, shown-receipt and independent server assertions all passed.
 
 Cleanup: owned Paper PID4047913 stopped; server status and independent socket probes confirmed all three ports closed. This is scripted/recorded reference Paper proof, not a live natural-language Pip/AIDE run. Full Pip qualification remains separately tracked in issue #117.
+
+Subsequent integration: main `f2a9c37f` added the shared palette and newer actual recordings while this branch's CI ran. The current JSONL now retains main's recordings verbatim; the six executions above remain unchanged in Git at `43a6cd5f:docs/evidence/reply-filter/d1b-product-stories.jsonl`. The current-source six-row test passes against the integrated palette source. No old execution was relabeled or hash-only refreshed.

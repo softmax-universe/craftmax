@@ -3,7 +3,8 @@ const keys = (v, required, optional = []) => v && typeof v === 'object' && !Arra
   && required.every(k => Object.hasOwn(v,k)) && Object.keys(v).every(k => [...required,...optional].includes(k));
 export const buildPosition = p => keys(p,['x','y','z']) && Object.values(p).every(Number.isSafeInteger)
   && Math.abs(p.x)<=29999968 && Math.abs(p.z)<=29999968 && p.y>=-2047 && p.y<=2045;
-export const buildBlock = b => ['dirt','stone','cobblestone','oak_planks','glass','grass_block','iron_block','deepslate','netherrack','diamond_block','gold_block','emerald_block'].some(n=>b===`minecraft:${n}`);
+import {buildBlock} from './build-palette.js';
+export {buildBlock} from './build-palette.js';
 export const cellKey = p => `${p.x},${p.y},${p.z}`;
 export const cell = p => ({x:p.x,y:p.y,z:p.z});
 export function expandBuild(params) {
