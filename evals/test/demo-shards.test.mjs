@@ -30,6 +30,13 @@ test('advanced coverage is partitioned per transport; saved jobs remain full sco
   assert.equal(job.steps.find(s=>s.name?.startsWith('Two-server border')).if,"matrix.shard == 'border'");
   assert.equal(job.strategy['fail-fast'],false);
 });
+test('typed build shards install Connector dependencies before importing the build host',()=>{
+  const steps=jobs['paper-conformance-shard'].steps;
+  const install=steps.findIndex(s=>s.run==='npm --prefix connector ci --no-audit --no-fund');
+  assert.ok(install>=0,'Connector is not a transitive driver dependency');
+  assert.equal(steps[install].if,"matrix.shard == 'build'");
+  assert.ok(install<steps.findIndex(s=>s.name==='Run conformance shard (${{ matrix.shard }})'));
+});
 test('feature-branch full scorecards fetch their real main baseline',()=>{
   for(const name of ['paper-conformance-shard','paper-stories-and-soak']){
     const checkout=jobs[name].steps.find(s=>s.uses?.startsWith('actions/checkout@'));

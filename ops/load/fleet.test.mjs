@@ -83,6 +83,25 @@ test('fixture capture remains bounded across many rounds',async()=>{
   assert.equal(r.retainedOwnerEvents,1000);assert.equal(r.rounds.length,70);
 });
 
+test('short rounds wait for the same body admission deadline without retries',async()=>{
+  const r=await runFleet({size:1,rounds:3,adapters:1,intervalMs:1});
+  assert.equal(r.status,'passed-fixture-only');
+  for(const key of ['expected','probes','completed','adapterApplications'])assert.equal(r[key],3,key);
+  assert.equal(r.failed,0);assert.equal(r.rounds.length,3);
+});
+
+test('fixture waits for an outstanding connection admission deadline',async()=>{
+  const r=await runFleet({size:6,rounds:2,adapters:3,intervalMs:1},{beforeRound:({connector})=>{
+    for(const server of connector.servers.values()){
+      server.connectionGap=40; // simulate a slower negotiated connection
+      server.lastSend=connector.options.now();
+    }
+  }});
+  assert.equal(r.status,'passed-fixture-only');
+  for(const key of ['expected','probes','completed','adapterApplications'])assert.equal(r[key],12,key);
+  assert.equal(r.failed,0);
+});
+
 test('failure closes owned sockets and does not reflect arbitrary exception strings',async()=>{
   const before=await resourceSample(performance.now());
   for(let i=0;i<3;i++){
