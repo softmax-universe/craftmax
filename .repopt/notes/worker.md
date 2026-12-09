@@ -1,5 +1,5 @@
 # Worker notes
-- Deck: `connector/paper/command-deck.md`. Close setup driver first; recorded Pi replaces inference, not dispatch/receipts/world observations.
+- Deck `connector/paper/command-deck.md`: close setup driver; recorded Pi replaces inference, not effects/receipts/world.
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
 - Deck `examples/aide-command-deck/outcome.mjs`: admission/follow≠done; visible code/note.
@@ -30,7 +30,7 @@
 
 ## Minds, owners and recovery
 
-- Palette: `minds/core/build.README.md`; Gradle/images/kit carry canonical JSON. Frozen RGB/membership, survival policy unchanged. `creative-palette.test.js`, `BuildPaletteTest`, Paper `--suite build`; `scripts/test-palette-packaging.py` proves allowlisted jar initialization.
+- Palette `minds/core/build.README.md`: canonical JSON in Gradle/images/kit, frozen RGB/membership, survival unchanged. Tests: `creative-palette.test.js`, `BuildPaletteTest`, Paper build; `scripts/test-palette-packaging.py` proves allowlisted jar initialization.
 - `minds/README.md`: host-I/O-free core, wire IDs/stop ack; fixed `pure-1000.jsonl`. Grounding: separate original/clarification rays, reject external `job.start`, recheck claims/capabilities/materials at dispatch/replan; receipts=session+sequence, fixed `corpus-recordings/`. Prompts: typed fields only, raw `result`/`stuck` untrusted; trust only explicit owner-defined place aliases.
 - `minds/test/{reply-filter,owner-reply-gate,owner-text-gate,limits}.test.js`, `evals/{replies,limits}/`: shared owner roots across restarts/helpers, floored arrivals, no premature text settlement; one runtime/owner shard, pre-dispatch/replan reservations, cross-helper Stop. Replay: strict reference policy/pre-effect ack/unsent-text retirement.
 - `minds/test/{programs,program-owner}.test.js`: `mc.goto` floored-cell receipts/half-open-cell sphere intersection; whisper `Pip`, not `[AI] Pip`; parse before kit/claim gates; latch kill/exhaustion; nonblocking open+fd-type gate rejects FIFOs. Learning `minds/programs/LEARNING.md`: privacy tags/typed durable expiry; confirm export/replay.
@@ -60,7 +60,7 @@
 
 ## Suggested mechanisms
 
-- Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs`: isolated imports/SDK/checksum/bin health+refusal (Node24+). Pack tracked source/recipe deps; preserve host links/text-ledger paths. CogentLink sensors: mc_recipe emits no acts. Mirror `cogentGuides` in `docs/cogent-guide.md`.
+- Gateway `connector/gateway/README.md`: `node scripts/test-pack-connector.mjs` (Node24+), isolated imports/SDK/checksum/bin health/refusal. Pack tracked recipes, retain links/text ledgers; mc_recipe emits no acts. Mirror `cogentGuides` in `docs/cogent-guide.md`.
 - Coglet village CI: `coglets/driver/connector/minds/spec` or own workflow, else manual dispatch. Align Rust caches with `check.py`; local-runtime/SDK share `host/target`.
 - CB-3 `mc_build`: `connector/creative-build.README.md`. Trusted approval/digest/lease, paginated receipts; no model grants. Reserve saturated-cache Stop; retain failed IDs, allow bounded fresh recovery. Serialize endpoint bodies except Stop. Run connector/driver creative-build tests + Paper build; pace fixture queries.
 
