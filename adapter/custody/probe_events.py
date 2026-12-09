@@ -31,6 +31,7 @@ def main():
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyPdcStringProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyResourceLocationProbe.java",
+                    ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEntityRegistrationProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/ProtectionFixture.java"]
     source_paths += sorted((ROOT / "adapter/src/main/java").rglob("*.java"))
     source_paths += [ROOT / "adapter/build.gradle", ROOT / "adapter/custody/build.gradle"]
@@ -178,6 +179,9 @@ def main():
                 if len(matches) != 1:
                     raise AssertionError("missing/duplicate native membership proof: " + membership_case)
             for category, cases in {
+                "entity-registration": ("original-id-uuid-readers-held", "original-helper-and-lookup-retained") + tuple(
+                    f"{field}-identical" for field in ("entity", "bukkitEntity", "level", "id", "uuid", "valid", "removalReason",
+                    "chunkStatus", "updatingSectionStatus", "entityLookup", "world", "entityById", "entityByUUID", "serverWorld", "mostSigBits", "leastSigBits")),
                 "resource-location": tuple(
                     f"{item}-{case}"
                     for item in ("STONE", "DIRT", "COBBLESTONE", "OAK_PLANKS")
@@ -219,7 +223,7 @@ def main():
                         if len(matches) != 1:
                             raise AssertionError(f"missing/duplicate native instruction proof: {case}")
                         continue
-                    held = (category == "resource-location" and case.endswith(("-original-readers-and-unrelated-held", "-original-prototype-and-storage-retained"))) or case in {"original-readers-and-unrelated-held", "original-prototype-and-storage-retained", "readers-and-unrelated-held", "helper-publication-and-stale-denial-held", "actual-language-reader-held", "actual-lookup-and-unrelated-held", "actual-section-readers-false", "actual-section-readers-true", "helper-own-count-and-stale-denial", "atomic-reader-and-palette"}
+                    held = (category == "resource-location" and case.endswith(("-original-readers-and-unrelated-held", "-original-prototype-and-storage-retained"))) or case in {"original-id-uuid-readers-held", "original-helper-and-lookup-retained", "original-readers-and-unrelated-held", "original-prototype-and-storage-retained", "readers-and-unrelated-held", "helper-publication-and-stale-denial-held", "actual-language-reader-held", "actual-lookup-and-unrelated-held", "actual-section-readers-false", "actual-section-readers-true", "helper-own-count-and-stale-denial", "atomic-reader-and-palette"}
                     expected = "state=HELD oldValid=true" if held else "state=LOST oldValid=false"
                     matches = [line for line in lines if line.startswith(f"native-{category}={case} {expected}")]
                     if len(matches) != 1:

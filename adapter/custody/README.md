@@ -208,6 +208,28 @@ that transition; no frozen-schema change or unqualified reconnect refresh is mad
 Modeled tests use a sealed production-mode ledger with synthetic storage; they do
 not enable `MonitorRuntime` or qualify native grant acceptance.
 
+## Native helper identity lookup projection
+
+`JdkUuidRegistryPlan` validates the original bootstrap Java21 ConcurrentHashMap
+UUID table without map/key/value callbacks. It checks every bucket/Node chain,
+raw UUID hash/spread/placement, distinct keys, exact selected value and bounded
+capacity. Resize, tree, forwarding/reservation and unknown layouts refuse.
+Original full tables, node interpretation fields and UUID bits remain fixed,
+including removed aliases; helper permits cannot borrow registration authority.
+
+`PaperEntityRegistrationPlan` composes both Moonrise ID and UUID lookup tables,
+original helper wrapper/native/world backlinks, validity/removal/section status,
+and actual FullChunkStatus/Visibility ordinal/flag interpretation. It supports
+only the pinned original Allay and IronGolem identities. All equipment/PDC/selected
+world resources depend on this plan in the same production candidate supplier.
+Unknown/malformed/missing lookup alternatives refuse the entire candidate.
+
+This closes two lookup alternatives, not complete admission: server/plugin/world
+registration, spatial/enumeration lookup, normal item/palette interpretation,
+containers, instruction association and native writer qualification remain open.
+The production predicate and native writer policy still refuse. Modeled layout
+controls and partial TEST-ledger native fixtures are not production grants.
+
 ## Exact receipt consumer
 
 `CustodySession` retains one original lease, complete resource set and acknowledged

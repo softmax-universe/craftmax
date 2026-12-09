@@ -212,6 +212,11 @@ final class PaperCustodyBinder {
                     .readWithSections(chunk,nativeWorld,x,z,sections.get(key),resource,sectionPlan));
                 plans.add(new PaperBlockEntityPlan(chunk,65536,32768).read(chunk,nativeWorld,targets.get(key),resource));
             }
+            Set<Resource> allResources=new HashSet<>(Set.of(equipmentResource,pdcResource));
+            for(BindingPlan.Block block:blocks) allResources.addAll(block.resources());
+            // Bind BOTH native lookup alternatives and original lifecycle/backlinks
+            // in the SAME supplier as world/equipment/PDC, for every consumer.
+            plans.add(new PaperEntityRegistrationPlan(helper,65536,32768).read(helper,nativeWorld,allResources));
             BindingPlan plan=join(plans,blocks);
             // NO native writer qualification is claimed by this root collector.
             // The production ledger must continue to refuse it. The policy is

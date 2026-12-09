@@ -187,6 +187,7 @@ final class CustodyEventProbe {
                 require(Arrays.equals(pdc.get(key,PersistentDataType.BYTE_ARRAY),new byte[]{4,5}),"lifecycle changed PDC content");
                 for(Object observation:lifecycle)
                     plugin.getLogger().info("CUSTODY_EVENT_PROBE native-instruction="+observation);
+                CustodyEntityRegistrationProbe.run(plugin,body,Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null));
                 plugin.getLogger().info("CUSTODY_EVENT_PROBE native-transformed=" + nativeCall("transformed"));
             }
             complete = true;

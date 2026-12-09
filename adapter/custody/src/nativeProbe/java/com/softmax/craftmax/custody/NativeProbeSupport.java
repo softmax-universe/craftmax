@@ -278,6 +278,36 @@ public final class NativeProbeSupport {
         requireLost();
         if(LEDGER.validate(prior)) throw new AssertionError("empty default borrowed helper authority");
     }
+    public static void acquireEntityRegistration(Object helper) throws Exception {
+        if(lease!=null) { LEDGER.release(lease);lease=null; }
+        ClassLoader loader=helper.getClass().getClassLoader();
+        var entity=Class.forName("org.bukkit.craftbukkit.entity.CraftEntity",false,loader).getDeclaredField("entity");entity.setAccessible(true);
+        var level=Class.forName("net.minecraft.world.entity.Entity",false,loader).getDeclaredField("level");level.setAccessible(true);
+        Object world=level.get(entity.get(helper));var plan=new PaperEntityRegistrationPlan(helper,262144,65536);
+        retryBinding(()->lease=BOUNDARY.bindAndAcquire("test-entity-lookup",()->plan.read(helper,world,Set.of(ITEM_RESOURCE))));
+        old=LEDGER.receipt(lease);requireHeld();
+    }
+    /** TEST-only reflective aliases. No lender exists in the production jar. */
+    public static List<Object[]> entityRegistrationAliases(Object helper) throws Exception {
+        ClassLoader loader=helper.getClass().getClassLoader();List<Object[]> result=new ArrayList<>();
+        Class<?> craft=Class.forName("org.bukkit.craftbukkit.entity.CraftEntity",false,loader);
+        Class<?> entity=Class.forName("net.minecraft.world.entity.Entity",false,loader);
+        Class<?> level=Class.forName("net.minecraft.world.level.Level",false,loader);
+        Class<?> lookup=Class.forName("ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup",false,loader);
+        var handle=craft.getDeclaredField("entity");handle.setAccessible(true);Object nativeEntity=handle.get(helper);
+        var worldField=entity.getDeclaredField("level");worldField.setAccessible(true);Object world=worldField.get(nativeEntity);
+        var lookupField=level.getDeclaredField("entityLookup");lookupField.setAccessible(true);Object nativeLookup=lookupField.get(world);
+        for(Object[] owner:new Object[][]{{helper,craft,new String[]{"entity"}},
+                {nativeEntity,entity,new String[]{"bukkitEntity","level","id","uuid","valid","removalReason","chunkStatus","updatingSectionStatus"}},
+                {world,level,new String[]{"entityLookup"}},
+                {nativeLookup,lookup,new String[]{"world","entityById","entityByUUID"}},
+                {nativeLookup,nativeLookup.getClass(),new String[]{"serverWorld"}}}) {
+            for(String name:(String[])owner[2]) { var f=((Class<?>)owner[1]).getDeclaredField(name);f.setAccessible(true);result.add(new Object[]{owner[0],f,name}); }
+        }
+        var uuidField=entity.getDeclaredField("uuid");uuidField.setAccessible(true);Object uuid=uuidField.get(nativeEntity);
+        for(String name:List.of("mostSigBits","leastSigBits")) { var f=UUID.class.getDeclaredField(name);f.setAccessible(true);result.add(new Object[]{uuid,f,name}); }
+        return result;
+    }
     public static void bindBlock(Object block) { retryBinding(() -> BOUNDARY.bindBlock(block, List.of(API_RESOURCE))); }
     public static void bindIdentity(Object storage) { retryBinding(() -> BOUNDARY.bind(storage, List.of(API_RESOURCE))); }
     private static void retryBinding(Runnable binding) {
