@@ -3,7 +3,7 @@
 This directory is a separate product boundary. Existing v1 foundation behavior
 is unchanged. Validation imports no recovery runtime and performs no dispatch,
 census, network access, or credential reads. The pinned backend is
-`c0e0b2830e883209122df6639c81f1424459fea2`.
+`a95c88151e4b7ad1cbe33f611f37be59cb43a2a1`.
 
 ## API
 
@@ -22,7 +22,9 @@ census, network access, or credential reads. The pinned backend is
   inputs, plausible claims, a self-asserted `authenticated: true`, or a supplied
   authority object. No clock value or claim bypasses this gate.
 
-The unchanged `config-v2.schema.json` and `job-v1.schema.json` define fields,
+The `config-v2.schema.json` and `job-v1.schema.json` retain their field shapes;
+this migration updates only their exact backend pin to the AIDE 2 v4 revision.
+They define fields,
 required properties, closed objects, cardinalities, identity formats and bounds.
 Pattern end anchors additionally require actual end-of-string: a trailing
 newline is not a valid identifier. `memory`, action `args` and `outcome` remain

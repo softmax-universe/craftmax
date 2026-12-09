@@ -1,7 +1,7 @@
-"""Bounded AIDE host session for one authenticated surface/helper.
+"""AIDE-neutral, live-only owner of the authenticated surface SDK socket.
 
-The mapping remains stateless. This transport owner holds only session authority
-and pending RPC futures; no helper memory, job logic, retry or reconnect queue.
+One enrolled coglet, absolute monotonic grants, bounded pending actions and
+raw surface JSONL controls. No scope translation, retry or reconnect queue.
 """
 import asyncio
 import json
@@ -10,16 +10,81 @@ import struct
 import time
 import uuid
 
-from aide_shim import action_to_surface, action_reply, event_to_aide, wire, rpc, MAX_MESSAGE
-from coglet_surface.codec import encode_profile, decode_profile
+from pathlib import Path
+import sys
+
+# The SDK dependency is explicit; importing a historical shim is not bootstrap.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'vendor'))
+from coglet_surface.codec import encode_profile, decode_profile, validate
+from coglet_surface.surface import wire_schema
 from coglet_surface.transport import frame
+
+MAX_MESSAGE = 1_048_576
+
+
+def snapshot(value):
+    """Validate the CBOR/JSON integer profile and detach caller-owned values."""
+    raw = encode_profile(value)
+    if len(raw) > MAX_MESSAGE:
+        raise ValueError('surface frame limit')
+    copy = decode_profile(raw)
+    def json_safe(value):
+        if type(value) is int and not -(2**53 - 1) <= value <= 2**53 - 1:
+            raise ValueError('integer outside JSON safe range')
+        if isinstance(value, dict):
+            for item in value.values():
+                json_safe(item)
+        elif isinstance(value, list):
+            for item in value:
+                json_safe(item)
+    json_safe(copy)
+    return copy
+
+
+def wire(message):
+    message = snapshot(message)
+    validate('surface::surface-message', message, wire_schema('0.1'))
+    return message
+
+
+def request_snapshot(request):
+    if (type(request) is not dict or set(request) != {'id', 'wire'}
+            or type(request['id']) is not str or not request['id']):
+        raise ValueError('expected backend action with text id and wire')
+    request = snapshot(request)
+    wire(dict(type='act', body=request['wire']))
+    return request
+
+
+def action_reply(request, message):
+    """Admission is not completion; only refusal or matched outcome settles."""
+    action = request['wire']['action']
+    message = wire(message)
+    body = message['body']
+    if message['type'] == 'accept':
+        if body['id'] != action['id'] or body['correlation_id'] != action['correlation_id']:
+            raise ValueError('unmatched admission')
+        if body['accepted']:
+            return None
+        return snapshot(dict(id=request['id'], error=dict(
+            code=-32000, message='surface action rejected', data=body['error'])))
+    if message['type'] != 'event' or body['kind'] != 'action.outcome':
+        raise ValueError('expected terminal action.outcome')
+    outcome = body['payload']
+    validate('common::action-outcome', outcome)
+    if (outcome['id'] != action['id']
+            or outcome['correlation_id'] != action['correlation_id']
+            or body['correlation_id'] != action['correlation_id']):
+        raise ValueError('unmatched terminal action')
+    return snapshot(dict(id=request['id'], result=outcome))
 
 
 class Session:
-    def __init__(self, binding, surface, *, aide_writer, peer_uid, peer_pid):
-        if not isinstance(aide_writer, asyncio.StreamWriter):
-            raise TypeError("AIDE JSONL StreamWriter required, not an async emit callback")
-        self.binding, self.surface, self.aide_writer = binding, surface, aide_writer
+    def __init__(self, coglet, surface, *, writer, peer_uid, peer_pid):
+        if not isinstance(writer, asyncio.StreamWriter):
+            raise TypeError("backend JSONL StreamWriter required, not an async emit callback")
+        validate('common::coglet-id', coglet)
+        self.coglet, self.surface, self.backend_writer = coglet, surface, writer
         self.peer_uid, self.peer_pid = peer_uid, peer_pid
         self.reader = self.writer = None
         self.start_task = None
@@ -79,7 +144,7 @@ class Session:
             if caps['type'] != 'capabilities' or grants['type'] != 'grants':
                 raise ValueError('missing capabilities/grants')
             entries = grants['body']['entries']
-            if len(entries) != 1 or entries[0]['coglet'] != self.binding.coglet:
+            if len(entries) != 1 or entries[0]['coglet'] != self.coglet:
                 raise PermissionError('one enrolled helper grant required')
             self.epoch = grants['body']['epoch']
             self.expires = entries[0]['expires']
@@ -144,9 +209,11 @@ class Session:
             except (OSError, asyncio.TimeoutError):
                 pass
 
-    async def act(self, request, *, authenticated_agent):
-        request = rpc(request)
-        message = action_to_surface(self.binding, request, authenticated_agent=authenticated_agent)
+    async def act(self, request):
+        request = request_snapshot(request)
+        message = wire(dict(type='act', body=request['wire']))
+        if message['body']['action']['coglet'] != self.coglet:
+            raise PermissionError('action coglet not enrolled')
         action = message['body']['action']
         if self.stopped or self.clock() >= self.expires:
             raise PermissionError('session stopped/expired')
@@ -209,7 +276,7 @@ class Session:
                             raise ValueError('repeated admission')
                     elif aid not in self.admitted:
                         raise ValueError('outcome before positive admission')
-                    reply = action_reply(self.binding, req, message, authenticated_agent=self.binding.agent)
+                    reply = action_reply(req, message)
                     if kind == 'accept' and body['accepted']:
                         self.admitted.add(aid)
                     if reply is not None:
@@ -240,34 +307,39 @@ class Session:
                 or self.clock() >= min(deadline, self.expires)):
             raise PermissionError('session authority revoked/expired')
 
-    async def write_aide(self, message, *, terminal=False):
+    async def write_backend(self, message, *, terminal=False):
         # No private data enters an arbitrary async callback. Only this owner
         # serializes and synchronously writes JSONL, after readiness and encoding.
         epoch = self.epoch
-        await self.aide_writer.drain()
+        if terminal and not self.terminal(wire(message)):
+            raise ValueError('terminal delivery requires a terminal surface control')
+        message = snapshot(message)
+        await self.backend_writer.drain()
         payload = json.dumps(message, separators=(',', ':')).encode() + b'\n'
         if len(payload) > MAX_MESSAGE:
-            raise ValueError('AIDE JSONL frame limit')
+            raise ValueError('backend JSONL frame limit')
         if not terminal:
             self.authority(epoch, self.expires)
-        if self.aide_writer.is_closing():
-            raise ConnectionError('AIDE closed')
-        self.aide_writer.write(payload)  # no await between absolute check and write
-        await self.aide_writer.drain()
+        if self.backend_writer.is_closing():
+            raise ConnectionError('backend closed')
+        self.backend_writer.write(payload)  # no await between absolute check and write
+        await self.backend_writer.drain()
 
     async def deliver(self):
         try:
             while True:
                 message = await self.events.get()
+                if message['type'] not in {'event', 'kill', 'health', 'capabilities', 'grants'}:
+                    raise ValueError('not a surface event/control message')
                 if not self.terminal(message) and (self.stopped or self.clock() >= self.expires):
                     self.stop('private delivery authority expired')
                     return
                 budget = 3 if self.terminal(message) else min(3, (self.expires - self.clock()) / 1_000_000)
-                await asyncio.wait_for(self.write_aide(
-                    event_to_aide(self.binding, message, uuid.uuid4().hex),
+                await asyncio.wait_for(self.write_backend(
+                    wire(message),
                     terminal=self.terminal(message)), max(0, budget))
                 if self.stopped and self.events.empty():
                     return
         except Exception:
-            self.stop('AIDE event delivery failure')
+            self.stop('backend event delivery failure')
             raise

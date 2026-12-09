@@ -9,6 +9,7 @@ import {once} from 'node:events';
 import {createServer} from 'node:http';
 import {spawn} from 'node:child_process';
 import {WebSocketServer} from 'ws';
+import minecraftProtocol from 'minecraft-protocol';
 const hello=JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/hello.result.json',import.meta.url))).message.result;
 
 test('foreground launcher reports issued delivery uncertainty even when body.gone closes the event pump',
@@ -22,6 +23,10 @@ test('foreground launcher reports issued delivery uncertainty even when body.gon
       res.end(JSON.stringify({choices:[{message:{content:'{"line":"forge"}'}}]}));
     });
     model.listen(0,'127.0.0.1');await once(model,'listening');
+    const status=minecraftProtocol.createServer({host:'127.0.0.1',port:0,version:'1.21.8','online-mode':false,
+      beforePing:response=>({...response,players:{...response.players,online:1}})});
+    await once(status,'listening');
+    t.after(()=>status.close());
     const adapter=new WebSocketServer({host:'127.0.0.1',port:0});await once(adapter,'listening');
     let ambient=0;
     adapter.on('connection',socket=>socket.on('message',raw=>{
@@ -34,7 +39,7 @@ test('foreground launcher reports issued delivery uncertainty even when body.gon
         {status:'done',code:'looked',note:'',evidence:{}}}));
     }));
     const child=spawn(process.execPath,[fileURLToPath(new URL('../../examples/demo-village.mjs',import.meta.url))],{
-      env:{...process.env,VILLAGE_ROSTER:roster,VILLAGE_LEDGER:join(root,'ledger'),
+      env:{...process.env,MC_HOST:'127.0.0.1',MC_PORT:String(status.socketServer.address().port),CRAFTMAX_USAGE_LOG:join(root,'usage.jsonl'),VILLAGE_ROSTER:roster,VILLAGE_LEDGER:join(root,'ledger'),
         OPENAI_API_KEY:'fixture-placeholder',LLM_MODEL:'fixture-model',
         OPENAI_BASE_URL:`http://127.0.0.1:${model.address().port}/v1`,
         CRAFTMAX_PROXY_URL:`ws://127.0.0.1:${adapter.address().port}`,ADAPTER_TOKEN:'fixture-placeholder',ADAPTER_AUTH:'token'},

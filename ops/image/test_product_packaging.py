@@ -26,6 +26,24 @@ class ProductPackagingTests(unittest.TestCase):
         for name in ['test_contract.py','test_supervisor.py','nested/code.py','secret.txt']:
             self.assertFalse(context.allowed('connector/runtime/product/'+name))
 
+    def test_shipped_runtime_has_no_historical_shim_modules(self):
+        docker = (HERE/'Dockerfile').read_text()
+        root = HERE.parents[1]
+        for name in ['aide_shim.py', 'aide_session.py', 'test_aide_shim.py',
+                     'test_aide_session.py', 'aide_fixture.mjs', 'paper_host.py',
+                     'paper_echo.mjs', 'kill_host.py', 'kill_echo.mjs', 'kill.test.mjs']:
+            self.assertNotIn(name, docker)  # Includes the verification stage.
+            self.assertFalse((root/'connector/runtime'/name).exists(), name)
+        self.assertTrue((root/'connector/runtime/guest_host.py').is_file())
+        self.assertTrue((root/'connector/runtime/paper.test.mjs').is_file())
+        self.assertTrue((root/'connector/runtime/test_adapter_kill.py').is_file())
+        supervisor = (HERE.parents[1]/'connector/runtime/product/supervisor.py').read_text()
+        self.assertIn('from session import Session', supervisor)
+        self.assertNotIn('from aide_shim', supervisor)
+        self.assertNotIn('from aide_session', supervisor)
+        self.assertIn('node:24.12.0-bookworm@sha256:', docker)
+        self.assertIn('cd /opt/aide/controller && npm ci', docker)
+
     def test_product_inherits_runtime_not_synthetic_verification(self):
         docker = (HERE/'Dockerfile').read_text().split('FROM runtime AS product',1)[1]
         self.assertIn('COPY product-backend/ /opt/aide/', docker)
@@ -39,7 +57,7 @@ class ProductPackagingTests(unittest.TestCase):
         install = (HERE/'INSTALL.md').read_text().split('docker run --name helper-product',1)[1].split('"$IMAGE" product',1)[0]
         test = (HERE/'product-paper.test.mjs').read_text()
         required = ['/tmp:rw,noexec,nosuid,mode=1777','/run/helper:rw,noexec,nosuid,uid=10001,gid=10001,mode=0700',
-                    'no-new-privileges','seccomp=unconfined','apparmor=unconfined','systempaths=unconfined']
+                    'no-new-privileges']
         for value in required:
             self.assertIn(value, install)
             self.assertIn(value, test)

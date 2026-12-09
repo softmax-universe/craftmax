@@ -1,4 +1,5 @@
 // Host I/O only: deadlines never enter reducer state or recording keys.
+import {accountCall} from './usage.js';
 export const systemClock = Object.freeze({
   now: () => performance.now(),
   setTimeout: (fn, ms) => setTimeout(fn, ms),
@@ -25,6 +26,12 @@ export function modelLimits({ inactivityTimeoutMs = 30_000, maxWallMs = 600_000,
  * Other chunks (usage, keepalive, role) are not progress. Only full JSON escapes.
  */
 export async function completeModel(backend, request, options = {}) {
+  return accountCall({component:'model-port', ...backend.usageMetadata},
+    onUsage => completeWithLimits(backend, request, {...options, onUsage}),
+    {logger:options.usageLogger, onUsage:options.onUsage});
+}
+
+async function completeWithLimits(backend, request, options = {}) {
   const { inactivityTimeoutMs, maxWallMs, clock } = modelLimits(options);
   const controller = new AbortController();
   const parent = options.signal;
@@ -65,10 +72,10 @@ export async function completeModel(backend, request, options = {}) {
     else parent?.addEventListener('abort', cancel, { once: true });
     check();
     wallTimer = clock.setTimeout(() => fail(new ModelTimeoutError('model_max_wall_timeout')), maxWallMs);
-    if (!streaming) return await wait(() => backend.complete(request, { signal: controller.signal }));
+    if (!streaming) return await wait(() => backend.complete(request, { signal: controller.signal, onUsage:options.onUsage }));
     refresh();
     await wait(async () => {
-      const stream = await backend.stream(request, { signal: controller.signal });
+      const stream = await backend.stream(request, { signal: controller.signal, onUsage:options.onUsage });
       const acquired = stream[Symbol.asyncIterator]();
       // Acquisition can resolve after the deadline race has already returned.
       if (controller.signal.aborted) {
@@ -82,6 +89,7 @@ export async function completeModel(backend, request, options = {}) {
       const chunk = await wait(() => iterator.next());
       if (chunk.done) break;
       const { type, text } = chunk.value ?? {};
+      if (type === 'usage') options.onUsage?.(chunk.value);
       if (!['output_text', 'reasoning', 'tool_call_arguments'].includes(type) || typeof text !== 'string' || !text.length) continue;
       refresh();
       size += text.length;

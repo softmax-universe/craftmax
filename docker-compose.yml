@@ -18,9 +18,12 @@ services:
         fs.chmodSync('/shared/adapter.token',0o600);
         fs.chownSync('/text-safety',1000,1000);
         fs.chmodSync('/text-safety',0o700);
+        fs.chownSync('/usage',1000,1000);
+        fs.chmodSync('/usage',0o700);
     volumes:
       - adapter-token:/shared
       - text-safety:/text-safety
+      - llm-usage:/usage
     network_mode: none
     restart: "no"
   paper:
@@ -77,9 +80,11 @@ services:
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      CRAFTMAX_USAGE_LOG: /usage/llm-usage.jsonl
     volumes:
       - adapter-token:/shared:ro
       - text-safety:/home/node/.craftmax-text-safety
+      - llm-usage:/usage
     depends_on:
       paper:
         condition: service_healthy
@@ -98,3 +103,4 @@ volumes:
   adapter-token:
   paper-data:
   text-safety:
+  llm-usage:

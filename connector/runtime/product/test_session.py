@@ -1,7 +1,6 @@
-"""Live async shim host against the production binding and real socket fixture."""
+"""Product SDK authority fences and real authenticated socket integration."""
 import asyncio
 import json
-import inspect
 import struct
 from unittest.mock import AsyncMock, patch
 import os
@@ -12,10 +11,31 @@ import time
 import unittest
 import uuid
 
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
+from session import Session, action_reply, request_snapshot, wire
 import test_binding as fixture
-from test_aide_shim import request, C, S, SCOPE
-from aide_shim import Binding
-from aide_session import Session
+
+C, S = fixture.COGLET, fixture.SURFACE
+
+
+def request(epoch=1, **changes):
+    action = dict(id=uuid.uuid4().hex, coglet=C, capability='mc.stop', args={},
+                  deadline=fixture.now() + 5_000_000, correlation_id=uuid.uuid4().hex)
+    action.update(changes)
+    return dict(id='backend-request', wire=dict(grant_epoch=epoch, action=action))
+
+
+def outcome(req, status='succeeded'):
+    a = req['wire']['action']
+    p = dict(id=a['id'], correlation_id=a['correlation_id'], status=status)
+    if status == 'succeeded':
+        p['result'] = dict(source='adapter', result=dict(status='done'))
+    else:
+        p['error'] = dict(code='unavailable', message='not confirmed', retryable=False)
+    return dict(type='event', body=dict(source=S, kind='action.outcome', seq=1,
+                logical_time=fixture.now(), correlation_id=a['correlation_id'], payload=p))
 
 
 class RecordingWriter(asyncio.StreamWriter):
@@ -31,7 +51,7 @@ class RecordingWriter(asyncio.StreamWriter):
         if self.gate:
             await self.gate.wait()
         if self.closed:
-            raise ConnectionError('AIDE disconnected')
+            raise ConnectionError('backend disconnected')
 
     def write(self, data):
         self.messages.append(json.loads(bytes(data)))
@@ -49,22 +69,170 @@ class RecordingWriter(asyncio.StreamWriter):
         pass
 
 
+class ProtocolTests(unittest.TestCase):
+    def test_constructor_and_real_socket_start_without_legacy_imports(self):
+        # A fresh interpreter must bootstrap vendor/ itself, with historical
+        # modules forbidden even as transitive imports. The selected test dials
+        # a real authenticated SDK socket and completes negotiation.
+        code = '''
+import importlib.abc, sys, unittest
+class NoLegacy(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname in {'aide_session', 'aide_shim'}:
+            raise AssertionError('legacy module imported: ' + fullname)
+sys.meta_path.insert(0, NoLegacy())
+import supervisor
+from test_session import SessionTests
+suite = unittest.TestSuite([SessionTests('test_backend_close_revokes_endpoint_session')])
+result = unittest.TextTestRunner().run(suite)
+assert not {'aide_session', 'aide_shim'} & sys.modules.keys()
+sys.exit(not result.wasSuccessful())
+'''
+        result = subprocess.run([sys.executable, '-c', code],
+            cwd=Path(__file__).resolve().parent, capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_closed_request_shape_and_safe_integer_profile(self):
+        import copy
+        mutations = [lambda r: r.update(extra=True), lambda r: r.update(id=1),
+            lambda r: r.update(id=''), lambda r: r.pop('wire'),
+            lambda r: r['wire'].pop('grant_epoch'),
+            lambda r: r['wire'].update(extra=True),
+            lambda r: r['wire']['action'].update(coglet='bad'),
+            lambda r: r['wire']['action'].update(id='not-repaired'),
+            lambda r: r['wire']['action'].update(deadline=True),
+            lambda r: r['wire']['action']['args'].update(value=1.5),
+            lambda r: r['wire']['action']['args'].update(value=[{'n': 2**53}])]
+        for mutate in mutations:
+            req = copy.deepcopy(request())
+            mutate(req)
+            with self.subTest(request=req), self.assertRaises(ValueError):
+                request_snapshot(req)
+        legacy = dict(jsonrpc='2.0', id='old', method='surface.act',
+                      params=dict(scope={}, data=request()['wire']))
+        with self.assertRaises(ValueError):
+            request_snapshot(legacy)
+
+    def test_profile_and_snapshot_are_lossless(self):
+        req = request()
+        req['wire']['action']['args']['n'] = [-(2**53 - 1), 2**53 - 1]
+        detached = request_snapshot(req)
+        self.assertEqual(detached, req)
+        detached['wire']['action']['args'].clear()
+        self.assertTrue(req['wire']['action']['args'])
+        event = outcome(req)
+        event['body']['payload']['result']['n'] = 2**53
+        with self.assertRaises(ValueError):
+            wire(event)
+
+    def test_only_correlated_terminal_outcome_or_refusal_is_a_reply(self):
+        import copy
+        req = request()
+        a = req['wire']['action']
+        accept = dict(type='accept', body=dict(id=a['id'], accepted=True,
+                      correlation_id=a['correlation_id']))
+        self.assertIsNone(action_reply(req, accept))
+        accept['body'].update(accepted=False,
+            error=dict(code='unavailable', message='refused', retryable=False))
+        reply = action_reply(req, accept)
+        self.assertEqual(set(reply), {'id', 'error'})
+        self.assertEqual(reply['id'], req['id'])
+        event = outcome(req)
+        self.assertEqual(action_reply(req, event),
+                         {'id': req['id'], 'result': event['body']['payload']})
+        for field in ('id', 'correlation_id'):
+            changed = copy.deepcopy(event)
+            changed['body']['payload'][field] = uuid.uuid4().hex
+            with self.assertRaises(ValueError):
+                action_reply(req, changed)
+        event['body']['correlation_id'] = uuid.uuid4().hex
+        with self.assertRaises(ValueError):
+            action_reply(req, event)
+
+
 class AuthorityRaceTests(unittest.IsolatedAsyncioTestCase):
     def session(self, output):
-        # Keep the regression executable on the pre-redesign source too. The
-        # legacy adapter reproduces the former production JSONL emit callback.
-        kwargs: dict = dict(peer_uid=os.getuid(), peer_pid=os.getpid())
-        if 'aide_writer' in inspect.signature(Session).parameters:
-            kwargs['aide_writer'] = output
-        else:
-            async def emit(message):
-                await output.drain()
-                output.write(json.dumps(message).encode() + b'\n')
-                await output.drain()
-            kwargs['emit'] = emit
-        session = Session(Binding(C, 'bench', SCOPE), S, **kwargs)
+        session = Session(C, S, writer=output, peer_uid=os.getuid(), peer_pid=os.getpid())
         self.addAsyncCleanup(session.close)
         return session
+
+    async def test_stale_epoch_and_expired_deadline_never_write(self):
+        session = self.session(RecordingWriter())
+        session.writer = RecordingWriter()
+        session.stopped, session.epoch = False, 1
+        session.expires = session.clock() + 5_000_000
+        with self.assertRaises(PermissionError):
+            await session.act(request(2))
+        with self.assertRaises(ValueError):
+            await session.act(request(deadline=session.clock()))
+        self.assertEqual(session.writer.messages, [])
+
+    async def test_real_socket_peer_uid_and_pid_checked_before_hello(self):
+        import tempfile
+        for uid, pid in ((os.getuid() + 1, os.getpid()), (os.getuid(), os.getpid() + 1)):
+            observed = asyncio.get_running_loop().create_future()
+            async def peer(reader, writer):
+                observed.set_result(await reader.read())
+                writer.close()
+                await writer.wait_closed()
+            with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as root:
+                path = str(Path(root) / 'peer.sock')
+                server = await asyncio.start_unix_server(peer, path)
+                try:
+                    session = Session(C, S, writer=RecordingWriter(), peer_uid=uid, peer_pid=pid)
+                    with self.assertRaisesRegex(PermissionError, 'peer not enrolled'):
+                        await session.start(path)
+                    self.assertEqual(await asyncio.wait_for(observed, 1), b'')
+                    self.assertTrue(session.revoked)
+                    with self.assertRaises(RuntimeError):
+                        await session.start(path)
+                finally:
+                    server.close()
+                    await server.wait_closed()
+
+    async def test_only_event_control_messages_reach_backend(self):
+        output = RecordingWriter()
+        session = self.session(output)
+        session.stopped = False
+        session.expires = session.clock() + 5_000_000
+        session.events.put_nowait(dict(type='hello_reply', body=dict(
+            selection=dict(version='0.1'), correlation_id=uuid.uuid4().hex)))
+        with self.assertRaisesRegex(ValueError, 'not a surface event/control'):
+            await session.deliver()
+        self.assertTrue(session.stopped)
+        self.assertEqual(output.messages, [])
+
+    async def test_jsonl_write_checks_authority_after_drain(self):
+        entered, gate = asyncio.Event(), asyncio.Event()
+        output = RecordingWriter(gate=gate, entered=entered)
+        session = self.session(output)
+        session.stopped, session.epoch = False, 1
+        session.expires = session.clock() + 5_000_000
+        writing = asyncio.create_task(session.write_backend({'id': 'reply', 'result': {}}))
+        await entered.wait()
+        session.stop('operator kill')
+        gate.set()
+        with self.assertRaises(PermissionError):
+            await writing
+        self.assertEqual(output.messages, [])
+
+    async def test_foreign_or_reordered_event_revokes_session(self):
+        from coglet_surface.codec import encode_profile
+        from coglet_surface.transport import frame
+        for foreign in (False, True):
+            session = self.session(RecordingWriter())
+            session.reader = asyncio.StreamReader()
+            session.stopped = False
+            session.expires = session.clock() + 5_000_000
+            session.sequence = 1
+            event = outcome(request())
+            event['body']['kind'] = 'private.observation'
+            if foreign:
+                event['body'].update(source='surface:' + 'b' * 64, seq=2)
+            session.reader.feed_data(frame(encode_profile(event)))
+            with self.assertRaisesRegex(ValueError, 'foreign/reordered event'):
+                await session.receive()
+            self.assertTrue(session.revoked)
 
     async def test_close_cancels_inflight_dial_and_denies_second_start(self):
         import tempfile
@@ -91,7 +259,7 @@ class AuthorityRaceTests(unittest.IsolatedAsyncioTestCase):
                     await writer.wait_closed()
                     raise
             try:
-                with patch('aide_session.asyncio.open_unix_connection', delayed):
+                with patch('session.asyncio.open_unix_connection', delayed):
                     startup = asyncio.create_task(session.start(path))
                     await entered.wait()
                     with self.assertRaises(RuntimeError):
@@ -109,7 +277,6 @@ class AuthorityRaceTests(unittest.IsolatedAsyncioTestCase):
                 await server.wait_closed()
 
     async def test_queued_unsent_action_cannot_accept_receipts(self):
-        from test_aide_shim import outcome
         from coglet_surface.codec import encode_profile
         from coglet_surface.transport import frame
         session = self.session(RecordingWriter())
@@ -121,9 +288,9 @@ class AuthorityRaceTests(unittest.IsolatedAsyncioTestCase):
         session.stopped, session.epoch = False, 1
         session.expires = session.clock() + 5_000_000
         req = request(1)
-        action = req['params']['data']['action']
+        action = req['wire']['action']
         await session.send_lock.acquire()
-        task = asyncio.create_task(session.act(req, authenticated_agent='bench'))
+        task = asyncio.create_task(session.act(req))
         try:
             await asyncio.sleep(0)
             self.assertIn(action['id'], session.pending)
@@ -140,7 +307,6 @@ class AuthorityRaceTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(session.stopped)
 
     async def test_outcome_before_admission_is_never_released(self):
-        from test_aide_shim import outcome
         from coglet_surface.codec import encode_profile
         from coglet_surface.transport import frame
         session = self.session(RecordingWriter())
@@ -148,7 +314,7 @@ class AuthorityRaceTests(unittest.IsolatedAsyncioTestCase):
         session.expires = session.clock() + 5_000_000
         session.reader = asyncio.StreamReader()
         req = request(1)
-        aid = req['params']['data']['action']['id']
+        aid = req['wire']['action']['id']
         future = asyncio.get_running_loop().create_future()
         session.pending[aid] = (req, future)
         session.sent.add(aid)
@@ -167,7 +333,7 @@ class AuthorityRaceTests(unittest.IsolatedAsyncioTestCase):
         session.expires = session.clock() + 5_000_000
         session.reader = asyncio.StreamReader()
         req = request(1)
-        action = req['params']['data']['action']
+        action = req['wire']['action']
         future = asyncio.get_running_loop().create_future()
         session.pending[action['id']] = (req, future)
         session.sent.add(action['id'])
@@ -181,7 +347,6 @@ class AuthorityRaceTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(session.stopped)
 
     async def test_escaped_jsonl_is_bounded_before_write(self):
-        from aide_shim import event_to_aide
         output = RecordingWriter()
         session = self.session(output)
         session.stopped, session.epoch = False, 1
@@ -189,13 +354,13 @@ class AuthorityRaceTests(unittest.IsolatedAsyncioTestCase):
         event = dict(type='event', body=dict(source=S, kind='private.observation', seq=1,
                      logical_time=session.clock(), payload=dict(text='é' * 200_000),
                      correlation_id=uuid.uuid4().hex))
-        message = event_to_aide(session.binding, event, 'bounded-event')
+        message = event
         with self.assertRaisesRegex(ValueError, 'JSONL frame limit'):
-            await session.write_aide(message)
+            await session.write_backend(message)
         self.assertEqual(output.messages, [])
 
     async def test_action_encoding_cannot_cross_deadline(self):
-        from aide_session import encode_profile
+        from session import encode_profile
         session = self.session(RecordingWriter())
         surface = RecordingWriter()
         writes = []
@@ -203,7 +368,7 @@ class AuthorityRaceTests(unittest.IsolatedAsyncioTestCase):
         session.writer, session.stopped, session.epoch = surface, False, 1
         session.expires = session.clock() + 5_000_000
         req = request(1)
-        deadline = req['params']['data']['action']['deadline']
+        deadline = req['wire']['action']['deadline']
         def encode(value):
             payload = encode_profile(value)
             session.clock = lambda: deadline
@@ -213,9 +378,9 @@ class AuthorityRaceTests(unittest.IsolatedAsyncioTestCase):
         prior = loop.get_exception_handler()
         loop.set_exception_handler(lambda loop, context: errors.append(context))
         try:
-            with patch('aide_session.encode_profile', encode):
+            with patch('session.encode_profile', encode):
                 with self.assertRaises(PermissionError):
-                    await session.act(req, authenticated_agent='bench')
+                    await session.act(req)
             import gc
             gc.collect()
             await asyncio.sleep(0)
@@ -267,15 +432,13 @@ class AuthorityRaceTests(unittest.IsolatedAsyncioTestCase):
                  offer=dict(versions=['0.1']), correlation_id=uuid.uuid4().hex)),
             dict(type='capabilities', body={}),
             dict(type='grants', body=dict(epoch=1, entries=[dict(coglet=C, expires=1_500_000)]))])
-        with patch('aide_session.asyncio.open_unix_connection', AsyncMock(return_value=(None, surface))), \
-                patch('aide_session.time.monotonic_ns', return_value=2_000_000_000):
+        with patch('session.asyncio.open_unix_connection', AsyncMock(return_value=(None, surface))), \
+                patch('session.time.monotonic_ns', return_value=2_000_000_000):
             with self.assertRaisesRegex(PermissionError, 'expired grant'):
                 await session.start('authenticated-test-peer')
         self.assertEqual(output.messages, [])
 
     async def reply_during_drain(self, revoke):
-        from test_aide_shim import outcome
-        from aide_shim import action_reply
         entered, ready = asyncio.Event(), asyncio.Event()
         session = self.session(RecordingWriter())
         surface = RecordingWriter(gate=ready, entered=entered)
@@ -285,10 +448,10 @@ class AuthorityRaceTests(unittest.IsolatedAsyncioTestCase):
         session.stopped, session.epoch = False, 1
         session.expires = session.clock() + 5_000_000
         req = request(1)
-        task = asyncio.create_task(session.act(req, authenticated_agent='bench'))
+        task = asyncio.create_task(session.act(req))
         await entered.wait()
-        retained, future = session.pending[req['params']['data']['action']['id']]
-        future.set_result(action_reply(session.binding, retained, outcome(req), authenticated_agent='bench'))
+        retained, future = session.pending[req['wire']['action']['id']]
+        future.set_result(action_reply(retained, outcome(req)))
         if revoke == 'stop':
             session.stop('grant revoked')
         elif revoke == 'epoch':
@@ -297,7 +460,7 @@ class AuthorityRaceTests(unittest.IsolatedAsyncioTestCase):
             session.expires = session.clock()
         else:
             # Cross the original action deadline without letting timeout timers run.
-            session.clock = lambda: req['params']['data']['action']['deadline']
+            session.clock = lambda: req['wire']['action']['deadline']
         ready.set()
         with self.assertRaises((PermissionError, TimeoutError)):
             await task
@@ -322,7 +485,7 @@ class RevocationQueueTests(unittest.IsolatedAsyncioTestCase):
         entered, gate = asyncio.Event(), asyncio.Event()
         sent = []
         output = RecordingWriter(sent, gate, entered)
-        session = Session(Binding(C, 'bench', SCOPE), S, aide_writer=output, peer_uid=os.getuid(), peer_pid=os.getpid())
+        session = Session(C, S, writer=output, peer_uid=os.getuid(), peer_pid=os.getpid())
         self.addAsyncCleanup(session.close)
         session.reader = asyncio.StreamReader()
         session.stopped = False
@@ -356,7 +519,6 @@ class RevocationQueueTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(session.stopped)
         gate.set()
         await asyncio.sleep(.02)
-        sent = [m['params']['data']['message'] for m in sent]
         self.assertFalse(any(m['type'] == 'event' for m in sent), sent)
         if reason != 'expiry':
             self.assertEqual(sent, [control])
@@ -384,7 +546,7 @@ class ExclusiveExpiryTests(unittest.IsolatedAsyncioTestCase):
         entered, release = asyncio.Event(), asyncio.Event()
         writes = []
         output = RecordingWriter(writes, release, entered)
-        session = Session(Binding(C, 'bench', SCOPE), S, aide_writer=output,
+        session = Session(C, S, writer=output,
                           peer_uid=os.getuid(), peer_pid=h.proc.pid)
         self.addAsyncCleanup(session.close)
         end = time.monotonic() + 5
@@ -402,7 +564,7 @@ class ExclusiveExpiryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(writes, [])
         self.assertTrue(session.stopped)
         with self.assertRaises(PermissionError):
-            await session.act(request(session.epoch), authenticated_agent='bench')
+            await session.act(request(session.epoch))
 
 
 class SessionTests(unittest.IsolatedAsyncioTestCase):
@@ -416,7 +578,7 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
         self.gate = asyncio.Event()
         self.gate.set()
         output = RecordingWriter(self.events, self.gate)
-        self.session = Session(Binding(C, 'bench', SCOPE), S, aide_writer=output,
+        self.session = Session(C, S, writer=output,
                                peer_uid=os.getuid(), peer_pid=self.h.proc.pid)
         self.addAsyncCleanup(self.session.close)
         end = time.monotonic() + 5
@@ -425,22 +587,25 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(self.h.proc.poll())
             await asyncio.sleep(.01)
         await self.session.start(str(self.h.state / 'runtime.sock'))
-        end = time.monotonic() + 3
-        while not any(e['params']['data']['message']['type'] == 'event' for e in self.events):
+        # Endpoint startup has its own five-second ready budget plus adapter
+        # negotiation. This is fixture readiness, not the measured kill window.
+        end = time.monotonic() + 10
+        while not any(e['type'] == 'event' for e in self.events):
             self.assertLess(time.monotonic(), end)
+            self.assertFalse(self.session.stopped, 'surface stopped before fixture route readiness')
             await asyncio.sleep(.01)
 
     async def act(self, req=None):
-        return await self.session.act(req or request(self.session.epoch), authenticated_agent='bench')
+        return await self.session.act(req or request(self.session.epoch))
 
     async def test_real_action_and_exact_retry(self):
         req = request(self.session.epoch)
         first = await self.act(req)
-        self.assertEqual(first['result']['data']['status'], 'succeeded')
+        self.assertEqual(first['result']['status'], 'succeeded')
         self.assertEqual(await self.act(req), first)
         self.assertEqual(len(self.h.control(type='stats')['applications']), 1)
 
-    async def test_blocked_aide_event_ack_does_not_delay_kill_fence(self):
+    async def test_blocked_backend_writer_does_not_delay_kill_fence(self):
         self.gate.clear()
         self.h.control(type='hold', value=True)
         pending = asyncio.create_task(self.act())
@@ -468,14 +633,14 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
             self.assertLess(time.monotonic(), end)
             await asyncio.sleep(.01)
         req['id'] = 'mutated'
-        req['params']['data']['action']['correlation_id'] = '0' * 32
+        req['wire']['action']['correlation_id'] = '0' * 32
         self.h.control(type='release')
         result = await task
-        self.assertEqual(result['id'], 'aide-request')
-        self.assertEqual(result['result']['data']['status'], 'succeeded')
+        self.assertEqual(result['id'], 'backend-request')
+        self.assertEqual(result['result']['status'], 'succeeded')
 
-    async def test_aide_delivery_failure_stops_endpoint(self):
-        self.session.aide_writer.close()
+    async def test_backend_delivery_failure_stops_endpoint(self):
+        self.session.backend_writer.close()
         # Next genuine surface health traverses the event delivery callback.
         end = time.monotonic() + 2
         while not self.session.stopped:
@@ -487,6 +652,14 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_pending_deadline_stops_session_without_replay(self):
         self.h.control(type='hold', value=True)
+        # Model a silent peer after real authenticated startup. The endpoint's
+        # whole-second deadline can otherwise return a valid timeout outcome
+        # before our absolute deadline, racing the local-expiry assertion.
+        # Keep the real socket writer/heartbeat and verify actual dispatch below;
+        # only receipt consumption is stalled, not the authority clock or fence.
+        receiver = self.session.tasks[0]
+        receiver.cancel()
+        await asyncio.gather(receiver, return_exceptions=True)
         req = request(self.session.epoch, deadline=self.session.clock() + 1_200_000)
         with self.assertRaises((TimeoutError, ConnectionError)):
             await self.act(req)
@@ -495,44 +668,10 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(PermissionError):
             await self.act()
 
-    async def test_wrong_agent_denied_before_wire(self):
+    async def test_foreign_coglet_denied_before_wire(self):
         with self.assertRaises(PermissionError):
-            await self.session.act(request(self.session.epoch), authenticated_agent='foreign')
+            await self.session.act(request(self.session.epoch, coglet=fixture.OTHER))
         self.assertEqual(self.h.control(type='stats')['applications'], [])
-
-    @unittest.skipUnless(os.environ.get('AIDE_SHIM_HARNESS'), 'requires pinned private AIDE and working bwrap')
-    async def test_real_aide_backend_echo(self):
-        backend = await asyncio.create_subprocess_exec('node', str(fixture.HERE / 'aide_fixture.mjs'),
-                      os.environ['AIDE_SHIM_HARNESS'], str(self.session.epoch),
-                      stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
-                      stderr=asyncio.subprocess.PIPE)
-        async def cleanup():
-            backend.stdin.close()
-            try:
-                await asyncio.wait_for(backend.wait(), 5)
-            except asyncio.TimeoutError:
-                backend.terminate()
-                await asyncio.wait_for(backend.wait(), 5)
-        self.addAsyncCleanup(cleanup)
-        while True:
-            raw = await asyncio.wait_for(backend.stdout.readline(), 35)
-            if not raw:
-                self.fail((await backend.stderr.read()).decode())
-            message = json.loads(raw)
-            if message.get('fixture') == 'ready':
-                prior = list(self.events)
-                assert backend.stdin is not None
-                self.session.aide_writer = backend.stdin
-                for event in prior:
-                    await self.session.write_aide(event)
-            elif message.get('method') == 'surface.act':
-                await self.session.write_aide(await self.session.act(message, authenticated_agent='bench'))
-            elif message.get('fixture') == 'complete':
-                self.assertEqual(message['result']['status'], 'succeeded')
-                self.assertEqual(len(self.h.control(type='stats')['applications']), 1)
-                self.assertEqual(await asyncio.wait_for(backend.wait(), 5), 0,
-                                 (await backend.stderr.read()).decode())
-                break
 
     async def test_backend_close_revokes_endpoint_session(self):
         await self.session.close()

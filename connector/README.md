@@ -62,8 +62,9 @@ They use ordinary Connector acts; no server build operation or free stock is add
 ### App-owned registration boundary
 
 Required invariant: CraftMax's `hello` `guide`, sensor/actuator descriptions and
-self-contained JSON schemas supply all Minecraft operational semantics to a
-generic Speaker. No Minecraft standing prompt or harness tool description is
+self-contained JSON schemas, together with `coworld-minecraft-api`, supply all
+Minecraft operational semantics to a generic Speaker. App-specific guidance is
+never baked into the AIDE v4 harness. No Minecraft standing prompt or harness tool description is
 required. In `aide-harness-v4` PR #15 (`2e6b007c`), the Speaker alone owns hello
 registrations; `coworld.new` / `registration.changed` wakes no longer exist.
 PR #16 (`4fee46d7`) uses free-text `task_create` `reason`, not a fixed
@@ -98,9 +99,9 @@ with the first `{auth:{token}}` frame, waits for the relay binding and registers
 with `hello` on `/v2/workspaces/{workspace_id}/aide/2/frontend`. It follows
 `softmax-universe/aide-harness` commit
 `aed968bd6d28cd81dd81c54accaff313a32beb89` (`aide/contract.js`, `registration.js`,
-`client.html`, `aide/GUIDE.md`). The old Python surface-0.1 shim under `runtime/`
-is retained only for its frozen historical qualification; it is not this relay
-entrypoint and its legacy evidence is not AIDE 2 evidence.
+`client.html`, `aide/GUIDE.md`) for historical 0.5.x interop; the current contract
+is AIDE 2 `0.6.0`, as specified below. The AIDE 1.0.0 Python shim has been removed.
+Frozen legacy captures are historical evidence only, not AIDE 2 qualification.
 
 Required invariants:
 
@@ -468,6 +469,23 @@ reported hello server name cannot replace its configured identity.
 - WebSocket ping/pong, handshake and silence timers bound dead transports.
   Invalid frames/sequence regressions fail closed. Completed duplicate responses
   cannot generate a second returned outcome. No completion history grows forever.
+- Capture the `status` event's `backoff` record to diagnose reconnect loops. Its
+  additive fields identify `cause` (result/silence/handshake timeout, peer close,
+  socket error, protocol failure, control rate limit, refused safety stop, or
+  generic transport), `receiveAgeMs`, pending count and, when present, one
+  `pendingAction` (`id`, `op`, monotonic `ageMs`, requested `deadlineMs`). For a
+  result timeout this is the exact expired action; otherwise it is the oldest
+  pending action. Peer-close records include only `closeCode`, not the peer's
+  untrusted reason text. Diagnostic fields are credential-redacted; they are not
+  wire receipts. The event still runs only after fencing and scheduling retry.
+  A 30s action deadline + 5s result grace can terminate with 1006 despite healthy
+  pongs: do not confuse receipt loss with silence or weaken cancellation/replay
+  fences based on a close code alone. Non-retrying shutdowns do not emit backoff.
+  With owned Paper and both optional builds enabled, `npm --prefix connector run
+  paper:build-liveness` checks 95s of repeated fill/blueprint/pull activity through
+  the real Aide2Bridge and a scripted relay. It runs in the main/scheduled/manual
+  `paper-stories-and-soak` matrix, not fast PR smoke. See the scoped, unreproduced
+  incident report in `docs/evidence/ws-build-investigation/`.
 - The synchronous log hook receives each session-valid inbound and every outbound
   JSON message with server/generation/direction. Token strings are redacted,
   including an echoed credential; sink failure disables the connection. A no-op
