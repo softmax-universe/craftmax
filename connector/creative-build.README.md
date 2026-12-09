@@ -41,8 +41,10 @@ There is no model call, alternate block executor, free stock or overwrite path.
   evidence of a recognizable figure; plan, preview and critique the design first.
 - There are at most 128 retained job IDs per bridge epoch and 32768 ordinary
   controller actions per job. No ID eviction or mutation replay is used to make
-  room. A reserved safety Stop bypasses ordinary action capacity, and AIDE retains
-  one emergency Stop request/result even when its ordinary replay cache is full.
+  room. A reserved safety Stop bypasses ordinary action capacity. At replay-cache
+  saturation AIDE retains immutable per-body emergency Stop IDs/results: a separate
+  reserve for all 128 possible active builds and 256 other bodies. Invalid/foreign
+  Stops consume no reserve; no new motion or ID eviction is allowed at saturation.
   Per-cell evidence is paginated (64 cells), with a 32768-byte JSON-escaped result
   bound. Follow `next_cursor`; never treat only the first page as the whole job.
 

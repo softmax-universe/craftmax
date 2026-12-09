@@ -154,7 +154,7 @@ export class Aide2Bridge extends EventEmitter {
     this.#token = token;
     this.running = false; this.epoch = 0; this.bound = false; this.present = null;
     this.registered = null; this.registering = false; this.emptyCatalogTimer = null;
-    this.pending = new Map(); this.answered = new Map(); this.emergency=null;
+    this.pending = new Map(); this.answered = new Map(); this.emergency=new Map();
     this.subscriptions = new Map(); this.states = new Map(); this.owners = new Map(); this.bodies = new Map();
     this.onNotification = e => this.#event(e);
     this.onStatus = () => { this.#prune(); this.#register(); };
@@ -180,7 +180,7 @@ export class Aide2Bridge extends EventEmitter {
     this.epoch++; this.ready = false; this.thread = null; this.chatSeq = 0;
     this.#clearSubscriptions();
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(refusal('closed')); }
-    this.pending.clear(); this.answered.clear(); this.emergency=null;
+    this.pending.clear(); this.answered.clear(); this.emergency=new Map();
     this.states.clear(); this.owners.clear(); this.bodies.clear();
     this.builds?.close();
     this.builds=this.buildApproval ? new CreativeBuilds(this.connector,this.buildApproval) : null;
@@ -310,10 +310,11 @@ export class Aide2Bridge extends EventEmitter {
   }
   #answer(m) {
     const ws = this.ws, epoch = this.epoch;
-    const existing = this.answered.get(m.id) ?? (this.emergency?.id === m.id ? this.emergency.work : null);
+    const existing = this.answered.get(m.id) ?? this.emergency.get(m.id)?.work;
     if (existing) { existing.then(reply => { if (this.ws === ws && this.epoch === epoch) this.#send(reply); }).catch(() => {}); return; }
-    const emergency=this.answered.size >= this.maxRequests && m.method === 'act' && m.params?.actuator === 'mc_stop' && !this.emergency;
-    if (this.answered.size >= this.maxRequests && !emergency) {
+    const saturated = this.answered.size >= this.maxRequests;
+    const stop = saturated ? this.#reserveStop(m) : null;
+    if (saturated && !stop) {
       this.#send({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: 'Request capacity reached; reconnect.', data: { code: 'busy' } } }); return;
     }
     const work = Promise.resolve().then(async () => {
@@ -321,12 +322,27 @@ export class Aide2Bridge extends EventEmitter {
       const result = await this.#handle(m.method, m.params ?? {});
       return { jsonrpc: '2.0', id: m.id, result };
     }).catch(e => ({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: e.code ?? 'failed', data: { code: e.code ?? 'failed' } } }));
-    if(emergency)this.emergency={id:m.id,work};else this.answered.set(m.id, work);
+    if(stop)this.emergency.set(m.id,{...stop,work});else this.answered.set(m.id, work);
     work.then(reply => {
       if (this.ws !== ws || this.epoch !== epoch) return;
       try { this.#send(reply); if (m.method === 'subscribe' && reply.result) this.#push(m.params.sensor); }
       catch { this.#disconnect(ws); }
     });
+  }
+  #reserveStop(m) {
+    if(m.method !== 'act' || m.params?.actuator !== 'mc_stop' || !object(m.params.args))return null;
+    const {wait_for,...action}=m.params.args;
+    if(wait_for !== undefined)return null;
+    const p=normalizeAct(action);
+    if(!validateParams('mc.stop',p).ok || !this.connector.routes.get(p.body)?.capabilities.ops.includes('mc.stop'))return null;
+    const entries=[...this.emergency.values()];
+    if(entries.some(e=>e.body===p.body))return null;
+    const build=!!this.builds?.active(p.body);
+    // No new motion is admitted after saturation. Preserve one immutable Stop
+    // ID per body, including all 128 possible build jobs, independently of the
+    // ordinary 256-body Stop reserve. Malformed/foreign requests consume none.
+    if(entries.filter(e=>e.build===build).length >= (build ? 128 : 256))return null;
+    return {body:p.body,build};
   }
   async #handle(method, params) {
     if (!object(params)) throw refusal('invalid');

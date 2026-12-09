@@ -14,10 +14,10 @@ import {CreativeBuilds} from '../creative-build.mjs';
 import {world,placements,source,body,contextFor} from '../../driver/test-support/creative-build-fixture.mjs';
 import {endpoint,until} from './endpoint.mjs';
 async function setup(t,{approve, maxRequests=1024}={}) {
-  const e=await endpoint(t,{limits:{actions_per_s_body:1000,actions_per_s_connection:1000}}),w=world();
+  const e=await endpoint(t,{limits:{actions_per_s_body:1000,actions_per_s_connection:1000}}),w=world(),worlds=new Map([[body,w]]);
   const announced=JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.body.appeared.json',import.meta.url))).message;
   e.announce=(ws,b)=>{const m=structuredClone(announced);m.params.body=b;m.params.seq=++ws.seq;m.params.data.capabilities.ops=[...BUILD_OPS];ws.send(JSON.stringify(m));};
-  e.respond=async(ws,m)=>{const r=await w.deliver({kind:m.method,body,payload:m.params.args});ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:r.result}));};
+  e.respond=async(ws,m)=>{const r=await worlds.get(m.params.body).deliver({kind:m.method,body:m.params.body,payload:m.params.args});ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:r.result}));};
   const root=mkdtempSync(join(tmpdir(),'creative-build-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
   const c=new Connector({servers:[e.config],minIntervalMs:1,textSafety:{root,context:()=>({owner:'p_owner1',available:true,policy:{data_class:'minor',reply_chars:{minor:512,adult:512},owner_online:true,reply_allowed:true}})}});
   const wss=new WebSocketServer({host:'127.0.0.1',port:0});await once(wss,'listening');
@@ -38,7 +38,7 @@ async function setup(t,{approve, maxRequests=1024}={}) {
   await until(()=>b.ready&&relay.hello?.actuators.some(a=>a.name==='mc_build'));
   const start=(extra={},id)=>relay.request('act',{actuator:'mc_build',args:{body,source,placements,approval:'owner-approved',...extra}},id);
   const status=id=>relay.request('pull',{sensor:'mc_build_status',args:{body,job_id:id}});
-  return {c,e,w,b,relay,start,status};
+  return {c,e,w,worlds,b,relay,start,status};
 }
 test('catalog requires complete per-body capability set + trusted approval port; schemas self-contained',()=>{
   const connector={routes:new Map([[body,{capabilities:{ops:[...BUILD_OPS]}}]])};
@@ -78,6 +78,36 @@ test('active/material-wait jobs exclude unrelated acts; Stop survives saturated 
   const count=e.applications.length;assert.deepEqual(await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}},stopId),stopped);
   await new Promise(r=>setTimeout(r,30));assert.equal(e.applications.length,count);
   assert.equal(b.builds.status({body,job_id:r.job_id}).done,false);assert.equal(b.builds.status({body,job_id:r.job_id}).status,'cancelled');
+});
+test('malformed emergency Stop cannot consume a valid body Stop reserve',async t=>{
+  const {start,w,relay,b,e}=await setup(t,{maxRequests:1});w.stock['minecraft:oak_planks']=0;
+  const r=(await start()).result.result;await until(()=>b.builds.status({body,job_id:r.job_id}).status==='waiting-material');
+  for(const args of [null,{body,args:{unexpected:true}},{body:'h_99999999',args:{}}]) {
+    assert.ok((await relay.request('act',{actuator:'mc_stop',args})).error);
+    assert.equal(b.emergency.size,0);
+  }
+  const reply=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(reply.result.result.result.code,'stopped');
+  assert.equal(e.applications.filter(a=>a.method==='mc.stop').length,1);
+});
+test('saturated request storage preserves independent immutable Stop IDs for two active bodies',async t=>{
+  const {start,w,worlds,relay,b,e,c}=await setup(t,{maxRequests:2,approve:()=>({context:contextFor(placements),valid:()=>true})});
+  w.stock['minecraft:oak_planks']=0;const other='h_00000002';
+  const secondWorld=world();secondWorld.stock['minecraft:oak_planks']=0;worlds.set(other,secondWorld);
+  e.announce(e.latest,other);await until(()=>c.routes.has(other)&&b.ready);
+  const a=(await start()).result.result;
+  await until(()=>b.builds.status({body,job_id:a.job_id}).status==='waiting-material');
+  const second=(await start({body:other})).result.result;
+  await until(()=>b.builds.status({body:other,job_id:second.job_id}).status==='waiting-material');
+  const before=e.applications.filter(a=>a.method==='mc.stop').length;
+  for(const [i,target] of [body,other].entries()) {
+    const params={actuator:'mc_stop',args:{body:target,args:{}}},id=`stop-${i}`;
+    const reply=await relay.request('act',params,id);assert.equal(reply.result.result.result.code,'stopped');
+    assert.deepEqual(await relay.request('act',{...params,args:null},id),reply);
+  }
+  assert.equal(e.applications.filter(a=>a.method==='mc.stop').length-before,2);
+  assert.equal(b.emergency.size,2);assert.equal(b.answered.size,2);
+  assert.equal(b.builds.active(body),false);assert.equal(b.builds.active(other),false);
 });
 test('route replacement invalidates approval lease and no pending continuation crosses generations',async t=>{
   const {start,w,b,e,c}=await setup(t);w.stock['minecraft:oak_planks']=0;
