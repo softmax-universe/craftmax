@@ -186,6 +186,7 @@ export class Aide2Bridge extends EventEmitter {
     this.registered = null; this.registering = false; this.emptyCatalogTimer = null;
     this.pending = new Map(); this.answered = new Map(); this.emergency=new Map();
     this.subscriptions = new Map(); this.states = new Map(); this.owners = new Map(); this.bodies = new Map();
+    this.ownerPresence=new Map();
     this.onNotification = e => this.#event(e);
     this.onStatus = () => { this.#prune(); this.#register(); };
   }
@@ -228,6 +229,7 @@ export class Aide2Bridge extends EventEmitter {
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(refusal('closed')); }
     this.pending.clear(); this.answered.clear(); this.emergency=new Map();
     this.states.clear(); this.owners.clear(); this.bodies.clear();
+    this.ownerPresence.clear();
     this.clears?.close();
     this.clears=this.running?new AreaClears(this.connector):null;
     this.builds?.close();
@@ -483,6 +485,7 @@ export class Aide2Bridge extends EventEmitter {
     for (const body of this.states.keys()) if (!this.connector.routes.has(body)) { this.states.delete(body); changed = true; }
     for (const body of this.owners.keys()) if (!this.connector.routes.has(body)) this.owners.delete(body);
     for (const body of this.bodies.keys()) if (!this.connector.routes.has(body)) this.bodies.delete(body);
+    for(const body of this.ownerPresence.keys())if(!this.connector.routes.has(body))this.ownerPresence.delete(body);
     const held = this.subscriptions.get('mc_state'); if (held && changed) { held.changed = true; this.#push('mc_state'); }
   }
   #event({ server, message }) {
@@ -506,6 +509,11 @@ export class Aide2Bridge extends EventEmitter {
     }
     if (method === 'body.appeared' || method === 'body.gone') this.#prune();
     if (method === 'mc.state') {
+      const presence=params.data.owner.presence_epoch;
+      if(presence!==undefined) {
+        if(params.body===this.chatBody && presence!==this.ownerPresence.get(params.body))this.cancelGrounding();
+        this.ownerPresence.set(params.body,presence);
+      }
       if (this.states.size >= 256 && !this.states.has(params.body)) { this.#disconnect(); return; }
       const state = {server, ...structuredClone(params)};
       if (params.data.task !== null) state.activity = this.connector.pendingTask(params.body,params.data.task)
