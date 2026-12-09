@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer,request} from 'node:http';
+import {once} from 'node:events';
+import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
+import {deckControls} from '../controls.mjs';
+import {configuredVoice} from '../voice.mjs';
+import {providerSTT} from '../../../connector/voice/sidecar.mjs';
+import {providerTTS} from '../../../connector/voice/tts.mjs';
+const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
+async function serve(t,voice={},chat=()=>({accepted:true})) {
+  const store=new Sidecar();store.pinThread('shared-thread');
+  store.emit('chat.message',{thread:'shared-thread',id:'reply',role:'cogent',text:'Hello, owner.'});
+  let handler;const server=createServer((req,res)=>handler(req,res));
+  await once(server.listen(0,'127.0.0.1'),'listening');
+  const origin=`http://127.0.0.1:${server.address().port}`;
+  handler=createSidecarHandler(store,{html:'<script></script>',origin,voice,chat});
+  t.after(()=>{store.close();server.closeAllConnections();server.close();});
+  return {origin,store,post:(path,body,headers={})=>fetch(origin+'/api/voice/'+path,{method:'POST',
+    headers:{'content-type':path==='stt'?'audio/webm;codecs=opus':'application/json',...headers},body})};
+}
+test('STT reuses server multipart transport and admits transcript through the pinned chat control',async t=>{
+  const calls=[],requests=[];
+  const transcribe=providerSTT({key:'server-only-key',transport:async(url,p)=>{
+    requests.push({url,p});return Response.json({text:'  Follow me  '});
+  }});
+  const s=await serve(t,{transcribe},text=>controls.chat(text));
+  const relay={ready:true,thread:'shared-thread',request:(method,params)=>{calls.push({method,params});return Promise.resolve({});}};
+  const controls=deckControls({sidecar:s.store,relay,body:'h_pinned',owner:'p_pinned',bridge:{ready:true,bodies:new Map([['h_pinned',{owner:{player:'p_pinned'}}]])},connector:{routes:new Map([['h_pinned',{}]])}});
+  const r=await s.post('stt',Buffer.from('mock webm bytes'));
+  assert.equal(r.status,200);const receipt=await r.json();assert.equal(receipt.text,'Follow me');assert.equal(receipt.accepted,true);assert.equal(receipt.thread,'shared-thread');
+  assert.deepEqual(calls,[{method:'chat.send',params:{text:'Follow me',context:{body:'h_pinned',owner:'p_pinned'}}}]);
+  const {url,p}=requests[0];assert.equal(url,'https://api.openai.com/v1/audio/transcriptions');assert.equal(p.headers.Authorization,'Bearer server-only-key');assert.equal(p.redirect,'error');
+  assert.equal(p.body.get('file').name,'turn.webm');assert.equal(p.body.get('file').type,'audio/webm');assert.equal(p.body.get('model'),'whisper-1');assert.ok(p.signal instanceof AbortSignal);
+  assert.doesNotMatch(JSON.stringify(await fetch(s.origin+'/api/overview').then(r=>r.json())),/server-only-key/);
+});
+test('TTS uses server-retained cogent reply ID, returns bounded MP3 and never reads caller text',async t=>{
+  const requests=[];
+  const speak=providerTTS({key:'tts-private',transport:async(url,p)=>{requests.push({url,p});return new Response(Buffer.from('mock MP3'));}});
+  const s=await serve(t,{speak});
+  const r=await s.post('tts',JSON.stringify({id:'reply',text:'attacker text',key:'browser key',voice:'attacker'}));
+  assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'audio/mpeg');assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(await r.text(),'mock MP3');
+  const {p}=requests[0];assert.equal(p.headers.Authorization,'Bearer tts-private');assert.deepEqual(JSON.parse(p.body),{model:'gpt-4o-mini-tts',voice:'alloy',input:'Hello, owner.',response_format:'mp3'});
+  s.store.emit('chat.message',{thread:'shared-thread',id:'user',role:'user',text:'private input'});
+  for(const body of [{text:'arbitrary'},{id:'user'},{id:'unknown'}])assert.equal((await s.post('tts',JSON.stringify(body))).status,400);
+  assert.equal(requests.length,1);
+});
+test('voice endpoints preserve Host/Origin/method/content-type and request bounds before provider work',async t=>{
+  let calls=0;const s=await serve(t,{transcribe:async()=>{calls++;return 'hello';},speak:async()=>{calls++;return Buffer.from('mp3');}});
+  for(const path of ['stt','tts']) {
+    assert.equal((await s.post(path,'{}',{origin:'https://foreign.example'})).status,400);
+    const code=await new Promise(resolve=>{
+      const r=request(s.origin+'/api/voice/'+path,{method:'POST',headers:{host:'evil.example','content-type':'application/json'}},res=>{res.resume();resolve(res.statusCode);});r.end('{}');
+    });assert.equal(code,400);
+    assert.equal((await fetch(s.origin+'/api/voice/'+path)).status,400);
+    assert.equal((await s.post(path,'bad',{'content-type':'text/plain'})).status,400);
+  }
+  assert.equal((await s.post('stt',Buffer.alloc(1_000_001))).status,400);
+  assert.equal((await s.post('stt',Buffer.alloc(0))).status,400);
+  assert.equal((await s.post('tts','{')).status,400);
+  assert.equal((await s.post('tts','x'.repeat(4097))).status,400);
+  assert.equal(calls,0);
+});
+test('voice unconfigured is optional; provider errors do not expose secrets; invalid STT never sends chat',async t=>{
+  assert.deepEqual(configuredVoice({}),{});
+  assert.throws(()=>configuredVoice({OPENAI_API_KEY:'key',VOICE_STT_ENDPOINT:'http://insecure'}),/HTTPS/);
+  assert.throws(()=>providerTTS({key:'key',endpoint:'http://insecure'}),/HTTPS/);
+  const off=await serve(t);assert.equal((await off.post('stt','audio')).status,503);assert.equal((await off.post('tts','{}')).status,503);
+  let output='';let chat=0;
+  const s=await serve(t,{transcribe:async()=>{if(output==='error')throw Error('unique-private-provider-key');return output;},speak:async()=>{throw Error('unique-private-provider-key');}},()=>{chat++;});
+  for(output of ['',null,{},'x'.repeat(4097),'error']) {
+    const r=await s.post('stt','audio');assert.equal(r.status,400);assert.doesNotMatch(await r.text(),/unique-private-provider-key/);
+  }
+  assert.equal(chat,0);const r=await s.post('tts','{"id":"reply"}');assert.equal(r.status,400);
+  assert.doesNotMatch(await r.text(),/unique-private-provider-key/);assert.doesNotMatch(JSON.stringify(s.store.snapshot()),/unique-private-provider-key/);
+});
+test('STT busy bound, disconnect and provider deadline fence late chat; refusal is not admission',async t=>{
+  let chat=0;const pending=deferred(),entered=deferred();
+  const s=await serve(t,{transcribe:async()=>{entered.resolve();return pending.promise;},timeoutMs:20},()=>{chat++;return {accepted:true};});
+  const first=s.post('stt','audio');await entered.promise;
+  assert.equal((await s.post('stt','audio')).status,429);
+  await new Promise(r=>setTimeout(r,30));pending.resolve('late');assert.equal((await first).status,400);assert.equal(chat,0);
+  const late=deferred(),started=deferred(),aborted=deferred();
+  const disconnected=await serve(t,{transcribe:async(_audio,{signal})=>{signal.addEventListener('abort',()=>aborted.resolve());started.resolve();return late.promise;}},()=>{chat++;});
+  const controller=new AbortController();const request=fetch(disconnected.origin+'/api/voice/stt',{method:'POST',headers:{'content-type':'audio/webm'},body:'audio',signal:controller.signal}).catch(()=>{});
+  await started.promise;controller.abort();await aborted.promise;late.resolve('no stale admission');await request;
+  const refused=await serve(t,{transcribe:async()=> 'hello'},()=>{throw Error('Pinned helper/owner is not live');});
+  const r=await refused.post('stt','audio');assert.equal(r.status,400);assert.equal(chat,0);assert.match(await r.text(),/not live/);
+});
+test('provider transports reject upstream failure, oversized output and empty MP3 offline',async()=>{
+  const signal=AbortSignal.timeout(1000);
+  for(const provider of [providerSTT,providerTTS]) {
+    const fail=provider({key:'server',transport:async()=>new Response('private error',{status:401})});
+    await assert.rejects(fail(Buffer.from('audio'),{signal}),/failed/);
+  }
+  const hugeSTT=providerSTT({key:'server',transport:async()=>new Response('x'.repeat(8193))});
+  await assert.rejects(hugeSTT(Buffer.from('audio'),{signal}),/response limit/);
+  const hugeTTS=providerTTS({key:'server',transport:async()=>new Response(Buffer.alloc(2_000_001))});
+  await assert.rejects(hugeTTS('text',{signal}),/response limit/);
+  const empty=providerTTS({key:'server',transport:async()=>new Response('')});await assert.rejects(empty('text',{signal}),/Empty/);
+});

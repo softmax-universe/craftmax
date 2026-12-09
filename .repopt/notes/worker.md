@@ -70,3 +70,7 @@
 - Owner-offline custody stops every family and requires explicit resume. Confirmed cancel releases family context ownership while retaining the cancelled ledger/consumed IDs; test cross-family successors, not only same-kind jobs.
 - small-jobs-product: pre-effect follow/collect/give captures; observer faults latch for flush, close fences late receipts. D1b drift needs six real CLI executions, never hash refresh.
 - Fast-loop daemon: `examples/aide-fast-loop/DAEMON.md`; canonical-spec tests. One reserved owner/body command; concurrent commands (including Stop) refused, not queued. Idle Stop tolerates stale state. Reports hash local daemon.
+
+## Deck voice
+
+- `node --test examples/aide-command-deck/test/*.test.mjs`; v4: `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock. Server-only `OPENAI_API_KEY`/`VOICE_{STT,TTS}_*`; same chat control, opt-in retained-reply-ID TTS. Fence permission/abort/late audio; never replay uncertain admissions.
