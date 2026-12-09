@@ -312,6 +312,35 @@ The transition in design.md, starting with the stage 1 spike.
 
 - [Qualification image hardening](ideas/qualification-image-hardening.md) (#212): classify and reduce the internal fixture vulnerability inventory; not the production runtime image (#46).
 
+## Minecraft consolidation and sibling-repo ideas (2026-12-09)
+
+CraftMax is the one home for Minecraft code. The [consolidation spec](specs/active/2026-12-09-minecraft-consolidation.md) ([#136](https://github.com/softmax-universe/craftmax/issues/136)) moves the coglet skill pack, the aide-harness fast loop and the coworld-minecraft-api gateway into this repo in eight one-PR slices, then removes them from their old homes. The other ideas below came from comparing every softmax-universe Minecraft repo with CraftMax. All of that code is internal and may be borrowed freely.
+
+| Work item | Priority | Scheduled |
+| --- | --- | --- |
+| [Record who placed each block and refuse helper damage to other people's builds](ideas/block-provenance-and-grief-guard.md) ([#126](https://github.com/softmax-universe/craftmax/issues/126)) | high | idea |
+| [Give walking and player bodies bounded, owner-switchable reflexes in the adapter](ideas/body-reflex-modes.md) ([#128](https://github.com/softmax-universe/craftmax/issues/128)) | high | idea |
+| [Close the act gap with coworld-minecraft in three optional-capability batches](ideas/coworld-act-parity.md) ([#132](https://github.com/softmax-universe/craftmax/issues/132)) | high | idea |
+| [One home for Minecraft: move Minecraft code from coglet and aide-harness into CraftMax](ideas/minecraft-consolidation.md) ([#136](https://github.com/softmax-universe/craftmax/issues/136)) | high | now: slices S1-S8 on the board |
+| [Score survival progression on real Paper with the ObtainDiamond ladder](ideas/obtain-diamond-progression-eval.md) ([#137](https://github.com/softmax-universe/craftmax/issues/137)) | high | idea |
+| [Write the owner-to-cogent link protocol into the spec](ideas/owner-cogent-link.md) ([#139](https://github.com/softmax-universe/craftmax/issues/139)) | high | idea |
+| [Validate build designs for support and report a dry bill of materials before any block moves](ideas/blueprint-validation-and-bom.md) ([#127](https://github.com/softmax-universe/craftmax/issues/127)) | medium | idea |
+| [Run the cogent tutorial eval against CraftMax](ideas/cogent-tutorial-eval.md) ([#129](https://github.com/softmax-universe/craftmax/issues/129)) | medium | idea |
+| [Confirm placements, digs and reach against a second view of the world](ideas/container-and-position-truth.md) ([#131](https://github.com/softmax-universe/craftmax/issues/131)) | medium | idea |
+| [Package CraftMax scorers as Harbor tasks and add four arena graders](ideas/harbor-tasks-and-arena-graders.md) ([#134](https://github.com/softmax-universe/craftmax/issues/134)) | medium | idea |
+| [Fence, de-duplicate and document the CraftMax MCP server](ideas/mcp-fencing-and-resources.md) ([#135](https://github.com/softmax-universe/craftmax/issues/135)) | medium | idea |
+| [Add replay, wasted-action and prompt-robustness audits to the eval kit](ideas/replay-and-run-audits.md) ([#141](https://github.com/softmax-universe/craftmax/issues/141)) | medium | idea |
+| [Grade from trusted server events tied to one actor, connection and policy revision](ideas/server-event-graded-evidence.md) ([#142](https://github.com/softmax-universe/craftmax/issues/142)) | medium | idea |
+| [Port macromackie's strategy cards and action playbooks into the cogent skill library](ideas/strategy-cards-port.md) ([#144](https://github.com/softmax-universe/craftmax/issues/144)) | medium | idea |
+| [Export a world tape joined to the wire trace, and replay it in a browser](ideas/traces-export-and-browser-replay.md) ([#145](https://github.com/softmax-universe/craftmax/issues/145)) | medium | idea |
+| [Add an opt-in first-person view to helper observation](ideas/vision-observation-mode.md) ([#146](https://github.com/softmax-universe/craftmax/issues/146)) | medium | idea |
+| [Add Azalea as a third test client and Flying Squid as a fast CI server](ideas/alternate-test-clients.md) ([#125](https://github.com/softmax-universe/craftmax/issues/125)) | low | idea |
+| [Port Colympics, the village challenges and the paired outcome runner](ideas/colympics-and-village-challenges.md) ([#130](https://github.com/softmax-universe/craftmax/issues/130)) | low | idea |
+| [Export whole recorded games as training conversations](ideas/decision-trajectory-export.md) ([#133](https://github.com/softmax-universe/craftmax/issues/133)) | low | idea |
+| [Run model-written programs as one act, over the wire](ideas/program-act-sandbox.md) ([#140](https://github.com/softmax-universe/craftmax/issues/140)) | low | idea |
+| [Export server tick health so helper slowness is not confused with server lag](ideas/server-tick-health-metric.md) ([#143](https://github.com/softmax-universe/craftmax/issues/143)) | low | idea |
+| [Keep players connected through restarts, and control game time during evals](ideas/zero-disconnect-restarts-and-tick-control.md) ([#147](https://github.com/softmax-universe/craftmax/issues/147)) | low | idea |
+
 ## Ideas recorded earlier
 
 These predate the roadmap and sit beside M3:
