@@ -124,6 +124,27 @@ test('recorded pip come here needs only mc_state; wrong target retries without o
 });
 
 
+test('mc_recipe is local, read-only, available without bodies, and uses normal duplicate-ID custody', async t => {
+  const { r, e, c, b } = await setup(t);
+  const before = e.applications.length;
+  const params = { sensor: 'mc_recipe', args: { item: 'glass_pane', count: 17, mode: 'plan' } };
+  const first = await r.request('pull', params, 'recipe-id');
+  assert.equal(first.result.value.plan.status, 'planned');
+  assert.equal(first.result.value.plan.steps.at(-1).count, 32);
+  assert.deepEqual(await r.request('pull', { sensor: 'mc_recipe', args: { item: 'oak_door' } }, 'recipe-id'), first);
+  assert.equal((await r.request('act', { actuator: 'mc_recipe', args: params.args })).error.data.code, 'not_found');
+  assert.equal((await r.request('subscribe', { sensor: 'mc_recipe' })).error.data.code, 'not_found');
+  for (const args of [null, [], {}, { item: 'glass', body: bodyId(1) }, { item: 'glass', count: 0 }]) {
+    assert.equal((await r.request('pull', { sensor: 'mc_recipe', args })).error.data.code, 'invalid');
+  }
+  assert.equal((await r.request('pull', { sensor: 'mc_recipe', args: { item: 'made_up_item' } })).error.data.code, 'not_found');
+  e.gone(e.latest, bodyId(1));
+  await until(() => c.routes.size === 0 && b.ready && requests(r).at(-1).params.actuators.length === 0);
+  assert.ok(requests(r).at(-1).params.sensors.some(s => s.name === 'mc_recipe'));
+  assert.equal((await r.request('pull', { sensor: 'mc_recipe', args: { item: 'oak_door' } })).result.value.recipes[0].output.count, 3);
+  assert.equal(e.applications.length, before, 'recipe pulls never reach Connector.act or the adapter');
+});
+
 test('catalog-only hello preserves subscriptions and sequence; presence revokes them', async t => {
   const { r, e, b } = await setup(t);
   await r.request('subscribe', { sensor: 'mc_state' });
@@ -298,17 +319,18 @@ test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration
   assert.throws(() => relayURL('https://platform.example', '../escape'));
   const { c, r } = await setup(t);
   const reg = requests(r).at(-1).params;
-  assert.deepEqual(reg.sensors.map(s => s.name), ['mc_state', 'mc_heard', 'menu_chosen', 'villager_clicked', 'body_appeared', 'body_gone', 'mc_bodies', 'mc_query']);
+  assert.deepEqual(reg.sensors.map(s => s.name), ['mc_state', 'mc_heard', 'menu_chosen', 'villager_clicked', 'body_appeared', 'body_gone', 'mc_bodies', 'mc_query', 'mc_recipe']);
   assert.equal(reg.sensors[0].subscribe.reports, 'state');
   assert.deepEqual(Object.keys(reg.sensors[0].pull.args.properties), ['body']);
   assert.ok(reg.sensors.slice(1, 6).every(s => s.subscribe.reports === 'events'));
   assert.deepEqual(reg.sensors[6].pull.args.properties, {});
-  assert.deepEqual(reg.sensors.at(-1).pull.args.properties.args.properties.what, actionSchema('mc.query').properties.args.properties.what);
+  const query = reg.sensors.find(s => s.name === 'mc_query');
+  assert.deepEqual(query.pull.args.properties.args.properties.what, actionSchema('mc.query').properties.args.properties.what);
   assert.ok(!JSON.stringify(reg).includes('$ref'));
   const ajv = new Ajv({ strict: false });
   for (const item of reg.actuators) assert.equal(typeof ajv.compile(item.args), 'function');
-  assert.equal(ajv.compile(reg.sensors.at(-1).pull.args)(args({ what: 'inventory' })), true);
-  assert.equal(ajv.compile(reg.sensors.at(-1).pull.args)(args({ what: 'xray' })), false);
+  assert.equal(ajv.compile(query.pull.args)(args({ what: 'inventory' })), true);
+  assert.equal(ajv.compile(query.pull.args)(args({ what: 'xray' })), false);
   c.routes.get(bodyId(1)).capabilities.ops = opNames();
   assert.equal(registration(c).actuators.length, opNames().length - 1);
 });
