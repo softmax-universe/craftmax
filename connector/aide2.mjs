@@ -79,10 +79,12 @@ function actArgs(schema, startConfirmation = false) {
   const fields = nested.properties.args;
   // An action whose own fields collide with the envelope cannot be flattened.
   if (['body', 'deadline_s', 'args', 'wait_for'].some(k => k in (fields.properties ?? {}))) return nested;
-  return { anyOf: [nested, { ...fields,
-    properties: { ...fields.properties, body: nested.properties.body, deadline_s: nested.properties.deadline_s,
-      ...(startConfirmation ? { wait_for: nested.properties.wait_for } : {}) },
-    required: ['body', ...(fields.required ?? [])] }] };
+  const envelope = {body:nested.properties.body, deadline_s:nested.properties.deadline_s,
+    ...(startConfirmation ? {wait_for:nested.properties.wait_for} : {})};
+  // Closed discriminated branches must accept the same envelope as their root.
+  const flatten = value => ({...value, properties:{...value.properties,...envelope},
+    ...(value.oneOf ? {oneOf:value.oneOf.map(flatten)} : {})});
+  return { anyOf: [nested, {...flatten(fields), required:['body',...(fields.required??[])]}] };
 }
 function normalizeAct(p) {
   if (!object(p)) return p;

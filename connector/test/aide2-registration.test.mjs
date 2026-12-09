@@ -115,6 +115,20 @@ test('descriptive schemas retain strict nested/flat validation and query envelop
   assert.equal(reply({ body, text: 'Hello', player }), false);
 });
 
+test('preview advertised flat and nested forms validate every authoring branch, not custody',()=>{
+ const body='h_00000001',p={x:0,y:78,z:0},source={x:-6,y:78,z:7},upload='12345678-1234-1234-1234-123456789012';
+ const validate=new Ajv({strict:false}).compile(actuator(registration(connector()),'mc_preview').args);
+ for(const args of [{op:'show',source,revision:'v1',placements:[{...p,block:'minecraft:stone'}]},
+  {op:'begin',source,revision:'v1',count:1},{op:'append',upload,offset:0,placements:[{...p,block:'minecraft:stone'}]},
+  {op:'commit',upload},{op:'status',cursor:0}]) {
+  assert.equal(validate({body,deadline_s:10,...args}),true,JSON.stringify(validate.errors));
+  assert.equal(validate({body,deadline_s:10,args}),true,JSON.stringify(validate.errors));
+  assert.equal(validate({body,...args,unexpected:true}),false);
+ }
+ for(const op of ['consume','check','cancel'])assert.equal(validate({body,op}),false);
+ assert.equal(validate({body,op:'append',upload,offset:0,placements:[]}),false);
+});
+
 test('registration is deterministic, isolated from caller mutation and free of internal runtime names', () => {
   const before = JSON.stringify([...schemas]);
   const first = registration(connector());
