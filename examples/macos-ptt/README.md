@@ -120,10 +120,14 @@ or uploading are silent. Stream loss exits rather than reconnecting/replaying.
 Speech interruption never stops Minecraft jobs; use the existing deck Cancel
 or in-game Stop separately. Text replies remain available if audio fails.
 
-The optional RCON Listening ActionBar overlay is not enabled by this example:
-there is no RCON password, broad server console authority, or new HUD writer.
-The terminal reports Listening/Transcribing; existing HelperHud continues
-showing the helper's actual activity.
+The companion sends best-effort voice HUD updates to the deck's loopback
+`/api/voice/hud` hook: Listening, partial transcript, Sending, then clear on
+completion/cancel/focus loss/exit. Updates coalesce at 150 ms, use a single bounded
+HTTP request, and refresh every second while held. Unsupported/offline HUDs never
+block recording or admission. If the deck has its optional RCON HUD configured,
+these appear in Minecraft's ActionBar, yielding to task intent on admission or
+after 3 seconds without a refresh. The companion has no RCON credentials or
+server-console authority; the existing deck HUD writer owns all display updates.
 
 ## Tests and proof boundary
 
