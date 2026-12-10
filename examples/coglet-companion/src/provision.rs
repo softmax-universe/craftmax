@@ -1,0 +1,219 @@
+//! Explicit, fresh-only trusted-local bootstrap. No live DB mutation or upgrade.
+use super::*;
+use coglet_db::{
+    CodeRange, CompatibilityFloor, Grants, Migration, OperatorApproval, Pins, RecoveryBundle,
+    RestoreVerifier,
+};
+use coglet_runtime::{
+    cbor,
+    database::{DatabaseStep, Deployment},
+    digest,
+};
+use std::fs;
+
+struct BootstrapApproval(String);
+impl OperatorApproval for BootstrapApproval {
+    fn verify_migration(
+        &mut self,
+        migration: &Migration,
+        claimed: &str,
+        proof: &[u8],
+    ) -> Result<()> {
+        if claimed == self.0 && migration.digest()? == self.0 && proof == self.0.as_bytes() {
+            Ok(())
+        } else {
+            Err("bootstrap migration approval mismatch".into())
+        }
+    }
+}
+struct EmptyHistory {
+    owner: String,
+    catalog: String,
+}
+impl RestoreVerifier for EmptyHistory {
+    fn verify_replay_and_references(&mut self, owner: &str, bundle: &RecoveryBundle) -> Result<()> {
+        // Before a runtime is created there are no records to replay or refs to
+        // resolve. Refuse use as a verifier for ANY subsequent state.
+        if owner == self.owner
+            && bundle.journal_head == digest(b"")
+            && bundle.catalog_hash == self.catalog
+            && bundle.decisions.is_empty()
+            && bundle.blobs.is_empty()
+        {
+            Ok(())
+        } else {
+            Err("bootstrap verifier refuses nonempty history".into())
+        }
+    }
+}
+const HISTORY: &str = "CREATE TABLE IF NOT EXISTS schema_migrations(version BIGINT PRIMARY KEY NOT NULL, applied_at BIGINT NOT NULL, migration_hash TEXT NOT NULL);";
+fn sql() -> Result<&'static str> {
+    coglet_factory::SCHEMA_SQL
+        .split_once("CREATE TABLE schema_migrations")
+        .map(|(s, _)| s.trim())
+        .ok_or("pinned Factory schema changed".into())
+}
+fn target_schema(root: &Path, owner: &str) -> Result<String> {
+    let probe = tempfile::tempdir_in(root).map_err(|e| e.to_string())?;
+    let db = Database::open(
+        &probe.path().canonicalize().map_err(|e| e.to_string())?,
+        owner,
+    )?;
+    let path = db.path().to_owned();
+    drop(db);
+    rusqlite::Connection::open(path)
+        .and_then(|c| {
+            c.execute_batch(&format!(
+                "{}\n{HISTORY}\nPRAGMA user_version=1;",
+                sql().map_err(|_| rusqlite::Error::InvalidQuery)?
+            ))
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(Database::open(
+        &probe.path().canonicalize().map_err(|e| e.to_string())?,
+        owner,
+    )?
+    .schema_pin()?
+    .1)
+}
+pub fn initialize(root: &Path) -> Result<Value> {
+    // Parent must not exist: no reset, adoption, or accidentally modifying live data.
+    fs::create_dir(root).map_err(|e| format!("fresh state directory required: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(root, fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())?;
+    }
+    let root = root.canonicalize().map_err(|e| e.to_string())?;
+    let original = include_bytes!("../.build/factory.wasm").to_vec();
+    let code = crate::normalize::canonicalize(&original)?;
+    let catalog = catalog::approved()?;
+    let catalog_hash = catalog.digest()?;
+    let owner = format!("coglet:{}", digest(&code));
+    let source = format!(
+        "coglet:{}",
+        digest(b"craftmax trusted-local Factory ticket source")
+    );
+    let grants = vec!["db.read".into(), "db.write".into()];
+    let manifest = json!({"version":"1.1","id":owner,"subscriptions":[],
+        "required_capabilities":["db.read","db.write"],"exclusive_outputs":[],
+        "budgets":{"compute_mode":coglet_engine_wamr::COMPUTE_MODE,"compute":2_000_000_000u64,
+        "memory_pages":256,"host_bytes":4_000_000,"wall_time_us":60_000_000,"max_events":1},
+        "database":{"schema_min":1,"schema_max":1,"catalog_hash":catalog_hash}});
+    let provenance = json!({"version":"0.1","source_commit":REVISION,
+        "recipe_sha256":digest(b"cargo build --locked --release --target wasm32-wasip1; --max-memory=16777216; strip=symbols"),
+        "policy_sha256":digest(b"trusted-local Factory bootstrap; no dispatch"),
+        "original_sha256":digest(&original),"rewritten_sha256":digest(&code),
+        "transform_sha256":digest(include_bytes!("normalize.rs"))});
+    let trace = &digest(b"craftmax Factory initial segment")[..32];
+    let setup = json!({"manifest":manifest,
+        "initial_files":{"/code/bin/step.wasm":hex::encode(&code),"/code/build/provenance.cbor":hex::encode(cbor(&provenance)?)},
+        "initial_effect_ids":{"actions":[],"timers":[],"llm_requests":[]},
+        "initial_inbox_wakes":[],"initial_timers":[],"initial_llm_requests":[],"initial_actions":[],
+        "inputs":{"trace_id":trace}});
+    let mut db = Database::open(&root, &owner)?;
+    let (from_version, from_schema_hash) = db.schema_pin()?;
+    let range = CodeRange {
+        code_hash: digest(&code),
+        min: 1,
+        max: 1,
+    };
+    let migration = Migration {owner:owner.clone(),from_version,from_schema_hash,
+        to_version:1,to_schema_hash:target_schema(&root,&owner)?,sql:sql()?.into(),
+        compatibility:CompatibilityFloor {previous:range.clone(),current:range},
+        recovery_plan:"Bootstrap only. Retain empty recovery archive; never restore over external effects. No external dispatch is enabled.".into()};
+    let approval = migration.digest()?;
+    let bundle = RecoveryBundle {
+        journal_head: digest(b""),
+        catalog_hash: catalog_hash.clone(),
+        decisions: vec![],
+        blobs: BTreeMap::new(),
+    };
+    db.migrate(
+        &migration,
+        approval.as_bytes(),
+        &mut BootstrapApproval(approval.clone()),
+        &root.join("bootstrap-backup"),
+        &root.join("bootstrap-trial"),
+        &bundle,
+        &mut EmptyHistory {
+            owner: owner.clone(),
+            catalog: catalog_hash.clone(),
+        },
+    )?;
+    // Explicit initial source policy is immutable for this companion. This is
+    // trusted host provisioning before runtime creation, not guest SQL authority.
+    rusqlite::Connection::open(db.path())
+        .and_then(|c| {
+            c.execute(
+                "INSERT INTO objects VALUES('factory-ticket-authority','policy','active',?1,1,0,0)",
+                [serde_json::to_string(&vec![&source]).unwrap()],
+            )
+        })
+        .map_err(|e| e.to_string())?;
+    let mut runtime = RuntimeService::open(&root.join("runtime.wal"), &setup, 4)?;
+    runtime.enqueue(json!({"source":source,"kind":"factory.inspect","seq":0,"logical_time":0,"payload":{"id":"factory-ticket-authority"},"correlation_id":"00000000000000000000000000000000"}))?;
+    let (schema_version, schema_hash) = db.schema_pin()?;
+    let context = json!({"trace_id":trace,"logical_time":0,"seed":7,"budgets":manifest["budgets"],"grants":grants,"boundary":[]});
+    let result = runtime
+        .run_next_database(
+            &context,
+            DatabaseStep {
+                engine: &Wamr::interpreter().allow_db(),
+                code: &code,
+                deployment: Deployment {
+                    manifest: &manifest,
+                    grants: &grants,
+                    pins: Pins {
+                        code_hash: digest(&code),
+                        schema_version,
+                        schema_hash,
+                        catalog_hash,
+                        grants: Grants {
+                            read: true,
+                            write: true,
+                        },
+                        intent_kinds: Default::default(),
+                    },
+                },
+                db: &mut db,
+                catalog: &catalog,
+                runtime_bytes: 32 * 1024 * 1024,
+                stack_bytes: 65536,
+                gate: None,
+            },
+        )?
+        .ok_or("initial Factory step missing")?;
+    if result["journal"]["status"] != "committed" {
+        return Err(format!("initial Factory step did not commit: {result}"));
+    }
+    let config = Config {
+        revision: REVISION.into(),
+        setup,
+        source,
+        inbox_actor: format!("hub:{}", digest(b"craftmax trusted-local companion")),
+        grants,
+    };
+    let deployment = FactoryDeployment {
+        manifest,
+        code: serde_json::from_value(config.setup["initial_files"].clone())
+            .map_err(|e| e.to_string())?,
+        source: config.source.clone(),
+    };
+    runtime.verify_database_application(&db, &deployment.manifest, &deployment.code)?;
+    let raw = serde_json::to_vec_pretty(&config).map_err(|e| e.to_string())?;
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(root.join("deployment.json"))
+        .map_err(|e| e.to_string())?;
+    file.write_all(&raw)
+        .and_then(|_| file.sync_all())
+        .map_err(|e| e.to_string())?;
+    fs::File::open(&root)
+        .and_then(|f| f.sync_all())
+        .map_err(|e| e.to_string())?;
+    Ok(
+        json!({"state":"initialized","revision":REVISION,"owner":owner,"migration_digest":approval,"wasm_sha256":digest(&code),"initial_step":"committed"}),
+    )
+}
