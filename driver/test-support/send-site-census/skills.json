@@ -189,8 +189,8 @@
   },
   "skills/cogent/gap-classifier.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7eb73024e85ac08413f72f0f4d458105bf0b945dc52d95b3a371a6141e19b74b",
-    "callsSignature": "a79631792f4d738c953efa78400bc02c00f07e9d50f58a58878e9441dd1c18f7",
+    "executableSignature": "32bd1c3cf7f8f4b1b21b849a2b01cd32c3115c43eac040e4a6f80f987d03a910",
+    "callsSignature": "bbb7b149e28174961e13437a67b5eec412d660dbda390fa037292ee7a5275682",
     "callCount": 15,
     "sendSites": [],
     "imports": [
@@ -503,8 +503,8 @@
   },
   "skills/cogent/policy.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1bac562a941171eaa09891fef0e10cfcb28d2295aa4b7870879e8440acf41ae5",
-    "callsSignature": "f4cb094e9c812082de1bc1ca7bdf54fbbef0a3aba9af51f3898591424c01ab37",
+    "executableSignature": "c7c211f5c6f87571b52ecda2cb1cf771f30179454cf6f195d4601961b39d439b",
+    "callsSignature": "503b7172d647c47091181d89e195b976f5a851c29991073a304c4c8a4f36121a",
     "callCount": 154,
     "sendSites": [
       {
