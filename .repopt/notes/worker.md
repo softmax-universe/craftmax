@@ -1,4 +1,5 @@
 # Worker notes
+- Custody layout tests require all opt-in inputs from the same owned pinned Paper installation: `CUSTODY_PAPER_JAR` (remapped versions jar), `CUSTODY_PAPER_LIBRARIES`, `CUSTODY_CONCURRENTUTIL_JAR`, `CUSTODY_FASTUTIL_JAR`. Aggregate XML skips; an unset input can make a green Gradle run skip qualification. Native rarity evidence is partial TEST-ledger only; ordinary rich stack and production writer admission remain closed.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 
 - HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
