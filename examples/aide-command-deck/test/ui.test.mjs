@@ -130,6 +130,23 @@ test('terminal controller polls retire older pending polls while retaining histo
   }
 });
 
+test('late controller result started before Stop stays historical in mission and chat',()=>{
+  const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+  const h=harness({boot});
+  h.event('action.start',{id:'delayed',op:'mc.clear',body:'helper-a',status:'running'},'start');
+  h.tick(1);
+  h.event('action.result',{id:'stop',op:'mc.stop',body:'helper-a',receipt:{source:'adapter',result:{status:'done',code:'stopped'}}},'stop');
+  h.tick(1);
+  h.event('action.result',{id:'delayed',op:'mc.clear',body:'helper-a',receipt:{source:'controller',job_id:'old',status:'running'}},'late');
+  assert.equal(h.$('current-task').textContent,'No current task reported');
+  assert.doesNotMatch(h.$('chat-list').textContent,/Working:/);
+  assert.match(h.$('chat-list').textContent,/mc.clear · running/);
+  h.tick(1);
+  h.event('action.start',{id:'fresh',op:'mc.build',body:'helper-a',status:'running'},'fresh');
+  assert.match(h.$('current-task').textContent,/running mc.build/);
+  assert.match(h.$('chat-list').textContent,/Working: mc.build/);
+});
+
 test('Copy trace fetches Markdown once and writes clipboard; denied clipboard safely displays text',async()=>{
   const trace='# Trace\n<img src=x onerror=bad()>', copied=[];
   const h=harness({clipboard:{writeText:async value=>copied.push(value)},fetcher:async()=>({ok:true,text:async()=>trace})});

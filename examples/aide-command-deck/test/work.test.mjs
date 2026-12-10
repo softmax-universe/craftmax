@@ -97,6 +97,14 @@ test('terminal controller reports supersede older pending status polls', () => {
     assert.equal(projectWork(view(),[pending,action(status),{...pending,time:now}],now).fast,'running mc.clear_status');
   }
 });
+test('late controller results begun before confirmed Stop cannot resurrect work', () => {
+  const stop={body:'pip',op:'mc.stop',status:'done',_event:'action.result',time:now-500};
+  const delayed=action('running',{started:now-1000,time:now});
+  assert.equal(projectWork(view(),[delayed,stop],now).task,'No current task reported');
+  const fresh=action('running',{started:now-100,time:now});
+  assert.match(projectWork(view(),[stop,fresh],now).task,/Controller/);
+});
+
 test('native task claims expire and require a valid observation clock', () => {
   for (const at of [undefined,null,NaN,'bad',now+1,now-30000,now-600000]) {
     const v=view();v.state={body:'pip',at,data:{task:'old'},activity:{operation:'mc.clear_area'}};
