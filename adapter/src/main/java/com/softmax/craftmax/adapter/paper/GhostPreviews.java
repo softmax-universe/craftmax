@@ -15,7 +15,9 @@ import org.joml.Quaternionf;
 /** Optional reference ghost UI. All entry points run on Paper's server thread. */
 final class GhostPreviews {
     record Host(Binding binding, Player owner, World world, Map<String,Object> context,
-                java.util.function.Predicate<Pos> claimed) {}
+                java.util.function.Predicate<Pos> claimed) {
+        boolean creative() { return Boolean.TRUE.equals(context.get("creative")); }
+    }
     private final AdapterPlugin plugin;
     private final Function<String,Host> hosts;
     private final Map<String,List<BlockDisplay>> displays = new HashMap<>();
@@ -55,17 +57,19 @@ final class GhostPreviews {
         var bill=new TreeMap<String,Integer>();for(Cell c:p.cells())bill.merge(c.block(),1,Integer::sum);
         h.owner().sendMessage("Ghost draft (glass mask, not placed blocks): "+p.cells().size()+" cells; desired materials (stock unobserved): "+bill+". /helper preview "+p.id()+" confirm|cancel|move dx dy dz|rotate turns|scale 1..4. Confirm exact revision; safety/material checks still apply.");
     }
-    private static Pos pos(Map<?,?> p) { return new Pos(((Number)p.get("x")).intValue(),((Number)p.get("y")).intValue(),((Number)p.get("z")).intValue()); }
-    private static Map<String,Object> point(Pos p) {return Map.of("x",p.x(),"y",p.y(),"z",p.z());}
+    private static Pos pos(Map<?,?> p) { if(p==null)return null;return new Pos(((Number)p.get("x")).intValue(),((Number)p.get("y")).intValue(),((Number)p.get("z")).intValue()); }
+    private static Map<String,Object> point(Pos p) {if(p==null)return null;return Map.of("x",p.x(),"y",p.y(),"z",p.z());}
     private static Map<String,Object> cell(Cell c) {var m=new LinkedHashMap<String,Object>();m.put("x",c.x());m.put("y",c.y());m.put("z",c.z());m.put("block",c.block());return m;}
     private void validate(Host h,Pos source,List<Cell> cells) {
-        if(cells.size()>maxCells || !h.claimed().test(source))throw new IllegalArgumentException("preview bounds");
+        if(cells.size()>maxCells || (source==null ? !h.creative() : !h.claimed().test(source)))throw new IllegalArgumentException("preview bounds");
         for(Cell c:cells) {
             if(c.y()<h.world().getMinHeight()||c.y()>=h.world().getMaxHeight()||!h.claimed().test(c.pos()))throw new IllegalArgumentException("preview claim");
             if(!c.block().startsWith("minecraft:")||!BuildPalette.allows(Material.matchMaterial(c.block())))throw new IllegalArgumentException("preview palette");
         }
     }
     private static boolean sourceReady(Host h,Preview p) {
+        if(h.creative())return true;
+        if(p.source()==null)return false;
         Material m=GhostPreviewSupport.visibleMaterial(h.owner(),h.world(),p.source());
         return m==Material.CHEST||m==Material.TRAPPED_CHEST||m==Material.BARREL;
     }
@@ -73,7 +77,7 @@ final class GhostPreviews {
         return GhostPreviewSupport.supported(p.cells(),at -> GhostPreviewSupport.visibleMaterial(h.owner(),h.world(),at));
     }
     private static List<Cell> order(Pos source,List<Cell> cells) {
-        var pending=new ArrayList<>(cells);var out=new ArrayList<Cell>();Pos at=source;
+        var pending=new ArrayList<>(cells);var out=new ArrayList<Cell>();Pos at=source==null?new Pos(0,0,0):source;
         while(!pending.isEmpty()) {
             final Pos from=at;
             pending.sort(Comparator.comparingInt(Cell::y).thenComparingDouble(c->distance(c.pos(),from)).thenComparingInt(Cell::x).thenComparingInt(Cell::z));
@@ -83,7 +87,9 @@ final class GhostPreviews {
     private static double distance(Pos a,Pos b) {double x=(double)a.x()-b.x(),y=(double)a.y()-b.y(),z=(double)a.z()-b.z();return x*x+y*y+z*z;}
     private static String digest(Pos source,List<Cell> cells,String revision) {
         try {
-            var root=new LinkedHashMap<String,Object>();var s=new LinkedHashMap<String,Object>();s.put("x",source.x());s.put("y",source.y());s.put("z",source.z());root.put("source",s);
+            var root=new LinkedHashMap<String,Object>();
+            var s=source==null?null:new LinkedHashMap<String,Object>();
+            if(s!=null){s.put("x",source.x());s.put("y",source.y());s.put("z",source.z());}root.put("source",s);
             root.put("placements",cells.stream().map(GhostPreviews::cell).toList());root.put("revision",revision);
             var origin=new LinkedHashMap<String,Object>();var dimensions=new LinkedHashMap<String,Object>();
             int[] xs=cells.stream().mapToInt(Cell::x).toArray(),ys=cells.stream().mapToInt(Cell::y).toArray(),zs=cells.stream().mapToInt(Cell::z).toArray();
@@ -104,8 +110,8 @@ final class GhostPreviews {
             return new Cell(at.x(),at.y(),at.z(),(String)p.get("block"));}).toList();
     }
     private static Result uploading(Upload u) {
-        return result(Map.of("state","uploading","upload",u.id(),"revision",u.revision(),
-                "source",point(u.source()),"count",u.count(),"received",u.cells().size()));
+        var e=new LinkedHashMap<String,Object>();e.put("state","uploading");e.put("upload",u.id());e.put("revision",u.revision());
+        e.put("source",point(u.source()));e.put("count",u.count());e.put("received",u.cells().size());return result(e);
     }
     Result act(Action a) {
         Host h=hosts.apply(a.body());
@@ -157,6 +163,7 @@ final class GhostPreviews {
             if(op.equals("status")&&upload!=null&&upload.binding().equals(h.binding()))return uploading(upload);
             Preview p=core.current(a.body()).orElse(null);
             if(p==null || !p.binding().equals(h.binding())){cancel(a.body());return Result.rejected("authority_revoked","preview expired or replaced");}
+            if(p.source()==null&&!h.creative()){cancel(a.body());return Result.rejected("authority_revoked","creative capability revoked");}
             if(op.equals("consume")) {
                 String token=(String)a.args().get("approval"),hash=(String)a.args().get("digest");
                 if(!core.approved(token,h.binding(),hash))return Result.rejected("authority_revoked","exact owner approval required");
@@ -216,7 +223,8 @@ final class GhostPreviews {
     boolean valid(String body,String id) {
         if(id.isEmpty())return true;
         Host h=hosts.apply(body);Lease l=leases.get(body);
-        return h!=null&&l!=null&&l.id().equals(id)&&core.valid(l,h.binding(),l.digest());
+        Preview p=core.current(body).orElse(null);
+        return h!=null&&p!=null&&(p.source()!=null||h.creative())&&l!=null&&l.id().equals(id)&&core.valid(l,h.binding(),l.digest());
     }
     boolean permits(Action a) {
         if(!valid(a.body(),a.previewLease()))return false;
@@ -224,7 +232,7 @@ final class GhostPreviews {
         Preview p=core.current(a.body()).orElse(null);if(p==null)return false;
         if(a.op().equals("mc.place"))return p.cells().stream().anyMatch(c->cell(c).equals(a.args()));
         if(Set.of("mc.take","mc.store","mc.view_container").contains(a.op())) {
-            if(!p.source().equals(pos(a.args())))return false;
+            if(p.source()==null||!p.source().equals(pos(a.args())))return false;
             if(a.op().equals("mc.take")) {
                 String item=(String)a.args().get("item");
                 long bill=p.cells().stream().filter(c->c.block().equals(item)).count();
@@ -254,7 +262,8 @@ final class GhostPreviews {
     void tick(){core.tick();for(String body:new ArrayList<>(bodies)){
         Host h=hosts.apply(body);Preview p=core.current(body).orElse(null);Upload u=core.upload(body).orElse(null);
         Binding binding=p!=null?p.binding():u!=null?u.binding():null;
-        if(h==null||binding==null||!binding.equals(h.binding()))cancel(body);
+        if(h==null||binding==null||!binding.equals(h.binding())
+                ||((p!=null?p.source():u.source())==null&&!h.creative()))cancel(body);
     }}
     void clear(){core.clear();approvals.clear();leases.clear();withdrawn.clear();bodies.clear();}
 }

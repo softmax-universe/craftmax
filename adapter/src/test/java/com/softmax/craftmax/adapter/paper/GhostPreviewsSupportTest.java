@@ -21,6 +21,8 @@ class GhostPreviewsSupportTest {
     private final Pos source = new Pos(-6,78,7);
     private final List<Cell> cells = List.of(new Cell(0,78,0,"minecraft:oak_planks"),
             new Cell(1,78,0,"minecraft:oak_planks"));
+    private final Map<String,Object> context = new HashMap<>();
+    private final Set<Pos> unclaimed = new HashSet<>();
     private Player owner;
     private World world;
     private GhostPreviews previews;
@@ -57,7 +59,7 @@ class GhostPreviewsSupportTest {
         when(owner.getEyeLocation()).thenReturn(new Location(world,0,80,-4));
         when(owner.getUniqueId()).thenReturn(UUID.randomUUID());
         var binding = new Binding("body",owner.getUniqueId().toString(),"session","claim");
-        var host = new GhostPreviews.Host(binding,owner,world,Map.of(),p -> true);
+        var host = new GhostPreviews.Host(binding,owner,world,context,p -> !unclaimed.contains(Objects.requireNonNull(p)));
         previews = new GhostPreviews(plugin,body -> host);
         terrain.put(new Pos(0,77,0),Material.STONE);
         terrain.put(source,Material.CHEST);
@@ -77,12 +79,101 @@ class GhostPreviewsSupportTest {
                 "revision","support-v1","placements",cells.stream().map(c -> Map.of(
                         "x",c.x(),"y",c.y(),"z",c.z(),"block",c.block())).toList()));
     }
+    private Map<String,Object> sourceLessArgs() {
+        return Map.of("op","show","revision","support-v1","placements",cells.stream().map(c -> Map.of(
+                "x",c.x(),"y",c.y(),"z",c.z(),"block",c.block())).toList());
+    }
+    private Map<String,Object> consume(Map<String,Object> p) {
+        command(p,"confirm");var grant=status();
+        return preview(Map.of("op","consume","approval",grant.get("approval"),"digest",grant.get("digest")));
+    }
     private void command(Map<String,Object> p,String... edit) {
         var args = new ArrayList<>(List.of("preview",(String)p.get("id")));
         args.addAll(List.of(edit));
         assertTrue(previews.command(owner,args.toArray(String[]::new)));
     }
     private Map<String,Object> status() { return preview(Map.of("op","status")); }
+
+    @Test void sourceOmissionRequiresTrustedLiveCreativeCapability() {
+        assertEquals("invalid_region",act(sourceLessArgs()).code());
+        assertEquals("invalid_region",act(Map.of("op","begin","revision","r","count",2)).code());
+        context.put("creative","true");
+        assertEquals("invalid_region",act(sourceLessArgs()).code());
+        context.put("creative",true);terrain.remove(source);
+        var p=preview(sourceLessArgs());
+        assertTrue(p.containsKey("source"));assertNull(p.get("source"));
+        assertEquals("85b0238ab5de99697652d792369a8d2f046ceffd22af9c133d3f8b46e4d7c01e",p.get("digest"));
+        assertEquals("authority_revoked",act(Map.of("op","consume","approval","forged","digest",p.get("digest"))).code());
+        var lease=consume(p);assertNull(lease.get("source"));
+        String id=(String)lease.get("lease");
+        assertTrue(previews.valid("body",id));
+        for(String op:List.of("mc.take","mc.store","mc.view_container")) {
+            assertFalse(previews.permits(new Action("chest",op,"body",10,
+                    Map.of("x",0,"y",78,"z",0,"item","minecraft:oak_planks","count",1),Map.of(),id)));
+        }
+        assertTrue(previews.permits(new Action("place","mc.place","body",10,
+                Map.of("x",0,"y",78,"z",0,"block","minecraft:oak_planks"),Map.of(),id)));
+        context.put("creative",false);
+        assertFalse(previews.valid("body",id));
+        assertEquals("authority_revoked",act(Map.of("op","check","lease",id,"digest",lease.get("digest"))).code());
+    }
+
+    @Test void creativeSourceBearingDigestIsUnchangedButNoChestIsRequired() {
+        context.put("creative",true);terrain.remove(source);
+        var p=show();
+        assertEquals("fc3d2d48944a5cfd4023eb9af333ef6d859bf8fb957e686981cad746d18b302f",p.get("digest"));
+        assertEquals(Map.of("x",-6,"y",78,"z",7),consume(p).get("source"));
+    }
+
+    @Test void creativeStillRequiresClaimAndFreshWorldSupport() {
+        context.put("creative",true);terrain.remove(source);
+        unclaimed.add(cells.getFirst().pos());
+        assertEquals("invalid_region",act(sourceLessArgs()).code());
+        unclaimed.clear();terrain.clear();
+        var p=preview(sourceLessArgs());command(p,"confirm");
+        assertEquals("draft",status().get("state"));
+        terrain.put(new Pos(0,77,0),Material.STONE);command(p,"confirm");var grant=status();
+        terrain.clear();
+        assertEquals("no_support",act(Map.of("op","consume","approval",grant.get("approval"),"digest",grant.get("digest"))).code());
+    }
+
+    @Test void sourceLessEditsRevokeApprovalAndRemainNullable() {
+        context.put("creative",true);
+        var p=preview(sourceLessArgs());command(p,"confirm");
+        command(p,"move","0","1","0");
+        p=status();assertEquals("draft",p.get("state"));assertNull(p.get("source"));
+        command(p,"rotate","1");p=status();assertNull(p.get("source"));
+        command(p,"scale","2");p=status();assertEquals(16,p.get("count"));assertNull(p.get("source"));
+    }
+
+    @Test void sourceLessUploadRetainsNullThroughAppendCommitAndRejectsCapabilityLoss() {
+        context.put("creative",true);
+        var u=preview(Map.of("op","begin","revision","support-v1","count",2));
+        assertTrue(u.containsKey("source"));assertNull(u.get("source"));assertTrue(displays.isEmpty());
+        var placements=sourceLessArgs().get("placements");
+        var appended=preview(Map.of("op","append","upload",u.get("upload"),"offset",0,"placements",placements));
+        assertNull(appended.get("source"));assertTrue(displays.isEmpty());
+        var p=preview(Map.of("op","commit","upload",u.get("upload")));
+        assertNull(p.get("source"));
+        assertEquals("85b0238ab5de99697652d792369a8d2f046ceffd22af9c133d3f8b46e4d7c01e",p.get("digest"));
+        consume(p);previews.cancel("body");
+        u=preview(Map.of("op","begin","revision","r","count",2));
+        context.clear();
+        assertEquals("invalid_region",act(Map.of("op","append","upload",u.get("upload"),"offset",0,"placements",placements)).code());
+        previews.tick();assertEquals("authority_revoked",act(Map.of("op","status")).code());
+    }
+
+    @Test void sourceLessOrderIsBottomUpNearestFirstFromZeroWithDeterministicTies() {
+        context.put("creative",true);
+        List<Map<String,Object>> input=List.of(
+                Map.of("x",0,"y",79,"z",0,"block","minecraft:stone"),
+                Map.of("x",2,"y",78,"z",0,"block","minecraft:stone"),
+                Map.of("x",0,"y",78,"z",2,"block","minecraft:stone"),
+                Map.of("x",-2,"y",78,"z",0,"block","minecraft:stone"),
+                Map.of("x",0,"y",78,"z",-2,"block","minecraft:stone"));
+        var p=preview(Map.of("op","show","revision","order","placements",input));
+        assertEquals(List.of(input.get(3),input.get(4),input.get(1),input.get(2),input.get(0)),p.get("cells"));
+    }
 
     @Test void scopedCancellationAfterNativeStopProvesAbsenceAndPreservesSuccessor() {
         var first = show();command(first,"confirm");var grant = status();

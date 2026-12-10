@@ -7,10 +7,11 @@ import {validBuildContext} from '../../minds/core/build-access.js';
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===[...keys].sort().join(',');
 export const BUILD_OPS=Object.freeze(['mc.query','mc.goto','mc.view_container','mc.take','mc.store','mc.place','mc.stop','mc.reply']);
 const fail=code=>Object.assign(Error(code),{code});
-export function buildRequest(args) {
+export function buildRequest(args,capabilities={}) {
+  const creative=capabilities.creative===true;
   if(!args||!['placements','design'].some(k=>Object.hasOwn(args,k)))throw fail('invalid');
   const form=Object.hasOwn(args,'design')?'design':'placements';
-  if(!exact(args,['source',form,'approval']))throw fail('invalid');
+  if(!exact(args,['source',form,'approval']) && !(creative&&exact(args,[form,'approval'])))throw fail('invalid');
   if(typeof args.approval!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(args.approval))throw fail('invalid');
   let placements=args.placements,revision=null;
   if(form==='design') {
@@ -25,11 +26,11 @@ export function buildRequest(args) {
     });
   }
   if(!Array.isArray(placements)||placements.length>4096)throw fail('invalid');
-  try{placements=expandBuild({source:args.source,placements}).map(p=>({...cell(p),block:p.block}));}catch{throw fail('invalid');}
-  const source=cell(args.source);
+  try{placements=expandBuild({...('source' in args?{source:args.source}:{}),placements},{creative}).map(p=>({...cell(p),block:p.block}));}catch{throw fail('invalid');}
+  const source=args.source==null?null:cell(args.source);
   // Preview approval identity is canonical, not the controller's travel route.
   // Keep the installed Java preview's stable bottom-up/squared-nearest order.
-  const pending=[...placements]; placements=[]; let at=source;
+  const pending=[...placements]; placements=[]; let at=source??{x:0,y:0,z:0};
   const distance=p=>(p.x-at.x)**2+(p.y-at.y)**2+(p.z-at.z)**2;
   while(pending.length) {
     pending.sort((a,b)=>a.y-b.y||distance(a)-distance(b)||a.x-b.x||a.z-b.z);

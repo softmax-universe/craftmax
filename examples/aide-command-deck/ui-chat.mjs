@@ -1,0 +1,48 @@
+// Chat markup, safe Markdown rendering, action chips and composer events.
+// Pure source fragments: ui.mjs composes scripts in one browser IIFE.
+// Browser names resolve in that shared scope, not in this server module.
+
+export const chatHTML = String.raw`  <section id="panel-chat" class="panel" role="tabpanel" aria-labelledby="tab-chat">
+    <section id="introspection" aria-label="Live introspection" hidden><h2>Introspection</h2><p class="muted">Visible summaries and recorded tool activity, not private reasoning. Tool completion is not proof of Minecraft success.</p><div id="introspection-feed"></div></section>
+    <div id="chat-list" role="log" aria-live="polite"></div>
+    <form id="chat-form" class="composer">
+      <label for="chat-input">Message Speaker</label>
+      <textarea id="chat-input" placeholder="Ask your helper…" aria-describedby="chat-hint"></textarea>
+      <div class="row spread"><small id="chat-hint">Enter send · Shift Enter newline</small><div class="row"><button id="cancel" type="button">Cancel</button><button id="send" class="primary" type="submit">Send</button></div></div>
+      <div class="voice-bar"><label for="voice-mode">Voice</label><select id="voice-mode"><option value="off" selected>Off</option><option value="ptt">PTT</option><option value="duplex">Duplex</option></select><button id="voice-record" type="button" aria-label="Hold to talk" aria-pressed="false" aria-describedby="voice-status">Hold to talk · V</button><button id="voice-mic-mute" type="button" aria-pressed="false" aria-keyshortcuts="M" aria-describedby="voice-status" disabled>Mic Mute · M</button><label><input id="voice-wake-word" type="checkbox"> Wake word (Pip) · Duplex only</label><button id="voice-mute" type="button" aria-pressed="true">TTS muted</button><label for="voice-level">Mic</label><meter id="voice-level" min="0" max="1" value="0">0</meter><small id="voice-barge" role="status" data-active="false">Helper jobs unaffected</small></div>
+      <div id="voice-status" class="notice" role="status" aria-live="polite"></div>
+      <div id="chat-notice" class="notice" role="status"></div>
+    </form>
+  </section>
+`;
+
+export const markdownScript = String.raw`  // Tiny deliberately non-HTML Markdown subset; every token becomes a text node.
+  function inlineMarkdown(target, source) { const pattern = /(\*\*([^*\n]+)\*\*|\x60([^\x60\n]+)\x60|\bmc\.[a-z_][a-z0-9_.]*)/gi; let start = 0;
+  for (const match of source.matchAll(pattern)) { if (match.index > start) target.append(document.createTextNode(source.slice(start, match.index))); const token = match[2] ? make('strong', match[2]) : match[3] ? make('code', match[3]) : make('span', match[0], 'mc-chip');
+  target.append(token); start = match.index + match[0].length; } if (start < source.length) target.append(document.createTextNode(source.slice(start)));
+  } function markdown(value) { const root = make('div', undefined, 'markdown');
+  let fence = null, code = [], group = null; for (const line of text(value).split('\n')) { if (/^\s*\x60{3}/.test(line)) {
+  if (fence) { fence.append(make('code', code.join('\n'))); root.append(fence); fence = null; code = []; } else { fence = make('pre'); group = null; } continue;
+  } if (fence) { code.push(line); continue; } const bullet = line.match(/^\s*(?:[-*+] |\d+\. )(.*)$/);
+  if (bullet) { if (!group) { group = make('ul'); root.append(group); } const item = make('li'); inlineMarkdown(item, bullet[1]); group.append(item);
+  } else { group = null; const p = make('p'); inlineMarkdown(p, line); root.append(p); } } if (fence) { fence.append(make('code', code.join('\n'))); root.append(fence); }
+  return root; } `;
+
+export const chatScript = String.raw`  function renderChat() { const target = $('chat-list'); const nearBottom = (target.scrollHeight - target.scrollTop - target.clientHeight) < 80; rememberDetails(target); target.replaceChildren(); const stamp = item => { const value = item.time ?? item.at; const n = new Date(value).getTime(); return Number.isFinite(n) ? n : 0; };
+  const chat = [...list(overview.chat)].sort((a, b) => Number.isFinite(a.seq) && Number.isFinite(b.seq) ? a.seq - b.seq : stamp(a) - stamp(b)); const unlinked = [...actions.values()].filter(action => !chat.some(message => action.message_id !== undefined && message.id === action.message_id)).sort((a,b) => stamp(a) - stamp(b)); if (!chat.length && !actions.size) empty(target, 'Ready for a conversation. No messages reported yet.');
+  for (const message of chat) { while (unlinked.length && stamp(unlinked[0]) <= stamp(message)) target.append(actionChip(unlinked.shift())); const row = make('article', undefined, 'entry bubble ' + (message.role === 'user' ? 'user' : 'cogent'));
+  const header = make('header'); header.append(make('strong', message.role), make('small', time(message.time ?? message.at))); row.append(header, markdown(message.text)); target.append(row);
+  for (const action of actions.values()) { if (action.message_id !== undefined && action.message_id === message.id) row.append(actionChip(action)); }
+  } for (const action of unlinked) target.append(actionChip(action)); if (nearBottom) target.scrollTop = target.scrollHeight; }
+  function actionChip(action) { const state = action.status ?? 'unknown'; const chip = details(text(action.direction) + ' · ' + text(action.op) + ' · ' + text(state) + (action.code !== undefined ? ' · ' + text(action.code) : '') + (action.latency_ms !== undefined ? ' · ' + text(action.latency_ms) + 'ms' : ''), action, 'action:' + action.id);
+  chip.className = 'action' + (['rejected','failed','stuck','cancelled'].includes(state) ? ' bad' : ''); chip.title = action.note ?? ''; return chip; }
+`;
+
+export const chatEventsScript = String.raw`$('chat-form').addEventListener('submit', async event => { event.preventDefault();
+  const input = $('chat-input'); const message = input.value.trim(); if (!message || inFlight) return; inFlight = true; $('send').disabled = true; $('chat-notice').textContent = 'Sending…';
+  voice.interrupt(); try { await post('/api/chat', {text:message}); if (input.value.trim() === message) input.value = '';
+  $('chat-notice').textContent = 'Accepted. Waiting for streamed updates.'; } catch (error) { $('chat-notice').textContent = error.message; localError('Chat request failed', error.message); } finally { inFlight = false; $('send').disabled = false; }
+  }); $('chat-input').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('chat-form').requestSubmit(); }
+  }); $('cancel').addEventListener('click', async () => { $('cancel').disabled = true;
+  voice.interrupt(); try { await post('/api/cancel', {}); $('chat-notice').textContent = 'Cancel requested. Waiting for streamed outcome.'; } catch (error) { $('chat-notice').textContent = error.message; localError('Cancel request failed', error.message); } finally { $('cancel').disabled = false; }
+  }); `;
