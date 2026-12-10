@@ -1,5 +1,5 @@
 # Worker notes
-- Deck learning: `connector/skill-controller.README.md`; typed routes, ≤3 cleanup-gated live trials, digest-bound reuse. Query receipt sequence gates fresh state; Stop uses emergency admission. `connector/test/skill-*.test.mjs` is synthetic/loopback, not Paper. Never replay unknown outcomes; failed exact-cell rollback retires.
+- Deck routes: `connector/skill-controller.README.md`; ≤3 cleanup-gated trials, receipt-ordered state, digest-bound reuse. Unknown/failed rollback retires. Node tests≠Paper; general synthesis remains unqualified.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
