@@ -296,7 +296,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private List<String> advertisedOps(Body body) {
         List<String> ops = new ArrayList<>(OPS);
         ops.add("mc.preview");
-        for (String op : List.of("mc.clear_area", "mc.fill_area", "mc.blueprint", "mc.collect", "mc.torch", "mc.harvest", "mc.till_sow", "mc.explore", "mc.craft", "mc.smelt"))
+        for (String op : List.of("mc.interact", "mc.clear_area", "mc.fill_area", "mc.blueprint", "mc.collect", "mc.torch", "mc.harvest", "mc.till_sow", "mc.explore", "mc.craft", "mc.smelt"))
             if ((!op.equals("mc.till_sow") || body.walker()) && plugin.getConfig().getBoolean("optional-acts." + op.substring(3), false)) ops.add(op);
         return List.copyOf(ops);
     }

@@ -1,0 +1,2 @@
+[repopt doctor] FAIL — 150 checks passed (softmax-universe/craftmax)
+  ERROR: Probe `regression_fast_tier` failed (exit 1)

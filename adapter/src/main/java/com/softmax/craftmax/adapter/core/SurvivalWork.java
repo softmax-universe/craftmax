@@ -6,7 +6,7 @@ import java.util.function.BooleanSupplier;
 
 /** Optional body mechanics; host ports own protection, inventory and visible world reads. */
 public final class SurvivalWork {
-    public static final Set<String> OPS = Set.of("mc.torch", "mc.harvest", "mc.till_sow", "mc.explore");
+    public static final Set<String> OPS = Set.of("mc.interact", "mc.torch", "mc.harvest", "mc.till_sow", "mc.explore");
     public interface Port {
         /** Must check active before reads/effects and again after every protection callback. */
         Result commit(Action action, BooleanSupplier active);

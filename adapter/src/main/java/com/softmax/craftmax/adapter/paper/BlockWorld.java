@@ -22,6 +22,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     private static final List<BlockFace> FACES = List.of(
         BlockFace.DOWN, BlockFace.UP, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST);
     private final Set<Location> recentTargets = new LinkedHashSet<>();
+    private InteractWorld interactions;
     private final AdapterPlugin plugin;
     private final Mob entity;
     private final HelperInventory inventory;
@@ -438,6 +439,12 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         return a==survivalAction && a.op().equals("mc.harvest") ? Map.of("changed",survivalHarvested,"replanted",survivalReplanted) : Map.of();
     }
     public Result commit(Action a,BooleanSupplier active) {
+        if(a.op().equals("mc.interact")) {
+            if(!plugin.getConfig().getBoolean("optional-acts.interact",false)) return survivalRefusal("unsupported");
+            if(interactions==null) interactions=new InteractWorld(this::observeCheck,this::at,owner,this::creative,
+                event->Bukkit.getPluginManager().callEvent(event),()->(long)Bukkit.getCurrentTick());
+            return interactions.commit(a,active);
+        }
         survivalAction=a; survivalHarvested=0; survivalReplanted=0;
         if(!active.getAsBoolean()) return null;
         if(a.op().equals("mc.torch")) {
