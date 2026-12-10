@@ -67,6 +67,27 @@ function setup(t) {
   return {c,m,start};
 }
 
+test('settled clear emits exactly one terminal event for each outcome; Stop intent alone never emits',async t=>{
+  for(const expected of ['done','failed','cancelled','stopped']) {
+    const c=new Fake(),ended=[],m=new AreaClears(c,e=>ended.push(e));c.appear();t.after(()=>m.close());
+    const held=deferred(),barrier=deferred();
+    if(expected!=='done')c.handler=a=>a.op==='mc.stop'?barrier.promise:expected==='failed'?adapter(a,{status:'rejected',code:'not_in_claim',evidence:{}}):held.promise;
+    const job=m.start(envelope({max:pos(0,1,0)}));
+    await until(()=>c.calls.length>0);
+    if(expected==='cancelled')void m.stop(body);
+    if(expected==='stopped')c.emit('notification',{server:'s',message:{method:'body.stopped',params:{body,data:{reason:'owner_stop',stop_epoch:'next'}}}});
+    if(expected!=='done') {
+      await until(()=>c.calls.some(a=>a.op==='mc.stop'));
+      assert.equal(ended.length,0,'unconfirmed stop is not terminal settlement');
+      barrier.resolve(adapter(c.calls.find(a=>a.op==='mc.stop'),stopResult));
+    }
+    await until(()=>ended.length===1);
+    assert.equal(ended[0].status,expected);assert.equal(ended[0].job_id,job.job_id);assert.equal(ended[0].kind,'clear');
+    await m.stop(body);m.status({body,job_id:job.job_id});held.resolve({source:'local'});await delay(5);
+    assert.equal(ended.length,1);
+  }
+});
+
 test('native owner Stop retains its current cancelled child prefix without reviving work',async t=>{
   const {c,start}=setup(t),held=deferred();c.handler=a=>a.op==='mc.stop'?adapter(a,stopResult):held.promise;
   const {status}=start({min:pos(0,1,0),max:pos(19,10,19)});await until(()=>c.calls.length===1);
