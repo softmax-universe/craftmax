@@ -11,6 +11,7 @@ import { chatHTML, markdownScript, chatScript, chatEventsScript } from './ui-cha
 import { runningHTML, runningScript } from './ui-running.mjs';
 import { messagesHTML, errorsScript, messagesScript, messageEventsScript } from './ui-messages.mjs';
 import { domScript, detailsScript } from './ui-dom.mjs';
+import { modelsHTML, modelsStyles, modelsScript } from './ui-models.mjs';
 export const sidecarHTML = String.raw`<!doctype html>
 <html lang="en">
 <head>
@@ -19,7 +20,7 @@ export const sidecarHTML = String.raw`<!doctype html>
   <meta name="color-scheme" content="dark">
   <title>CraftMax · Command Deck</title>
   <style>
-${styles}  </style>
+${styles}${modelsStyles}  </style>
 </head>
 <body>
 <main class="sidecar">
@@ -29,8 +30,9 @@ ${loopsHTML}  <nav role="tablist" aria-label="Sidecar views">
     <button id="tab-running" role="tab" aria-selected="false" aria-controls="panel-running" data-tab="running" tabindex="-1">Running</button>
     <button id="tab-messages" role="tab" aria-selected="false" aria-controls="panel-messages" data-tab="messages" tabindex="-1">Messages</button>
     <button id="tab-errors" role="tab" aria-selected="false" aria-controls="panel-errors" data-tab="errors" tabindex="-1">Errors <span id="error-badge" class="badge"></span></button>
+    <button id="tab-settings" role="tab" aria-selected="false" aria-controls="panel-settings" data-tab="settings" tabindex="-1">Settings</button>
   </nav>
-${missionHTML}${chatHTML}${runningHTML}${messagesHTML}  </div>
+${missionHTML}${chatHTML}${runningHTML}${messagesHTML}${modelsHTML}  </div>
 </main>
 <script>
   (function () { 'use strict'; const $ = id => document.getElementById(id);
@@ -47,8 +49,8 @@ ${missionHTML}${chatHTML}${runningHTML}${messagesHTML}  </div>
 ${[
   domScript, markdownScript, detailsScript,
   telemetryScript, identityScript, errorsScript,
-  chatScript, runningScript, messagesScript, diagnosticsScript,
-].join('')}  function renderAll() { renderIdentity(); renderChat(); renderRunning(); renderMessages(); renderErrors(); updateBadge(); } function ingest(event, type) { const payload = JSON.parse(event.data);
+  chatScript, runningScript, messagesScript, diagnosticsScript, modelsScript,
+].join('')}  function renderAll() { renderIdentity(); renderModels(); renderChat(); renderRunning(); renderMessages(); renderErrors(); updateBadge(); } function ingest(event, type) { const payload = JSON.parse(event.data);
   return payload && typeof payload === 'object' && payload.type && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload : {id:event.lastEventId || undefined, type, time:undefined, data:payload}; }
   function snapshot(event) { try { const entry = ingest(event, 'snapshot');
   overview = object(entry.data); voice.seed(overview.chat); messages = list(overview.recent_events).slice(-LIMIT); seen = new Set(messages.filter(item => item.id !== undefined).map(item => String(item.id)));
@@ -64,13 +66,14 @@ ${[
       // Keep replay protection bounded along with the visible event buffer.
   if (seen.size > LIMIT * 4) seen = new Set(messages.filter(item => item.id !== undefined).map(item => String(item.id))); messages.push(entry); messages = messages.slice(-LIMIT); lastEventAt = Date.now(); const data = object(entry.data);
   switch (entry.type) { case 'state.update': if (data.status !== undefined) overview.status = {...object(overview.status), ...object(data.status)};
-  for (const key of ['bodies','state']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; if (data.state !== undefined && selectedState().inventory !== undefined) inventoryReading = null; renderIdentity(); renderRunning(); break;
+  for (const key of ['bodies','state']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; if (data.state !== undefined && selectedState().inventory !== undefined) inventoryReading = null; renderIdentity(); renderModels(); renderRunning(); break;
   case 'coglet.status': { const items = list(overview.coglets).filter(item => item.name !== data.name); overview.coglets = [...items, data]; renderRunning(); break;
   } case 'task.update': for (const key of ['tasks','goals']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; renderRunning(); break; case 'chat.message': {
   const chat = list(overview.chat); const index = chat.findIndex(item => data.id !== undefined && item.id === data.id); if (index < 0) chat.push(data); else chat[index] = data;
   overview.chat = chat.slice(-LIMIT); renderChat(); voice.reply(data); break; } case 'action.start': case 'action.result': recordAction(entry); renderChat(); break;
   case 'error': addError(entry); break; } if (!paused) renderMessages();
   } catch (error) { localError('Could not read ' + type + ' event', error.message); } } function openTab(name) {
+  if(name === 'settings')loadModels();
   activeTab = name; for (const tab of document.querySelectorAll('[data-tab]')) { const selected = tab.dataset.tab === name;
   tab.setAttribute('aria-selected', String(selected)); tab.tabIndex = selected ? 0 : -1; $('panel-' + tab.dataset.tab).hidden = !selected; }
   if (name === 'errors') { for (const entry of errors) readErrors.add(errorKey(entry)); updateBadge(); } } for (const tab of document.querySelectorAll('[data-tab]')) {

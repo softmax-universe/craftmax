@@ -16,6 +16,7 @@ import { factorySnapshot } from './factory.mjs';
 import { deckControls } from './controls.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
+import { modelSettings } from './model-settings.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
 
 export async function launch(env = process.env) {
@@ -28,7 +29,7 @@ export async function launch(env = process.env) {
   const sidecar = new Sidecar();
   const workspace = randomUUID(), token = randomUUID();
   const privateDir = mkdtempSync(join(tmpdir(),'craftmax-deck-'));
-  let handler, controller, bridge, relay, refreshTimer, hud;
+  let handler, controller, bridge, relay, refreshTimer, hud, settings;
   const syncHud = () => {
     if(bridge?.ready && bridge.connector.routes.has(body) && bridge.bodies.get(body)?.owner?.player === owner) hud?.syncHud(sidecar.view);
     else hud?.invalidate();
@@ -53,7 +54,7 @@ export async function launch(env = process.env) {
   if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw Error('Invalid COMMAND_DECK_PORT');
   let closing;
   const close = () => closing ??= (async() => {
-    clearInterval(refreshTimer);await hud?.close();sidecar.close();bridge?.stop();controller?.stop();relay?.close();
+    clearInterval(refreshTimer);await hud?.close();sidecar.close();bridge?.stop();controller?.stop();settings?.close();relay?.close();
     server.closeAllConnections();await new Promise(resolve => server.close(resolve));
     rmSync(privateDir,{recursive:true,force:true});
   })();
@@ -71,14 +72,15 @@ export async function launch(env = process.env) {
           owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:replyModeForClass(metadata?.owner?.data_class)}};
       }}});
     bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner});
-    const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
+    settings = modelSettings({directory,env,sidecar,controller:()=>controller});
+    const controls = deckControls({sidecar,relay,connector,bridge,body,owner,settings});
     handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,voice:configuredVoice(env),
       getState:()=>sidecar.snapshot().state,getTasks:()=>sidecar.snapshot().tasks,
       selectHelper:requested=>{if(requested!==body)throw Error('This deck is host-pinned; restart with another CRAFTMAX_BODY');return {body};}});
     const { Controller } = await import(pathToFileURL(join(harness,'controller/controller.ts')));
     const before = process.env.AIDE_BOOTSTRAP;
     const observe = observeController(sidecar);
-    try {process.env.AIDE_BOOTSTRAP = bootstrap;controller = new Controller(directory,event=>{observe(event);syncHud();});}
+    try {process.env.AIDE_BOOTSTRAP = bootstrap;controller = new Controller(directory,event=>{settings.observe(event);observe(event);syncHud();});}
     finally {if(before===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=before;}
     // Relay credentialSource reads the private bootstrap on reconnect; never overwrite the user's file.
     bridge.on('status', status=>{syncHud();if(status.state==='ready')controls.history().then(syncHud).catch(e=>sidecar.error({message:e.message}));});
@@ -89,7 +91,7 @@ export async function launch(env = process.env) {
       try {
         const live = bridge.ready && connector.routes.has(body);
         sidecar.emit('state.update',{status:{...sidecar.view.status,body,connected:!!live,mode:'aide2',
-          adapter:env.ADAPTER_URL ?? 'local Paper',speaker_model:env.AIDE_SPEAKER_MODEL ?? 'workspace configured',factory_model:env.AIDE_PI_MODEL ?? 'workspace configured'},
+          adapter:env.ADAPTER_URL ?? 'local Paper',...settings.get()},
           bodies:live?[...bridge.bodies.values()]:[],state:controls.projectState()});
         sidecar.emit('task.update',existsSync(join(directory,'data/factory/orchestrator/orchestrator.sqlite')) ? await factorySnapshot(directory) : {tasks:[],goals:[]});
         syncHud();

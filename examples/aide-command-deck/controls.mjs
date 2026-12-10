@@ -1,7 +1,7 @@
 // Trusted host-pinned controls. Admission is not world success; receipts stream separately.
 import { randomUUID } from 'node:crypto';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
-export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
+export function deckControls({sidecar,relay,connector,bridge,body,owner,settings}) {
   let inventory;
   const live = () => {
     if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('Pinned helper/owner is not live');
@@ -22,6 +22,8 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
   };
   return {
     projectState,
+    getSettings:()=>settings.get(),
+    applySettings:value=>settings.apply(value),
     chat:text=>admit('chat.send',{text,context:{body,owner}}),
     cancel:()=>admit('chat.cancel',{}),
     history:async()=>{

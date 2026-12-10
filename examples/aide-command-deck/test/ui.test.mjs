@@ -52,7 +52,7 @@ function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
     close(){this.readyState=2;}
   }
   const media={matches:mobile,addEventListener(name,fn){this.change=fn;}};
-  const context={document,EventSource,window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options)=>{calls.push({path,...options,body:JSON.parse(options.body)});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
+  const context={document,EventSource,window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options={})=>{calls.push({path,...options,body:options.body?JSON.parse(options.body):undefined});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
   context.Date=class extends Date { static now() { return now; } };
   vm.runInNewContext(script,context,{timeout:1000});
   return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
@@ -333,7 +333,7 @@ test('each production module is under 1000 physical lines; no HTML injection API
 test('focused UI modules are dependency-free strings embedded exactly once',async()=>{
   const directory=new URL('../',import.meta.url);
   const modules=readdirSync(directory).filter(name=>/^ui-.+\.mjs$/.test(name)).sort();
-  assert.deepEqual(modules,['ui-chat.mjs','ui-dom.mjs','ui-messages.mjs','ui-running.mjs','ui-settings.mjs','ui-styles.mjs','ui-telemetry.mjs']);
+  assert.deepEqual(modules,['ui-chat.mjs','ui-dom.mjs','ui-messages.mjs','ui-models.mjs','ui-running.mjs','ui-settings.mjs','ui-styles.mjs','ui-telemetry.mjs']);
   for(const name of modules) {
     const url=new URL(name,directory), source=readFileSync(url,'utf8');
     assert.doesNotMatch(source,/\bimport\b\s*(?:[({*'"\w]|\()/,name+' must have no runtime dependencies');
@@ -343,4 +343,35 @@ test('focused UI modules are dependency-free strings embedded exactly once',asyn
       assert.equal(html.split(fragment).length-1,1,name+':'+key+' must be composed exactly once');
     }
   }
+});
+
+test('Settings loads, applies custom models and synchronizes telemetry without clobbering edits',async()=>{
+  const initial={speaker_model:'openrouter/anthropic/claude-haiku-4.5',factory_model:'local/custom',speaker_thinking:'low'};
+  const boot=fixture();boot.status={...boot.status,...initial};
+  const h=harness({boot,fetcher:async(path,options)=>({ok:true,text:async()=>JSON.stringify(options.method==='POST'?JSON.parse(options.body):initial)})});
+  assert.equal(h.$('speaker-model-preset').value,initial.speaker_model);
+  assert.equal(h.$('factory-model-preset').value,'custom');assert.equal(h.$('factory-model-custom').hidden,false);
+  await h.$('tab-settings').fire('click');await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.$('panel-settings').hidden,false);assert.equal(h.calls[0].path,'/api/settings');
+  h.$('speaker-model-preset').value='custom';await h.$('speaker-model-preset').fire('change');
+  h.$('speaker-model-custom').value='vendor/new';await h.$('speaker-model-custom').fire('input');
+  h.$('speaker-thinking').value='medium';await h.$('speaker-thinking').fire('change');
+  h.event('state.update',{status:initial},'models');assert.equal(h.$('speaker-model-custom').value,'vendor/new');
+  await h.$('model-settings').fire('submit');
+  assert.deepEqual(h.calls.at(-1).body,{...initial,speaker_model:'vendor/new',speaker_thinking:'medium'});
+  assert.match(h.$('settings-status').textContent,/Models applied/);
+  assert.match(h.$('speaker-status').textContent,/Speaker · vendor\/new/);
+  assert.match(h.$('factory-status').textContent,/Factory · local\/custom/);
+  assert.equal(h.$('settings-apply').disabled,false);
+  h.event('state.update',{status:{...initial,factory_model:'other/model'}},'updated');
+  assert.equal(h.$('factory-model-custom').value,'other/model');
+});
+test('Settings rejects blank models locally and retains edits on server refusal',async()=>{
+  const h=harness({fetcher:async()=>({ok:false,text:async()=>JSON.stringify({error:'Wait for Speaker and Factory work to finish'})})});
+  h.$('speaker-model-preset').value='custom';await h.$('speaker-model-preset').fire('change');
+  h.$('speaker-model-custom').value='   ';await h.$('model-settings').fire('submit');
+  assert.equal(h.calls.length,0);assert.match(h.$('settings-status').textContent,/nonempty/);
+  h.$('speaker-model-custom').value='custom/model';h.$('factory-model-preset').value='factory/model';h.$('speaker-thinking').value='off';
+  await h.$('model-settings').fire('submit');assert.match(h.$('settings-status').textContent,/Not applied: Wait/);
+  assert.equal(h.$('speaker-model-custom').value,'custom/model');assert.equal(h.$('settings-apply').disabled,false);
 });
