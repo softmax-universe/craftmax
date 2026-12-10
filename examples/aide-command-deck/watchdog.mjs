@@ -69,8 +69,8 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     history.receipts.push(progressEvidence(data.receipt));history.receipts=history.receipts.slice(-30);
     while(histories.size>200)histories.delete(histories.keys().next().value);
   }
-  sidecar.emit=function(type,data) {
-    const result=original.call(this,type,data);
+  sidecar.emit=function(type,data,...authority) {
+    const result=original.call(this,type,data,...authority);
     if(type==='task.update' || type==='state.update' && Object.hasOwn(data,'goals'))reconcileGoals();
     observe(type,data);return result;
   };
