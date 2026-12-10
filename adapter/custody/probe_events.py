@@ -68,7 +68,8 @@ def ordinary_result(owned_state, seconds):
     if " retainedOriginal=true productionQualified=false components=" not in lines[0]:
         raise AssertionError("ordinary diagnostic did not retain original storage")
     server = owned_state / "paper/versions/1.21.8/paper-1.21.8.jar"
-    actual = hashlib.file_digest(server.open("rb"), "sha256").hexdigest()
+    with server.open("rb") as stream:
+        actual = hashlib.file_digest(stream, "sha256").hexdigest()
     if actual != SERVER_SHA:
         raise AssertionError("unexpected server bytes: " + actual)
     return {"result": "ordinary-item-diagnostic-not-qualification", "productionGrants": False,

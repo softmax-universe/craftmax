@@ -138,6 +138,25 @@ by this fixture. Reporter success now requires the exact name census;
 checks missing, duplicate, malformed, extra and wrong-state observations offline.
 All reports retain their actual consumed source hashes, never hash-only refreshes.
 
+### Original ordinary-stack refusal diagnosis (NOT qualification)
+
+`python3 adapter/custody/probe_events.py --native --ordinary-item --prewarm --probe-seconds 90 --output <report>`
+constructs a real native STONE stack and attempts its complete original graph,
+without stripping or replacing its component prototype, patch or backlinks.
+The diagnostic never acquires a lease and cannot grant production custody.
+`evidence/native-ordinary-item-refusal-paper.json` records the actual first refusal:
+`unknown component key or null value: BREAK_SOUND`. The original component census
+also includes unsupported `LORE`; the first failure depends on backing-slot order.
+The retained native holder is `net.minecraft.core.Holder$Reference`, not a
+SoundEvent leaf. Supporting only the value while dropping owner, tags, key or
+other interpretation edges would silently narrow the closure and is forbidden.
+The next repair must handle the original holder and its complete bounded
+interpretation or keep refusing; it must not delete BREAK_SOUND or whitelist it.
+This diagnostic verifies original identities and backing entries are unchanged,
+records consumed source/server hashes, and verifies all owned ports close.
+`PROJECTED_NOT_QUALIFIED`, if ever reached, is still not a grant/commit/resume test.
+Production grants and equipment/world denial remain unchanged.
+
 ### Original rarity interpretation (partial qualification)
 
 `PaperRarityPlan` joins pinned vanilla rarity/color instance fields, inherited
