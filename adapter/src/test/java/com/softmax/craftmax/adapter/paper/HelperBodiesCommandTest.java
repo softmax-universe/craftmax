@@ -196,6 +196,7 @@ class HelperBodiesCommandTest {
                 // A join may publish state when the cadence interval elapses.
                 // Model a real joined player rather than relying on publication being skipped.
                 when(replacement.getWorld()).thenReturn(world);when(replacement.getLocation()).thenReturn(new Location(world,0,78,0));
+                when(replacement.getEyeLocation()).thenReturn(new Location(world,0,79.62,0));
                 bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(replacement);
                 Object body=((Map<?,?>)field(helpers,"bodies")).values().iterator().next();
                 ((com.softmax.craftmax.adapter.core.StateCadence)field(body,"stateCadence")).reset();
