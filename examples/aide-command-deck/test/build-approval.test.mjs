@@ -12,7 +12,7 @@ function fixture(env={CRAFTMAX_AUTO_APPROVE_BUILD:'1'}) {
   const body='h_12345678',owner='p_12345678',route={server:'paper',capabilities:{ops:BUILD_OPS}};
   const connector=Object.assign(new EventEmitter(),{routes:new Map([[body,route]])});
   const metadata={owner:{player:owner},capabilities:{moves:'fly',inventory_stacks:1}};
-  const bridge={ready:true,epoch:1,bodies:new Map([[body,metadata]]),states:new Map([[body,{data:{pos:{x:0.5,y:64,z:0},owner:{player:owner,online:true,stop_epoch:'epoch-1'}}}]])};
+  const bridge={ready:true,epoch:1,bodies:new Map([[body,metadata]]),states:new Map([[body,{data:{pos:{x:0.5,y:64,z:0},owner:{player:owner,online:true,stop_epoch:'epoch-1',presence_epoch:'presence-1'}}}]])};
   const request=buildRequest({approval:'local-auto',source:{x:0,y:64,z:2},placements:[{x:2,y:64,z:0,block:'minecraft:stone'}]});
   const approve=localBuildApproval({env,body,owner,connector,getBridge:()=>bridge});
   return {body,owner,route,connector,metadata,bridge,request,approve,start:()=>approve({body,request,route})};
@@ -36,6 +36,7 @@ test('lease pins owner/body/route/session/Stop epoch and never resurrects',()=>{
     f=>f.metadata.owner.player='p_other', f=>f.bridge.states.get(f.body).data.owner.online=false,
     f=>f.bridge.states.get(f.body).data.owner.player='p_other',
     f=>f.bridge.states.get(f.body).data.owner.stop_epoch='epoch-2',
+    f=>f.bridge.states.get(f.body).data.owner.presence_epoch='presence-2',
     f=>f.bridge.bodies.set(f.body,{...f.metadata}),
   ]) {
     const f=fixture(),lease=f.start();assert.equal(lease.valid(),true);
@@ -45,6 +46,52 @@ test('lease pins owner/body/route/session/Stop epoch and never resurrects',()=>{
   }
   const f=fixture();assert.equal(f.approve({body:'h_other',request:f.request,route:f.route}),null);
   f.request.approval='invented';assert.equal(f.start(),null);
+});
+
+test('presence epoch is required and coalesced online notifications permanently revoke consent',()=>{
+  for(const presence of [undefined,'',1]) {
+    const f=fixture();f.bridge.states.get(f.body).data.owner.presence_epoch=presence;
+    assert.equal(f.start(),null);
+  }
+  const f=fixture(),lease=f.start(),data=structuredClone(f.bridge.states.get(f.body).data);
+  data.owner.presence_epoch='presence-2';
+  const notice=server=>f.connector.emit('notification',{server,message:{method:'mc.state',params:{body:f.body,data}}});
+  notice('foreign');assert.equal(lease.valid(),true);
+  // Notify before the bridge snapshot changes: stale online:true must not revive it.
+  notice('paper');assert.equal(lease.valid(),false);
+  assert.equal(f.bridge.states.get(f.body).data.owner.presence_epoch,'presence-1');
+  assert.equal(lease.valid(),false);lease.release();
+});
+
+test('material-wait build cannot resume after coalesced owner quit/join and restock',async()=>{
+  const f=fixture(),w=world(f.request.placements);
+  w.stock['minecraft:stone']=0;
+  f.connector.servers=new Map([['paper',{lastSend:0,connectionGap:0,bodyNext:new Map()}]]);
+  f.connector.options={now:()=>performance.now()};
+  f.connector.act=(op,body,args,{admit})=>w.deliver({kind:op,body,payload:args},admit);
+  const builds=new CreativeBuilds(f.connector,f.approve);
+  try {
+    const started=await builds.start({body:f.body,source:f.request.source,placements:f.request.placements,approval:'local-auto'});
+    const status=()=>builds.status({body:f.body,job_id:started.job_id});
+    const until=async(predicate)=>{
+      const deadline=performance.now()+2500;
+      while(!predicate()&&performance.now()<deadline)await new Promise(r=>setTimeout(r,10));
+      assert.ok(predicate(),JSON.stringify(status()));
+    };
+    await until(()=>status().status==='waiting-material');
+    // Paper's presence limiter can coalesce quit+join into only online:true;
+    // no body.stopped and no changed stop_epoch accompany this snapshot.
+    const data=f.bridge.states.get(f.body).data;
+    data.owner.presence_epoch='presence-2';
+    f.connector.emit('notification',{server:'paper',message:{method:'mc.state',params:{body:f.body,data}}});
+    w.stock['minecraft:stone']=1;
+    await until(()=>status().status==='authority_revoked');
+    const result=status();
+    assert.equal(result.done,false);assert.equal(result.placed,0);
+    assert.equal(w.cells.size,0);
+    assert.ok(!w.calls.some(a=>['mc.take','mc.place'].includes(a.kind)));
+  } finally {builds.close();}
+  assert.equal(f.connector.listenerCount('notification'),0);
 });
 
 test('native owner Stop revokes synchronously before state refresh; foreign events do not',()=>{

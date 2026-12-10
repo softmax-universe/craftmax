@@ -8,13 +8,16 @@ export function localBuildApproval({env,body,owner,connector,getBridge}) {
   return ({body:requested,request,route}) => {
     const bridge=getBridge(), metadata=bridge?.bodies.get(body), epoch=bridge?.epoch;
     const stopEpoch=bridge?.states.get(body)?.data?.owner?.stop_epoch;
-    let live=request.approval==='local-auto' && typeof stopEpoch==='string' && stopEpoch.length>0;
+    const presenceEpoch=bridge?.states.get(body)?.data?.owner?.presence_epoch;
+    let live=request.approval==='local-auto' && typeof stopEpoch==='string' && stopEpoch.length>0
+      && typeof presenceEpoch==='string' && presenceEpoch.length>0;
     const valid=()=> {
       const state=bridge?.states.get(body);
       live=live && requested===body && getBridge()===bridge && bridge?.ready===true && bridge.epoch===epoch
         && connector.routes.get(body)===route && bridge.bodies.get(body)===metadata
         && metadata?.owner?.player===owner && state?.data?.owner?.online===true
         && state.data.owner.stop_epoch===stopEpoch
+        && state.data.owner.presence_epoch===presenceEpoch
         && (!state.data.owner.player || state.data.owner.player===owner);
       return live===true;
     };
@@ -43,7 +46,8 @@ export function localBuildApproval({env,body,owner,connector,getBridge}) {
       if(server!==route.server || p?.body!==body)return;
       if(['body.stopped','body.gone','body.appeared'].includes(message.method)
         || message.method==='mc.state' && (p.data?.owner?.online!==true
-          || p.data.owner.stop_epoch!==stopEpoch || p.data.owner.player && p.data.owner.player!==owner))live=false;
+          || p.data.owner.stop_epoch!==stopEpoch || p.data.owner.presence_epoch!==presenceEpoch
+          || p.data.owner.player && p.data.owner.player!==owner))live=false;
     };
     connector.on('notification',changed);
     return {context,valid,stopArgs:{owner_stop_epoch:stopEpoch},release:()=>{live=false;connector.off('notification',changed);}};
