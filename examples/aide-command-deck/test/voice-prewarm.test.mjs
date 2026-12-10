@@ -10,7 +10,7 @@ function fixture() {
   const sidecar=new Sidecar();sidecar.pinThread('thread');
   const calls=[],chats=[];let finish,fail;
   const bridge={ready:true,epoch:1,bodies:new Map([['h_body',{owner:{player:'p_owner'}}]]),states:new Map()};
-  const connector={routes:new Map([['h_body',{capabilities:{ops:['mc.query']}}]]),act:(...p)=>{calls.push(p);return new Promise((r,j)=>{finish=r;fail=j;});}};
+  const connector={routes:new Map([['h_body',{server:'paper',capabilities:{ops:['mc.query']}}]]),act:(...p)=>{calls.push(p);if(p[3]?.deadline_s===10)return Promise.resolve({source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:null}}});return new Promise((r,j)=>{finish=r;fail=j;});}};
   const relay={ready:true,thread:'thread',request:(...p)=>{chats.push(p);return Promise.resolve({});}};
   return {sidecar,calls,chats,bridge,connector,finish:v=>finish(v),fail:e=>fail(e),
     controls:deckControls({sidecar,relay,connector,bridge,body:'h_body',owner:'p_owner'})};
@@ -66,7 +66,7 @@ test('STT and explicit voice chat carry concise guidance to shared-thread RPC; t
     ['/api/voice/stt','audio',{'content-type':'audio/wav'},'Come here',true]];
   for(const [path,body,headers,text,voice] of cases) {
     assert.equal((await s.post(path,body,headers)).status,200);
-    assert.deepEqual(s.chats.at(-1),['chat.send',{text,context:{body:'h_body',owner:'p_owner',
+    assert.deepEqual(s.chats.at(-1),['chat.send',{text,context:{body:'h_body',owner:'p_owner',server:'paper',owner_snapshot:null,
       ...(voice?{source:'voice',reply_guidance:voiceReplyGuide}:{})}}]);
   }
   const guide=registration(s.connector).guide;
@@ -78,7 +78,7 @@ test('STT and explicit voice chat carry concise guidance to shared-thread RPC; t
   assert.match(voiceReplyGuide,/one short sentence for normal replies/);
   assert.ok(!guide.includes('ask the owner for the protected floor Y'));
   assert.ok(!guide.includes('Name that job and task ID'));
-  assert.match(guide,/identify the protected floor naturally/);
+  assert.match(guide,/inspect adjacent open ground before clearing/);
   assert.match(guide,/keeping its task ID in internal tool context/);
   assert.match(voiceReplyGuide,/numeric coordinates/);assert.match(voiceReplyGuide,/receipt uncertainty/);
 });
