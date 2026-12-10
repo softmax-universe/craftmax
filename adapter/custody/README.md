@@ -116,9 +116,16 @@ native enchantment qualification; production/equipment/world denial is unchanged
 component, empty siblings/style/decomposition/cache storage, translation-key
 String aliases, default language and font interpretation. It does not render or
 clear caches, replace the prototype, or qualify hidden sentinel behavior.
-`PaperItemGraph` does NOT yet compose this standalone profile: ordinary stack
-admission, non-null Bukkit/entity backlinks and production writer coverage remain
-unfinished. Production grants and equipment/world denial remain unchanged.
+`PaperItemGraph` composes this cold profile's fixed storage AND static/instance
+edges from the same admission/publication closure. Its optional name reader is
+initialized only when a name is reached; warm/fallback/sibling-rich names still
+refuse. `PaperItemNameGraphTest` covers linked language/font/String attempts,
+independently held consumers, pending stores, atomic refusal and replacement
+publication retaining removed aliases and consuming the original receipt. These
+are pinned-input layout tests (including a generated hidden sentinel), NOT native
+lambda/rendering qualification. Ordinary stack admission, non-null Bukkit/entity
+backlinks and production writer coverage remain unfinished. Production grants
+and equipment/world denial remain unchanged.
 
 `evidence/native-item-name-paper.json` is a real pinned-Paper capture using
 `python3 adapter/custody/probe_events.py --native --prewarm --probe-seconds 90 --output <report>`.

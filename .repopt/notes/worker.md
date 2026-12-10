@@ -1,4 +1,5 @@
 # Worker notes
+- Custody cold ITEM_NAME composes fixed storage/edges on admission/publication; `PaperItemNameGraphTest` proves pinned-layout controls, not ordinary-stack native qualification. Operations/gaps: `adapter/custody/README.md`.
 - Custody test inputs, filtering, native registry admission and runtime receipt rules: `adapter/custody/README.md#focused-custody-test-operations`.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 

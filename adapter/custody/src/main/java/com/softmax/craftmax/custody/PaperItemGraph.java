@@ -9,8 +9,9 @@ import java.util.*;
  * qualification. Registry Item/type identities are scoped external constants;
  * their global registries are expressly outside this closure. Unknown component
  * keys, values, prototypes, subclasses and non-null entity/Bukkit backreferences
- * fail closed. In particular this slice does NOT yet admit the normal rich
- * vanilla item-name defaults or nonempty enchantments. Empty attribute/tooltip/enchantment values now
+ * fail closed. In particular this slice does NOT admit rendered/warm item names
+ * or nonempty enchantments. Cold argument-free names and
+ * empty attribute/tooltip/enchantment values now
  * compose fixed original storage, not arbitrary nonempty components. A supported
  * plain item has only the keys below (or an empty prototype), optionally custom_data.
  * Invoke only under the binder's stable read/write boundary. */
@@ -25,6 +26,9 @@ final class PaperItemGraph implements NativeGraph.Reader {
     private final PaperEmptyEnchantmentsPlan enchantments;
     private final PaperResourceLocationPlan resourceLocations;
     private final PaperRarityPlan rarities;
+    private final ClassLoader loader;
+    private final Class<?> nameType;
+    private PaperItemNamePlan names;
     private final PaperContainerGraph containers;
     private final JdkStorageGraph jdk;
     private final Class<?> stack, patched, simple, empty, custom, slot, emptyPatch;
@@ -36,6 +40,8 @@ final class PaperItemGraph implements NativeGraph.Reader {
     PaperItemGraph(ClassLoader loader, int maxChildren) throws ReflectiveOperationException, IOException, NoSuchAlgorithmException {
         if (maxChildren <= 0) throw new IllegalArgumentException("positive child bound required");
         this.maxChildren = maxChildren;
+        this.loader = loader;
+        nameType = pin(loader,"net.minecraft.network.chat.MutableComponent","8c831cffe0a13532ed9ea3572ca8749a869438bb2696a52bab3b566acdc80237");
         jdk = new JdkStorageGraph(maxChildren);
         fastutil = new PinnedFastutilGraph(loader, maxChildren, true);
         emptyPatch = pin(loader, "it.unimi.dsi.fastutil.objects.Reference2ObjectMaps$EmptyMap", "8d5b43fa773c7371f28132c1435658e8a3442fd914676132dd09b3c07ba58445");
@@ -89,7 +95,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
         }
         Class<?> types = pin(loader, "net.minecraft.core.component.DataComponents", "dafb9e21f66529fec0afae8fc243f0a9f30e74ce917e6b5f72685cccc95900b3");
         Class<?> type = Class.forName("net.minecraft.core.component.DataComponentType", false, loader);
-        for (String key : List.of("MAX_STACK_SIZE", "MAX_DAMAGE", "DAMAGE", "REPAIR_COST", "CUSTOM_DATA", "ATTRIBUTE_MODIFIERS", "TOOLTIP_DISPLAY", "ITEM_MODEL", "RARITY", "ENCHANTMENTS")) {
+        for (String key : List.of("MAX_STACK_SIZE", "MAX_DAMAGE", "DAMAGE", "REPAIR_COST", "CUSTOM_DATA", "ATTRIBUTE_MODIFIERS", "TOOLTIP_DISPLAY", "ITEM_MODEL", "RARITY", "ENCHANTMENTS", "ITEM_NAME")) {
             Field f = types.getDeclaredField(key);
             if (f.getType() != type || !Modifier.isStatic(f.getModifiers()) || !Modifier.isFinal(f.getModifiers()) || !f.trySetAccessible())
                 throw new IllegalArgumentException("unsupported component constant: " + key);
@@ -102,9 +108,18 @@ final class PaperItemGraph implements NativeGraph.Reader {
                 case "ITEM_MODEL" -> resourceLocations.locationType();
                 case "RARITY" -> rarities.rarityType();
                 case "ENCHANTMENTS" -> enchantments.componentType();
+                case "ITEM_NAME" -> nameType;
                 default -> Integer.class;
             });
         }
+    }
+    private PaperItemNamePlan names() {
+        // Optional profile: no language/font initialization for graphs without a
+        // name. read() captures values inside the atomic graph projection, on
+        // admission AND publication; construction only discovers field layouts.
+        if(names==null) try { names=new PaperItemNamePlan(loader,maxChildren,16_777_216); }
+        catch(ReflectiveOperationException e) { throw new IllegalArgumentException("unsupported item-name interpretation",e); }
+        return names;
     }
     private static Class<?> pin(ClassLoader loader, String name, String hash) throws ClassNotFoundException {
         Class<?> type = Class.forName(name, false, loader); NativeInputs.verify(type, hash); return type;
@@ -167,10 +182,16 @@ final class PaperItemGraph implements NativeGraph.Reader {
             BindingPlan rarityPlan=rarities.read(rarityValues,resources);
             fixed.addAll(rarityPlan.fixedStorage()); edges.addAll(rarityPlan.edges());
         }
+        List<Object> nameValues=closure.stream().filter(value->value.getClass()==nameType).toList();
+        if(!nameValues.isEmpty()) {
+            BindingPlan namePlan=names().read(nameValues,resources);
+            fixed.addAll(namePlan.fixedStorage()); edges.addAll(namePlan.edges());
+        }
         return new NativeGraph.Dependencies(edges,fixed);
     }
     @Override public List<Object> children(Object value) {
         Class<?> type = value.getClass();
+        if(type==nameType) { names().nodes(value); return List.of(); }
         if(containers.accepts(value)) return containers.children(value);
         if(enchantments.accepts(value)) { enchantments.nodes(value); return List.of(); }
         if(rarities.accepts(value)) return List.of(); // full fixed closure validated in dependencies

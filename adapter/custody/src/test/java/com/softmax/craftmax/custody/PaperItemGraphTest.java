@@ -30,7 +30,7 @@ class PaperItemGraphTest {
         Map.entry(N+"world.item.Rarity", Set.of("id","name","color")),
         Map.entry(N+"ChatFormatting", Set.of("name","code","isFormat","toString","id","color")), 
         Map.entry(N+"world.item.Items", Set.of("STONE")),
-        Map.entry(N+"core.component.DataComponents", Set.of("MAX_STACK_SIZE","MAX_DAMAGE","DAMAGE","REPAIR_COST","CUSTOM_DATA","ATTRIBUTE_MODIFIERS","TOOLTIP_DISPLAY","ITEM_MODEL","RARITY","ENCHANTMENTS")),
+        Map.entry(N+"core.component.DataComponents", Set.of("MAX_STACK_SIZE","MAX_DAMAGE","DAMAGE","REPAIR_COST","CUSTOM_DATA","ATTRIBUTE_MODIFIERS","TOOLTIP_DISPLAY","ITEM_MODEL","RARITY","ENCHANTMENTS","ITEM_NAME")),
         Map.entry("org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer", Set.of("customDataTags")),
         Map.entry(N+"nbt.CompoundTag", Set.of("tags")), Map.entry(N+"nbt.ListTag", Set.of("list")),
         Map.entry(N+"nbt.ByteArrayTag", Set.of("data")), Map.entry(N+"nbt.IntArrayTag", Set.of("data")),
