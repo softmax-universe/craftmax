@@ -4,11 +4,9 @@
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
 - HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
 - FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; lease bridge docs: `fsf-body.md`.
+- FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; opaque wire JSON preserves floats; leases: `fsf-body.md`.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; distinguish local/adapter outcomes.
-- FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; preserve floats; leases: `fsf-body.md`.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
-
-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; distinguish local/adapter outcomes.
 
 
 - CB-4 caps/timeouts: `minds/design/critique.README.md`. Abort on custody loss; four ordered PNGs bind recording identity. Recorded-only; never refresh drift.
@@ -83,7 +81,7 @@
 - Custody: `minds/memory/custody.README.md`. Status/stock bypass accept/drain; synchronous stock only (query also emits state). Reconnect/resume request fresh state. Controls fence epochs/outbox before stop; recheck after reentrant authorization.
 - Owner-offline stops all families; explicit resume required. Confirmed cancel releases context but retains ledger/IDs; test cross-family successors.
 - small-jobs-product: pre-effect follow/collect/give captures, receive faults latch flush; close fences late receipts. D1b: six real CLIs, never hash-only refresh.
-- Fast-loop: `examples/aide-fast-loop/DAEMON.md`; tests import canonical spec. Reserve one command owner/body before discovery; reject concurrent commands (Stop too), never queue. Idle Stop accepts stale observations. Hash local daemon, not external checkout.
+- Fast-loop: `examples/aide-fast-loop/DAEMON.md`; canonical-spec tests. Reserve owner/body before discovery; concurrent commands (Stop too) refuse/no queue. Idle Stop accepts stale observations. Hash local daemon.
 - Clear: `connector/area-clear.README.md`; authorize reads/check generic+op receipts. Allay preflight: hypothetical feet/eye reach+first-hit LOS, not collision alone; rank remaining coverage/elevation/distance, recheck arrival. Creative clear_area only: ≤8 protected cells/tick, steady hover; keep survival timing/per-cell guards/cap96. Paper20x10x20: radius16; reinstall SDK after schema edits.
 - Fabric heap2GiB≠server heaps; isolated pass≠full clearance.
 - CI build30m/others15m. CB-5 uses CB-3's verified encrypted bridge; no skips.
