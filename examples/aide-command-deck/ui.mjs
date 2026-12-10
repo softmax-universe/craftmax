@@ -92,7 +92,7 @@ ${[
     // A named SSE "error" message is application data, not a transport failure.
   if (typeof event.data === 'string' && event.data.length) { receive(event, 'error'); return; } transport = stream.readyState === EventSource.CLOSED ? 'closed' : 'reconnecting'; $('transport').textContent = transport === 'closed' ? 'Stream closed' : 'Reconnecting · state may be stale';
   $('transport').className = 'tag bad'; }); window.addEventListener('pagehide', () => stream.close());
-  renderAll(); diagnostics(); setInterval(() => { diagnostics(); renderTelemetry(); if ([...actions.values()].some(action => action.source === 'controller' && action.status === 'running')) renderChat(); }, 1000); })();
+  renderAll(); diagnostics(); setInterval(() => { diagnostics(); renderTelemetry(); if ([...actions.values()].some(action => action._event === 'action.start' || ['running','started','accepted','admitted'].includes(action.status))) renderChat(); }, 1000); })();
 </script>
 </body>
 </html>`;

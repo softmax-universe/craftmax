@@ -55,7 +55,7 @@ test('status polls supersede start, stale/disconnected/foreign jobs never masque
   v.status.connected=false;assert.equal(projectWork(v,[action()],now).task,'No current task reported');
 });
 test('selected mc_state task and pending RPC work project without unrelated helpers', () => {
-  const v=view();v.state={bodies:[{body:'pip',data:{task:'native-1'},activity:{operation:'mc.place'}},{body:'other',data:{task:'foreign'}}]};
+  const v=view();v.state={bodies:[{body:'pip',at:now,data:{task:'native-1'},activity:{operation:'mc.place'}},{body:'other',data:{task:'foreign'}}]};
   assert.equal(projectWork(v,[],now).task,'mc.place');
   v.state.bodies[0].data.task=null;assert.equal(projectWork(v,[],now).task,'No current task reported');
   const pending={body:'pip',op:'mc.dig',_event:'action.start',time:now};assert.equal(projectWork(v,[pending],now).fast,'running mc.dig');
@@ -88,6 +88,16 @@ test('settled jobs and Stop retire cached native work until a newer mc.state arr
     v.state.at=now;v.state.data.task='new-native';v.state.activity.operation='mc.place';
     assert.equal(projectWork(v,[terminal],now).task,'mc.place');
   }
+});
+test('native task claims expire and require a valid observation clock', () => {
+  for (const at of [undefined,null,NaN,'bad',now+1,now-30000,now-600000]) {
+    const v=view();v.state={body:'pip',at,data:{task:'old'},activity:{operation:'mc.clear_area'}};
+    const result=projectWork(v,[],now);
+    assert.equal(result.task,'No current task reported');assert.equal(result.fast,'idle');
+  }
+  const v=view();v.state={body:'pip',at:now,data:{task:'live'},activity:{operation:'mc.clear_area'}};
+  assert.equal(projectWork(v,[],now).task,'mc.clear_area');
+  assert.equal(projectWork(v,[],now+30000).task,'No current task reported');
 });
 test('direct controls scope both pending and terminal receipts to the pinned helper', async () => {
   const events=[],route={},body='pip',owner='owner';let finish;

@@ -96,6 +96,23 @@ test('live disconnect and clock expiry retire controller Working summaries but p
   }
 });
 
+test('foreign controller receipts and offline or expired pending RPCs stay historical',()=>{
+  for(const kind of ['foreign','disconnect','expiry']) {
+    const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const h=harness({boot});
+    if(kind==='foreign') h.event('action.result',{id:'foreign',op:'mc.clear',body:'helper-b',receipt:{source:'controller',job_id:'j',status:'running'}},'foreign');
+    else {
+      h.event('action.start',{id:'pending',op:'mc.clear',body:'helper-a',status:'running'},'pending');
+      assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+      if(kind==='disconnect')h.event('state.update',{status:{connected:false}},'offline');
+      else h.tick(30000);
+    }
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working: mc.clear/);
+    assert.match(h.$('chat-list').textContent,/mc.clear · running/);
+    assert.equal(h.$('current-task').textContent,'No current task reported');
+  }
+});
+
 test('boot snapshot hydrates mission and vitals before SSE construction, even while Speaker busy',()=>{
   const h=harness();
   assert.equal(h.constructedWithTask,'Build shelter');
@@ -204,7 +221,7 @@ test('stale and disconnected controller reports are historical chips, not Workin
 });
 test('controller terminal polls and confirmed Stop clear working summaries across turns without erasing history',()=>{
   for (const status of ['done','deadline','failed','cancelled','stop']) {
-    const boot=fixture();boot.chat=[chatMessage('u','user','Clear',1),chatMessage('next','user','Status?',2)];
+    const boot=fixture();boot.status.body='pip';boot.chat=[chatMessage('u','user','Clear',1),chatMessage('next','user','Status?',2)];
     const h=harness({boot});
     const controller=(id,message_id,state,body='pip')=>({id,message_id,body,op:id==='start'?'mc.clear':'mc.clear_status',receipt:{source:'controller',job_id:'job-1',status:state,done:state!=='running',progress:{broken:2,total:4}}});
     h.event('action.result',controller('start','u','running'),'start');

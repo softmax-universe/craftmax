@@ -23,7 +23,8 @@ export function projectWork(overview, actions, now = Date.now()) {
   const connected = status.connected !== false;
   // A cached mc.state cannot resurrect work settled by a newer job/Stop receipt.
   const nativeCurrent = !latest || (Number.isFinite(reading?.at) && reading.at > stamp(latest));
-  const native = connected && nativeCurrent && data.task != null ? String(reading.activity?.operation ?? 'Minecraft task ' + data.task) : null;
+  const nativeFresh = Number.isFinite(reading?.at) && now >= reading.at && now - reading.at < 30000;
+  const native = connected && nativeCurrent && nativeFresh && data.task != null ? String(reading.activity?.operation ?? 'Minecraft task ' + data.task) : null;
   const progress = action => Object.entries(action.progress ?? {}).map(([key,value]) => key + ' ' + value).join(' · ');
   const describe = action => String(action.op).replace(/_status$/, '') + ' · ' + (action.controller_status ?? action.status ?? 'running')
     + (action.job_id ? ' · ' + action.job_id : '') + (progress(action) ? ' · ' + progress(action) : '')

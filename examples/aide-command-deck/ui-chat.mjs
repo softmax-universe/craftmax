@@ -61,12 +61,15 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
     const current = [...items].reverse().find(action => {
       if (!(action._event === 'action.start' || ['running','started','accepted','admitted'].includes(action.status))) return false;
       const body = action.body ?? action.args?.body;
+      const selected = overview.status?.body?.body ?? overview.status?.body;
+      const age = Date.now() - new Date(action.time ?? action.started).getTime();
+      if (overview.status?.connected === false || !Number.isFinite(age) || age < 0 || age >= 30000) return false;
+      if (body != null && body !== selected) return false;
+      if (action.source === 'controller' && (body == null || selected == null)) return false;
       const ordered = [...actions.values()];
       const stop = ordered.findLastIndex(other => (other.body ?? other.args?.body) === body && other.op === 'mc.stop' && other.status === 'done');
       if (stop > ordered.indexOf(action)) return false;
       if (action.source !== 'controller' || !action.job_id) return true;
-      const age = Date.now() - new Date(action.time ?? action.started).getTime();
-      if (overview.status?.connected === false || !Number.isFinite(age) || age < 0 || age >= 30000) return false;
       const latest = ordered.reverse().find(other => (other.body ?? other.args?.body) === body &&
         ((other.source === 'controller' && other.job_id) || (other.op === 'mc.stop' && other.status === 'done')));
       return latest === action;
