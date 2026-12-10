@@ -420,7 +420,7 @@ export class Connector extends EventEmitter {
       for (const [key, next] of s.bodyNext) if (at >= next) s.bodyNext.delete(key);
       // At most one scoped barrier plus one bare emergency Stop per body.
       // A held scoped receipt must not consume the bare emergency reserve.
-      if (safetyStop && op === 'mc.stop') return [...s.pending.values()].some(p=>p.op==='mc.stop' && p.observation?.body===body && (msg.params.preview_lease!==undefined || p.previewLease===undefined));
+      if (safetyStop && op === 'mc.stop') return [...s.pending.values()].some(p=>p.op==='mc.stop' && p.observation?.body===body && (msg.params.preview_lease!==undefined || args.owner_stop_epoch!==undefined || !p.scopedStop));
       return s.pending.size >= this.options.maxPending ||
         at - s.lastSend < s.connectionGap || at < (s.bodyNext.get(body) ?? -Infinity);
     };
@@ -452,7 +452,7 @@ export class Connector extends EventEmitter {
       return new Promise((resolve) => {
         const deadlineMs = deadline_s * 1000;
         const timer = setTimeout(() => this.#disconnect(s, true, ws, { cause: 'result-timeout', actionId: id }), deadlineMs + this.options.resultGraceMs);
-        s.pending.set(id, { op, safetyStop, previewLease:msg.params.preview_lease, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
+        s.pending.set(id, { op, safetyStop, previewLease:msg.params.preview_lease, scopedStop:msg.params.preview_lease!==undefined || args.owner_stop_epoch!==undefined, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
         try {
           // No host callback follows final admission. This is a send attempt, not
           // proof of delivery; only a received adapter result confirms it.

@@ -43,6 +43,6 @@ export function localBuildApproval({env,body,owner,connector,getBridge}) {
           || p.data.owner.stop_epoch!==stopEpoch || p.data.owner.player && p.data.owner.player!==owner))live=false;
     };
     connector.on('notification',changed);
-    return {context,valid,release:()=>{live=false;connector.off('notification',changed);}};
+    return {context,valid,stopArgs:{owner_stop_epoch:stopEpoch},release:()=>{live=false;connector.off('notification',changed);}};
   };
 }

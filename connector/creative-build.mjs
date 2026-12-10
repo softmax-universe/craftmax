@@ -51,7 +51,8 @@ export class CreativeBuilds {
           if(wait<=0)break;
           await new Promise(r=>setTimeout(r,Math.ceil(wait)+1));
         }
-        return await this.#connector.act(a.kind,body,a.payload,{deadline_s:10,safetyStop,...((!safetyStop||internalBarrier)&&lease.previewLease?{previewLease:lease.previewLease}:{}),
+        const payload=safetyStop&&internalBarrier&&lease.stopArgs?{...a.payload,...lease.stopArgs}:a.payload;
+        return await this.#connector.act(a.kind,body,payload,{deadline_s:10,safetyStop,...((!safetyStop||internalBarrier)&&lease.previewLease?{previewLease:lease.previewLease}:{}),
           // Without native preview scope, an automatic Stop is safe only while
           // the original host lease is current. Recheck at final wire admission:
           // a late old receipt must not cancel work begun after owner Stop.

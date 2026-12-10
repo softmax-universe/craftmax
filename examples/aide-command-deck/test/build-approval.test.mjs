@@ -105,6 +105,32 @@ test('held old query after native owner Stop cannot cancel successor work; expli
   builds.close();assert.equal(f.connector.listenerCount('notification'),0);
 });
 
+test('already-admitted automatic Stop carries native epoch scope across owner Stop and successor',async()=>{
+  const f=fixture();let releaseQuery,releaseStop,successor=false;
+  f.connector.servers=new Map([['paper',{lastSend:0,connectionGap:0,bodyNext:new Map()}]]);
+  f.connector.options={now:()=>performance.now()};
+  f.connector.act=async(op,body,args,{admit})=>{
+    assert.equal(admit(),true);
+    if(op==='mc.query')return new Promise(resolve=>{releaseQuery=()=>resolve({source:'adapter',id:'old-query',result:{status:'failed',code:'not_in_claim',evidence:{}}});});
+    assert.equal(op,'mc.stop');
+    return new Promise(resolve=>{releaseStop=()=>{
+      const stale=args.owner_stop_epoch!==f.bridge.states.get(body).data.owner.stop_epoch;
+      if(!args.owner_stop_epoch||!stale)successor=false;
+      resolve({source:'adapter',id:'old-stop',result:stale&&args.owner_stop_epoch?{status:'rejected',code:'authority_revoked'}:{status:'done',code:'stopped',evidence:{cancelled:null}}});
+    };});
+  };
+  const builds=new CreativeBuilds(f.connector,f.approve);
+  const old=await builds.start({body:f.body,source:f.request.source,placements:f.request.placements,approval:'local-auto'});
+  await new Promise(resolve=>setImmediate(resolve));releaseQuery();
+  await new Promise(resolve=>setImmediate(resolve));assert.ok(releaseStop,'old Stop is admitted before owner Stop');
+  f.bridge.states.get(f.body).data.owner.stop_epoch='epoch-2';
+  f.connector.emit('notification',{server:'paper',message:{method:'body.stopped',params:{body:f.body,data:{reason:'owner_stop',stop_epoch:'epoch-2'}}}});
+  successor=true;releaseStop();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(successor,true,'native scope must reject the already-admitted old Stop');
+  assert.equal(builds.status({body:f.body,job_id:old.job_id}).done,false);
+  builds.close();
+});
+
 test('Deck direct controls cannot interrupt build except via controller Stop',async()=>{
   const f=fixture();let stops=0;
   f.bridge.builds={active:()=>true,stop:async()=>{stops++;return {source:'adapter',result:{status:'done',code:'stopped'}};}};

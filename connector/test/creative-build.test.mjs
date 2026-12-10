@@ -145,6 +145,24 @@ test('internal material barrier carries exact preview lease while explicit Stop 
   const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});assert.equal(stopped.result.result.result.code,'stopped');
   const explicit=e.applications.filter(a=>a.method==='mc.stop').at(-1);assert.equal(explicit.params.preview_lease,undefined);
 });
+test('epoch-scoped automatic barrier leaves real connector bare Stop reserve available',async t=>{
+ const epoch='12345678-1234-1234-1234-123456789012';let refresh=true;
+ const {start,e,relay,c}=await setup(t,{approve:()=>({stopArgs:{owner_stop_epoch:epoch},context:contextFor(placements),valid:()=>true,refresh:async()=>{const was=refresh;refresh=false;return was;}})});
+ const respond=e.respond;let release;const received=[];
+ e.respond=async(ws,m)=>{
+  received.push(m);
+  if(m.method==='mc.stop'&&m.params.args.owner_stop_epoch)await new Promise(r=>release=r);
+  return respond(ws,m);
+ };
+ await start();await until(()=>release);
+ const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+ assert.equal(stopped.result.result.result.code,'stopped');
+ const stops=received.filter(m=>m.method==='mc.stop');assert.equal(stops.length,2);
+ assert.equal(stops[0].params.args.owner_stop_epoch,epoch);assert.deepEqual(stops[1].params.args,{});
+ const extra=await c.act('mc.stop',body,{owner_stop_epoch:epoch},{safetyStop:true});assert.equal(extra.result.code,'paced');
+ release();
+});
+
 test('real connector reserves bare emergency Stop even while automatic scoped receipt is held',async t=>{
  const lease='12345678-1234-1234-1234-123456789012';let refresh=true;
  const {start,b,e,relay,c}=await setup(t,{approve:()=>({previewLease:lease,context:contextFor(placements),valid:()=>true,refresh:async()=>{const was=refresh;refresh=false;return was;}})});

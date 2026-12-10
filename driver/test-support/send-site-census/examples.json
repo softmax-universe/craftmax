@@ -9,7 +9,7 @@
   },
   "examples/aide-command-deck/build-approval.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "32cafadd666294edbf34a1db24e0e74b7873cfce8c12b08ff9152c84c6728323",
+    "executableSignature": "4358f557dd143d5584cefa185ba842bd80aa3454060ab051de677831e4f150b8",
     "callsSignature": "707250d7826f916d883345421c96ae181d9bd2d78ac4cfc5dc2775eba3801e0e",
     "callCount": 24,
     "sendSites": [],
