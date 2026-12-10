@@ -96,6 +96,8 @@ export const sidecarHTML = String.raw`<!doctype html>
     .voice-bar label { display:inline; font-size:11px; color:var(--muted); }
     .voice-bar select { width:auto; min-width:84px; padding:4px 8px; min-height:28px; font-size:12px; }
     .voice-bar button { min-height:28px; padding:4px 10px; font-size:12px; }
+    .voice-bar input[type="checkbox"] { width:auto; min-height:0; }
+    #voice-status[data-muted="true"] { color:var(--muted); }
     .voice-bar meter { width:64px; height:10px; }
     .primary { color:#062116; background:var(--accent); border-color:var(--accent); font-weight:600; }
     .primary:hover { background:#4ade80; border-color:#4ade80; }
@@ -169,7 +171,7 @@ export const sidecarHTML = String.raw`<!doctype html>
       <label for="chat-input">Message Speaker</label>
       <textarea id="chat-input" placeholder="Ask your helper…" aria-describedby="chat-hint"></textarea>
       <div class="row spread"><small id="chat-hint">Enter send · Shift Enter newline</small><div class="row"><button id="cancel" type="button">Cancel</button><button id="send" class="primary" type="submit">Send</button></div></div>
-      <div class="voice-bar"><label for="voice-mode">Voice</label><select id="voice-mode"><option value="off" selected>Off</option><option value="ptt">PTT</option><option value="duplex">Duplex</option></select><button id="voice-record" type="button" aria-label="Hold to talk" aria-pressed="false" aria-describedby="voice-status">Hold to talk · V</button><button id="voice-mute" type="button" aria-pressed="true">TTS muted</button><label for="voice-level">Mic</label><meter id="voice-level" min="0" max="1" value="0">0</meter><small id="voice-barge" role="status" data-active="false">Helper jobs unaffected</small></div>
+      <div class="voice-bar"><label for="voice-mode">Voice</label><select id="voice-mode"><option value="off" selected>Off</option><option value="ptt">PTT</option><option value="duplex">Duplex</option></select><button id="voice-record" type="button" aria-label="Hold to talk" aria-pressed="false" aria-describedby="voice-status">Hold to talk · V</button><button id="voice-mic-mute" type="button" aria-pressed="false" aria-keyshortcuts="M" aria-describedby="voice-status" disabled>Mic Mute · M</button><label><input id="voice-wake-word" type="checkbox"> Wake word (Pip) · Duplex only</label><button id="voice-mute" type="button" aria-pressed="true">TTS muted</button><label for="voice-level">Mic</label><meter id="voice-level" min="0" max="1" value="0">0</meter><small id="voice-barge" role="status" data-active="false">Helper jobs unaffected</small></div>
       <div id="voice-status" class="notice" role="status" aria-live="polite"></div>
       <div id="chat-notice" class="notice" role="status"></div>
     </form>
