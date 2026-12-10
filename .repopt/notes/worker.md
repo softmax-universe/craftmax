@@ -76,7 +76,7 @@
 
 ## Deck voice
 
-- PTT PCM: native key/focus generation fences flush before Node; three <=100ms played-back receipts bound scheduling. Prewarm never gates admission. Native stdin must use incremental read(2), not fill-to-count. `launch.sh --check` tests a short line with stdin open (no devices); portable `pcm.test.mjs` is not acoustic proof.
+- PTT PCM invariant: native key/focus fences flush before Node; ≤3×100ms buffers. Prewarm never gates admission. Use incremental read(2), not fill-to-count; `launch.sh --check` guards open-stdin progress, not acoustics.
 
 - Required invariant: PCM TTS must forward before upstream EOF, bound output to 2 MB, and cancel pending reads on disconnect/deadline without exposing provider errors; default MP3 stays buffered. Suggested mechanism: Web stream + bounded Node pipeline; `node --test examples/aide-command-deck/test/voice-pcm.test.mjs` proves lifecycle offline (not live/acoustic latency).
 
