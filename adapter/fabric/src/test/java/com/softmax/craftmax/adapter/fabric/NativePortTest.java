@@ -396,6 +396,14 @@ class NativePortTest {
         assertEquals("not_in_claim",body.check(action("mc.view_container")));
         verify(level,never()).getBlockEntity(any());
     }
+    @Test void claimsAreDisabledByDefaultUntilEnabledInConfig() throws Exception {
+        Properties defaults=new Properties(); defaults.setProperty("port","0");
+        FabricRuntime open=new FabricRuntime(runtime.server,dir,defaults);
+        try {
+            assertFalse(open.enforceClaims);
+            assertTrue(open.claimed(UUID.randomUUID(),"minecraft:overworld",new com.softmax.craftmax.adapter.core.Vec3(500,64,-500)));
+        } finally { open.endpoint.shutdown(); }
+    }
     @Test void protectedContainerNeverDisclosesOrMovesItems() {
         barrel.setItem(0,new ItemStack(Blocks.DIRT,12)); allowed(false);
         for(String op:List.of("mc.view_container","mc.take","mc.store")) {

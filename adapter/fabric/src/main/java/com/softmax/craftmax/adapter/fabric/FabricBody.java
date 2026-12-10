@@ -113,6 +113,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         }
     }
     @Override public boolean walks(){return helper.kind().equals("golem");}
+    @Override public int maxAreaCells() { return runtime.areaMaxCells; }
+    @Override public boolean creativeClear() { return runtime.creativeHelper; }
     @Override public void navigate(Vec3 target,double radius,long now,BooleanSupplier active){navigation.tick(target,radius,now,active);}
     void tickBody(){
         if(walks()){

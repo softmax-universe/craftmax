@@ -36,6 +36,7 @@ final class FabricRuntime implements ActionHandler {
     final int awayActions;
     // Host/demo policy, shared with the native ports and owner HUD.
     final boolean creativeHelper, enforceClaims, requireOwnerOnline;
+    final int areaMaxCells;
     final List<String> operations;
     final FabricMenus menus=new FabricMenus(this);
     final FabricVillagers villagers;
@@ -54,6 +55,7 @@ final class FabricRuntime implements ActionHandler {
         creativeHelper=Boolean.parseBoolean(config.getProperty("creative-helper","false"));
         enforceClaims=Boolean.parseBoolean(config.getProperty("enforce-claims","false"));
         requireOwnerOnline=Boolean.parseBoolean(config.getProperty("require-owner-online","true"));
+        areaMaxCells=Math.max(1,Math.min(2000,Integer.parseInt(config.getProperty("area-max-cells","96"))));
         var reference=new CraftmaxHostSpi(
             (owner,world,target)->!enforceClaims || state.claimed(UUID.fromString(owner),world,target.x(),target.z()),
             new DemoModerator(120,300,List.of("badword","fuck","shit","discord.gg")),
