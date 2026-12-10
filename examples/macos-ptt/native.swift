@@ -35,6 +35,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         if now != active {
             active = now
             emit(["type": "focus", "active": now])
+            diagnostic(now ? "Minecraft focused — hold \(key == 61 ? "Right Option" : "V") to talk." : "Minecraft unfocused.")
             if !now { finish(send: false) }
         }
     }
@@ -49,7 +50,8 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         let down: Bool
         if key == 61 {
             guard type == .flagsChanged else { return }
-            down = CGEventSource.keyState(.combinedSessionState, key: key)
+            let raw = event.flags.rawValue
+            down = (raw & 0x60) != 0 ? (raw & 0x40) != 0 : event.flags.contains(.maskAlternate)
         } else {
             guard type == .keyDown || type == .keyUp else { return }
             down = type == .keyDown
