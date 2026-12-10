@@ -324,10 +324,25 @@ test('each production module is under 1000 physical lines; no HTML injection API
     assert.ok(physicalLines<1000,name+' must remain under 1000 physical lines, got '+physicalLines);
   }
   assert.doesNotMatch(source,/innerHTML|outerHTML|insertAdjacentHTML|document\.write|https?:\/\/|@import|<link\b|<script[^>]+src=/i);
-  assert.match(html,/\.action\.bad summary \{ color:var\(--danger\); \}/);
-  assert.match(html,/@media\(max-width:859px\)/);assert.match(html,/@media\(min-width:860px\) and \(max-width:1100px\)/);
-  assert.match(html,/grid-template-columns:320px minmax\(0,1fr\)/);assert.match(html,/background:#[0-9a-f]{6}; transform:translateX/i);
-  const mission=html.indexOf('id="mission-strip"'), chat=html.indexOf('id="panel-chat"');assert.ok(mission<chat);
+});
+test('layout retains shrinkable grid, scrolling workspace and an opaque toggleable drawer',()=>{
+  const css=html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  // Declaration structure only: palette, spacing and breakpoint tuning are not
+  // behavior. This is a static guard, not a claim of browser layout execution.
+  const rules=[...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([,selector,body])=>({
+    selectors:selector.trim().split(',').map(s=>s.trim()),
+    declarations:Object.fromEntries(body.split(';').filter(s=>s.includes(':')).map(s=>{const at=s.indexOf(':');return [s.slice(0,at).trim(),s.slice(at+1).trim()];}))
+  }));
+  const has=(selector,predicate)=>rules.some(r=>r.selectors.includes(selector)&&predicate(r.declarations));
+  assert.ok(has('.sidecar',d=>d.display==='grid' && /minmax\(\s*0\s*,\s*1fr\s*\)/.test(d['grid-template-columns']) && d['grid-template-columns'].trim().split(/\s+(?![^()]*\))/).length===2));
+  assert.ok(has('.workspace',d=>d['min-height']==='0' && d.display==='flex' && d['flex-direction']==='column'));
+  assert.ok(has('.panel',d=>d['min-height']==='0' && d.overflow==='auto' && d.flex==='1'));
+  assert.ok(has('.identity',d=>d.position==='fixed' && !!d.background && d.background!=='transparent' && /translateX\(/.test(d.transform) && d.visibility==='hidden'));
+  assert.ok(has('body.drawer-open .identity',d=>/translateX\(/.test(d.transform) && d.visibility==='visible'));
+  assert.ok(has('body.drawer-open #drawer-scrim',d=>d.position==='fixed' && d.display==='block'));
+  assert.ok(has('.action.bad summary',d=>d.color==='var(--danger)'));
+  assert.match(css,/@media\s*\([^)]*max-width\s*:/);
+  const mission=html.indexOf('id="mission-strip"'), chat=html.indexOf('id="panel-chat"');assert.ok(mission>=0 && mission<chat);
 });
 
 test('focused UI modules are dependency-free strings embedded exactly once',async()=>{
