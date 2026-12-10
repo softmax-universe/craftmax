@@ -9,11 +9,11 @@ function clock(){let time=0,seq=0;const timers=new Map();return {
   schedule:(fn,ms)=>{timers.set(++seq,{fn,at:time+ms});return seq;},unschedule:id=>timers.delete(id),
   async advance(ms){time+=ms;for(const [id,v] of [...timers])if(v.at<=time){timers.delete(id);v.fn();}await tick();},timers,
 };}
-test('voice HUD is single-line, strips controls/formatting and caps the whole label at 64',()=>{
+test('voice HUD is single-line, strips controls/formatting and caps the whole label at 48',()=>{
   assert.equal(voiceHudLabel({state:'listening'}),'Listening…');
-  assert.equal(voiceHudLabel({state:'partial',text:'build\n\0§\u202e a\t tower'}),'"build a tower"');
-  assert.equal(voiceHudLabel({state:'sending',text:'tower'}),'"tower" (sending)');
-  for(const state of ['partial','sending'])assert.equal(voiceHudLabel({state,text:'x'.repeat(200)}).length,64);
+  assert.equal(voiceHudLabel({state:'partial',text:'build\n\0§\u202e a\t tower'}),'Listening: "build a tower"');
+  assert.equal(voiceHudLabel({state:'sending',text:'tower'}),'Sending: "tower"');
+  for(const state of ['partial','sending'])assert.equal(voiceHudLabel({state,text:'x'.repeat(200)}).length,48);
   for(const v of [null,{},[],{state:'bad'},{state:'partial',text:42}])assert.throws(()=>voiceHudLabel(v));
 });
 test('voice overrides tasks, heartbeat renews TTL, expiry and clear restore latest task without idle flash',async()=>{
@@ -32,7 +32,7 @@ test('admission clears overlay and fences delayed sending; serialized writes end
   const hud=createHudSync({body:'h_pip',...c,send:async x=>{commands.push(x);if(commands.length===1)await new Promise(r=>release=r);}});
   hud.syncHud({status:{busy:true,activity:'Planning'}});hud.voiceHud({state:'listening'});await tick();
   hud.admitTurn();hud.voiceHud({state:'sending',text:'late'});release();await tick();await c.advance(150);
-  assert.match(commands.at(-1),/Planning$/);assert.ok(!commands.some(x=>x.includes('late')));
+  assert.match(commands.at(-1),/Thinking…$/);assert.ok(!commands.some(x=>x.includes('late')));
   hud.voiceHud({state:'listening'});await tick();assert.match(commands.at(-1),/Listening/);await hud.close();
 });
 test('gesture identity fences late listening/admission/clear without losing a coalesced new gesture',async()=>{
