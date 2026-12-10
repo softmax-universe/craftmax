@@ -19,6 +19,7 @@ import { createHudSync } from './hud.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
 import {observeTraceConnector} from './trace.mjs';
 import {redactor} from '../../connector/security.mjs';
+import {ConversationIntent} from '../../connector/conversation-intent.mjs';
 
 export async function launch(env = process.env) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
@@ -75,7 +76,33 @@ export async function launch(env = process.env) {
           owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:replyModeForClass(metadata?.owner?.data_class)}};
       }}});
     connector.on('action-outcome',value=>traceConnector.outcome(redactor([...connector.credentials])(value)));
-    bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner});
+    const liveIntent=()=>{if(!bridge?.ready || bridge.bodies.get(body)?.owner?.player!==owner || !connector.routes.has(body))throw Error('Pinned helper/owner is not live');};
+    const intents=new ConversationIntent({
+      live:liveIntent,
+      factory:async(type,params)=>{
+        const reply=await controller.request({id:randomUUID(),type,params:{...params,conversation_id:relay.thread}});
+        if(reply.error)throw Object.assign(Error(reply.error.message),{code:reply.error.data?.code??'factory_unconfirmed'});
+        return reply.result;
+      },
+      stop:()=>bridge.stopBody(body),
+      refresh:async()=>{
+        liveIntent();
+        const receipt=await connector.act('mc.query',body,{what:'inventory'},{deadline_s:10});
+        liveIntent();
+        if(receipt.source!=='adapter'||receipt.result?.status!=='done')throw Error('Live world reconciliation refused');
+        const state=bridge.states.get(body);
+        if(state?.data?.owner?.online!==true)throw Error('Owner is not present');
+        return {state,inventory:receipt.result.evidence};
+      },
+      clear:()=>{sidecar.emit('state.update',{status:{...sidecar.view.status,busy:false,intent:''}});hud?.syncHud({tasks:[],status:{busy:false}});},
+    });
+    bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner,
+      intentControl:async params=>{
+        const result=await intents.apply(params);
+        const current=await factorySnapshot(directory);
+        sidecar.emit('task.update',current);
+        sidecar.emit('intent.update',result);syncHud();return result;
+      }});
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
     handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,
       voiceHud:value=>hud?.voiceHud(value),

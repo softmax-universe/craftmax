@@ -10,6 +10,7 @@ import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../
 import { parseFrame, IngressBudget } from './security.mjs';
 import { recipeArgs, queryRecipe } from './recipes.mjs';
 import { ownerPreemptionGuide } from './owner-preemption.mjs';
+import { intentArgs } from './conversation-intent.mjs';
 
 export const AIDE_VERSION = '2';
 export const AIDE_SUBPROTOCOL = `aide.${AIDE_VERSION}`;
@@ -93,7 +94,7 @@ function normalizeAct(p) {
   return Object.hasOwn(p, 'args') ? { ...p, deadline_s }
     : { body, deadline_s, args: rest };
 }
-export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false} = {}) {
+export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false, intents = false} = {}) {
   const supported = new Set([...connector.routes.values()].flatMap(r => r.capabilities.ops));
   const sensors = ['mc.state', ...events].map(op => {
     const schema = eventSchema(op);
@@ -133,7 +134,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
     guide: [...cogentGuides.slice(0, -1),
       ...(localClear.length ? ['For a whole-area excavation use mc_clear ONCE with explicit inclusive min/max, preserved floor and blocks allowlist, rather than guessing hundreds of mc_clear_area boxes. Discover the body first. Poll mc_clear_status by job_id: cells_done/total is receipt-confirmed progress, not estimated time. mc_stop preempts immediately; wait for its receipt. Only done:true means the region is finished. Transport recovery inspects current cells after Stop; never replay old child IDs. Confirm ambiguous region/floor/filter with the owner before starting destructive work.'] : []),
       ...(builds ? [typedBuildGuide] : []), cogentGuides.at(-1)].join('\n\n'),
-    sensors, actuators: [...localClear, ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
+    sensors, actuators: [...(intents ? [{name:'mc_intent',description:'Classify the owner pivot: pause (come here/look/check chest), amend (make bigger/add roof/change material), replace (stop/cancel/forget it), resume, or status. Supply actual delegated goal_id/task_id, never inferred titles. Terminal amendments return successor_required: create a fresh task under the same goal. pause preserves the goal and fences builders before body Stop; only then perform the quick side-quest directly. resume reconciles live world state first. replace may supply a new title/description; cancellation and Stop must confirm before new work. Never use for status questions or from a background builder.',args:structuredClone(intentArgs)}] : []), ...localClear, ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = op === 'mc.preview' ? structuredClone(actionSchema(op)) : actionSchema(op);
       if(op === 'mc.preview')s.properties.args.properties.op.enum=['show','begin','append','commit','status'];
       const context = op === 'mc.follow' ? `${followGuide} ${blockerGuide}` : op === 'mc.reply' ? `${replyGuide} ${blockerGuide}`
@@ -168,7 +169,7 @@ export class Aide2Bridge extends EventEmitter {
   #token;
   constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
     reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024,
-    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval }) {
+    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval, intentControl }) {
     super();
     this.url = relayURL(platformURL, workspaceId);
     if (typeof token !== 'string' || !token || /\s/.test(token)) throw Error('invalid relay credential');
@@ -183,6 +184,8 @@ export class Aide2Bridge extends EventEmitter {
     this.explicitBuildApproval=!!buildApproval;
     this.buildApproval=buildApproval??previewApproval(connector);
     this.builds=new CreativeBuilds(connector,this.buildApproval);
+    if(intentControl !== undefined && typeof intentControl !== 'function')throw Error('invalid intent port');
+    this.intentControl=intentControl;
     this.#token = token;
     this.running = false; this.epoch = 0; this.bound = false; this.present = null;
     this.registered = null; this.registering = false; this.emptyCatalogTimer = null;
@@ -301,7 +304,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
-    const params = registration(this.connector, this.app, {builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
+    const params = registration(this.connector, this.app, {intents:!!this.intentControl,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }
@@ -397,6 +400,10 @@ export class Aide2Bridge extends EventEmitter {
       clearTimeout(this.subscriptions.get(params.sensor)?.timer); this.subscriptions.delete(params.sensor); return {};
     }
     if (!['act', 'pull'].includes(method)) throw refusal('unsupported');
+    if(method==='act' && params.actuator==='mc_intent') {
+      if(!this.intentControl)throw refusal('not_found');
+      return {result:await this.intentControl(params.args)};
+    }
     if (method === 'pull' && params.sensor === 'mc_recipe') return { value: queryRecipe(params.args) };
     if (method === 'pull' && params.sensor === 'mc_bodies') {
       const p = params.args === undefined ? {} : params.args;
@@ -453,6 +460,11 @@ export class Aide2Bridge extends EventEmitter {
     // Connector retains the terminal waiter/deadline and never replays the action.
     const result = await (wait_for === 'started' ? Promise.race([confirmation, terminal]) : terminal);
     return method === 'pull' ? { value: result } : { result };
+  }
+  async stopBody(body) {
+    if(this.clears.active(body))return this.clears.stop(body);
+    if(this.builds?.active(body))return this.builds.stop(body);
+    return this.connector.act('mc.stop',body,{}, {deadline_s:10,safetyStop:true});
   }
   #prune() {
     let changed = false;
