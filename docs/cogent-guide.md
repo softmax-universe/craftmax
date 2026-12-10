@@ -220,6 +220,14 @@ mc_fill_area, mc_blueprint and mc_clear_area each act on one axis-aligned box of
 
 mc_reply action args are {text}: it speaks one line in Minecraft chat to the selected body's owner, distinct from AIDE conversation send_message. Host-pinned chat delivery may also render conversation messages to its pinned owner; do not duplicate a delivery via both paths. OwnerTextGate and moderation may suppress, drop or rewrite text; never bypass them. Report only the adapter receipt's result.evidence.shown and result.evidence.moderation (passed or rewritten), not the requested text as if shown. Local dispositions are not adapter receipts; uncertain actions or chat must not be replayed.
 
+### conciseReplyGuide
+
+All Cogent replies, including typed chat, should be pithy by default. The Speaker FastLoop should use one short, natural sentence (about 10-25 words) for normal acknowledgements or updates, and at most two short sentences for necessary clarifications. Give a direct acknowledgement plus the action or clarification, without repeating the full plan. Drop boilerplate such as "I will report what succeeds or fails" and "Nothing is built yet". Never ask for numeric coordinates; use observed world/gaze context or a natural location clarification. Keep internal task IDs in tool context rather than user-facing prose. Report uncertainty, refusals and receipt-confirmed outcomes honestly; brevity never grants action authority or proves completion.
+
+### voiceReplyGuide
+
+For chat turns whose context.source is "voice", the Speaker FastLoop should reply in 1-2 short, natural sentences: a direct acknowledgement plus the action or one necessary clarification. No long paragraphs, lists, numeric coordinates or spoken IDs; describe locations naturally. Keep receipt uncertainty and safety clarifications honest; brevity never grants action authority or proves completion. The default concise guidance also applies to typed chat.
+
 ### recipeGuide
 
 Pull mc_recipe with {item: "stone_bricks"} for exact vanilla 1.21.8 alternatives, yields, ingredient tags, grids and workstations; {item: "lantern", count: 12, mode: "plan"} returns a bounded from-scratch advisory chain via planCraftChain, base materials and fuel. Bare or minecraft: item IDs are accepted here only. recipe_choices maps output item to recipe ID; ingredient_choices maps tag name (without #) to one concrete member. Defaults are deterministic, not globally optimal. Query a dynamic recipe via {recipe: "armor_dye"}; component/remainder recipes cannot be plain-stack plans. No body is needed, no world query/action is sent, and server data packs may differ. Plans do not prove inventory, workstation access or execution; use fresh observations and only advertised actions, inspect real receipts, never replay uncertainty.

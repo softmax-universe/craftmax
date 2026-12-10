@@ -4,7 +4,7 @@ import {createServer,request} from 'node:http';
 import {once} from 'node:events';
 import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
 import {deckControls} from '../controls.mjs';
-import {registration,voiceReplyGuide} from '../../../connector/aide2.mjs';
+import {registration,conciseReplyGuide,voiceReplyGuide} from '../../../connector/aide2.mjs';
 const tick=()=>new Promise(r=>setImmediate(r));
 function fixture() {
   const sidecar=new Sidecar();sidecar.pinThread('thread');
@@ -70,6 +70,10 @@ test('STT and explicit voice chat carry concise guidance to shared-thread RPC; t
       ...(voice?{source:'voice',reply_guidance:voiceReplyGuide}:{})}}]);
   }
   const guide=registration(s.connector).guide;
+  assert.ok(guide.includes(conciseReplyGuide));
+  assert.match(conciseReplyGuide,/including typed chat/);assert.match(conciseReplyGuide,/10-25 words/);
+  assert.match(conciseReplyGuide,/at most two short sentences/);
+  for(const phrase of ['I will report what succeeds or fails','Nothing is built yet','Never ask for numeric coordinates'])assert.ok(conciseReplyGuide.includes(phrase));
   assert.ok(guide.includes(voiceReplyGuide));assert.match(voiceReplyGuide,/1-2 short, natural sentences/);
   assert.match(voiceReplyGuide,/numeric coordinates/);assert.match(voiceReplyGuide,/receipt uncertainty/);
 });
