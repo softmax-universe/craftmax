@@ -1224,9 +1224,9 @@
   },
   "minds/design/render.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c152897843550d2965165340de78023165979ca6bc6c411e13a76b2bcddecbb5",
-    "callsSignature": "24eb4183be4af14cfe447d01e5950a8bf6646d784df1d625e616d3674ad8e647",
-    "callCount": 71,
+    "executableSignature": "e7e6889cd60f9d7140285d6af9326fb98d33de66a699083e24c67d784b81e29e",
+    "callsSignature": "ba619e1cd8a0deb05ad6e7ce69762f399d63b8288148a58f541fce0159a89321",
+    "callCount": 106,
     "sendSites": [],
     "imports": [
       {
