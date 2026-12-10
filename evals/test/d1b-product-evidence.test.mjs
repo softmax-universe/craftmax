@@ -129,9 +129,12 @@ test('D1b preserves pre-bubble executions with their complete original source id
   }
  }
 });
-test('D1b preserves pre-block-state executions with their complete original source identity',()=>{
- const sha='eb93706114481139504066a04cd9c49123a145e7';
- const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-eb937061-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
+for(const [label,sha,file] of [
+ ['pre-MCP-resource-repair','eb4ce3d3ed69bb97221f073992f4c3a59964ed3c','d1b-eb4ce3d-product-stories.jsonl'],
+ ['pre-bubbles-and-placement-repair','a9b3eac4b0ae80f71f7375f8b01304821cb8e237','d1b-a9b3eac-product-stories.jsonl'],
+ ['pre-block-state','eb93706114481139504066a04cd9c49123a145e7','d1b-eb937061-product-stories.jsonl'],
+])test(`D1b preserves ${label} executions with their complete original source identity`,()=>{
+ const rows=fs.readFileSync(new URL(`docs/evidence/reply-filter/${file}`,root),'utf8').trim().split('\n').map(JSON.parse);
  assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const hashes=new Map();
