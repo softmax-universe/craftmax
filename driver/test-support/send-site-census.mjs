@@ -54,7 +54,7 @@ const fixtureTools = new Set([
   'examples/aide-command-deck/ui.mjs', 'examples/aide-command-deck/factory.mjs',
   'examples/aide-command-deck/voice.mjs', 'examples/aide-command-deck/voice-ui.mjs',
   'examples/aide-command-deck/voice-session.mjs', 'examples/aide-command-deck/duplex-ui.mjs',
-  'examples/aide-command-deck/outcome.mjs',
+  'examples/aide-command-deck/outcome.mjs', 'examples/aide-command-deck/hud.mjs',
   'examples/aide-command-deck/ui-styles.mjs', 'examples/aide-command-deck/ui-chat.mjs',
   'examples/aide-command-deck/ui-telemetry.mjs', 'examples/aide-command-deck/ui-settings.mjs',
   'examples/aide-command-deck/ui-running.mjs', 'examples/aide-command-deck/ui-messages.mjs',

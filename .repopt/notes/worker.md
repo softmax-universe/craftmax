@@ -3,6 +3,10 @@
 - CB-4: `minds/design/critique.README.md`; port+AbortSignal binds Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recordings; text keys unchanged. Never mask drift.
 - Census shards: `driver/test-support/send-site-census/`; review AST/call/import changes before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Tests never refresh; unchanged shards stay untouched.
 - Creative mc_build: live `capabilities.creative === true` alone permits omitted source/no chest. Preserve preview/digest/order/support/reach/receipts; survival requires source. Tests: `driver/test/creative-build-source.test.mjs`, `minds/test/build-creative.test.js`.
+- HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
+- CB-4: `minds/design/critique.README.md` owns caps/timeouts. Abort `critiqueDesign` on Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recording identity; text-only keys stay unchanged. Never refresh recordings to mask drift.
+- Census: `driver/test-support/send-site-census/<directory>.json`. Review identities before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.
+- Creative mc_build: only live `capabilities.creative === true` omits source/skips chest acts. Preserve preview mode/digest, bottom-up order, support/reach/receipts; survival source mandatory. Test `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 
@@ -18,6 +22,7 @@
 - Text #71 (policy in `project.md`): shared `~/.craftmax-text-safety`, no tool templates; validate before next()/last-hop, session/body ABA fences. Logical≠wire IDs; click≠revocation lease; `too_late` terminal/no retry. Facts only, live recovery producer, non-demo packs/vocabulary fail closed. `product-owner-wall` pre-effect clarification/receipts/nested core; receive faults latch flush.
 - Uncertain POST/transfers/text never retry (`connector/README.md`). Trusted delegation envelope + final admission, durable grants/immediate revocation; preserve parked work, never replay uncertainty (`docs/ideas/wayfolk-owner-delegation.md`).
 - `scripts/file_size_ratchet.py`: <=1000/minds500 physical LOC, shrink-only allowances; exclusions/commands `CONTRIBUTING.md#source-size-ratchet`. Fast gate runs ratchet+tests before npm. Fix model faults via trace→prompt/schema/grounding+eval, not regex routing; retain safety/auth. Install driver/minds/evals; retain ratchets and exact `CRAFTMAX_GATE_BASE`. Full needs fresh owned Paper/jobs consent. Prose-only physical skip; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
+- `scripts/file_size_ratchet.py`: source<=1000/minds500 LOC; shrink-only allowances; `CONTRIBUTING.md#source-size-ratchet`. Fast gate runs checker/tests before npm. Model faults: trace→prompt/schema/grounding+eval, not regex routing; retain safety/auth. Install driver/minds/evals; preserve ratchets; `CRAFTMAX_GATE_BASE`=base SHA. Full needs owned Paper/jobs consent. Prose-only physical skip; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
 
 ## Paper, transport and clients
 
