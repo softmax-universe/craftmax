@@ -131,6 +131,17 @@ test('entrance accepts wider/taller framed apertures, but not missing walls or r
   }
 });
 
+test('entrance accepts walls inset from roof eaves without accepting missing walls',()=>{
+  const f=load('reference-cottage'),cells=checkCapture(f,caseFor(f)).cells;
+  const eaves=[];
+  for(let x=1;x<=9;x++)for(let z=1;z<=9;z++)if(x===1||x===9||z===1||z===9)
+    eaves.push({x,y:5,z,block:'minecraft:oak_planks'});
+  const roofed=[...cells,...eaves];
+  assert.equal(entrance(roofed,0),true);
+  assert.equal(entrance(roofed.filter(p=>p.z!==2||p.y>=5),0),false);
+  assert.equal(entrance(roofed.filter(p=>p.y<5),0),false);
+});
+
 test('enclosed buildings accept multiple framed doorways and open windows',()=>{
   const f=load('reference-cottage'),cells=checkCapture(f,caseFor(f)).cells;
   for(const cut of [p=>p.x===5&&p.z===2&&p.y<=2,

@@ -29,11 +29,15 @@ export function entrance(cells,groundY) {
   if(!cells.length)return false;
   const occupied=new Set(cells.map(key)),min={},max={};
   for(const a of axes){min[a]=Math.min(...cells.map(c=>c[a]));max[a]=Math.max(...cells.map(c=>c[a]));}
+  const base=cells.filter(c=>c.y===groundY+1);
+  if(!base.length)return false;
+  for(const a of ['x','z']){min[a]=Math.min(...base.map(c=>c[a]));max[a]=Math.max(...base.map(c=>c[a]));}
   const clear=(x,y,z)=>!occupied.has(key({x,y,z}));
   // Cap every framed wall aperture before testing the interior: a second
   // door or open window must not make a roofed room appear unenclosed.
   // Apertures reaching a wall edge or the roof are not bounded frames.
   const sealed=new Set(),entrances=[];
+  // Ground-level wall planes need not coincide with roof/eave extrema.
   for(const axis of ['x','z'])for(const edge of [min[axis],max[axis]]) {
     const other=axis==='x'?'z':'x',step=edge===min[axis]?1:-1;
     // Corner posts plus a roof do not constitute a wall with an entrance.

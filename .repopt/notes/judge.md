@@ -1,7 +1,7 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
-- BQ-1: `evals/build-quality/README.md`; scan-only capture, raw receipts, bounded halo. Gate: `node --test evals/build-quality/test/capture.test.mjs`. Authored scans≠Paper proof; shared CB-1 rasterizer preserves goldens.
-- Deck HUD: verify active-task/housekeeping filtering, busy-only Speaker fallback, successful-send dedupe, retry/idle clear and teardown serialization. Pure Node proof is not live Paper HUD delivery.
-- Deck HUD: verify active-task/housekeeping filtering, busy-only Speaker fallback, successful-send dedupe, retry/idle clear and teardown serialization. Voice: exact Host/Origin, 64-char single-line labels, 3s TTL, blur/cancel clear and cross-request admission/gesture fencing (including late listening). Pure Node proof is not live Paper HUD delivery.
+- BQ-1: `evals/build-quality/README.md` owns scan-only capture, raw receipts and halo validation. Authored scans≠Paper proof.
+
+- Deck HUD: verify housekeeping filtering, busy-only Speaker fallback, send dedupe, retry/idle clear and serialized teardown. Voice: exact Host/Origin, 64-char labels, 3s TTL, blur/cancel clear and cross-request/late-listening fencing. Node proof≠Paper HUD delivery.
 
 ## Rendered critique
 
