@@ -684,9 +684,9 @@
   },
   "examples/aide-command-deck/work.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4d2f334d0af830fd15cfd70aa9267640fbf38229e594cda01fcd272b75221a56",
-    "callsSignature": "532cbad10219867f650c8fe59bd253fbc787becaf81c9df2bf63a5b3a0042263",
-    "callCount": 53,
+    "executableSignature": "52a86452dd97427ba1210438fee6545a58516b999adaabe2c80e86c04d4009e0",
+    "callsSignature": "81c95508abaf7bc07daec7dbb0d4395667feca60457d7aaf39495c4a56dca82e",
+    "callCount": 55,
     "sendSites": [],
     "imports": []
   },

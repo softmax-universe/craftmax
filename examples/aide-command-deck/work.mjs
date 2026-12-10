@@ -21,7 +21,9 @@ export function projectWork(overview, actions, now = Date.now()) {
   const stopIndex = selected.findLastIndex(action => action.op === 'mc.stop' && action.status === 'done');
   const pending = selected.slice(stopIndex + 1).reverse().find(action => action._event === 'action.start' && fresh(action));
   const connected = status.connected !== false;
-  const native = connected && data.task != null ? String(reading.activity?.operation ?? 'Minecraft task ' + data.task) : null;
+  // A cached mc.state cannot resurrect work settled by a newer job/Stop receipt.
+  const nativeCurrent = !latest || (Number.isFinite(reading?.at) && reading.at > stamp(latest));
+  const native = connected && nativeCurrent && data.task != null ? String(reading.activity?.operation ?? 'Minecraft task ' + data.task) : null;
   const progress = action => Object.entries(action.progress ?? {}).map(([key,value]) => key + ' ' + value).join(' · ');
   const describe = action => String(action.op).replace(/_status$/, '') + ' · ' + (action.controller_status ?? action.status ?? 'running')
     + (action.job_id ? ' · ' + action.job_id : '') + (progress(action) ? ' · ' + progress(action) : '')

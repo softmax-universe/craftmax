@@ -75,6 +75,20 @@ test('newer terminal jobs and confirmed Stop do not resurrect older running jobs
   const newer=action('running',{job_id:'new',time:now});
   assert.match(projectWork(v,[newer,action('done')],now).task,/new/);
 });
+test('settled jobs and Stop retire cached native work until a newer mc.state arrives', () => {
+  for (const terminal of [action('done'),action('deadline'),action('failed'),action('cancelled'),
+    {body:'pip',op:'mc.stop',status:'done',time:now-1000,_event:'action.result'}]) {
+    const v=view();v.chat=[{role:'user',text:'Old intent'}];
+    v.state={body:'pip',at:now-2000,data:{task:'old-native'},activity:{operation:'mc.clear_area'}};
+    for (const at of [now,now+31000]) {
+      const result=projectWork(v,[terminal],at);
+      assert.equal(result.task,'No current task reported');assert.equal(result.goal,'No active goal reported');
+      assert.doesNotMatch(result.fast,/mc.clear_area/);
+    }
+    v.state.at=now;v.state.data.task='new-native';v.state.activity.operation='mc.place';
+    assert.equal(projectWork(v,[terminal],now).task,'mc.place');
+  }
+});
 test('direct controls scope both pending and terminal receipts to the pinned helper', async () => {
   const events=[],route={},body='pip',owner='owner';let finish;
   const controls=deckControls({body,owner,sidecar:{emit:(type,data)=>events.push({type,data}),error:assert.fail},
