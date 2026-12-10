@@ -127,7 +127,7 @@
   },
   "examples/aide-command-deck/fsf-events.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "bdb01870b5be7d16858b5029bd1655d0039d0b1d98cec41a3dbd8b9ab3e152cf",
+    "executableSignature": "0791bf52b481838a1f81f2fb18312847b9f07e6fa089f4d98f0332493f0b1268",
     "callsSignature": "44d6fdf5038f9b640d44d48de278d56cb60962770e3cb8ebc824ea21e771b6ed",
     "callCount": 21,
     "sendSites": [
