@@ -115,10 +115,10 @@ export function createFacePresence({now=()=>0, milestoneIntervalMs=1500}={}) {
 export function createFaceObserver({now=()=>0}={}) {
   const face=createFacePresence({now});
   let slowBusy=false, taskStamps=new Map(), activeTask, activeJob, stopped=false;
-  const jobs=new Map(), pending=new Set();
+  const jobs=new Map(), pending=new Set(), retired=new Set();
   const reconcileIdle=result=>!slowBusy && !activeTask && !activeJob && !pending.size && ['thinking','revising','working'].includes(result.mood)
     ?face.consume('loop.activity',{phase:'idle'}):result;
-  function reset() {slowBusy=false;taskStamps.clear();activeTask=undefined;activeJob=undefined;jobs.clear();pending.clear();stopped=false;return face.consume('reset');}
+  function reset() {slowBusy=false;taskStamps.clear();activeTask=undefined;activeJob=undefined;jobs.clear();pending.clear();retired.clear();stopped=false;return face.consume('reset');}
   return {snapshot:face.snapshot,consume(type,d={},view={}) {
     if(type==='state.update' && d.status?.connected===false)return reset();
     if(type==='state.update' && typeof d.status?.busy==='boolean') {
@@ -155,12 +155,18 @@ export function createFaceObserver({now=()=>0}={}) {
     if(type==='action.start' || type==='action.result') {
       const selected=view.status?.body?.body ?? view.status?.body;
       if(d.body!=null && selected!=null && d.body!==selected)return face.snapshot();
+      if(d.id!=null && retired.has(d.id))return face.snapshot();
       if(type==='action.start') {
         if(physical(d.op)) {stopped=false;if(d.id!=null)pending.add(d.id);}
         return face.consume(type,d);
       }
       pending.delete(d.id);
-      if(d.op==='mc.stop' && d.status==='done') {stopped=true;activeJob=undefined;pending.clear();return face.consume(type,d);}
+      if(d.op==='mc.stop' && d.status==='done') {
+        for(const id of pending)retired.add(id);
+        while(retired.size>2000)retired.delete(retired.values().next().value);
+        for(const job of jobs.values())job.terminal=true;
+        stopped=true;activeJob=undefined;pending.clear();return face.consume(type,d);
+      }
       if(stopped)return face.snapshot();
       if(d.source==='controller' && d.job_id) {
         const previous=jobs.get(d.job_id);

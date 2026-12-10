@@ -186,6 +186,22 @@ test('last wire and logical settlements publish idle after Speaker already ended
   }
 });
 
+test('Stop retires pending requests and jobs across successor work',()=>{
+  const sidecar=new Sidecar();
+  sidecar.emit('state.update',{status:{body:'h_pip',busy:true}});
+  const result=d=>sidecar.emit('action.result',{...d,receipt:d.source==='controller'?{...d,done:d.status==='done'}:{source:'adapter',result:{status:d.status}}});
+  sidecar.emit('action.start',{id:'old',op:'mc.place'});
+  result({id:'job-start',op:'mc.build',source:'controller',job_id:'old-job',status:'running'});
+  result({id:'stop',op:'mc.stop',status:'done'});
+  sidecar.emit('action.start',{id:'next',op:'mc.goto'});
+  result({id:'old',op:'mc.place',source:'adapter',status:'done',changed:5});
+  assert.equal(sidecar.snapshot().presence.label,'Moving to the worksite…');
+  result({id:'late-poll',op:'mc.build_status',source:'controller',job_id:'old-job',status:'done',progress:{placed:99}});
+  assert.equal(sidecar.snapshot().presence.label,'Moving to the worksite…');
+  sidecar.emit('loop.activity',{status:'done'});
+  assert.equal(sidecar.snapshot().presence.label,'Done! (0 blocks placed)');
+});
+
 test('HUD mood opt-in, safe rejection fallback and mood-only transitions',async()=>{
   const commands=[],timers=[];
   const hud=createHudSync({body:'h_pip',supportsMood:true,send:async c=>{commands.push(c);if(c.includes('--mood'))throw Error('old adapter');},schedule:fn=>{timers.push(fn);return timers.length;},unschedule:()=>{}});
