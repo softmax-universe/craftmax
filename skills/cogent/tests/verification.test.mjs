@@ -35,6 +35,18 @@ for (const fault of ['wrong', 'missing', 'conflicting']) test(`build refuses ${f
   assert.equal(acts(io).filter(c => c.name === 'fixture_blueprint').length, 1);
 });
 
+test('a query cannot hide conflicting final state-near evidence', async () => {
+  const io = new FixtureAide(), state = io.state.bind(io);
+  io.state = () => {
+    const result = state();
+    if (io.blocks.get('4,64,4') === 'minecraft:dirt') result.data.near.find(b => b.pos.x === 4 && b.pos.y === 64 && b.pos.z === 4).block = 'minecraft:stone';
+    return result;
+  };
+  const { result } = await finish('build-shelter', build, io);
+  assert.match(result.failed, /conflicting block observations/);
+  assert.equal(result.evidence.outcome, 'failed');
+});
+
 test('preexisting chest stock cannot substitute for the requested delivery', async () => {
   const io = new FixtureAide(), act = io.act.bind(io);
   io.chests.get('10,64,0')['minecraft:oak_log'] = 32;

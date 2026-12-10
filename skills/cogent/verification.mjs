@@ -35,7 +35,7 @@ export async function verifyCompletion(runner, obs) {
     const expected = runner.state.expectation;
     if (!expected?.cells?.length) throw new Error('verification failed: no dispatched build expectation');
     const seen = new Map();
-    for (const block of [...obs.view, ...obs.near]) {
+    for (const block of obs.observedBlocks) {
       const k = key(block.pos);
       if (seen.has(k) && seen.get(k) !== block.name) throw new Error('verification failed: conflicting block observations');
       seen.set(k, block.name);

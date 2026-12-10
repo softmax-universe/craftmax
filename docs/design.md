@@ -132,7 +132,10 @@ acquired new verification. Unit fixtures are synthetic, not Paper acceptance.
 
 All 20 shipped strategies and the current atomic synthesized snapshot are indexed
 by one-line description and parameter-sensitive required `mc.*` operations (haul
-also requires its container read). Retrieval ranks matching instruction tokens,
+also requires its container read; hunger monitoring requires its survival sensor).
+Food, stash/fetch and follow/guard stop variants have separate descriptions and
+requirements; retrieval returns the compatible variant's parameters without
+claiming that its other strategies are available. Retrieval ranks instruction tokens,
 breaks ties by skill ID, returns no irrelevant fallback, and defaults to three
 results (explicit cap eight). The synthesis slow path passes only those metadata
 rows to its provider; no policy source, unrelated skills or world contents enter

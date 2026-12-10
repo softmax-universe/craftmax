@@ -7,6 +7,8 @@
 
 ## Review gotchas
 
+- Skill world proof must retain raw state-near even when queries override policy observations. Exercise production synthesis with harvest-only, smelt-only and sow-only capabilities; default-parameter tests alone hide variant description/requirements mismatches.
+
 - Ground-clear proof must distinguish roofs/null from confirmed surface, test reversed overlapping boxes, and compare full-depth stone terrain plus owner-visible floor. Authored tool recordings are not live-model generalization.
 - Neutral-harness acceptance: run CraftMax-owned forbidden-identifier mutants and recorded-Pi Paper follow/goto/stop/build; admission or scripted decisions alone are not physical success or model-grounding proof.
 - Usage: `minds/model-port/USAGE.md`; verify snapshot-model costs, no nested double count or reasoning double charge, unknown != zero, timer-only summary, zero/stale/in-flight presence fences, and packaged sidecar logging with read-only cwd.

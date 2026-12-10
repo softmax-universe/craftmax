@@ -1,7 +1,5 @@
 # Worker notes
-- CB-4: `minds/design/critique.README.md`; wire Stop/disconnect/replacement/expiry/kill to host AbortSignal. Recording identity includes image bytes/order; preserve text-only keys and tapes.
-- Send census: `driver/test-support/send-site-census/<top-level-directory>.json`. Run `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot` after identity review only; preserve flat AST/call/import audit. Tests never refresh snapshots.
-- Creative mc_build: only live `capabilities.creative === true` permits omitted source and skips chest acts. Keep preview mode/digest, canonical bottom-up order, support/reach and receipt barriers; survival source remains mandatory. Fast guard: `node --test driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
+
 - HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
 - CB-4: `minds/design/critique.README.md` owns caps/timeouts. Abort `critiqueDesign` on Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recording identity; text-only keys stay unchanged. Never refresh recordings to mask drift.
 - Census: `driver/test-support/send-site-census/<directory>.json`. Review identities before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.
@@ -16,11 +14,11 @@
 ## Required invariants
 
 - Boundaries `project.md`; acceptance `judge.md`; setup/resume/unknown-write reconciliation and failure triage: `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
-- Skills: `skills/cogent/README.md`; sandbox proof needs an act; host checks objectives, preserves requiredOps and refuses compound prose. Build/haul world checks and run evidence: `verification.mjs`; haul needs explicit container pull. Retrieval passes top-three metadata only, never execution authority.
+- Skills: `skills/cogent/README.md`; sandbox proof needs an act; host checks objectives, preserves requiredOps and refuses compound prose. Build/haul world checks and run evidence: `verification.mjs`; haul needs explicit container pull. Retain raw state-near alongside query evidence to detect conflicts. Retrieval passes top-three variant-specific metadata only, never execution authority.
 - `docs/adr/001-connector-security.md`: redact credentials/no env logs. `spec/v0.1/` schemas/examples/codes together (Node22+/networknt draft2020-12 subset). Product `act/request/sendRaw`: trusted `textSafety`; raw probes fixture-client. Client/import proof: extracted-kit + `driver/test/text-safety.test.mjs`; AST before census refresh, never refresh in tests.
 - Text #71 (policy in `project.md`): shared `~/.craftmax-text-safety`, no tool templates; validate before next()/last-hop, session/body ABA fences. Logical≠wire IDs; click≠revocation lease; `too_late` terminal/no retry. Facts only, live recovery producer, non-demo packs/vocabulary fail closed. `product-owner-wall` pre-effect clarification/receipts/nested core; receive faults latch flush.
 - Uncertain POST/transfers/text never retry (`connector/README.md`). Trusted delegation envelope + final admission, durable grants/immediate revocation; preserve parked work, never replay uncertainty (`docs/ideas/wayfolk-owner-delegation.md`).
-- Size ratchet: `CONTRIBUTING.md#source-size-ratchet`; source<=1000/minds500 physical LOC, shrink-only allowances. Model faults: trace→prompt/schema/grounding+eval, not regex routing. Install driver/minds/evals; preserve ratchets, `CRAFTMAX_GATE_BASE`=base SHA. Full needs fresh owned Paper/jobs consent; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
+
 - `scripts/file_size_ratchet.py`: source<=1000/minds500 LOC; shrink-only allowances; `CONTRIBUTING.md#source-size-ratchet`. Fast gate runs checker/tests before npm. Model faults: trace→prompt/schema/grounding+eval, not regex routing; retain safety/auth. Install driver/minds/evals; preserve ratchets; `CRAFTMAX_GATE_BASE`=base SHA. Full needs owned Paper/jobs consent. Prose-only physical skip; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
 
 ## Paper, transport and clients

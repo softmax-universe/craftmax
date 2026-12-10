@@ -36,6 +36,29 @@ test('parameter-sensitive requirements filter variants rather than granting unav
   assert.equal(retrieveSkills('cook meat food', { advertisedOps: ['mc.smelt'], paramsBySkill: { 'get-food': { how: 'cook' } } })[0].id, 'get-food');
 });
 
+test('production synthesis retrieves only capability-compatible food variants', async () => {
+  for (const [op, how, description] of [['mc.harvest', 'harvest', 'Harvest crops for food.'], ['mc.smelt', 'cook', 'Cook meat for food.'], ['mc.till_sow', 'sow', 'Sow seeds to grow food crops.']]) {
+    let input;
+    await synthesizeSkill({ request: { text: 'harvest cook sow food' }, advertisedOps: [op], maxAttempts: 1,
+      provider: async value => { input = value; throw new Error('stop'); } });
+    const entry = input.relevantSkills.find(e => e.id === 'get-food');
+    assert.deepEqual(entry.requiredOps, [op]);
+    assert.deepEqual(entry.params, { how });
+    assert.equal(entry.description, description);
+    assert.equal(input.relevantSkills.filter(e => e.id === 'get-food').length, 1);
+  }
+});
+
+test('fetch, stop and survival sensor requirements are indexed separately', () => {
+  const fetch = retrieveSkills('fetch items chest', { advertisedOps: ['mc.goto', 'mc.take'] }).find(e => e.id === 'scout-stash');
+  assert.deepEqual(fetch.params, { mode: 'fetch' });
+  assert.deepEqual(fetch.requiredOps, ['mc.goto', 'mc.take']);
+  const stop = retrieveSkills('stop following', { advertisedOps: ['mc.stop'] }).find(e => e.id === 'follow-friend');
+  assert.deepEqual(stop.params, { stop: true });
+  assert.equal(retrieveSkills('eat hungry', { advertisedOps: ['mc.eat'] }).some(e => e.id === 'eat-when-hungry'), false);
+  assert.equal(retrieveSkills('eat hungry', { advertisedOps: ['mc.eat', 'mc.survival'] }).some(e => e.id === 'eat-when-hungry'), true);
+});
+
 test('new library snapshots index synthesized descriptions without exposing executable code', () => {
   const library = { custom: { description: 'Collect purple crystals.', requiredOps: ['mc.collect'], policy: () => ({ done: true }) } };
   const result = retrieveSkills('purple crystals', { library, advertisedOps: ['mc.collect'] });

@@ -69,6 +69,8 @@ export function normalize(state, queries, { body, owner, task, last = null, sequ
   return {
     connected: true, sequence, own: { pos: { ...d.pos }, hp: d.hp }, items,
     near: blocks(q.nearest_blocks?.blocks ?? d.near), view: blocks(d.scan),
+    // Policy convenience projection must not discard contradictory raw world evidence.
+    observedBlocks: blocks([...d.scan, ...d.near, ...(q.nearest_blocks?.blocks ?? [])]),
     entities: (q.entities?.entities ?? d.entities).map(e => ({ ...e, ...relative(e.pos), name: e.player, isPlayer: !!e.player, isOwner: !!owner && e.player === owner })),
     owner: { ...d.owner, away_work: d.owner.away_work ?? 'off' },
     // CraftMax supplies observation time, not Minecraft daylight, yaw, food or collision data.

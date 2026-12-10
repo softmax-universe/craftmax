@@ -24,22 +24,52 @@ const descriptions = Object.freeze({
   seal_lava: 'Seal visible lava or water with carried blocks.',
 });
 const tokens = text => new Set(text.toLowerCase().match(/[a-z0-9]+/g) ?? []);
+// Index distinct strategies rather than attributing every branch to default capabilities.
+const variants = Object.freeze({
+  'get-food': [
+    { params: { how: 'harvest' }, description: 'Harvest crops for food.' },
+    { params: { how: 'cook' }, description: 'Cook meat for food.' },
+    { params: { how: 'sow' }, description: 'Sow seeds to grow food crops.' },
+  ],
+  'follow-friend': [
+    { params: {}, description: 'Follow the owner for a bounded time.' },
+    { params: { stop: true }, description: 'Stop following the owner.' },
+  ],
+  'guard-friend': [
+    { params: {}, description: 'Guard the owner against nearby hostile creatures.' },
+    { params: { stop: true }, description: 'Stop guarding the owner.' },
+  ],
+  'scout-stash': [
+    { params: { mode: 'stash' }, description: 'Stash items in a chest.' },
+    { params: { mode: 'fetch' }, description: 'Fetch items from a chest.' },
+  ],
+});
+function metadata(id, library, params, description) {
+  const requiredOps = skillRequirements(id, params, library);
+  if (typeof description !== 'string' || !description.trim() || !requiredOps) throw new Error(`missing skill metadata: ${id}`);
+  const reads = id === 'haul' ? ['mc.view_container'] : id === 'eat-when-hungry' ? ['mc.survival'] : [];
+  return { id, description: description.replace(/\s+/g, ' ').slice(0, 240), requiredOps: [...new Set([...requiredOps, ...reads])].sort() };
+}
 export function skillIndex({ library = skills, paramsBySkill = {} } = {}) {
   return Object.keys(library).sort().map(id => {
-    const description = library[id].description ?? descriptions[id];
-    const requiredOps = skillRequirements(id, paramsBySkill[id], library);
-    if (typeof description !== 'string' || !description.trim() || !requiredOps) throw new Error(`missing skill metadata: ${id}`);
-    const reads = id === 'haul' ? ['mc.view_container'] : [];
-    return { id, description: description.replace(/\s+/g, ' ').slice(0, 240), requiredOps: [...new Set([...requiredOps, ...reads])].sort() };
+    const params = paramsBySkill[id] ?? {};
+    const selected = variants[id]?.find(v => Object.keys(v.params).length && Object.entries(v.params).every(([key, value]) => params[key] === value)) ?? variants[id]?.[0];
+    return metadata(id, library, params, selected?.description ?? library[id].description ?? descriptions[id]);
   });
 }
 export function retrieveSkills(instruction, { advertisedOps = [], limit = 3, library = skills, paramsBySkill = {} } = {}) {
   if (typeof instruction !== 'string' || instruction.length > 4096 || !Number.isInteger(limit) || limit < 1 || limit > 8) throw new Error('bounded instruction and retrieval limit 1..8 required');
   const query = tokens(instruction), available = new Set(advertisedOps);
   const phrases = library === skills ? loadPhraseIndex() : [];
-  return skillIndex({ library, paramsBySkill }).filter(entry => entry.requiredOps.every(op => available.has(op))).map(entry => {
-    const words = tokens(`${entry.id} ${entry.description} ${phrases.filter(p => p.skill === entry.id).map(p => p.phrase).join(' ')}`);
+  const entries = skillIndex({ library, paramsBySkill }).flatMap(entry => variants[entry.id] && !Object.hasOwn(paramsBySkill, entry.id)
+    ? variants[entry.id].map(v => ({ ...metadata(entry.id, library, v.params, v.description), params: v.params })) : [entry]);
+  const ranked = entries.filter(entry => entry.requiredOps.every(op => available.has(op))).map(entry => {
+    // Shared phrase headers describe all branches and would leak unavailable strategies.
+    const words = tokens(`${entry.id} ${entry.description} ${variants[entry.id] ? '' : phrases.filter(p => p.skill === entry.id).map(p => p.phrase).join(' ')}`);
     const score = [...query].filter(word => words.has(word) && !['a', 'the', 'to', 'or', 'and', 'for', 'with', 'from', 'in', 'of'].includes(word)).length;
     return { ...entry, score };
-  }).filter(entry => entry.score > 0).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, limit);
+  }).filter(entry => entry.score > 0).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+  const unique = new Map();
+  for (const entry of ranked) if (!unique.has(entry.id)) unique.set(entry.id, entry);
+  return [...unique.values()].slice(0, limit);
 }
