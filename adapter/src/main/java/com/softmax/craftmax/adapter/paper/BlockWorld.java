@@ -66,7 +66,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         return visible(at,null,16);
     }
     private boolean creative() { return plugin.getConfig().getBoolean("creative-helper", false); }
-    private static org.bukkit.block.data.BlockData orientedData(Material material, Action a) {
+    static org.bukkit.block.data.BlockData orientedData(Material material, Action a) {
         org.bukkit.block.data.BlockData data = material.createBlockData();
         String face = String.valueOf(a.args().getOrDefault("face", ""));
         if (data instanceof org.bukkit.block.data.Directional dir) {
@@ -89,7 +89,27 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             if (face.equals("top")) slab.setType(org.bukkit.block.data.type.Slab.Type.TOP);
             else if (face.equals("bottom")) slab.setType(org.bukkit.block.data.type.Slab.Type.BOTTOM);
         }
-        return data;
+        if (!a.args().containsKey("state")) return data;
+        Object raw = a.args().get("state");
+        if (!(raw instanceof String state) || state.isEmpty() || state.length() > 512)
+            throw new IllegalArgumentException("invalid block state");
+        if (state.startsWith("[")) state = material.getKey() + state;
+        // Bukkit owns the vocabulary; reject duplicate assignments explicitly.
+        int start = state.indexOf('[');
+        if (start >= 0) {
+            if (!state.endsWith("]")) throw new IllegalArgumentException("invalid block state");
+            Set<String> keys = new HashSet<>();
+            String properties = state.substring(start + 1, state.length() - 1);
+            if (!properties.isEmpty()) for (String property : properties.split(",", -1)) {
+                String[] pair = property.split("=", -1);
+                if (pair.length != 2 || pair[0].isEmpty() || pair[1].isEmpty() || !keys.add(pair[0]))
+                    throw new IllegalArgumentException("invalid block state property");
+            }
+        }
+        var explicit = Bukkit.createBlockData(state);
+        if (explicit.getMaterial() != material) throw new IllegalArgumentException("state material differs from block");
+        // Explicit properties win; omitted properties retain legacy face orientation.
+        return data.merge(explicit);
     }
     private double reach() { return Math.max(0.1,Math.min(4,plugin.getConfig().getDouble("reach",4))); }
     private Block support(Action a, Block b) {
@@ -152,6 +172,11 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             }
         } else {
             Material requested=Material.matchMaterial((String)a.args().get("block"));
+            if (a.args().containsKey("state")) {
+                if (requested == null || !requested.isBlock() || requested.isAir()) return "bad_args";
+                try { orientedData(requested, a); }
+                catch (IllegalArgumentException e) { return "bad_args"; }
+            }
             boolean sapling=requested!=null && Set.of(Material.OAK_SAPLING,Material.SPRUCE_SAPLING,
                 Material.BIRCH_SAPLING,Material.JUNGLE_SAPLING,Material.ACACIA_SAPLING,
                 Material.DARK_OAK_SAPLING,Material.CHERRY_SAPLING).contains(requested);
@@ -205,6 +230,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         boolean creativeMode = creative();
         ItemStack[] before=inventory.snapshot(); BlockState old=b.getState();
         Material material=dig ? Material.AIR : Material.matchMaterial((String)a.args().get("block"));
+        var placement = dig ? null : (creativeMode || a.args().containsKey("state") ? orientedData(material, a) : material.createBlockData());
         ItemStack used=dig ? new ItemStack(b.getType())
             : (creativeMode ? new ItemStack(material, 1) : before[HelperInventory.find(before, material, true)].clone());
         if(p != null) {
@@ -216,9 +242,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                 // Normal placement listeners inspect the proposed block during their callback.
                 Block against = support(a, b);
                 if (against == null) against = b.getRelative(BlockFace.DOWN);
-                if(dig) b.setType(material,false);
-        else if(creativeMode) b.setBlockData(orientedData(material, a), false);
-        else b.setType(material,false);
+                b.setBlockData(placement, false);
                 var proposed=b.getBlockData();
                 BlockPlaceEvent event=new BlockPlaceEvent(b,old,against,used,p,true,EquipmentSlot.HAND);
                 try { Bukkit.getPluginManager().callEvent(event); }
@@ -230,8 +254,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         refusal=check(a,original);
         if(!active.getAsBoolean() || !entity.isValid() || refusal!=null || !Arrays.equals(before,inventory.snapshot())) return new Result("failed","interrupted","world changed during callback",Map.of());
         if(dig) b.setType(material,false);
-        else if(creativeMode) b.setBlockData(orientedData(material, a), false);
-        else b.setType(material,false);
+        else b.setBlockData(placement, false);
         if(!creativeMode) {
             if(dig) HelperInventory.receive(before,new ItemStack(old.getType()),1);
             else HelperInventory.remove(before,used,1);
@@ -307,9 +330,18 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             // Retain visible evidence of our own recent writes even near dense terrain.
             candidates.addAll(0, recentAir);
         }
-        return candidates.stream().limit(max).map(b->Map.<String,Object>of(
-            "pos",Map.of("x",b.getX(),"y",b.getY(),"z",b.getZ()),
-            "block",scanAir(b.getType())?"minecraft:air":b.getType().getKey().toString())).toList();
+        return candidates.stream().limit(max).map(b -> observation(b, explicitAir)).toList();
+    }
+    static Map<String,Object> observation(Block block, boolean includeState) {
+        String id = scanAir(block.getType()) ? "minecraft:air" : block.getType().getKey().toString();
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("pos", Map.of("x", block.getX(), "y", block.getY(), "z", block.getZ()));
+        result.put("block", id);
+        if (includeState && !scanAir(block.getType())) {
+            String state = block.getBlockData().getAsString(true);
+            if (!state.equals(id)) result.put("state", state);
+        }
+        return result;
     }
     List<Map<String,Object>> near() { return blocks(true, 128, false); }
     List<Map<String,Object>> stateScan() { return blocks(false, Integer.MAX_VALUE, false); }

@@ -1,4 +1,5 @@
 # Worker notes
+- Paper `mc.place.state` accepts a Bukkit block-data string or `[properties]` suffix; explicit fields override `face`, material must match, duplicate/invalid properties reject `bad_args`. Preserve plain `block` IDs and one-cell door/bed semantics; query state stays out of periodic near/scan.
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 

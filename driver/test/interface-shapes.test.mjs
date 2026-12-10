@@ -49,6 +49,17 @@ test('place uses flat coordinates, block and optional named face', () => {
   refuses('mc.place', { pos: point, block: 'minecraft:dirt' });
 });
 
+test('place accepts bounded state strings and query preserves canonical states beside plain IDs', () => {
+  const args = { ...point, block: 'minecraft:oak_stairs' };
+  for (const state of ['minecraft:oak_stairs[facing=north,half=top]', '[facing=east]', 'minecraft:oak_stairs'])
+    accepts('mc.place', { ...args, state });
+  for (const state of [null, 1, {}, '', 'x'.repeat(513)]) refuses('mc.place', { ...args, state });
+  const block = { pos: point, block: args.block, state: 'minecraft:oak_stairs[facing=east,half=top]' };
+  const result = { status: 'done', code: 'queried', evidence: { what: 'nearest_blocks', blocks: [block] } };
+  assert.equal(validateResult('mc.query', result).ok, true);
+  assert.equal(validateResult('mc.place', { status: 'rejected', code: 'bad_args', note: '', evidence: {} }).ok, true);
+});
+
 test('follow defaults to owner but requires bounded dist and seconds', () => {
   const args = { player: 'p_owner', dist: 3, seconds: 10 };
   accepts('mc.follow', args);
