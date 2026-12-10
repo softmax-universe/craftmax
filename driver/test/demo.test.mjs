@@ -41,7 +41,7 @@ function harness(t,env={}) {
   executable('demo/server.sh',`echo "server $1" >> "$TRACE"
 case "$1" in
  status) echo "paper: \${EXISTING:-stopped}";;
- up) touch "$CRAFTMAX_STATE/live";;
+ up) echo "whitelist \${WHITELIST:-}" >> "$TRACE"; touch "$CRAFTMAX_STATE/live";;
  down) rm -f "$CRAFTMAX_STATE/live";;
  env) echo 'export MC_HOST=127.0.0.1';;
 esac`);
@@ -77,6 +77,17 @@ test('run installs Connector before tests/build and the default conformance cata
   assert.match(trace,/timeout --foreground --kill-after=10s 15m npm --prefix driver test\n/);
   assert.match(trace,/timeout --foreground --kill-after=10s 15m node driver\/demo\/allay-demo\.mjs\n/);
   assert.doesNotMatch(trace,/--suite /); // Do not silently narrow the shipped catalog.
+});
+test('tailnet hold admits only explicit operator and conformance fixture names', t => {
+  const h = harness(t, {BIND:'100.70.212.20', WHITELIST:'DemoViewer'});
+  assert.equal(h.run(['--hold']).status, 0);
+  assert.match(h.trace(), /^whitelist DemoViewer Owner Stranger AwayWitness OpeningPeer Neighbor$/m);
+  assert.doesNotMatch(h.trace(), /NotAllowedProbe|server down/);
+});
+test('tailnet hold still refuses an empty operator whitelist before installing', t => {
+  const h = harness(t, {BIND:'100.70.212.20', WHITELIST:''});
+  assert.notEqual(h.run(['--hold']).status, 0);
+  assert.equal(h.trace(), 'server status\n');
 });
 test('hold success retains server only after story passed',t=>{const h=harness(t);assert.equal(h.run(['--hold']).status,0);assert.doesNotMatch(h.trace(),/server down/);});
 for(const failure of ['suites','story','watchdog','story-watchdog']) test(`hold failure (${failure}) stops and preserves nonzero exit`,t=>{const h=harness(t,{FAIL:failure});assert.notEqual(h.run(['--hold']).status,0);assert.match(h.trace(),/server down/);});

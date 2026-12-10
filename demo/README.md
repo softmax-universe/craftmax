@@ -12,8 +12,6 @@ demo/run.sh
 
 Installs the driver, connector and minds dependencies, tests the driver, fetches the pinned JDK if needed, builds/tests the adapter, starts Paper, runs the complete conformance catalog, then plays the asserted seven-step story. Success exits 0 and stops the owned server; any error exits nonzero and stops it too. SIGINT/SIGTERM also clean up. Dependency installs and driver/adapter tests have separate 15-minute bounds; the expanded physical conformance catalog has a 40-minute bound, and the story has a 15-minute bound (each followed by ten seconds to force termination). Each step runs in an isolated subprocess group. Shell-only SIGINT/SIGTERM interrupts the wait, terminates that group and reaps its leader before Paper teardown, so leaked fixture sockets cannot leave the server held indefinitely. Each story step reports wire messages and independent owner/server observations; an adapter success alone is not a pass. No hello token is printed. Initial downloads require network; caches live under ~/.cache/craftmax and ~/.gradle.
 
-For literal wrapper evidence in CI, manually dispatch the `demo` workflow on the reviewed branch with `reference_acceptance=true`. Its additional `reference-acceptance` job runs unmodified `demo/run.sh` on a fresh owned loopback fixture and retains the wrapper's node:test output, adapter action audit and JUnit XML. Existing required gates and full/sharded jobs remain unchanged; ordinary PRs do not acquire another heavy acceptance lane.
-
 An existing server/occupied port is refused, never adopted/stopped. To isolate a run on a shared pool worker:
 
 ```sh
@@ -104,7 +102,7 @@ Staff kill/release runs through the operator console or RCON, not a new wire act
 
 ## Optional automated tailnet probe
 
-With a disposable server held on the tailnet and `DemoViewer` explicitly whitelisted, load `demo/server.sh env` and run `node driver/demo/tailnet-smoke.mjs`. It checks a denied login, an allowed separate owner, a terminal-driven move and independent client/RCON positions. This is a bot probe, not the vanilla-human acceptance below; CI's loopback acceptance does not pretend to test tailnet routing.
+With a disposable server held on the tailnet and `DemoViewer` explicitly whitelisted, load `demo/server.sh env` and run `node driver/demo/tailnet-smoke.mjs`. `run.sh` also explicitly admits the catalog's `Owner`, `Stranger`, `AwayWitness`, `OpeningPeer` and `Neighbor` fixture accounts; it does not allow arbitrary names. The probe checks a denied login, an allowed separate owner, a terminal-driven move and independent client/RCON positions. This is a bot probe, not the vanilla-human acceptance below; CI's loopback acceptance does not pretend to test tailnet routing.
 
 ## Manual acceptance record
 

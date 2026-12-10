@@ -56,7 +56,9 @@ fi
 # Fixture accounts are explicit in whitelist mode; never add the human as an operator.
 if [ "${BIND:-127.0.0.1}" != 127.0.0.1 ]; then
   [ -n "${WHITELIST:-}" ] || { echo 'demo/run.sh: tailnet mode needs WHITELIST with your Minecraft name' >&2; exit 1; }
-  export WHITELIST="$WHITELIST Owner Stranger"
+  # Exact accounts used by the complete catalog, including away/neighbor/opening
+  # observers. Keep arbitrary login names denied; offline whitelist is not auth.
+  export WHITELIST="$WHITELIST Owner Stranger AwayWitness OpeningPeer Neighbor"
 fi
 # Assignment must stand alone: `export VAR="$(...)"` hides download/checksum failures.
 JAVA_HOME="$(demo/jdk.sh home)" || { echo 'demo/run.sh: JDK preflight failed; nothing started' >&2; exit 1; }
