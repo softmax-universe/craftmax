@@ -30,7 +30,7 @@ export function voiceRoutes({sidecar,chat,transcribe,speak,timeoutMs=15000}) {
         signal.throwIfAborted(); if (sidecar.thread !== thread)throw Error('Conversation changed; discarded transcript');
         if (typeof text !== 'string' || !text.trim() || text.length>4096)throw Error('Invalid or empty transcript');
         text=text.trim(); // chat() rechecks live helper/owner and relay custody at actual admission.
-        const receipt=await chat(text,req.headers['x-craftmax-voice-turn']); json(200,{text,...receipt});
+        const receipt=await chat(text,{source:'voice'},req.headers['x-craftmax-voice-turn']); json(200,{text,...receipt});
       } else {
         const p=JSON.parse(body); // Speak only already-projected helper replies, not caller-supplied prose,
         // owner messages, diagnostics or foreign history.

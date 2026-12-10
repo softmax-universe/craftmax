@@ -1,8 +1,9 @@
 // Trusted host-pinned controls. Admission is not world success; receipts stream separately.
 import { randomUUID } from 'node:crypto';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
+import { voiceReplyGuide } from '../../connector/aide2.mjs';
 export function deckControls({sidecar,relay,connector,bridge,body,owner,settings}) {
-  let inventory;
+  let inventory, warming;
   const live = () => {
     if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('Pinned helper/owner is not live');
   };
@@ -24,7 +25,17 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner,settings
     projectState,
     getSettings:()=>settings.get(),
     applySettings:value=>settings.apply(value),
-    chat:text=>admit('chat.send',{text,context:{body,owner}}),
+    chat:(text,{source}={})=>admit('chat.send',{text,context:{body,owner,
+      ...(source==='voice'?{source:'voice',reply_guidance:voiceReplyGuide}:{})}}),
+    prewarm() {
+      live();
+      if(warming)return {accepted:true,coalesced:true};
+      // Read-only owner/gaze capture also prompts a fresh mc.state publication.
+      // Do not wait for Paper, synthesize state, interrupt work or retry a miss.
+      warming=Promise.resolve(connector.act('mc.query',body,{what:'owner'},{deadline_s:2}));
+      warming.catch(e=>sidecar.error({message:e.message})).finally(()=>{warming=undefined;});
+      return {accepted:true};
+    },
     cancel:()=>admit('chat.cancel',{}),
     history:async()=>{
       let after_seq=0,result,messages=[];
