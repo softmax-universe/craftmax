@@ -15,6 +15,8 @@ import { sidecarHTML } from './ui.mjs';
 import { factorySnapshot } from './factory.mjs';
 import { deckControls } from './controls.mjs';
 import { configuredVoice } from './voice.mjs';
+import { createHudSync } from './hud.mjs';
+import { Rcon } from '../../driver/src/rcon.mjs';
 
 export async function launch(env = process.env) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
@@ -26,7 +28,23 @@ export async function launch(env = process.env) {
   const sidecar = new Sidecar();
   const workspace = randomUUID(), token = randomUUID();
   const privateDir = mkdtempSync(join(tmpdir(),'craftmax-deck-'));
-  let handler, controller, bridge, relay, refreshTimer;
+  let handler, controller, bridge, relay, refreshTimer, hud;
+  const syncHud = () => {
+    if(bridge?.ready && bridge.connector.routes.has(body) && bridge.bodies.get(body)?.owner?.player === owner) hud?.syncHud(sidecar.view);
+    else hud?.invalidate();
+  };
+  if(env.RCON_PORT && env.RCON_PASSWORD) {
+    const rconPort = Number(env.RCON_PORT);
+    if(!Number.isSafeInteger(rconPort) || rconPort < 1 || rconPort > 65535) throw Error('Invalid RCON_PORT');
+    hud = createHudSync({body,onError:()=>sidecar.error({message:'HUD sync failed; check RCON and pinned helper ownership'}),send:async command=>{
+      const rcon = await Rcon.connect({host:env.MC_HOST ?? '127.0.0.1',port:rconPort,password:env.RCON_PASSWORD,timeoutMs:1000});
+      try {
+        if(!bridge?.ready || !bridge.connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('HUD helper not live');
+        const response = await rcon.run(command);
+        if(response.trim()) throw Error('HUD command rejected');
+      } finally {rcon.close();}
+    }});
+  }
   const server = createServer(async(req,res) => {
     if (handler && await handler(req,res)) return;
     res.writeHead(404);res.end();
@@ -35,14 +53,14 @@ export async function launch(env = process.env) {
   if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw Error('Invalid COMMAND_DECK_PORT');
   let closing;
   const close = () => closing ??= (async() => {
-    clearInterval(refreshTimer);sidecar.close();bridge?.stop();controller?.stop();relay?.close();
+    clearInterval(refreshTimer);await hud?.close();sidecar.close();bridge?.stop();controller?.stop();relay?.close();
     server.closeAllConnections();await new Promise(resolve => server.close(resolve));
     rmSync(privateDir,{recursive:true,force:true});
   })();
   try {
     await once(server.listen(port,'127.0.0.1'),'listening');
     const origin = `http://127.0.0.1:${server.address().port}`;
-    relay = localRelay(server,workspace,token,{onThread:t=>sidecar.pinThread(t),onNotice:m=>sidecar.notice(m)});
+    relay = localRelay(server,workspace,token,{onThread:t=>sidecar.pinThread(t),onNotice:m=>{sidecar.notice(m);syncHud();}});
     const bootstrap = join(privateDir,'bootstrap.json');
     writeFileSync(bootstrap,JSON.stringify({workspace_id:workspace,credential:token,platform_url:origin}),{mode:0o600});
     const connector = new Connector({servers:[{id:'paper',url:env.ADAPTER_URL ?? `ws://127.0.0.1:${env.ADAPTER_PORT ?? 25680}`,token:adapterToken}],
@@ -59,10 +77,11 @@ export async function launch(env = process.env) {
       selectHelper:requested=>{if(requested!==body)throw Error('This deck is host-pinned; restart with another CRAFTMAX_BODY');return {body};}});
     const { Controller } = await import(pathToFileURL(join(harness,'controller/controller.ts')));
     const before = process.env.AIDE_BOOTSTRAP;
-    try {process.env.AIDE_BOOTSTRAP = bootstrap;controller = new Controller(directory,observeController(sidecar));}
+    const observe = observeController(sidecar);
+    try {process.env.AIDE_BOOTSTRAP = bootstrap;controller = new Controller(directory,event=>{observe(event);syncHud();});}
     finally {if(before===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=before;}
     // Relay credentialSource reads the private bootstrap on reconnect; never overwrite the user's file.
-    bridge.on('status', status=>{if(status.state==='ready')controls.history().catch(e=>sidecar.error({message:e.message}));});
+    bridge.on('status', status=>{syncHud();if(status.state==='ready')controls.history().then(syncHud).catch(e=>sidecar.error({message:e.message}));});
     bridge.start();
     let refreshing = false;
     const refresh = async() => {
@@ -72,7 +91,8 @@ export async function launch(env = process.env) {
         sidecar.emit('state.update',{status:{...sidecar.view.status,body,connected:!!live,mode:'aide2',
           adapter:env.ADAPTER_URL ?? 'local Paper',speaker_model:env.AIDE_SPEAKER_MODEL ?? 'workspace configured',factory_model:env.AIDE_PI_MODEL ?? 'workspace configured'},
           bodies:live?[...bridge.bodies.values()]:[],state:controls.projectState()});
-        if(existsSync(join(directory,'data/factory/orchestrator/orchestrator.sqlite')))sidecar.emit('task.update',await factorySnapshot(directory));
+        sidecar.emit('task.update',existsSync(join(directory,'data/factory/orchestrator/orchestrator.sqlite')) ? await factorySnapshot(directory) : {tasks:[],goals:[]});
+        syncHud();
       }catch(e){sidecar.error({message:e.message});}finally{refreshing=false;}
     };
     refreshTimer = setInterval(refresh,1000);await refresh();
