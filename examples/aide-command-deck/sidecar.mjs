@@ -218,10 +218,12 @@ export class Sidecar {
     if(type==='trace.action') {
       input=data.phase==='result'?'action.result':'action.start';
     } else if(type==='action.result') {
-      if(this.transportTrace && data.source!=='controller')return;
       const outcome=actionOutcome(data.receipt);
       // Connector outcomes are preferred when transport tracing is installed.
-      if(this.transportTrace && outcome.source!=='controller')return;
+      if(this.transportTrace && outcome.source!=='controller') {
+        this.face.consume('action.settled',data,this.view);
+        return;
+      }
       d={...data,...outcome};
     } else if(!['action.start','state.update','task.update','intent.report','loop.activity','controller.job.ended','tick'].includes(type))return;
     const presence=this.face.consume(input,d,this.view);

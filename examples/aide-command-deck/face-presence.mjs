@@ -124,13 +124,15 @@ export function createFaceObserver({now=()=>0}={}) {
       // Speaker may think again within an already-busy turn after a refusal.
       if(d.status.busy && face.snapshot().mood==='snag')return face.consume('loop.activity',{phase:'thinking'});
       if(started && !activeTask && !activeJob && !pending.size)return face.consume('loop.activity',{phase:'thinking'});
-      if(ended && !activeTask && !activeJob && !pending.size && ['thinking','revising'].includes(face.snapshot().mood))return face.consume('loop.activity',{phase:'idle'});
+      if(ended && !activeTask && !activeJob && !pending.size && ['thinking','revising','working'].includes(face.snapshot().mood))return face.consume('loop.activity',{phase:'idle'});
     }
     if(type==='task.update') {
       const tasks=(d.tasks ?? []).filter(t=>!t.housekeeping && t.kind!=='housekeeping' && t.type!=='housekeeping' &&
         !/shared\/(?:general|coworlds\/[\w-]+)\/apps\/[^\s]+\.md\b/i.test(t.description ?? ''));
       const focused=tasks.find(t=>t.id===activeTask);
       const finished=focused && terminal.has(focused.status ?? focused.state) && taskStamps.get(focused.id)!==JSON.stringify([focused.status ?? focused.state,focused.loop?.phase]);
+      const retired=activeTask!=null && !finished && (!focused || !active.has(focused.status ?? focused.state) || focused.loop?.phase==='ended');
+      if(retired)activeTask=undefined;
       const task=finished?focused:tasks.find(t=>active.has(t.status ?? t.state) && t.loop?.phase!=='ended');
       const stamp=t=>JSON.stringify([t.status ?? t.state,t.loop?.phase]);
       const changed=task && taskStamps.get(task.id)!==stamp(task);
@@ -143,7 +145,11 @@ export function createFaceObserver({now=()=>0}={}) {
         if(terminal.has(status))activeTask=undefined;
         return result;
       }
+      if(retired && !activeJob && !pending.size)return face.consume('loop.activity',{phase:'idle'});
     }
+    // Logical controller IDs differ from Connector wire IDs. Retire their
+    // pending lifetime without counting a duplicate adapter receipt.
+    if(type==='action.settled') {pending.delete(d.id);return face.snapshot();}
     if(type==='action.start' || type==='action.result') {
       const selected=view.status?.body?.body ?? view.status?.body;
       if(d.body!=null && selected!=null && d.body!==selected)return face.snapshot();

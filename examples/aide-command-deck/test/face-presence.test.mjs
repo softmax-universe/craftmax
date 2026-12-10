@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFacePresence,createFaceObserver} from '../face-presence.mjs';
-import {Sidecar} from '../sidecar.mjs';
+import {Sidecar,observeController} from '../sidecar.mjs';
+import {observeTraceConnector} from '../trace.mjs';
 import {createFsfIntentProjection} from '../fsf-intent.mjs';
 import {createHudSync} from '../hud.mjs';
 const report=(status,phase='planning',done=0,mission='house')=>({mission,intent:'Build a house',status,progress:{done,total:100,unit:'blocks placed',phase}});
@@ -130,6 +131,32 @@ test('Speaker recovers inside a busy turn and controller totals reach completion
   const face=createFaceObserver();
   face.consume('action.result',{source:'controller',op:'mc.build',job_id:'j',status:'running',progress:{placed:37}});
   assert.equal(face.consume('controller.job.ended',{job_id:'j',status:'done'}).label,'Done! (37 blocks placed)');
+});
+
+test('traced direct actions retire both logical and wire pending IDs on Speaker idle',()=>{
+  const sidecar=new Sidecar(), observe=observeController(sidecar), trace=observeTraceConnector(sidecar,'h_pip');
+  sidecar.emit('state.update',{status:{connected:true,body:'h_pip',busy:true}});
+  const event=(id,type,params)=>observe({kind:'event',name:'speaker',event:{id,type,params}});
+  event('start','craftmax.act',{request_id:'logical',op:'mc.goto',body:'h_pip',args:{}});
+  trace.log({direction:'to_adapter',message:{id:123,method:'mc.goto',params:{body:'h_pip',args:{}}}});
+  trace.outcome({id:123,body:'h_pip',op:'mc.goto',source:'adapter',result:{status:'done'}});
+  event('end','craftmax.act.result',{request_id:'logical',source:'adapter',status:'done'});
+  sidecar.emit('state.update',{status:{busy:false}});
+  assert.equal(sidecar.snapshot().presence.mood,'idle');
+  // A pending wire action still owns working presence until it settles.
+  sidecar.emit('state.update',{status:{busy:true}});
+  trace.log({direction:'to_adapter',message:{id:124,method:'mc.goto',params:{body:'h_pip',args:{}}}});
+  sidecar.emit('state.update',{status:{busy:false}});
+  assert.equal(sidecar.snapshot().presence.mood,'working');
+});
+
+test('paused, blocked, ended and removed tasks retire without stale labels',()=>{
+  for(const inactive of [{status:'paused'},{status:'blocked'},{status:'running',loop:{phase:'ended'}},null]) {
+    const face=createFaceObserver();
+    face.consume('task.update',{tasks:[{id:'t',status:'running',loop:{phase:'work'}}]});
+    assert.equal(face.consume('task.update',{tasks:inactive?[{id:'t',...inactive}]:[]}).mood,'idle');
+    assert.equal(face.consume('task.update',{tasks:[{id:'next',status:'running'}]}).mood,'thinking');
+  }
 });
 
 test('HUD mood opt-in, safe rejection fallback and mood-only transitions',async()=>{
