@@ -18,7 +18,12 @@ export class Session {
     if(event.type==='start') {
       if(!Number.isSafeInteger(event.id) || event.id<=this.lastId)return;
       this.lastId=event.id;this.cancel(false);
-      if(this.active && this.ready){this.recording=event.id;this.voiceTurn=randomUUID();this.hud.update('listening');this.log('Listening…');}return;
+      if(this.active && this.ready){
+        this.recording=event.id;this.voiceTurn=randomUUID();this.hud.update('listening');this.log('Listening…');
+        // Native start is emitted on key-down, before release/upload. A miss
+        // must not block recording, consume a turn or replay chat.
+        void this.client.prewarm?.().catch(()=>{});
+      }return;
     }
     if(event.id!==this.recording || this.recording===null || !this.active || !this.ready)return;
     if(event.type==='partial') {
