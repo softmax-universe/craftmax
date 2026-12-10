@@ -1,5 +1,5 @@
 # Worker notes
-- Build preflight: `minds/core/build.README.md#snapshot-preflight-127`; host supplies freshness/revisions independently, complete reports restrict only; absent/draft preserves legacy. Dry never scans. Geometric support order is not held-stack/runtime order.
+- Preflight: `minds/core/build.README.md#snapshot-preflight-127`; exact fresh binding, restrictive only/draft legacy. Dry never scans; geometry≠runtime.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 
