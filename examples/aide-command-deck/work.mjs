@@ -14,8 +14,10 @@ export function projectWork(overview, actions, now = Date.now()) {
   const stamp = action => new Date(action.time ?? action.started).getTime();
   const selected = list(actions).filter(matches).sort((a,b) => stamp(a) - stamp(b));
   // Latest authoritative job/Stop supersedes older running reports for this body.
-  const latest = [...selected].reverse().find(action => (action.source === 'controller' && action.job_id)
-    || (action.op === 'mc.stop' && action.status === 'done'));
+  const stop = selected.findLast(action => action.op === 'mc.stop' && action.status === 'done');
+  const afterStop = action => !stop || action === stop || new Date(action.started ?? action.time).getTime() > stamp(stop);
+  const latest = [...selected].reverse().find(action => afterStop(action) && ((action.source === 'controller' && action.job_id)
+    || (action.op === 'mc.stop' && action.status === 'done')));
   const fresh = action => { const age = now - new Date(action.time ?? action.started).getTime(); return Number.isFinite(age) && age >= 0 && age < 30000; };
   const controller = latest?.source === 'controller' && latest.status === 'running' && fresh(latest) ? latest : null;
   const stopIndex = selected.findLastIndex(action => action.op === 'mc.stop' && action.status === 'done');

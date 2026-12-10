@@ -67,9 +67,10 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
       if (body != null && body !== selected) return false;
       if (action.source === 'controller' && (body == null || selected == null)) return false;
       const ordered = [...actions.values()];
-      const stop = ordered.findLastIndex(other => (other.body ?? other.args?.body) === body && other.op === 'mc.stop' && other.status === 'done');
-      if (stop > ordered.indexOf(action)) return false;
-      const latest = ordered.findLast(other => (other.body ?? other.args?.body) === body &&
+      const stop = ordered.findLast(other => (other.body ?? other.args?.body) === body && other.op === 'mc.stop' && other.status === 'done');
+      const afterStop = other => !stop || other === stop || new Date(other.started ?? other.time).getTime() > new Date(stop.time ?? stop.started).getTime();
+      if (!afterStop(action)) return false;
+      const latest = ordered.findLast(other => (other.body ?? other.args?.body) === body && afterStop(other) &&
         ((other.source === 'controller' && other.job_id) || (other.op === 'mc.stop' && other.status === 'done')));
       if (latest && ordered.indexOf(latest) > ordered.indexOf(action)) return false;
       if (action.source !== 'controller' || !action.job_id) return true;
